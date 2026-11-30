@@ -1,0 +1,10 @@
+fhydra/README.md
+fhydra/README_en.md
+fhydra/doc/fhydra-design.md
+fhydra/doc/fhydra-jsonrpc-api.md
+fhydra/src/HydraAuth.cj
+fhydra/src/HydraConfig.cj
+fhydra/src/HydraParams.cj
+fhydra/src/HydraResults.cj
+fhydra/src/HydraRpc.cj
+fhydra/src/main.cj

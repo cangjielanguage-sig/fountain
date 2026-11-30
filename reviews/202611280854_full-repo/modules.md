@@ -3,7 +3,7 @@
 - 项目根：`D:/docs/work/cangjie/projects/fountain`
 - 审查范围：`.`
 - 报告目录：`docs/review/2026-11-28/`（文件名 `<module>.md`）
-- 模块数：63
+- 模块数：64
 - **全量要求**：每个模块的**全部 `.cj` 与 `.md`** 都要读到（`*.md` 含 README、`doc/**`）；文件清单见 `files/<module>.txt`
 
 | # | 模块 | 相对路径 | .cj | .md | 合计 | 文件清单 | 报告文件 | 状态 |
@@ -71,6 +71,7 @@
 | 61 | fdbm | fdbm | 55 | 15 | 75 | files/fdbm.txt | docs/review/2026-11-28/fdbm_v2.md | 已审 |
 | 62 | fmq | fmq | 69 | 36 | 105 | files/fmq.txt | docs/review/2026-11-28/fmq_v2.md | 已审 |
 | 63 | fprobe | fprobe | 142 | 25 | 167 | files/fprobe.txt | docs/review/2026-11-28/fprobe_v2.md | 已审 |
+| 64 | fhydra | fhydra | 6 | 4 | 10 | files/fhydra.txt | docs/review/2026-11-28/fhydra.md | 已审 |
 
 ## 状态约定
 

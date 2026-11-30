@@ -1,6 +1,6 @@
 # 审查问题清单（严重 + 一般）
 
-- 来源：`docs/review/2026-11-28/` 各模块报告（63 个模块）
+- 来源：`docs/review/2026-11-28/` 各模块报告（64 个模块）
 - 只收「严重」「一般」；轻微项与「优化可行性方案」「待验证假设」留在模块报告里
 - 基线：工作区快照（sts/1.3.x，master 同提交 120fd2542），因此全部问题来源为「存量」
 
@@ -17589,7 +17589,112 @@
 - **证据**：静态确定 —— `f_config` 的 `static init()` 只读环境变量与命令行（`f_config/src/Config.cj:62-89`），没有任何配置文件入口；`README.md:157` 明写「配置只来自两个地方」，`doc/configuration.md:3` 也只列 `--key=value` / `-key value` / 环境变量
 - **描述**：`Usage.root()` 的「可通过配置文件、环境变量或 `--key=value` 传入」把不存在的配置源写进了帮助，用户会去找配置文件。另外 `probe_hostId` 要求集群内唯一、`0` 会被 `f_protocol` 拒绝（`README.md:180`、`doc/configuration.md:13`），`fprobe.sh` 会默认注入，但 `fprobe agent --help` / `fprobe supervisor --help` 都没列这一项；按帮助部署多节点时所有进程都会沿用默认值 1。
 
+## fhydra
+
+### [严重][存量] colbert 向量没有任何写入入口，`hydra.rerank` 恒返回 0 分
+
+- **位置**：`fhydra/src/HydraParams.cj:25`（`UpsertParam` 字段表）、`fhydra/src/HydraRpc.cj:227`（`recordOf` 构造 `VectorRecord`）、`fhydra/src/HydraRpc.cj:158`（`rerank`）
+- **来源**：存量（快照模式无基线）
+- **判据**：review-checklist §14.1「承诺了但没实现」/ §3「契约承诺有行为，实现为空」
+- **证据**：静态确定 —— `UpsertParam`（`HydraParams.cj:25-47`）只有 `dense` / `denseB64` / `titleDense` / `contentDense` / `tokenIds` / `weights`，**没有 `colbert` / `colbertB64`**；`recordOf`（`HydraRpc.cj:212-231`）调用 `VectorRecord(id, payload, dense, sparse:, filters:, vectors:, saveTime:)` 时没传 `colbert`，而 `f_hydra/src/VectorModels.cj:40` 的 `colbert!` 默认是空数组；`f_llm/src/store/hydra/HttpTransport.cj:82-86` 构造的 upsert 请求体同样不含 colbert。`store.rerank` 走 `FStoreVectorStore.maxSim`（`f_hydra/src/FStoreVectorStore.cj:1050-1053`），文档侧为空直接返回 `0.0`。
+- **描述**：`README.md:35-37` 与 `doc/fhydra-jsonrpc-api.md:81` 都把 `rerank` 列为可用方法，但经 JSON-RPC 写入的记录 colbert 恒为空，`rerank` 对每个候选都打 0 分；`sortDesc` 是稳定插入排序（`f_hydra/src/FStoreVectorStore.cj:1068-1078`），于是返回顺序退化为入参 `ids` 顺序，方法"能调通但没有任何重排效果"。除 `export` 复制已有记录外，没有任何路径能产生 colbert 数据，属于承诺的功能不可达。
+
+### [一般][存量] `hydra.health` 把 JSON 文本当普通字符串返回，响应被双重编码
+
+- **位置**：`fhydra/src/HydraRpc.cj:52-55`
+- **来源**：存量
+- **判据**：review-checklist §13「API / 返回值与文档不符」、§14.1「承诺了但实现不符」
+- **证据**：静态确定 —— 宏展开把返回值交给 `JsonRpcArgs.toJson`（`f_jsonrpc/src/macros/JsonRpc.cj:171-172`），该函数用 `JsonValue.from(value.toData())`；`String <: DataFields<String>` 的 `toData()` 返回 `DataString`（`f_data/src/base/DataString.cj:43-46`），`JsonValue.from` 对 `DataString` 产出 `JsonString`（`f_data/src/json/ExtendJson.cj:60-70`）。因此结果是 `"result": "{\"status\":\"ok\",\"version\":\"1.3.17\"}"`。
+- **描述**：`README.md:41` 把返回值约定为对象，`doc/fhydra-jsonrpc-api.md:67` 也写 `{"status":"ok","version":"1.3.17"}`，实际客户端拿到的是一个字符串，需要再解一次 JSON；健康检查/版本协商（设计 §5 提到启动校验版本）按文档实现会直接失败。`scripts/e2e.sh` 只打印响应不做断言，所以没暴露。
+
+### [一般][存量] `upsertBatch` 与 `upsert` 校验规则不一致，且批量写非原子
+
+- **位置**：`fhydra/src/HydraRpc.cj:69-84`（对比 `:58-66`）
+- **来源**：存量
+- **判据**：review-checklist §2「近似重复 —— 其中一块少了边界判断」、§11「错误处理缺失」、§14.1「只做了一半的分支」
+- **证据**：静态确定 —— 单条 `upsert` 的判空条件是 `dense.isEmpty() && titleDense.isEmpty() && contentDense.isEmpty()`（`:61`），批量 `upsertBatch` 只有 `dense.isEmpty()`（`:77`）。`README.md:42` 明确 `upsert` 接受 `titleDense`/`contentDense`。
+- **描述**：两个后果：(1) 只带命名向量的记录单条能写、批量必报 `record X: dense/denseB64 is required`，与 README 承诺冲突；(2) 循环里先写若干条再抛错（`:80-81`），调用方收到错误但库中已落一半数据，失败语义既不是全成功也不是全失败（`upsert` 本身幂等，重试能收敛，但"报错=没写入"的直觉不成立）。
+
+### [一般][存量] 写路径对 `tokenIds`/`weights` 长度不一致静默截断，与 `searchSparse` 的严格校验相反
+
+- **位置**：`fhydra/src/HydraRpc.cj:221-226`（对比 `:121-123`）
+- **来源**：存量
+- **判据**：review-checklist §11「错误处理缺失或静默」、§2「近似重复导致的行为漂移」
+- **证据**：静态确定 —— `recordOf` 的循环是 `for(index in 0..param.tokenIds.size){ if(index < param.weights.size){ sparse[...] } }`，两个方向都会丢：`weights` 更长时多余权重被丢弃，`tokenIds` 更长时尾部 token 被丢弃；`searchSparse` 对同一类输入直接 `throw JsonRpcException(BAD_PARAMS, 'tokenIds and weights must have the same length')`。
+- **描述**：调用方传错数组长度时写入成功但 sparse 向量少了一半，后续召回静默变差，没有任何错误或日志可追；查询侧却是硬报错，同一份数据两种行为。
+
+### [一般][存量] 参数边界几乎未校验：`ids` 的负 offset 直接进存储层、`limit` 无上限、`collection`/`id` 可为空
+
+- **位置**：`fhydra/src/HydraRpc.cj:143-156`（`ids`）、`:58-66` / `:87` / `:96`（`collection`、`id`）；`fhydra/src/HydraParams.cj:107-125`
+- **来源**：存量
+- **判据**：review-checklist §11「边界差一 / 越界」「空集合 / 空串未处理」、§10 正确性
+- **证据**：静态确定（offset 的越界表现待确认）—— `ids` 把 `param.offset` / `param.limit` 原样传给 `store.ids` / `store.idsFiltered`；`f_hydra/src/FStoreVectorStore.cj:377-381`（`idsFiltered` 为 `:433-437`）用 `var index = offset` 后直接 `all[index]`，没有下界保护。`limit` 只在存储层判 `<= 0`，没有上限。空 `id` 时 payload key 恰为 `h:{c}:d:`，与 `payloadPrefix` 完全相同，`count`/`ids`（`f_hydra/src/FStoreVectorStore.cj:302-316`、`353-366`）会把它当成 id 为 `""` 的一条就绪记录；空 `collection` 会产生 `h::…` 键。
+- **描述**：`hydra.ids` 的 `offset < 0` 会走到 `all[offset]`，按 `ArrayList` 的负索引语义要么抛越界（被 `JsonRpcServer` 兜成 `-32603 Internal error`，`f_jsonrpc/src/server/JsonRpcServer.cj:214-217`），要么返回错误分页；两种都不是 `-32602`，调用方无法区分"参数错"和"服务内部错"。空 `id` 写入后无法通过正常分页排查，且 `recover` 会把它当合法记录保留。
+
+### [一般][存量] `hydra_filterFields` 与 `filtersOf` 的三字段硬编码冲突，按注释示例配置会让过滤查询静默全空
+
+- **位置**：`fhydra/src/HydraConfig.cj:39`（示例）、`:43-59`；`fhydra/src/HydraRpc.cj:233-245`（`filtersOf`）
+- **来源**：存量
+- **判据**：review-checklist §11「语义与注释不符」、§14.1「接线缺失」、§2「领域知识被复制到传输层」
+- **证据**：静态确定 —— `HydraConfig.filterFields()` 允许任意字段（注释示例 `kind,namespace,userId`），`applyFilterFields` 会把它设为 `FStoreVectorStore.indexedFields`（`f_hydra/src/FStoreVectorStore.cj:547-559`、`520-535`）；但 `filtersOf` 只可能产出 `kind` / `save_day` / `tags` 三个键，`UpsertParam` 也没有 `namespace` / `userId` 字段。`FStoreVectorStore.allowedIds` 对不在白名单的字段直接返回空集合（`f_hydra/src/FStoreVectorStore.cj:736-744`）。
+- **描述**：按注释示例配置 `hydra_filterFields=kind,namespace,userId` 后，白名单变成这三个名字，`save_day` / `tags` 不再是可索引字段；任何带 `saveDay` 或 `tags` 的 `searchDense`/`searchSparse` 都会 0 结果，且不报错。这个配置项在本模块里没有任何合法取值能扩展过滤能力（只能收窄），是一个"配了就更差"的开关，而唯一说明它的地方给的是错误示例。
+
+### [一般][存量] 配置读取绕过 `f_config`：`hydra_*` 不支持命令行参数，也不支持敏感配置加密
+
+- **位置**：`fhydra/src/HydraConfig.cj:26`（`dataPath`）、`:32`（`secret`）、`:61-71`（`getVar` → `std.env.getVariable`）
+- **来源**：存量
+- **判据**：`references/fountain-baseline.md` §5「配置走 `f_config` 读取；不要散落的 `std.env`」；review-checklist §10 设计合理性
+- **证据**：静态确定 —— `HydraConfig.getVar` 只用 `std.env.getVariable`；同一进程里的 `mvc_port` 走 `MVCConfig` → `Config.getValue`（`f_mvc/src/MVCConfig.cj:197-200`），而 `f_config.Config` 明确支持"环境变量 + 命令行参数，命令行参数覆盖环境变量"并支持 SM4 加密的敏感配置（`f_config/src/Config.cj:24-38`）。`fhydra/cjpm.toml:2` 声明了 `fountain::f_config` 依赖，但 `src/` 里没有任何文件 import 它。
+- **描述**：启动方式出现不对称：`-mvc_port=18081` 这类命令行参数生效，`-hydra_secret=...` 不生效（只能靠环境变量）；共享密钥无法使用 `f_config` 的加密配置通道，只能明文放环境变量。与 fountain 统一配置约定不一致，也让运维排障时"为什么端口能改、密钥不能改"无法解释。
+
+### [一般][存量] `get` 不回传 filters，元数据只能写不能读，往返会丢 `kind`/`save_day`/`tags`
+
+- **位置**：`fhydra/src/HydraResults.cj:51-67`（`RecordDto` 无 filters 字段）、`fhydra/src/HydraRpc.cj:296-319`（`recordDto` 丢弃）
+- **来源**：存量
+- **判据**：review-checklist §11「契约与实现不符」、§14.1「只做了一半」；`f_hydra` 的 `get` 本身是回传 filters 的（`f_hydra/src/FStoreVectorStore.cj:128-131`）
+- **证据**：静态确定 —— `f_hydra` 的 `VectorRecord.filters` 在 `get` 时被 `readFilters` 还原，`HydraRpc.recordDto` 只复制 dense / titleDense / contentDense / sparse / colbert / saveTime，不写 filters；`RecordDto` 也没有对应字段。`f_llm/src/store/hydra/HttpTransport.cj:114-117` 读回后重建 `VectorRecord` 时同样不带 filters。
+- **描述**：调用方无法通过 `hydra.get` 得知一条记录当前挂在哪些过滤值上，任何"读-改-写"式迁移（`get` → 改 payload → `upsert`）都会把 `kind`/`save_day`/`tags` 清空——覆盖写会先删旧过滤索引（`f_hydra/src/FStoreVectorStore.cj:63`），再按新记录（filters 为空）重建，于是该记录从所有过滤倒排里消失。`scripts/conformance.sh` 走的是 f_llm 客户端，客户端从不发送 filters，因此现有冒烟/一致性脚本覆盖不到这条路径。
+
+### [一般][存量] 所有请求共享一个 `static store`，每个方法在独立线程执行；同 id 覆盖写可被读到中间态
+
+- **位置**：`fhydra/src/HydraRpc.cj:34`（`private static let store`）、`:57-94`（`upsert` 多键写）
+- **来源**：存量
+- **判据**：review-checklist §12.1「共享可变状态无保护」「发布逸出」「迭代与修改并发」；§11 并发正确性
+- **证据**：待确认（依赖 f_hydra 的线程安全契约）—— 共享路径确定：`f_jsonrpc` 对每个带超时的 `@JsonRpcMeta` 方法都 `spawn` 一个线程执行（`f_jsonrpc/src/server/JsonRpcServer.cj:286-292`），17 个方法都有超时注解，因此所有 RPC 并发跑在同一进程的这个 `store` 上；`FStoreVectorStore` 没有线程安全声明，且 `upsert`（`f_hydra/src/FStoreVectorStore.cj:57-94`）是"删旧倒排/旧 colbert/旧过滤索引 → 写 payload/dense/sparse → 写 ready"的多键序列，**覆盖写时不会先清 ready**。缺的信息：`f_store` 的并发保证只覆盖单键（`f_store/src/Store.cj:17-23` 声明 add/remove/get 无锁路径），多键原子性没有任何保证；也无法确认 f_llm 是否存在同 id 并发写。
+- **描述**：两个请求线程同时 upsert 同一个 id 时，读路径（`isReady` → 读 payload/dense）可能落在"旧 ready 仍在、payload 已换、sparse 倒排已删"的窗口里，返回新 payload + 旧/空向量；`remove` 与 `upsert` 交错还会留下孤儿键（`remove` 不区分版本）。这是服务端并发语义缺失，不是单纯的性能问题。
+
+### [一般][存量] `doc/fhydra-jsonrpc-api.md` 多处与实现不符，示例请求跑不通
+
+- **位置**：`fhydra/doc/fhydra-jsonrpc-api.md:3`、`:5`、`:13`、`:18`、`:35`、`:37-43`、`:45-53`、`:87-88`、`:93`、`:100-113`、`:143`、`:152`、`:166-172`
+- **来源**：存量
+- **判据**：review-checklist §13「API / 配置 / 默认值与源码不符」「示例代码不能用」
+- **证据**：静态确定，逐条对照：
+  - `:5` 写"服务端 = fhydra（动态库 + `fboot run`）"、`:13` 写 `fboot run --dylibPattern`，与 `:18`「自带 main」及 `fhydra/cjpm.toml:17`（`output-type = "executable"`）矛盾，且 `main.cj` 是唯一入口；
+  - `:37-43` 把 sparse 定义成 `"sparse": {"124084": 0.26}` 对象，实现只接受 `tokenIds` + `weights` 两个数组（`HydraParams.cj:87-88`、`HydraRpc.cj:121`）；
+  - `:45-53` 把 filters 定义成嵌套对象 `"filters": {...}`，`SearchParam`/`SparseParam` 是扁平的 `kind`/`saveDay`/`tags`（`HydraParams.cj:76-78`、`:90-92`），只有 `IdsParam` 有 `filters` 字段（`:112`）；
+  - `:93` 写"`hydra.get` 对未就绪/已删除/过期一律返回 `"null"`"，实现返回 `found=false` 的完整对象（`HydraRpc.cj:89-92`、`HydraResults.cj:49`），README `:41` 也是 `found` 语义；
+  - `:100-113` 的 upsert 示例既没有 `param` 包裹（`:87-88` 自己要求包裹），又使用 `sparse`/`colbert`/`filters` 三个不存在的字段，还声称返回 `{"ok":true}`（实现返回 `true`，`HydraRpc.cj:65`）；
+  - `:143` 声明 `clusters<0` → `-32602`，`:167` 未校验（`IvfIndex.build` 对 `requested <= 0` 一律按 `√n` 处理，`f_hydra/src/IvfIndex.cj:87`）；
+  - `:152`「FhydraVectorStore（待实现）」已实现（`f_llm/src/store/hydra/ContentStore.cj:255` 注册 `fhydra`）；`:166-172` 五个"待确认项"在实现里都已落定（鉴权用 `X-Hydra-Key`、denseB64 已支持、upsertBatch 已有、health 走 JSON-RPC、自带 main）；`:3` 状态仍是"待确认（确认后才写服务端）"。
+- **描述**：这是面向调用方的接口清单，按它写客户端会直接 422/方法名对不上；`scripts/e2e.sh` 用的是"正确写法"（`param` 包裹、扁平 kind），说明文档没跟着实现更新。
+
+### [一般][存量] `doc/fhydra-design.md` 整篇仍是 HTTP `/v1` REST 设计（含配置键），与当前 JSON-RPC 实现整体漂移
+
+- **位置**：`fhydra/doc/fhydra-design.md:284-296`（§3 HTTP API）、`:388-391`（`Authorization: Bearer`）、`:408-426`（§5 `FhydraVectorStore` HTTP 客户端）、`:432-442`（`fhydra_port` / `fhydra_path` / `fhydra_auth_token` / `fhydra_timezone` / `fhydra_max_records`）、`:216-217`（`kind_weights`）、`:241-246`（save_day UTC 归一 + 非白名单字段 400）、`:265`（tag ≤8 个/≤32 字符/转小写）、`:370-386`（Markdown+zip 导出）、`:469-483`（§8 决策记录）
+- **来源**：存量
+- **判据**：review-checklist §13「文档过期」「规格与实现漂移」、§14.1「承诺了但没实现」
+- **证据**：静态确定 —— `fhydra` 只注册了 `hydra.*` JSON-RPC 方法（`HydraRpc.cj:32`），没有 `/v1/*` 路由、没有 Bearer 鉴权（鉴权是 `X-Hydra-Key`，`HydraAuth.cj:36`）、没有 zip 导出；配置键完全对不上（实现读 `hydra_dataPath` / `hydra_secret` / `hydra_filterFields` + `mvc_port`，见 `HydraConfig.cj:25-45`）。§8「决策记录（2026-10-28 定稿）」里 `kind_weights`、`tags_any`（`:262-263`）、tag 上限、`fhydra_max_records`、`fhydra_timezone` 启动日志（`:443-449`）在 `src/` 中搜不到任何实现。
+- **描述**：文档只在 `:16` 补了一句"2026-10-31 由 f_mvc 改为 f_jsonrpc"，其余章节没跟着改。读者按 §5 的 `FhydraVectorStore(baseUrl, token)` 或 §6 的配置键部署会完全失败；§8 标"定稿"的语义（权重、tag 上限、时区归一）与实际能力不符，容易让调用方以为服务端会替他做时区换算与 tag 校验。是否补齐这些语义属于产品决定（当前 v1 可能是有意裁剪），但文档必须标注"未实现/仅设计"。
+
+### [一般][存量] README 完全没记录 `HydraConfig` 与 `hydra_filterFields`
+
+- **位置**：`fhydra/README.md:73-91`（"其他公开 API"）、`fhydra/README_en.md:72-90`
+- **来源**：存量
+- **判据**：review-checklist §14.2「公开 API 未文档化」「关键配置完全无文档」
+- **证据**：静态确定 —— `HydraConfig`（`HydraConfig.cj:24`）是 `public class`，含 `KEY_HEADER`、`dataPath`、`secret`、`filterFields` 共 4 个公开声明，README 的模块级清单（`:77`）里没有任何一项出现；`hydra_filterFields` 在两份 README 中全仓检索为零命中，只在 `HydraConfig.cj:39` 的注释和 `main.cj:26` 的注释里出现。`HydraAuth.UNAUTHORIZED`（`HydraAuth.cj:28`）同样未记录。
+- **描述**：`hydra_filterFields` 是唯一能改变过滤索引布局的运维开关（且按上一条发现误配会让过滤全空），却没写进 README；`README.md:11-13` 的启动示例只给了 `hydra_dataPath` / `hydra_secret` / `mvc_port`，读者不知道还有第三个 `hydra_` 配置。
+
 ## 统计
 
-- 严重 324 条 / 一般 1711 条
-- 其中存量：严重 309 / 一般 1638
+- 严重 325 条 / 一般 1722 条
+- 其中存量：严重 310 / 一般 1649

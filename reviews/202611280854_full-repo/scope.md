@@ -2,7 +2,8 @@
 
 - **项目根**：`D:/docs/work/cangjie/projects/fountain`
 - **审查范围**：`.`
-- **默认范围**：所有 `f_*` 模块 + `fboot` / `fdbm` / `fmq` / `fprobe`；不含 `f*demo` 与 `.worktrees`
+- **默认范围**：所有以 `f` 开头的模块目录 —— `f_*` 以及不带下划线的 `fboot` / `fdbm` / `fhydra` / `fmq` / `fprobe`；不含 `f*demo`（`fdemo` / `fdbmdemo` / `fjsonrpcdemo` / `fmcpdemo` / `fmqdemo` / `frpcdemo`）与 `.worktrees`
+- **范围修正（2026-11-28）**：初版默认集只写了 `f_*` + `fboot/fdbm/fmq/fprobe`，漏掉了同样以 `f` 开头但不带下划线的 `fhydra`（6 个 .cj + 4 个 .md）；由用户指出后补审，见 `docs/review/2026-11-28/fhydra.md`
 - **基线**：工作区快照（sts/1.3.x 工作区，未对照远端目标分支）
 - **审查单元**：模块（一份模块一份报告，见 `modules.md`）
 - **报告目录**：`docs/review/2026-11-28/`（`<module>.md`）

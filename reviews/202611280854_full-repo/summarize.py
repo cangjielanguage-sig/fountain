@@ -140,7 +140,7 @@ if miss:
 else:
     s.append("无。")
 s.append("")
-s.append("**审查方式**：63 个模块全部由 reviewer 子 agent 按 `files/<module>.partN.txt` 逐子轮完成；")
+s.append(f"**审查方式**：{len(rows)} 个模块全部由 reviewer 子 agent 按 `files/<module>.partN.txt` 逐子轮完成；")
 s.append("15 个超大/后补模块（`f_chart`、`f_jit`、`f_llm`、`f_mcp`、`f_probe`、`f_rpc`、`f_security`、`f_svg`、`f_tui`、`f_uring`、`f_xml`、`f_zip`、`fdbm`、`fmq`、`fprobe`）的全量报告是 `docs/review/2026-11-28/<module>_v2.md`，同日早先的抽样版 `<module>.md` 只保留作历史对照（已在文件头标注被 v2 取代）。")
 s.append("每份 v2 的「文件覆盖」表与 `files/<module>.txt` 行数已机械核对一致（0 缺口）。")
 s.append("")
