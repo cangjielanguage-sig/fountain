@@ -18,6 +18,30 @@ description: 当用户要求给 fountain 的 `f_*` 模块做发布前加固与�
 - 要回答"依赖里有没有已知漏洞"，包括 SDK 打包进来的第三方库
 - 想把一次性的加固检查变成每个 PR 自动跑的基线
 
+## 逐模块推进（不许抽样）
+
+审计对象是**全部模块**。清单以磁盘为准，不以根 `cjpm.toml` 为准——本仓库 59 个 `f_*/` 目录里只有 40 个接入了根依赖，`f_jit`、`f_mq`、`f_protocol`、`f_rpc`、`f_uring` 等 19 个是独立模块，按依赖枚举会静默漏掉。
+
+```bash
+ls -d f_*/ | wc -l          # 59
+```
+
+逐模块执行用 `scripts/module_sweep.sh`（已实测：单模块超时、失败不中断、产出 TSV）：
+
+```bash
+bash skills/fountain-release-hardening/scripts/module_sweep.sh --mode build --timeout 600 --out modules.tsv
+```
+
+规则：
+
+- 顺序按根依赖（近似拓扑序）走，上游坏了不会把下游一起误判；未接入根依赖的模块追加在后
+- 单模块失败不中断。一个模块红不代表别的模块没问题，跑完再汇总
+- 状态只有 `PASS` / `FAIL`（附错误首行）/ `TIMEOUT`，报告里**不允许出现"未跑"**
+- 只有目录缺 `cjpm.toml` 才算 `N/A`，且要写判据
+- 每个模块的日志留在 `/tmp/sweep_<module>.log`，报告里引用失败模块的那一行
+
+审计本身也逐模块：每个模块一份 `<module>/expected-api.txt`，`surface_audit.sh` 对每个模块的 `.so` 各跑一次。**先 `--mode build` 再审计**，否则审的是上一轮的产物。
+
 ## 执行载体（写代码、跑测试都在这里）
 
 先判平台，再决定**代码与测试的创建、修改**发生在哪（报告与方案属文档，可在任一环境写，它们不改编译产物）。判断完不要来回切：在 Windows 侧写 `.cj`、再回 WSL 编译，会带来 CRLF、路径混用、编辑器写空这三类问题，是这套技能最常见的失败来源。
@@ -100,7 +124,7 @@ MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash /mnt/d/docs/work/cangjie/projects
 
 必需小节，缺一不可：
 
-1. **测试范围与命令**：构建了什么、审计了哪个产物、跑了哪几条命令、退出码
+1. **模块覆盖表与命令**：59 个模块逐行（模块 / 状态 / 命令 / 结果），与 `module_sweep.sh` 的 TSV 对齐，表里不许出现"未跑"；再写构建了什么、审计了哪些产物、退出码
 2. **结论摘要**：通过 / 违例 / 未判定各几条，违例逐条列出
 3. **优化方案**：每条给出「位置（`文件:行号` 或符号名）、证据（命令输出片段）、改法、优先级 P0–P2、验收方式」
 4. **未验证项与下一步**：哪些没查（如间接依赖、其他架构产物）、为什么没查
@@ -137,4 +161,5 @@ MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash /mnt/d/docs/work/cangjie/projects
 ## 随包资源
 
 - `scripts/surface_audit.sh`：导出面与加固基线检查，支持 `--emit-allowlist`
+- `scripts/module_sweep.sh`：逐模块执行 `cjpm build`/`cjpm test`，产出覆盖 TSV（本仓库 59 个模块，另两个技能共用这一个脚本）
 - `scripts/dep_inventory.py`：解析 `cjpm.toml`/`cjpm.lock` 生成待查表，只列事实不猜 CVE
