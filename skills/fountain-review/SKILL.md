@@ -128,7 +128,7 @@ git branch -d fix/review-<YYYYMMDD>
 - **`project_root`**（必填）— 仓颉项目根目录绝对路径
 - **`source_branch`**（必填）— 待审查源分支；快照模式填当前分支
 - **`target_branch`**（必填）— squash 目标分支；快照模式与 source 相同
-- **`scope`**（可选，默认 `.`）— 模块相对路径。默认范围 = 当前分支所有 `f_*` 模块 + `fboot` / `fdbm` / `fmq` / `fprobe`，排除 `f*demo` 与 `.worktrees`
+- **`scope`**（可选，默认 `.`）— 模块相对路径。默认范围 = 当前分支所有**以 `f` 开头**的模块（`f_*` 以及 `fboot` / `fdbm` / `fhydra` / `fmq` / `fprobe` 这类不带下划线的同族目录），排除 `f*demo`、`fleet` 与 `.worktrees`
 - **`baseline`**（可选）— `branch`（分支差异）或 `snapshot`（工作区快照）；缺省时按可观察条件判定
   - 基线**只决定「来源」标注**（本次改动 / 存量），不缩小审查范围——两种基线下都全量审全部模块与文件
 - **`report_dir`**（默认 `{project_root}/docs/review/<YYYY-MM-DD>/`）— 模块报告落盘目录
@@ -184,7 +184,7 @@ python <skill_dir>/scripts/review_workdir.py \
 
 模块判定：目录含 `cjpm.toml` 且 `src/` 下至少一个 `.cj`（工作区根因无 `src` 被跳过）；每个模块会同时统计 `.cj` 数与 `.md` 数，并生成 `files/<module>.txt` 文件清单（含 README 与 `doc/**`）。
 
-**默认审查范围**：当前分支**所有 `f_*` 模块 + `fprobe` / `fboot` / `fdbm` / `fmq`**。**不含 `.worktrees/` 下的任何代码，也不含 `fdemo` / `fdbmdemo` / `fmqdemo` / `frpcdemo` 等 `f*demo` 示例模块**（`fleet`、`src`、`docs`、`scripts` 等非模块目录同理）。显式 `--scope <目录>` 时按该目录审、不再套默认过滤；需要连示例模块一起扫时加 `--include-all`。
+**默认审查范围**：当前分支**所有以 `f` 开头的模块目录**——`f_*` 全部，加上 `fboot` / `fdbm` / `fhydra` / `fmq` / `fprobe` 这类不带下划线的同族模块（新增的 `fxxx` 型模块自动进入范围，不必登记）。**不含 `.worktrees/` 下的任何代码，也不含 `fdemo` / `fdbmdemo` / `fmqdemo` / `frpcdemo` 等 `f*demo` 示例模块**（`fleet`、`src`、`docs`、`scripts` 等非模块目录同理）。显式 `--scope <目录>` 时按该目录审、不再套默认过滤；需要连示例模块一起扫时加 `--include-all`。
 
 已有 `scope.md` 时不要覆盖，改用 `--force`。
 

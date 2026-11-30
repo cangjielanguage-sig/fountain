@@ -8,7 +8,7 @@
 | --- | --- |
 | `target` | 用户说「当前目录」→ cwd；说「某个模块」→ 该模块目录；说「某个项目」→ 项目根 |
 | `project_root` | `git -C <target> rev-parse --show-toplevel`；没有 git / git 不可用时用 `<target>` 向上找 `cjpm.toml` / `openspec/` 的目录 |
-| `scope` | 模块模式 = 模块相对 `project_root` 的路径；项目模式 = `.`（默认范围：所有 `f_*` + `fboot` / `fdbm` / `fmq` / `fprobe`，不含 `f*demo` 与 `.worktrees`） |
+| `scope` | 模块模式 = 模块相对 `project_root` 的路径；项目模式 = `.`（默认范围：所有以 `f` 开头的模块 —— `f_*` 与 `fboot` / `fdbm` / `fhydra` / `fmq` / `fprobe` 这类同族目录，不含 `f*demo`、`fleet` 与 `.worktrees`） |
 | `source_branch` | 当前分支（`git branch --show-current`） |
 | `target_branch` | `master` 存在用 `master`，否则 `main`；用户显式指定优先 |
 
@@ -57,7 +57,7 @@ parallel_per_batch = 2（默认，按模块计）
 
 - 项目根：<project_root>
 - 审查范围：<scope（模块路径或 .）>
-- 默认范围：所有 `f_*` 模块 + `fboot` / `fdbm` / `fmq` / `fprobe`；不含 `f*demo` 示例模块与 `.worktrees`
+- 默认范围：所有以 `f` 开头的模块（`f_*` + `fboot` / `fdbm` / `fhydra` / `fmq` / `fprobe` 等同族目录）；不含 `f*demo` 示例模块、`fleet` 与 `.worktrees`
 - 全量要求：模块内每个 `.cj` 与 `.md` 都要读到，文件清单见 `{workdir}/files/<module>.txt`
 - 基线：<分支 source → target 的 diff / 工作区快照>
 - 审查单元：模块（清单见 `modules.md`，一模块一报告）
