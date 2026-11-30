@@ -253,7 +253,7 @@ WORKFLOW_SKILLS = [
     "fountain-add-dependency", "fountain-api-lookup", "fountain-build-server",
     "fountain-port-other-lang", "fountain-adopt-cangjie", "fountain-upgrade-legacy",
     "fountain-develop-framework", "fountain-configure-module",
-    "fountain-review", "fountain-publish",
+    "fountain-review", "fountain-publish", "fountain-pentest-module",
 ]
 
 
