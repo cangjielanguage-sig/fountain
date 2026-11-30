@@ -1,0 +1,27 @@
+# f_cache 1.3.x 导出基线（人工确认：2026-11-30）
+#
+# 判据：README 记录的公开 API 才保留 —— HeapCache、HeapCacheBuilder、
+# WeakHeapCache、Priority 及四个 DEFAULT_* 常量；另保留编译器生成的
+# 包初始化符号（_CGP*）、公开类型的 .tt 和包的 .packageInfo（运行时加载所需）。
+#
+# 包内私有实现（ConcHashMap、SyncLinkedHashMap、WeakKey、PrioritySnap、
+# 各迭代器、DeathNote、SweepStats）不属于 API，不列入；其符号出现在
+# .dynsym 即视为导出面泄漏，必须用 version script 或 -fvisibility=hidden
+# 收敛，不能靠 strip（strip 不清理 .dynsym）。
+#
+# 维护规则：公共 API 变更与白名单更新必须同一个 PR。
+_CN16fountain:f_cache9HeapCache*
+_CN16fountain:f_cache16HeapCacheBuilder*
+_CN16fountain:f_cache13WeakHeapCache*
+_CN16fountain:f_cache8Priority*
+_CN16fountain:f_cache27DEFAULT_HEAP_CACHE_MAX_LIFE*
+_CN16fountain:f_cache27DEFAULT_HEAP_CACHE_MAX_SIZE*
+_CN16fountain:f_cache33DEFAULT_HEAP_CHECK_CHECK_DURATION*
+_CN16fountain:f_cache36DEFAULT_HEAP_CACHE_CONCURRENCY_LEVEL*
+_CPI16fountain:f_cache9HeapCache*
+_CGP17fountain::f_cache*
+fountain::f_cache:HeapCache.tt
+fountain::f_cache:HeapCacheBuilder.tt
+fountain::f_cache:Priority.tt
+fountain::f_cache:WeakHeapCache.tt
+fountain/f_cache_fountain/f_cache_*.packageInfo
