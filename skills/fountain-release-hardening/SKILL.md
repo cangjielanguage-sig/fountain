@@ -53,6 +53,11 @@ Windows 侧传给 WSL 的命令里含有 `$(...)` / `$?` 时，外层要用脚�
 
 - **禁止 `ldd`**。它会触发目标库的加载器行为，等于执行被检查的代码。只解析：`readelf -d`、`nm -D`、`objdump`。
 - **禁止无来源的 CVE**。编号、CVSS、修复版本三者必须来自可打开的页面并附链接。查不到就写"未验证"，不要给编号——编号看起来最像证据，也最容易被编造。
+- **CVE 检索必须可复现**。不要用 `keywordSearch=pcre2` 随手搜（实测同一台机器三次运行给出三组不同 CVE，因为关键词检索结果不完整）。按 CPE 拉全量再按版本区间过滤：
+  ```bash
+  curl -s "https://services.nvd.nist.gov/rest/json/cves/2.0?virtualMatchString=cpe:2.3:a:pcre:pcre2&resultsPerPage=200"
+  ```
+  报告里记录查询 URL 与 `totalResults`，否则下一个人拿到的是另一组结论。产物里出现第三方库（`strings` 或 NEEDED 里看到 `pcre2`/`zlib`/`openssl`）就走这一步。
 - **导出符号数量本身不是问题**。143 个导出既可能是正常 API 面，也可能是泄漏，只有白名单能判定。
 - **strip 不是解法**。`strip --strip-unneeded` 对 `.dynsym` 无效；导出面只能靠 `-fvisibility=hidden`、显式导出标注、version script（`global: api; local: *;`）收敛。
 - **测试代码不进发布产物**。检查有没有把 `@Bench`/`@Test` 注册编译进 release：这类注册会带来对 `libcangjie-std-unittest` 的硬依赖，`readelf -d` 的 NEEDED 里能直接看到。
@@ -68,9 +73,47 @@ Windows 侧传给 WSL 的命令里含有 `$(...)` / `$?` 时，外层要用脚�
 | 把审计脚本输出直接当报告 | 没有结论与待办，下一个人无法接手 | 三列结论表，未判定项单列 |
 | 白名单一次写死不再更新 | API 演进后要么误报要么被整体忽略 | 每次改公共 API 都在同一 PR 更新白名单 |
 
+## 测试后必做：写优化方案
+
+审计跑完（不论通过还是违例）必须落一份优化方案到 `docs/review/<yyyy-MM-dd>/<module>.md`：
+
+- `<yyyy-MM-dd>` 取运行当天，`<module>` 取模块目录名（如 `f_cache`）
+- **文件已存在时不要覆盖**：追加一节 `## 测试驱动的优化方案（加固审计 HH:MM）`；同标题小节已存在则替换该小节
+- 这一条不是可选项。没有落盘 = 这次审计只完成了一半，下一个人无法从对话记录里取到结论
+
+必需小节，缺一不可：
+
+1. **测试范围与命令**：构建了什么、审计了哪个产物、跑了哪几条命令、退出码
+2. **结论摘要**：通过 / 违例 / 未判定各几条，违例逐条列出
+3. **优化方案**：每条给出「位置（`文件:行号` 或符号名）、证据（命令输出片段）、改法、优先级 P0–P2、验收方式」
+4. **未验证项与下一步**：哪些没查（如间接依赖、其他架构产物）、为什么没查
+
+硬规则：没有证据的条目不写，宁可写"未判定"；优化方案要能被别人直接执行，不能只写"建议收敛导出面"这种无法验收的话。
+
+## 优化方案之后：修复流水线
+
+方案落盘只是第一步。只要方案里有 P0/P1 条目，就必须走完下面五步才算这次审计结束；一条都没有时，在方案里写"本次无可执行项"即可，**不要为空变更建分支**——空变更只是噪音。
+
+1. **建隔离工作区**（**REQUIRED SUB-SKILL:** `using-git-worktrees`）
+   先在源工作区记下源分支：`git rev-parse --abbrev-ref HEAD`（例如 `sts/1.3.x`），写进方案头部。分支名用 `fix/<module>-<主题>-<yyyyMMdd>`，worktree 放 `.worktrees/<同名>`（与仓库既有 `feature/*` 的做法一致）。进入 worktree 后确认 `git status --porcelain` 为空、`cjpm test` 在基线上是绿的。
+
+2. **按 TDD 改**（**REQUIRED SUB-SKILL:** `test-driven-development`）
+   每条 P0/P1 先写一条会失败的用例，看到红灯再写最小实现。加固类条目最常见的可回归判据是脚本：导出面用 `surface_audit.sh` 退出码由 1 变 0，加固项用 `readelf` 的断言，依赖项用"NEEDED 里不再出现某个库"。
+
+3. **走 OpenSpec 全流程**（**REQUIRED SUB-SKILL:** `openspec`）
+   `openspec update` → `openspec list --json`。**若有在途变更，先问用户是继续它、归档它，还是允许并行开新的**，不要自己决定。随后 `openspec new change "<module>-<kebab 主题>"`，把方案条目逐条写成 tasks；propose 完成后**停下等用户评审**，评审通过才进入 apply。apply 之后 `openspec validate <name> --strict`（或走 `openspec-verify-change`），再 `openspec archive <name>`。
+
+4. **合入并推送源分支**
+   合并前在源工作区确认 `git status --porcelain` 为空——源检出可能被别的会话共用，**不要用 `git stash` 清理**，非空就停下来问。然后 `git fetch origin`、`git merge --no-ff fix/<分支名>`、`cjpm test` 全绿、`git push origin <源分支>`。推送前用 `git log --oneline origin/<源分支>..HEAD` 确认只含本次提交。
+
+5. **回填**：把 worktree 路径、分支名、OpenSpec 变更名、合并提交号写回 `docs/review/<yyyy-MM-dd>/<module>.md` 对应条目的"验收方式"列。
+
+红线：不删除 worktree、不删除分支、不强推；合并冲突解不了就停在这个状态并汇报，不要在源分支上 `--theirs` 糊过去；测试没全绿不许合。
+
 ## 产物
 
 - `<module>/expected-api.txt`：导出符号基线，随 Git 演进
+- `docs/review/<yyyy-MM-dd>/<module>.md`：测试驱动的优化方案（必产出）
 - 一份 markdown 结论：检查项 / 结论 / 证据 / 待办
 - 依赖取证表：组件 / 来源 / 版本 / 取证状态 / 链接
 

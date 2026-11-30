@@ -91,6 +91,43 @@ Windows 传给 WSL 的命令含 `$` 时，先写进 `.sh` 文件再 `MSYS_NO_PAT
 | 只跑一次 60 秒就下结论 | 绝大多数缺陷不会在这个窗口内出现 | 接 nightly，按周看产出 |
 | 把 crash 文件提交进仓库 | 仓库膨胀，且 artifact 不是回归用例 | 转成 `@Test` 常量用例后丢弃 artifact |
 
+## 测试后必做：写优化方案
+
+每一轮 fuzz 结束（哪怕零命中）都必须落一份优化方案到 `docs/review/<yyyy-MM-dd>/<module>.md`：
+
+- `<yyyy-MM-dd>` 取运行当天，`<module>` 取被测模块目录名（如 `f_data`）
+- **文件已存在时不要覆盖**：追加一节 `## 测试驱动的优化方案（fuzz HH:MM）`；同标题小节已存在则替换该小节
+- 零命中同样要写：记录 `stat::number_of_executed_units`、`average_exec_per_sec`、语料增长，说明"跑了多少、覆盖到哪、下一轮该换什么策略"。没有产出统计的 fuzz 轮次等于没跑
+
+必需小节，缺一不可：
+
+1. **测试范围与命令**：目标入口、编译命令、运行参数、时长、执行次数
+2. **命中与产物**：crash artifact 的 Base64 输入、复现命令、已转成的回归用例路径（没有则写"零命中"）
+3. **优化方案**：每条给出「位置（`文件:行号`）、根因、改法、优先级 P0–P2、验收方式（回归用例由红转绿；`-runs=1 <artifact>` 只用于复现，不作为验收）」
+4. **未验证项与下一步**：语料/字典缺口、只跑了短窗口、未覆盖的分支、下一步该加哪个 target
+
+硬规则：artifact 本身不是交付物，转成 `@Test` 才算；方案里必须能在不重新 fuzz 的前提下复现每条结论。
+
+## 优化方案之后：修复流水线
+
+方案落盘只是第一步。只要方案里有 P0/P1 条目（典型是 crash artifact 对应的缺陷），就必须走完下面五步；零命中时不要为空变更建分支，在方案里写清跑了多少、下一轮换什么策略即可。
+
+1. **建隔离工作区**（**REQUIRED SUB-SKILL:** `using-git-worktrees`）
+   先 `git rev-parse --abbrev-ref HEAD` 记下源分支并写进方案头部。分支 `fix/<module>-<主题>-<yyyyMMdd>`，worktree 放 `.worktrees/<同名>`。进入后确认工作区干净、基线 `cjpm test` 全绿。
+
+2. **按 TDD 改**（**REQUIRED SUB-SKILL:** `test-driven-development`）
+   先把 artifact 转成常量 `@TestCase` 并确认它失败（`-runs=1 <artifact>` 只是复现，不是回归资产），再改实现。改完重跑 `-runs=1`，并跑一次 `cjpm test` 确认没弄红别的用例。
+
+3. **走 OpenSpec 全流程**（**REQUIRED SUB-SKILL:** `openspec`）
+   `openspec update` → `openspec list --json`，**有在途变更先问用户**（继续 / 归档 / 允许并行）。`openspec new change "<module>-<kebab 主题>"`，tasks 里写清"哪个入口、哪类输入、期望的拒绝语义"。propose 后**停下等用户评审**；apply → `openspec validate <name> --strict` → `openspec archive <name>`。
+
+4. **合入并推送源分支**
+   源工作区 `git status --porcelain` 为空才合并（共享检出，**禁用 `git stash`**）；`git fetch origin`；`git merge --no-ff fix/<分支名>`；`cjpm test` 全绿；`git push origin <源分支>`；推送前 `git log --oneline origin/<源分支>..HEAD` 自检。
+
+5. **回填**：worktree 路径、分支、变更名、合并提交号写回方案条目；同时记录这次 fuzz 的 target 是否已进 nightly，避免下次重复从零搭。
+
+红线：artifact 与 corpus 不进仓库；不删 worktree、不删分支、不强推；测试没全绿不许合。
+
 ## 随包资源
 
 - `assets/fuzz_target.cj`：可编译的目标模板，含"非法输入 return 0 / 真缺陷抛异常"的分离写法
