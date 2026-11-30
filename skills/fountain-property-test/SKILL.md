@@ -22,10 +22,10 @@ description: 当用户要求给 fountain 模块的解析、编解码、时间/�
 
 ## 逐模块推进（不许抽样）
 
-测试对象是**全部模块**。清单以磁盘为准，不以根 `cjpm.toml` 为准——本仓库 59 个 `f_*/` 目录里只有 40 个接入了根依赖，`f_jit`、`f_mq`、`f_protocol`、`f_rpc`、`f_uring` 等 19 个是独立模块，按依赖枚举会静默漏掉。
+测试对象是**全部模块**，共 64 个：59 个 `f_*` 目录，加上不带下划线的 `fboot`、`fdbm`、`fmq`、`fprobe`、`fhydra`。清单以磁盘为准，不以根 `cjpm.toml` 为准——59 个 `f_*` 里只有 40 个接入了根依赖，`f_jit`、`f_mq`、`f_protocol`、`f_rpc`、`f_uring` 等 19 个是独立模块，按依赖枚举会静默漏掉。
 
 ```bash
-ls -d f_*/ | wc -l          # 59
+bash skills/fountain-release-hardening/scripts/module_sweep.sh --list | wc -l   # 64
 ```
 
 逐模块执行用 `skills/fountain-release-hardening/scripts/module_sweep.sh`（已实测：单模块超时、失败不中断、产出 TSV）：
@@ -129,7 +129,7 @@ MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash /mnt/d/docs/work/cangjie/projects
 
 必需小节，缺一不可：
 
-1. **模块覆盖表与命令**：59 个模块逐行（模块 / 状态 / 性质数 / 结果），与 `module_sweep.sh` 的 TSV 对齐，表里不许出现"未跑"；再写被测入口、性质清单、语料规模与 seed、失败与跳过数
+1. **模块覆盖表与命令**：64 个模块逐行（模块 / 状态 / 性质数 / 结果），与 `module_sweep.sh` 的 TSV 对齐，表里不许出现"未跑"；再写被测入口、性质清单、语料规模与 seed、失败与跳过数
 2. **最小反例**：每个失败给一条最短输入、期望行为、实际行为
 3. **优化方案**：每条给出「位置（`文件:行号`）、根因、改法、优先级 P0–P2、验收方式（哪条断言会由红转绿）」
 4. **未验证项与下一步**：被 `@Skip` 的用例、没覆盖的输入形态、依赖了标准库而无法在本仓库修复的部分

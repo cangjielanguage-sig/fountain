@@ -21,10 +21,10 @@ description: 当用户要求用 stdx.fuzz 给 fountain 的解析、编解码、�
 
 ## 逐模块推进（不许抽样）
 
-fuzz 也要逐模块覆盖。清单以磁盘为准，不以根 `cjpm.toml` 为准——本仓库 59 个 `f_*/` 目录里只有 40 个接入了根依赖，`f_jit`、`f_mq`、`f_protocol`、`f_rpc`、`f_uring` 等 19 个是独立模块，按依赖枚举会静默漏掉。
+fuzz 也要逐模块覆盖，共 64 个：59 个 `f_*` 目录，加上不带下划线的 `fboot`、`fdbm`、`fmq`、`fprobe`、`fhydra`。清单以磁盘为准，不以根 `cjpm.toml` 为准——59 个 `f_*` 里只有 40 个接入了根依赖，`f_jit`、`f_mq`、`f_protocol`、`f_rpc`、`f_uring` 等 19 个是独立模块，按依赖枚举会静默漏掉。
 
 ```bash
-ls -d f_*/ | wc -l          # 59
+bash skills/fountain-release-hardening/scripts/module_sweep.sh --list | wc -l   # 64
 ```
 
 先跑一遍基线测试，确认模块本身是绿的；基线上就红的模块先修，不要在坏基线上写 target：
@@ -148,7 +148,7 @@ fuzz 目标是独立可执行文件，用 `cjc` 直编、不进 `cjpm` 构建—
 
 必需小节，缺一不可：
 
-1. **模块覆盖表与命令**：59 个模块逐行（模块 / 状态 / target 路径 / 执行数），与 `module_sweep.sh` 的 TSV 对齐，表里不许出现"未跑"；再写编译命令、运行参数、时长
+1. **模块覆盖表与命令**：64 个模块逐行（模块 / 状态 / target 路径 / 执行数），与 `module_sweep.sh` 的 TSV 对齐，表里不许出现"未跑"；再写编译命令、运行参数、时长
 2. **命中与产物**：crash artifact 的 Base64 输入、复现命令、已转成的回归用例路径（没有则写"零命中"）
 3. **优化方案**：每条给出「位置（`文件:行号`）、根因、改法、优先级 P0–P2、验收方式（回归用例由红转绿；`-runs=1 <artifact>` 只用于复现，不作为验收）」
 4. **未验证项与下一步**：语料/字典缺口、只跑了短窗口、未覆盖的分支、下一步该加哪个 target
