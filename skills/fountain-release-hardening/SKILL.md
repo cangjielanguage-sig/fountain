@@ -18,23 +18,40 @@ description: 当用户要求给 fountain 的 `f_*` 模块做发布前加固与�
 - 要回答"依赖里有没有已知漏洞"，包括 SDK 打包进来的第三方库
 - 想把一次性的加固检查变成每个 PR 自动跑的基线
 
-## 执行环境
+## 执行载体（写代码、跑测试都在这里）
 
-两种环境执行同一组命令，只是入口不同：
+先判平台，再决定**代码与测试的创建、修改**发生在哪（报告与方案属文档，可在任一环境写，它们不改编译产物）。判断完不要来回切：在 Windows 侧写 `.cj`、再回 WSL 编译，会带来 CRLF、路径混用、编辑器写空这三类问题，是这套技能最常见的失败来源。
 
-| 场景 | 入口 |
-|---|---|
-| Windows 开发机 | `wsl -d Ubuntu-24.04 -- bash -lc '<命令>'` |
-| 鸿蒙 PC（融合开发引擎） | 引擎终端内直接执行，不要加 `wsl` 前缀 |
+| 当前环境 | 判定方式 | 代码与测试的创建 / 修改 / 构建 / 运行，全部在这里 |
+|---|---|---|
+| Windows | `uname` 含 `MINGW`/`MSYS`，或 `wsl -l -q` 能列出 Ubuntu-24.04 | WSL：`wsl -d Ubuntu-24.04 -- bash -lc '<命令>'`；需要连续操作时先 `wsl` 进交互 shell 再 `cd` 到仓库 |
+| 鸿蒙 PC（融合开发引擎） | `uname -m` 为 `aarch64`，且 `CANGJIE_ROOT` 指向 `/mnt/linux_share/...` | 引擎终端内直接执行，**不要加 `wsl` 前缀** |
 
-前置动作两边一样，必须先激活环境，否则 `cjpm`/`cjc` 不在 PATH：
+激活（命令相同，脚本不同）：
 
 ```bash
-source <fountain>/cangjie.sh    # 融合开发环境用仓库自带脚本；鸿蒙本机用 cangjie-hmos.sh
-cj env 1.3.0 1.3.0              # 参数是 SDK 版本 与 stdx 版本，按仓库当时版本取
+source <fountain>/cangjie.sh        # 融合开发环境
+source <fountain>/cangjie-hmos.sh   # 鸿蒙本机
+cj env 1.3.0 1.3.0                  # SDK 版本、stdx 版本，按仓库当时版本取
 ```
 
-Windows 侧传给 WSL 的命令里含有 `$(...)` / `$?` 时，外层要用脚本文件执行，否则会被本地 shell 提前展开：把命令写进 `probe.sh`，再 `wsl -d Ubuntu-24.04 -- bash <绝对路径>`（配合 `MSYS_NO_PATHCONV=1`）。
+写文件也只在载体里做。可靠写法只有两种：
+
+```bash
+# 写法一：先 wsl 进交互 shell，再在 WSL 里直接写（首选）
+cat > /mnt/d/docs/work/cangjie/projects/fountain/f_cache/expected-api.txt <<'EOF'
+...文件内容...
+EOF
+
+# 写法二：必须从 Windows 侧发起时，把上面整段存成 .sh，再执行
+MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash /mnt/d/docs/work/cangjie/projects/fountain/skills/.write_allowlist.sh
+```
+
+**不要把 heredoc 内联进 `bash -lc '...'`**：经 Git Bash 转发后重定向会失败（实测 `/tmp/x.cj: No such file or directory`）。同理，命令里含 `$`、`$(...)`、`$?` 时也必须走写法二，否则变量会在本地 shell 被提前展开成空串。
+
+落盘后立刻核对三件事：`file` 显示 UTF-8 且不带 CRLF；`wc -c` 非 0（编辑器偶发写空文件）；`cjpm build` 能过。`.cj` 文件必须带 Apache 2.0 头且在 `package` 之前。
+
+**改完必须重新 `cjpm build` 再跑 `surface_audit.sh`**——审计对象是编译产物，不重建就是在审旧库，结论会假性通过。
 
 ## 流程
 

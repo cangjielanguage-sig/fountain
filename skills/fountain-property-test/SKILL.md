@@ -50,19 +50,40 @@ description: 当用户要求给 fountain 模块的解析、编解码、时间/�
 
 生成语料时注意 `$`：仓颉字符串里 `$` 会触发插值，语料含 `${` 会导致 `unterminated string interpolation` 编译错误。`gen_cases.py` 已把 `$` 从字符池里排除；自己写生成器时要显式处理。
 
-## 执行环境
+## 执行载体（写代码、跑测试都在这里）
 
-| 场景 | 入口 |
-|---|---|
-| Windows 开发机 | `wsl -d Ubuntu-24.04 -- bash -lc '<命令>'` |
-| 鸿蒙 PC（融合开发引擎） | 引擎终端内直接执行，不加 `wsl` 前缀 |
+先判平台，再决定**代码与测试的创建、修改**发生在哪（报告与方案属文档，可在任一环境写，它们不改编译产物）。判断完不要来回切：在 Windows 侧写 `.cj`、再回 WSL 编译，会带来 CRLF、路径混用、编辑器写空这三类问题，是这套技能最常见的失败来源。
+
+| 当前环境 | 判定方式 | 代码与测试的创建 / 修改 / 构建 / 运行，全部在这里 |
+|---|---|---|
+| Windows | `uname` 含 `MINGW`/`MSYS`，或 `wsl -l -q` 能列出 Ubuntu-24.04 | WSL：`wsl -d Ubuntu-24.04 -- bash -lc '<命令>'`；需要连续操作时先 `wsl` 进交互 shell 再 `cd` 到仓库 |
+| 鸿蒙 PC（融合开发引擎） | `uname -m` 为 `aarch64`，且 `CANGJIE_ROOT` 指向 `/mnt/linux_share/...` | 引擎终端内直接执行，**不要加 `wsl` 前缀** |
+
+激活（命令相同，脚本不同）：
 
 ```bash
-source <fountain>/cangjie.sh    # 融合开发环境用仓库脚本；鸿蒙本机用 cangjie-hmos.sh
-cj env 1.3.0 1.3.0
+source <fountain>/cangjie.sh        # 融合开发环境
+source <fountain>/cangjie-hmos.sh   # 鸿蒙本机
+cj env 1.3.0 1.3.0                  # SDK 版本、stdx 版本，按仓库当时版本取
 ```
 
-Windows 传给 WSL 的命令含 `$(...)`、`$?` 时必须先写进 `.sh` 文件再执行，否则会被本地 shell 提前展开成空串。
+写文件也只在载体里做。可靠写法只有两种：
+
+```bash
+# 写法一：先 wsl 进交互 shell，再在 WSL 里直接写（首选）
+cat > /mnt/d/docs/work/cangjie/projects/fountain/f_data/src/DurationProperty_test.cj <<'EOF'
+...文件内容...
+EOF
+
+# 写法二：必须从 Windows 侧发起时，把上面整段存成 .sh，再执行
+MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash /mnt/d/docs/work/cangjie/projects/fountain/skills/.write_test.sh
+```
+
+**不要把 heredoc 内联进 `bash -lc '...'`**：经 Git Bash 转发后重定向会失败（实测 `/tmp/x.cj: No such file or directory`）。同理，命令里含 `$`、`$(...)`、`$?` 时也必须走写法二，否则变量会在本地 shell 被提前展开成空串。
+
+落盘后立刻核对三件事：`file` 显示 UTF-8 且不带 CRLF；`wc -c` 非 0（编辑器偶发写空文件）；`cjpm test` 能过。`.cj` 文件必须带 Apache 2.0 头且在 `package` 之前，`package` 行要与目标模块一致。
+
+语料文件与测试文件必须落在**同一个模块**，`package` 也要改成该模块，否则 `genCases()` 找不到，报的是"未定义标识符"而不是"文件放错层"。
 
 ## 常见错误
 

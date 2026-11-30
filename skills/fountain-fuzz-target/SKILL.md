@@ -71,14 +71,40 @@ CI 冒烟用 `-max_total_time=60`；nightly 用 30 分钟。首次接入不要�
 3. 修实现后重跑，确认 `-runs=1` 不再崩；
 4. artifact 与 corpus 不要提交进仓库（体积大且含随机字节），只提交回归用例与字典。
 
-## 执行环境
+## 执行载体（写代码、跑测试都在这里）
 
-| 场景 | 入口 |
-|---|---|
-| Windows 开发机 | `wsl -d Ubuntu-24.04 -- bash -lc '<命令>'` |
-| 鸿蒙 PC（融合开发引擎） | 引擎终端直接执行，不加 `wsl` 前缀 |
+先判平台，再决定**代码与测试的创建、修改**发生在哪（报告与方案属文档，可在任一环境写，它们不改编译产物）。判断完不要来回切：在 Windows 侧写 `.cj`、再回 WSL 编译，会带来 CRLF、路径混用、编辑器写空这三类问题。对 fuzz 来说还多一层——`stdx.fuzz` 本身不支持 Windows，Windows 侧根本编译不过。
 
-Windows 传给 WSL 的命令含 `$` 时，先写进 `.sh` 文件再 `MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash <路径>`，否则变量会在本地被展开成空串。
+| 当前环境 | 判定方式 | 代码与测试的创建 / 修改 / 构建 / 运行，全部在这里 |
+|---|---|---|
+| Windows | `uname` 含 `MINGW`/`MSYS`，或 `wsl -l -q` 能列出 Ubuntu-24.04 | WSL：`wsl -d Ubuntu-24.04 -- bash -lc '<命令>'`；需要连续操作时先 `wsl` 进交互 shell 再 `cd` 到仓库 |
+| 鸿蒙 PC（融合开发引擎） | `uname -m` 为 `aarch64`，且 `CANGJIE_ROOT` 指向 `/mnt/linux_share/...` | 引擎终端内直接执行，**不要加 `wsl` 前缀** |
+
+激活（命令相同，脚本不同）：
+
+```bash
+source <fountain>/cangjie.sh        # 融合开发环境
+source <fountain>/cangjie-hmos.sh   # 鸿蒙本机
+cj env 1.3.0 1.3.0                  # SDK 版本、stdx 版本，按仓库当时版本取
+```
+
+写文件也只在载体里做。可靠写法只有两种：
+
+```bash
+# 写法一：先 wsl 进交互 shell，再在 WSL 里直接写（首选）
+cat > /mnt/d/docs/work/cangjie/projects/fountain/f_data/fuzz/json_target.cj <<'EOF'
+...文件内容...
+EOF
+
+# 写法二：必须从 Windows 侧发起时，把上面整段存成 .sh，再执行
+MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash /mnt/d/docs/work/cangjie/projects/fountain/skills/.write_target.sh
+```
+
+**不要把 heredoc 内联进 `bash -lc '...'`**：经 Git Bash 转发后重定向会失败（实测 `/tmp/x.cj: No such file or directory`）。编译命令里的 `$CANGJIE_STDX_STATIC_PATH` 同理，必须走写法二，否则会变成空值，症状是 `cannot find -lstdx.fuzz`。
+
+落盘后立刻核对三件事：`file` 显示 UTF-8 且不带 CRLF；`wc -c` 非 0（编辑器偶发写空文件）；目标能编译并跑通 `-runs=10`。`.cj` 文件必须带 Apache 2.0 头。
+
+fuzz 目标是独立可执行文件，用 `cjc` 直编、不进 `cjpm` 构建——所以它放哪个目录不影响 `cjpm build`，但**必须放在 `.gitignore` 覆盖的产物目录之外**，否则二进制与 corpus 会被误提交。
 
 ## 常见错误
 
