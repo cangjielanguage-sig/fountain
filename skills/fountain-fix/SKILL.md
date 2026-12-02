@@ -1,6 +1,6 @@
 ---
 name: fountain-fix
-description: 当审查或测试已经跑完、手上有 `docs/review` 模块报告、`docs/penetration_testing` 测试报告或「测试驱动的优化方案」，需要把其中的问题真正修掉时使用；用户说「按报告修」「按 docs/review 最新日期逐模块生成修复方案」「把这些发现改掉」「继续修复流水线」「建 fix 分支修完合入」时同样适用；也适用于修复中途接手（已有 worktree、已开 change、断线重来）。不适用于只出报告、尚未审查就改需求、或只是查 API 的场景。
+description: 当审查或测试已经跑完、手上有 `docs/review` 模块报告、`docs/penetration_testing` 测试报告或「测试驱动的优化方案」，需要把其中的问题真正修掉时使用；用户说「按报告修」「按 docs/review 最新日期逐模块生成修复方案」「把这些发现改掉」「继续修复流水线」「建 fix 分支修完合入」时同样适用；用本技能并点名某个模块（如 `f_a2a`）要求按审查报告修复时也适用；也适用于修复中途接手（已有 worktree、已开 change、断线重来）。不适用于只出报告、尚未审查就改需求、或只是查 API 的场景。
 ---
 
 # fountain-fix — 按报告修掉问题（审查与测试的下半场）
@@ -16,6 +16,21 @@ description: 当审查或测试已经跑完、手上有 `docs/review` 模块报�
 3. **范围就是方案写的那几处**——顺手重构、顺带优化相邻代码一律不做；要做得先回方案补条目、重新立项。
 4. **拿不准就查文档**——仓颉特性、std / stdx / 模块 API 拿不准时，先用 `cangjie-doc-lookup` 查本地官方文档（`skill_paths.py check` → `search_docs.py`），方案与实现里引文档位置；查不到写 `待确认`，不凭记忆断言。
 
+## 两种工作模式
+
+| 触发 | 模式 | 读哪份报告 | 方案目录 | 推进 |
+| --- | --- | --- | --- | --- |
+| 只指定技能，没点名模块 | 模式 1 — 全仓 | `docs/review/<REVIEW_DATE>/` 的全部模块（顺序按 `todo.md`） | `<module>/doc/fix/<REVIEW_DATE>/<module>-<n>.md` | 一个模块的方案全落盘 → 该模块走 OpenSpec → 下一个模块 |
+| 同时点名一个模块 | 模式 2 — 单模块 | 只读 `docs/review/<LastDate>/<module>.md`（有 `_v2.md` 用 v2） | `<module>/doc/<LastDate>/<module>-<n>.md` | 该模块的方案全落盘 → 该模块走完 OpenSpec 全流程 |
+
+**判定**：用户原话里点名了仓库内一个模块目录（`f_*`，以及 `fboot` / `fdbm` / `fmq` / `fprobe` / `fhydra` 这类同族目录）→ 模式 2；没点名 → 模式 1。点名多个模块 → 一次只做一个，先问用户从哪个开始；点名的目录在仓库里不存在 → 问用户，不猜。
+
+`<LastDate>` 取审查报告目录的日期（与 `REVIEW_DATE` 同一个值），不是今天。
+
+**两种模式共用**：步骤 1 的隔离工作树、步骤 3 的一项一 change、步骤 4 的复测、步骤 5 的合入与回填。差异只在「读哪份报告、方案放哪、跑几个模块」。
+
+**模式 2 的固定技能**（缺一不可）：`test-driven-development`（逐项 Red → Green → Refactor）、`fountain-develop-framework`（环境、版权头、测试布局、`doc/spec/` 落盘）；改模块 API / 行为时用 `fountain-api-lookup` 查该模块在用版本的签名，语言特性 / std / stdx 拿不准时用 `cangjie-doc-lookup` 查文档。
+
 ## 何时使用 / 不使用
 
 用：审查 / 测试报告已落盘，要按它出修复方案并落地；用户说「按报告修」「逐模块生成修复方案」「把这些洞堵了」；修到一半断线要接着做。
@@ -29,9 +44,9 @@ description: 当审查或测试已经跑完、手上有 `docs/review` 模块报�
 | 输入 | 来源 | 缺失时 |
 | --- | --- | --- |
 | 审查日期 `<ReviewLastDate>` | `docs/review/` 下最新的 `YYYY-MM-DD` 目录（`ls -1d docs/review/[0-9]*` 取最后一个） | 问用户指定日期 |
-| 问题清单 | `docs/review/<ReviewLastDate>/<module>.md`；汇总 `reviews/<时间戳>/todo.md`、`review_summary.md` | 回上游技能补齐 |
+| 问题清单 | 模式 2 只读 `docs/review/<LastDate>/<module>.md`（`_v2` 优先）；模式 1 读 `docs/review/<REVIEW_DATE>/` 全部模块，汇总在 `reviews/<时间戳>/todo.md`、`review_summary.md` | 回上游技能补齐 |
 | 逐项改法与验收方式 | 模块报告的「发现 / 建议」；加固 / 属性 / fuzz 的「测试驱动的优化方案」；渗透 `review/<日期>/<module>.md` 第 3 节 | 回上游写方案，或按步骤 2 现场写 |
-| 方案落点 | `<module>/doc/fix/<ReviewLastDate>/<module>-<n>.md`，一题一份 | 步骤 2 创建 |
+| 方案落点 | 模式 1：`<module>/doc/fix/<REVIEW_DATE>/<module>-<n>.md`；模式 2：`<module>/doc/<LastDate>/<module>-<n>.md`；都是一题一份 | 步骤 2 创建 |
 | 源分支 | `scope.md` 记录的分支；没有 `scope.md` 时取主检出 `git rev-parse --abbrev-ref HEAD`，并写进方案头部 | 问用户，不默认「当前分支」 |
 | 修复范围 | review：严重 + 一般；加固 / 属性 / fuzz：P0 + P1；渗透：方案第 3 节逐项 | 问用户，不静默扩大或丢弃 |
 
@@ -52,7 +67,7 @@ description: 当审查或测试已经跑完、手上有 `docs/review` 模块报�
 
 编号：review 用 `<module>-<n>`（存量 `<module>-<n>S`），渗透用 `O-xx`，加固 / 属性 / fuzz 用方案第 3 节的条目序号（`#1`、`#2`…）。提交信息里的 `<id>` 与报告 / 方案里的编号一致。
 
-**修复方案落点统一**：`<module>/doc/fix/<ReviewLastDate>/<编号>.md`，一题一份；review 用 `docs/review` 的目录日期，渗透 / 加固 / 属性 / fuzz 用其报告所在目录的日期。方案是仓库交付物，随代码、用例、`doc/spec/` 一起提交，不放过程目录。
+**修复方案落点**：模式 1 用 `<module>/doc/fix/<REVIEW_DATE>/<编号>.md`（其他来源用其报告所在目录的日期）；模式 2 用 `<module>/doc/<LastDate>/<编号>.md`。两种都是一题一份，随代码、用例、`doc/spec/` 一起提交，不放过程目录。
 
 命名空间固定，互不覆盖：同名 worktree / 分支已存在（同日第二轮）**不复用也不覆盖**，停下问用户换日期后缀还是先处理已有工作树。
 
@@ -99,14 +114,16 @@ cjpm test                                   # 基线必须全绿
 REVIEW_DATE=$(ls -1d docs/review/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] | sort | tail -1)
 ```
 
-- `REVIEW_DATE` 是**审查日期**，不是今天：方案放进 `<module>/doc/fix/<REVIEW_DATE>/`，与报告同一天；用户指定日期时以用户为准。
-- 模块顺序按 `reviews/<时间戳>/todo.md` 的 `## <module>` 出现顺序；没有 `todo.md` 时按报告文件名排序。`reviews/` 是过程目录、不入库，worktree 里没有就去主检出读；`docs/review/` 已入库，worktree 里直接可用。**一个模块做完再下一个，不跨模块并行。**
+- `REVIEW_DATE` 是**审查日期**，不是今天：方案放进 `<方案目录>`（模式 1 是 `doc/fix/<REVIEW_DATE>/`，模式 2 是 `doc/<LastDate>/`），与报告同一天；用户指定日期时以用户为准。
+- **模式 1** 的模块顺序按 `reviews/<时间戳>/todo.md` 的 `## <module>` 出现顺序；没有 `todo.md` 时按报告文件名排序。`reviews/` 是过程目录、不入库，worktree 里没有就去主检出读；`docs/review/` 已入库，worktree 里直接可用。**一个模块做完再下一个，不跨模块并行。**
 
-**逐模块做四件事：**
+**模式 2 跳过模块排序**：只处理点名的那个模块，问题清单取自 `docs/review/<LastDate>/<module>.md`（`_v2` 优先）；其他模块不读、不写方案。
 
-1. **取问题清单**：`todo.md` 的该模块段（严重 + 一般）；没有汇总时读 `docs/review/<REVIEW_DATE>/<module>.md` 的「发现」节，只取严重 + 一般。渗透 / 加固 / 属性 / fuzz 从各自的报告与优化方案取（P0/P1 或方案第 3 节），编号沿用上游。轻微、优化方案、待验证假设不生成修复方案。
-2. **先复核再写方案**：报告是快照，问题可能已被后续提交修掉、行号也可能已经变了。逐条读源码 / `git log` 确认仍存在；已消失的也写一份方案，标 `已消失` 并给判据，不硬造修复。方案用到仓颉特性 / API 时，先用 `cangjie-doc-lookup` 查证，把文档位置写进「改法」。
-3. **一题一份方案**，写到 `<module>/doc/fix/<REVIEW_DATE>/<module>-<n>.md`（目录不存在就建）。**不合并、不抽样、不覆盖同名文件**：同日重跑改存 `_v2`，头部注明与上一版的关系。
+**每个模块做四件事（模式 2 只做点名的那个）：**
+
+1. **取问题清单**：`todo.md` 的该模块段（严重 + 一般）；没有汇总时读 `docs/review/<REVIEW_DATE>/<module>.md` 的「发现」节，只取严重 + 一般（模式 2 就是这一种，按「发现」节顺序编号）。渗透 / 加固 / 属性 / fuzz 从各自的报告与优化方案取（P0/P1 或方案第 3 节），编号沿用上游。轻微、优化方案、待验证假设不生成修复方案。
+2. **先复核再写方案**：报告是快照，问题可能已被后续提交修掉、行号也可能已经变了。逐条读源码 / `git log` 确认仍存在；已消失的也写一份方案，标 `已消失` 并给判据，不硬造修复。方案用到仓颉特性 / API 时，先用 `cangjie-doc-lookup` 查证；改的是模块公开 API 时用 `fountain-api-lookup` 查在用版本，把文档 / 签名出处写进「改法」。
+3. **一题一份方案**，写到 `<方案目录>/<module>-<n>.md`（模式 1 = `<module>/doc/fix/<REVIEW_DATE>/`，模式 2 = `<module>/doc/<LastDate>/`；目录不存在就建）。**不合并、不抽样、不覆盖同名文件**：同日重跑改存 `_v2`，头部注明与上一版的关系。
 4. **需要用户拍板的先问**：公开 API / 契约变更、行为语义取舍、方案有争议、修复成本明显超出收益、跨模块根因归属——在方案里写「待确认」，用对话或提问工具问用户；把结论（日期 + 选择 + 理由）写回同一节，状态改 `已确认`。结论改变了改法的，先按结论改「改法」再改状态。**`待确认` 的方案不得 propose，更不得 apply。**
 
 **方案模板（缺一节即未完成）：**
@@ -142,7 +159,7 @@ REVIEW_DATE=$(ls -1d docs/review/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] | so
 ```
 
 - **一个模块的方案全部落盘、该确认的都确认后**，才进步骤 3；模块内按报告顺序逐条修。
-- 方案目录是模块的 `doc/` 子树（`<module>/doc/fix/…`），不是仓库根的 `docs/fix`；它随模块入库。
+- 方案目录是模块的 `doc/` 子树（模式 1 是 `doc/fix/<REVIEW_DATE>/`，模式 2 是 `doc/<LastDate>/`），不是仓库根的 `docs/fix`；随模块入库。
 - 方案落盘后按模块先提交一次（`docs(fix): <module> 修复方案`）；之后每个修复提交里更新对应方案的状态与「修复记录」，让方案与代码保持同一条时间线。
 
 ## 步骤 3 — 逐模块走 OpenSpec（一项一 change，不合并、不跳过）
@@ -164,10 +181,10 @@ opsx:archive
 git add -A && git commit -m "fix(<module>): <id> <摘要>"
 ```
 
-- **按模块推进**：一个模块的全部方案走完 verify + archive + 提交，再开下一个模块；模块内按报告顺序逐条做，不跨模块并行。
+- **按模块推进**：模式 1 一个模块的全部方案走完 verify + archive + 提交，再开下一个模块；模式 2 只跑点名的那个模块，修完即收尾，不自动扩到别的模块。模块内按报告顺序逐条做，不跨模块并行。
 - **有在途 change 先问用户**：继续它、归档它，还是允许并行开新的；不自己决定。
 - **TDD 两条硬要求**：用例必须在改实现之前跑红，红灯贴进 `tasks.md` 或 `verify` 记录；断言来自方案条目的验收方式（渗透是第 3 节），不许换成更容易通过的弱断言。
-- **拿不准先查文档**：写用例 / 改实现前，对仓颉特性、std / stdx / 模块 API 先跑 `cangjie-doc-lookup` 的 `skill_paths.py check` 与 `search_docs.py`；文档与实现不一致时，把差异写进 `tasks.md` 并停下问用户。
+- **拿不准先查文档**：写用例 / 改实现前，对仓颉特性、std / stdx 先跑 `cangjie-doc-lookup` 的 `skill_paths.py check` 与 `search_docs.py`；改模块公开 API / 配置时用 `fountain-api-lookup` 按在用版本查签名。文档与实现不一致时，把差异写进 `tasks.md` 并停下问用户。
 - **反例先固化成常量用例**：属性测试的最小反例、fuzz 的 crash artifact，先落成 `@TestCase` 并确认它红。artifact / corpus 不进仓库——它们不是回归资产。
 - **跨模块**：根因在别的模块（如经 `f_protocol` 可达的 `f_codec` 缺陷）时，proposal 标双归属（入口模块 / 根因模块），提交信息用根因模块名，统计只算一次。
 - **加固类**的可回归判据是脚本：`surface_audit.sh` 退出码由 1 变 0、`readelf` 断言、NEEDED 里不再出现某个库。为让它通过去放宽白名单或删断言，等于把检查做废。
@@ -216,14 +233,19 @@ git branch -d <分支名>
 
 ## 步骤 6 — 汇报
 
-先说方案落盘情况（`<module>/doc/fix/<REVIEW_DATE>/` 下共几份、已确认 / 待确认 / 已消失各几条），再按项列「编号 / 提交号 / verify 结果 / 复测三态 / 性能前后数据」，说明已合入哪个源分支并推送，以及 worktree 与分支的处置（review / 渗透已删；加固 / 属性 / fuzz 保留）；跳过与 `未落地` 的项单列并注明原因。不输出报告全文，给目录路径。
+先说方案落盘情况（`<方案目录>` 下共几份、已确认 / 待确认 / 已消失各几条），再按项列「编号 / 提交号 / verify 结果 / 复测三态 / 性能前后数据」，说明已合入哪个源分支并推送，以及 worktree 与分支的处置（review / 渗透已删；加固 / 属性 / fuzz 保留）；跳过与 `未落地` 的项单列并注明原因。不输出报告全文，给目录路径。
 
 ## 红旗 — 出现任一条即停下重来
 
 | 你正想做 | 现实 |
 | --- | --- |
+| 用户点名了模块，却按全仓生成方案 | 模式 2 只修该模块；全仓是模式 1 |
+| 没点名模块却只修一个模块 | 模式 1 必须覆盖 `todo.md` 的全部模块 |
+| 模式 2 把方案写到 `doc/fix/<日期>/` | 模式 1 才是 `doc/fix/`；模式 2 用 `<module>/doc/<LastDate>/` |
+| 点名多个模块就合成一批做 | 一次一个，先问用户从哪个开始 |
+| 模式 2 用旧的 `<module>.md` 而忽略 `_v2` | 有 `_v2` 以 v2 为准 |
 | 没读 `docs/review` 最新日期就开始写方案 | 日期与目录会错位；先取 `REVIEW_DATE`，方案与报告同一天 |
-| 方案只在对话里说，没写进 `<module>/doc/fix/<日期>/` | 下一个人拿不到；一题一份落盘，随代码提交 |
+| 方案只在对话里说，没写进 `<方案目录>` | 下一个人拿不到；一题一份落盘，随代码提交 |
 | 一个模块只写了几条方案就进 OpenSpec | 剩下的问题又会回到「凭印象修」；该模块全部方案落盘再开工 |
 | 需要用户拍板的问题自己定了 | 契约 / 语义 / 成本取舍不能替用户拍板；写「待确认」并问 |
 | 确认结论只留在对话里，没写回方案 | 换个会话就丢了；日期 + 选择 + 理由写进「需要用户确认」 |
@@ -242,7 +264,7 @@ git branch -d <分支名>
 | 合到「当前分支」 | 合回记录的源分支；分支不对就问 |
 | 删别人的 worktree / 分支，或跑 `prune` | 只删本流程创建的那一个 |
 | 用 `git stash` 清理共享检出 | 源检出可能被别的会话共用；非空就停下问 |
-| 把 artifact / corpus / `reviews/` / `pentests/` 提交进仓库 | 只提交方案（`<module>/doc/fix/`）、回归用例与交付报告（`docs/review/`、`docs/penetration_testing/`） |
+| 把 artifact / corpus / `reviews/` / `pentests/` 提交进仓库 | 只提交方案（`<module>/doc/` 下的修复方案）、回归用例与交付报告（`docs/review/`、`docs/penetration_testing/`） |
 | 复测新开一份 `_retest.md` | 追加到原报告，保持一条问题一条时间线 |
 | 拿一次最快值、或跨环境数字下结论 | 不算证据：中位数 + 离散程度 + 同环境对照 |
 | 为了过检查去改白名单 / 降断言 | 断言来自方案；改判据就是改需求，得用户点头 |
@@ -254,7 +276,9 @@ git branch -d <分支名>
 
 | 错误 | 后果 | 正确做法 |
 | --- | --- | --- |
-| 方案写到 `docs/fix/` 或仓库根 | 不属于任何模块，入库与查找都乱 | `<module>/doc/fix/<ReviewLastDate>/` |
+| 模式 2 的方案目录用了 `doc/fix/` | 与模式 1 混在一起，找不到 | 模式 2 用 `doc/<LastDate>/` |
+| 模式判断靠猜 | 全仓 / 单模块跑错方向 | 点名了不存在的模块、或点名多个 → 问用户 |
+| 方案写到 `docs/fix/` 或仓库根 | 不属于任何模块，入库与查找都乱 | `<module>/doc/fix/<ReviewLastDate>/` 或 `<module>/doc/<LastDate>/` |
 | 日期目录用今天 | 与审查报告对不上，回溯断链 | 用 `REVIEW_DATE`（审查日期） |
 | 方案编号与 `todo.md` 不一致 | change / 提交 / 报告三方对不上 | 沿用报告编号，一处定义处处引用 |
 | 多条问题塞进一份方案 | 无法单独确认、单独 change | 一题一份 |
@@ -274,6 +298,7 @@ git branch -d <分支名>
 - **REQUIRED SUB-SKILL:** `test-driven-development` — 步骤 3 每项都走 Red → Green → Refactor，进 apply 前加载。
 - **REQUIRED SUB-SKILL:** `opsx-propose` / `opsx-apply` / `opsx-verify` / `opsx-archive` — 一项一次 change，六步不合并。
 - **REQUIRED BACKGROUND:** `fountain-develop-framework` — 执行环境（WSL / 融合引擎）、版权头、测试布局、`doc/spec/` 落盘与交付约定。
+- **REQUIRED BACKGROUND:** `fountain-api-lookup` — 模式 2 改模块公开 API / 配置时，按在用版本查签名与用法（`fountain_lookup.py`），不凭 README 摘要或记忆。
 - **REQUIRED SUB-SKILL:** `cangjie-doc-lookup` — **拿不准的仓颉特性 / API 必须查阅**：写方案、写用例、改实现前先跑 `scripts/skill_paths.py check`，再用 `scripts/search_docs.py <关键词>` 定位并读原文；查不到就在方案里写 `待确认`，不凭记忆断言。
 
 技能没装时不要手写流程：`python <skill-root>/scripts/install_skill.py fountain`（从 fountain 仓库 `skills/` 装全部），装完 `install_skill.py list` 复验。
