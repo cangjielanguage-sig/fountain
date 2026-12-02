@@ -9,11 +9,12 @@ description: 当审查或测试已经跑完、手上有 `docs/review` 模块报�
 
 上游技能只负责产出证据与方案：`fountain-review`、`fountain-pentest-module`、`fountain-release-hardening`、`fountain-property-test`、`fountain-fuzz-target`。本技能负责把方案变成**可合并、可复测、可回溯**的提交，并且**每个问题先有一份落盘的修复方案**：隔离工作树 → 逐模块逐问题写方案（落盘 + 用户确认）→ 逐模块 OpenSpec 六步 + 严格 TDD → 复测 → 合入源分支 → 回填。
 
-**三条不可让渡的原则：**
+**四条不可让渡的原则：**
 
 1. **一项一方案一 change 一提交**——一个发现 / 优化项一份修复方案、一个 OpenSpec change、一个提交，编号能回溯到报告条目。合并或拆分都会让「哪条发现 → 哪个方案 → 哪个提交」断链。
 2. **先失败用例**——没看着用例红过就不算修复；实现先写、用例后补的一律删掉重来。
 3. **范围就是方案写的那几处**——顺手重构、顺带优化相邻代码一律不做；要做得先回方案补条目、重新立项。
+4. **拿不准就查文档**——仓颉特性、std / stdx / 模块 API 拿不准时，先用 `cangjie-doc-lookup` 查本地官方文档（`skill_paths.py check` → `search_docs.py`），方案与实现里引文档位置；查不到写 `待确认`，不凭记忆断言。
 
 ## 何时使用 / 不使用
 
@@ -104,7 +105,7 @@ REVIEW_DATE=$(ls -1d docs/review/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] | so
 **逐模块做四件事：**
 
 1. **取问题清单**：`todo.md` 的该模块段（严重 + 一般）；没有汇总时读 `docs/review/<REVIEW_DATE>/<module>.md` 的「发现」节，只取严重 + 一般。渗透 / 加固 / 属性 / fuzz 从各自的报告与优化方案取（P0/P1 或方案第 3 节），编号沿用上游。轻微、优化方案、待验证假设不生成修复方案。
-2. **先复核再写方案**：报告是快照，问题可能已被后续提交修掉、行号也可能已经变了。逐条读源码 / `git log` 确认仍存在；已消失的也写一份方案，标 `已消失` 并给判据，不硬造修复。
+2. **先复核再写方案**：报告是快照，问题可能已被后续提交修掉、行号也可能已经变了。逐条读源码 / `git log` 确认仍存在；已消失的也写一份方案，标 `已消失` 并给判据，不硬造修复。方案用到仓颉特性 / API 时，先用 `cangjie-doc-lookup` 查证，把文档位置写进「改法」。
 3. **一题一份方案**，写到 `<module>/doc/fix/<REVIEW_DATE>/<module>-<n>.md`（目录不存在就建）。**不合并、不抽样、不覆盖同名文件**：同日重跑改存 `_v2`，头部注明与上一版的关系。
 4. **需要用户拍板的先问**：公开 API / 契约变更、行为语义取舍、方案有争议、修复成本明显超出收益、跨模块根因归属——在方案里写「待确认」，用对话或提问工具问用户；把结论（日期 + 选择 + 理由）写回同一节，状态改 `已确认`。结论改变了改法的，先按结论改「改法」再改状态。**`待确认` 的方案不得 propose，更不得 apply。**
 
@@ -117,7 +118,7 @@ REVIEW_DATE=$(ls -1d docs/review/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] | so
 - 来源：`docs/review/<REVIEW_DATE>/<module>.md`「<小节标题>」（严重 / 一般；存量）
 - 位置：`<文件>:<行号>`
 - 根因：一句话说清为什么会错，不重复报告原文
-- 改法：改哪几个函数 / 数据结构，保持什么不变量
+- 改法：改哪几个函数 / 数据结构，保持什么不变量；引用的文档位置
 - 影响面：公开 API / 兼容性 / 依赖方向 / README 与规格
 - 验证：先失败用例断言什么 + 回归范围（哪些模块 / 用例）
 - 优先级：P0 / P1 / P2
@@ -166,6 +167,7 @@ git add -A && git commit -m "fix(<module>): <id> <摘要>"
 - **按模块推进**：一个模块的全部方案走完 verify + archive + 提交，再开下一个模块；模块内按报告顺序逐条做，不跨模块并行。
 - **有在途 change 先问用户**：继续它、归档它，还是允许并行开新的；不自己决定。
 - **TDD 两条硬要求**：用例必须在改实现之前跑红，红灯贴进 `tasks.md` 或 `verify` 记录；断言来自方案条目的验收方式（渗透是第 3 节），不许换成更容易通过的弱断言。
+- **拿不准先查文档**：写用例 / 改实现前，对仓颉特性、std / stdx / 模块 API 先跑 `cangjie-doc-lookup` 的 `skill_paths.py check` 与 `search_docs.py`；文档与实现不一致时，把差异写进 `tasks.md` 并停下问用户。
 - **反例先固化成常量用例**：属性测试的最小反例、fuzz 的 crash artifact，先落成 `@TestCase` 并确认它红。artifact / corpus 不进仓库——它们不是回归资产。
 - **跨模块**：根因在别的模块（如经 `f_protocol` 可达的 `f_codec` 缺陷）时，proposal 标双归属（入口模块 / 根因模块），提交信息用根因模块名，统计只算一次。
 - **加固类**的可回归判据是脚本：`surface_audit.sh` 退出码由 1 变 0、`readelf` 断言、NEEDED 里不再出现某个库。为让它通过去放宽白名单或删断言，等于把检查做废。
@@ -230,6 +232,7 @@ git branch -d <分支名>
 | 一个模块没修完就开下一个模块 | 模块内要闭环；跨模块并行会让复测与提交失去边界 |
 | 报告 / 方案没落盘就开始改 | 那是在凭对话记忆修，没有验收口径；回上游补齐 |
 | 先改实现，回头补用例 | TDD 铁律：没看着红过就不知道测的是不是问题；删掉实现从 Red 重来 |
+| 凭记忆写仓颉 API / 语言特性 | 先查 `cangjie-doc-lookup`（`skill_paths.py check` → `search_docs.py`）；查不到写 `待确认`，别猜 |
 | 「这个改动太小，不用写用例」 | 加固、边界、并发类修复恰恰最容易「看起来对」；写不出断言就退回假设区 |
 | 一个 change 塞多个问题 / 一个问题拆多个提交 | 可回溯性断链，复测时说不清哪个提交对应哪条发现 |
 | design / tasks 没过评审就 apply | propose 是门禁；跳过评审等于替用户拍板设计 |
@@ -257,6 +260,7 @@ git branch -d <分支名>
 | 多条问题塞进一份方案 | 无法单独确认、单独 change | 一题一份 |
 | 「需要用户确认」只写「无」不给判据 | 事后无法判断当初该不该问 | 写「无」时也给判据 |
 | 方案没有可断言的验证 | apply 时不知道用例该怎么红 | 「验证」写断言内容与回归范围 |
+| 方案 / 用例引用了不存在的 API | 编译失败或语义写错 | 写之前查 `cangjie-doc-lookup`，出处写进方案 |
 | 新增 `.cj` 没带 Apache 2.0 版权头 / 放在 `package` 之后 | 仓库规范不通过 | 头放 `package` 之前，年份取新建年 |
 | 提交里混着 CRLF | diff 噪声、脚本执行失败 | 待提交文件换行符统一 LF |
 | 公开 API 改了但 README 没更 | 中英文档与实现分叉 | README 与 README_en 成对同步 |
@@ -270,7 +274,7 @@ git branch -d <分支名>
 - **REQUIRED SUB-SKILL:** `test-driven-development` — 步骤 3 每项都走 Red → Green → Refactor，进 apply 前加载。
 - **REQUIRED SUB-SKILL:** `opsx-propose` / `opsx-apply` / `opsx-verify` / `opsx-archive` — 一项一次 change，六步不合并。
 - **REQUIRED BACKGROUND:** `fountain-develop-framework` — 执行环境（WSL / 融合引擎）、版权头、测试布局、`doc/spec/` 落盘与交付约定。
-- **REQUIRED BACKGROUND:** `cangjie-doc-lookup` — 改代码时核对 API 与语言特性，不凭记忆断言。
+- **REQUIRED SUB-SKILL:** `cangjie-doc-lookup` — **拿不准的仓颉特性 / API 必须查阅**：写方案、写用例、改实现前先跑 `scripts/skill_paths.py check`，再用 `scripts/search_docs.py <关键词>` 定位并读原文；查不到就在方案里写 `待确认`，不凭记忆断言。
 
 技能没装时不要手写流程：`python <skill-root>/scripts/install_skill.py fountain`（从 fountain 仓库 `skills/` 装全部），装完 `install_skill.py list` 复验。
 
