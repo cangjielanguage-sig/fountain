@@ -45,13 +45,20 @@ extend Duration <: DataParsable<Duration> {
         }
     }
     // 解析核心：不能解析的字符串返回 None；数值超出 Duration 表示范围时抛 ArithmeticException。
-    // 这里刻意不沿用昨夜合入的「循环内就地 catch 溢出并返回 None」写法：那种写法把溢出无声地
+    // 这里刻意不沿用「循环内就地 catch 溢出并返回 None」写法：那种写法把溢出无声地
     // 吞成 None，核心解析与 tryParse 之间的分层就没了。改由本函数抛出、tryParse 统一收敛为 None，
     // 是为了保持与其他类型的 tryParse 语义一致——Int64/UInt64 等的 tryParse 同样是
     // 「不能解析、数值超出表示范围 → None」，由底层解析负责报错。
+    //
+    // 秒与纳秒分开用 Int64 累加，最后一次性构造 Duration，不在循环里逐段 `+=`：
+    // Duration 的加法在「秒部分 = Int64.Min + 1」时再加负纳秒会误报溢出
+    // （实测 `Duration.Min + Duration.second + Duration.microsecond * -1` 抛 ArithmeticException），
+    // 逐段相加会让 Min 上方一秒内、且小数由两段及以上组成的值读不回来
+    // （如 `Duration.Min + Duration.nanosecond` 的 toString）。
     private static func doTryParse(value: String): ?Duration {
         if (value.isEmpty()) { return None }
-        var duration = Duration.Zero
+        var seconds: Int64 = 0
+        var nanos: Int64 = 0
         var i = 0
         var parsed = false
         var negative = false
@@ -68,49 +75,58 @@ extend Duration <: DataParsable<Duration> {
             while (i < value.size && value[i] >= b'0' && value[i] <= b'9') { i++ }
             if (i == digits || i == value.size) { return None }
             let numberStart = if (value[start] == b'+') { start + 1 } else { start }
-            let number = match (Int64.tryParse(value[numberStart..i])) {
+            let raw = match (Int64.tryParse(value[numberStart..i])) {
                 case Some(n) => n
                 case None => return None
             }
             let unit = value[i]
             i++
             // 单位必须从左往右严格变小：d > h > m > s > ms > us > ns（每个单位至多出现一次）
-            let (scale, rank) = match (unit) {
-                case b'd' => (Duration.day, 0)
-                case b'h' => (Duration.hour, 1)
+            let (scaleSeconds, scaleNanos, rank) = match (unit) {
+                case b'd' => (86400, 0, 0)
+                case b'h' => (3600, 0, 1)
                 case b'm' =>
                     if (i < value.size && value[i] == b's') {
                         i++
-                        (Duration.millisecond, 4)
+                        (0, 1_000_000, 4)
                     } else {
-                        (Duration.minute, 2)
+                        (60, 0, 2)
                     }
-                case b's' => (Duration.second, 3)
+                case b's' => (1, 0, 3)
                 case b'u' =>
                     if (i >= value.size || value[i] != b's') { return None }
                     i++
-                    (Duration.microsecond, 5)
+                    (0, 1_000, 5)
                 case b'n' =>
                     if (i >= value.size || value[i] != b's') { return None }
                     i++
-                    (Duration.nanosecond, 6)
+                    (0, 1, 6)
                 case _ => return None
             }
             if (rank <= lastRank) { return None }
             lastRank = rank
-            // 开头的负号作用于整串：首段沿用它自己的符号解析，其余片段按负值累加（-(x + y) == -x - y）。
-            // 这里用「加上负值」而不是「减法」：Duration 的减法在结果落到 Int64.Min 秒时会误报溢出
-            // （实测 `(-Max 秒) - 1s` 抛 ArithmeticException，而 `(-Max 秒) + (second * -1)` 正常），
-            // 用加法才能保证 `-106751991167300d15h30m8s` 这类 Min 秒的 toString 输出也被读回
-            if (parsed && negative) {
-                duration += scale * (-number)
+            // 开头的负号作用于整串：首段的数字本身已带符号（`-9223372036854775808s` 的首段就是
+            // Int64.Min），其余片段按负值累加（-(x + y) == -x - y）
+            let number = if (parsed && negative) { -raw } else { raw }
+            if (scaleSeconds > 0) {
+                seconds += number * scaleSeconds
             } else {
-                duration += scale * number
+                nanos += number * scaleNanos
             }
             parsed = true
         }
         if (!parsed) { return None }
-        duration
+        // 纳秒归一到 [0, 1e9)：最终只做「非负纳秒 + 秒」的加法，绕开 Duration 加法的 Min 边界误报
+        seconds += nanos / 1_000_000_000
+        nanos %= 1_000_000_000
+        if (nanos < 0) {
+            nanos += 1_000_000_000
+            seconds -= 1
+        }
+        if (nanos == 0) {
+            return Duration.second * seconds
+        }
+        Duration.second * seconds + Duration.nanosecond * nanos
     }
 }
 

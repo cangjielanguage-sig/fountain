@@ -16,7 +16,7 @@
     python review_workdir.py --project-root D:/proj --date 2026-11-27 --max-depth 2
 
 参数缺省值：
-    --scope     .  →  简述取 review；审查范围为「所有 f_* + fboot/fdbm/fmq/fprobe」，排除 f*demo 与 .worktrees
+    --scope     .  →  简述取 review；审查范围为「所有以 f 开头的模块（f_* + fboot/fdbm/fhydra/fmq/fprobe…）」，排除 f*demo、fleet 与 .worktrees
     --baseline  工作区快照
     --focus     通用维度 + 十类专项（见 references/review-checklist.md）
     --max-depth 3（向下找 cjpm.toml 的层数）
@@ -43,16 +43,21 @@ DEFAULT_EXCLUDE = "generated/, third_party/, target/, .git/, .worktrees/"
 # 这些目录不参与模块发现（隐藏目录统一跳过，这里只列非隐藏的）
 SKIP_DIRS = {"target", "third_party", "node_modules", "build", "dist", "reviews"}
 
-# 默认审查范围：所有 f_* 模块 + 这四个非 f_ 前缀的核心模块。
-# 不含 f*demo（示例应用）、fleet、.worktrees 下的任何内容。
-EXTRA_MODULES = {"fboot", "fdbm", "fmq", "fprobe"}
+# 默认审查范围：项目根下所有**以 f 开头**的模块目录 —— `f_*` 以及不带下划线的
+# fboot / fdbm / fhydra / fmq / fprobe 这类同族模块。新增的 `fxxx` 型模块自动进入范围，
+# 不必再往清单里登记（2026-11-28 教训：显式清单漏掉了 fhydra，整模块没被审）。
+# 不含 f*demo（示例应用）、fleet（数据同步工具，非审查模块）、fountain（仓库根的聚合包，
+# 只做 `public import` 再导出，按约定保持现状）与 .worktrees 下的任何内容。
+NOT_MODULES = {"fleet", "fountain"}
 
 
 def is_reviewable_module(top_name: str) -> bool:
-    """默认审查范围过滤：f_* 或 EXTRA_MODULES；f*demo 一律排除。"""
+    """默认审查范围过滤：以 `f` 开头、不是 `*demo`、不在 NOT_MODULES 里。"""
     if top_name.endswith("demo"):
         return False
-    return top_name.startswith("f_") or top_name in EXTRA_MODULES
+    if top_name in NOT_MODULES:
+        return False
+    return top_name.startswith("f")
 
 
 def slugify(text: str) -> str:
@@ -89,7 +94,7 @@ def discover_modules(root: Path, max_depth: int, base: "Path | None" = None,
     判据：目录里有 `cjpm.toml`，且 `src/` 下至少有一个 `.cj`（工作区根因此被跳过）。
     模块名取相对 root 的路径，`/` 换成 `_`（如 `fdemo/user` → `fdemo_user`），报告文件名依赖它。
 
-    默认只收 `f_*` 与 `fboot` / `fdbm` / `fmq` / `fprobe`，排除 `f*demo` 与 `.worktrees`；
+    默认只收「以 `f` 开头、不是 `*demo`、不在 `NOT_MODULES` 里」的模块目录，排除 `.worktrees`；
     `include_all=True`（显式 --scope 指向某目录时）不做范围过滤。
     """
     found = []
@@ -139,7 +144,7 @@ def build_scope_md(args: argparse.Namespace, scope_rel: str) -> str:
 
 - **项目根**：`{args.project_root}`
 - **审查范围**：`{scope_rel}`
-- **默认范围**：所有 `f_*` 模块 + `fboot` / `fdbm` / `fmq` / `fprobe`；不含 `f*demo` 与 `.worktrees`
+- **默认范围**：所有以 `f` 开头的模块（`f_*` + `fboot` / `fdbm` / `fhydra` / `fmq` / `fprobe` 等同族目录）；不含 `f*demo`、`fleet` 与 `.worktrees`
 - **基线**：{args.baseline}
 - **审查单元**：模块（一份模块一份报告，见 `modules.md`）
 - **报告目录**：`docs/review/{args.date}/`（`<module>.md`）
@@ -165,7 +170,7 @@ def build_scope_md(args: argparse.Namespace, scope_rel: str) -> str:
 ## 约束
 
 - 只读审查，不改源码、不跑构建、不提交。
-- 主 Agent 不读被审源码；代码阅读由 reviewer 子 agent 完成。
+- 代码阅读默认由 reviewer 子 agent 完成；**子智能体达到上限时由主 Agent 接管剩余工作（含直读源码审查）**。
 - 每条发现必须给：位置（文件:行号）、来源（本次改动 / 存量）、判据（review-checklist 小节）、
   证据等级（静态确定 / 需实测 / 待确认）。
 - 缺陷进「发现」，性能与内存改进进「优化可行性方案」，两者分开统计。
@@ -225,7 +230,7 @@ def main(argv: "list[str] | None" = None) -> int:
     parser.add_argument("--max-depth", type=int, default=3,
                         help="向下查找 cjpm.toml 的层数（默认 3）")
     parser.add_argument("--include-all", action="store_true",
-                        help="不限默认审查范围（默认只收 f_* 与 fboot/fdbm/fmq/fprobe，排除 f*demo）")
+                        help="不限默认审查范围（默认收所有以 f 开头的模块，排除 f*demo 与 fleet）")
     parser.add_argument("--parallel-per-batch", type=int, default=2,
                         help="每批并行子 agent 数（默认 2）")
     parser.add_argument("--force", action="store_true",

@@ -8,7 +8,7 @@
 | --- | --- |
 | `target` | 用户说「当前目录」→ cwd；说「某个模块」→ 该模块目录；说「某个项目」→ 项目根 |
 | `project_root` | `git -C <target> rev-parse --show-toplevel`；没有 git / git 不可用时用 `<target>` 向上找 `cjpm.toml` / `openspec/` 的目录 |
-| `scope` | 模块模式 = 模块相对 `project_root` 的路径；项目模式 = `.`（默认范围：所有 `f_*` + `fboot` / `fdbm` / `fmq` / `fprobe`，不含 `f*demo` 与 `.worktrees`） |
+| `scope` | 模块模式 = 模块相对 `project_root` 的路径；项目模式 = `.`（默认范围：所有以 `f` 开头的模块 —— `f_*` 与 `fboot` / `fdbm` / `fhydra` / `fmq` / `fprobe` 这类同族目录，不含 `f*demo`、`fleet` 与 `.worktrees`） |
 | `source_branch` | 当前分支（`git branch --show-current`） |
 | `target_branch` | `master` 存在用 `master`，否则 `main`；用户显式指定优先 |
 
@@ -38,7 +38,7 @@ parallel_per_batch = 2（默认，按模块计）
 
 执行约束：
 
-- **主 Agent 不读被审源码**：不 `Read` / `Grep` / `Glob` 源文件、不 `git diff` 看内容；所有代码阅读交给 reviewer 子 agent。
+- **代码阅读默认交给 reviewer 子 agent**：主 Agent 不 `Read` / `Grep` / `Glob` 源文件、不 `git diff` 看内容。**例外：子智能体达到上限** → 主 Agent 接管全部剩余工作（含直读源码审查），见 `SKILL.md`「子智能体上限时的接管规则」。
 - **审查引擎自包含**：reviewer 指令在 `reviewer.md`，清单在 `references/review-checklist.md`；不安装、不加载 `cangjie-code-review-harness`。
 - **审查单元是模块**：一个模块一个 reviewer 子 agent、一份报告；模块太大（> 15 个文件，`.cj` + `.md`）拆子轮写 `{workdir}/parts/`，由主 Agent 合并成一份模块报告。
 - **全量逐文件**：`files/<module>.txt` 列出该模块**全部** `.cj` 与 `.md`（含 README、`README_en`、`doc/**`）。每个文件都要读到，不抽样、不只审 `src/`；报告必须有「文件覆盖」表且与清单逐行对应。
@@ -46,7 +46,8 @@ parallel_per_batch = 2（默认，按模块计）
 - **审完即落盘**：每完成一个模块，报告写入 `docs/review/<YYYY-MM-DD>/<module>.md`，并把 `modules.md` 该行改为 `已审`；同日重审不覆盖，改存 `_v2`。
 - 分支差异模式：严格按阶段零→四；阶段零的 `git checkout / merge --squash` 只操作审查分支。阶段零的 `git pull` 因网络 / 凭据失败时**不要卡住**：改用工作区快照模式（跳过阶段零），`scope.md` 写明基线，报告里注明「未对照远端目标分支」。
 - 工作区快照模式：跳过阶段零；由主 Agent 写 `scope.md`（模板见下），从阶段一开始。
-- reviewer 子 agent 按 `reviewer.md` 主动查阅 `cangjie-doc-lookup` / `fountain-api-lookup` 核对语言特性与 API，不凭记忆判断。
+- reviewer 子 agent 按 `reviewer.md` 主动查阅 `cangjie-doc-lookup` / `fountain-api-lookup` 核对语言特性与 API，不凭记忆判断；查不到写 `待确认`，报告里引文档位置。
+- **模块间并行、模块内串行**：同批只放不同模块；同一模块的子轮（`parts/`）必须顺序执行，前一轮落盘后再开下一轮。
 - 阶段四按 `modules.md` 汇总成 `todo.md`（按模块分组）与 `review_summary.md`（跨模块统计、覆盖缺口、总评）。
 
 `scope.md` 模板：
@@ -56,7 +57,7 @@ parallel_per_batch = 2（默认，按模块计）
 
 - 项目根：<project_root>
 - 审查范围：<scope（模块路径或 .）>
-- 默认范围：所有 `f_*` 模块 + `fboot` / `fdbm` / `fmq` / `fprobe`；不含 `f*demo` 示例模块与 `.worktrees`
+- 默认范围：所有以 `f` 开头的模块（`f_*` + `fboot` / `fdbm` / `fhydra` / `fmq` / `fprobe` 等同族目录）；不含 `f*demo` 示例模块、`fleet` 与 `.worktrees`
 - 全量要求：模块内每个 `.cj` 与 `.md` 都要读到，文件清单见 `{workdir}/files/<module>.txt`
 - 基线：<分支 source → target 的 diff / 工作区快照>
 - 审查单元：模块（清单见 `modules.md`，一模块一报告）
@@ -78,42 +79,33 @@ parallel_per_batch = 2（默认，按模块计）
 - **`docs/review/` 与 `reviews/` 相反：模块报告是交付物，要入库**。不要把它加进 `.gitignore`，也不要在收尾时删掉。
 - 审查阶段**不改任何源码**；发现的问题只进报告。
 
-## 4. 报告 → OpenSpec propose
+## 4. 修复前的准备（交给 fountain-fix）
 
-主 Agent 可以读 `todo.md` 与 `review_summary.md`（这是汇总产物，不是源码）：
+报告与 `todo.md` / `review_summary.md` 落盘后**自动加载 `fountain-fix`**（**REQUIRED SUB-SKILL**）：隔离工作树、逐问题 OpenSpec 六步 + 严格 TDD、复测、合入与回填都由它执行，本文件不重复流水线步骤。主 Agent 只准备三样东西：
 
 1. 统计严重 / 一般 / 轻微数量与**存量缺陷**条数（`[存量]` 标记）；**修复范围默认 = 本次改动的严重 + 一般**；轻微项与存量缺陷由用户决定是否纳入，既不静默丢弃也不静默扩大范围。
-2. 给每条问题编号：`<module>-<序号>`（如 `f_orm-3`），后续 tasks 逐条引用；存量问题加 `S` 后缀（如 `f_orm-3S`），便于在 tasks 里区分来源。
-3. `openspec update` + `openspec list --json`；未初始化按 `openspec-workflow.md` 第 1–2 节（`<tool>` 问用户）。
-4. 执行 `opsx:propose "根据代码审查报告 <workdir>/todo.md 修复 <项目/模块> 的严重与一般问题（严重 X、一般 Y）"`：
-   - `proposal.md`：审查范围与基线、问题统计、修复目标与非目标、验收口径；
-   - `design.md`：每类问题的修复方案、风险、是否动公开 API / 行为；
-   - `tasks.md`：**逐条映射** `todo.md` 的问题，标题带 `[R1-1][严重]`，每条含复现点与测试点；禁止漏项或合并成模糊任务；
-   - 把 `todo.md` + `review_summary.md` 复制到 `doc/spec/<变更名>/review.md`（随变更入库，作为修复依据）。
-5. 本步只写规划产物，不改代码；完成后停下等用户评审。
+2. 给每条问题编号 `<module>-<序号>`（如 `f_orm-3`），存量加 `S` 后缀（`f_orm-3S`）。
+3. **报告入库**：提交 `docs/review/<YYYY-MM-DD>/` 并推送源分支（`docs(review): <日期> 模块审查报告`）；`reviews/` 是过程目录，写进 `.git/info/exclude` 或放项目外，不入库。
 
-## 5. 修复与验收
+编号、报告路径与源分支一并交给 `fountain-fix`：它用 `.worktrees/review-fix-<YYYYMMDD>` / `fix/review-<YYYYMMDD>`，逐问题一个 change 一个提交。审查特有的两点仍要交代给它：
 
-- **REQUIRED SUB-SKILL:** `test-driven-development`；`opsx:apply` 里逐任务 Red-Green-Refactor：先写能复现该审查问题的失败用例，再最小修复，跑绿才勾任务。
-- **性能类任务（CPU 热点 / 内存 / GC / local mode）必须先有基线数据**：改前基线 + 改后对照，同 SDK、同机器、`-O2`、同输入与并发，报中位数与离散程度。没有数据的性能项——**包括没有 profile 的热点结论**——不进 `tasks.md`，只能作为「待验证假设」留在报告里；数据不成立的优化撤回。
-- 审查报告的「建议」只作参考；最终以 `design.md` 为准。修复涉及设计变更 / 公开 API 时回步骤 3 问用户，不自行扩大范围。
-- `opsx:verify` 前：受影响模块 + 全量回归（`cjpm test` / `fboot test`）+ `fboot build`；涉及启动链做冒烟。
-- 对照 `todo.md` 逐条核对覆盖：未修项必须写明原因并经用户同意；verify CRITICAL 清零。
-- 交付说明附审查报告路径、问题清单与**性能类改动的前后数据**；`opsx:archive` 后用最终版覆盖 `doc/spec/<变更名>/`（四件套 + `review.md`）。
+- proposal 里把报告条目复制到 `doc/spec/<变更名>/review.md`，让「哪条发现 → 哪个 change」在入库的规格树里可查。
+- 性能类条目（CPU 热点 / 内存 / GC / local mode）必须带改前基线；没有 profile / bench 数据的热点结论留在「待验证假设」，不进 `tasks.md`。
 
-## 6. 只出报告、不修复
+## 5. 只出报告、不修复
 
 用户明确说「只审查、不修」时，在阶段四输出报告后结束，不进入 OpenSpec。这是工作流 L 唯一不执行六步的情况；用户没说就默认按审查报告修复。
 
-## 7. 红旗
+## 6. 红旗
 
 | 你正想做 | 现实 |
 | --- | --- |
-| 主 Agent 先读一遍源码再派审查 | 审查引擎禁止主 Agent 读被审文件；代码阅读交给 reviewer 子 agent |
+| 主 Agent 先读一遍源码再派审查 | 默认交给 reviewer 子 agent；**仅子智能体达到上限时**才接管直读 |
 | 为了审查先装 `cangjie-code-review-harness` | 已并入本技能，不需要；装了也不会被使用 |
 | 工作区不干净，先提交了再审查 | 提交是用户决定；先问「提交 / stash / 快照审查」三选一 |
 | 审查报告只统计不建任务 | tasks 必须逐条映射 `todo.md` 的严重/一般问题，编号可追溯 |
 | 顺手把轻微项也全修了 | 修复范围默认严重 + 一般；轻微项是否纳入由用户拍板 |
 | 性能项没有基线就直接改 | 先补 bench / 峰值内存基线，否则不进 tasks；改完必须有对照数据 |
 | 审查后直接改代码，不走 propose | 审查报告是输入，propose 是门禁；未评审 design/tasks 不进 apply |
+| 自己建树、自己排 TDD 循环，不加载 `fountain-fix` | 修复流水线只有一份；自建一套会漏掉复测、双归属与回填 |
 | 审查分支的暂存内容直接 `reset --hard` | 先问用户；那是审查副本，不是用户改动，但仍需确认 |
