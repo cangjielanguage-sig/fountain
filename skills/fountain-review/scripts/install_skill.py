@@ -254,6 +254,7 @@ WORKFLOW_SKILLS = [
     "fountain-port-other-lang", "fountain-adopt-cangjie", "fountain-upgrade-legacy",
     "fountain-develop-framework", "fountain-configure-module",
     "fountain-review", "fountain-publish", "fountain-pentest-module",
+    "fountain-fix",  # 审查 / 渗透 / 加固 / 属性 / fuzz 共用的修复流水线
 ]
 
 

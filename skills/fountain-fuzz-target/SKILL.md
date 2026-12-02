@@ -155,25 +155,19 @@ fuzz 目标是独立可执行文件，用 `cjc` 直编、不进 `cjpm` 构建—
 
 硬规则：artifact 本身不是交付物，转成 `@Test` 才算；方案里必须能在不重新 fuzz 的前提下复现每条结论。
 
-## 优化方案之后：修复流水线
+## 优化方案之后：自动加载 `fountain-fix`
 
-方案落盘只是第一步。只要方案里有 P0/P1 条目（典型是 crash artifact 对应的缺陷），就必须走完下面五步；零命中时不要为空变更建分支，在方案里写清跑了多少、下一轮换什么策略即可。
+方案落盘只是第一步。只要方案里有 P0/P1 条目（典型是 crash artifact 对应的缺陷），就**自动加载** `fountain-fix`（**REQUIRED SUB-SKILL**）把修复做完；零命中时不要为空变更建分支，在方案里写清跑了多少、下一轮换什么策略即可。
 
-1. **建隔离工作区**（**REQUIRED SUB-SKILL:** `using-git-worktrees`）
-   先 `git rev-parse --abbrev-ref HEAD` 记下源分支并写进方案头部。分支 `fix/<module>-<主题>-<yyyyMMdd>`，worktree 放 `.worktrees/<同名>`。进入后确认工作区干净、基线 `cjpm test` 全绿。
+交给它的输入（其余由它判定）：
 
-2. **按 TDD 改**（**REQUIRED SUB-SKILL:** `test-driven-development`）
-   先把 artifact 转成常量 `@TestCase` 并确认它失败（`-runs=1 <artifact>` 只是复现，不是回归资产），再改实现。改完重跑 `-runs=1`，并跑一次 `cjpm test` 确认没弄红别的用例。
+- **方案**：`docs/review/<yyyy-MM-dd>/<module>.md` 的「测试驱动的优化方案（fuzz HH:MM）」小节，条目带优先级 P0–P2。
+- **红灯用例**：artifact 先转成常量 `@TestCase` 并确认失败——`-runs=1 <artifact>` 只是复现，不是回归资产；artifact 与 corpus **不进仓库**。
+- **语义**：tasks 里写清"哪个入口、哪类输入、期望的拒绝语义"。
+- **命名空间**：`.worktrees/fix-<module>-<主题>-<yyyyMMdd>` / `fix/<module>-<主题>-<yyyyMMdd>`；合入用 `git merge --no-ff`。
+- **回填**：worktree 路径、分支、变更名、合并提交号写回方案条目；同时记录这次 fuzz 的 target 是否已进 nightly，避免下次重复从零搭。
 
-3. **走 OpenSpec 全流程**（**REQUIRED SUB-SKILL:** `openspec`）
-   `openspec update` → `openspec list --json`，**有在途变更先问用户**（继续 / 归档 / 允许并行）。`openspec new change "<module>-<kebab 主题>"`，tasks 里写清"哪个入口、哪类输入、期望的拒绝语义"。propose 后**停下等用户评审**；apply → `openspec validate <name> --strict` → `openspec archive <name>`。
-
-4. **合入并推送源分支**
-   源工作区 `git status --porcelain` 为空才合并（共享检出，**禁用 `git stash`**）；`git fetch origin`；`git merge --no-ff fix/<分支名>`；`cjpm test` 全绿；`git push origin <源分支>`；推送前 `git log --oneline origin/<源分支>..HEAD` 自检。
-
-5. **回填**：worktree 路径、分支、变更名、合并提交号写回方案条目；同时记录这次 fuzz 的 target 是否已进 nightly，避免下次重复从零搭。
-
-红线：artifact 与 corpus 不进仓库；不删 worktree、不删分支、不强推；测试没全绿不许合。
+建树、OpenSpec 六步 + 严格 TDD、复测与合入都在 `fountain-fix` 里，本技能不重复。合并前源工作区必须干净（共享检出，**禁用 `git stash`**），测试没全绿不许合。
 
 ## 随包资源
 

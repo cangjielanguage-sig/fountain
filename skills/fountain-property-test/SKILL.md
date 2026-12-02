@@ -136,25 +136,19 @@ MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash /mnt/d/docs/work/cangjie/projects
 
 硬规则：修了实现就必须在方案里写清"改了什么、为什么这么改"，否则下一个人只能靠 `git diff` 猜意图；只留测试不改实现的，要在方案里明确标"待决"。
 
-## 优化方案之后：修复流水线
+## 优化方案之后：自动加载 `fountain-fix`
 
-方案落盘只是第一步。只要方案里有 P0/P1 条目（典型是刚发现的最小反例对应的实现缺陷），就必须走完下面五步；只有"待决"项、没有 P0/P1 条目时，在方案里写明原因即可，不要为空变更建分支。
+方案落盘只是第一步。只要方案里有 P0/P1 条目（典型是刚发现的最小反例对应的实现缺陷），就**自动加载** `fountain-fix`（**REQUIRED SUB-SKILL**）把修复做完；只有"待决"项、没有 P0/P1 条目时，在方案里写明原因即可，不要为空变更建分支。
 
-1. **建隔离工作区**（**REQUIRED SUB-SKILL:** `using-git-worktrees`）
-   先 `git rev-parse --abbrev-ref HEAD` 记下源分支，写进方案头部。分支 `fix/<module>-<主题>-<yyyyMMdd>`，worktree 放 `.worktrees/<同名>`。进入后确认工作区干净、基线上 `cjpm test` 全绿。
+交给它的输入（其余由它判定）：
 
-2. **按 TDD 改**（**REQUIRED SUB-SKILL:** `test-driven-development`）
-   反例就是你现成的红灯用例：先把最小反例写成常量 `@TestCase`（这一步不能省，语料文件不是回归资产），确认它失败，再改实现到转绿。改完把同类性质再跑一遍，确认没有把别的性质弄红。
+- **方案**：`docs/review/<yyyy-MM-dd>/<module>.md` 的「测试驱动的优化方案（属性测试 HH:MM）」小节，条目带优先级 P0–P2。
+- **红灯用例**：最小反例先写成常量 `@TestCase` 并确认失败——这一步不能省，语料文件不是回归资产；语料文件与测试文件必须同模块同 `package`。
+- **语义**：把"哪条性质、哪个反例、改成什么语义"写进 specs 与 tasks；属性测试的价值在语义，只写"修 bug"会让规格失去信息。
+- **命名空间**：`.worktrees/fix-<module>-<主题>-<yyyyMMdd>` / `fix/<module>-<主题>-<yyyyMMdd>`；合入用 `git merge --no-ff`。修复范围 = 方案里的 P0/P1，改完把同类性质再跑一遍，确认没把别的性质弄红。
+- **回填**：worktree 路径、分支、变更名、合并提交号写回方案条目的"验收方式"列。
 
-3. **走 OpenSpec 全流程**（**REQUIRED SUB-SKILL:** `openspec`）
-   `openspec update` → `openspec list --json`，**有在途变更先问用户**（继续 / 归档 / 允许并行）。然后 `openspec new change "<module>-<kebab 主题>"`，把"哪条性质、哪个反例、改成什么语义"写进 specs 与 tasks——属性测试的价值恰恰在语义，只写"修 bug"会让规格失去信息。propose 后**停下等用户评审**，再 apply → `openspec validate <name> --strict` → `openspec archive <name>`。
-
-4. **合入并推送源分支**
-   源工作区 `git status --porcelain` 为空才能合并（共享检出，**禁用 `git stash`**）；`git fetch origin`；`git merge --no-ff fix/<分支名>`；`cjpm test` 全绿；`git push origin <源分支>`；推送前 `git log --oneline origin/<源分支>..HEAD` 自检。
-
-5. **回填**：worktree 路径、分支、变更名、合并提交号写回方案条目的"验收方式"列。若反例指向的是标准库缺陷（本仓库修不了），保持 `@Skip` 并把结论留在方案里，不要硬改本仓库去绕过。
-
-红线：不删 worktree、不删分支、不强推；测试没全绿不许合；`@Skip` 只能用于"本仓库无法修复"的情形，不能用来让流水线变绿。
+反例指向标准库缺陷（本仓库修不了）时保持 `@Skip` 并把结论留在方案里，不要硬改本仓库绕过；`@Skip` 不能用来让流水线变绿。建树、OpenSpec 六步 + 严格 TDD、复测与合入都在 `fountain-fix` 里，本技能不重复。
 
 ## 随包资源
 

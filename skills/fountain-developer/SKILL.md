@@ -24,6 +24,8 @@ fountain 是仓颉语言的服务器应用框架：应用**没有 main 函数**�
 | 为现有项目添加 / 修改模块配置 | `fountain-configure-module` | K |
 | 代码审查 → OpenSpec 修复 | `fountain-review` | L |
 
+审查 / 测试之后的**实际修复**由 `fountain-fix` 统一执行：`fountain-review`、`fountain-pentest-module`、`fountain-release-hardening`、`fountain-property-test`、`fountain-fuzz-target` 在报告与方案落盘后自动加载它，修复流水线（隔离工作树 → 逐项 OpenSpec 六步 + 严格 TDD → 复测 → 合入回填）只在那一处维护。用户直接说「按报告修」时加载 `fountain-fix`。
+
 ## 调度协议
 
 1. **识别工作流**：按上表匹配用户任务；一个任务跨多个工作流时（如从零开发新服务 = A→B→C→D→F），按顺序加载。

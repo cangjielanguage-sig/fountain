@@ -1,0 +1,206 @@
+---
+name: fountain-fix
+description: 当审查或测试已经跑完、手上有 `docs/review` 模块报告、`docs/penetration_testing` 测试报告或「测试驱动的优化方案」，需要把其中的问题真正修掉时使用；用户说「按报告修」「把这些发现改掉」「继续修复流水线」「建 fix 分支修完合入」时同样适用；也适用于修复中途接手（已有 worktree、已开 change、断线重来）。不适用于只出报告、尚未审查就改需求、或只是查 API 的场景。
+---
+
+# fountain-fix — 按报告修掉问题（审查与测试的下半场）
+
+## 概述
+
+上游技能只负责产出证据与方案：`fountain-review`、`fountain-pentest-module`、`fountain-release-hardening`、`fountain-property-test`、`fountain-fuzz-target`。本技能负责把方案变成**可合并、可复测、可回溯**的提交：隔离工作树 → 逐项 OpenSpec 六步 + 严格 TDD → 复测 → 合入源分支 → 回填。
+
+**三条不可让渡的原则：**
+
+1. **一项一 change 一提交**——一个发现 / 优化项一个 OpenSpec change、一个提交，编号能回溯到报告条目。合并或拆分都会让「哪条发现 → 哪个方案 → 哪个提交」断链。
+2. **先失败用例**——没看着用例红过就不算修复；实现先写、用例后补的一律删掉重来。
+3. **范围就是方案写的那几处**——顺手重构、顺带优化相邻代码一律不做；要做得先回方案补条目、重新立项。
+
+## 何时使用 / 不使用
+
+用：报告或方案已落盘且要落地；用户说「按报告修」「把这些洞堵了」；修到一半断线要接着做。
+
+不用：只审查 / 只测试（停在上游技能）；新功能开发或修非报告来源的缺陷（`fountain-develop-framework`，工作流 J）；只问 API（`fountain-api-lookup`）。
+
+判定：**报告 + 方案都在，才进修复。** 缺任一就回上游技能补齐——不在对话里凭印象修，那没有验收口径。
+
+## 输入契约（进门先确认，缺一项就停）
+
+| 输入 | 来源 | 缺失时 |
+| --- | --- | --- |
+| 问题清单 | `todo.md` / `docs/review/<日期>/<module>.md` / `docs/penetration_testing/<日期>/<module>.md` | 回上游技能补齐 |
+| 逐项改法与验收方式 | `docs/review/<日期>/<module>.md` 的「测试驱动的优化方案（…）」小节；渗透是 `review/<日期>/<module>.md` 第 3 节 | 回上游写方案 |
+| 源分支 | `scope.md` 记录的分支；没有 `scope.md` 时取主检出 `git rev-parse --abbrev-ref HEAD`，并写进方案头部 | 问用户，不默认「当前分支」 |
+| 修复范围 | review：严重 + 一般；加固 / 属性 / fuzz：P0 + P1；渗透：方案第 3 节逐项 | 问用户，不静默扩大或丢弃 |
+
+**范围门禁：**
+
+- review 的轻微项与 `[存量]` 默认只报不修，纳入与否由用户拍板；用户同意跳过的单列，不混进「已修复」。
+- 加固 / 属性 / fuzz 方案里一条 P0/P1 都没有 → 在方案里写「本次无可执行项」后结束，**不为空变更建分支**。
+- 渗透报告里修不动的项标 `未落地` 并写原因，不塞进下一项。
+- review / 渗透的条目被用户全部跳过时，同样写「本次无可执行项」收尾，**不为空变更建分支**。
+
+## 来源 → 落点对照
+
+| 上游 | 清单 / 方案 | worktree / 分支 | 复测与回填 |
+| --- | --- | --- | --- |
+| `fountain-review` | `todo.md` + `review_summary.md`；编号 `<module>-<n>`（存量 `<module>-<n>S`） | `.worktrees/review-fix-<YYYYMMDD>` / `fix/review-<YYYYMMDD>` | 逐问题的提交号与 verify 结果 |
+| `fountain-pentest-module` | `review/<日期>/<module>.md`；编号 `O-xx` / `P-xx` | `.worktrees/pentest-fix-<YYYYMMDD>` / `fix/pentest-<YYYYMMDD>` | 三态结论追加到报告第 8 节；`O-xx` 标落地状态与提交号 |
+| `fountain-release-hardening` / `fountain-property-test` / `fountain-fuzz-target` | `docs/review/<日期>/<module>.md` 的「测试驱动的优化方案（加固 / 属性测试 / fuzz HH:MM）」小节 | `.worktrees/fix-<module>-<主题>-<YYYYMMDD>` / `fix/<module>-<主题>-<YYYYMMDD>` | 写回方案条目的「验收方式」列；fuzz 另记 target 是否进 nightly |
+
+编号：review 用 `<module>-<n>`（存量 `<module>-<n>S`），渗透用 `O-xx`，加固 / 属性 / fuzz 用方案第 3 节的条目序号（`#1`、`#2`…）。提交信息里的 `<id>` 与报告 / 方案里的编号一致。
+
+命名空间固定，互不覆盖：同名 worktree / 分支已存在（同日第二轮）**不复用也不覆盖**，停下问用户换日期后缀还是先处理已有工作树。
+
+收尾策略按上游既有约定：review / 渗透合入后删掉本流程创建的**那一个** worktree 与分支；加固 / 属性 / fuzz 保留它们（它们的红线是不删 worktree、不删分支）。两种都不触碰别人的 worktree / 分支，也不跑 `git worktree prune`。
+
+## 步骤 1 — 环境与隔离工作树
+
+**先定落点，再动手。** Windows → `wsl -d Ubuntu-24.04 bash -lc "<命令>"`（默认发行版缺 liburing，结果不可信）；鸿蒙 PC → 融合开发引擎终端，不加 `wsl` 前缀；Linux 原生 → 就地。`git` 在检出所在侧执行，构建 / 测试在载体侧执行；**改前基线与复测必须同一环境**，WSL 与融合引擎的数字不可比。细节见 `fountain-develop-framework` 的 `references/environment.md`。
+
+按 `using-git-worktrees`（**REQUIRED SUB-SKILL**）先判是否已在隔离工作树：
+
+```bash
+GIT_DIR=$(cd "$(git rev-parse --git-dir)" && pwd -P)
+GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
+git rev-parse --show-superproject-working-tree   # 有输出 = submodule，按普通仓库处理
+```
+
+- `GIT_DIR != GIT_COMMON` 且不是 submodule → 已在隔离工作树，**不要再建**，直接进步骤 2。
+- 普通检出：优先平台原生 worktree 工具；没有才用 git。建之前确认目录已被 ignore（`git check-ignore -q .worktrees`），没 ignore 就先加进 `.gitignore` 再建——否则整棵树会被提交进仓库。
+
+建树前先在主检出确认工作区干净；脏就停下问用户（提交 / 换干净检出），不擅自 `stash` 或 `checkout`。
+
+```bash
+# 主检出，git 侧
+# 渗透：SOURCE 从 scope.md 抄；review / 测试类：取主检出当前分支
+SOURCE=$(git rev-parse --abbrev-ref HEAD)   # 与用户确认后写进方案头部
+git worktree add .worktrees/<命名> -b <分支名> "$SOURCE"
+cd .worktrees/<命名>
+git status --porcelain                      # 必须为空
+
+# 载体侧（Windows 包 wsl -d Ubuntu-24.04 bash -lc "…"，鸿蒙在引擎终端）
+cjpm test                                   # 基线必须全绿
+```
+
+- 基点 = 源分支**当前 HEAD**，不是报告里那个快照 commit。从测完到动手之间源分支若已前进，先看新提交有没有碰本模块：碰了就复核方案再改，别在旧认知上施工。
+- 基线本来就红 → 停下问用户，**不在坏基线上加修复**（红了无法区分是谁弄的）。
+- 此后所有改动、构建、测试、提交都在这个工作树内；主工作区一行不动。
+
+## 步骤 2 — 逐项循环（一项一轮，不合并、不跳过）
+
+```bash
+# 0) 环境与在途变更
+openspec update && openspec list --json
+
+# 1) 规划：一次只描述一个条目，proposal 引用报告路径与编号
+opsx:propose "<id> <标题>"
+
+# 2) 用户评审 design.md / tasks.md —— 门禁，未确认就停在这里
+# 3) 评审通过后再往下
+opsx:apply            # 严格 TDD：先失败用例，再最小实现
+opsx:verify           # CRITICAL 清零
+opsx:archive
+
+# 4) 一项一提交（含代码、用例、doc/spec/<变更名>/）
+git add -A && git commit -m "fix(<module>): <id> <摘要>"
+```
+
+- **有在途 change 先问用户**：继续它、归档它，还是允许并行开新的；不自己决定。
+- **TDD 两条硬要求**：用例必须在改实现之前跑红，红灯贴进 `tasks.md` 或 `verify` 记录；断言来自方案条目的验收方式（渗透是第 3 节），不许换成更容易通过的弱断言。
+- **反例先固化成常量用例**：属性测试的最小反例、fuzz 的 crash artifact，先落成 `@TestCase` 并确认它红。artifact / corpus 不进仓库——它们不是回归资产。
+- **跨模块**：根因在别的模块（如经 `f_protocol` 可达的 `f_codec` 缺陷）时，proposal 标双归属（入口模块 / 根因模块），提交信息用根因模块名，统计只算一次。
+- **加固类**的可回归判据是脚本：`surface_audit.sh` 退出码由 1 变 0、`readelf` 断言、NEEDED 里不再出现某个库。为让它通过去放宽白名单或删断言，等于把检查做废。
+- **公开 API / 设计变更**：停下问用户，不自行扩大；契约保守（能加重载就不改既有签名）。
+- **修不动**（复现不了、方案有争议、需要改公开 API）：停下问用户并标 `未落地`，不跳过、不塞进下一项。
+
+## 步骤 3 — 复测（合并前，在 fix 分支上做）
+
+对每条原发现重跑上游的验证用例，取三态：`已修复` / `仍存在` / `回归`。结论**追加到原报告**（渗透第 8 节；review 在模块报告末尾加「复测」小节），不新开 `_retest.md`——一条问题一条时间线。
+
+复测命令沿用上游：加固用 `surface_audit.sh` + `readelf` 断言，fuzz 用 `-runs=1 <artifact>` 复现后再 `cjpm test`，属性用 `cjpm test`，渗透重跑它步骤 4 的用例，review 重跑 apply 里写的用例。
+
+性能 / 资源类必须给改前改后对照：同一 SDK、同一机器、同一环境、`-O2`（`cjpm test` 默认 `-O0`，同代码可能差一个数量级）、同一输入规模与分布、同一并发度；报绝对值 + 单位 + 中位数 + 离散程度。一次最快值不算证据，只报比例不算证据。
+
+收益没达到方案里的断言 → 不「差不多就行」：要么继续改，要么把断言退回「待验证假设」并说明原因，经用户确认。数据不成立就撤回该优化，不留「看起来更快」的代码。
+
+回归不止新用例：跑项目套件（`cjpm test` 全量 + 受影响模块；应用侧按 `fboot test` / 冒烟）。红的用例——包括不是本次引起的——按名写进汇报，别让滚过去的红字变成隐瞒。
+
+## 步骤 4 — 合入与收尾
+
+```bash
+# 1) 先在 fix 分支上跑全量回归 + 步骤 3 的复测判据；全绿才往下
+# 2) 回主检出合入
+MAIN=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)
+cd "$MAIN"                      # 回主检出（git-common-dir 的父目录）
+git status --porcelain          # 非空 → 停下问用户；不改不 stash（共享检出）
+git fetch origin
+git checkout <源分支>
+git merge <分支名>              # 能快进就快进；上游方案写 --no-ff 的按方案
+# 3) 合并后再跑一次全量回归，全绿才推
+git log --oneline origin/<源分支>..HEAD   # 只含本次提交
+git push origin <源分支>
+```
+
+仅 review / 渗透在推送后清掉本流程创建的那一个（加固 / 属性 / fuzz 的约定是保留）：
+
+```bash
+git worktree remove .worktrees/<命名>
+git branch -d <分支名>
+```
+
+- 删除只按「来源 → 落点对照」的收尾约定执行：review / 渗透删本流程创建的那一个 worktree 与分支，加固 / 属性 / fuzz 保留；别人的 worktree / 分支（包括看起来 prunable 的）一律不动，`git worktree prune` 不跑。
+- 冲突：停下问用户，不擅自选边，不在源分支上 `--theirs` 糊过去。源分支期间被别人推进过 → 先告知再合。
+- 测试没全绿不许合、不许推，也不强推。
+- **不回填不算完**：worktree 路径、分支名、change 名、合并提交号写回方案 / 报告对应位置（「验收方式」列、`O-xx` 状态、报告第 8 节）；review 类没有验收列，就在汇报里按问题给提交号。
+
+## 步骤 5 — 汇报
+
+按项列「编号 / 提交号 / verify 结果 / 复测三态 / 性能前后数据」，说明已合入哪个源分支并推送，以及 worktree 与分支的处置（review / 渗透已删；加固 / 属性 / fuzz 保留）；跳过与 `未落地` 的项单列并注明原因。不输出报告全文，给目录路径。
+
+## 红旗 — 出现任一条即停下重来
+
+| 你正想做 | 现实 |
+| --- | --- |
+| 报告 / 方案没落盘就开始改 | 那是在凭对话记忆修，没有验收口径；回上游补齐 |
+| 先改实现，回头补用例 | TDD 铁律：没看着红过就不知道测的是不是问题；删掉实现从 Red 重来 |
+| 「这个改动太小，不用写用例」 | 加固、边界、并发类修复恰恰最容易「看起来对」；写不出断言就退回假设区 |
+| 一个 change 塞多个问题 / 一个问题拆多个提交 | 可回溯性断链，复测时说不清哪个提交对应哪条发现 |
+| design / tasks 没过评审就 apply | propose 是门禁；跳过评审等于替用户拍板设计 |
+| 顺手把相邻代码重构了 | 范围就是方案那几处；新想法回方案补条目，下次立项 |
+| 修不动就跳过、不写原因 | 停下问用户，标 `未落地` 并单列；静默跳过等于伪造进度 |
+| 测试没全绿就合 / 带红推送 / 强推 | 不许。红着合并让后续每次 `cjpm test` 都不可信 |
+| 合到「当前分支」 | 合回记录的源分支；分支不对就问 |
+| 删别人的 worktree / 分支，或跑 `prune` | 只删本流程创建的那一个 |
+| 用 `git stash` 清理共享检出 | 源检出可能被别的会话共用；非空就停下问 |
+| 把 artifact / corpus / `reviews/` / `pentests/` 提交进仓库 | 只提交回归用例与交付报告（`docs/review/`、`docs/penetration_testing/`） |
+| 复测新开一份 `_retest.md` | 追加到原报告，保持一条问题一条时间线 |
+| 拿一次最快值、或跨环境数字下结论 | 不算证据：中位数 + 离散程度 + 同环境对照 |
+| 为了过检查去改白名单 / 降断言 | 断言来自方案；改判据就是改需求，得用户点头 |
+| 在 Windows 侧直接跑 `cjpm` / `cjc` | 进 `wsl -d Ubuntu-24.04`；默认发行版缺 liburing，结果不可信 |
+| 拿 WSL 的基线对比融合引擎的复测 | 跨环境不可比；换环境就重采基线并标注 |
+| 修完就结束，不回填报告 | 下一个人只能靠 `git diff` 猜意图；路径 / 分支 / change / 提交号必须写回 |
+
+## 常见错误
+
+| 错误 | 后果 | 正确做法 |
+| --- | --- | --- |
+| 新增 `.cj` 没带 Apache 2.0 版权头 / 放在 `package` 之后 | 仓库规范不通过 | 头放 `package` 之前，年份取新建年 |
+| 提交里混着 CRLF | diff 噪声、脚本执行失败 | 待提交文件换行符统一 LF |
+| 公开 API 改了但 README 没更 | 中英文档与实现分叉 | README 与 README_en 成对同步 |
+| 规格只留在 `openspec/` | 该目录可能被 ignore，回溯不到 | 同步到 `<模块>/doc/spec/<变更名>/` |
+| 用例放在错误的模块 | 编译失败或引入反向依赖 | 先查依赖方向，用例放语义所属的层 |
+| 把 `@Skip` 当绿灯 | 缺陷被静默吞掉 | 只用于「本仓库无法修复」，并写进方案的「未验证项与下一步」 |
+
+## 前置与依赖
+
+- **REQUIRED SUB-SKILL:** `using-git-worktrees` — 步骤 1 的隔离判定与建树按它走。
+- **REQUIRED SUB-SKILL:** `test-driven-development` — 步骤 2 每项都走 Red → Green → Refactor，进 apply 前加载。
+- **REQUIRED SUB-SKILL:** `opsx-propose` / `opsx-apply` / `opsx-verify` / `opsx-archive` — 一项一次 change，六步不合并。
+- **REQUIRED BACKGROUND:** `fountain-develop-framework` — 执行环境（WSL / 融合引擎）、版权头、测试布局、`doc/spec/` 落盘与交付约定。
+- **REQUIRED BACKGROUND:** `cangjie-doc-lookup` — 改代码时核对 API 与语言特性，不凭记忆断言。
+
+技能没装时不要手写流程：`python <skill-root>/scripts/install_skill.py fountain`（从 fountain 仓库 `skills/` 装全部），装完 `install_skill.py list` 复验。
+
+## 完成后的汇报
+
+按「编号 / 提交号 / verify / 复测三态 / 性能数据」逐项列，末尾给合入的源分支、推送状态、worktree 与分支的处置（review / 渗透已删，其余保留）、跳过与未落地项及原因。

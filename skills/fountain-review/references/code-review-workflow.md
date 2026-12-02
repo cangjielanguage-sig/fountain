@@ -79,56 +79,24 @@ parallel_per_batch = 2（默认，按模块计）
 - **`docs/review/` 与 `reviews/` 相反：模块报告是交付物，要入库**。不要把它加进 `.gitignore`，也不要在收尾时删掉。
 - 审查阶段**不改任何源码**；发现的问题只进报告。
 
-## 4. 修复前的准备
+## 4. 修复前的准备（交给 fountain-fix）
 
-主 Agent 可以读 `todo.md` 与 `review_summary.md`（汇总产物，不是源码）：
+报告与 `todo.md` / `review_summary.md` 落盘后**自动加载 `fountain-fix`**（**REQUIRED SUB-SKILL**）：隔离工作树、逐问题 OpenSpec 六步 + 严格 TDD、复测、合入与回填都由它执行，本文件不重复流水线步骤。主 Agent 只准备三样东西：
 
 1. 统计严重 / 一般 / 轻微数量与**存量缺陷**条数（`[存量]` 标记）；**修复范围默认 = 本次改动的严重 + 一般**；轻微项与存量缺陷由用户决定是否纳入，既不静默丢弃也不静默扩大范围。
 2. 给每条问题编号 `<module>-<序号>`（如 `f_orm-3`），存量加 `S` 后缀（`f_orm-3S`）。
-3. `openspec update` + `openspec list --json`；未初始化按 `openspec-workflow.md` 第 1–2 节（`<tool>` 问用户）。
-4. **报告入库**：提交 `docs/review/<YYYY-MM-DD>/` 并推送源分支（`docs(review): <日期> 模块审查报告`）；`reviews/` 是过程目录，写进 `.git/info/exclude` 或放项目外，不入库。
-5. **建工作树**（加载 `using-git-worktrees`）：
-   ```bash
-   git worktree add .worktrees/review-fix-<YYYYMMDD> -b fix/review-<YYYYMMDD> <源分支>
-   ```
-   后续修复全在 worktree 内进行，主工作区不动。
+3. **报告入库**：提交 `docs/review/<YYYY-MM-DD>/` 并推送源分支（`docs(review): <日期> 模块审查报告`）；`reviews/` 是过程目录，写进 `.git/info/exclude` 或放项目外，不入库。
 
-## 5. 逐问题 OpenSpec 全流程
+编号、报告路径与源分支一并交给 `fountain-fix`：它用 `.worktrees/review-fix-<YYYYMMDD>` / `fix/review-<YYYYMMDD>`，逐问题一个 change 一个提交。审查特有的两点仍要交代给它：
 
-对修复范围内的每个 `<module>-<n>`，一次只做一个问题：
+- proposal 里把报告条目复制到 `doc/spec/<变更名>/review.md`，让「哪条发现 → 哪个 change」在入库的规格树里可查。
+- 性能类条目（CPU 热点 / 内存 / GC / local mode）必须带改前基线；没有 profile / bench 数据的热点结论留在「待验证假设」，不进 `tasks.md`。
 
-1. `opsx:propose "<id> <标题>"`：`proposal.md` 引用 `docs/review/<日期>/<module>.md` 的条目与 `todo.md` 编号；`design.md` 写方案与风险（是否动公开 API）；`tasks.md` 含复现点与测试点；把对应报告条目复制到 `doc/spec/<变更名>/review.md`。
-2. **用户评审门禁**：未确认 `design.md` / `tasks.md` 不进 apply。
-3. `opsx:apply` + **REQUIRED SUB-SKILL:** `test-driven-development`：先写能复现该问题的失败用例，再最小修复，跑绿才勾任务。
-4. `opsx:verify` + 回归（受影响模块 + `cjpm test` / `fboot test` + `fboot build`），CRITICAL 清零。
-5. `opsx:archive`。
-6. `git commit`：**一个 issue 一个提交**，`fix(<module>): <id> <摘要>`（含代码、用例、`doc/spec/<变更名>/`）。
-
-约束：
-
-- **性能类任务（CPU 热点 / 内存 / GC / local mode）必须先有基线数据**：改前基线 + 改后对照，同 SDK、同机器、`-O2`、同输入与并发，报中位数与离散程度。没有数据的性能项——**包括没有 profile 的热点结论**——不进 `tasks.md`，只能作为「待验证假设」留在报告里；数据不成立的优化撤回。
-- 审查报告的「建议」只作参考，最终以 `design.md` 为准；涉及设计变更 / 公开 API 时停下问用户，不自行扩大范围。
-- 修不动的（复现不了、方案有争议、需要改公开 API）：**停下来问用户**，不跳过、不塞进下一个问题；用户同意跳过的在汇报里单列。
-
-## 6. 收尾
-
-全部问题修完、回归通过后：
-
-```bash
-git checkout <源分支>
-git merge fix/review-<YYYYMMDD>     # 能快进就快进
-git push
-git worktree remove .worktrees/review-fix-<YYYYMMDD>
-git branch -d fix/review-<YYYYMMDD>
-```
-
-只删除本流程创建的 worktree 与分支；其它 worktree / 分支一律不动。汇报每个问题的提交号、报告路径、verify 结果。
-
-## 7. 只出报告、不修复
+## 5. 只出报告、不修复
 
 用户明确说「只审查、不修」时，在阶段四输出报告后结束，不进入 OpenSpec。这是工作流 L 唯一不执行六步的情况；用户没说就默认按审查报告修复。
 
-## 8. 红旗
+## 6. 红旗
 
 | 你正想做 | 现实 |
 | --- | --- |
@@ -139,4 +107,5 @@ git branch -d fix/review-<YYYYMMDD>
 | 顺手把轻微项也全修了 | 修复范围默认严重 + 一般；轻微项是否纳入由用户拍板 |
 | 性能项没有基线就直接改 | 先补 bench / 峰值内存基线，否则不进 tasks；改完必须有对照数据 |
 | 审查后直接改代码，不走 propose | 审查报告是输入，propose 是门禁；未评审 design/tasks 不进 apply |
+| 自己建树、自己排 TDD 循环，不加载 `fountain-fix` | 修复流水线只有一份；自建一套会漏掉复测、双归属与回填 |
 | 审查分支的暂存内容直接 `reset --hard` | 先问用户；那是审查副本，不是用户改动，但仍需确认 |

@@ -1,11 +1,11 @@
 ---
 name: fountain-review
-description: 当用户要求审查 fountain 仓库或其中的仓颉模块 / 分支 / 工作区快照，并按审查报告修复时使用；逐模块、逐文件审查（模块内全部 .cj 与 .md），一个模块一份报告写到 `docs/review/日期/模块名.md`，覆盖死代码、表现形式不同的重复逻辑、空实现、栈溢出、OOM、并发安全与锁粒度、热点瓶颈定位、大粒度锁热点、并发串行、低效算法、现有代码存量 BUG、功能完备性与 README 覆盖、降低堆内存与 CPU 占用的可行性方案（含 local mode 探索），再走 OpenSpec 六步 + 严格 TDD 修复；代码阅读默认交给子 agent，子智能体达到上限时由主 Agent 接管剩余工作。
+description: 当用户要求审查 fountain 仓库或其中的仓颉模块 / 分支 / 工作区快照，并按审查报告修复时使用；逐模块、逐文件审查（模块内全部 .cj 与 .md），一个模块一份报告写到 `docs/review/日期/模块名.md`，覆盖死代码、表现形式不同的重复逻辑、空实现、栈溢出、OOM、并发安全与锁粒度、热点瓶颈定位、大粒度锁热点、并发串行、低效算法、现有代码存量 BUG、功能完备性与 README 覆盖、降低堆内存与 CPU 占用的可行性方案（含 local mode 探索），报告落盘后自动加载 `fountain-fix` 走 OpenSpec 六步 + 严格 TDD；代码阅读默认交给子 agent，子智能体达到上限时由主 Agent 接管剩余工作。
 ---
 
 # fountain-review — 代码审查 → OpenSpec 修复（工作流 L）
 
-审查与修复一条线：内置**只读**审查引擎（并行 reviewer 子 agent）产出分轮报告与问题清单，再按 OpenSpec 六步 + 严格 TDD 把问题修完并归档。审查引擎随本技能分发，不依赖 `cangjie-code-review-harness`。
+审查与修复一条线：内置**只读**审查引擎（并行 reviewer 子 agent）产出分轮报告与问题清单，再由 `fountain-fix` 按 OpenSpec 六步 + 严格 TDD 把问题修完并归档。审查引擎随本技能分发，不依赖 `cangjie-code-review-harness`。
 
 两条不可让渡的原则：
 
@@ -17,12 +17,12 @@ description: 当用户要求审查 fountain 仓库或其中的仓颉模块 / 分
 
 ## 执行步骤
 
-**适用**：审查当前项目 / 指定模块 / 指定分支，并按结论修复。产出 = **逐模块审查报告**（`docs/review/<YYYY-MM-DD>/<module>.md`）+ **汇总**（`todo.md`、`review_summary.md`）+ **逐问题 OpenSpec 修复**（每个问题一次 change：propose → 用户评审 → apply TDD → verify → archive → 一次提交），修复在独立 worktree 内完成，最后合入源分支并清理。
+**适用**：审查当前项目 / 指定模块 / 指定分支，并按结论修复。产出 = **逐模块审查报告**（`docs/review/<YYYY-MM-DD>/<module>.md`）+ **汇总**（`todo.md`、`review_summary.md`）+ **修复入口**（自动加载 `fountain-fix`：每个问题一次 change，propose → 用户评审 → apply TDD → verify → archive → 一次提交，在独立 worktree 内完成并合入源分支）。
 
 **开工前置（自动执行，无需用户要求）**：
 - **`cangjie-doc-lookup`**：没装就 `python <skill-root>/scripts/install_skill.py fountain`（从 fountain 仓库 `skills/` 装全部技能），装完跑 `python <cangjie-doc-lookup 技能目录>/scripts/skill_paths.py check`。
 - **`opsx-*`（12 个）**：缺任一（`install_skill.py list` 不是 `12/12`）同样用 `install_skill.py fountain` 或 `install_skill.py opsx` 装齐，并确认运行器 `~/.workbuddy/scripts/opsx_fusion.py` 已部署。
-- **`test-driven-development`**：进入步骤 4 前必须加载（**REQUIRED SUB-SKILL:**），apply 里逐任务 Red-Green-Refactor。
+- **`test-driven-development`**：修复阶段每项都走 Red → Green → Refactor；由 `fountain-fix` 在 apply 前加载（**REQUIRED SUB-SKILL**），本技能不自行加载。
 - **查证优先**：API 签名 / 标准库语义 / 语言特性拿不准时，先查 `cangjie-doc-lookup`（`scripts/skill_paths.py check` → `scripts/search_docs.py`），模块 API 查 `fountain-api-lookup`；报告里引文档位置作判据，查不到就写 `待确认`，不凭记忆断言。
 - **不需要** `cangjie-code-review-harness`：审查引擎随本技能分发（`reviewer.md` + `references/review-checklist.md`）。
 
@@ -31,9 +31,7 @@ description: 当用户要求审查 fountain 仓库或其中的仓颉模块 / 分
    - 用户明确说「只审查、不修」→ 本步结束，交报告，不进 OpenSpec。
 3. **步骤 2 — 汇总修复清单**：读 `todo.md` / `review_summary.md`（汇总产物，不是源码），统计严重 X / 一般 Y / 轻微 Z 与**存量 N 条**；**修复范围默认 = 本次改动的严重 + 一般**，轻微与存量由用户决定（既不静默丢弃，也不静默扩大）。给每条问题编号 `<module>-<序号>`（存量加 `S`）；`openspec update` + `openspec list --json` 确认工程可用。
 4. **步骤 3 — 审查报告入库并推送**：`docs/review/<YYYY-MM-DD>/*.md` 是交付物，**提交并推送**到当前源分支（`docs(review): <日期> 模块审查报告`）；`reviews/` 是过程目录，不入库（写进 `.git/info/exclude` 或放项目外）。提交前确认工作区干净。
-5. **步骤 4 — 建修复工作树（自动，不询问）**：加载 `using-git-worktrees`，从当前源分支创建 `.worktrees/review-fix-<YYYYMMDD>`（分支 `fix/review-<YYYYMMDD>`）；后续修复全部在这个 worktree 里做，主工作区不动。
-6. **步骤 5 — 逐问题走 OpenSpec 全流程（自动循环）**：对修复范围内的每个 `<module>-<n>`，一次只做一个问题：`opsx:propose "<id> <标题>"` → 用户评审 `design.md` / `tasks.md` → `opsx:apply` 严格 TDD（Red → Green → Refactor）→ `opsx:verify` → `opsx:archive` → `git commit`（**一个 issue 一个提交**，`fix(<module>): <id> <摘要>`）。详见「修复流水线」。
-7. **步骤 6 — 收尾（自动）**：全部问题修完且回归通过后，把 worktree 分支合入**创建它时的源分支**并推送（能快进就快进，否则普通合并）；`git worktree remove <path>` + `git branch -d <branch>`（只删本流程创建的那一个）；汇报每个问题的提交、报告路径与 verify 结果。
+5. **步骤 4 — 进入修复（自动加载 `fountain-fix`）**：报告与汇总落盘后**自动加载** `fountain-fix`（**REQUIRED SUB-SKILL**）。本技能只交范围（严重 + 一般）、编号（`<module>-<n>`，存量加 `S`）与报告路径；建工作树、逐问题 OpenSpec 六步 + 严格 TDD、复测、合入源分支、收尾与回填都由它执行，细节不在本技能重复。详见「修复入口」。
 
 ## 子智能体上限时的接管规则
 
@@ -46,7 +44,7 @@ description: 当用户要求审查 fountain 仓库或其中的仓颉模块 / 分
 | 审查未完成的模块 | 按 `reviewer.md` 自己审：读 `files/<module>.txt` → 逐个读 `.cj` / `.md` → 按 checklist 逐维度 → 写 `docs/review/<日期>/<module>.md`（含文件覆盖表、优化方案、待验证假设）→ 把 `modules.md` 改为 `已审` |
 | 子轮未合并 | 按 part 顺序补完并合并成一份模块报告 |
 | 阶段四汇总 | 自己读各模块报告，写 `todo.md` 与 `review_summary.md`（汇总产物，本就不是源码） |
-| 修复阶段 | 自己按 TDD 逐问题执行；`opsx:apply` 等若依赖子 agent 而不可用，等价手工产出 propose / tasks / verify / archive |
+| 修复阶段 | 加载 `fountain-fix` 并按它的步骤逐问题执行；`opsx:*` 若依赖子 agent 而不可用，等价手工产出 propose / tasks / verify / archive |
 
 **接管时必须保持**：
 
@@ -57,21 +55,21 @@ description: 当用户要求审查 fountain 仓库或其中的仓颉模块 / 分
 - 修复阶段的用户评审门禁、性能基线要求照旧，不因接管而放宽。
 
 
-## 修复流水线（审查完成后自动执行）
+## 修复入口（审查完成后自动加载 `fountain-fix`）
 
 **触发条件**：`todo.md` 与 `review_summary.md` 已生成（即全量审查完成）。缺任何一个都说明审查没跑完，**不得进入修复**。
 
-**自动加载的技能**（缺一不可，进步骤 4 前加载）：
+**自动加载**：`fountain-fix`（**REQUIRED SUB-SKILL**，报告落盘后自动加载）。它自己会加载 `using-git-worktrees`、`test-driven-development`、`opsx-propose` / `opsx-apply` / `opsx-verify` / `opsx-archive`，并以 `fountain-develop-framework` 为工程背景（环境、版权头、测试布局、`doc/spec/` 落盘）。本技能不重复流水线步骤。
 
-| 技能 | 用途 | 标记 |
-| --- | --- | --- |
-| `using-git-worktrees` | 创建 / 管理修复工作树 | **REQUIRED SUB-SKILL** |
-| `test-driven-development` | 每个问题的 Red → Green → Refactor | **REQUIRED SUB-SKILL** |
-| `cangjie-doc-lookup` | 改代码时核对 API / 语言特性（不凭记忆） | **REQUIRED BACKGROUND** |
-| `fountain-develop-framework` | 改的是 fountain 自身模块时的工程约定 | **REQUIRED BACKGROUND** |
-| `opsx-propose` / `opsx-apply` / `opsx-verify` / `opsx-archive` | 单问题 OpenSpec 六步 | **REQUIRED SUB-SKILL**（按步骤加载） |
+**交给 `fountain-fix` 的输入**（其余由它判定）：
 
-**步骤 3 报告入库**：
+- **修复范围**：本次改动的**严重 + 一般**；轻微与 `[存量]` 由用户拍板（既不静默丢弃，也不静默扩大）。
+- **编号**：每条问题 `<module>-<序号>`，存量加 `S`（`f_orm-3S`）；编号贯穿 proposal、提交信息与回填。
+- **报告路径**：`docs/review/<YYYY-MM-DD>/<module>.md`（逐问题出处）、`todo.md` / `review_summary.md`（汇总）。
+- **源分支**：当前源分支（`git rev-parse --abbrev-ref HEAD`），报告已提交推送在它上面，修复合回它。
+- **命名空间**：`.worktrees/review-fix-<YYYYMMDD>` / `fix/review-<YYYYMMDD>`，与渗透的 `pentest-fix-*` 互不覆盖。
+
+**步骤 3 报告入库**（修复前完成，不是收尾时补）：
 
 ```bash
 git add docs/review/<YYYY-MM-DD>
@@ -81,44 +79,7 @@ git push
 
 `reviews/<时间>_<简述>/` 只留在本地：写进 `.git/info/exclude`（本地生效、不改仓库 `.gitignore`），或把 workdir 放到项目外。
 
-**步骤 4 建工作树**（按 `using-git-worktrees` 的约定）：
-
-```bash
-git worktree add .worktrees/review-fix-<YYYYMMDD> -b fix/review-<YYYYMMDD> <源分支>
-```
-
-**步骤 5 逐问题循环**（每个问题一轮，不合并、不跳过）：
-
-```bash
-cd .worktrees/review-fix-<YYYYMMDD>
-# 1) 规划：一次只描述一个问题
-opsx:propose "<module>-<n> <问题标题>"
-# 2) 用户评审 design.md / tasks.md（门禁，未确认不进 apply）
-# 3) TDD 修复
-opsx:apply
-# 4) 验证
-opsx:verify
-# 5) 归档
-opsx:archive
-# 6) 一个 issue 一个提交（含代码、用例、doc/spec/<变更名>/）
-git add -A && git commit -m "fix(<module>): <module>-<n> <摘要>"
-```
-
-- 每个问题独立成 change，`proposal` / `design` 里引用 `docs/review/<日期>/<module>.md` 的对应条目与 `todo.md` 编号。
-- 修不动的（复现不了、方案有争议、需要改公开 API）：**停下来问用户**，不要跳过、不要塞进下一个问题。
-- 用户明确同意跳过的，在最后汇报里单列，不混进"已修复"。
-
-**步骤 6 收尾**：
-
-```bash
-git checkout <源分支>
-git merge fix/review-<YYYYMMDD>          # 能快进就快进
-git push
-git worktree remove .worktrees/review-fix-<YYYYMMDD>
-git branch -d fix/review-<YYYYMMDD>
-```
-
-只删除本流程创建的工作树与分支；其它 worktree / 分支一律不动。
+**用户明确说「只审查、不修」→ 不进本入口**：在步骤 1 结束交报告。
 
 ## 审查引擎
 
@@ -300,11 +261,13 @@ local mode 的探索同样按这条执行：它降低的是**峰值内存**而�
 | 工作区不干净先 `merge --squash` | 先问用户：提交 / stash / 改快照审查 |
 | 用提问工具给用户发范围问卷 | 信息不足用对话确认，阶段一不打断 |
 | 审查后直接改代码，不走 propose | propose 是门禁；未评审 design/tasks 不进 apply |
+| 报告落盘后自己建树、自己排 TDD 循环，不加载 `fountain-fix` | 修复流水线只有一份；自建一套会漏掉复测、双归属与回填 |
 | 顺手把轻微项也全修了 | 修复范围默认严重 + 一般；轻微项由用户拍板 |
 
 ## 前置与依赖
 
-- 联动技能 `cangjie-doc-lookup`、12 个 `opsx-*`、`test-driven-development`、`using-git-worktrees`、`fountain-develop-framework`：加载失败按 `references/common-rules.md`「技能格式与联动技能」自动安装，不中断任务、不问用户。
+- 联动技能 `cangjie-doc-lookup`、12 个 `opsx-*`、`fountain-fix`、`test-driven-development`、`using-git-worktrees`、`fountain-develop-framework`：加载失败按 `references/common-rules.md`「技能格式与联动技能」自动安装，不中断任务、不问用户。
+- `fountain-fix` 是审查之后的修复流水线（worktree → OpenSpec 六步 + TDD → 复测 → 合入回填）；本技能不重复它的步骤。没装时 `python <skill-root>/scripts/install_skill.py fountain`。
 - **不再需要** `cangjie-code-review-harness`（旧工作流 L 的依赖已取消）；reviewer 指令与清单随本技能分发。
 
 ## 通用规则
