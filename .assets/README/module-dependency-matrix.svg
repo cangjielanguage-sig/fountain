@@ -199,24 +199,24 @@ f_io depends on f_base (direct dependency, 164 API references (top 3))</title></
 f_io depends on f_exception (direct dependency, 1 API references (top 3))</title></rect>
 <rect class="c" x="449" y="643" width="16" height="16" rx="3" fill="#96d95d" stroke="#ffffff" stroke-width="0.5"><title>f_io 依赖 f_regex（直接依赖，源码里已引用对方 API，引用 30 次（前三））
 f_io depends on f_regex (direct dependency, 30 API references (top 3))</title></rect>
-<rect class="c" x="143" y="661" width="16" height="16" rx="3" fill="#3e56d2" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_base（直接依赖，源码里已引用对方 API，引用 370.4 次（前三））
-f_data depends on f_base (direct dependency, 370.4 API references (top 3))</title></rect>
+<rect class="c" x="143" y="661" width="16" height="16" rx="3" fill="#3e56d2" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_base（直接依赖，源码里已引用对方 API，引用 373.2 次（前三））
+f_data depends on f_base (direct dependency, 373.2 API references (top 3))</title></rect>
 <rect class="c" x="413" y="661" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_cache（直接依赖，源码里已引用对方 API，引用 41.2 次（未进前三））
 f_data depends on f_cache (direct dependency, 41.2 API references (not in top 3))</title></rect>
-<rect class="c" x="341" y="661" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_collection（直接依赖，源码里已引用对方 API，引用 36.9 次（未进前三））
-f_data depends on f_collection (direct dependency, 36.9 API references (not in top 3))</title></rect>
-<rect class="c" x="431" y="661" width="16" height="16" rx="3" fill="#3e56d2" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_concurrent（直接依赖，源码里已引用对方 API，引用 471.4 次（前三））
-f_data depends on f_concurrent (direct dependency, 471.4 API references (top 3))</title></rect>
+<rect class="c" x="341" y="661" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_collection（直接依赖，源码里已引用对方 API，引用 39.7 次（未进前三））
+f_data depends on f_collection (direct dependency, 39.7 API references (not in top 3))</title></rect>
+<rect class="c" x="431" y="661" width="16" height="16" rx="3" fill="#3e56d2" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_concurrent（直接依赖，源码里已引用对方 API，引用 472 次（前三））
+f_data depends on f_concurrent (direct dependency, 472 API references (top 3))</title></rect>
 <rect class="c" x="251" y="661" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_exception（直接依赖，源码里已引用对方 API，引用 3 次（未进前三））
 f_data depends on f_exception (direct dependency, 3 API references (not in top 3))</title></rect>
-<rect class="c" x="485" y="661" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_io（直接依赖，源码里已引用对方 API，引用 325 次（未进前三））
-f_data depends on f_io (direct dependency, 325 API references (not in top 3))</title></rect>
+<rect class="c" x="485" y="661" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_io（直接依赖，源码里已引用对方 API，引用 327 次（未进前三））
+f_data depends on f_io (direct dependency, 327 API references (not in top 3))</title></rect>
 <rect class="c" x="377" y="661" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_macros（直接依赖，源码里已引用对方 API，引用 48 次（未进前三））
 f_data depends on f_macros (direct dependency, 48 API references (not in top 3))</title></rect>
-<rect class="c" x="449" y="661" width="16" height="16" rx="3" fill="#3e56d2" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_regex（直接依赖，源码里已引用对方 API，引用 352.7 次（前三））
-f_data depends on f_regex (direct dependency, 352.7 API references (top 3))</title></rect>
-<rect class="c" x="179" y="661" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_time（直接依赖，源码里已引用对方 API，引用 222.5 次（未进前三））
-f_data depends on f_time (direct dependency, 222.5 API references (not in top 3))</title></rect>
+<rect class="c" x="449" y="661" width="16" height="16" rx="3" fill="#3e56d2" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_regex（直接依赖，源码里已引用对方 API，引用 353.7 次（前三））
+f_data depends on f_regex (direct dependency, 353.7 API references (top 3))</title></rect>
+<rect class="c" x="179" y="661" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_time（直接依赖，源码里已引用对方 API，引用 224.2 次（未进前三））
+f_data depends on f_time (direct dependency, 224.2 API references (not in top 3))</title></rect>
 <rect class="c" x="485" y="679" width="16" height="16" rx="3" fill="#e08a7d" stroke="#ffffff" stroke-width="0.5"><title>f_process 依赖 f_io（直接依赖，源码里已引用对方 API，引用 10 次（前三））
 f_process depends on f_io (direct dependency, 10 API references (top 3))</title></rect>
 <rect class="c" x="143" y="697" width="16" height="16" rx="3" fill="#2cbc68" stroke="#ffffff" stroke-width="0.5"><title>f_chart 依赖 f_base（直接依赖，源码里已引用对方 API，引用 1694.7 次（前三））

@@ -84,7 +84,7 @@ public class HelloController {
   }
   ```
 
-- 模型映射：`@ORMField`（字段/主键）、`@DataAssist`（生成通用方法）、`@QueryMappersGenerator`（查询映射）。
+- 模型映射：`@ORMField`（字段/主键）、`@DataAssist`（生成通用方法；字段省略类型注解时，初始值必须是字面量或首字母大写的构造器调用，否则宏报错 `<字段名> must be with declType`）、`@QueryMappersGenerator`（查询映射）。
 - 驱动：数据库驱动是**第三方依赖**（如 `postgres_driver`，在 workspace 根 cjpm.toml 声明，`output-type="dynamic"`）；
   mock 场景用 `f_mockdb`。
 - 连接池与事务：全部通过 `orm_*` 环境变量配置（`fdemo/boot.sh` 第 35-75 行是完整清单），事务注解 `@Transactional`
