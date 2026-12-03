@@ -18,6 +18,7 @@ macro package fountain::f_data.macros
 import std.ast
 import std.ast.*
 import std.collection.{HashSet, ArrayList}
+import std.regex.*
 import fountain::f_data.*
 import fountain::f_macros.*
 
@@ -224,7 +225,7 @@ func generateProps(decl: ClassDecl, exclusion: HashSet<String>) {
         if (exclusion.contains(name.value)) {
             return
         }
-        let t = v.declType
+        let t = fieldTypeTokens(v, true)
         let mutable = v.keyword.value == 'var'
         let nameVal = name.value
         v.identifier = Token(IDENTIFIER, if(nameVal.startsWith('`')){nameVal[1 .. nameVal.size - 1]}else{nameVal} + '_')
@@ -325,7 +326,7 @@ func generateHash(d: ClassDecl, exclusion: HashSet<String>) {
         // 不要纠结身份哈希还是内容哈希。仓颉只有内容哈希
         let typeText = match (d) {
             case x: VarDecl => 
-                let t = x.declType.toTokens()
+                let t = fieldTypeTokens(x, true)
                 var gt = `empty_tokens`
                 for (i in 0 .. t.size){
 
@@ -362,7 +363,7 @@ func generateHash(d: ClassDecl, exclusion: HashSet<String>) {
 private func isCopyableFieldType(d: Decl): Bool {
     match (d) {
         case x: VarDecl =>
-            let text = x.declType.toTokens().toString().trimAscii()
+            let text = fieldTypeTokens(x, true).toString().trimAscii()
             text == 'Int8' || text == 'Int16' || text == 'Int32' || text == 'Int64' || text == 'IntNative' ||
                 text == 'UInt8' || text == 'UInt16' || text == 'UInt32' || text == 'UInt64' || text == 'UIntNative' ||
                 text == 'Float16' || text == 'Float32' || text == 'Float64' || text == 'Bool' || text == 'Rune'
@@ -370,10 +371,62 @@ private func isCopyableFieldType(d: Decl): Bool {
     }
 }
 
+let intRegex = Regex(#'^(\+|-)?\d+$'#)
+let int8Regex = Regex(#'^(\+|-)?\d+i8$'#)
+let uint8Regex = Regex(#'^\d+u8$'#)
+let int16Regex = Regex(#'^(\+|-)?\d+i16$'#)
+let uint16Regex = Regex(#'^(\+)?\d+u16$'#)
+let int32Regex = Regex(#'^(\+|-)?\d+i32$'#)
+let uint32Regex = Regex(#'^(\+)?\d+u32$'#)
+let int64Regex = Regex(#'^(\+|-)?\d+i64$'#)
+let uint64Regex = Regex(#'^(\+)?\d+u64$'#)
+let floatRegex = Regex(#'^(\+|-)?((\d+)?\.\d+)|(\d+\.\d?)$'#)
+let float16Regex = Regex(#'^(\+|-)?(((\d+)?\.\d+)|(\d+\.\d?))f16$'#)
+let float32Regex = Regex(#'^(\+|-)?(((\d+)?\.\d+)|(\d+\.\d?))f32$'#)
+let float64Regex = Regex(#'^(\+|-)?(((\d+)?\.\d+)|(\d+\.\d?))f64$'#)
+let boolRegex = Regex(#'^true|false$'#)
+let runeRegex = Regex(#"^r('.'|".")$"#)
+let singleLine = Regex(#'^('.*'|".*")$'#)
+let multiLine = Regex(#'^("""\r?\n(.*\n)*"""|'''\r?\n(.*\n)*''')$'#)
 /** 字段声明类型的 Tokens；用于生成具体的 `Equatable<FieldType>` / `Comparable<FieldType>` 匹配。 */
-private func fieldTypeTokens(d: Decl): Tokens {
+private func fieldTypeTokens(d: Decl, toThrow: Bool): Tokens {
     match (d) {
-        case x: VarDecl => x.declType.toTokens()
+        case x: VarDecl where x.colon.kind == COLON => x.declType.toTokens()
+        case x: VarDecl => 
+           let expr = x.expr.toTokens()
+           let exprS = expr.toString()
+           if(intRegex.matches(exprS) || int64Regex.matches(exprS)){
+               quote(Int64)
+           }else if(int8Regex.matches(exprS)){
+               quote(Int8)
+           }else if(uint8Regex.matches(exprS)){
+               quote(UInt8)
+           }else if(int16Regex.matches(exprS)){
+               quote(Int16)
+           }else if(uint16Regex.matches(exprS)){
+               quote(UInt16)
+           }else if(int32Regex.matches(exprS)){
+               quote(Int32)
+           }else if(uint32Regex.matches(exprS)){
+               quote(UInt32)
+           }else if(uint64Regex.matches(exprS)){
+               quote(UInt64)
+           }else if(floatRegex.matches(exprS) || float64Regex.matches(exprS)){
+               quote(Float64)
+           }else if(float16Regex.matches(exprS)){
+               quote(Float16)
+           }else if(float32Regex.matches(exprS)){
+               quote(Float32)
+           }else if(boolRegex.matches(exprS)){
+               quote(Bool)
+           }else if(singleLine.matches(exprS) || multiLine.matches(exprS)){
+               quote(String)
+           }else{//f_data不支持枚举，不必考虑枚举
+               for(i in 0 .. expr.size where expr[i].kind == LPAREN){
+                   return expr[0 .. i]
+               }
+               expr
+           }
         case _ => quote()
     }
 }
@@ -411,7 +464,7 @@ func generateEqual(d: ClassDecl, exclusion: HashSet<String>) {
                 }
             ) + `nl`
         } else {
-            let fieldType = fieldTypeTokens(field)
+            let fieldType = fieldTypeTokens(field, false)
             let okName = Token(IDENTIFIER, '__eq_ok_${idx}')
             body += quote(
                 let $(okName) = match (this.$(field.identifier)) {
@@ -481,7 +534,7 @@ func generateCompare(d: ClassDecl, exclusion: HashSet<String>) {
                 }
             ) + `nl`
         } else {
-            let fieldType = fieldTypeTokens(field)
+            let fieldType = fieldTypeTokens(field, false)
             let cmpName = Token(IDENTIFIER, '__cmp_ok_${idx}')
             body += quote(
                 let $(cmpName) = match (this.$(field.identifier)) {
@@ -572,7 +625,7 @@ func generateToFields(d: ClassDecl, exclusion: HashSet<String>) {
             appendExpr(d, dt, isVar)
         }
         match (d) {
-            case x: VarDecl => appendExpr(x.declType.toTokens(), x.isVar())
+            case x: VarDecl => appendExpr(fieldTypeTokens(x, true), x.isVar())
             case x: PropDecl => appendExpr(x.declType.toTokens(), x.isMut())
             case x: PrimaryCtorDecl =>
                 for (p in x.funcParams where p.isMemberParam() && isPublic(p)) {
@@ -581,7 +634,7 @@ func generateToFields(d: ClassDecl, exclusion: HashSet<String>) {
                 continue
             case x: MacroExpandDecl => 
                 match (extract(x)) {
-                    case x: VarDecl where !isStatic(x) && isPublic(x) => appendExpr(x, x.declType.toTokens(), x.isVar())
+                    case x: VarDecl where !isStatic(x) && isPublic(x) => appendExpr(x, fieldTypeTokens(x, true), x.isVar())
                     case x: PropDecl where !isStatic(x) && isPublic(x) => appendExpr(x, x.declType.toTokens(), x.isMut())
                     case x: PrimaryCtorDecl where isPublic(d) =>
                         for (p in x.funcParams) {
