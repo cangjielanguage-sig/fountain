@@ -94,9 +94,9 @@ public class SqlExecutor <: Resource & RootDAO {
     private static func isSelectStatement(sql: String): Bool {
         sql.size >= 6 && sql[0..6].toAsciiLower() == 'select'
     }
-    protected func clearSql(clearArgsAfterExec!: Bool = clearArgsAfterExec_){
+    protected func clearSql(clearArgsAfterExec!: Bool = clearArgsAfterExec_) {
         sql_ = ''
-        if(clearArgsAfterExec){
+        if (clearArgsAfterExec) {
             // 换新实例，而不是原地清空列表（bug.md §1.1 / ORM-1）：
             // 原地清空时，同一个 SqlArgs 实例会被后续查询继续复用，而 SqlCacheKey 持的就是这个实例——
             // 两个 key 因 SqlArgs.== 的 refEq 短路而恒等，导致同一 SQL 文本、不同参数的查询互相命中缓存。
@@ -155,17 +155,17 @@ public class SqlExecutor <: Resource & RootDAO {
             current.set(None)
             currents.get()?.remove(driverName)
             cache.clear()
-            if(!(stmt?.isClosed() ?? true)){
-                try{
+            if (!(stmt?.isClosed() ?? true)) {
+                try {
                     stmt?.close()
-                }catch(e: Exception){
+                } catch (e: Exception) {
                     logger.warn(e)
                 }
                 stmt = None<Statement>
             }
-            try{
+            try {
                 _connection_.close()
-            }catch(e: Exception){
+            } catch (e: Exception) {
                 logger.warn(e)
             }
             _connection_ = NoneConnection.instance
@@ -201,7 +201,7 @@ public class SqlExecutor <: Resource & RootDAO {
         match (propagation) {
             case Required =>
                 //Support a current transaction, create a new one if none exists.
-            try {
+                try {
                 if (!hasRealTx) {
                     if (let tx: TransactionWrap <- connection.createTransaction()) {
                         hasRealTx = true
@@ -218,56 +218,56 @@ public class SqlExecutor <: Resource & RootDAO {
                 newDummyTx()
             case Mandatory =>
                 //Support a current transaction, throw an exception if none exists.
-                if(hasRealTx){
+                if (hasRealTx) {
                     newDummyTx(mode: DummyTransactionMode.Mandatory)
-                }else{
+                } else {
                     throw MandatoryTransactionException()
                 }
             case RequiresNew =>
                 //Create a new transaction, and suspend the current transaction if one exists.
-            try {
-                let connection = if (hasRealTx) {
-                    getConnection(driverName)
-                } else {
-                    this.connection
+                try {
+                    let connection = if (hasRealTx) {
+                        getConnection(driverName)
+                    } else {
+                        this.connection
+                    }
+                    if (let tx: TransactionWrap <- connection.createTransaction()) {
+                        tx.wrapping = this.tx
+                        tx.suspend = hasRealTx
+                        hasRealTx = true
+                        this.tx = tx
+                    }
+                } catch (e: Exception) {
+                    newDummyTx(mode: StartFailure, ex: e)
                 }
-                if (let tx: TransactionWrap <- connection.createTransaction()) {
-                    tx.wrapping = this.tx
-                    tx.suspend = hasRealTx
-                    hasRealTx = true
-                    this.tx = tx
-                }
-            } catch (e: Exception) {
-                newDummyTx(mode: StartFailure, ex: e)
-            }
             case NotSupported =>
                 // Execute non-transactionally, suspend the current transaction if one exists.
                 newDummyTx(
-                connection: if (hasRealTx) {
-                    getConnection(driverName)
-                } else {
-                    this.connection
-                },
-                suspend: hasRealTx
-            )
+                    connection: if (hasRealTx) {
+                        getConnection(driverName)
+                    } else {
+                        this.connection
+                    },
+                    suspend: hasRealTx
+                )
             case Never =>
                 //Execute non-transactionally, throw an exception if a transaction exists.
-                if(hasRealTx){
+                if (hasRealTx) {
                     throw NeverTransactionException()
-                }else{
+                } else {
                     newDummyTx(mode: DummyTransactionMode.Never)
                 }
             case Nested =>
                 //Execute within a nested transaction if a current transaction exists, behave like REQUIRED otherwise.
                 try {
-                if (let tx: TransactionWrap <- connection.createTransaction()) {
-                    tx.wrapping = this.tx
-                    hasRealTx = true
-                    this.tx = tx
+                    if (let tx: TransactionWrap <- connection.createTransaction()) {
+                        tx.wrapping = this.tx
+                        hasRealTx = true
+                        this.tx = tx
+                    }
+                } catch (e: Exception) {
+                    newDummyTx(mode: StartFailure, ex: e)
                 }
-            } catch (e: Exception) {
-                newDummyTx(mode: StartFailure, ex: e)
-            }
         }
         let tx = this.tx.getOrThrow()
         if (let Some(lv) <- isoLevel) {
@@ -321,9 +321,9 @@ public class SqlExecutor <: Resource & RootDAO {
                     if (tx.suspend && !withSavepoint) {
                         try {
                             if (!tx.connection.isClosed()) {
-                                try{
+                                try {
                                     tx.connection.close()
-                                }catch(e: Exception){
+                                } catch (e: Exception) {
                                     logger.warn(e)
                                 }
                                 tx.connection = NoneConnection.instance
@@ -335,7 +335,7 @@ public class SqlExecutor <: Resource & RootDAO {
                 }
             }
         } finally {
-            if(!(tx?.suspend ?? false) && !withSavepoint){
+            if (!(tx?.suspend ?? false) && !withSavepoint) {
                 close()
             }
         }
@@ -436,8 +436,8 @@ public class SqlExecutor <: Resource & RootDAO {
         // 现直接引用原对象；闭包只在真要输出时才插值，且 `clearSql()` 是换新实例（§1.1 / ORM-1），
         // 因此读到的是本次执行当时的参数。
         let args = this.args
-        {=>
-            "${driverName} is executing a sql: ${sql}, args: ${args}, consumed: ${duration}"
+        {
+            => "${driverName} is executing a sql: ${sql}, args: ${args}, consumed: ${duration}"
         }
     }
     private var start = DateTime.UnixEpoch
@@ -476,64 +476,68 @@ public class SqlExecutor <: Resource & RootDAO {
         singleFirst<T>(0)
     }
     public func singleFirst<T>(index: Int64): Option<T> {
-        execute<Option<T>> {result =>
-            while (result.next()) {
-                let value = result.get<T>(index)
-                return value
-            }
-            return None<T>
+        execute<Option<T>> {
+            result =>
+                while (result.next()) {
+                    let value = result.get<T>(index)
+                    return value
+                }
+                return None<T>
         }
     }
     public func singleFirst<T>(column: String): Option<T> {
-        execute<Option<T>> {result =>
-            while (result.next()) {
-                let value = result.get<T>(column)
-                return value
-            }
-            return None<T>
+        execute<Option<T>> {
+            result =>
+                while (result.next()) {
+                    let value = result.get<T>(column)
+                    return value
+                }
+                return None<T>
         }
     }
     public func singleList<T>(): ArrayList<T> {
         singleList<T>(0)
     }
     public func singleList<T>(index: Int64): ArrayList<T> {
-        execute<ArrayList<T>> {result =>
-            let list = ArrayList<T>()
-            while (result.next()) {
-                let value = result.get<T>(index)
-                list.add(value)
-            }
-            return list
+        execute<ArrayList<T>> {
+            result =>
+                let list = ArrayList<T>()
+                while (result.next()) {
+                    let value = result.get<T>(index)
+                    list.add(value)
+                }
+                return list
         }
     }
     public func singleList<T>(column: String): ArrayList<T> {
-        execute<ArrayList<T>> {result =>
-            let list = ArrayList<T>()
-            while (result.next()) {
-                let value = result.get<T>(column)
-                list.add(value)
-            }
-            return list
+        execute<ArrayList<T>> {
+            result =>
+                let list = ArrayList<T>()
+                while (result.next()) {
+                    let value = result.get<T>(column)
+                    list.add(value)
+                }
+                return list
         }
     }
     public func singleIterator<T>(): SingleColumnIterator<T> {
         singleIterator<T>(0)
     }
     public func singleIterator<T>(index: Int64): SingleColumnIterator<T> {
-        executeIterator<SingleColumnIterator<T>> {r, stmt =>
-            SingleColumnIterator<T>(r, stmt, this, index: index)
+        executeIterator<SingleColumnIterator<T>> {
+            r, stmt => SingleColumnIterator<T>(r, stmt, this, index: index)
         }
     }
     public func singleIterator<T>(column: String): SingleColumnIterator<T> {
-        executeIterator<SingleColumnIterator<T>> {r, stmt =>
-            SingleColumnIterator<T>(r, stmt, this, column: column)
+        executeIterator<SingleColumnIterator<T>> {
+            r, stmt => SingleColumnIterator<T>(r, stmt, this, column: column)
         }
     }
     public func first<T>(mappers: QueryMappers<T>): Option<T> {
-        execute<Option<T>> {r =>
-            try{
+        execute<Option<T>> {
+            r => try {
                 mappers.doMap(r)
-            }finally{
+            } finally {
                 DirtyTag.setBeforeDirty<T>()
             }
         }
@@ -546,8 +550,8 @@ public class SqlExecutor <: Resource & RootDAO {
         }
     }
     public func firstToMap(): Map<String, Any> {
-        execute<Map<String, Any>> {result => 
-            if (result.next()) {
+        execute<Map<String, Any>> {
+            result => if (result.next()) {
                 result.toMap()
             } else {
                 EmptyMap<String, Any>.instance()
@@ -555,10 +559,10 @@ public class SqlExecutor <: Resource & RootDAO {
         }
     }
     public func list<T>(mappers: QueryMappers<T>): ArrayList<T> {
-        execute<ArrayList<T>> {r =>
-            try{
+        execute<ArrayList<T>> {
+            r => try {
                 mappers.list(r)
-            }finally{
+            } finally {
                 DirtyTag.setBeforeDirty<T>()
             }
         }
@@ -571,17 +575,18 @@ public class SqlExecutor <: Resource & RootDAO {
         }
     }
     public func mapList(): ArrayList<HashMap<String, Any>> {
-        execute<ArrayList<HashMap<String, Any>>> {result =>
-            let list = ArrayList<HashMap<String, Any>>()
-            while (result.next()) {
-                list.add(result.toMap())
-            }
-            list
+        execute<ArrayList<HashMap<String, Any>>> {
+            result =>
+                let list = ArrayList<HashMap<String, Any>>()
+                while (result.next()) {
+                    list.add(result.toMap())
+                }
+                list
         }
     }
     public func iterator<T>(mappers: QueryMappers<T>): QueryResultIterator<T> {
-        executeIterator<QueryResultIterator<T>> {r, stmt =>
-            mappers.iterator(r, stmt, this)
+        executeIterator<QueryResultIterator<T>> {
+            r, stmt => mappers.iterator(r, stmt, this)
         }
     }
     public func iterator<T>(): AbstractQueryResultIterator<T> where T <: QueryMappersInit<T> {
@@ -592,8 +597,8 @@ public class SqlExecutor <: Resource & RootDAO {
         }
     }
     public func one<T>(mappers: QueryMappers<T>): Option<T> {
-        execute<Option<T>> {r =>
-            mappers.one(r)
+        execute<Option<T>> {
+            r => mappers.one(r)
         }
     }
     public func one<T>(): Option<T> where T <: QueryMappersInit<T> {
@@ -657,7 +662,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?Bool) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -667,7 +672,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?Int8) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -677,7 +682,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?UInt8) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -687,7 +692,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?Int16) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -697,7 +702,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?UInt16) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -707,7 +712,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?Int32) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -717,7 +722,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?UInt32) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -727,7 +732,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?Int64) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -737,7 +742,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?UInt64) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -747,7 +752,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?BigInt) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -757,7 +762,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?Decimal) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -767,7 +772,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?Float16) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -777,7 +782,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?Float32) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -787,7 +792,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?Float64) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -797,7 +802,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?Rune) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -807,7 +812,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?String) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -817,7 +822,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?InputStream) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -827,7 +832,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?Duration) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -837,7 +842,7 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?DateTime) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
@@ -847,12 +852,12 @@ public class SqlExecutor <: Resource & RootDAO {
         this
     }
     public func add(arg: ?Array<Byte>) {
-        match(arg){
+        match (arg) {
             case Some(x) => add(x)
             case _ => addNull()
         }
     }
-    public func addNull(){
+    public func addNull() {
         args.addNull()
         this
     }
@@ -864,7 +869,7 @@ public class SqlExecutor <: Resource & RootDAO {
             case _ => throw SqlException("Unsupported data type")
         }
     }
-    protected func add(all!: SqlExecutor){
+    protected func add(all!: SqlExecutor) {
         this.args.add(all: all.args)
     }
 
@@ -876,7 +881,7 @@ public class SqlExecutor <: Resource & RootDAO {
     public operator func ()(sql: String): SqlExecutor {
         setSql(sql)
     }
-    
+
     /**
      * bug-orm.md §3.2 ORM-C6（陷阱 1 / B）：本次执行的结果是否交出过流（BLOB/CLOB）。含流的结果**不写结果缓存**
      * ——缓存会把值留到结果集关闭之后，一旦驱动交出的是"绑定结果集/句柄的流"，缓存里留下的就是失效值。
@@ -888,7 +893,7 @@ public class SqlExecutor <: Resource & RootDAO {
             if (tx.isSome()) {
                 return executor()
             }
-            try { 
+            try {
                 return executor()
             } finally {
                 // 结果集已移交迭代器（executeIterator 通道）时不能在这里归还连接：
@@ -928,11 +933,11 @@ public class SqlExecutor <: Resource & RootDAO {
         } catch (e: Exception) {
             logger.warn(e, logMsg(DateTime.now()))
             throw e
-        } finally { 
+        } finally {
             //事务切面也会执行这个函数，从而一次事务内除了每次执行SQL会执行到这个finally，
             //结束事务时也会执行这个finally，不过结束事务前sql已经清除了，会导致记一行空日志
             //因此，记录日志前要做这个判断
-            if(sql.size > 0){
+            if (sql.size > 0) {
                 logger.debug(logMsg(DateTime.now()))
                 start = DateTime.UnixEpoch
                 clearSql()
@@ -940,11 +945,11 @@ public class SqlExecutor <: Resource & RootDAO {
         }
     }
     private func execute<T>(closeBeforeReturning: Bool, executor: (Statement) -> T): T {
-        execute<T>{
+        execute<T> {
             let stmt = statement
-            try{
+            try {
                 executor(stmt)
-            }finally{
+            } finally {
                 // 结果集已移交迭代器时不在此关闭语句：Statement 留给 SqlExecutor.close() 统一关闭
                 if (closeBeforeReturning) {
                     stmt.close()
@@ -955,58 +960,60 @@ public class SqlExecutor <: Resource & RootDAO {
     }
     private func execute<T>(extract: (UpdateResult) -> T): T {
         clearCache = true
-        execute<T>(true) {stmt: Statement =>
-            let result = stmt.update()
-            extract(result)
+        execute<T>(true) {
+            stmt: Statement =>
+                let result = stmt.update()
+                extract(result)
         }
     }
     private func execute<T>(closeBeforeReturning: Bool, extract: (QueryResultWrap, Statement) -> T): T {
         if (activeQueryResult) {
             throw ORMException("cannot execute SQL while a previous query result is still active")
         }
-        execute<T>(closeBeforeReturning) {stmt: Statement =>
-            var r = None<QueryResultWrap>
-            var ex = None<Exception>
-            var handedOver = false
-            try{
-                activeQueryResult = true
-                lastResultHadStream = false
-                r = Some((stmt.query() as QueryResultWrap).getOrThrow())
-                let value = extract(r.getOrThrow(), stmt)
-                // bug-orm.md §3.2 ORM-C6（陷阱 1 / B）：取数完成后再定"本次结果有没有交出流"——含流的结果不写缓存
-                // （缓存会把流留到结果集关闭之后）。必须晚于 extract：流是取数（读单元格）时才读出来的。
-                lastResultHadStream = r.getOrThrow().hadStream
-                // 走到这里说明迭代器已构造成功：结果集所有权移交，本次调用不再关闭它
-                handedOver = !closeBeforeReturning
-                value
-            } catch (e: Exception) {
-                ex = Some(e)
-                throw e
-            } finally {
-                // 消费型路径（closeBeforeReturning = true）与「构造中途抛异常」仍在此关闭，避免泄漏；
-                // 移交成功则由迭代器 close()/读尽时经 releaseActiveQueryResult() 收尾
-                let mustClose = closeBeforeReturning || !handedOver
-                try{
-                    if (mustClose) {
-                        r?.close()
-                    }
-                }catch(e: Exception){
-                    logger.error(e)
-                    if (let ei: BaseException <- e && let Some(eo) <- ex) {
-                        ei.addSuppressed(eo)
-                        throw ei
-                    } else if (let Some(eo) <- ex) {
-                        let ei = ORMException(e)
-                        ei.addSuppressed(eo)
-                        throw ei
-                    }
+        execute<T>(closeBeforeReturning) {
+            stmt: Statement =>
+                var r = None<QueryResultWrap>
+                var ex = None<Exception>
+                var handedOver = false
+                try {
+                    activeQueryResult = true
+                    lastResultHadStream = false
+                    r = Some((stmt.query() as QueryResultWrap).getOrThrow())
+                    let value = extract(r.getOrThrow(), stmt)
+                    // bug-orm.md §3.2 ORM-C6（陷阱 1 / B）：取数完成后再定"本次结果有没有交出流"——含流的结果不写缓存
+                    // （缓存会把流留到结果集关闭之后）。必须晚于 extract：流是取数（读单元格）时才读出来的。
+                    lastResultHadStream = r.getOrThrow().hadStream
+                    // 走到这里说明迭代器已构造成功：结果集所有权移交，本次调用不再关闭它
+                    handedOver = !closeBeforeReturning
+                    value
+                } catch (e: Exception) {
+                    ex = Some(e)
                     throw e
                 } finally {
-                    if (mustClose) {
-                        activeQueryResult = false
+                    // 消费型路径（closeBeforeReturning = true）与「构造中途抛异常」仍在此关闭，避免泄漏；
+                    // 移交成功则由迭代器 close()/读尽时经 releaseActiveQueryResult() 收尾
+                    let mustClose = closeBeforeReturning || !handedOver
+                    try {
+                        if (mustClose) {
+                            r?.close()
+                        }
+                    } catch (e: Exception) {
+                        logger.error(e)
+                        if (let ei: BaseException <- e && let Some(eo) <- ex) {
+                            ei.addSuppressed(eo)
+                            throw ei
+                        } else if (let Some(eo) <- ex) {
+                            let ei = ORMException(e)
+                            ei.addSuppressed(eo)
+                            throw ei
+                        }
+                        throw e
+                    } finally {
+                        if (mustClose) {
+                            activeQueryResult = false
+                        }
                     }
                 }
-            }
         }
     }
     /** 消费型查询：返回前关闭结果集与语句（first/singleFirst/list/... 走这条） */
@@ -1025,8 +1032,7 @@ public class SqlExecutor <: Resource & RootDAO {
 
     private let rollbackExceptions = ConcurrentHashMap<String, HashSet<TypeInfo>>()
     //executor返回元组的第二个值，如果是true就执行commit，否则执行rollback
-    public func execute<T>(
-        propagation!: Propagation = ORMConfig.getTransactionPropagation(driverName: driverName),
+    public func execute<T>(propagation!: Propagation = ORMConfig.getTransactionPropagation(driverName: driverName),
         isoLevel!: ?TransactionIsoLevel = ORMConfig.getTransactionLevel(driverName: driverName),
         accessMode!: ?TransactionAccessMode = ORMConfig.getTransactionAccessMode(driverName: driverName),
         deferrableMode!: ?TransactionDeferrableMode = ORMConfig.getTransactionDeferrableMode(driverName: driverName),
@@ -1044,20 +1050,20 @@ public class SqlExecutor <: Resource & RootDAO {
                     deferrableMode: deferrableMode
                 )
                 let (result, commit) = executor(this)
-                if(commit){
+                if (commit) {
                     ORM.hooks.beforeCommit(this.isReadOnly)
                     this.commit()
                     txStatus = Committed
                     ORM.hooks.afterCommit()
                     result
-                }else{
+                } else {
                     throw ORMException()
                 }
             } catch (e: Exception) {
                 ORM.hooks.afterThrowing(e)
                 let et = ClassTypeInfo.of(e)
                 func genExceptionSet(ex: String) {
-                    rollbackExceptions.computeIfAbsent(ex){
+                    rollbackExceptions.computeIfAbsent(ex) {
                         let set = HashSet<TypeInfo>()
                         for (e in ex.split("|") where e.size > 0) {
                             set.add(TypeInfos.get(e.trimAscii()))
