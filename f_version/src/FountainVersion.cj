@@ -18,5 +18,5 @@ package fountain::f_version
 import std.time.MonoTime
 
 public let AppStarts: MonoTime = MonoTime.now()
-public const Version = "1.3.2023"
+public const Version = "1.3.2024"
 public const FountainVersion: String = "fountain(" + Version + ")"
