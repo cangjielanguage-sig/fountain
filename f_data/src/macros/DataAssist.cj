@@ -393,39 +393,60 @@ private func fieldTypeTokens(d: Decl, toThrow: Bool): Tokens {
     match (d) {
         case x: VarDecl where x.colon.kind == COLON => x.declType.toTokens()
         case x: VarDecl => 
-           let expr = x.expr.toTokens()
-           let exprS = expr.toString()
-           if(intRegex.matches(exprS) || int64Regex.matches(exprS)){
-               quote(Int64)
-           }else if(int8Regex.matches(exprS)){
-               quote(Int8)
-           }else if(uint8Regex.matches(exprS)){
-               quote(UInt8)
-           }else if(int16Regex.matches(exprS)){
-               quote(Int16)
-           }else if(uint16Regex.matches(exprS)){
-               quote(UInt16)
-           }else if(int32Regex.matches(exprS)){
-               quote(Int32)
-           }else if(uint32Regex.matches(exprS)){
-               quote(UInt32)
-           }else if(uint64Regex.matches(exprS)){
-               quote(UInt64)
-           }else if(floatRegex.matches(exprS) || float64Regex.matches(exprS)){
-               quote(Float64)
-           }else if(float16Regex.matches(exprS)){
-               quote(Float16)
-           }else if(float32Regex.matches(exprS)){
-               quote(Float32)
-           }else if(boolRegex.matches(exprS)){
-               quote(Bool)
-           }else if(singleLine.matches(exprS) || multiLine.matches(exprS)){
-               quote(String)
-           }else{//f_data不支持枚举，不必考虑枚举
-               for(i in 0 .. expr.size where expr[i].kind == LPAREN){
-                   return expr[0 .. i]
-               }
-               expr
+            let expr = x.expr.toTokens()
+            let exprS = expr.toString()
+            if(intRegex.matches(exprS) || int64Regex.matches(exprS)){
+                quote(Int64)
+            }else if(int8Regex.matches(exprS)){
+                quote(Int8)
+            }else if(uint8Regex.matches(exprS)){
+                quote(UInt8)
+            }else if(int16Regex.matches(exprS)){
+                quote(Int16)
+            }else if(uint16Regex.matches(exprS)){
+                quote(UInt16)
+            }else if(int32Regex.matches(exprS)){
+                quote(Int32)
+            }else if(uint32Regex.matches(exprS)){
+                quote(UInt32)
+            }else if(uint64Regex.matches(exprS)){
+                quote(UInt64)
+            }else if(floatRegex.matches(exprS) || float64Regex.matches(exprS)){
+                quote(Float64)
+            }else if(float16Regex.matches(exprS)){
+                quote(Float16)
+            }else if(float32Regex.matches(exprS)){
+                quote(Float32)
+            }else if(boolRegex.matches(exprS)){
+                quote(Bool)
+            }else if(singleLine.matches(exprS) || multiLine.matches(exprS)){
+                quote(String)
+            }else{//f_data不支持枚举，不必考虑枚举
+                func report(){
+                    diagReport(ERROR, d.toTokens(), '${x.identifier.value} must be with declType', '')
+                    throw DataException()
+                }
+                if(expr[0].kind == LCURL && toThrow){
+                    report()
+                }
+                var lastIdentifier = ''
+                for(i in 0 .. expr.size){
+                    let last = expr[i]
+                    if(last.kind == LPAREN){
+                        if(lastIdentifier == ''){
+                            report()
+                        }
+                        let first = lastIdentifier[0]
+                        if(first >= b'A' && first <= b'Z'){
+                            expr[0 .. i]
+                        }else{
+                            report()
+                        }
+                    }else if(last.kind == IDENTIFIER){
+                        lastIdentifier = last.value
+                    }
+                }
+                expr
            }
         case _ => quote()
     }
