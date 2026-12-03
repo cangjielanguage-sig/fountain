@@ -24,6 +24,10 @@
 - props 把被修饰的类的非公共实例成员变量添加公共实例成员属性（**`var` 字段才有 setter，`let` 只生成不可变属性**）
 - fields 生成 `DataFields<T>` 所需的字段描述，并自动向 `DataTypeRegistry` 登记该类型
   （跨模块解码未登记类型会失败；泛型类不登记）
+- 字段**未写类型注解**时按初始值推断类型：整数字面量 → `Int64`，小数字面量 → `Float64`，字符串字面量 → `String`，
+  `true` / `false` → `Bool`，符文 `r'x'` → `Rune`，带后缀的字面量按后缀取（`i8` / `u16` / `f32` 等）；
+  其他表达式取首个 `(` 之前的类型名（如 `ArrayList<String>(['a'])` → `ArrayList<String>`）。
+  推断结果供 `props` / `fields` / `equal` / `hash` / `compare` / `tostring` 的生成代码使用（2026-12-03 起）
 - 属性名大小写不敏感、可混写；另有配套注解 `@DataExclude[prop|hash|equal|compare|tostring|field]`
   可把成员排除在对应能力之外
 - 展开末尾会**归一化被修饰类的父接口列表**：完全重复的父接口只留一份；存在 `Comparable<T>` 时删掉冗余的
