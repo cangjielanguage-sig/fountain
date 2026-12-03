@@ -26,7 +26,9 @@
   （跨模块解码未登记类型会失败；泛型类不登记）
 - 字段**未写类型注解**时按初始值推断类型：整数字面量 → `Int64`，小数字面量 → `Float64`，字符串字面量 → `String`，
   `true` / `false` → `Bool`，符文 `r'x'` → `Rune`，带后缀的字面量按后缀取（`i8` / `u16` / `f32` 等）；
-  其他表达式取首个 `(` 之前的类型名（如 `ArrayList<String>(['a'])` → `ArrayList<String>`）。
+  其他表达式取首个 `(` 之前的标识符作为类型名（如 `ArrayList<String>(['a'])` → `ArrayList<String>`），
+  但**只认首字母大写的标识符**：以 `{` 开头的表达式、或调用首字母非大写的标识符，宏直接报错
+  `<字段名> must be with declType`，此时必须显式写出字段类型。
   推断结果供 `props` / `fields` / `equal` / `hash` / `compare` / `tostring` 的生成代码使用（2026-12-03 起）
 - 属性名大小写不敏感、可混写；另有配套注解 `@DataExclude[prop|hash|equal|compare|tostring|field]`
   可把成员排除在对应能力之外
