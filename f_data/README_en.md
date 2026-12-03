@@ -24,6 +24,11 @@ Configure the environment variable: `export CANGJIE_STDX_DYNAMIC_PATH=/path/to/d
 - props adds public instance member properties for the non-public instance member variables of the decorated class (**only a `var` field gets a setter; a `let` only generates an immutable property**)
 - fields generates the field description required by `DataFields<T>` and automatically registers the type with `DataTypeRegistry`
   (decoding an unregistered type across modules fails; generic classes are not registered)
+- When a field carries **no explicit type annotation**, its type is inferred from the initializer: an integer literal → `Int64`,
+  a decimal literal → `Float64`, a string literal → `String`, `true` / `false` → `Bool`, a rune `r'x'` → `Rune`, and a
+  suffixed literal by its suffix (`i8` / `u16` / `f32`, ...); any other expression takes the type name before the first
+  `(` (e.g. `ArrayList<String>(['a'])` → `ArrayList<String>`). The inferred type feeds the code generated for `props` /
+  `fields` / `equal` / `hash` / `compare` / `tostring` (since 2026-12-03)
 - Attribute names are case insensitive and may be written in any case; there is also the companion annotation `@DataExclude[prop|hash|equal|compare|tostring|field]`
   to exclude a member from the corresponding capability
 - The expansion **normalizes the supertype list of the decorated class**: an exactly duplicated supertype is kept once,
