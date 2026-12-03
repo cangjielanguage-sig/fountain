@@ -1,6 +1,6 @@
 ﻿# fountain 模块索引与选型
 
-索引快照时间：2026-11-11（1.3.18，master），取自根 `README.md`「各模块详细文档」。
+索引快照时间：2026-12-03（1.3.2022，master），取自根 `README.md`「各模块详细文档」。
 **可能滞后**：以 `fountain_lookup.py modules` 的现场输出与各模块 README 为准；现场查询按**在用版本**（脚本会把文档副本切到该版本，输出头部标注版本，见 SKILL.md「定位 fountain 仓库与查询版本」）。
 每个模块的详细用法读 `<模块>/README.md`（英文镜像 `<模块>/README_en.md`），特性语义与限制读 `<模块>/doc/**/*.md`，细节核对 `<模块>/src/`。
 
@@ -58,7 +58,7 @@
 | `f_security` | 配合 MVC 使用的安全模块 | 权限/认证（与 f_jwt 配套） |
 | `f_svg` | SVG 1.1 静态文档：值类型、类型化 DOM、解析与生成、未知内容无损保留、安全过滤与规模上限 | 生成/解析 SVG（`f_chart` 的底层） |
 | `f_store` | LSM-TREE 键值存储 | 本地 KV、前缀遍历 |
-| `f_ticktock` | CRON 定时器（按时间索引筛候选，语义与全量匹配一致） | 定时任务 |
+| `f_ticktock` | CRON 定时器（按时间索引筛候选，语义与全量匹配一致；`@TicktockTasks` 注解式声明任务） | 定时任务、注解式任务登记 |
 | `f_time` | 时间 API 扩展 | 时间换算/格式化 |
 | `f_tui` | Unix 终端后端：POSIX `termios` raw mode、终端尺寸、按键解码、ANSI 差分渲染 | 终端 UI（`f_chart.tui` 的底层） |
 | `f_util` | crc16/密钥交换/命名风格转换/设计模式/geohash/snowflake/UUID/murmur/FNV/路径匹配/文本模板/树结构 | 各种工具 |
@@ -101,7 +101,7 @@
 | 日志 | `f_log` | — |
 | 配置读取 | `f_config` | — |
 | 登录认证 / 权限 | `f_jwt` + `f_security` | `f_mvc` 的 `@IgnoreSecurity` 等注解 |
-| 定时任务 | `f_ticktock` | 参考 `fdemo/user/src/util` 里的 cron 用法 |
+| 定时任务 | `f_ticktock` | 注解式 `@TicktockTasks`（方法上 `@CronTask` / `@DelayedTask`）；也可参考 `fdemo/user/src/util` 里的 cron 用法 |
 | 调用外部 HTTP 服务 | `f_httpclient` | — |
 | 本地缓存 | `f_cache` | — |
 | 限流 / 负载均衡 | `f_concurrent` | — |
@@ -143,7 +143,7 @@
   `f_dbd/README.md`（应用侧驱动 + 配置项）→ `fdbm/README.md`（SQL 能力、分库、部署）→ `f_dbm/README.md`（扩展）；
   `f_jit/README.md`（API / 语法 / 何时不 JIT）→ `f_jit/doc/`（规格与验收）。
 - 想知道某模块的顶层公开声明清单：`python scripts/fountain_lookup.py api f_mvc`。
-- 想查某个具体版本（而非项目在用版本）：加 `--version 1.3.18`（或 `--version release-1.3.18`）；
+- 想查某个具体版本（而非项目在用版本）：加 `--version 1.3.2022`（或 `--version release-1.3.2022`）；
   脚本会先把技能目录下的文档副本切到该版本再检索，输出头部标注实际版本。
 - 模块 README 的「其他公开 API」小节是自动生成的签名清单，适合快速扫 API 面；配置项（环境变量）一般在 README 的配置表中。
 - 依赖关系与分层：根 `README.md` 的两张依赖图；生成脚本在 `docs/模块依赖图/`。
