@@ -225,7 +225,7 @@ func generateProps(decl: ClassDecl, exclusion: HashSet<String>) {
         if (exclusion.contains(name.value)) {
             return
         }
-        let t = fieldTypeTokens(v, true)
+        let t = fieldTypeTokens(v)
         let mutable = v.keyword.value == 'var'
         let nameVal = name.value
         v.identifier = Token(IDENTIFIER, if(nameVal.startsWith('`')){nameVal[1 .. nameVal.size - 1]}else{nameVal} + '_')
@@ -326,7 +326,7 @@ func generateHash(d: ClassDecl, exclusion: HashSet<String>) {
         // 不要纠结身份哈希还是内容哈希。仓颉只有内容哈希
         let typeText = match (d) {
             case x: VarDecl => 
-                let t = fieldTypeTokens(x, true)
+                let t = fieldTypeTokens(x)
                 var gt = `empty_tokens`
                 for (i in 0 .. t.size){
 
@@ -363,7 +363,7 @@ func generateHash(d: ClassDecl, exclusion: HashSet<String>) {
 private func isCopyableFieldType(d: Decl): Bool {
     match (d) {
         case x: VarDecl =>
-            let text = fieldTypeTokens(x, true).toString().trimAscii()
+            let text = fieldTypeTokens(x).toString().trimAscii()
             text == 'Int8' || text == 'Int16' || text == 'Int32' || text == 'Int64' || text == 'IntNative' ||
                 text == 'UInt8' || text == 'UInt16' || text == 'UInt32' || text == 'UInt64' || text == 'UIntNative' ||
                 text == 'Float16' || text == 'Float32' || text == 'Float64' || text == 'Bool' || text == 'Rune'
@@ -389,43 +389,64 @@ let runeRegex = Regex(#"^r('.'|".")$"#)
 let singleLine = Regex(#'^('.*'|".*")$'#)
 let multiLine = Regex(#'^("""\r?\n(.*\n)*"""|'''\r?\n(.*\n)*''')$'#)
 /** 字段声明类型的 Tokens；用于生成具体的 `Equatable<FieldType>` / `Comparable<FieldType>` 匹配。 */
-private func fieldTypeTokens(d: Decl, toThrow: Bool): Tokens {
+private func fieldTypeTokens(d: Decl): Tokens {
     match (d) {
         case x: VarDecl where x.colon.kind == COLON => x.declType.toTokens()
         case x: VarDecl => 
-           let expr = x.expr.toTokens()
-           let exprS = expr.toString()
-           if(intRegex.matches(exprS) || int64Regex.matches(exprS)){
-               quote(Int64)
-           }else if(int8Regex.matches(exprS)){
-               quote(Int8)
-           }else if(uint8Regex.matches(exprS)){
-               quote(UInt8)
-           }else if(int16Regex.matches(exprS)){
-               quote(Int16)
-           }else if(uint16Regex.matches(exprS)){
-               quote(UInt16)
-           }else if(int32Regex.matches(exprS)){
-               quote(Int32)
-           }else if(uint32Regex.matches(exprS)){
-               quote(UInt32)
-           }else if(uint64Regex.matches(exprS)){
-               quote(UInt64)
-           }else if(floatRegex.matches(exprS) || float64Regex.matches(exprS)){
-               quote(Float64)
-           }else if(float16Regex.matches(exprS)){
-               quote(Float16)
-           }else if(float32Regex.matches(exprS)){
-               quote(Float32)
-           }else if(boolRegex.matches(exprS)){
-               quote(Bool)
-           }else if(singleLine.matches(exprS) || multiLine.matches(exprS)){
-               quote(String)
-           }else{//f_data不支持枚举，不必考虑枚举
-               for(i in 0 .. expr.size where expr[i].kind == LPAREN){
-                   return expr[0 .. i]
-               }
-               expr
+            let expr = x.expr.toTokens()
+            let exprS = expr.toString()
+            if(intRegex.matches(exprS) || int64Regex.matches(exprS)){
+                quote(Int64)
+            }else if(int8Regex.matches(exprS)){
+                quote(Int8)
+            }else if(uint8Regex.matches(exprS)){
+                quote(UInt8)
+            }else if(int16Regex.matches(exprS)){
+                quote(Int16)
+            }else if(uint16Regex.matches(exprS)){
+                quote(UInt16)
+            }else if(int32Regex.matches(exprS)){
+                quote(Int32)
+            }else if(uint32Regex.matches(exprS)){
+                quote(UInt32)
+            }else if(uint64Regex.matches(exprS)){
+                quote(UInt64)
+            }else if(floatRegex.matches(exprS) || float64Regex.matches(exprS)){
+                quote(Float64)
+            }else if(float16Regex.matches(exprS)){
+                quote(Float16)
+            }else if(float32Regex.matches(exprS)){
+                quote(Float32)
+            }else if(boolRegex.matches(exprS)){
+                quote(Bool)
+            }else if(singleLine.matches(exprS) || multiLine.matches(exprS)){
+                quote(String)
+            }else{//f_data不支持枚举，不必考虑枚举
+                func report(){
+                    diagReport(ERROR, d.toTokens(), '${x.identifier.value} must be with declType', '')
+                    throw DataException()
+                }
+                if(expr[0].kind == LCURL){
+                    report()
+                }
+                var lastIdentifier = ''
+                for(i in 0 .. expr.size){
+                    let last = expr[i]
+                    if(last.kind == LPAREN){
+                        if(lastIdentifier == ''){
+                            report()
+                        }
+                        let first = lastIdentifier[0]
+                        if(first >= b'A' && first <= b'Z'){
+                            expr[0 .. i]
+                        }else{
+                            report()
+                        }
+                    }else if(last.kind == IDENTIFIER){
+                        lastIdentifier = last.value
+                    }
+                }
+                expr
            }
         case _ => quote()
     }
@@ -464,7 +485,7 @@ func generateEqual(d: ClassDecl, exclusion: HashSet<String>) {
                 }
             ) + `nl`
         } else {
-            let fieldType = fieldTypeTokens(field, false)
+            let fieldType = fieldTypeTokens(field)
             let okName = Token(IDENTIFIER, '__eq_ok_${idx}')
             body += quote(
                 let $(okName) = match (this.$(field.identifier)) {
@@ -534,7 +555,7 @@ func generateCompare(d: ClassDecl, exclusion: HashSet<String>) {
                 }
             ) + `nl`
         } else {
-            let fieldType = fieldTypeTokens(field, false)
+            let fieldType = fieldTypeTokens(field)
             let cmpName = Token(IDENTIFIER, '__cmp_ok_${idx}')
             body += quote(
                 let $(cmpName) = match (this.$(field.identifier)) {
@@ -625,7 +646,7 @@ func generateToFields(d: ClassDecl, exclusion: HashSet<String>) {
             appendExpr(d, dt, isVar)
         }
         match (d) {
-            case x: VarDecl => appendExpr(fieldTypeTokens(x, true), x.isVar())
+            case x: VarDecl => appendExpr(fieldTypeTokens(xrue), x.isVar())
             case x: PropDecl => appendExpr(x.declType.toTokens(), x.isMut())
             case x: PrimaryCtorDecl =>
                 for (p in x.funcParams where p.isMemberParam() && isPublic(p)) {
@@ -634,7 +655,7 @@ func generateToFields(d: ClassDecl, exclusion: HashSet<String>) {
                 continue
             case x: MacroExpandDecl => 
                 match (extract(x)) {
-                    case x: VarDecl where !isStatic(x) && isPublic(x) => appendExpr(x, fieldTypeTokens(x, true), x.isVar())
+                    case x: VarDecl where !isStatic(x) && isPublic(x) => appendExpr(x, fieldTypeTokens(x), x.isVar())
                     case x: PropDecl where !isStatic(x) && isPublic(x) => appendExpr(x, x.declType.toTokens(), x.isMut())
                     case x: PrimaryCtorDecl where isPublic(d) =>
                         for (p in x.funcParams) {
