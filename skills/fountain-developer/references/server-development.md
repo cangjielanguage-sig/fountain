@@ -99,6 +99,7 @@ public class HelloController {
 ### 3.5 定时任务（f_ticktock）
 
 - CRON 定时器；参考 `fdemo/user/src/util/` 下的 cron 用法与 `f_ticktock/README.md`。
+- 注解式声明：类上标 `@TicktockTasks`，方法上标 `@CronTask[cron: '0 0 8 * * *']` 或 `@DelayedTask[immediate: true, delay: '1s']`（`import fountain::f_ticktock.macros.*`）。宏会生成 `@Bean`，登记发生在包初始化阶段；只有 public、非 static、无参方法会被登记，`delay` 是 Duration 字符串（如 `1m30s`）。语义与示例见 `f_ticktock/README.md`「注解式声明任务」。
 - 注意：定时任务所在包要在 `--dylibPattern` 里（fdemo 的 pattern 就包含 `cron`）。
 
 ### 3.6 认证与权限

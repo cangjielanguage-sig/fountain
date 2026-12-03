@@ -8,10 +8,10 @@ rect.c:hover{stroke:#0f172a;stroke-width:1.6}
 <text x="26" y="32" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#0f172a">fountain 模块依赖矩阵 / Module dependency matrix</text>
 <text x="26" y="56" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" fill="#475569">行 = 依赖方，列 = 被依赖方；两轴同一顺序（按依赖层级：基础层在左上）⇒ 依赖只落在对角线右上侧</text>
 <text x="26" y="72" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#94a3b8">Rows are dependents, columns are dependencies; both axes share one order (foundation top-left) ⇒ all cells sit above the diagonal</text>
-<text x="26" y="94" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" fill="#475569">64 个模块 / 336 条依赖（都是「已声明且源码里 import 了对方 API」）；声明了但未引用对方 API 的 41 条、间接可达关系都不画；不含示例应用</text>
-<text x="26" y="110" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#94a3b8">64 modules / 336 dependencies (each imports the required API); 41 declared-but-unused edges are not drawn; demo apps excluded</text>
-<text x="26" y="132" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" fill="#475569">彩色格 = 该行 API 引用量前三的依赖（147 格；色相 = 依赖方、深浅 = 引用量）；浅灰格 = 其余依赖（189 格）；列名下边的数字 = 该模块被依赖次数</text>
-<text x="26" y="148" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#94a3b8">Colored cells = the 3 most-called deps of that row (147); pale = the rest (189); the number under each column name = in-degree</text>
+<text x="26" y="94" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" fill="#475569">64 个模块 / 338 条依赖（都是「已声明且源码里 import 了对方 API」）；声明了但未引用对方 API 的 41 条、间接可达关系都不画；不含示例应用</text>
+<text x="26" y="110" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#94a3b8">64 modules / 338 dependencies (each imports the required API); 41 declared-but-unused edges are not drawn; demo apps excluded</text>
+<text x="26" y="132" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" fill="#475569">彩色格 = 该行 API 引用量前三的依赖（147 格；色相 = 依赖方、深浅 = 引用量）；浅灰格 = 其余依赖（191 格）；列名下边的数字 = 该模块被依赖次数</text>
+<text x="26" y="148" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#94a3b8">Colored cells = the 3 most-called deps of that row (147); pale = the rest (191); the number under each column name = in-degree</text>
 <path d="M142,1452 L1294,1452 L1294,300 Z" fill="#f1f5f9" stroke="none"/>
 <path d="M142,300 v1152" stroke="#cbd5e1" stroke-width="1.2"/>
 <path d="M142,300 h1152" stroke="#cbd5e1" stroke-width="1.2"/>
@@ -215,8 +215,8 @@ f_data depends on f_io (direct dependency, 325 API references (not in top 3))</t
 f_data depends on f_macros (direct dependency, 48 API references (not in top 3))</title></rect>
 <rect class="c" x="449" y="661" width="16" height="16" rx="3" fill="#3e56d2" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_regex（直接依赖，源码里已引用对方 API，引用 352.7 次（前三））
 f_data depends on f_regex (direct dependency, 352.7 API references (top 3))</title></rect>
-<rect class="c" x="179" y="661" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_time（直接依赖，源码里已引用对方 API，引用 224.5 次（未进前三））
-f_data depends on f_time (direct dependency, 224.5 API references (not in top 3))</title></rect>
+<rect class="c" x="179" y="661" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_data 依赖 f_time（直接依赖，源码里已引用对方 API，引用 222.5 次（未进前三））
+f_data depends on f_time (direct dependency, 222.5 API references (not in top 3))</title></rect>
 <rect class="c" x="485" y="679" width="16" height="16" rx="3" fill="#e08a7d" stroke="#ffffff" stroke-width="0.5"><title>f_process 依赖 f_io（直接依赖，源码里已引用对方 API，引用 10 次（前三））
 f_process depends on f_io (direct dependency, 10 API references (top 3))</title></rect>
 <rect class="c" x="143" y="697" width="16" height="16" rx="3" fill="#2cbc68" stroke="#ffffff" stroke-width="0.5"><title>f_chart 依赖 f_base（直接依赖，源码里已引用对方 API，引用 1694.7 次（前三））
@@ -261,16 +261,16 @@ f_bloom depends on f_base (direct dependency, 41.5 API references (top 3))</titl
 f_bloom depends on f_random (direct dependency, 2.5 API references (top 3))</title></rect>
 <rect class="c" x="611" y="787" width="16" height="16" rx="3" fill="#89e07d" stroke="#ffffff" stroke-width="0.5"><title>f_bloom 依赖 f_util（直接依赖，源码里已引用对方 API，引用 14 次（前三））
 f_bloom depends on f_util (direct dependency, 14 API references (top 3))</title></rect>
-<rect class="c" x="143" y="805" width="16" height="16" rx="3" fill="#573ed2" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_base（直接依赖，源码里已引用对方 API，引用 372.8 次（前三））
-f_jit depends on f_base (direct dependency, 372.8 API references (top 3))</title></rect>
-<rect class="c" x="503" y="805" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_data（直接依赖，源码里已引用对方 API，引用 206.3 次（未进前三））
-f_jit depends on f_data (direct dependency, 206.3 API references (not in top 3))</title></rect>
+<rect class="c" x="143" y="805" width="16" height="16" rx="3" fill="#573ed2" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_base（直接依赖，源码里已引用对方 API，引用 354.3 次（前三））
+f_jit depends on f_base (direct dependency, 354.3 API references (top 3))</title></rect>
+<rect class="c" x="503" y="805" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_data（直接依赖，源码里已引用对方 API，引用 198.8 次（未进前三））
+f_jit depends on f_data (direct dependency, 198.8 API references (not in top 3))</title></rect>
 <rect class="c" x="377" y="805" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_macros（直接依赖，源码里已引用对方 API，引用 17 次（未进前三））
 f_jit depends on f_macros (direct dependency, 17 API references (not in top 3))</title></rect>
-<rect class="c" x="449" y="805" width="16" height="16" rx="3" fill="#573ed2" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_regex（直接依赖，源码里已引用对方 API，引用 216 次（前三））
-f_jit depends on f_regex (direct dependency, 216 API references (top 3))</title></rect>
-<rect class="c" x="611" y="805" width="16" height="16" rx="3" fill="#573ed2" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_util（直接依赖，源码里已引用对方 API，引用 335.8 次（前三））
-f_jit depends on f_util (direct dependency, 335.8 API references (top 3))</title></rect>
+<rect class="c" x="449" y="805" width="16" height="16" rx="3" fill="#573ed2" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_regex（直接依赖，源码里已引用对方 API，引用 220 次（前三））
+f_jit depends on f_regex (direct dependency, 220 API references (top 3))</title></rect>
+<rect class="c" x="611" y="805" width="16" height="16" rx="3" fill="#573ed2" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_util（直接依赖，源码里已引用对方 API，引用 329.8 次（前三））
+f_jit depends on f_util (direct dependency, 329.8 API references (top 3))</title></rect>
 <rect class="c" x="143" y="823" width="16" height="16" rx="3" fill="#d2823e" stroke="#ffffff" stroke-width="0.5"><title>f_log 依赖 f_base（直接依赖，源码里已引用对方 API，引用 111.5 次（前三））
 f_log depends on f_base (direct dependency, 111.5 API references (top 3))</title></rect>
 <rect class="c" x="341" y="823" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_log 依赖 f_collection（直接依赖，源码里已引用对方 API，引用 46.5 次（未进前三））
@@ -397,16 +397,16 @@ f_aspect depends on f_regex (direct dependency, 17.5 API references (not in top 
 f_crypto depends on f_bean (direct dependency, 3 API references (top 3))</title></rect>
 <rect class="c" x="683" y="1075" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_egraph 依赖 f_app（直接依赖，源码里已引用对方 API，引用 2.2 次（未进前三））
 f_egraph depends on f_app (direct dependency, 2.2 API references (not in top 3))</title></rect>
-<rect class="c" x="143" y="1075" width="16" height="16" rx="3" fill="#5dd9a1" stroke="#ffffff" stroke-width="0.5"><title>f_egraph 依赖 f_base（直接依赖，源码里已引用对方 API，引用 50.4 次（前三））
-f_egraph depends on f_base (direct dependency, 50.4 API references (top 3))</title></rect>
+<rect class="c" x="143" y="1075" width="16" height="16" rx="3" fill="#5dd9a1" stroke="#ffffff" stroke-width="0.5"><title>f_egraph 依赖 f_base（直接依赖，源码里已引用对方 API，引用 45.9 次（前三））
+f_egraph depends on f_base (direct dependency, 45.9 API references (top 3))</title></rect>
 <rect class="c" x="755" y="1075" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_egraph 依赖 f_bean（直接依赖，源码里已引用对方 API，引用 30.4 次（未进前三））
 f_egraph depends on f_bean (direct dependency, 30.4 API references (not in top 3))</title></rect>
 <rect class="c" x="341" y="1075" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_egraph 依赖 f_collection（直接依赖，源码里已引用对方 API，引用 17.3 次（未进前三））
 f_egraph depends on f_collection (direct dependency, 17.3 API references (not in top 3))</title></rect>
 <rect class="c" x="431" y="1075" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_egraph 依赖 f_concurrent（直接依赖，源码里已引用对方 API，引用 28.8 次（未进前三））
 f_egraph depends on f_concurrent (direct dependency, 28.8 API references (not in top 3))</title></rect>
-<rect class="c" x="647" y="1075" width="16" height="16" rx="3" fill="#3ed28f" stroke="#ffffff" stroke-width="0.5"><title>f_egraph 依赖 f_jit（直接依赖，源码里已引用对方 API，引用 356.5 次（前三））
-f_egraph depends on f_jit (direct dependency, 356.5 API references (top 3))</title></rect>
+<rect class="c" x="647" y="1075" width="16" height="16" rx="3" fill="#3ed28f" stroke="#ffffff" stroke-width="0.5"><title>f_egraph 依赖 f_jit（直接依赖，源码里已引用对方 API，引用 361 次（前三））
+f_egraph depends on f_jit (direct dependency, 361 API references (top 3))</title></rect>
 <rect class="c" x="665" y="1075" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_egraph 依赖 f_log（直接依赖，源码里已引用对方 API，引用 12 次（未进前三））
 f_egraph depends on f_log (direct dependency, 12 API references (not in top 3))</title></rect>
 <rect class="c" x="611" y="1075" width="16" height="16" rx="3" fill="#5dd9a1" stroke="#ffffff" stroke-width="0.5"><title>f_egraph 依赖 f_util（直接依赖，源码里已引用对方 API，引用 41.4 次（前三））
@@ -447,18 +447,22 @@ f_protocol depends on f_pool (direct dependency, 15.3 API references (not in top
 f_protocol depends on f_util (direct dependency, 29.3 API references (top 3))</title></rect>
 <rect class="c" x="683" y="1129" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_app（直接依赖，源码里已引用对方 API，引用 3.7 次（未进前三））
 f_ticktock depends on f_app (direct dependency, 3.7 API references (not in top 3))</title></rect>
-<rect class="c" x="143" y="1129" width="16" height="16" rx="3" fill="#5da5d9" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_base（直接依赖，源码里已引用对方 API，引用 77 次（前三））
-f_ticktock depends on f_base (direct dependency, 77 API references (top 3))</title></rect>
-<rect class="c" x="755" y="1129" width="16" height="16" rx="3" fill="#5da5d9" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_bean（直接依赖，源码里已引用对方 API，引用 41.7 次（前三））
-f_ticktock depends on f_bean (direct dependency, 41.7 API references (top 3))</title></rect>
-<rect class="c" x="341" y="1129" width="16" height="16" rx="3" fill="#5da5d9" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_collection（直接依赖，源码里已引用对方 API，引用 50.5 次（前三））
-f_ticktock depends on f_collection (direct dependency, 50.5 API references (top 3))</title></rect>
+<rect class="c" x="143" y="1129" width="16" height="16" rx="3" fill="#5da5d9" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_base（直接依赖，源码里已引用对方 API，引用 74.8 次（前三））
+f_ticktock depends on f_base (direct dependency, 74.8 API references (top 3))</title></rect>
+<rect class="c" x="755" y="1129" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_bean（直接依赖，源码里已引用对方 API，引用 28.2 次（未进前三））
+f_ticktock depends on f_bean (direct dependency, 28.2 API references (not in top 3))</title></rect>
+<rect class="c" x="341" y="1129" width="16" height="16" rx="3" fill="#5da5d9" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_collection（直接依赖，源码里已引用对方 API，引用 40.4 次（前三））
+f_ticktock depends on f_collection (direct dependency, 40.4 API references (top 3))</title></rect>
+<rect class="c" x="503" y="1129" width="16" height="16" rx="3" fill="#5da5d9" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_data（直接依赖，源码里已引用对方 API，引用 52.8 次（前三））
+f_ticktock depends on f_data (direct dependency, 52.8 API references (top 3))</title></rect>
 <rect class="c" x="251" y="1129" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_exception（直接依赖，源码里已引用对方 API，引用 1 次（未进前三））
 f_ticktock depends on f_exception (direct dependency, 1 API references (not in top 3))</title></rect>
-<rect class="c" x="665" y="1129" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_log（直接依赖，源码里已引用对方 API，引用 11.2 次（未进前三））
-f_ticktock depends on f_log (direct dependency, 11.2 API references (not in top 3))</title></rect>
-<rect class="c" x="179" y="1129" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_time（直接依赖，源码里已引用对方 API，引用 21 次（未进前三））
-f_ticktock depends on f_time (direct dependency, 21 API references (not in top 3))</title></rect>
+<rect class="c" x="665" y="1129" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_log（直接依赖，源码里已引用对方 API，引用 10 次（未进前三））
+f_ticktock depends on f_log (direct dependency, 10 API references (not in top 3))</title></rect>
+<rect class="c" x="377" y="1129" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_macros（直接依赖，源码里已引用对方 API，引用 2 次（未进前三））
+f_ticktock depends on f_macros (direct dependency, 2 API references (not in top 3))</title></rect>
+<rect class="c" x="179" y="1129" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_ticktock 依赖 f_time（直接依赖，源码里已引用对方 API，引用 20.2 次（未进前三））
+f_ticktock depends on f_time (direct dependency, 20.2 API references (not in top 3))</title></rect>
 <rect class="c" x="143" y="1147" width="16" height="16" rx="3" fill="#d95d81" stroke="#ffffff" stroke-width="0.5"><title>f_httpclient 依赖 f_base（直接依赖，源码里已引用对方 API，引用 62.7 次（前三））
 f_httpclient depends on f_base (direct dependency, 62.7 API references (top 3))</title></rect>
 <rect class="c" x="503" y="1147" width="16" height="16" rx="3" fill="#d95d81" stroke="#ffffff" stroke-width="0.5"><title>f_httpclient 依赖 f_data（直接依赖，源码里已引用对方 API，引用 54.2 次（前三））
@@ -475,8 +479,8 @@ f_mvc depends on f_base (direct dependency, 111 API references (not in top 3))</
 f_mvc depends on f_bean (direct dependency, 124.7 API references (top 3))</title></rect>
 <rect class="c" x="341" y="1165" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_mvc 依赖 f_collection（直接依赖，源码里已引用对方 API，引用 49.9 次（未进前三））
 f_mvc depends on f_collection (direct dependency, 49.9 API references (not in top 3))</title></rect>
-<rect class="c" x="431" y="1165" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_mvc 依赖 f_concurrent（直接依赖，源码里已引用对方 API，引用 67 次（未进前三））
-f_mvc depends on f_concurrent (direct dependency, 67 API references (not in top 3))</title></rect>
+<rect class="c" x="431" y="1165" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_mvc 依赖 f_concurrent（直接依赖，源码里已引用对方 API，引用 68 次（未进前三））
+f_mvc depends on f_concurrent (direct dependency, 68 API references (not in top 3))</title></rect>
 <rect class="c" x="557" y="1165" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_mvc 依赖 f_config（直接依赖，源码里已引用对方 API，引用 54.9 次（未进前三））
 f_mvc depends on f_config (direct dependency, 54.9 API references (not in top 3))</title></rect>
 <rect class="c" x="899" y="1165" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_mvc 依赖 f_crypto（直接依赖，源码里已引用对方 API，引用 2 次（未进前三））
@@ -519,8 +523,8 @@ f_orm depends on f_app (direct dependency, 7.5 API references (not in top 3))</t
 f_orm depends on f_aspect (direct dependency, 147.7 API references (not in top 3))</title></rect>
 <rect class="c" x="143" y="1201" width="16" height="16" rx="3" fill="#d2953e" stroke="#ffffff" stroke-width="0.5"><title>f_orm 依赖 f_base（直接依赖，源码里已引用对方 API，引用 492.9 次（前三））
 f_orm depends on f_base (direct dependency, 492.9 API references (top 3))</title></rect>
-<rect class="c" x="755" y="1201" width="16" height="16" rx="3" fill="#d2953e" stroke="#ffffff" stroke-width="0.5"><title>f_orm 依赖 f_bean（直接依赖，源码里已引用对方 API，引用 310.7 次（前三））
-f_orm depends on f_bean (direct dependency, 310.7 API references (top 3))</title></rect>
+<rect class="c" x="755" y="1201" width="16" height="16" rx="3" fill="#d2953e" stroke="#ffffff" stroke-width="0.5"><title>f_orm 依赖 f_bean（直接依赖，源码里已引用对方 API，引用 324.7 次（前三））
+f_orm depends on f_bean (direct dependency, 324.7 API references (top 3))</title></rect>
 <rect class="c" x="413" y="1201" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_orm 依赖 f_cache（直接依赖，源码里已引用对方 API，引用 41.7 次（未进前三））
 f_orm depends on f_cache (direct dependency, 41.7 API references (not in top 3))</title></rect>
 <rect class="c" x="341" y="1201" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_orm 依赖 f_collection（直接依赖，源码里已引用对方 API，引用 75.6 次（未进前三））
@@ -856,7 +860,7 @@ fprobe depends on f_tui (direct dependency, 148.1 API references (not in top 3))
 <text x="366.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">2</text>
 <text x="134" y="546.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="end" font-weight="700">f_macros</text>
 <text x="388.0" y="274" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="start" transform="rotate(-90 388.0 274)" font-weight="700">f_macros</text>
-<text x="384.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">10</text>
+<text x="384.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">11</text>
 <text x="134" y="564.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="end">f_svg</text>
 <text x="406.0" y="274" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="start" transform="rotate(-90 406.0 274)">f_svg</text>
 <text x="402.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">2</text>
@@ -877,7 +881,7 @@ fprobe depends on f_tui (direct dependency, 148.1 API references (not in top 3))
 <text x="492.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">12</text>
 <text x="134" y="672.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="end" font-weight="700">f_data</text>
 <text x="514.0" y="274" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="start" transform="rotate(-90 514.0 274)" font-weight="700">f_data</text>
-<text x="510.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">28</text>
+<text x="510.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">29</text>
 <text x="134" y="690.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="end">f_process</text>
 <text x="532.0" y="274" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="start" transform="rotate(-90 532.0 274)">f_process</text>
 <text x="528.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">2</text>
