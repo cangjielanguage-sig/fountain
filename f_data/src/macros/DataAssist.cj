@@ -313,7 +313,7 @@ func generateProps(decl: ClassDecl, exclusion: HashSet<String>) {
     decls.add(all: vars, at: 0)
     decls.add(all: appended)
 }
-
+@Frozen
 func generateHash(d: ClassDecl, exclusion: HashSet<String>) {
     if (d.superTypes.isEmpty()) {
         d.upperBound = `upperbound`[0]
@@ -322,22 +322,24 @@ func generateHash(d: ClassDecl, exclusion: HashSet<String>) {
     var hashed = `nl`
     for (d in d.body.decls where d is VarDecl &&
         !(isStatic(d) || exclusion.contains(d.identifier.value) || exclusion.contains('${d.identifier.value}_'))) {
-        // 集合字段不能用默认 hashCode：Array/ArrayList 等满足 Hashable，但它们的 hashCode 是**身份**哈希，
-        // “内容相同”的两个实例会得到不同哈希 ⇒ 用它当 map key（例如 ServiceMeta.argTypeNames）查表永远落空
-        // （见 .autocode/bugs/bug-archived-on-20261004.md 7.10：客户端 stub 与服务端注册各自构造 meta，数组实例不同）。
-        // 集合按内容（toString）参与哈希；万一碰撞也只多一次 equals 检查，不影响正确性。
+        // 不要纠结身份哈希还是内容哈希。仓颉只有内容哈希
         let typeText = match (d) {
-            case x: VarDecl => x.declType.toTokens().toString()
-            case _ => ''
+            case x: VarDecl => 
+                let t = x.declType.toTokens()
+                var gt = `empty_tokens`
+                for (i in 0 .. t.size){
+
+                }
+            case _ => `empty_tokens`
         }
-        let isCollection = typeText.contains('Array') || typeText.contains('ArrayList') ||
-            typeText.contains('HashSet') || typeText.contains('HashMap') || typeText.contains('TreeMap') ||
-            typeText.contains('TreeSet') || typeText.contains('Collection') || typeText.contains('DataList')
-        if (isCollection) {
-            hashed += quote(hasher.append($(d.identifier).toString())$(`nl`))
-        } else {
-            hashed += quote(hasher.append($(d.identifier))$(`nl`))
-        }
+        hashed += quote(
+            match($(d.identifier)){
+                case x: Hashable => hasher.append(x)
+                case x: ToString => hasher.append(x.toString())
+                case _ => ()
+            }$(`nl`)
+        )
+        
     }
     d.body.decls.add(
             all: [VarDecl(quote(
