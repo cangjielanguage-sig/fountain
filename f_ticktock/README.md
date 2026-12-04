@@ -126,6 +126,7 @@ public class ReportTasks {
 约定：
 - 只有**public、非 static、无参**的方法会被登记；任务名是「类名#方法名」，同一个类（或不同类）里的多个方法互不覆盖。
 - `@TicktockTasks` 会同时给类加上 `@Bean`；登记发生在类所在包的初始化阶段，生成的代码通过 `lookup<类名>()` 调用目标方法（bean 默认单例）。
+- `@CronTask` / `@DelayedTask` 都继承公共基类 `TicktockTaskAnnotation`：宏展开时用 `TicktockTaskAnnotation.extract<类名>()` 收集类里所有无参方法上的注解，再交给 `TicktockTaskAnnotation.register(...)` 按注解类型登记成 `CronTicktockTaskImpl` 或 `DelayedTicktockTaskImpl`。
 - 注解参数与同名任务接口的语义一致：`@CronTask` 的 `cron`/`once`/`concurrentable`、`@DelayedTask` 的 `delayedPeriodic`/`immediate`/`delay`。
 - `delay` 是 **Duration 字符串**（注解参数必须是编译期常量，写不了 `Duration` 表达式）：单位 `d/h/m/s/ms/us/ns` 可连写，例如 `'1s'`、`'500ms'`、`'1m30s'`，解析规则与 `fountain::f_data` 的 `Duration.parse` 一致。
 - 延迟任务以「当前时间 + delay」生成的 CRON 表达式登记，精度为秒。
@@ -138,6 +139,7 @@ public class ReportTasks {
 | `FuncCronTicktockTask` / `FuncInvocationTask` / `FuncInvocationCronTask` | 用函数/闭包表达的任务 |
 | `DelayedPeriodic` | 延迟任务的执行模式（`FixedRate` 固定频率 / `FixedDelay` 固定间隔） |
 | `@TicktockTasks` / `@CronTask` / `@DelayedTask`（`fountain::f_ticktock.macros`） | 注解式声明定时任务：类上标 `@TicktockTasks`，方法上标 `@CronTask` 或 `@DelayedTask` |
+| `TicktockTaskAnnotation` | `@CronTask` / `@DelayedTask` 的公共基类（sealed abstract），提供收集与登记用的静态方法 |
 | `CronTicktockTaskImpl` / `DelayedTicktockTaskImpl` | 注解方法生成的任务实现（由宏使用，也可直接构造） |
 | `TicktockUnit` 及 `SecondlyTicktockUnit`、`MinutelyTicktockUnit`、`HourlyTicktockUnit`、`MonthDailyTicktockUnit`、`MonthlyTicktockUnit`、`WeekDailyTicktockUnit`、`YearlyTicktockUnit` | CRON 各时间单位的解析单元 |
 | `CronCompiler` / `CronData` / `CronDataCollection` | CRON 表达式的编译与数据载体 |
@@ -173,5 +175,6 @@ public class ReportTasks {
 - `Ticktock`：`addOrReplaceDelayTask`（func）、`func emit(now: DateTime): Unit`、`static func getInstance(anyway!: Bool = true): ?Ticktock`、`instance`（prop）、`static func loadTasks(): Unit`、`shutdown`（func）
 - `TicktockInitializer`：`prop dependencies: Array<String>`、`func initialize(): Unit`
 - `TicktockTask`：`func hashCode(): Int64`
+- `TicktockTaskAnnotation`：`static func extract<T>(): ArrayList<(TicktockTaskAnnotation, String)>`、`static func register(taskName: String, task: TicktockTaskAnnotation, callee: () -> Unit)`
 - `WeekDailyTicktockUnit`：`current`（func）
 - `YearlyTicktockUnit`：`func current(now: DateTime): Int64`
