@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_app
 
 import std.random.Random
+
 public class PublishCommand <: SubCommand {
     static init(){
         SubCommandMediator.register(PublishCommand())
@@ -377,6 +378,27 @@ public class PublishCommand <: SubCommand {
             }
         }
     }
+    private func extractRepoPath(): Path {
+        let repoConf = entireFile('~/.cjpm/cangjie-repo.toml')
+        if(repoConf.isEmpty()){
+            return Path('~/.cjpm/')
+        }
+        var toExtract = false
+        for (line in repoConf.lines()){
+            var l = line.trimAscii()
+            if(l == '[repository.cache]'){
+                toExtract = true
+            }else if (toExtract && l.startsWith('[')){
+                break
+            }else if(toExtract){
+                l = l.replace(' ', '')
+                if(l.startsWith('path="')){
+                    return Path(l['path="'.size .. l.size - 1])
+                }
+            }
+        }
+        Path('~/.cjpm/')
+    }
     private func cjpm(path: Path, successLine: String, args: Array<String>, dry: Bool): Bool {
         println('running "cjpm ${String.join(args, delimiter: ' ')}" in ${path} ...')
         println('')
@@ -388,8 +410,17 @@ public class PublishCommand <: SubCommand {
         var success = false
         for(line in cmdout.lines()){
             println(line)
-            if(line == successLine){
+            if (line == successLine) {
                 success = true
+            } else if (line.startsWith('Error: ') && line.endsWith("cjpm.toml' does not exist")) {
+                // let end = line.indexOf('cjpm.toml').getOrThrow() - 1
+                // let pathSep = Rune(UInt32(line[end])).toString()
+                // var start = line.lastIndexOf(pathSep, end - 1).getOrThrow()
+                // start = line.lastIndexOf(pathSep, start - 1).getOrThrow() + 1
+                // let module = line[start .. end]
+                // let modulePath = extractRepoPath().join('repository/source/${module}')
+                // remove(modulePath, recursive: true)
+                // return cjpm(path, successLine, args, dry)
             }
         }
         success
