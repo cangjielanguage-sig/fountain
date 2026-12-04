@@ -204,14 +204,14 @@ private func normalizeSuperTypes(decl: ClassDecl): Unit {
 
 /** 父接口的规范化文本：拼上词法单元的值并跳过换行 / 注释，使 `Comparable<X>` 与 `Comparable< X >` 视为同一项。 */
 private func superTypeText(t: TypeNode): String {
-    var text = ''
+    let text = StringGenerator()
     for (token in t.toTokens()) {
         if (token.kind == NL || token.kind == COMMENT) {
             continue
         }
-        text += token.value
+        text.append(token.value)
     }
-    text
+    text.toString()
 }
 
 func generateProps(decl: ClassDecl, exclusion: HashSet<String>) {

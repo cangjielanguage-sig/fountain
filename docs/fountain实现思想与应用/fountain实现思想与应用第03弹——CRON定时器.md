@@ -18,10 +18,10 @@ Chrono是Ticktock的成员，每秒在整秒边界向Ticktock发送一次DateTim
 
 CRON表达式由空格分隔的时间单位组成，从左到右依次是秒、分、时、日、月、星期、年；不足七个时，后面更大的时间单位都按`*`处理。每一个时间单位都被解析为`m/n-o`（从m开始每n个单位取值直到o）、`m-n`、`m/n`、单值、`*`或`L`这样的区间与步长组合，
 
--   对于所有被判定为当前时间单位的每个时点都满足的情况，解析器会忽略这个时间单位，所以表达式里多余的`*`都可以省略。
--   每个时间单位支持用`L`表示当前单位的最后一个时点。比如每月最后一天可以这样表示：`* * * L`（秒分时都是`*`，日的`L`表示当月最后一天）。
--   每个时间单位可以使用`,`分割多个表示式，比如每分钟1秒、2到30秒每2秒、40到55秒每三秒可以这样表示：`1,2/2-30,40/3-55`。
--   多个CRON表达式可以用`|`分隔，任意一个满足即可。
+- 对于所有被判定为当前时间单位的每个时点都满足的情况，解析器会忽略这个时间单位，所以表达式里多余的`*`都可以省略。
+- 每个时间单位支持用`L`表示当前单位的最后一个时点。比如每月最后一天可以这样表示：`* * * L`（秒分时都是`*`，日的`L`表示当月最后一天）。
+- 每个时间单位可以使用`,`分割多个表示式，比如每分钟1秒、2到30秒每2秒、40到55秒每三秒可以这样表示：`1,2/2-30,40/3-55`。
+- 多个CRON表达式可以用`|`分隔，任意一个满足即可。
 
 CRON表达式的每个时间单位都会被解析为以下类的实例：
 
@@ -82,6 +82,7 @@ public class CronTask <: CronTicktockTask {
 ```
 
 下面是另一种做法
+
 ```cj
 import fountain::f_ticktock.*
 import fountain::f_ticktock.macros.*
@@ -90,7 +91,7 @@ import fountain::f_ticktock.macros.*
 //并把它们跟这两个注解一起包装为CronTicktockTask实例
 @TicktockTasks
 public class CronTasks {
-   @CronTask[cron: '3-45/3',// once concurrentable 默认是false
+   @CronTask[cron: '1/3-45',// once concurrentable 默认是false
              once: false,
              concurrentable: false]
    public func task1(): Unit {

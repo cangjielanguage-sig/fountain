@@ -17,19 +17,16 @@ package fountain::user.util.cron
 
 import std.time.*
 import fountain::f_ticktock.*
+import fountain::f_ticktock.macros.*
 import fountain::f_bean.*
 import fountain::f_bean.macros.*
 import fountain::f_log.LoggerFactory
 
-@Bean
-public class TickTockTaskImpl <: CronTicktockTask {
-    private static let log = LoggerFactory.getLogger<TickTockTaskImpl>()
-    public prop cron: String {
-        get() {
-            '1/3-45'//cron表达式末尾的*可以省略 1/3-45 * * * * * *
-        }
-    }
-    public func execute(): Unit {
-        log.info('TickTockTaskImpl is executing')
+@TicktockTasks
+public class TicktockTest {
+    private static let log = LoggerFactory.getLogger<TicktockTest>()
+    @CronTask[cron: '1/3-45']//cron表达式末尾的*可以省略 1/3-45 * * * * * *
+    public func test(): Unit {
+        log.info('TicktockTest is executing')
     }
 }

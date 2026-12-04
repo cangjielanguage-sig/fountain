@@ -17,6 +17,13 @@ package fountain::f_macros
 
 import std.collection.Set
 
+public func unwrapIfAnnotated(decl: Decl): Decl {
+    if (let d: MacroExpandDecl <- decl) {
+        extract(d)
+    } else {
+        decl
+    }
+}
 public func extract(decl: MacroExpandDecl): Decl {
     var d: Decl = decl
     while (let m: MacroExpandDecl <- d) {
