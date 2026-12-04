@@ -255,6 +255,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
   4. If the module is depended on by other modules, poll the repository with Fibonacci backoff until that version can be installed,
      after which `checkPublished` itself runs `cjpm install <organization>::<module>-<version>`;
   5. The success or failure of each step is judged by capturing fixed lines on the stdout of the child process (such as `cjpm clean success`), **not by the exit code**; a failure in any step prints the stack and retries the whole flow.
+* If the child process prints `Error: ... '<path>/cjpm.toml' does not exist` (the module source in the artifact repository cache is missing its `cjpm.toml`), the module name is parsed from that line, `<repository cache>/repository/source/<module>` is deleted, and the same `cjpm` command is re-run; the repository cache path is the `path` entry of the `[repository.cache]` section in `~/.cjpm/cangjie-repo.toml`, falling back to `~/.cjpm` when that file or entry is absent.
 * At the end it prints `publish completed in <elapsed time>`.
 
 ## 7. Other public types

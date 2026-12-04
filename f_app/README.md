@@ -250,6 +250,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
   4. 若该模块被其它模块依赖，则以斐波那契退避轮询仓库，直到该版本可被安装，
      再由 `checkPublished` 内部执行 `cjpm install <organization>::<module>-<version>`；
   5. 各步骤的成败靠抓子进程 stdout 的固定行（如 `cjpm clean success`）判断，**不看退出码**；任一步失败会打印堆栈并重试整段流程。
+* 子进程输出里出现 `Error: ... '<路径>/cjpm.toml' does not exist`（制品仓库缓存中的模块源码缺 `cjpm.toml`）时，会从该行解析出模块名、删除仓库缓存 `<仓库缓存>/repository/source/<模块>` 后重跑同一条 `cjpm` 命令；仓库缓存路径取 `~/.cjpm/cangjie-repo.toml` 中 `[repository.cache]` 段的 `path`，该文件不存在或该段没有 `path` 时退回 `~/.cjpm`。
 * 结束时打印 `publish completed in <耗时>`。
 
 ## 7. 其它公开类型
