@@ -379,9 +379,10 @@ public class PublishCommand <: SubCommand {
         }
     }
     private func extractRepoPath(): Path {
-        let repoConf = entireFile('~/.cjpm/cangjie-repo.toml')
+        let cjpmCfg = getHomeDirectory().join('.cjpm')
+        let repoConf = entireFile(cjpmCfg.join('cangjie-repo.toml'))
         if(repoConf.isEmpty()){
-            return Path('~/.cjpm/')
+            return cjpmCfg
         }
         var toExtract = false
         for (line in repoConf.lines()){
@@ -397,7 +398,7 @@ public class PublishCommand <: SubCommand {
                 }
             }
         }
-        Path('~/.cjpm/')
+        cjpmCfg
     }
     private func cjpm(path: Path, successLine: String, args: Array<String>, dry: Bool): Bool {
         println('running "cjpm ${String.join(args, delimiter: ' ')}" in ${path} ...')
@@ -413,14 +414,14 @@ public class PublishCommand <: SubCommand {
             if (line == successLine) {
                 success = true
             } else if (line.startsWith('Error: ') && line.endsWith("cjpm.toml' does not exist")) {
-                // let end = line.indexOf('cjpm.toml').getOrThrow() - 1
-                // let pathSep = Rune(UInt32(line[end])).toString()
-                // var start = line.lastIndexOf(pathSep, end - 1).getOrThrow()
-                // start = line.lastIndexOf(pathSep, start - 1).getOrThrow() + 1
-                // let module = line[start .. end]
-                // let modulePath = extractRepoPath().join('repository/source/${module}')
-                // remove(modulePath, recursive: true)
-                // return cjpm(path, successLine, args, dry)
+                let end = line.indexOf('cjpm.toml').getOrThrow() - 1
+                let pathSep = Rune(UInt32(line[end])).toString()
+                var start = line.lastIndexOf(pathSep, end - 1).getOrThrow()
+                start = line.lastIndexOf(pathSep, start - 1).getOrThrow() + 1
+                let module = line[start .. end]
+                let modulePath = extractRepoPath().join('repository/source/${module}')
+                remove(modulePath, recursive: true)
+                return cjpm(path, successLine, args, dry)
             }
         }
         success

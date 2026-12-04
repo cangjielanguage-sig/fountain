@@ -148,6 +148,122 @@ private let _ = {=>
 ```
 
 
+## `DataAny`：类型擦除的数据容器
+
+`DataAny`（定义在 `fountain::f_data.base`，由 `fountain::f_data` 重导出，源文件 `src/base/DataAny.cj`）是一个 `struct`，同时实现 `Data` 与 `DataFields<DataAny>`：
+
+```cj
+// 主要成员（节选）
+public struct DataAny <: DataFields<DataAny> & Data {
+    public DataAny(public let data: Data)
+    public static func new<T>(data: T): DataAny where T <: ToData
+    public func to<T>(): ?T where T <: DataFields<T>
+    public func toData(): Data
+    public func toString(): String
+    public static func tryFromData(data: Data): Any
+}
+```
+
+裸 `Data` 只是接口，拿不到 `DataFields<...>` 的转换能力，也不能作为 `MapData` / `DataObject` 的泛型实参；`DataAny` 把「任意 `Data`」变成一个**具体类型**，于是它既能放进 `HashMap<String, DataAny>` / `ArrayList<DataAny>` 这类容器（满足 `V <: DataFields<V>` 约束），又能随时还原成具体类型。上文 `TestData2.m2` 就是这个用法。
+
+### 构造与还原
+
+| 成员 | 说明 |
+| --- | --- |
+| `DataAny(data)` | 直接包一个 `Data` |
+| `DataAny.new(v)` | `v` 已是 `DataAny` 则原样返回，否则 `DataAny(v.toData())`；`v` 只要求 `ToData` |
+| `.data` | 底层 `Data` |
+| `.to<T>()` | 用 `T.tryFromData` 还原；`T` 要求 `DataFields<T>`（基础类型、`DateTime`、由 `@DataAssist[fields]` 修饰的类都满足） |
+| `.toData()` | 返回底层 `Data`（`DataAny` 自身也是 `Data`） |
+| `.toString()` | 委托底层 `Data.toString()`，所以 `${dataAny}` 打印的就是数据本身 |
+
+```cj
+let any = DataAny.new(1234)              // Int64 → DataReal
+let n: ?Int64 = any.to<Int64>()           // Some(1234)
+let s: ?String = any.to<String>()         // Some('1234')：非 DataNone 的值都能 toString
+let empty = DataAny(DataNone.INSTANCE)
+let x: ?String = empty.to<String>()       // None
+```
+
+`to<T>()` 走的是默认 `DEFAULT_DATA_FLAG`（即 `SILENCE`），因此**转换宽严由各类型自己的 `tryFromData` 决定**：数字与数字字符串互通、任何非 `DataNone` 的值都能 `to<String>()`、`DataNone` 一律给 `None`；越界或不可转换按 `SILENCE` 落 `None` 而不抛。需要严格语义（抛错、回绕、饱和）时直接调 `T.tryFromData(d, flag)` / `convert<T>(d, flag!)`，或走下面的 `DataConverter`。
+
+### 解码路径会自动解包 `DataAny`
+
+所有内置 `DataFields` 的 `tryFromData`（`NumberData` / `DataString` / `DataBool` / `DataDateTime` / `DataDuration` / `CollectionData` / `MapData` / `ConcurrentMapData` / `OptionData` / `DataUnit`）与 `DataObject.populate` 都有 `case x: DataAny => tryFromData(x.data, flag)` 这样的分支：
+
+```cj
+// src/base/DataObject.cj
+public static func populate(src: Data, target: T, flag!: DataConversionFlag = DEFAULT_DATA_FLAG): ?T {
+    match (src) {
+        case x: DataAny => populate(x.data, target, flag: flag)
+        ...
+```
+
+因此 `DataAny` 可以透明地传给 `DataObject<T>.populate(...)`、`convert<T>(...)` 或任意 `T.tryFromData(...)`，不必先手动取 `.data`。
+
+### 作为 `@DataAssist[fields]` 的字段类型
+
+`HashMap<String, DataAny>` 满足 `MapData` 的 `V <: DataFields<V>` 约束，可以直接作为字段，参与实例复制与 JSON 往返：
+
+```cj
+@DataAssist[props fields]     // props 才会为私有字段生成公共读写属性
+public class Loose {
+    private var attributes: HashMap<String, DataAny> = HashMap<String, DataAny>()
+}
+
+let loose = Loose()
+loose.attributes['page'] = DataAny.new(2)
+loose.attributes['keyword'] = DataAny.new('cache')
+let back = fromJson<Loose>(toJson(loose)).getOrThrow()
+```
+
+### 容器便捷读写：`DataAnyMap` / `DataAnyList`
+
+```cj
+public interface DataAnyMap<K> where K <: DataFields<K> {
+    func add(key: K, value: DataAny): ?DataAny
+    func get(key: K): ?DataAny
+    public func addData<V>(key: K, value: V): ?V where V <: DataFields<V>
+    func getData<V>(key: K): ?V where V <: DataFields<V>
+}
+public interface DataAnyList {
+    func getData<T>(index: Int64): T where T <: DataFields<T>
+    func addData<T>(value: T): Unit where T <: DataFields<T>
+}
+```
+
+已内置实现：`HashMap` / `LinkedHashMap` / `TreeMap` / `ConcurrentHashMap` → `DataAnyMap`；`ArrayList<DataAny>` → `DataAnyList`。
+
+```cj
+let map = HashMap<String, DataAny>()
+map.addData('count', 3)                  // Int64
+map.addData('name', 'alice')             // String
+let count: ?Int64 = map.getData<Int64>('count')
+let name: ?String = map.getData<String>('name')
+let missing: ?String = map.getData<String>('nope')   // None
+
+let list = ArrayList<DataAny>()
+list.addData(1)
+list.addData('x')
+let first: Int64 = list.getData<Int64>(0)
+```
+
+语义要点：
+
+- `addData` 返回**被覆盖的旧值**（转成 `?V`），首次写入返回 `None`；`getData` 在键不存在或还原失败时都返回 `None`（内部 `convertForMap` 吞掉失败，不抛异常）。
+- `ArrayList<DataAny>.getData<T>(index)` 是唯一**非可选**返回的入口：还原失败抛 `DataException`（`T.fromData` 给出 `None<T>` 时是 `NoneValueException`）。
+- `K <: DataFields<K>` 意味着键类型本身也要能转 `Data`（`String`、各整数类型等都满足）。
+- 这两个接口只扩展在具体容器类型上，**不是** `Map` / `List` 接口的方法：静态类型写成 `Map<String, DataAny>` 时用不了 `getData`（`f_orm` 的 `firstToDataMap` 即如此，见该模块 README）。
+
+### 注意
+
+- `DataAny` 没有实现 `Equatable` / `Comparable` / `Hashable`：`@DataAssist[equal]` 对它走「不可比较」兜底（按引用相等），`hashCode` 的哈希快筛在算不出哈希时也只会给出「不构成否证」的结果。需要按内容比较时先 `to<T>()` 还原成具体类型再比（见上文「判等语义（2026-10-15 起）」）。
+- 源码现状：`DataAny.fromData(data)` 与 `DataAny.fromData(data, flag)` 实际返回的都是 `Unit`（包一层就丢弃），要拿 `DataAny` 请用构造器或 `tryFromData`。
+- `parse` / `tryParse` 名字叫 parse，但**不做任何解析**：直接把入参字符串当数据（`s.toData()`），等价于 `DataString(s)`。
+- `tryFromData(data, flag)` 对**任何** `Data` 都成功（不是 `DataAny` 就包一层），因此 `DataAny` 作为 `V` 参与 Map 解码时永不返回 `None`。
+- `DataAny` 在 JSON 输出里就是它包着的那个值：`JsonValue` 家族中凡收 `data: Data` 的入口（如 `JsonValue.from`）都可以直接收 `DataAny`，结果与传内层 `Data` 相同。
+
+
 ## 数据验证
 
 ```cj
@@ -615,6 +731,7 @@ depth=n: match(...match(@.name, 'Alice')..., 'Alice')
 | `DataDict` | 键值映射 | `add(key, value)`, `iterator()` |
 | `DataDateTime` | 日期时间 | — |
 | `DataDuration` | 时间间隔 | — |
+| `DataAny` | 类型擦除容器（`struct`，同时是 `Data` 与 `DataFields<DataAny>`） | `DataAny.new(x)`、`to<T>()`，放进 `HashMap<String, DataAny>` |
 
 `NamedData` 接口提供 `get(name: String): ?Data` 和 `operator [](name: String): Data`，路径 `.name` 选择器依赖此接口。
 
@@ -805,7 +922,7 @@ depth=n: match(...match(@.name, 'Alice')..., 'Alice')
 - **注解补充**：`@DataExclude[prop|hash|equal|compare|tostring|field]`、`@FieldAlias(name)`、
   `@DateTimeConverter(format)`；校验器组合 `AndValidator` / `OrValidator` / `NotValidator` / `DummyValidator`、
   `CombinedValidator(validator)`。
-- **类型表补充**：`DataAny`（示例里用到的中性类型）、`DataUnit`、`DataTuples`、`DataInputStream`；
+- **类型表补充**：`DataAny`（类型擦除容器，详见上文「`DataAny`：类型擦除的数据容器」及其配套的 `DataAnyMap` / `DataAnyList`）、`DataUnit`、`DataTuples`、`DataInputStream`；
   已内置 `DataFields` 扩展的 std 类型见 `src/base/NumberData.cj`、`DataString.cj`、`DataBool.cj`、
   `DataDuration.cj`、`DataDateTime.cj`、`CollectionData` / `MapData` / `ConcurrentMapData`、`DataInputStream`。
 - **JSON 转换签名**：`toJson<T>(d, flag!)` / `fromJson<T>(s, flag!): ?T`（`src/json/JsonConverter.cj`）；

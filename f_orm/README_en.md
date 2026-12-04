@@ -510,8 +510,57 @@ public func one<T>(): Option<T> where T <: QueryMappersInit<T>
 **Untyped mapping** (returns a Map):
 
 ```cangjie
-public func firstToMap(): Map<String, Any>              // First row → Map (returns EmptyMap when there is no result)
-public func mapList(): ArrayList<HashMap<String, Any>>  // All rows → list of Maps
+public func firstToMap(): Map<String, Any>                      // First row → Map (returns EmptyMap when there is no result)
+public func mapList(): ArrayList<HashMap<String, Any>>          // All rows → list of Maps
+public func firstToDataMap(): Map<String, DataAny>              // First row → a Map of DataAny (returns EmptyMap when there is no result)
+public func dataMapList(): ArrayList<HashMap<String, DataAny>>  // All rows → list of DataAny Maps
+```
+
+`firstToMap` / `mapList` read every column as `Any` (through `QueryResultWrap.getAny`, by column type; an unrecognized `typeName` throws `SqlException`), so the caller has to cast the values; `firstToDataMap` / `dataMapList` read every column as an `f_data` `DataAny`, which is a data value that can be converted further and can therefore be handed to the `f_data` decoding functions directly.
+
+**The `DataAny` variants: `firstToDataMap` / `dataMapList`**
+
+How a column value becomes a `DataAny` (`QueryResultWrap.toDataMap`):
+
+| Column value | Result |
+| --- | --- |
+| `InputStream` (`SqlClob` / `SqlBlob` columns) | `DataAny(DataInputStream(...))` |
+| `None` read from a nullable column | `DataAny(DataNone.INSTANCE)` |
+| Any other value implementing `ToData` (`String` / `Int64` / `Bool` / `Decimal` / `DateTime` / `Duration` / `Array<Byte>`, ...) | `DataAny(x.toData())` |
+| Nothing matches | `DataAny(DataNone.INSTANCE)` |
+
+Points to note:
+
+* **The key is the column name** (`QueryResultWrap.columnInfoMap` is built from `columns[i].name`): for duplicate names produced by a `JOIN`, the later column wins, so use column aliases. `firstToMap` / `mapList` share this mechanism and the same limitation.
+* **No result**: `firstToDataMap()` returns `EmptyMap<String, DataAny>.instance()` (an empty Map, not `None`); `dataMapList()` returns an empty `ArrayList`.
+* **The return type is a read-only `Map`**: the `getData<T>(column)` / `addData` members of `DataAnyMap` are extended only on `HashMap` / `LinkedHashMap` / `TreeMap` / `ConcurrentHashMap`, so reading by column name requires a **row element** of `dataMapList()` (a `HashMap<String, DataAny>`); the result of `firstToDataMap()` is best used for `(column, value)` iteration or emptiness checks.
+* **Value conversion**: for a single value use `DataAny.to<T>()` (`?T`, `None` on failure); for a whole row use `DataObject<PO>.populate(row)` — a `HashMap` implements `DataFields` itself and the `f_data` decoding path unwraps `DataAny` automatically (see the `DataAny` section of the `f_data` README). The PO must also be annotated with `@DataAssist[fields]` (that is, satisfy `ObjectData`, as `UserPO` in `fdemo` does); otherwise use `first<UserPO>()` / `list<UserPO>()`, which go through `QueryMappers`.
+* **Serializable**: `DataAny` is only a wrapper, so `toJson(row)` / `JsonValue.from(row.toData(), DEFAULT_DATA_FLAG)` see the original data, not a string.
+* **Argument binding**: the `Data` branch of `arg(...)` includes `DataAny` and unwraps it to the inner `Data` before dispatching on `DataBool` / `DataReal` / `DataString` / `DataNone` and so on; `SqlExecutor.add(dataAny)` has no `Data` overload and falls back to `add<T>(arg: T) where T <: ToString`, i.e. binds the string form — use `arg` when the real type matters.
+
+```cangjie
+// Multiple rows: each row is a HashMap<String, DataAny>; read by column name and get the target type directly
+for (row in executor.setSql('select id, username, created_at from user_info').dataMapList()) {
+    let id: ?Int64 = row.getData<Int64>('id')
+    let name: ?String = row.getData<String>('username')
+}
+
+// A single row: Map<String, DataAny>, best iterated as (column, value)
+let row = executor.setSql('select id, username from user_info where id = ${arg(id)}').firstToDataMap()
+if (row.isEmpty()) {
+    println('no row')
+}
+for ((column, value) in row) {
+    println('${column} = ${value}')     // DataAny.toString delegates to the underlying Data
+}
+
+// Fill a PO from a whole row (the PO must also be annotated with @DataAssist[fields], like UserPO in fdemo)
+let rows = executor.setSql('select id, username from user_info where id = ${arg(id)}').dataMapList()
+let user = if (rows.size > 0) {
+    DataObject<UserPO>.populate(rows[0]).getOrThrow()
+} else {
+    throw ORMException('user not found')
+}
 ```
 
 > When `T.isSimpleData()` is `true` (basic types and so on), `first<T>()` / `list<T>()` / `iterator<T>()` / `one<T>()` automatically degrade
@@ -1471,6 +1520,8 @@ let p = executor.FROM<UserPO>()
 
 ## 13. Result mapping
 
+This chapter covers "a row → an object" mapping; the two untyped mappings ("a row → a Map": `Map<String, Any>` and `Map<String, DataAny>`) are described in [5.2](#52-queries), where the column-value rules, empty-result semantics and value access of `firstToDataMap` / `dataMapList` are at the end of that section.
+
 ### 13.1 `QueryMappersInit` and simple types
 
 ```cangjie
@@ -2375,7 +2426,7 @@ Built-in implementations (all assembled conditionally from `orm_drivers` and dis
 | `DatabasePool` | The connection pool (`<: Resource & Datasource`); the implementation has moved to `fountain::f_dbpool` and this module only re-exports it (`fountain::f_orm.wrap.DatabasePool` *is* `fountain::f_dbpool.DatabasePool`). The `orm_databasePool*` keys are read by `NamedDatasource` and passed to the constructor explicitly; the class itself reads no configuration. | `init(ds: Datasource, ..., checker!: (Connection) -> Bool)`, `init(ds: Datasource, ..., checkSql!: String = "select 1")`, `init(driver: Driver, url: String, options!: Array<(String, String)> = [], ..., checkSql!: String)` (explicit `driver.open(url, options)`), `getConnection(timeout!: Duration = connectTimeout): Option<Connection>` (throws `fountain::f_dbpool.ConnectionException('database pool is closed')` when the pool is already closed), `isClosed()`, `close()` |
 | `SqlArg` (abstract) | A single bound argument (`index` + `set(statement)`). | The factory `SqlArg.new<T>(index, value)`; each supported type has an implementation subclass; `hashCode` / `==` / `toString` |
 | `SqlArgs` | The argument collection (`<: Hashable & Equatable<SqlArgs> & ToString`): the placeholder index increments automatically. | public: `init()`, the full-type `add(...)` overloads, `addNull()`, `toString()`, `hashCode` / `==`; protected: `clone()`, `set(statement)`, `clear()`, `add(all!: SqlArgs)` |
-| `QueryResultWrap` | A wrapper around `std.database.sql.QueryResult`: it reads by column and casts safely, and is the foundation of result mapping. | `columnInfos`, `get<T>(...)` / `get<T>(columnName)` / `getOrNull<T>(...)` / `getOrNull<T>(columnName)`, `next()` / `next(values)`, `toMap()`, `close()`, etc. |
+| `QueryResultWrap` | A wrapper around `std.database.sql.QueryResult`: it reads by column and casts safely, and is the foundation of result mapping. | `columnInfos`, `get<T>(...)` / `get<T>(columnName)` / `getOrNull<T>(...)` / `getOrNull<T>(columnName)`, `next()` / `next(values)`, `toMap()`, `toDataMap()` (column name → `DataAny`, the layer under `firstToDataMap` / `dataMapList`), `close()`, etc. |
 | `StatementWrap` | A `Statement` wrapper: it unifies the binding of `?` placeholder arguments and the execution. | `update()` / `query()` (both argument-less), `set` / `setNull` (adding the index base internally per `orm_indexStartsWithZero`), `parameterColumnInfos`, `setOption`, `isClosed()`, `close()`; **there is no `getConnection()`**, and the argument versions `update(params)` / `query(params)` throw `ORMException('current access is deprecated')` directly |
 | `ConnectionWrap` | A `Connection` wrapper: it attaches a driver name to the connection; `prepareStatement` returns a `StatementWrap` and `createTransaction` returns a `TransactionWrap`. | The primary constructor `ConnectionWrap(driverName, connection)`, `driverName`, `state`, `getMetaData()`, `prepareStatement`, `createTransaction`, `isClosed()`, `close()` |
 | `DummyTransaction` | A placeholder transaction for "no real transaction", used to perform the propagation rule check when no transaction has been started (`TransactionWrap.isDummy` checks whether it holds one). | The enum `DummyTransactionMode { Common, Mandatory, Never, StartFailure }`; `init(mode, ex)`; `begin()` throws `MandatoryTransactionException` / `NeverTransactionException` / `StartFailureTransactionException` according to the mode (`Common` with an exception throws `TransactionException`); `isoLevel` / `accessMode` / `deferrableMode` are mut props; `commit` / `rollback` / `save` / `release` are all empty implementations |
