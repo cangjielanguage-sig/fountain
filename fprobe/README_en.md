@@ -560,7 +560,7 @@ The declarations below are not expanded above; they are grouped by module level 
 - `AgentSettings`: `apply` (func), `var commandTimeoutMs: Int64 = 3000`, `var customDir: String =`, `var customFailFast: Bool = true`, `var diskExcludeFs: Array<String> = [       ,           ,          ,           ]`, `hostId` (var), `var httpTimeoutMs: Int64 = 2000`, `var intervalMs: Int64 = 5000`, `var ipmiEnabled: Bool = false`, `var mvcHealthUrl: String =`, `var networkInterfaces: Array<String> = []`, `var rpcHealthTargets: Array<NodeEndpoint> = []`, `serviceTargets` (var), `var smartDevices: Array<String> = []`, `var snmpDevices: Array<SnmpDevice> = []`, `validate` (func)
 - `Aggregation`: `aggregate` (func), `parse` (func)
 - `AlarmEngine`: `evaluate` (func)
-- `AlarmEvent`: `let eventType: AlarmEventType`, `format` (func), `isRecovery` (func), `let message: String`, `let rule: String`, `let timestamp: Int64`, `title` (func)
+- `AlarmEvent`: `let eventType: AlarmEventType`, `format` (func), `isRecovery` (func), `let message: String`, `let node: String`, `let rule: String`, `let timestamp: Int64`, `title` (func)
 - `AlarmOp`: `matches` (func), `parse` (func)
 - `AlarmRule`: `parse` (func)
 - `AppHolder`: `var app: ?SupervisorApp = None`
@@ -597,10 +597,10 @@ The declarations below are not expanded above; they are grouped by module level 
 - `MissingDataTracker`: `collectRecovered` (func), `raise` (func)
 - `NetClientTransport`: `close` (func), `transfer` (func)
 - `NodeEndpoint`: `address` (func), `parse` (func)
-- `NodeEvent`: `let eventType: NodeEventType`, `let failures: Int64`, `let message: String`, `let timestamp: Int64`
+- `NodeEvent`: `let eventType: NodeEventType`, `let failures: Int64`, `let message: String`, `let node: String`, `let timestamp: Int64`
 - `NodeHistoryStore`: `observe` (func), `values` (func)
 - `NodeRpcTransport`: `static let SERVICE_TYPE =`, `close` (func)
-- `NodeState`: `let consecutiveFailures: Int64`, `let snapshot: ?ProbeSnapshot`, `let status: NodeStatus`, `let updatedAt: Int64`
+- `NodeState`: `let consecutiveFailures: Int64`, `let node: String`, `let snapshot: ?ProbeSnapshot`, `let status: NodeStatus`, `let updatedAt: Int64`
 - `NodeStateStore`: `all` (func), `get` (func), `update` (func)
 - `NullPainter`: `draw` (func), `restore` (func), `start` (func), `viewportHeight` (func)
 - `OutgoingMail`: `let attachments: Array<MailAttachmentSpec>`, `let html: String`, `let receivers: Array<String>`, `let sender: String`, `let subject: String`, `let text: String`

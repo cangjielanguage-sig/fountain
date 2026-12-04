@@ -182,16 +182,16 @@ The `get<T>` dispatch micro-benchmark lives in `src/common/dispatch_perf_test.cj
 The declarations below are not expanded above; they are grouped by module level and by type (members declared in `extend` blocks are listed under the extended type). See the corresponding files under `src/` for the full semantics.
 
 - Module level: `public class ColumnInfoImpl <: ColumnInfo`, `ColumnRequestSender` (type), `public class DbdErrorPayload`, `public class QueryResultClosePayload`, `public class QueryResultColumnPayload`, `ResultCloser` (type), `public class SqlPayload`, `SqlReadType` (enum), `public class UpdateResultPayload <: UpdateResult`, `decodeStrict` (func), `getCheckInterval` (func), `getCheckOnBorrowing` (func), `getCheckOnCreation` (func), `getCheckOnReturning` (func), `getCheckSql` (func), `getConnectTimeout` (func), `getConnectionLife` (func), `getIdleTimeout` (func), `getInitSize` (func), `getLoadBalance` (func), `getMaxSize` (func), `getMaxWaiting` (func), `getMinSize` (func), `getWeights` (func)
-- `ColumnInfoImpl`: `prop displaySize: Int64`, `prop length: Int64`, `prop nullable: Bool`, `prop scale: Int64`, `prop typeName: String`
+- `ColumnInfoImpl`: `prop displaySize: Int64`, `prop length: Int64`, `prop name: String`, `prop nullable: Bool`, `prop scale: Int64`, `prop typeName: String`
 - `DbdConnection`: `createTransaction` (func), `getMetaData` (func), `state` (prop)
-- `DbdDriver`: `version` (prop)
+- `DbdDriver`: `name` (prop), `version` (prop)
 - `DbdErrorCode`: `value` (prop)
 - `DbdErrorPayload`: `errorCode` (func)
 - `DbdInputStream`: `read` (func)
 - `DbdStatement`: `parameterColumnInfos` (prop), `setNull` (func), `update` (func)
 - `DbdTransaction`: `begin` (func), `commit` (func), `release` (func), `rollback` (func), `save` (func)
 - `DbdUrl`: `tryParse` (func)
-- `MultiD`: `version` (prop)
+- `MultiD`: `name` (prop), `version` (prop)
 - `MultiDUrl`: `tryParse` (func)
 - `QueryResultColumnPayload`: `cell` (func), `nextRow` (func)
 - `QueryResultImpl`: `columnInfos` (prop)

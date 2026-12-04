@@ -127,6 +127,7 @@ public class ReportTasks {
 Conventions:
 - Only **public, non-static, parameterless** methods are registered; the task name is "class name#method name", so several methods of the same class (or of different classes) never overwrite each other.
 - `@TicktockTasks` also adds `@Bean` to the class; registration happens while the package of the class is initialised, and the generated code calls the target method through `lookup<the class>()` (beans are singletons by default).
+- `@CronTask` / `@DelayedTask` both derive from the common base class `TicktockTaskAnnotation`: during macro expansion `TicktockTaskAnnotation.extract<the class>()` collects the annotations on every parameterless method of the class, then `TicktockTaskAnnotation.register(...)` registers each of them, by annotation type, as a `CronTicktockTaskImpl` or a `DelayedTicktockTaskImpl`.
 - Annotation arguments mean the same as the properties of the corresponding task interface: `cron`/`once`/`concurrentable` for `@CronTask`, `delayedPeriodic`/`immediate`/`delay` for `@DelayedTask`.
 - `delay` is a **Duration string** (annotation arguments must be compile-time constants, so a `Duration` expression cannot be used): units `d/h/m/s/ms/us/ns` may be concatenated, e.g. `'1s'`, `'500ms'`, `'1m30s'`; parsing follows `Duration.parse` of `fountain::f_data`.
 - A delayed task is registered with a CRON expression derived from "now + delay"; its precision is one second.
@@ -139,6 +140,7 @@ Conventions:
 | `FuncCronTicktockTask` / `FuncInvocationTask` / `FuncInvocationCronTask` | Tasks expressed with functions/closures |
 | `DelayedPeriodic` | Execution mode of delayed tasks (`FixedRate` fixed rate / `FixedDelay` fixed delay) |
 | `@TicktockTasks` / `@CronTask` / `@DelayedTask` (`fountain::f_ticktock.macros`) | Declare tasks with annotations: `@TicktockTasks` on the class, `@CronTask` or `@DelayedTask` on methods |
+| `TicktockTaskAnnotation` | Common base class of `@CronTask` / `@DelayedTask` (sealed abstract) providing the static methods used to collect and register tasks |
 | `CronTicktockTaskImpl` / `DelayedTicktockTaskImpl` | Task implementations produced for annotated methods (used by the macro, may also be constructed directly) |
 | `TicktockUnit` and `SecondlyTicktockUnit`, `MinutelyTicktockUnit`, `HourlyTicktockUnit`, `MonthDailyTicktockUnit`, `MonthlyTicktockUnit`, `WeekDailyTicktockUnit`, `YearlyTicktockUnit` | Parsing units for the CRON time units |
 | `CronCompiler` / `CronData` / `CronDataCollection` | Compilation of CRON expressions and their data carriers |
@@ -174,5 +176,6 @@ The declarations below are not expanded above; they are grouped by module level 
 - `Ticktock`: `addOrReplaceDelayTask` (func), `func emit(now: DateTime): Unit`, `static func getInstance(anyway!: Bool = true): ?Ticktock`, `instance` (prop), `static func loadTasks(): Unit`, `shutdown` (func)
 - `TicktockInitializer`: `prop dependencies: Array<String>`, `func initialize(): Unit`
 - `TicktockTask`: `func hashCode(): Int64`
+- `TicktockTaskAnnotation`: `static func extract<T>(): ArrayList<(TicktockTaskAnnotation, String)>`, `static func register(taskName: String, task: TicktockTaskAnnotation, callee: () -> Unit)`
 - `WeekDailyTicktockUnit`: `current` (func)
 - `YearlyTicktockUnit`: `func current(now: DateTime): Int64`

@@ -185,7 +185,7 @@ root (three nodes, prints E2E_OK on success).
 The declarations below are not expanded above; they are grouped by module level and by type (members declared in `extend` blocks are listed under the extended type). See the corresponding files under `src/` for the full semantics.
 
 - Module level: `DeregisterKind` (enum), `public class MQAckPayload`, `public class MQBackupCursor`, `public class MQBackupPayload`, `public class MQBackupState`, `MQBlob` (class), `public class MQConsumePayload`, `public class MQConsumeResult`, `public class MQDeadLetterMessage`, `public class MQDeregisterPayload`, `MQFilter` (class), `MQInternalKind` (class), `public class MQInternalMessage`, `MQMessageContent` (struct), `public class MQMetaSnapshot`, `public class MQMetaSyncRequest`, `public class MQMetaTombstone`, `MQPayloadKind` (enum), `public class MQResult`, `public class MQSubscribePayload`, `MQTopic` (class), `public class MQTopicAssignment`, `public class MQUnsubscribePayload`
-- `MQBlob`: `copyBytes` (func), `isEmpty` (func)
+- `MQBlob`: `copyBytes` (func), `isEmpty` (func), `size` (func)
 - `MQDeregisterPayload`: `isTopic` (func), `kindOf` (func)
 - `MQErrorCode`: `messageOf` (func)
 - `MQFilter`: `compile` (func), `matches` (func)
