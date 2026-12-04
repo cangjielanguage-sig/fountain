@@ -646,7 +646,7 @@ func generateToFields(d: ClassDecl, exclusion: HashSet<String>) {
             appendExpr(d, dt, isVar)
         }
         match (d) {
-            case x: VarDecl => appendExpr(fieldTypeTokens(xrue), x.isVar())
+            case x: VarDecl => appendExpr(fieldTypeTokens(x), x.isVar())
             case x: PropDecl => appendExpr(x.declType.toTokens(), x.isMut())
             case x: PrimaryCtorDecl =>
                 for (p in x.funcParams where p.isMemberParam() && isPublic(p)) {

@@ -469,8 +469,57 @@ public func one<T>(): Option<T> where T <: QueryMappersInit<T>
 **无类型映射**（返回 Map）：
 
 ```cangjie
-public func firstToMap(): Map<String, Any>              // 第一行 → Map（无结果返回 EmptyMap）
-public func mapList(): ArrayList<HashMap<String, Any>>  // 全部行 → Map 列表
+public func firstToMap(): Map<String, Any>                      // 第一行 → Map（无结果返回 EmptyMap）
+public func mapList(): ArrayList<HashMap<String, Any>>          // 全部行 → Map 列表
+public func firstToDataMap(): Map<String, DataAny>              // 第一行 → DataAny 的 Map（无结果返回 EmptyMap）
+public func dataMapList(): ArrayList<HashMap<String, DataAny>>  // 全部行 → DataAny 的 Map 列表
+```
+
+`firstToMap` / `mapList` 把每列取成 `Any`（按列类型走 `QueryResultWrap.getAny`，未识别的 `typeName` 抛 `SqlException`），调用方需自行转型；`firstToDataMap` / `dataMapList` 把每列取成 `f_data` 的 `DataAny`，得到的是可以继续转换的数据值，因此能直接交给 `f_data` 的解码函数。
+
+**`DataAny` 版本：`firstToDataMap` / `dataMapList`**
+
+列值 → `DataAny` 的规则（`QueryResultWrap.toDataMap`）：
+
+| 列值 | 结果 |
+| --- | --- |
+| `InputStream`（`SqlClob` / `SqlBlob` 列） | `DataAny(DataInputStream(...))` |
+| 可空列读到 `None` | `DataAny(DataNone.INSTANCE)` |
+| 其它实现 `ToData` 的值（`String` / `Int64` / `Bool` / `Decimal` / `DateTime` / `Duration` / `Array<Byte>` 等） | `DataAny(x.toData())` |
+| 都不匹配 | `DataAny(DataNone.INSTANCE)` |
+
+要点：
+
+* **key 是列名**（`QueryResultWrap.columnInfoMap` 按 `columns[i].name` 建表）：`JOIN` 出同名列时后者覆盖前者，请写列别名。`firstToMap` / `mapList` 是同一套机制，限制相同。
+* **无结果**：`firstToDataMap()` 返回 `EmptyMap<String, DataAny>.instance()`（空 Map，不是 `None`）；`dataMapList()` 返回空 `ArrayList`。
+* **返回类型是只读 `Map`**：`DataAnyMap` 的 `getData<T>(column)` / `addData` 只扩展在 `HashMap` / `LinkedHashMap` / `TreeMap` / `ConcurrentHashMap` 上，所以按列名取值要用 `dataMapList()` 的**行元素**（`HashMap<String, DataAny>`）；`firstToDataMap()` 的结果适合按 `(列名, 值)` 迭代或判空。
+* **值转换**：单个值用 `DataAny.to<T>()`（`?T`，失败给 `None`）；整行用 `DataObject<PO>.populate(row)`——`HashMap` 本身实现 `DataFields`，`f_data` 的解码路径会自动解包 `DataAny`（详见 `f_data` README 的「`DataAny`」一节）。前提是 PO 也由 `@DataAssist[fields]` 修饰（即满足 `ObjectData`，如 fdemo 的 `UserPO`），否则改用 `first<UserPO>()` / `list<UserPO>()` 走 `QueryMappers`。
+* **可序列化**：`DataAny` 只是包装，`toJson(row)` / `JsonValue.from(row.toData(), DEFAULT_DATA_FLAG)` 拿到的是原始数据，不是字符串。
+* **参数绑定**：`arg(...)` 的 `Data` 分支里有 `DataAny` 一项，会解包成内层 `Data` 再按 `DataBool` / `DataReal` / `DataString` / `DataNone` 等分派；而 `SqlExecutor.add(dataAny)` 没有 `Data` 重载，会命中 `add<T>(arg: T) where T <: ToString` 的字符串兜底——要按真实类型绑定请用 `arg`。
+
+```cangjie
+// 多行：每行是 HashMap<String, DataAny>，可按列名取值并直接得到目标类型
+for (row in executor.setSql('select id, username, created_at from user_info').dataMapList()) {
+    let id: ?Int64 = row.getData<Int64>('id')
+    let name: ?String = row.getData<String>('username')
+}
+
+// 单行：Map<String, DataAny>，适合按 (列名, 值) 迭代
+let row = executor.setSql('select id, username from user_info where id = ${arg(id)}').firstToDataMap()
+if (row.isEmpty()) {
+    println('no row')
+}
+for ((column, value) in row) {
+    println('${column} = ${value}')     // DataAny.toString 委托底层 Data
+}
+
+// 整行填充 PO（PO 需同时由 @DataAssist[fields] 修饰，如 fdemo 的 UserPO）
+let rows = executor.setSql('select id, username from user_info where id = ${arg(id)}').dataMapList()
+let user = if (rows.size > 0) {
+    DataObject<UserPO>.populate(rows[0]).getOrThrow()
+} else {
+    throw ORMException('user not found')
+}
 ```
 
 > `T.isSimpleData()` 为 `true` 时（基础类型等），`first<T>()` / `list<T>()` / `iterator<T>()` / `one<T>()` 自动退化为对应的 `singleXxx` 版本。
@@ -1358,6 +1407,8 @@ let p = executor.FROM<UserPO>()
 
 ## 13. 结果映射
 
+本章讲「一行 → 对象」的映射；「一行 → Map」的两种无类型映射（`Map<String, Any>` 与 `Map<String, DataAny>`）见 [5.2](#52-查询)，其中 `firstToDataMap` / `dataMapList` 的列值规则、空结果语义与取值方式在该节末尾。
+
 ### 13.1 `QueryMappersInit` 与简单类型
 
 ```cangjie
@@ -2188,7 +2239,7 @@ public abstract class SqlDialect {
 | `DatabasePool` | 连接池（`<: Resource & Datasource`），实现已迁到 `fountain::f_dbpool`，本模块只重导出（`fountain::f_orm.wrap.DatabasePool` 即 `fountain::f_dbpool.DatabasePool`）；`orm_databasePool*` 系列配置项由 `NamedDatasource` 读出后显式传给构造器，类本身不读配置。 | `init(ds: Datasource, ..., checker!: (Connection) -> Bool)`、`init(ds: Datasource, ..., checkSql!: String = "select 1")`、`init(driver: Driver, url: String, options!: Array<(String, String)> = [], ..., checkSql!: String)`（显式 `driver.open(url, options)`）、`getConnection(timeout!: Duration = connectTimeout): Option<Connection>`（池已关闭时抛 `fountain::f_dbpool.ConnectionException('database pool is closed')`）、`isClosed()`、`close()` |
 | `SqlArg`（抽象） | 单个绑定参数（`index` + `set(statement)`）。 | 工厂 `SqlArg.new<T>(index, value)`；每种支持类型对应一个实现子类；`hashCode` / `==` / `toString` |
 | `SqlArgs` | 参数集合（`<: Hashable & Equatable<SqlArgs> & ToString`）：占位符索引自增。 | public：`init()`、`add(...)` 全类型重载、`addNull()`、`toString()`、`hashCode` / `==`；protected：`clone()`、`set(statement)`、`clear()`、`add(all!: SqlArgs)` |
-| `QueryResultWrap` | `std.database.sql.QueryResult` 的包装：按列读取并安全转型，是结果映射的底层。 | `columnInfos`、`get<T>(...)` / `get<T>(columnName)` / `getOrNull<T>(...)` / `getOrNull<T>(columnName)`、`next()` / `next(values)`、`toMap()`、`close()` 等 |
+| `QueryResultWrap` | `std.database.sql.QueryResult` 的包装：按列读取并安全转型，是结果映射的底层。 | `columnInfos`、`get<T>(...)` / `get<T>(columnName)` / `getOrNull<T>(...)` / `getOrNull<T>(columnName)`、`next()` / `next(values)`、`toMap()`、`toDataMap()`（列名 → `DataAny`，是 `firstToDataMap` / `dataMapList` 的底层）、`close()` 等 |
 | `StatementWrap` | `Statement` 包装：统一 `?` 占位符参数绑定与执行。 | `update()` / `query()`（均无参）、`set` / `setNull`（内部按 `orm_indexStartsWithZero` 补索引基数）、`parameterColumnInfos`、`setOption`、`isClosed()`、`close()`；**没有 `getConnection()`**，参数版 `update(params)` / `query(params)` 直接抛 `ORMException('current access is deprecated')` |
 | `ConnectionWrap` | `Connection` 包装：给连接附加驱动名，`prepareStatement` 返回 `StatementWrap`、`createTransaction` 返回 `TransactionWrap`。 | 主构造函数 `ConnectionWrap(driverName, connection)`、`driverName`、`state`、`getMetaData()`、`prepareStatement`、`createTransaction`、`isClosed()`、`close()` |
 | `DummyTransaction` | 「无真实事务」的占位事务，用于在未开启事务时执行传播规则检查（`TransactionWrap.isDummy` 即判断是否持有它）。 | 枚举 `DummyTransactionMode { Common, Mandatory, Never, StartFailure }`；`init(mode, ex)`；`begin()` 按模式抛 `MandatoryTransactionException` / `NeverTransactionException` / `StartFailureTransactionException`（`Common` + 有异常时抛 `TransactionException`）；`isoLevel` / `accessMode` / `deferrableMode` 为 mut prop；`commit` / `rollback` / `save` / `release` 均为空实现 |

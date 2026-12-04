@@ -150,6 +150,122 @@ private let _ = {=>
 ```
 
 
+## `DataAny`: a type-erasing data container
+
+`DataAny` (defined in `fountain::f_data.base`, re-exported by `fountain::f_data`, source `src/base/DataAny.cj`) is a `struct` that implements both `Data` and `DataFields<DataAny>`:
+
+```cj
+// Main members (excerpt)
+public struct DataAny <: DataFields<DataAny> & Data {
+    public DataAny(public let data: Data)
+    public static func new<T>(data: T): DataAny where T <: ToData
+    public func to<T>(): ?T where T <: DataFields<T>
+    public func toData(): Data
+    public func toString(): String
+    public static func tryFromData(data: Data): Any
+}
+```
+
+A bare `Data` is only an interface: it has no `DataFields<...>` conversion capability and cannot be used as a type argument of `MapData` / `DataObject`. `DataAny` turns "any `Data`" into a **concrete type**, so it can be stored in containers such as `HashMap<String, DataAny>` / `ArrayList<DataAny>` (satisfying the `V <: DataFields<V>` constraint) and can later be restored to a concrete type. The `TestData2.m2` field above uses exactly this pattern.
+
+### Construction and restoration
+
+| Member | Description |
+| --- | --- |
+| `DataAny(data)` | Wraps a `Data` directly |
+| `DataAny.new(v)` | Returns `v` as is when it already is a `DataAny`; otherwise `DataAny(v.toData())`. `v` only needs `ToData` |
+| `.data` | The underlying `Data` |
+| `.to<T>()` | Restores the value with `T.tryFromData`; `T` must satisfy `DataFields<T>` (primitive types, `DateTime`, and classes annotated with `@DataAssist[fields]` all do) |
+| `.toData()` | Returns the underlying `Data` (`DataAny` itself is also a `Data`) |
+| `.toString()` | Delegates to the underlying `Data.toString()`, so `${dataAny}` prints the data itself |
+
+```cj
+let any = DataAny.new(1234)              // Int64 → DataReal
+let n: ?Int64 = any.to<Int64>()           // Some(1234)
+let s: ?String = any.to<String>()         // Some('1234'): every non-DataNone value can be turned into a String
+let empty = DataAny(DataNone.INSTANCE)
+let x: ?String = empty.to<String>()       // None
+```
+
+`to<T>()` uses the default `DEFAULT_DATA_FLAG` (that is, `SILENCE`), so **how lenient a conversion is depends on the `tryFromData` of the target type**: numbers and numeric strings convert into each other, every non-`DataNone` value can be converted to `String`, and `DataNone` always yields `None`; out-of-range or non-convertible values fall back to `None` under `SILENCE` instead of throwing. When you need strict semantics (throwing, wrapping, saturating), call `T.tryFromData(d, flag)` / `convert<T>(d, flag!)` directly, or use the `DataConverter` below.
+
+### Decoding unwraps `DataAny` automatically
+
+Every built-in `DataFields.tryFromData` (`NumberData` / `DataString` / `DataBool` / `DataDateTime` / `DataDuration` / `CollectionData` / `MapData` / `ConcurrentMapData` / `OptionData` / `DataUnit`) and `DataObject.populate` contain a `case x: DataAny => tryFromData(x.data, flag)` branch:
+
+```cj
+// src/base/DataObject.cj
+public static func populate(src: Data, target: T, flag!: DataConversionFlag = DEFAULT_DATA_FLAG): ?T {
+    match (src) {
+        case x: DataAny => populate(x.data, target, flag: flag)
+        ...
+```
+
+Therefore a `DataAny` can be passed transparently to `DataObject<T>.populate(...)`, `convert<T>(...)` or any `T.tryFromData(...)`; taking `.data` by hand is unnecessary.
+
+### As a field type of `@DataAssist[fields]` classes
+
+`HashMap<String, DataAny>` satisfies the `V <: DataFields<V>` constraint of `MapData`, so it can be used directly as a field and takes part in instance copying and JSON round trips:
+
+```cj
+@DataAssist[props fields]     // props generates the public read/write properties for private fields
+public class Loose {
+    private var attributes: HashMap<String, DataAny> = HashMap<String, DataAny>()
+}
+
+let loose = Loose()
+loose.attributes['page'] = DataAny.new(2)
+loose.attributes['keyword'] = DataAny.new('cache')
+let back = fromJson<Loose>(toJson(loose)).getOrThrow()
+```
+
+### Convenient container access: `DataAnyMap` / `DataAnyList`
+
+```cj
+public interface DataAnyMap<K> where K <: DataFields<K> {
+    func add(key: K, value: DataAny): ?DataAny
+    func get(key: K): ?DataAny
+    public func addData<V>(key: K, value: V): ?V where V <: DataFields<V>
+    func getData<V>(key: K): ?V where V <: DataFields<V>
+}
+public interface DataAnyList {
+    func getData<T>(index: Int64): T where T <: DataFields<T>
+    func addData<T>(value: T): Unit where T <: DataFields<T>
+}
+```
+
+Built-in implementations: `HashMap` / `LinkedHashMap` / `TreeMap` / `ConcurrentHashMap` → `DataAnyMap`; `ArrayList<DataAny>` → `DataAnyList`.
+
+```cj
+let map = HashMap<String, DataAny>()
+map.addData('count', 3)                  // Int64
+map.addData('name', 'alice')             // String
+let count: ?Int64 = map.getData<Int64>('count')
+let name: ?String = map.getData<String>('name')
+let missing: ?String = map.getData<String>('nope')   // None
+
+let list = ArrayList<DataAny>()
+list.addData(1)
+list.addData('x')
+let first: Int64 = list.getData<Int64>(0)
+```
+
+Semantics:
+
+- `addData` returns the **overwritten old value** (converted to `?V`), and `None` on the first write; `getData` returns `None` both when the key is absent and when the conversion fails (`convertForMap` swallows the failure instead of throwing).
+- `ArrayList<DataAny>.getData<T>(index)` is the only entry that returns a **non-optional** value: a failed conversion throws `DataException` (or `NoneValueException` when `T.fromData` yields `None<T>`).
+- `K <: DataFields<K>` means the key type itself must be convertible to `Data` (`String` and the integer types all satisfy it).
+- These two interfaces are extended on concrete container types only; they are **not** methods of the `Map` / `List` interfaces. When the static type is `Map<String, DataAny>`, `getData` is unavailable (this is the case for `firstToDataMap` in `f_orm`, see that module's README).
+
+### Caveats
+
+- `DataAny` implements neither `Equatable` / `Comparable` nor `Hashable`: `@DataAssist[equal]` falls back to the "not comparable" path (reference equality) for it, and the `hashCode` fast filter only ever reports "not a disproof" when a hash cannot be computed. To compare contents, restore the value with `to<T>()` first and compare the concrete values (see "Equality semantics (since 2026-10-15)" above).
+- Current source behavior: both `DataAny.fromData(data)` and `DataAny.fromData(data, flag)` actually return `Unit` (the value is wrapped and dropped). Use the constructor or `tryFromData` to obtain a `DataAny`.
+- Despite the name, `parse` / `tryParse` perform **no parsing at all**: the argument string is taken as data (`s.toData()`), which equals `DataString(s)`.
+- `tryFromData(data, flag)` succeeds for **any** `Data` (anything that is not a `DataAny` is wrapped), so a `DataAny` used as the `V` of a map decode never yields `None`.
+- In JSON output a `DataAny` is exactly the value it wraps: every `JsonValue` entry point that takes `data: Data` (for example `JsonValue.from`) accepts a `DataAny` directly and produces the same result as the inner `Data`.
+
+
 ## Data validation
 
 ```cj
@@ -626,6 +742,7 @@ This matches the spirit of mathematical induction: the base case is verified, th
 | `DataDict` | Key-value mapping | `add(key, value)`, `iterator()` |
 | `DataDateTime` | Date and time | — |
 | `DataDuration` | Time interval | — |
+| `DataAny` | Type-erasing container (a `struct` that is both `Data` and `DataFields<DataAny>`) | `DataAny.new(x)`, `to<T>()`, store it in `HashMap<String, DataAny>` |
 
 The `NamedData` interface provides `get(name: String): ?Data` and `operator [](name: String): Data`; the `.name` path selector relies on this interface.
 
@@ -813,7 +930,7 @@ During the execution of server business logic, executing `BreakingCommand.new(va
 - **Additional annotations**: `@DataExclude[prop|hash|equal|compare|tostring|field]`, `@FieldAlias(name)`,
   `@DateTimeConverter(format)`; validator combinations `AndValidator` / `OrValidator` / `NotValidator` / `DummyValidator`,
   `CombinedValidator(validator)`.
-- **Additional types**: `DataAny` (the neutral type used in the example), `DataUnit`, `DataTuples`, `DataInputStream`;
+- **Additional types**: `DataAny` (the type-erasing container, see "`DataAny`: a type-erasing data container" above, together with `DataAnyMap` / `DataAnyList`), `DataUnit`, `DataTuples`, `DataInputStream`;
   the std types already extended with `DataFields` are in `src/base/NumberData.cj`, `DataString.cj`, `DataBool.cj`,
   `DataDuration.cj`, `DataDateTime.cj`, `CollectionData` / `MapData` / `ConcurrentMapData`, `DataInputStream`.
 - **JSON conversion signatures**: `toJson<T>(d, flag!)` / `fromJson<T>(s, flag!): ?T` (`src/json/JsonConverter.cj`);
