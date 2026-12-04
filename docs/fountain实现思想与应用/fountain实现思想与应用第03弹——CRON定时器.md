@@ -81,3 +81,26 @@ public class CronTask <: CronTicktockTask {
 }
 ```
 
+下面是另一种做法
+```cj
+import fountain::f_ticktock.*
+import fountain::f_ticktock.macros.*
+
+//TicktockTasks 展开的代码会在进程启动时利用反射得到所有被CronTask/DelayedTask修饰的公共无参函数，
+//并把它们跟这两个注解一起包装为CronTicktockTask实例
+@TicktockTasks
+public class CronTasks {
+   @CronTask[cron: '3-45/3',// once concurrentable 默认是false
+             once: false,
+             concurrentable: false]
+   public func task1(): Unit {
+       println('task1 is running')
+   }
+   @DelayedTask[delay: '5s',//delay的值是Duration字符串，另外两个参数默认是FixedDelay和false
+                delayedPeriodic: DelayedPeriodic.FixedDelay,
+                immediate: false]
+   public func task2(): Unit {
+       println('task2 is running')
+   }
+}
+```
