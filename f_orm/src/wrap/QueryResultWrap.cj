@@ -994,47 +994,73 @@ public class QueryResultWrap <: QueryResult {
     public func next(values: Array<SqlDbType>): Bool {
         throw ORMException('this func is deprecated')
     }
+    private func getAny(column: String, index: Int64): Any {
+        let columnInfo = columnInfos[index]
+        let nullable = columnInfo.nullable
+        func doGet<T>(){
+            if(nullable){
+                getOrNull<T>(index)
+            }else{
+                get<T>(index)
+            }
+        }
+        match(columnInfo.typeName) {
+            case 'SqlChar' | 'SqlVarchar' | 'String' | 'Rune' => doGet<String>()
+            case 'SqlNullableChar' | 'SqlNullableVarchar' | 'Option<String>' | '?String' | 'Option<Rune>' | '?Rune' => getOrNull<String>(index)
+            case 'SqlClob' | 'SqlBlob' | 'InputStream' => doGet<InputStream>()
+            case 'SqlNullableClob' | 'SqlNullableBlob' => getOrNull<InputStream>(index)
+            case 'SqlBinary' | 'SqlVarBinary' | 'Array<Byte>' | 'Array<UInt8>' => doGet<Array<Byte>>()
+            case 'SqlNullableBinary' | 'SqlNullableVarBinary' | 'Option<Array<Byte>>' | 'Option<Array<UInt8>>' | '?Array<Byte>' | '?Array<UInt8>' => getOrNull<Array<Byte>>(index)
+            case 'SqlDecimal' | 'Decimal' => doGet<Decimal>()
+            case 'SqlNullableDecimal' | '?Decimal' | 'Option<Decimal>' => getOrNull<Decimal>(index)
+            case 'SqlBool' | 'Bool' => doGet<Bool>()
+            case 'SqlNullableBool' | '?Bool' | 'Option<Bool>' => getOrNull<Bool>(index)
+            case 'SqlByte' | 'Byte' | 'UInt8' => doGet<UInt8>()
+            case 'SqlNullableByte' | '?Byte' | 'Option<Byte>' | '?UInt8' | 'Option<UInt8>' => getOrNull<UInt8>(index)
+            case 'Int8' => doGet<Int8>()
+            case '?Int8' | 'Option<Int8>' | 'Int8' => getOrNull<Int8>(index)
+            case 'SqlSmallInt' | 'Int16' => doGet<Int16>()
+            case 'SqlNullableSmallInt' | '?Int16' | 'Option<Int16>' => getOrNull<Int16>(index)
+            case 'SqlInteger' | 'Int32' => doGet<Int32>()
+            case 'SqlNullableInteger' | '?Int32' | 'Option<Int32>' => getOrNull<Int32>(index)
+            case 'SqlBigInt' | 'Int64' => doGet<Int64>()
+            case 'SqlNullableBigInt' | '?Int64' | 'Option<Int64>' => getOrNull<Int64>(index)
+            case 'SqlReal' | 'Float32' => doGet<Float32>()
+            case 'SqlNullableReal' | '?Float32' | 'Option<Float32>' => getOrNull<Float32>(index)
+            case 'SqlDouble' | 'Float64' => doGet<Float64>()
+            case 'SqlNullableDouble' | '?Float64' | 'Option<Float64>' => getOrNull<Float64>(index)
+            case 'SqlDate' | 'SqlTime' | 'SqlTimeTz' | 'SqlTimestamp' | 'DateTime' => doGet<DateTime>()
+            case 'SqlNullableDate' | 'SqlNullableTime' | 'SqlNullableTimeTz' | 'SqlNullableTimestamp' |
+                    '?DateTime' | 'Option<DateTime>' => getOrNull<DateTime>(index)
+            case 'SqlInterval' | 'Duration' => doGet<Duration>()
+            case 'SqlNullableInterval' | '?Duration' | 'Option<Duration>' => getOrNull<Duration>(index)
+            case _ => throw SqlException("Unsupported typeName ${columnInfos[index].typeName}")
+        }
+    }
+
     public func toMap(): HashMap<String, Any> {
         let map = HashMap<String, Any>()
         for ((column, index) in columnInfoMap) {
-            let columnInfo = columnInfos[index]
-            let nullable = columnInfo.nullable
-            func doGet<T>(){
-                if(nullable){
-                    getOrNull<T>(index)
+            map[column] = getAny(column, index)
+        }
+        map
+    }
+    public func toDataMap(): HashMap<String, DataAny> {
+        let map = HashMap<String, DataAny>()
+        for ((column, index) in columnInfoMap) {
+            let any = getAny(column, index)
+            map[column] = if(let input: InputStream <- any){
+                DataAny(DataInputStream(input))
+            } else if (let x: ?InputStream <- any) {
+                if(let Some(input) <- x){
+                    DataAny(DataInputStream(input))
                 }else{
-                    get<T>(index)
+                    DataAny(DataNone.INSTANCE)
                 }
-            }
-            map[column] = match(columnInfo.typeName) {
-                case 'SqlChar' | 'SqlVarchar' | 'String' | 'Rune' => doGet<String>()
-                case 'SqlNullableChar' | 'SqlNullableVarchar' | 'Option<String>' | '?String' | 'Option<Rune>' | '?Rune' => getOrNull<String>(index)
-                case 'SqlClob' | 'SqlBlob' | 'InputStream' => doGet<InputStream>()
-                case 'SqlNullableClob' | 'SqlNullableBlob' => getOrNull<InputStream>(index)
-                case 'SqlBinary' | 'SqlVarBinary' | 'Array<Byte>' | 'Array<UInt8>' => doGet<Array<Byte>>()
-                case 'SqlNullableBinary' | 'SqlNullableVarBinary' | 'Option<Array<Byte>>' | 'Option<Array<UInt8>>' | '?Array<Byte>' | '?Array<UInt8>' => getOrNull<Array<Byte>>(index)
-                case 'SqlDecimal' | 'Decimal' => doGet<Decimal>()
-                case 'SqlNullableDecimal' | '?Decimal' | 'Option<Decimal>' => getOrNull<Decimal>(index)
-                case 'SqlBool' | 'Bool' => doGet<Bool>()
-                case 'SqlNullableBool' | '?Bool' | 'Option<Bool>' => getOrNull<Bool>(index)
-                case 'SqlByte' | 'Byte' | 'UInt8' => doGet<UInt8>()
-                case 'SqlNullableByte' | '?Byte' | 'Option<Byte>' | '?UInt8' | 'Option<UInt8>' => getOrNull<UInt8>(index)
-                case 'SqlSmallInt' | 'Int16' => doGet<Int16>()
-                case 'SqlNullableSmallInt' | '?Int16' | 'Option<Int16>' => getOrNull<Int16>(index)
-                case 'SqlInteger' | 'Int32' => doGet<Int32>()
-                case 'SqlNullableInteger' | '?Int32' | 'Option<Int32>' => getOrNull<Int32>(index)
-                case 'SqlBigInt' | 'Int64' => doGet<Int64>()
-                case 'SqlNullableBigInt' | '?Int64' | 'Option<Int64>' => getOrNull<Int64>(index)
-                case 'SqlReal' | 'Float32' => doGet<Float32>()
-                case 'SqlNullableReal' | '?Float32' | 'Option<Float32>' => getOrNull<Float32>(index)
-                case 'SqlDouble' | 'Float64' => doGet<Float64>()
-                case 'SqlNullableDouble' | '?Float64' | 'Option<Float64>' => getOrNull<Float64>(index)
-                case 'SqlDate' | 'SqlTime' | 'SqlTimeTz' | 'SqlTimestamp' | 'DateTime' => doGet<DateTime>()
-                case 'SqlNullableDate' | 'SqlNullableTime' | 'SqlNullableTimeTz' | 'SqlNullableTimestamp' |
-                     '?DateTime' | 'Option<DateTime>' => getOrNull<DateTime>(index)
-                case 'SqlInterval' | 'Duration' => doGet<Duration>()
-                case 'SqlNullableInterval' | '?Duration' | 'Option<Duration>' => getOrNull<Duration>(index)
-                case _ => throw SqlException("Unsupported typeName ${columnInfos[index].typeName}")
+            } else if(let x: ToData <- any){
+                DataAny(x.toData())
+            } else {
+                DataAny(DataNone.INSTANCE)
             }
         }
         map

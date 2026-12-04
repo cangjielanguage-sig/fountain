@@ -558,6 +558,15 @@ public class SqlExecutor <: Resource & RootDAO {
             }
         }
     }
+    public func firstToDataMap(): Map<String, DataAny> {
+        execute<Map<String, Any>> {
+            result => if (result.next()) {
+                result.toDataMap()
+            } else {
+                EmptyMap<String, DataAny>.instance()
+            }
+        }
+    }
     public func list<T>(mappers: QueryMappers<T>): ArrayList<T> {
         execute<ArrayList<T>> {
             r => try {
@@ -580,6 +589,16 @@ public class SqlExecutor <: Resource & RootDAO {
                 let list = ArrayList<HashMap<String, Any>>()
                 while (result.next()) {
                     list.add(result.toMap())
+                }
+                list
+        }
+    }
+    public func dataMapList(): ArrayList<HashMap<String, DataAny>> {
+        execute<ArrayList<HashMap<String, DataAny>>> {
+            result =>
+                let list = ArrayList<HashMap<String, DataAny>>()
+                while (result.next()) {
+                    list.add(result.toDataMap())
                 }
                 list
         }
