@@ -153,8 +153,8 @@ fdbm                                                              # 无子命令
 | 键 | 默认值 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `fdbm_partition_step` | `10000000` | 否 | `step` 算法步长，必须为正 |
-| `fdbm_partition__<table>` | 无 | 否 | `<逻辑库>,<算法>,<分库列>`；算法：`step` / `hash` / `std` / `crc16` / `crc32` / `crc64` / `murmur` / `substr` |
-| `fdbm_partition_substr__<table>` | 无 | 算法为 `substr` 时**必须** | `<起始位置>,<长度>,<哈希>`；哈希：`std` / `hash` / `crc16` / `crc32` / `crc64` / `murmur` |
+| `fdbm_partition__<table>` | 无 | 否 | `<logical>,<algorithm>,<partition-column>`；算法：`step` / `hash` / `std` / `crc16` / `crc32` / `crc64` / `murmur` / `substr` |
+| `fdbm_partition_substr__<table>` | 无 | 算法为 `substr` 时**必须** | `<start>,<length>,<hash>`；哈希：`std` / `hash` / `crc16` / `crc32` / `crc64` / `murmur` |
 | `fdbm_global__<table>` | 无 | 否 | 值为逻辑库名；写入广播到该库全部物理库，读只取一份副本 |
 
 ### ID 生成
@@ -188,7 +188,7 @@ fdbm 解析并重写 SQL 子集，方言由物理驱动名决定：含 `postgres
 | 语句 | 支持要点 |
 | --- | --- |
 | `SELECT` | 列清单 / `*` / `DISTINCT` / 多表 / `[INNER\|LEFT\|RIGHT] JOIN ... ON` / `WHERE`（比较、`AND`/`OR`/`NOT`、`IN`、`LIKE`、括号）/ `ORDER BY` / `LIMIT` / `OFFSET` / `?`；`count(*)`；受限派生表 `FROM (<select>) [AS] alias` |
-| `INSERT` | 多行 `VALUES` / `SET` / `INSERT ... SELECT`（拆成 SELECT + 逐行 INSERT）/ `RETURNING <列>`（仅 PostgreSQL 家族、单目标路由） |
+| `INSERT` | 多行 `VALUES` / `SET` / `INSERT ... SELECT`（拆成 SELECT + 逐行 INSERT）/ `RETURNING <columns>`（仅 PostgreSQL 家族、单目标路由） |
 | `UPDATE` | 单表或 JOIN 更新；无分库列条件 → `ROUTE_FAILED` |
 | `DELETE` | 先按条件查出受影响行的分库键，再逐库删除并累加 `rowCount`；无分库列条件 → 拒绝（不做全分片删除） |
 | `SHOW` | `SHOW DATABASES`；`SHOW TABLES [<logical>] [LIKE '...']`（按方言查询，列名统一为 `table_name`） |
@@ -211,7 +211,7 @@ fdbm 解析并重写 SQL 子集，方言由物理驱动名决定：含 `postgres
 - **全局表写入**：INSERT / UPDATE / DELETE 广播到逻辑库的全部物理库；读只取一份副本。
 - **DDL 部分失败**：广播到多个物理库时若某个库失败，已执行的分支不会自动回滚，错误信息给出失败库。
 
-不支持：除 `count(*)` 外的聚合、`count(<表达式>)`、其它函数调用、派生表以外的子查询、`UNION`、
+不支持：除 `count(*)` 外的聚合、`count(<expression>)`、其它函数调用、派生表以外的子查询、`UNION`、
 `GROUP BY`、`HAVING`、存储过程等，统一报 `UNSUPPORTED_SQL`（错误信息带语句位置）。
 `count(*)` 无 `FROM` 或与 `LIMIT`/`OFFSET`/`DISTINCT`/`ORDER BY` 同用、派生表外层带
 `WHERE` / JOIN / `ORDER BY` / `DISTINCT` / `GROUP BY`，同样报 `UNSUPPORTED_SQL`。
