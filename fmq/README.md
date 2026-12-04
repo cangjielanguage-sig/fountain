@@ -53,7 +53,7 @@ bash fmq.sh restart   # 先 stop 再 start
 | `mqServer_antiEntropyInterval` | 30s（反熵同步间隔） |
 | `mqClient_hosts` | 必填，节点表 |
 
-`mqServer_backup = N` 时每条消息异步推送给环形后续的 N 个节点（不含自身，最多 `节点数-1`）；
+`mqServer_backup = N` 时每条消息异步推送给环形后续的 N 个节点（不含自身，最多 `nodeCount-1`）；
 副本只落盘，不参与投递。发布路径只入队，独立工作线程按 64 条或 100ms 批量发送，失败批次重入队、
 最多重试 3 次后丢弃并记 ERROR；备份队列满或关闭阶段到达的写入会被丢弃并记 WARN，发布路径不阻塞。
 备份载荷携带每组真实位点（`cursors`），恢复时据此不回放已确认消息；备份段按位点与 `segmentedLogTTL`
@@ -111,7 +111,7 @@ skippedUnreadable / skippedNoMatch / skippedUnsupported`：
 多节点部署时需分别查询各节点；manager 不自动聚合。`backlog` / `lagMs` 在查询时扫描，
 超大积压会有一定耗时。
 
-主题注册时可用 `delaying=<DurationString>`（如 `1m1s`、`500ms`，默认 `0s`）设置延迟投递。
+`registerTopic` 支持可选参数 `delaying=<DurationString>`（如 `1m1s`、`500ms`，默认 `0s`）设置延迟投递。
 消息在「发布时间 + delaying」之前不会投递，也不会推进游标；未到期消息会阻塞该队列的后续消息
 （保持 FIFO）。发布时间取自 messageId 末尾的 UTC 时间戳，因此跨重启有效；依赖生产者与
 服务端时钟基本同步（NTP）。非标准 messageId 无法解析时间戳时按已到期处理并记 WARN。
