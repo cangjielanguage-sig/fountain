@@ -42,21 +42,19 @@ public interface LocalComparable<T> <: LocalEquatable<T> & Comparable<T> {
     func localEq(this @ local?, other: T @ local?): Bool {
         this.localCompare(other) == EQ
     }
-
+    func compare(other: T): Ordering {
+        this.localCompare(other)
+    }
     operator func ==(this @ local?, other: T @ local?): Bool {
         this.localEq(other)
     }
 
     operator func ==(this @ local!, other: T @ local!): Bool {
-        let lhs: LocalComparable<T> @ local? = this
-        let rhs: T @ local? = other
-        lhs.localEq(rhs)
+        this.localEq(other)
     }
 
     operator func !=(this @ local!, other: T @ local!): Bool {
-        let lhs: LocalComparable<T> @ local? = this
-        let rhs: T @ local? = other
-        !lhs.localEq(rhs)
+        !this.localEq(other)
     }
 
     operator func !=(this @ local?, other: T @ local?): Bool {
@@ -94,9 +92,7 @@ public interface LocalComparable<T> <: LocalEquatable<T> & Comparable<T> {
     }
 
     func compare(this @ local!, other: T @ local!): Ordering {
-        let lhs: LocalComparable<T> @ local? = this
-        let rhs: T @ local? = other
-        lhs.localCompare(rhs)
+        this.localCompare(other)
     }
 
     operator func <(this @ local?, other: T @ local?): Bool {
@@ -104,9 +100,7 @@ public interface LocalComparable<T> <: LocalEquatable<T> & Comparable<T> {
     }
 
     operator func <(this @ local!, other: T @ local!): Bool {
-        let lhs: LocalComparable<T> @ local? = this
-        let rhs: T @ local? = other
-        lhs.localCompare(rhs) == LT
+        this.localCompare(other) == LT
     }
 
     operator func >(this @ local?, other: T @ local?): Bool {
@@ -114,9 +108,7 @@ public interface LocalComparable<T> <: LocalEquatable<T> & Comparable<T> {
     }
 
     operator func >(this @ local!, other: T @ local!): Bool {
-        let lhs: LocalComparable<T> @ local? = this
-        let rhs: T @ local? = other
-        lhs.localCompare(rhs) == GT
+        this.localCompare(other) == GT
     }
 
     operator func <=(this @ local?, other: T @ local?): Bool {
@@ -124,9 +116,7 @@ public interface LocalComparable<T> <: LocalEquatable<T> & Comparable<T> {
     }
 
     operator func <=(this @ local!, other: T @ local!): Bool {
-        let lhs: LocalComparable<T> @ local? = this
-        let rhs: T @ local? = other
-        lhs.localCompare(rhs) != GT
+        this.localCompare(other) != GT
     }
 
     operator func >=(this @ local?, other: T @ local?): Bool {
@@ -134,8 +124,6 @@ public interface LocalComparable<T> <: LocalEquatable<T> & Comparable<T> {
     }
 
     operator func >=(this @ local!, other: T @ local!): Bool {
-        let lhs: LocalComparable<T> @ local? = this
-        let rhs: T @ local? = other
-        lhs.localCompare(rhs) != LT
+        this.localCompare(other) != LT
     }
 }
