@@ -559,7 +559,7 @@ public class SqlExecutor <: Resource & RootDAO {
         }
     }
     public func firstToDataMap(): Map<String, DataAny> {
-        execute<Map<String, Any>> {
+        execute<Map<String, DataAny>> {
             result => if (result.next()) {
                 result.toDataMap()
             } else {

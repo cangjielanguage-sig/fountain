@@ -19,8 +19,29 @@ import std.collection.ArrayList
 import std.reflect.*
 import fountain::f_data.*
 
+public sealed abstract class TicktockTaskAnnotation {
+    public const init(){}
+
+    public static func extract<T>(): ArrayList<(TicktockTaskAnnotation, String)> {
+        let list = ArrayList<(TicktockTaskAnnotation, String)>()
+        let klass = ClassTypeInfo.of<T>()
+        for(f in klass.instanceFunctions where f.parameters.isEmpty()){
+            for(a in f.findAllAnnotations<TicktockTaskAnnotation>()){
+                list.add((a, f.name))
+            }
+        }
+        list
+    }
+    public static func register(taskName: String, task: TicktockTaskAnnotation, callee: () -> Unit): Unit {
+        if (let t: CronTask <- task) {
+            CronTicktockTaskImpl(taskName, t, callee) |>  Ticktock.instance.addOrReplaceTask
+        } else if (let t: DelayedTask <- task) {
+            DelayedTicktockTaskImpl(taskName, t, callee) |>  Ticktock.instance.addOrReplaceDelayTask
+        }
+    }
+}
 @Annotation[target: [MemberFunction]]
-public class CronTask {
+public class CronTask <: TicktockTaskAnnotation {
     public const CronTask(
         public let cron!: String,
         public let once!: Bool = false,
@@ -28,7 +49,7 @@ public class CronTask {
     ){}
 }
 @Annotation[target: [MemberFunction]]
-public class DelayedTask {
+public class DelayedTask <: TicktockTaskAnnotation {
     public const DelayedTask(
         public let delayedPeriodic!: DelayedPeriodic = DelayedPeriodic.FixedDelay,
         public let immediate!: Bool = false,
@@ -69,18 +90,6 @@ public class CronTicktockTaskImpl <: CronTicktockTask {
     public func execute(): Unit {
         callee()
     }
-
-    public static func extract<T>(): ArrayList<(CronTask, String)> {
-        let list = ArrayList<(CronTask, String)>()
-        let klass = ClassTypeInfo.of<T>()
-        for(f in klass.instanceFunctions where f.parameters.isEmpty()){
-            if(let Some(a) <- f.findAnnotation<CronTask>()){
-                let fn = f.name
-                list.add((a, fn))
-            }
-        }
-        list
-    }
 }
 public class DelayedTicktockTaskImpl <: DelayedTicktockTask {
     /** @param taskName 时间轮内的唯一名字，含义同 {@link CronTicktockTaskImpl}。 */
@@ -111,17 +120,5 @@ public class DelayedTicktockTaskImpl <: DelayedTicktockTask {
     }
     public func execute(): Unit {
         callee()
-    }
-
-    public static func extract<T>(): ArrayList<(DelayedTask, String)> {
-        let list = ArrayList<(DelayedTask, String)>()
-        let klass = ClassTypeInfo.of<T>()
-        for(f in klass.instanceFunctions where f.parameters.isEmpty()){
-            if(let Some(a) <- f.findAnnotation<DelayedTask>()){
-                let fn = f.name
-                list.add((a, fn))
-            }
-        }
-        list
     }
 }

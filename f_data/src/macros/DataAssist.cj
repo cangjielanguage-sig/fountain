@@ -204,14 +204,14 @@ private func normalizeSuperTypes(decl: ClassDecl): Unit {
 
 /** 父接口的规范化文本：拼上词法单元的值并跳过换行 / 注释，使 `Comparable<X>` 与 `Comparable< X >` 视为同一项。 */
 private func superTypeText(t: TypeNode): String {
-    var text = ''
+    let text = StringGenerator()
     for (token in t.toTokens()) {
         if (token.kind == NL || token.kind == COMMENT) {
             continue
         }
-        text += token.value
+        text.append(token.value)
     }
-    text
+    text.toString()
 }
 
 func generateProps(decl: ClassDecl, exclusion: HashSet<String>) {
@@ -464,12 +464,6 @@ func generateEqual(d: ClassDecl, exclusion: HashSet<String>) {
     }
     let typeName = quote($(d.identifier)$(d.genericParamTokens))
     d.superTypes.add(RefType(quote(LocalEquatable<$typeName>)))
-    // 普通路径：保持原实现，不经过 local 视图（普通实例没有 local region）
-    var eq = quote(f_data_hash_eq(this, other)$(`nl`))
-    for (field in d.body.decls where field is VarDecl &&
-        !(isStatic(field) || exclusion.contains(field.identifier.value) || exclusion.contains('${field.identifier.value}_'))) {
-        eq += `and` + quote(f_data_eq(this.$(field.identifier), other.$(field.identifier))) + `nl`
-    }
     var body = quote(
         if (refEq(this, other)) {
             return true
@@ -505,18 +499,6 @@ func generateEqual(d: ClassDecl, exclusion: HashSet<String>) {
     body += quote(true)
     d.body.decls.add(
             all: [FuncDecl(
-                quote(
-        public $(openTokens(d)) operator func ==(other: $typeName): Bool {
-            refEq(this, other) || ($eq)
-        }
-    )),
-                FuncDecl(
-                quote(
-        public $(openTokens(d)) operator func !=(other: $typeName): Bool {
-            !(this == other)
-        }
-    )),
-                FuncDecl(
                 quote(
         public $(openTokens(d)) func localEq(this @ local?, other: $typeName @ local?): Bool {
             $body
@@ -571,14 +553,7 @@ func generateCompare(d: ClassDecl, exclusion: HashSet<String>) {
     }
     body += quote(result)
     d.body.decls.add(
-            all: [FuncDecl(
-                quote(
-        public $(openTokens(d)) func compare(other: $typeName): Ordering {
-            var result = Ordering.EQ
-            $cmp
-            result
-        }
-    )),
+            all: [
                 FuncDecl(
                 quote(
         public $(openTokens(d)) func localCompare(this @ local?, other: $typeName @ local?): Ordering {
