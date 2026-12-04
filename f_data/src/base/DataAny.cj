@@ -26,6 +26,13 @@ public struct DataAny <: DataFields<DataAny> & Data {
             case x => DataAny(x.toData())
         }
     }
+    public func to<T>(): ?T where T <: DataFields<T> {
+        match(T.tryFromData(this.data)){
+            case x: ?T => x
+            case x: T => x
+            case _ => None<T>
+        }
+    }
     public static func tryParse(data: String): ?Data {
         data.toData()
     }
