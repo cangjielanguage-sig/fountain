@@ -18,8 +18,8 @@
   organization = "fountain"
   description = "demo for how to develop by fountain "
   members=["./boot", "./user"]
-  compile-option = "-O2 --dy-std -Woff unused --debug-macro"
-  override-compile-option = "-O2 --dy-std -Woff unused --debug-macro"
+  compile-option = "-O2 --dy-std -Woff unused --debug-macro --experimental --enable-local-mode"
+  override-compile-option = "-O2 --dy-std -Woff unused --debug-macro --experimental --enable-local-mode"
 
 [profile.build]
   incremental = true
