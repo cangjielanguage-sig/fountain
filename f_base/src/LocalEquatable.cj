@@ -45,14 +45,16 @@ public interface LocalEquatable<T> <: Equatable<T> {
     }
 
     operator func ==(this @ local!, other: T @ local!): Bool {
-        let lhs: LocalEquatable<T> @ local? = this
-        let rhs: T @ local? = other
-        lhs.localEq(rhs)
+        this.localEq(other)
     }
 
     operator func !=(this @ local!, other: T @ local!): Bool {
-        let lhs: LocalEquatable<T> @ local? = this
-        let rhs: T @ local? = other
-        !lhs.localEq(rhs)
+        !this.localEq(other)
+    }
+    operator func ==(other: T): Bool {
+        this.localEq(other)
+    }
+    operator func !=(other: T): Bool {
+        !this.localEq(other)
     }
 }
