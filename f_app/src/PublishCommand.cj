@@ -378,27 +378,14 @@ public class PublishCommand <: SubCommand {
             }
         }
     }
-    private func extractRepoPath(): Path {
-        let cjpmCfg = getHomeDirectory().join('.cjpm')
-        let repoConf = entireFile(cjpmCfg.join('cangjie-repo.toml'))
-        if(repoConf.isEmpty()){
-            return cjpmCfg
+    private func removeModule(line: String): Bool{
+        if (line.startsWith('Error: ') && line.endsWith("cjpm.toml' does not exist")) {
+            let start = line.indexOf("'").getOrThrow() + 1
+            let end = line.indexOf('cjpm.toml').getOrThrow() - 1
+            removeIfExists(Path(line[start..end]), recursive: true)
+            return true
         }
-        var toExtract = false
-        for (line in repoConf.lines()){
-            var l = line.trimAscii()
-            if(l == '[repository.cache]'){
-                toExtract = true
-            }else if (toExtract && l.startsWith('[')){
-                break
-            }else if(toExtract){
-                l = l.replace(' ', '')
-                if(l.startsWith('path="')){
-                    return Path(l['path="'.size .. l.size - 1])
-                }
-            }
-        }
-        cjpmCfg
+        false
     }
     private func cjpm(path: Path, successLine: String, args: Array<String>, dry: Bool): Bool {
         println('running "cjpm ${String.join(args, delimiter: ' ')}" in ${path} ...')
@@ -406,25 +393,44 @@ public class PublishCommand <: SubCommand {
         if(dry){
             return true
         }
-        let p = launch('cjpm', args, workingDirectory: path, stdOut: Pipe)
-        let cmdout = StringReader(p.stdOut)
-        var success = false
-        for(line in cmdout.lines()){
-            println(line)
-            if (line == successLine) {
-                success = true
-            } else if (line.startsWith('Error: ') && line.endsWith("cjpm.toml' does not exist")) {
-                let end = line.indexOf('cjpm.toml').getOrThrow() - 1
-                let pathSep = Rune(UInt32(line[end])).toString()
-                var start = line.lastIndexOf(pathSep, end - 1).getOrThrow()
-                start = line.lastIndexOf(pathSep, start - 1).getOrThrow() + 1
-                let module = line[start .. end]
-                let modulePath = extractRepoPath().join('repository/source/${module}')
-                remove(modulePath, recursive: true)
+        let p = launch('cjpm', args, workingDirectory: path, stdOut: Pipe, stdErr: Pipe)
+        let cmdout = StringReader(p.stdOutPipe)
+        let cmderr = StringReader(p.stdErrPipe)
+        let stdOutFuture = spawn{
+            var success = false
+            for(line in cmdout.lines()){
+                println(line)
+                if (line == successLine) {
+                    success = true
+                }
+            }
+            success
+        }
+        let stdErrFuture = spawn{
+            var removed = false
+            for(line in cmderr.lines()){
+                println(line)
+                if(removeModule(line)){
+                    removed = true
+                }
+            }
+            removed
+        }
+        try{
+            if(stdOutFuture.get()){
+                return true
+            }
+        }catch(e: Exception){
+            e.printStackTrace()
+        }
+        try{
+            if(stdErrFuture.get()){
                 return cjpm(path, successLine, args, dry)
             }
+        }catch(e: Exception){
+            e.printStackTrace()
         }
-        success
+        false
     }
     private func publishIncludes(includes: HashSet<String>): Unit {
         let all = allModules()
