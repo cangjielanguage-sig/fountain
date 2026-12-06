@@ -614,13 +614,17 @@ std 的 `Equatable` / `Comparable` 对 `@ local?` / `@ local!` 实例给的是�
 而子接口不允许把父接口的默认成员重新声明为抽象。f_base 因此提供两个接口：
 
 - `LocalEquatable<T> <: Equatable<T>`：唯一抽象成员是 `localEq(this @ local?, other: T @ local?)`，
-  local 路径的 `==` / `!=` 默认实现转调它；普通 `==` 仍由实现类提供（普通实例没有 local region，
-  把它当 `@ local?` 视图访问非 Copyable 字段会报 `alloc native local object without local object region`）。
+  `==` / `!=` 的 local 路径（`@ local?` 与 `@ local!`）与普通路径（`==(other: T)` / `!=(other: T)`）
+  都是接口的默认实现、统一转调 `localEq` ⇒ 实现类只需写 `localEq`，普通 `==` / `!=` 不必自己提供。
 - `LocalComparable<T> <: LocalEquatable<T> & Comparable<T>`：排序比较放在抽象 hook `localCompare` 上，
-  local 路径的 `<` / `<=` / `>` / `>=` 默认实现转调它。它已继承 `LocalEquatable`，实现类不要再把
-  `LocalEquatable` 显式写进同一个类的父接口列表（否则 `Equatable` 出现两条继承路径，`==` 产生歧义）。
+  `compare(other: T)` 与 local 路径的 `<` / `<=` / `>` / `>=` 默认实现转调它；`localEq` 的默认体是
+  `localCompare(...) == EQ`，只实现 `localCompare` 的类同样能拿到完整的相等比较。它已继承
+  `LocalEquatable`，实现类不要再把 `LocalEquatable` 显式写进同一个类的父接口列表（否则 `Equatable`
+  出现两条继承路径，`==` 产生歧义）。
 
-`@DataAssist` 生成的类型会按需实现这两个接口；使用方仍按 `where T <: Equatable<T>` 写泛型即可复用。
+`@DataAssist` 生成的类型会按需实现这两个接口：`[equal]` / `[compare]` 只展开出逐字段的 `localEq` /
+`localCompare`，普通 `==` / `!=` / `compare` 由上面两个接口的默认实现接管。使用方仍按
+`where T <: Equatable<T>` 写泛型即可复用。
 
 ## `FutureTask<T>`
 1. 父任务结束时可以选择是否结束子任务
