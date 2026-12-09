@@ -17,6 +17,7 @@ package fountain::f_redis.pool
 
 import std.collection.{ArrayList, HashMap}
 import std.time.*
+import fountain::f_base.UnsafeData
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.PoolExhaustedException
@@ -144,7 +145,7 @@ internal class MultiPool {
                 for (i in idx) {
                     subKeys.add(keys[i])
                 }
-                results.add(client.rawExecute(command, subKeys.toArray()))
+                results.add(client.rawExecute(command, subKeys.unsafeData()))
             }
         } catch (e: Exception) {
             failure = e
