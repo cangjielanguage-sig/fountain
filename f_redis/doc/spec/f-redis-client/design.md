@@ -190,3 +190,31 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
    `murmurHash` + 键构造才是主要成本。要提速应在调用侧复用哈希，而非换容器。
 5. **初始化开销可接受**：`addNode` 每节点 160 次"二分定位 + 数组插入"（O(n) 移动），
    3 节点 480 条、20 节点 3200 条都在毫秒级，且只在拓扑变更时发生。
+
+## 13. `SingleClient` 的代码生成方案（T5.1）
+
+607 个方法手写不现实，但"每个方法怎么拼参数、怎么转返回值"必须可机械推导。生成器在 `--emit-cj` 之外再产出 `src/client/single_client.cj`，规则如下。
+
+### 13.1 参数计划（arg plan）
+
+对每个命令，按元数据顺序生成一组"参数动作"：
+
+| 元数据类型 | 形参 | 生成动作 |
+| --- | --- | --- |
+| `key` / `string` / `pattern` | `k: String` / `?String` | `args.add(k)`；可空时 `if (let Some(v) <- k) { args.add(v) }` |
+| `integer` / `unix-time` / `double` | `Int64` / `Float64` | `args.add(x.toString())` |
+| 阻塞时长 | `Duration` | `args.add(millisOf(x).toString())`（毫秒整数） |
+| 纯 token + 值（`EX seconds`） | `exSeconds!: ?Int64` | `if (let Some(v) <- exSeconds) { args.add("EX"); args.add(v.toString()) }` |
+| 纯 token 开关（`NX`） | `nx!: Bool` | `if (nx) { args.add("NX") }` |
+| 可重复（`MGET keys`） | `keys: Array<String>` | `let n = keys.size; args.add(n.toString())`（仅 `numkeys` 类）或逐个 add |
+| 成对重复（`ZADD`） | `scores: Array<(Float64, String)>` | `for ((s, m) in scores) { args.add(s.toString()); args.add(m) }` |
+
+**token 文本来源**：不从形参名反推（`exSeconds` 无法可靠还原成 `EX`），而是生成时从元数据取原始 `token` 字段，直接以字面量写入生成的代码。这是生成器必须保留的"第二份信息"，否则大小写与缩写都会错。
+
+### 13.2 返回类型转换
+
+按 4.1 映射表逐类型选择 `convert` 包里的函数（`asString`/`asInt`/`asFloat`/`asBool`/`asStringList`/`asStringMap`/`asStringSet`/`asScoredPairs`）；`Unit` 方法不转返回值；`PendingReply`（103 条未定型）**生成时直接抛 `RedisErrorException("返回类型待定型（T3.4）：<命令>")`**——宁可显式失败，也不返回一个假的占位对象。
+
+### 13.3 重试与错误
+
+方法体统一为：`this.dispatch(command, args, timeout)`，`dispatch` 里做"发送 → 读帧 → 归一 → 转换"，并把 `retryOnWrite` 的判断留给 `dispatch`（读取类命令可重试、写命令按开关）。这样 607 个方法都是三行，行为集中在 `dispatch` 一处，便于测试。

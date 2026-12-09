@@ -23,6 +23,20 @@ import fountain::f_util.{murmurHash, UInt128}
  *
  * 环里只存 `host:port`（不存池引用）——缩容时漏掉一个池引用就是泄漏，而漏掉一个
  * 虚拟节点只是路由少一条（04 文档 5.3）。
+ *
+ * ## 为什么用「升序 ArrayList + 二分」而不是 `TreeMap<UInt128, String>`
+ *
+ * 1. `TreeMap` 其实**能**做后继查询（`forward(mark, inclusive: true)` + `first` 回绕），
+ *    语义完全正确；早先 design 写"缺少导航 API"是错的，已更正。
+ * 2. 但实测 `forward()` 每次约 **233 µs**（50k 次 11.6 s），而升序数组二分 + 一次 `murmurHash`
+ *    合计约 **6.1 µs**——慢 38 倍；`TreeMap.get(精确键)` 只需 5.5 µs，说明树本身不慢，
+ *    慢在 `forward()`（疑似每次物化尾部集合）。
+ * 3. 环的插入/删除是低频路径（只在拓扑变更时），O(n) 移动的代价可接受；查询是每条命令都走
+ *    的热路径，必须最快。两条曲线正好互补，所以选数组。
+ * 4. 平级收益：数组实现下 `vkeys` 与 `owner` 靠下标对齐，环内"同一性"判断全部用下标/长度，
+ *    不依赖 `UInt128` 的 `==`（实测该运算符在判重时会误判，详见 design §12.1）。
+ *
+ * 若将来 `TreeMap.forward()` 改为惰性迭代器，可重新评估——届时树结构能省掉 `owner` 映射。
  */
 internal class HashRing {
     private static const VNODES_PER_NODE: Int64 = 160
