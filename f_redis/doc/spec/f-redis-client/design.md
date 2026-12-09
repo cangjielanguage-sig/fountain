@@ -218,3 +218,12 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 ### 13.3 重试与错误
 
 方法体统一为：`this.dispatch(command, args, timeout)`，`dispatch` 里做"发送 → 读帧 → 归一 → 转换"，并把 `retryOnWrite` 的判断留给 `dispatch`（读取类命令可重试、写命令按开关）。这样 607 个方法都是三行，行为集中在 `dispatch` 一处，便于测试。
+
+### 13.4 池构造参数（T4.2）
+
+`SinglePool(config, initSize = 5, minSize = 5, maxSize = 64, borrowTimeout = Duration.Max, commandTimeout = None, checkOnBorrowing = false, checkOnReturning = false)`：
+
+- `initSize` / `minSize` 直接透传 `f_pool.PoolBuilder`（默认各 **5**），`maxSize` 默认 64；
+- `checkOnCreation` 固定 **false**：新建连接刚握手成功，再 ping 一次白花 RTT；探活交给 `checkOnBorrowing` / `checkOnReturning`；
+- `checker` 不只看 `isClosed()`，还发一次 `PING` 并比对 `PONG`（异常视为不健康）；
+- 关闭后 `borrow()` **先判 `pool.isClosed()` 快速失败**，否则 `get(timeout = Duration.Max)` 会永久阻塞。
