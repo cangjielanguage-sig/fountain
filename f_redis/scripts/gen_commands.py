@@ -748,7 +748,20 @@ EXTRA_LOOKUP = {}
 
 
 
-def norm_rt(rt, entry=None):
+RETURN_OVERRIDES = {
+    'XRANGE': 'ArrayList<StreamEntry>',
+    'XREVRANGE': 'ArrayList<StreamEntry>',
+    'TS.GET': '?TsSample',
+    'TS.RANGE': 'ArrayList<TsSample>',
+    'TS.REVRANGE': 'ArrayList<TsSample>',
+    'TS.MRANGE': 'ArrayList<TsSample>',
+    'TS.MREVRANGE': 'ArrayList<TsSample>',
+}
+
+
+def norm_rt(rt, entry=None, cmd=None):
+    if cmd is not None and cmd in RETURN_OVERRIDES:
+        return RETURN_OVERRIDES[cmd]
     """没有转换器的返回类型、或参数拼装尚不支持的命令，统一降级为 T（PendingReply）——
     接口与实现必须同时降级，否则实现端的返回类型与接口不一致无法编译。"""
     if rt in ('Unit', 'T'):
@@ -772,7 +785,7 @@ def rows_of(group):
         m = method_name(cmd)
         syn = syntax_of(e)
         rt, todo = return_type(group, cmd)
-        rt = norm_rt(rt, e)
+        rt = norm_rt(rt, e, cmd)
         rows.append((cmd, m, (cmd + ' ' + syn).strip() if syn else cmd + ' <见官方文档>',
                      short_complexity(e.get('complexity') or ''),
                      flags_of(e) + ' · ' + key_of(e), e.get('since') or '—', rt, todo,
@@ -820,11 +833,13 @@ package fountain::f_redis.command
 import std.collection.{ArrayList, HashMap, HashSet}
 import fountain::f_data.json.JsonValue
 import fountain::f_redis.exception.UnavailableNodeException
+import fountain::f_redis.value.*
 """
 
 IMPORT_BLOCK = """import std.collection.{ArrayList, HashMap, HashSet}
 import fountain::f_data.json.JsonValue
-import fountain::f_redis.exception.UnavailableNodeException"""
+import fountain::f_redis.exception.UnavailableNodeException
+import fountain::f_redis.value.*"""
 
 
 def cj_type(ret):
@@ -1002,6 +1017,10 @@ CONV = {
     'ArrayList<(Int64, Float64)>': 'asIntFloatPairs',
     '?(String, String)': 'asOptStringString',
     '?(String, Float64)': 'asOptStringFloat',
+    'ArrayList<StreamEntry>': 'asStreamEntries',
+    '?StreamEntry': 'asStreamEntryOpt',
+    'ArrayList<TsSample>': 'asTsSamples',
+    '?TsSample': 'asTsSampleOpt',
 }
 
 
@@ -1237,6 +1256,7 @@ def emit_client():
     body.append('import fountain::f_redis.command.*')
     body.append('import fountain::f_redis.convert.*')
     body.append('import fountain::f_redis.exception.RedisErrorException')
+    body.append('import fountain::f_redis.value.*')
     body.append('import fountain::f_redis.resp.{Reply, Resp}')
     body.append('')
     body.append('public class SingleClient <: Command {')
@@ -1296,7 +1316,7 @@ def main():
             names.append(m)
             syn = syntax_of(e)
             rt, todo = return_type(group, cmd)
-            rt = norm_rt(rt, e)
+            rt = norm_rt(rt, e, cmd)
             rows.append((cmd, m, (cmd + ' ' + syn).strip() if syn else cmd + ' <见官方文档>',
                          short_complexity(e.get('complexity') or ''),
                          flags_of(e) + ' · ' + key_of(e), e.get('since') or '—', rt, todo,

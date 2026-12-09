@@ -159,7 +159,7 @@ protected func asScoredPairs(reply: Reply): ArrayList<(String, Float64)> {
     return out
 }
 
-private func itemsOf(reply: Reply): ArrayList<Reply> {
+protected func itemsOf(reply: Reply): ArrayList<Reply> {
     if (let a: ReplyArray <- reply) {
         return a.items
     }

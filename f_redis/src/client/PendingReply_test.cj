@@ -2,7 +2,7 @@ package fountain::f_redis.client
 
 import fountain::f_base.UnsafeBytes
 import fountain::f_redis.config.EndpointConfig
-import fountain::f_redis.command.PendingReply
+import fountain::f_redis.value.PendingReply
 import fountain::f_redis.resp.Resp
 import std.net.*
 import std.sync.*

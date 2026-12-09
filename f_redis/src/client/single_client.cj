@@ -18,6 +18,7 @@ package fountain::f_redis.client
 import std.collection.{ArrayList, HashMap, HashSet}
 import fountain::f_data.json.JsonValue
 import fountain::f_redis.exception.UnavailableNodeException
+import fountain::f_redis.value.*
 
 
 import std.collection.{ArrayList, HashMap, HashSet}
@@ -25,6 +26,7 @@ import std.time.*
 import fountain::f_redis.command.*
 import fountain::f_redis.convert.*
 import fountain::f_redis.exception.RedisErrorException
+import fountain::f_redis.value.*
 import fountain::f_redis.resp.{Reply, Resp}
 
 public class SingleClient <: Command {
@@ -4938,12 +4940,12 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func tsGet(key: String, latest!: Bool = false): PendingReply {
+    public func tsGet(key: String, latest!: Bool = false): ?TsSample {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (latest) { a.add("LATEST") }
         let r = this.dispatch("TS.GET", a.toArray(), false)
-        return PendingReply(r)
+        return asTsSampleOpt(r)
     }
 
     public func tsIncrby(key: String, addend: Float64, timestampToken!: Bool = false, timestamp!: ?String = None, retentionToken!: Bool = false, retentionPeriod!: ?Int64 = None, encodingToken!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeToken!: Bool = false, size!: ?Int64 = None, duplicatePolicyToken!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, ignoreToken!: Bool = false, ignoreMaxTimeDiff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsToken!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
@@ -5007,7 +5009,7 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func tsMrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): PendingReply {
+    public func tsMrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): ArrayList<TsSample> {
         let a = ArrayList<String>()
         a.add(elem(fromTimestamp))
         a.add(elem(toTimestamp))
@@ -5054,10 +5056,10 @@ public class SingleClient <: Command {
         if (countall) { a.add("countall") }
         if (eXCLUDEEMPTY) { a.add("EXCLUDEEMPTY") }
         let r = this.dispatch("TS.MRANGE", a.toArray(), false)
-        return PendingReply(r)
+        return asTsSamples(r)
     }
 
-    public func tsMrevrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): PendingReply {
+    public func tsMrevrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): ArrayList<TsSample> {
         let a = ArrayList<String>()
         a.add(elem(fromTimestamp))
         a.add(elem(toTimestamp))
@@ -5104,7 +5106,7 @@ public class SingleClient <: Command {
         if (countall) { a.add("countall") }
         if (eXCLUDEEMPTY) { a.add("EXCLUDEEMPTY") }
         let r = this.dispatch("TS.MREVRANGE", a.toArray(), false)
-        return PendingReply(r)
+        return asTsSamples(r)
     }
 
     public func tsNrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
@@ -5185,7 +5187,7 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<(Int64, Float64)> {
+    public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<TsSample> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(fromTimestamp))
@@ -5212,7 +5214,7 @@ public class SingleClient <: Command {
         if (mid2) { a.add("~") }
         if (emptyToken) { a.add("EMPTY") }
         let r = this.dispatch("TS.RANGE", a.toArray(), false)
-        return asIntFloatPairs(r)
+        return asTsSamples(r)
     }
 
     public func tsRead(key: String, timestamp: String, blockMilliseconds!: ?Int64 = None, minCount!: ?Int64 = None, maxCount!: ?Int64 = None): PendingReply {
@@ -5226,7 +5228,7 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<(Int64, Float64)> {
+    public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<TsSample> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(fromTimestamp))
@@ -5253,7 +5255,7 @@ public class SingleClient <: Command {
         if (mid2) { a.add("~") }
         if (emptyToken) { a.add("EMPTY") }
         let r = this.dispatch("TS.REVRANGE", a.toArray(), false)
-        return asIntFloatPairs(r)
+        return asTsSamples(r)
     }
 
     public func ttl(key: String): Int64 {
@@ -5700,14 +5702,14 @@ public class SingleClient <: Command {
         return asStringMap(r)
     }
 
-    public func xrange(key: String, start: String, end: String, count!: ?Int64 = None): PendingReply {
+    public func xrange(key: String, start: String, end: String, count!: ?Int64 = None): ArrayList<StreamEntry> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(start))
         a.add(elem(end))
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("XRANGE", a.toArray(), false)
-        return PendingReply(r)
+        return asStreamEntries(r)
     }
 
     public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): PendingReply {
@@ -5747,14 +5749,14 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func xrevrange(key: String, end: String, start: String, count!: ?Int64 = None): PendingReply {
+    public func xrevrange(key: String, end: String, start: String, count!: ?Int64 = None): ArrayList<StreamEntry> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(end))
         a.add(elem(start))
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("XREVRANGE", a.toArray(), false)
-        return PendingReply(r)
+        return asStreamEntries(r)
     }
 
     public func xsetid(key: String, lastId: String, entriesAdded!: ?Int64 = None, maxDeletedId!: ?String = None): Bool {

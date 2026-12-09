@@ -18,6 +18,7 @@ package fountain::f_redis.command
 import std.collection.{ArrayList, HashMap, HashSet}
 import fountain::f_data.json.JsonValue
 import fountain::f_redis.exception.UnavailableNodeException
+import fountain::f_redis.value.*
 
 
 public interface ArrayCommand {
