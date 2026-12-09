@@ -614,6 +614,7 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
     optional = a.get('optional', False) or inherit_optional
 
     def add(name, typ, opt, multi_):
+        no_default = globals().get('SUPPRESS_DEFAULTS', False)
         if prefix and not camel(name).lower().startswith(prefix.lower()):
             name = prefix + name[:1].upper() + name[1:]
         n = camel(name)
@@ -626,13 +627,13 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
             i += 1
         used.add(n)
         if multi_:
-            decl = f'{n}!: Array<{typ}> = []' if opt else f'{n}: Array<{typ}>'
+            decl = (f'{n}!: Array<{typ}>' if no_default else f'{n}!: Array<{typ}> = []') if opt else f'{n}: Array<{typ}>'
         elif typ == 'Bool':
-            decl = f'{n}!: Bool = false'
+            decl = f'{n}!: Bool' if no_default else f'{n}!: Bool = false'
         elif typ == 'Duration':
-            decl = f'{n}!: ?Duration = None' if opt else f'{n}: Duration'
+            decl = (f'{n}!: ?Duration' if no_default else f'{n}!: ?Duration = None') if opt else f'{n}: Duration'
         elif opt:
-            decl = f'{n}!: ?{typ} = None'
+            decl = f'{n}!: ?{typ}' if no_default else f'{n}!: ?{typ} = None'
         else:
             decl = f'{n}: {typ}'
         out.append(decl)
@@ -707,6 +708,218 @@ def signature(entry, method, cmd, ret, todo):
         lines.append(f'        {d}{comma}')
     lines.append('    )' + suffix)
     return lines
+
+
+
+
+
+EXTRA_CACHE = {}
+EXTRA_LOOKUP = {}
+
+
+def rows_of(group):
+    """构造某个分类的行数据（与 main 的表行同构，供仓颉代码生成复用）。"""
+    data = json.load(open(DATA, encoding='utf-8'))
+    EXTRA_CACHE['data'] = data
+    for g, items in EXTRA.items():
+        for it in items:
+            EXTRA_LOOKUP[it['name']] = it
+    aliases = (group,) + GROUP_ALIAS.get(group, ())
+    items = sorted([(k, v) for k, v in data.items() if v.get('group') in aliases], key=lambda kv: kv[0])
+    rows = []
+    for cmd, e in items:
+        m = method_name(cmd)
+        syn = syntax_of(e)
+        rt, todo = return_type(group, cmd)
+        rows.append((cmd, m, (cmd + ' ' + syn).strip() if syn else cmd + ' <见官方文档>',
+                     short_complexity(e.get('complexity') or ''),
+                     flags_of(e) + ' · ' + key_of(e), e.get('since') or '—', rt, todo,
+                     signature(e, m, cmd, rt, todo)))
+    for e in EXTRA.get(group, []):
+        m = method_name(e['name'])
+        rt, todo = return_type(group, e['name'])
+        sig_lines = ['    func ' + m + '(' + ', '.join(e['params']) + '): ' + rt]
+        rows.append((e['name'], m, e['args_text'], short_complexity(e['complexity']),
+                     ''.join(FLAG_MAP.get(f, f) for f in e['flags']) + ' · ' + e['keys'],
+                     e['since'], rt, todo, sig_lines))
+    rows.sort(key=lambda r: r[0])
+    return rows
+
+
+# ---------------- 生成仓颉接口与占位实现 ----------------
+CJ_SRC = os.path.join(MODULE, 'src', 'command')
+
+CJ_HEADER = """/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
+package fountain::f_redis.command
+
+import std.collection.{ArrayList, HashMap, HashSet}
+import fountain::f_data.json.JsonValue
+import fountain::f_redis.exception.UnavailableNodeException
+"""
+
+IMPORT_BLOCK = """import std.collection.{ArrayList, HashMap, HashSet}
+import fountain::f_data.json.JsonValue
+import fountain::f_redis.exception.UnavailableNodeException"""
+
+
+def cj_type(ret):
+    return 'PendingReply' if ret == 'T' else ret
+
+
+def cj_params(sig_line, iface_mode=True):
+    """从生成好的签名块里抽出形参列表（保持原样，仅按接口需要去掉默认值）。"""
+    body = sig_line
+    if body.startswith('    func '):
+        body = body[9:]
+    open_idx = body.index('(')
+    close_idx = body.rindex(')')
+    return body[open_idx + 1:close_idx]
+
+
+def strip_defaults(params_text):
+    out = []
+    depth = 0
+    cur = ''
+    for ch in params_text:
+        if ch in '( <':
+            depth += 1
+        elif ch in ') >':
+            depth -= 1
+        if ch == ',' and depth == 0:
+            out.append(cur.strip())
+            cur = ''
+            continue
+        cur += ch
+    if cur.strip():
+        out.append(cur.strip())
+    res = []
+    for p in out:
+        if ' = ' in p:
+            p = p.split(' = ')[0].strip()
+        res.append(p)
+    return ', '.join(res)
+
+
+def params_for_cj(row):
+    """按元数据展开形参（无默认值），供接口与占位实现共用。"""
+    cmd = row[0]
+    entry = EXTRA_LOOKUP.get(cmd)
+    if entry is not None:
+        return ', '.join(entry['params'])
+    data = EXTRA_CACHE['data']
+    e = data.get(cmd)
+    if e is None or not e.get('arguments'):
+        return 'args: Array<String>' if cmd.upper() in CONTAINERS else ''
+    globals()['SUPPRESS_DEFAULTS'] = True
+    try:
+        out, used = [], set()
+        for a in _drop_keynum(e.get('arguments', [])):
+            _expand_arg(a, out, used)
+        # 仓颉要求位置参数在前、命名参数在后：按此重排（位置参数的相对顺序不变）
+        positional = [d for d in out if '!:' not in d]
+        named = [d for d in out if '!:' in d]
+        return ', '.join(positional + named)
+    finally:
+        globals()['SUPPRESS_DEFAULTS'] = False
+
+
+def iface_file(iface, rows):
+    lines = [CJ_HEADER, '']
+    lines.append('public interface ' + iface + ' {')
+    for r in rows:
+        ret = cj_type(r[6])
+        params = params_for_cj(r)
+        lines.append('    func ' + r[1] + '(' + params + '): ' + ret)
+    lines.append('}')
+    return '\n'.join(lines) + '\n'
+
+
+def command_root(groups):
+    names = [g[2] for g in GROUPS]
+    base = ' & '.join(['Resource'] + names)
+    lines = [CJ_HEADER, '', 'public interface Command <: ' + base + ' {', '}']
+    return '\n'.join(lines) + '\n'
+
+
+def unavailable_class(rows):
+    lines = [CJ_HEADER, '',
+             'public class UnavailableNodeCommand <: Command {',
+             '    private let peer: String',
+             '',
+             '    public init(peer: String) {',
+             '        this.peer = peer',
+             '    }',
+             '',
+             '    public func isClosed(): Bool {',
+             '        return false',
+             '    }',
+             '',
+             '    public func close(): Unit {}',
+             '']
+    for r in rows:
+        ret = cj_type(r[6])
+        params = params_for_cj(r)
+        lines.append('    public func ' + r[1] + '(' + params + '): ' + ret + ' {')
+        lines.append('        throw UnavailableNodeException(peer)')
+        lines.append('    }')
+    lines.append('}')
+    return '\n'.join(lines) + '\n'
+
+
+def check_cj():
+    """--check-cj：重新生成到临时目录并与 src/command 逐字节比对。"""
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        global CJ_SRC
+        real = CJ_SRC
+        CJ_SRC = os.path.join(tmp, 'command')
+        os.makedirs(CJ_SRC, exist_ok=True)
+        try:
+            emit_cj()
+            diffs = []
+            for name in sorted(os.listdir(real)):
+                a, b = os.path.join(real, name), os.path.join(CJ_SRC, name)
+                if name == 'pending_reply.cj' or name == 'Command_test.cj':
+                    continue
+                if not os.path.exists(b):
+                    diffs.append('missing: ' + name)
+                    continue
+                if open(a, encoding='utf-8').read() != open(b, encoding='utf-8').read():
+                    diffs.append('differs: ' + name)
+            if diffs:
+                print('\n'.join(diffs))
+                return 1
+            print('OK: src/command 与命令库一致')
+            return 0
+        finally:
+            CJ_SRC = real
+
+
+def emit_cj():
+    os.makedirs(CJ_SRC, exist_ok=True)
+    all_rows = []
+    for group, fn, iface, title, blurb in GROUPS:
+        rows = rows_of(group)
+        all_rows.extend(rows)
+        open(os.path.join(CJ_SRC, iface.lower() + '.cj'), 'w', encoding='utf-8').write(iface_file(iface, rows))
+        print('emitted', iface, len(rows))
+    open(os.path.join(CJ_SRC, 'command.cj'), 'w', encoding='utf-8').write(command_root(GROUPS))
+    open(os.path.join(CJ_SRC, 'unavailable.cj'), 'w', encoding='utf-8').write(unavailable_class(all_rows))
+    print('emitted UnavailableNodeCommand', len(all_rows))
 
 
 def main():
@@ -875,6 +1088,11 @@ if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == '--check':
         sys.exit(main_check())
+    if cmd == '--check-cj':
+        sys.exit(check_cj())
+    if cmd == '--emit-cj':
+        emit_cj()
+        sys.exit(0)
     if cmd == '--snapshot':
         sys.exit(main_snapshot())
     if cmd == '--check-snapshot':

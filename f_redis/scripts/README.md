@@ -13,6 +13,8 @@ python3 scripts/gen_commands.py                 # 生成/刷新 docs/03-命令�
 python3 scripts/gen_commands.py --check         # 校验 docs 与命令库一致（CI 用，不一致退出码 1）
 python3 scripts/gen_commands.py --snapshot      # 写签名基线 signatures.baseline.txt
 python3 scripts/gen_commands.py --check-snapshot # 校验签名未漂移（方法名/形参/返回类型）
+python3 scripts/gen_commands.py --emit-cj       # 生成 src/command 下的 22 个接口 + Command + UnavailableNodeCommand
+python3 scripts/gen_commands.py --check-cj      # 校验 src/command 与命令库一致（CI 用）
 ```
 
 ## 生成规则（与 `docs/02-命令接口规范.md` 4.1/4.2 对应）
