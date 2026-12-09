@@ -28,7 +28,7 @@ import fountain::f_redis.exception.RedisErrorException
  *
  * 返回落在的节点 `host:port`，供调用方直接取对应池。
  */
-internal func sameNodeOrThrow(ring: HashRing, keys: Array<String>): String {
+protected func sameNodeOrThrow(ring: HashRing, keys: Array<String>): String {
     if (keys.size == 0) {
         throw RedisErrorException("multi-key command requires at least one key")
     }

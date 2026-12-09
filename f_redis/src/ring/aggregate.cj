@@ -27,7 +27,7 @@ import fountain::f_redis.resp.*
  * 彼此独立，可以安全拆分；而 `RENAME`/`SMOVE`/`BLPOP`（多键存在相互依赖）**不能**拆分，
  * 仍走 `sameNodeOrThrow` 直接拒绝。
  */
-internal enum MergeMode {
+protected enum MergeMode {
     /** 按原键顺序拼接（`MGET`：各节点返回的列表按原下标就位） */
     | ConcatOrdered
     /** 求和（`DEL`/`UNLINK`/`TOUCH`） */
@@ -37,16 +37,16 @@ internal enum MergeMode {
 }
 
 /** 一次多键命令的分片计划：每个节点负责哪些原下标。 */
-internal class KeyPartition {
-    internal let groups: ArrayList<(String, ArrayList<Int64>)>
+protected class KeyPartition {
+    protected let groups: ArrayList<(String, ArrayList<Int64>)>
 
-    internal init(groups: ArrayList<(String, ArrayList<Int64>)>) {
+    protected init(groups: ArrayList<(String, ArrayList<Int64>)>) {
         this.groups = groups
     }
 }
 
 /** 按键所属节点分组，保持原下标（用于合并时还原顺序）。 */
-internal func partitionByNode(ring: HashRing, keys: Array<String>): KeyPartition {
+protected func partitionByNode(ring: HashRing, keys: Array<String>): KeyPartition {
     let order = ArrayList<String>()      // 节点首次出现顺序
     let buckets = HashMap<String, ArrayList<Int64>>()
     for (i in 0..keys.size) {
@@ -68,7 +68,7 @@ internal func partitionByNode(ring: HashRing, keys: Array<String>): KeyPartition
 }
 
 /** 按策略合并各节点的回复；`results` 与 `parts.groups` 一一对应。 */
-internal func mergeReplies(mode: MergeMode, parts: KeyPartition, results: ArrayList<Reply>): Reply {
+protected func mergeReplies(mode: MergeMode, parts: KeyPartition, results: ArrayList<Reply>): Reply {
     if (results.size != parts.groups.size) {
         throw RedisErrorException(
             "merge expects ${parts.groups.size} results, got ${results.size}"

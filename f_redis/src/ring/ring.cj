@@ -38,15 +38,15 @@ import fountain::f_util.{murmurHash, UInt128}
  *
  * 若将来 `TreeMap.forward()` 改为惰性迭代器，可重新评估——届时树结构能省掉 `owner` 映射。
  */
-internal class HashRing {
+protected class HashRing {
     private static const VNODES_PER_NODE: Int64 = 160
     private var vkeys = ArrayList<UInt128>()              // 升序
     private var owner = HashMap<UInt128, String>()
     private var nodes = HashMap<String, ArrayList<UInt128>>()
 
-    init() {}
+    protected init() {}
 
-    func addNode(peer: String): Unit {
+    protected func addNode(peer: String): Unit {
         if (nodes.contains(peer)) {
             return
         }
@@ -61,7 +61,7 @@ internal class HashRing {
         }
     }
 
-    func removeNode(peer: String): Unit {
+    protected func removeNode(peer: String): Unit {
         match (nodes.get(peer)) {
             case None => return
             case Some(hashes) =>
@@ -74,7 +74,7 @@ internal class HashRing {
     }
 
     /** 环上第一个 >= 键哈希的虚拟节点；越过末尾则回绕到最小。 */
-    func route(key: String): ?String {
+    protected func route(key: String): ?String {
         if (vkeys.size == 0) {
             return None
         }
@@ -83,11 +83,11 @@ internal class HashRing {
         return owner.get(h)
     }
 
-    func virtualNodeCount(): Int64 {
+    protected func virtualNodeCount(): Int64 {
         return vkeys.size
     }
 
-    func nodeCount(): Int64 {
+    protected func nodeCount(): Int64 {
         return nodes.size
     }
 
