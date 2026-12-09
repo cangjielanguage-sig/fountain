@@ -104,6 +104,17 @@ public class Resp3Decoder_test {
         if (let Some(x) <- r) {
             if (let m: ReplyMap <- x) {
                 @Assert(2, m.pairs.size)
+                // 键值顺序必须是 key 在前：构造式初始化里 (parse(), parse()) 依赖求值顺序
+                if (let k: ReplySimple <- m.pairs[0][0]) {
+                    @Assert("a", k.text)
+                } else {
+                    @Fail("键应为简单串 a")
+                }
+                if (let v: ReplyInteger <- m.pairs[0][1]) {
+                    @Assert(1, v.value)
+                } else {
+                    @Fail("值应为整数 1")
+                }
             } else {
                 @Fail("expected ReplyMap")
             }
@@ -147,6 +158,12 @@ public class Resp3Decoder_test {
             if (let i: ReplyInteger <- x) {
                 @Assert(5, i.value)
                 @Assert(1, x.attributes().size)
+                // 属性键值顺序同样依赖求值顺序
+                if (let k: ReplySimple <- x.attributes()[0][0]) {
+                    @Assert("key", k.text)
+                } else {
+                    @Fail("属性键应为简单串 key")
+                }
             } else {
                 @Fail("expected ReplyInteger after attribute")
             }

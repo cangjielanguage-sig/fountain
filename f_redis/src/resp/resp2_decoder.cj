@@ -146,10 +146,6 @@ internal class Resp2Decoder <: FrameDecoder {
         if (n < 0) {
             return ReplyNull()
         }
-        let items = ArrayList<Reply>()
-        for (_ in 0..n) {
-            items.add(parse())
-        }
-        return ReplyArray(items)
+        return ReplyArray(ArrayList<Reply>(n) { _ => parse() })
     }
 }

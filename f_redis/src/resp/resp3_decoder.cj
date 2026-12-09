@@ -235,18 +235,9 @@ internal class Resp3Decoder <: FrameDecoder {
             return ReplyNull()
         }
         if (prefix == 37) { // '%'
-            let pairs = ArrayList<(Reply, Reply)>()
-            for (_ in 0..n) {
-                let k = parse()
-                let v = parse()
-                pairs.add((k, v))
-            }
-            return ReplyMap(pairs)
+            return ReplyMap(ArrayList<(Reply, Reply)>(n) { _ => (parse(), parse()) })
         }
-        let items = ArrayList<Reply>()
-        for (_ in 0..n) {
-            items.add(parse())
-        }
+        let items = ArrayList<Reply>(n) { _ => parse() }
         if (prefix == 126) { // '~'
             return ReplySet(items)
         }
@@ -258,12 +249,7 @@ internal class Resp3Decoder <: FrameDecoder {
 
     private func parseAttribute(): Reply {
         let n = parseInteger(readLine())
-        let pairs = ArrayList<(Reply, Reply)>()
-        for (_ in 0..n) {
-            let k = parse()
-            let v = parse()
-            pairs.add((k, v))
-        }
+        let pairs = ArrayList<(Reply, Reply)>(n) { _ => (parse(), parse()) }
         let frame = parse()
         frame.attachAttributes(pairs)
         return frame
