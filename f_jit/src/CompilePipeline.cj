@@ -289,11 +289,7 @@ protected class CompilePipeline {
         }
         let cells = Array<Int64>(args.size + 1, repeat: 0)
         cells[0] = ch
-        var i = 0
-        while (i < args.size) {
-            cells[i + 1] = args[i]
-            i = i + 1
-        }
+        args.copyTo(cells, 0, 1, args.size)
         let fid = UInt32(closure.fnId)
         match (executor) {
             case Some(ex) =>

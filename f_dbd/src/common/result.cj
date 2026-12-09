@@ -427,11 +427,7 @@ public class DbdInputStream <: InputStream {
             }
         }
         let n = if (buffer.size < pending.size - pos) { buffer.size } else { pending.size - pos }
-        var i: Int64 = 0
-        while (i < n) {
-            buffer[i] = pending[pos + i]
-            i += 1
-        }
+        pending.copyTo(buffer, pos, 0, n)
         pos += n
         n
     }

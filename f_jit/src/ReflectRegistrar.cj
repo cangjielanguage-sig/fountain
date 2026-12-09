@@ -861,22 +861,14 @@ protected class ReflectRegistrar {
             return Array<Any>()
         }
         let out = Array<Any>(args.size - 1, repeat: 0)
-        var i = 1
-        while (i < args.size) {
-            out[i - 1] = args[i]
-            i = i + 1
-        }
+        args.copyTo(out, 1, 0, args.size - 1)
         out
     }
 
     private static func prepend(code: UInt16, rest: Array<UInt16>): Array<UInt16> {
         let out = Array<UInt16>(rest.size + 1, repeat: 0u16)
         out[0] = code
-        var i = 0
-        while (i < rest.size) {
-            out[i + 1] = rest[i]
-            i = i + 1
-        }
+        rest.copyTo(out, 0, 1, rest.size)
         out
     }
 

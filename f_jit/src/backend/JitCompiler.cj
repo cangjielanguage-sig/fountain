@@ -103,11 +103,7 @@ public class JitCompiler {
         while (i < n) {
             let b = bodies[i]
             let at = offs[i]
-            var k = 0
-            while (k < b.size) {
-                out[at + k] = b[k]
-                k = k + 1
-            }
+            b.copyTo(out, 0, at, b.size)
             i = i + 1
         }
         Some(JitArtifacts(out, ids, offs, lens))

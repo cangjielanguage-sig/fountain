@@ -231,11 +231,7 @@ public class FbcReader {
         // （`optimize-compile-hotpath`）。
         let n = raw.size - off
         let payload = Array<UInt8>(n, repeat: 0u8)
-        var i = 0
-        while (i < n) {
-            payload[i] = raw[off + i]
-            i = i + 1
-        }
+        raw.copyTo(payload, off, 0, n)
         let actual = Crc32.isoHdlc.compute(payload)
         if (actual != h.crc32) {
             rejectFormat('crc32 不符: 声明 0x${hexOf32(h.crc32)}, 实算 0x${hexOf32(actual)}（§11.6）')
