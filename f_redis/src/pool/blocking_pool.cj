@@ -37,7 +37,9 @@ internal class BlockingPool {
     private let endpoint: String
 
     init(config: EndpointConfig, maxSize!: Int64 = 64,
-         borrowTimeout!: Duration = Duration.Zero, commandTimeout!: ?Duration = None) {
+         borrowTimeout!: Duration = Duration.Zero, commandTimeout!: ?Duration = None,
+         checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
+         checkOnReturning!: Bool = true) {
         this.endpoint = config.peer()
         this.borrowTimeout = borrowTimeout
         let cfg = config
@@ -45,9 +47,9 @@ internal class BlockingPool {
             .setInitSize(0)
             .setMinSize(0)
             .setMaxSize(maxSize)
-            .setCheckOnCreation(false)
-            .setCheckOnBorrowing(true)
-            .setCheckOnReturning(true)
+            .setCheckOnCreation(checkOnCreation)
+            .setCheckOnBorrowing(checkOnBorrowing)
+            .setCheckOnReturning(checkOnReturning)
             .setChecker({ c: SingleClient =>
                 if (c.isClosed()) {
                     return false
