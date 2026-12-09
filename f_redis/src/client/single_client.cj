@@ -2820,12 +2820,10 @@ public class SingleClient <: Command {
 
     public func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool = false, metricsNet!: Bool = false, countK!: ?Int64 = None, durationSeconds!: ?Int64 = None, sampleRatio!: ?Int64 = None, counts!: Array<(Int64, Int64)> = []): Bool {
         let a = ArrayList<String>()
-        if ((true || metricsCpu || metricsNet)) {
-            a.add("METRICS")
-            a.add(elem(metricsCount))
-            if (metricsCpu) { a.add("CPU") }
-            if (metricsNet) { a.add("NET") }
-        }
+        a.add("METRICS")
+        a.add(elem(metricsCount))
+        if (metricsCpu) { a.add("CPU") }
+        if (metricsNet) { a.add("NET") }
         if (let Some(x) <- countK) { a.add("COUNT"); a.add(elem(x)) }
         if (let Some(x) <- durationSeconds) { a.add("DURATION"); a.add(elem(x)) }
         if (let Some(x) <- sampleRatio) { a.add("SAMPLE"); a.add(elem(x)) }
@@ -5729,11 +5727,9 @@ public class SingleClient <: Command {
 
     public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): PendingReply {
         let a = ArrayList<String>()
-        if ((true || true)) {
-            a.add("GROUP")
-            a.add(elem(group))
-            a.add(elem(groupConsumer))
-        }
+        a.add("GROUP")
+        a.add(elem(group))
+        a.add(elem(groupConsumer))
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         if (let Some(x) <- maxcount) { a.add("MAXCOUNT"); a.add(elem(x)) }
         if (let Some(x) <- maxsize) { a.add("MAXSIZE"); a.add(elem(x)) }

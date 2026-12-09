@@ -1153,8 +1153,11 @@ def node_cond(n):
         return n['name']
     if k == 'group':
         conds = [node_cond(c) for c in n['children']]
-        inner = ' || '.join(conds) if conds else 'true'
-        return 'true' if inner == 'true' else '(' + inner + ')'
+        # 只要组里有一个必填子参数，这个块就永远要发：整组条件恒真，外层 if 应省略
+        if not conds or any(c == 'true' for c in conds):
+            return 'true'
+        inner = ' || '.join(conds)
+        return '(' + inner + ')'
     if k in ('list', 'pair'):
         return n['name'] + '.size > 0'
     if n.get('optional'):
