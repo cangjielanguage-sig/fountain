@@ -29,10 +29,7 @@ public class Aggregate_test {
         let keys: Array<String> = ["k:1", "k:2", "k:3", "k:4", "k:5"]
         let parts = partitionByNode(r, keys)
         var total = 0
-        let seen = ArrayList<Bool>()
-        for (_ in 0..keys.size) {
-            seen.add(false)
-        }
+        let seen = ArrayList<Bool>(keys.size) { _ => false }
         for ((_, idx) in parts.groups) {
             total += idx.size
             for (i in idx) {
@@ -97,10 +94,7 @@ public class Aggregate_test {
         let r = ring3()
         let keys: Array<String> = ["k:1", "k:2", "k:3"]
         let parts = partitionByNode(r, keys)
-        let truthy = ArrayList<Reply>()
-        for (_ in 0..parts.groups.size) {
-            truthy.add(ReplyInteger(1))
-        }
+        let truthy = ArrayList<Reply>(parts.groups.size) { _ => ReplyInteger(1) }
         if (let b: ReplyInteger <- mergeReplies(MergeMode.AllTrue, parts, truthy)) {
             @Assert(1, b.value)
         } else {

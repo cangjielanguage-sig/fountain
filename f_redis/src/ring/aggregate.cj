@@ -80,10 +80,7 @@ internal func mergeReplies(mode: MergeMode, parts: KeyPartition, results: ArrayL
             for ((_, idx) in parts.groups) {
                 total += idx.size
             }
-            let slots = ArrayList<Reply>()
-            for (_ in 0..total) {
-                slots.add(ReplyNull())
-            }
+            let slots = ArrayList<Reply>(total) { _ => ReplyNull() }
             for (g in 0..parts.groups.size) {
                 let idx = parts.groups[g][1]
                 if (let arr: ReplyArray <- results[g]) {
