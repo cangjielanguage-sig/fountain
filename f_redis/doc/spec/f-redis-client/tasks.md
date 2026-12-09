@@ -54,7 +54,8 @@
 
 ## 5. 客户端（`client`）
 
-- [ ] T5.1 `SingleClient`：持 `Resp`、命令拼装、类型转换、`retryOnWrite` 决策
+- [x] T5.1 `SingleClient`：持 `Resp`、命令拼装、类型转换（607 个方法由 `--emit-client` 生成，542 条完整可调用、65 条块级 token 待 T5.1b、205 条返回类型待 T3.4）
+- [ ] T5.1b 块级 token 命令的参数拼装（65 条，如 `XADD IDMP`/`TRIM`、`XPENDING` 形态）
 - [ ] T5.2 `MasterSlaveClient`：主 1 + 每从 1、`masterAlive` 开关、`lastAvailable` 记忆、读降级与写直接失败
 - [ ] T5.3 `MasterSlavePool`：`Pool<MasterSlaveClient>`、`members` 维护、`switchMaster` 广播（含空闲项）
 - [ ] T5.4 重试矩阵：`MOVED`/`ASK` 必重试、`TRYAGAIN`/`CLUSTERDOWN` 看开关、超时/断连写命令永不重试

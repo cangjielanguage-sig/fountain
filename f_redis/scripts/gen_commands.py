@@ -570,6 +570,9 @@ CONTAINERS = {'ACL', 'BACKUP', 'BLESS', 'CLIENT', 'CLUSTER', 'COMMAND', 'CONFIG'
               'FUNCTION', 'HIMPORT', 'HOTKEYS', 'LATENCY', 'MEMORY', 'MODULE', 'OBJECT',
               'PUBSUB', 'SCRIPT', 'SLOWLOG', 'XGROUP', 'XINFO'}
 
+PLAN_RECORD = []
+RECORDING = False
+
 TYPE_MAP = {'key': 'String', 'string': 'String', 'pattern': 'String', 'integer': 'Int64',
             'unix-time': 'Int64', 'double': 'Float64', 'pure-token': 'Bool'}
 
@@ -613,7 +616,7 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
     multi = a.get('multiple', False)
     optional = a.get('optional', False) or inherit_optional
 
-    def add(name, typ, opt, multi_):
+    def add(name, typ, opt, multi_, tok=None, kind='value'):
         no_default = globals().get('SUPPRESS_DEFAULTS', False)
         if prefix and not camel(name).lower().startswith(prefix.lower()):
             name = prefix + name[:1].upper() + name[1:]
@@ -637,6 +640,12 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
         else:
             decl = f'{n}: {typ}'
         out.append(decl)
+        if globals().get('RECORDING'):
+            k = kind
+            if k == 'value':
+                if multi_:
+                    k = 'pair' if typ.startswith('(') else 'list'
+            PLAN_RECORD.append((n, typ, tok, opt, multi_, k))
         return n
 
     if t == 'block':
@@ -653,7 +662,7 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
             t1, t2 = TYPE_MAP.get(kids[0].get('type'), 'String'), TYPE_MAP.get(kids[1].get('type'), 'String')
             if t1 != 'Bool' and t2 != 'Bool':
                 pname = kids[0].get('name') or 'item'
-                add(pname, f'({t1}, {t2})', optional, True)
+                add(pname, f'({t1}, {t2})', optional, True, kind='pair')
                 return
         for x in kids:
             _expand_arg(x, out, used, prefix=pre, inherit_optional=optional)
@@ -669,7 +678,7 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
     if typ is None:
         add(_join_token(a), 'String', optional, multi)
         return
-    add(_join_token(a), typ, optional, multi)
+    add(_join_token(a), typ, optional, multi, tok=a.get('token'), kind='flag' if typ == 'Bool' else 'value')
 
 
 def _drop_keynum(args):
@@ -814,7 +823,7 @@ def strip_defaults(params_text):
     return ', '.join(res)
 
 
-def params_for_cj(row):
+def params_for_cj(row, with_defaults=False):
     """按元数据展开形参（无默认值），供接口与占位实现共用。"""
     cmd = row[0]
     entry = EXTRA_LOOKUP.get(cmd)
@@ -824,7 +833,7 @@ def params_for_cj(row):
     e = data.get(cmd)
     if e is None or not e.get('arguments'):
         return 'args: Array<String>' if cmd.upper() in CONTAINERS else ''
-    globals()['SUPPRESS_DEFAULTS'] = True
+    globals()['SUPPRESS_DEFAULTS'] = not with_defaults
     try:
         out, used = [], set()
         for a in _drop_keynum(e.get('arguments', [])):
@@ -920,6 +929,217 @@ def emit_cj():
     open(os.path.join(CJ_SRC, 'command.cj'), 'w', encoding='utf-8').write(command_root(GROUPS))
     open(os.path.join(CJ_SRC, 'unavailable.cj'), 'w', encoding='utf-8').write(unavailable_class(all_rows))
     print('emitted UnavailableNodeCommand', len(all_rows))
+
+
+
+# ---------------- 生成 SingleClient ----------------
+CLIENT_SRC = os.path.join(MODULE, 'src', 'client')
+
+CONV = {
+    '?String': 'asString',
+    'String': 'asStringOrEmpty',
+    'Int64': 'asInt',
+    'Float64': 'asFloat',
+    'Bool': 'asBool',
+    'ArrayList<String>': 'asStringList',
+    'HashMap<String, String>': 'asStringMap',
+    'HashSet<String>': 'asStringSet',
+    'ArrayList<(String, Float64)>': 'asScoredPairs',
+}
+
+
+class Unsupported(Exception):
+    pass
+
+
+def plan_args(entry):
+    """返回 [(形参名, 类型, token 字面量或 None, 可选, 多值, 种类)]；遇到暂不支持的形状抛 Unsupported。"""
+    plan = []
+
+    def walk(a, optional_inherit, prefix_tok):
+        t = a.get('type', '')
+        opt = a.get('optional', False) or optional_inherit
+        multi = a.get('multiple', False)
+        if t == 'block':
+            tok = a.get('token')
+            kids = a.get('arguments', [])
+            if tok:
+                raise Unsupported('block token ' + tok)
+            if len(kids) == 2 and (a.get('multiple') or kids[1].get('multiple')) and not kids[0].get('multiple'):
+                t1 = TYPE_MAP.get(kids[0].get('type'))
+                t2 = TYPE_MAP.get(kids[1].get('type'))
+                if t1 and t2 and t1 != 'Bool' and t2 != 'Bool':
+                    plan.append((camel(kids[0].get('name') or 'item'), f'({t1}, {t2})', None, opt, True, 'pair'))
+                    return
+            for x in kids:
+                walk(x, opt, None)
+            return
+        if t == 'oneof':
+            if any(x.get('token') for x in a.get('arguments', [])):
+                raise Unsupported('oneof with token')
+            for x in a.get('arguments', []):
+                walk(x, True, None)
+            return
+        typ = TYPE_MAP.get(t)
+        name = a.get('name') or a.get('token') or 'arg'
+        tok = a.get('token')
+        if typ is None:
+            typ = 'String'
+        if typ == 'Bool':
+            if not tok:
+                raise Unsupported('anonymous flag')
+            plan.append((camel(name), 'Bool', tok, True, False, 'flag'))
+            return
+        if t == 'double' and (name.lower() in NAME_TYPE_OVERRIDE):
+            typ = NAME_TYPE_OVERRIDE[name.lower()]
+            plan.append((camel(name), 'Duration', tok, opt, multi, 'value'))
+            return
+        plan.append((camel(name), typ, tok, opt, multi, 'list' if multi else 'value'))
+
+    for a in _drop_keynum(entry.get('arguments', [])):
+        walk(a, False, None)
+    return plan
+
+
+def has_block_token(entry):
+    def walk(a):
+        if a.get('type') == 'block' and a.get('token'):
+            return True
+        for c in a.get('arguments', []) or []:
+            if walk(c):
+                return True
+        return False
+    for a in entry.get('arguments', []) or []:
+        if walk(a):
+            return True
+    return False
+
+
+def client_method(row):
+    cmd, m, _, _, _, _, ret, todo, _sig = row
+    entry = EXTRA_LOOKUP.get(cmd)
+    if entry is not None:
+        return ('    public func ' + m + '(' + ', '.join(entry['params']) + '): ' + cj_type(ret) + ' {\n'
+                + '        throw RedisErrorException("参数拼装待完善（T5.1b）：' + cmd + '")\n    }')
+    data = EXTRA_CACHE['data']
+    e = data.get(cmd)
+    if e is None or not e.get('arguments'):
+        params = 'args: Array<String>' if cmd.upper() in CONTAINERS else ''
+        body = ['        let a = args']
+        if not params:
+            body = ['        let a = Array<String>()']
+        else:
+            body = ['        let a = args']
+        return client_body(m, params, ret, todo, cmd, body, is_write=False)
+    if has_block_token(e):
+        params = params_for_cj(row, with_defaults=True)
+        return ('    public func ' + m + '(' + params + '): ' + cj_type(ret) + ' {\n'
+                + '        throw RedisErrorException("参数拼装待完善（T5.1b）：' + cmd + '")\n    }')
+    globals()['RECORDING'] = True
+    PLAN_RECORD.clear()
+    try:
+        params = params_for_cj(row, with_defaults=True)
+        plan = list(PLAN_RECORD)
+    except Exception:
+        params = params_for_cj(row, with_defaults=True)
+        plan = None
+    finally:
+        globals()['RECORDING'] = False
+    if plan is None:
+        return ('    public func ' + m + '(' + params + '): ' + cj_type(ret) + ' {\n'
+                + '        throw RedisErrorException("参数拼装待完善（T5.1b）：' + cmd + '")\n    }')
+    params = params_for_cj(row, with_defaults=True)
+    lines = ['        let a = ArrayList<String>()']
+    for (name, typ, tok, opt, multi, kind) in plan:
+        if kind == 'flag':
+            lines.append('        if (' + name + ') { a.add("' + tok + '") }')
+        elif kind == 'pair':
+            lines.append('        for (kv in ' + name + ') {')
+            lines.append('            a.add(elem(kv[0]))')
+            lines.append('            a.add(elem(kv[1]))')
+            lines.append('        }')
+        elif kind == 'list':
+            lines.append('        for (x in ' + name + ') { a.add(elem(x)) }')
+        else:
+            if opt:
+                if tok:
+                    lines.append('        if (let Some(x) <- ' + name + ') { a.add("' + tok + '"); a.add(elem(x)) }')
+                else:
+                    lines.append('        if (let Some(x) <- ' + name + ') { a.add(elem(x)) }')
+            else:
+                if tok:
+                    lines.append('        a.add("' + tok + '")')
+                lines.append('        a.add(elem(' + name + '))')
+    write = 'write' in (e.get('flags') or [])
+    return client_body(m, params, ret, todo, cmd, lines, is_write=write)
+
+
+def client_body(method, params, ret, todo, cmd, body_lines, is_write):
+    lines = ['    public func ' + method + '(' + params + '): ' + cj_type(ret) + ' {']
+    lines.extend(body_lines)
+    if todo or ret == 'T':
+        lines.append('        throw RedisErrorException("返回类型待定型（T3.4）：' + cmd + '")')
+        lines.append('    }')
+        return '\n'.join(lines)
+    lines.append('        let r = this.dispatch("' + cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + ')')
+    conv = CONV.get(ret)
+    if conv is None:
+        lines.append('        throw RedisErrorException("返回类型待定型（T3.4）：' + cmd + '")')
+    else:
+        lines.append('        return ' + conv + '(r)')
+    lines.append('    }')
+    return '\n'.join(lines)
+
+
+def emit_client():
+    os.makedirs(CLIENT_SRC, exist_ok=True)
+    rows = []
+    for group, fn, iface, title, blurb in GROUPS:
+        rows.extend(rows_of(group))
+    rows.sort(key=lambda r: r[0])
+    body = [CJ_HEADER.replace('package fountain::f_redis.command', 'package fountain::f_redis.client'), '']
+    body.append('import std.collection.{ArrayList, HashMap, HashSet}')
+    body.append('import std.time.*')
+    body.append('import fountain::f_redis.command.*')
+    body.append('import fountain::f_redis.convert.*')
+    body.append('import fountain::f_redis.exception.RedisErrorException')
+    body.append('import fountain::f_redis.resp.{Reply, Resp}')
+    body.append('')
+    body.append('public class SingleClient <: Command {')
+    body.append('    private let resp: Resp')
+    body.append('    private let timeout: ?Duration')
+    body.append('')
+    body.append('    internal init(resp: Resp, timeout!: ?Duration = None) {')
+    body.append('        this.resp = resp')
+    body.append('        this.timeout = timeout')
+    body.append('    }')
+    body.append('')
+    body.append('    public func isClosed(): Bool {')
+    body.append('        return resp.isClosed()')
+    body.append('    }')
+    body.append('')
+    body.append('    public func close(): Unit {')
+    body.append('        resp.close()')
+    body.append('    }')
+    body.append('')
+    body.append('    private func elem(value: String): String { return value }')
+    body.append('')
+    body.append('    private func elem(value: Int64): String { return value.toString() }')
+    body.append('')
+    body.append('    private func elem(value: Float64): String { return value.toString() }')
+    body.append('')
+    body.append('    private func elem(value: Duration): String { return millis(value).toString() }')
+    body.append('')
+    body.append('    private func dispatch(command: String, args: Array<String>, isWrite: Bool): Reply {')
+    body.append('        return resp.execute(command, args, timeout: timeout)')
+    body.append('    }')
+    body.append('')
+    for r in rows:
+        body.append(client_method(r))
+        body.append('')
+    body.append('}')
+    open(os.path.join(CLIENT_SRC, 'single_client.cj'), 'w', encoding='utf-8').write('\n'.join(body) + '\n')
+    print('emitted SingleClient', len(rows))
 
 
 def main():
@@ -1088,6 +1308,9 @@ if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == '--check':
         sys.exit(main_check())
+    if cmd == '--emit-client':
+        emit_client()
+        sys.exit(0)
     if cmd == '--check-cj':
         sys.exit(check_cj())
     if cmd == '--emit-cj':

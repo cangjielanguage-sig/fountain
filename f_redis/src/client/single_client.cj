@@ -1,0 +1,5133 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
+package fountain::f_redis.client
+
+import std.collection.{ArrayList, HashMap, HashSet}
+import fountain::f_data.json.JsonValue
+import fountain::f_redis.exception.UnavailableNodeException
+
+
+import std.collection.{ArrayList, HashMap, HashSet}
+import std.time.*
+import fountain::f_redis.command.*
+import fountain::f_redis.convert.*
+import fountain::f_redis.exception.RedisErrorException
+import fountain::f_redis.resp.{Reply, Resp}
+
+public class SingleClient <: Command {
+    private let resp: Resp
+    private let timeout: ?Duration
+
+    internal init(resp: Resp, timeout!: ?Duration = None) {
+        this.resp = resp
+        this.timeout = timeout
+    }
+
+    public func isClosed(): Bool {
+        return resp.isClosed()
+    }
+
+    public func close(): Unit {
+        resp.close()
+    }
+
+    private func elem(value: String): String { return value }
+
+    private func elem(value: Int64): String { return value.toString() }
+
+    private func elem(value: Float64): String { return value.toString() }
+
+    private func elem(value: Duration): String { return millis(value).toString() }
+
+    private func dispatch(command: String, args: Array<String>, isWrite: Bool): Reply {
+        return resp.execute(command, args, timeout: timeout)
+    }
+
+    public func acl(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：ACL")
+    }
+
+    public func aclCat(category!: ?String = None): ArrayList<String> {
+        let a = ArrayList<String>()
+        if (let Some(x) <- category) { a.add(elem(x)) }
+        let r = this.dispatch("ACL CAT", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func aclDeluser(usernames: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        for (x in usernames) { a.add(elem(x)) }
+        let r = this.dispatch("ACL DELUSER", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func aclDryrun(username: String, command: String, args!: Array<String> = []): String {
+        let a = ArrayList<String>()
+        a.add(elem(username))
+        a.add(elem(command))
+        for (x in args) { a.add(elem(x)) }
+        let r = this.dispatch("ACL DRYRUN", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func aclGenpass(bits!: ?Int64 = None): String {
+        let a = ArrayList<String>()
+        if (let Some(x) <- bits) { a.add(elem(x)) }
+        let r = this.dispatch("ACL GENPASS", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func aclGetuser(username: String): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(username))
+        throw RedisErrorException("返回类型待定型（T3.4）：ACL GETUSER")
+    }
+
+    public func aclHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("ACL HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func aclList(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("ACL LIST", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func aclLoad(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("ACL LOAD", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func aclLog(count!: ?Int64 = None, reset!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        if (reset) { a.add("RESET") }
+        throw RedisErrorException("返回类型待定型（T3.4）：ACL LOG")
+    }
+
+    public func aclSave(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("ACL SAVE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func aclSetuser(username: String, rules!: Array<String> = []): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(username))
+        for (x in rules) { a.add(elem(x)) }
+        let r = this.dispatch("ACL SETUSER", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func aclUsers(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("ACL USERS", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func aclWhoami(): String {
+        let a = Array<String>()
+        let r = this.dispatch("ACL WHOAMI", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func append(key: String, value: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(value))
+        let r = this.dispatch("APPEND", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func arcount(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("ARCOUNT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func ardel(key: String, indexs: Array<Int64>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in indexs) { a.add(elem(x)) }
+        let r = this.dispatch("ARDEL", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func ardelrange(key: String, starts: Array<(Int64, Int64)>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (kv in starts) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("ARDELRANGE", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func arget(key: String, index: Int64): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(index))
+        let r = this.dispatch("ARGET", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func argetrange(key: String, start: Int64, end: Int64): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(end))
+        let r = this.dispatch("ARGETRANGE", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func argrep(key: String, start: String, end: String, exact!: Bool = false, string!: ?String = None, matchCmd!: Bool = false, string2!: ?String = None, glob!: Bool = false, pattern!: ?String = None, re!: Bool = false, pattern2!: ?String = None, and!: Bool = false, or!: Bool = false, limit!: ?Int64 = None, withvalues!: Bool = false, nocase!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(end))
+        if (exact) { a.add("EXACT") }
+        if (let Some(x) <- string) { a.add(elem(x)) }
+        if (matchCmd) { a.add("MATCH") }
+        if (let Some(x) <- string2) { a.add(elem(x)) }
+        if (glob) { a.add("GLOB") }
+        if (let Some(x) <- pattern) { a.add(elem(x)) }
+        if (re) { a.add("RE") }
+        if (let Some(x) <- pattern2) { a.add(elem(x)) }
+        if (and) { a.add("AND") }
+        if (or) { a.add("OR") }
+        if (let Some(x) <- limit) { a.add("LIMIT"); a.add(elem(x)) }
+        if (withvalues) { a.add("WITHVALUES") }
+        if (nocase) { a.add("NOCASE") }
+        let r = this.dispatch("ARGREP", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func arinfo(key: String, full!: Bool = false): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (full) { a.add("FULL") }
+        let r = this.dispatch("ARINFO", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func arinsert(key: String, values: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in values) { a.add(elem(x)) }
+        let r = this.dispatch("ARINSERT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func arlastitems(key: String, count: Int64, rev!: Bool = false): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(count))
+        if (rev) { a.add("REV") }
+        let r = this.dispatch("ARLASTITEMS", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func arlen(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("ARLEN", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func armget(key: String, indexs: Array<Int64>): ArrayList<?String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in indexs) { a.add(elem(x)) }
+        let r = this.dispatch("ARMGET", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：ARMGET")
+    }
+
+    public func armset(key: String, indexs: Array<(Int64, String)>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (kv in indexs) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("ARMSET", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func arnext(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("ARNEXT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func arop(key: String, start: Int64, end: Int64, sum!: Bool = false, min!: Bool = false, max!: Bool = false, and!: Bool = false, or!: Bool = false, xor!: Bool = false, matchCmd!: Bool = false, value!: ?String = None, used!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(end))
+        if (sum) { a.add("SUM") }
+        if (min) { a.add("MIN") }
+        if (max) { a.add("MAX") }
+        if (and) { a.add("AND") }
+        if (or) { a.add("OR") }
+        if (xor) { a.add("XOR") }
+        if (matchCmd) { a.add("MATCH") }
+        if (let Some(x) <- value) { a.add(elem(x)) }
+        if (used) { a.add("USED") }
+        throw RedisErrorException("返回类型待定型（T3.4）：AROP")
+    }
+
+    public func arring(key: String, size: Int64, values: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(size))
+        for (x in values) { a.add(elem(x)) }
+        let r = this.dispatch("ARRING", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func arscan(key: String, start: Int64, end: Int64, limit!: ?Int64 = None): (Int64, ArrayList<String>) {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(end))
+        if (let Some(x) <- limit) { a.add("LIMIT"); a.add(elem(x)) }
+        let r = this.dispatch("ARSCAN", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：ARSCAN")
+    }
+
+    public func arseek(key: String, index: Int64): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(index))
+        let r = this.dispatch("ARSEEK", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func arset(key: String, index: Int64, values: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(index))
+        for (x in values) { a.add(elem(x)) }
+        let r = this.dispatch("ARSET", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func asking(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("ASKING", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func auth(password: String, username!: ?String = None): Bool {
+        let a = ArrayList<String>()
+        if (let Some(x) <- username) { a.add(elem(x)) }
+        a.add(elem(password))
+        let r = this.dispatch("AUTH", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func backup(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：BACKUP")
+    }
+
+    public func backupAbort(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("BACKUP ABORT", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func backupCleanup(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("BACKUP CLEANUP", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func backupHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("BACKUP HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func backupList(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：BACKUP LIST")
+    }
+
+    public func backupSeal(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("BACKUP SEAL", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func backupStart(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("BACKUP START", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func backupStatus(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：BACKUP STATUS")
+    }
+
+    public func bfAdd(key: String, item: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(item))
+        let r = this.dispatch("BF.ADD", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func bfCard(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("BF.CARD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func bfDebug(key: String): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("BF.DEBUG", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func bfExists(key: String, item: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(item))
+        let r = this.dispatch("BF.EXISTS", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func bfInfo(key: String, capacityCapcaity!: Bool = false, sIZE!: Bool = false, fILTERS!: Bool = false, iTEMS!: Bool = false, eXPANSION!: Bool = false): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (capacityCapcaity) { a.add("CAPACITY") }
+        if (sIZE) { a.add("SIZE") }
+        if (fILTERS) { a.add("FILTERS") }
+        if (iTEMS) { a.add("ITEMS") }
+        if (eXPANSION) { a.add("EXPANSION") }
+        let r = this.dispatch("BF.INFO", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64 = None, error!: ?Float64 = None, expansion!: ?Int64 = None, nocreate!: Bool = false, nonscaling!: Bool = false, items!: Bool = false): ArrayList<Bool> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：BF.INSERT")
+    }
+
+    public func bfLoadchunk(key: String, iterator: Int64, data: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(iterator))
+        a.add(elem(data))
+        let r = this.dispatch("BF.LOADCHUNK", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func bfMadd(key: String, items: Array<String>): ArrayList<Bool> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in items) { a.add(elem(x)) }
+        let r = this.dispatch("BF.MADD", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BF.MADD")
+    }
+
+    public func bfMexists(key: String, items: Array<String>): ArrayList<Bool> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in items) { a.add(elem(x)) }
+        let r = this.dispatch("BF.MEXISTS", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BF.MEXISTS")
+    }
+
+    public func bfReserve(key: String, errorRate: Float64, capacity: Int64, expansion!: ?Int64 = None, nonscaling!: Bool = false): Bool {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：BF.RESERVE")
+    }
+
+    public func bfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(iterator))
+        let r = this.dispatch("BF.SCANDUMP", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BF.SCANDUMP")
+    }
+
+    public func bgrewriteaof(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("BGREWRITEAOF", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func bgsave(schedule!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (schedule) { a.add("SCHEDULE") }
+        let r = this.dispatch("BGSAVE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func bitconvert(key: String): PendingReply {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：BITCONVERT")
+    }
+
+    public func bitcount(key: String, start!: ?Int64 = None, end!: ?Int64 = None, byte!: Bool = false, bit!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- start) { a.add(elem(x)) }
+        if (let Some(x) <- end) { a.add(elem(x)) }
+        if (byte) { a.add("BYTE") }
+        if (bit) { a.add("BIT") }
+        let r = this.dispatch("BITCOUNT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func bitfield(key: String, getEncoding!: ?String = None, getOffset!: ?Int64 = None, wrap!: Bool = false, sat!: Bool = false, fail!: Bool = false, setEncoding!: ?String = None, setOffset!: ?Int64 = None, setValue!: ?Int64 = None, incrbyEncoding!: ?String = None, incrbyOffset!: ?Int64 = None, incrbyIncrement!: ?Int64 = None): ArrayList<?Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：BITFIELD")
+    }
+
+    public func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): ArrayList<?Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：BITFIELD_RO")
+    }
+
+    public func bitop(destkey: String, keys: Array<String>, and!: Bool = false, or!: Bool = false, xor!: Bool = false, not!: Bool = false, diff!: Bool = false, diff1!: Bool = false, andor!: Bool = false, one!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        if (and) { a.add("AND") }
+        if (or) { a.add("OR") }
+        if (xor) { a.add("XOR") }
+        if (not) { a.add("NOT") }
+        if (diff) { a.add("DIFF") }
+        if (diff1) { a.add("DIFF1") }
+        if (andor) { a.add("ANDOR") }
+        if (one) { a.add("ONE") }
+        a.add(elem(destkey))
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("BITOP", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func bitpos(key: String, bit: Int64, start!: ?Int64 = None, end!: ?Int64 = None, byte!: Bool = false, bit2!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(bit))
+        if (let Some(x) <- start) { a.add(elem(x)) }
+        if (let Some(x) <- end) { a.add(elem(x)) }
+        if (byte) { a.add("BYTE") }
+        if (bit2) { a.add("BIT") }
+        let r = this.dispatch("BITPOS", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func bitrangeintarray(key: String, start: Int64, end: Int64, byte!: Bool = false, bit!: Bool = false, limitCount!: ?Int64 = None, zeros!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(end))
+        if (byte) { a.add("BYTE") }
+        if (bit) { a.add("BIT") }
+        if (let Some(x) <- limitCount) { a.add("LIMIT"); a.add(elem(x)) }
+        if (zeros) { a.add("ZEROS") }
+        throw RedisErrorException("返回类型待定型（T3.4）：BITRANGEINTARRAY")
+    }
+
+    public func bitroarop(op: String, destkey: String, keys: Array<String>): PendingReply {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：BITROAROP")
+    }
+
+    public func bless(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：BLESS")
+    }
+
+    public func blessClear(key: String, noEvict!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (noEvict) { a.add("NO-EVICT") }
+        let r = this.dispatch("BLESS CLEAR", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func blessGet(key: String): String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("BLESS GET", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func blessScan(cursor: Int64, noEvict!: Bool = false, count!: ?Int64 = None): (Int64, ArrayList<String>) {
+        let a = ArrayList<String>()
+        a.add(elem(cursor))
+        if (noEvict) { a.add("NO-EVICT") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        let r = this.dispatch("BLESS SCAN", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BLESS SCAN")
+    }
+
+    public func blessSet(key: String, noEvict!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (noEvict) { a.add("NO-EVICT") }
+        let r = this.dispatch("BLESS SET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func blmove(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(source))
+        a.add(elem(destination))
+        if (left) { a.add("LEFT") }
+        if (right) { a.add("RIGHT") }
+        if (left2) { a.add("LEFT") }
+        if (right2) { a.add("RIGHT") }
+        a.add(elem(timeout))
+        let r = this.dispatch("BLMOVE", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
+        let a = ArrayList<String>()
+        a.add(elem(source))
+        a.add(elem(destination))
+        if (left) { a.add("LEFT") }
+        if (right) { a.add("RIGHT") }
+        if (left2) { a.add("LEFT") }
+        if (right2) { a.add("RIGHT") }
+        a.add(elem(timeout))
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (let Some(x) <- exactly) { a.add("EXACTLY"); a.add(elem(x)) }
+        if (obo) { a.add("OBO") }
+        if (bulk) { a.add("BULK") }
+        let r = this.dispatch("BLMOVEM", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BLMOVEM")
+    }
+
+    public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
+        let a = ArrayList<String>()
+        a.add(elem(timeout))
+        for (x in keys) { a.add(elem(x)) }
+        if (left) { a.add("LEFT") }
+        if (right) { a.add("RIGHT") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        let r = this.dispatch("BLMPOP", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BLMPOP")
+    }
+
+    public func blpop(keys: Array<String>, timeout: Duration): ?(String, String) {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        a.add(elem(timeout))
+        let r = this.dispatch("BLPOP", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BLPOP")
+    }
+
+    public func brpop(keys: Array<String>, timeout: Duration): ?(String, String) {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        a.add(elem(timeout))
+        let r = this.dispatch("BRPOP", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BRPOP")
+    }
+
+    public func brpoplpush(source: String, destination: String, timeout: Duration): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(source))
+        a.add(elem(destination))
+        a.add(elem(timeout))
+        let r = this.dispatch("BRPOPLPUSH", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func bzmove(source: String, destination: String, timeout: Duration, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(source))
+        a.add(elem(destination))
+        if (min) { a.add("MIN") }
+        if (max) { a.add("MAX") }
+        a.add(elem(timeout))
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        let r = this.dispatch("BZMOVE", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
+        let a = ArrayList<String>()
+        a.add(elem(timeout))
+        for (x in keys) { a.add(elem(x)) }
+        if (min) { a.add("MIN") }
+        if (max) { a.add("MAX") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        let r = this.dispatch("BZMPOP", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BZMPOP")
+    }
+
+    public func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64) {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        a.add(elem(timeout))
+        let r = this.dispatch("BZPOPMAX", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BZPOPMAX")
+    }
+
+    public func bzpopmin(keys: Array<String>, timeout: Duration): ?(String, Float64) {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        a.add(elem(timeout))
+        let r = this.dispatch("BZPOPMIN", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BZPOPMIN")
+    }
+
+    public func cfAdd(key: String, item: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(item))
+        let r = this.dispatch("CF.ADD", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func cfAddnx(key: String, item: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(item))
+        let r = this.dispatch("CF.ADDNX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func cfCompact(key: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("CF.COMPACT", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func cfCount(key: String, item: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(item))
+        let r = this.dispatch("CF.COUNT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func cfDebug(key: String): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("CF.DEBUG", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func cfDel(key: String, item: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(item))
+        let r = this.dispatch("CF.DEL", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func cfExists(key: String, item: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(item))
+        let r = this.dispatch("CF.EXISTS", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func cfInfo(key: String): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("CF.INFO", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func cfInsert(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (capacity) { a.add("CAPACITY") }
+        if (let Some(x) <- capacity2) { a.add(elem(x)) }
+        if (nocreate) { a.add("NOCREATE") }
+        if (items) { a.add("ITEMS") }
+        for (x in items2) { a.add(elem(x)) }
+        let r = this.dispatch("CF.INSERT", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：CF.INSERT")
+    }
+
+    public func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (capacity) { a.add("CAPACITY") }
+        if (let Some(x) <- capacity2) { a.add(elem(x)) }
+        if (nocreate) { a.add("NOCREATE") }
+        if (items) { a.add("ITEMS") }
+        for (x in items2) { a.add(elem(x)) }
+        let r = this.dispatch("CF.INSERTNX", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：CF.INSERTNX")
+    }
+
+    public func cfLoadchunk(key: String, iterator: Int64, data: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(iterator))
+        a.add(elem(data))
+        let r = this.dispatch("CF.LOADCHUNK", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func cfMexists(key: String, items: Array<String>): ArrayList<Bool> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in items) { a.add(elem(x)) }
+        let r = this.dispatch("CF.MEXISTS", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：CF.MEXISTS")
+    }
+
+    public func cfReserve(key: String, capacity: Int64, bucketsize!: ?Int64 = None, maxiterations!: ?Int64 = None, expansion!: ?Int64 = None): Bool {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：CF.RESERVE")
+    }
+
+    public func cfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(iterator))
+        let r = this.dispatch("CF.SCANDUMP", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：CF.SCANDUMP")
+    }
+
+    public func client(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：CLIENT")
+    }
+
+    public func clientCaching(yes!: Bool = false, no!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (yes) { a.add("YES") }
+        if (no) { a.add("NO") }
+        let r = this.dispatch("CLIENT CACHING", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clientGetname(): ?String {
+        let a = Array<String>()
+        let r = this.dispatch("CLIENT GETNAME", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func clientGetredir(): Int64 {
+        let a = Array<String>()
+        let r = this.dispatch("CLIENT GETREDIR", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func clientHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("CLIENT HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func clientId(): String {
+        let a = Array<String>()
+        let r = this.dispatch("CLIENT ID", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func clientInfo(): String {
+        let a = Array<String>()
+        let r = this.dispatch("CLIENT INFO", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func clientKill(oldFormat!: ?String = None, idClientId!: ?Int64 = None, normal!: Bool = false, master!: Bool = false, slave!: Bool = false, replica!: Bool = false, pubsub!: Bool = false, username!: ?String = None, addr!: ?String = None, laddr!: ?String = None, yes!: Bool = false, no!: Bool = false, maxage!: ?Int64 = None): Int64 {
+        let a = ArrayList<String>()
+        if (let Some(x) <- oldFormat) { a.add(elem(x)) }
+        if (let Some(x) <- idClientId) { a.add("ID"); a.add(elem(x)) }
+        if (normal) { a.add("NORMAL") }
+        if (master) { a.add("MASTER") }
+        if (slave) { a.add("SLAVE") }
+        if (replica) { a.add("REPLICA") }
+        if (pubsub) { a.add("PUBSUB") }
+        if (let Some(x) <- username) { a.add("USER"); a.add(elem(x)) }
+        if (let Some(x) <- addr) { a.add("ADDR"); a.add(elem(x)) }
+        if (let Some(x) <- laddr) { a.add("LADDR"); a.add(elem(x)) }
+        if (yes) { a.add("YES") }
+        if (no) { a.add("NO") }
+        if (let Some(x) <- maxage) { a.add("MAXAGE"); a.add(elem(x)) }
+        let r = this.dispatch("CLIENT KILL", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func clientList(normal!: Bool = false, master!: Bool = false, replica!: Bool = false, pubsub!: Bool = false, idClientIds!: Array<Int64> = []): String {
+        let a = ArrayList<String>()
+        if (normal) { a.add("NORMAL") }
+        if (master) { a.add("MASTER") }
+        if (replica) { a.add("REPLICA") }
+        if (pubsub) { a.add("PUBSUB") }
+        for (x in idClientIds) { a.add(elem(x)) }
+        let r = this.dispatch("CLIENT LIST", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func clientNoEvict(on!: Bool = false, off!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (on) { a.add("ON") }
+        if (off) { a.add("OFF") }
+        let r = this.dispatch("CLIENT NO-EVICT", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clientNoTouch(on!: Bool = false, off!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (on) { a.add("ON") }
+        if (off) { a.add("OFF") }
+        let r = this.dispatch("CLIENT NO-TOUCH", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clientPause(timeout: Duration, write!: Bool = false, all!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(timeout))
+        if (write) { a.add("WRITE") }
+        if (all) { a.add("ALL") }
+        let r = this.dispatch("CLIENT PAUSE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clientReply(on!: Bool = false, off!: Bool = false, skip!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (on) { a.add("ON") }
+        if (off) { a.add("OFF") }
+        if (skip) { a.add("SKIP") }
+        let r = this.dispatch("CLIENT REPLY", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clientSetinfo(libname!: ?String = None, libver!: ?String = None): Bool {
+        let a = ArrayList<String>()
+        if (let Some(x) <- libname) { a.add("LIB-NAME"); a.add(elem(x)) }
+        if (let Some(x) <- libver) { a.add("LIB-VER"); a.add(elem(x)) }
+        let r = this.dispatch("CLIENT SETINFO", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clientSetname(connectionName: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(connectionName))
+        let r = this.dispatch("CLIENT SETNAME", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clientTracking(on!: Bool = false, off!: Bool = false, redirectClientId!: ?Int64 = None, prefixs!: Array<String> = [], bcast!: Bool = false, optin!: Bool = false, optout!: Bool = false, noloop!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (on) { a.add("ON") }
+        if (off) { a.add("OFF") }
+        if (let Some(x) <- redirectClientId) { a.add("REDIRECT"); a.add(elem(x)) }
+        for (x in prefixs) { a.add(elem(x)) }
+        if (bcast) { a.add("BCAST") }
+        if (optin) { a.add("OPTIN") }
+        if (optout) { a.add("OPTOUT") }
+        if (noloop) { a.add("NOLOOP") }
+        let r = this.dispatch("CLIENT TRACKING", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clientTrackinginfo(): HashMap<String, String> {
+        let a = Array<String>()
+        let r = this.dispatch("CLIENT TRACKINGINFO", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func clientUnblock(clientId: Int64, timeout!: ?Duration = None, error!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(clientId))
+        if (let Some(x) <- timeout) { a.add("TIMEOUT"); a.add(elem(x)) }
+        if (error) { a.add("ERROR") }
+        let r = this.dispatch("CLIENT UNBLOCK", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func clientUnpause(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("CLIENT UNPAUSE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func cluster(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER")
+    }
+
+    public func clusterAddslots(slots: Array<Int64>): Bool {
+        let a = ArrayList<String>()
+        for (x in slots) { a.add(elem(x)) }
+        let r = this.dispatch("CLUSTER ADDSLOTS", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterAddslotsrange(startSlots: Array<(Int64, Int64)>): Bool {
+        let a = ArrayList<String>()
+        for (kv in startSlots) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("CLUSTER ADDSLOTSRANGE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterBumpepoch(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("CLUSTER BUMPEPOCH", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterCountFailureReports(nodeId: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(nodeId))
+        let r = this.dispatch("CLUSTER COUNT-FAILURE-REPORTS", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func clusterCountkeysinslot(slot: Int64): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(slot))
+        let r = this.dispatch("CLUSTER COUNTKEYSINSLOT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func clusterDelslots(slots: Array<Int64>): Bool {
+        let a = ArrayList<String>()
+        for (x in slots) { a.add(elem(x)) }
+        let r = this.dispatch("CLUSTER DELSLOTS", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterDelslotsrange(startSlots: Array<(Int64, Int64)>): Bool {
+        let a = ArrayList<String>()
+        for (kv in startSlots) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("CLUSTER DELSLOTSRANGE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterFailover(force!: Bool = false, takeover!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (force) { a.add("FORCE") }
+        if (takeover) { a.add("TAKEOVER") }
+        let r = this.dispatch("CLUSTER FAILOVER", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterFlushslots(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("CLUSTER FLUSHSLOTS", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterForget(nodeId: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(nodeId))
+        let r = this.dispatch("CLUSTER FORGET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterGetkeysinslot(slot: Int64, count: Int64): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(slot))
+        a.add(elem(count))
+        let r = this.dispatch("CLUSTER GETKEYSINSLOT", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func clusterHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("CLUSTER HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func clusterInfo(): String {
+        let a = Array<String>()
+        let r = this.dispatch("CLUSTER INFO", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func clusterKeyslot(key: String): String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("CLUSTER KEYSLOT", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func clusterLinks(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER LINKS")
+    }
+
+    public func clusterMeet(ip: String, port: Int64, clusterBusPort!: ?Int64 = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(ip))
+        a.add(elem(port))
+        if (let Some(x) <- clusterBusPort) { a.add(elem(x)) }
+        let r = this.dispatch("CLUSTER MEET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterMigration(startSlots!: Array<(Int64, Int64)> = [], idTaskId!: ?String = None, all!: Bool = false, idTaskId2!: ?String = None, all2!: Bool = false): PendingReply {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：CLUSTER MIGRATION")
+    }
+
+    public func clusterMyid(): String {
+        let a = Array<String>()
+        let r = this.dispatch("CLUSTER MYID", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func clusterMyshardid(): String {
+        let a = Array<String>()
+        let r = this.dispatch("CLUSTER MYSHARDID", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func clusterNodes(): String {
+        let a = Array<String>()
+        let r = this.dispatch("CLUSTER NODES", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func clusterReplicas(nodeId: String): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(nodeId))
+        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER REPLICAS")
+    }
+
+    public func clusterReplicate(nodeId: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(nodeId))
+        let r = this.dispatch("CLUSTER REPLICATE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterReset(hard!: Bool = false, soft!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (hard) { a.add("HARD") }
+        if (soft) { a.add("SOFT") }
+        let r = this.dispatch("CLUSTER RESET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterSaveconfig(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("CLUSTER SAVECONFIG", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterSetConfigEpoch(configEpoch: Int64): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(configEpoch))
+        let r = this.dispatch("CLUSTER SET-CONFIG-EPOCH", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterSetslot(slot: Int64, importing!: ?String = None, migrating!: ?String = None, node!: ?String = None, stable!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(slot))
+        if (let Some(x) <- importing) { a.add("IMPORTING"); a.add(elem(x)) }
+        if (let Some(x) <- migrating) { a.add("MIGRATING"); a.add(elem(x)) }
+        if (let Some(x) <- node) { a.add("NODE"); a.add(elem(x)) }
+        if (stable) { a.add("STABLE") }
+        let r = this.dispatch("CLUSTER SETSLOT", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func clusterShards(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER SHARDS")
+    }
+
+    public func clusterSlaves(nodeId: String): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(nodeId))
+        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER SLAVES")
+    }
+
+    public func clusterSlotStats(slotsrangeStartSlot!: ?Int64 = None, slotsrangeEndSlot!: ?Int64 = None, orderbyMetric!: ?String = None, orderbyLimit!: ?Int64 = None, orderbyAsc!: Bool = false, orderbyDesc!: Bool = false): PendingReply {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：CLUSTER SLOT-STATS")
+    }
+
+    public func clusterSlots(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER SLOTS")
+    }
+
+    public func clusterSyncslots(taskIds!: Array<(String, String)> = [], rdbchannelTaskId!: ?String = None, snapshotEof!: Bool = false, streamEof!: Bool = false, ackState!: ?String = None, ackOffset!: ?Int64 = None, failError!: ?String = None, confOptions!: Array<String> = [], confValues!: Array<String> = []): Bool {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：CLUSTER SYNCSLOTS")
+    }
+
+    public func cmsIncrby(key: String, items: Array<(String, Int64)>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (kv in items) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("CMS.INCRBY", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func cmsInfo(key: String): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("CMS.INFO", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func cmsInitbydim(key: String, width: Int64, depth: Int64, cellSize!: Bool = false, size!: ?Int64 = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(width))
+        a.add(elem(depth))
+        if (cellSize) { a.add("CELL_SIZE") }
+        if (let Some(x) <- size) { a.add(elem(x)) }
+        let r = this.dispatch("CMS.INITBYDIM", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func cmsInitbyprob(key: String, error: Float64, probability: Float64, cellSize!: Bool = false, size!: ?Int64 = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(error))
+        a.add(elem(probability))
+        if (cellSize) { a.add("CELL_SIZE") }
+        if (let Some(x) <- size) { a.add(elem(x)) }
+        let r = this.dispatch("CMS.INITBYPROB", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func cmsMerge(key: String, sources: Array<String>, weights!: Bool = false, weights2!: Array<Float64> = []): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in sources) { a.add(elem(x)) }
+        if (weights) { a.add("WEIGHTS") }
+        for (x in weights2) { a.add(elem(x)) }
+        let r = this.dispatch("CMS.MERGE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func cmsQuery(key: String, items: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in items) { a.add(elem(x)) }
+        let r = this.dispatch("CMS.QUERY", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func command(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：COMMAND")
+    }
+
+    public func commandCount(): Int64 {
+        let a = Array<String>()
+        let r = this.dispatch("COMMAND COUNT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func commandDocs(commandNames!: Array<String> = []): PendingReply {
+        let a = ArrayList<String>()
+        for (x in commandNames) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：COMMAND DOCS")
+    }
+
+    public func commandGetkeys(command: String, args!: Array<String> = []): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(command))
+        for (x in args) { a.add(elem(x)) }
+        let r = this.dispatch("COMMAND GETKEYS", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func commandGetkeysandflags(command: String, args!: Array<String> = []): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(command))
+        for (x in args) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：COMMAND GETKEYSANDFLAGS")
+    }
+
+    public func commandHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("COMMAND HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func commandInfo(commandNames!: Array<String> = []): PendingReply {
+        let a = ArrayList<String>()
+        for (x in commandNames) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：COMMAND INFO")
+    }
+
+    public func commandList(moduleName!: ?String = None, aclcatCategory!: ?String = None, pattern!: ?String = None): ArrayList<String> {
+        let a = ArrayList<String>()
+        if (let Some(x) <- moduleName) { a.add("MODULE"); a.add(elem(x)) }
+        if (let Some(x) <- aclcatCategory) { a.add("ACLCAT"); a.add(elem(x)) }
+        if (let Some(x) <- pattern) { a.add("PATTERN"); a.add(elem(x)) }
+        let r = this.dispatch("COMMAND LIST", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func config(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：CONFIG")
+    }
+
+    public func configGet(parameters: Array<String>): HashMap<String, String> {
+        let a = ArrayList<String>()
+        for (x in parameters) { a.add(elem(x)) }
+        let r = this.dispatch("CONFIG GET", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func configHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("CONFIG HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func configResetstat(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("CONFIG RESETSTAT", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func configRewrite(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("CONFIG REWRITE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func configSet(parameters: Array<(String, String)>): Bool {
+        let a = ArrayList<String>()
+        for (kv in parameters) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("CONFIG SET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func copy(source: String, destination: String, dbDestinationDb!: ?Int64 = None, replace!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(source))
+        a.add(elem(destination))
+        if (let Some(x) <- dbDestinationDb) { a.add("DB"); a.add(elem(x)) }
+        if (replace) { a.add("REPLACE") }
+        let r = this.dispatch("COPY", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func dbsize(): Int64 {
+        let a = Array<String>()
+        let r = this.dispatch("DBSIZE", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func debug(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：DEBUG")
+    }
+
+    public func decr(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("DECR", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func decrby(key: String, decrement: Int64): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(decrement))
+        let r = this.dispatch("DECRBY", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func del(keys: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("DEL", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func delex(key: String, ifeqValue!: ?String = None, ifneValue!: ?String = None, ifdeqDigest!: ?String = None, ifdneDigest!: ?String = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- ifeqValue) { a.add("IFEQ"); a.add(elem(x)) }
+        if (let Some(x) <- ifneValue) { a.add("IFNE"); a.add(elem(x)) }
+        if (let Some(x) <- ifdeqDigest) { a.add("IFDEQ"); a.add(elem(x)) }
+        if (let Some(x) <- ifdneDigest) { a.add("IFDNE"); a.add(elem(x)) }
+        let r = this.dispatch("DELEX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func digest(key: String): String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("DIGEST", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func discard(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("DISCARD", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func dump(key: String): String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("DUMP", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func echo(message: String): String {
+        let a = ArrayList<String>()
+        a.add(elem(message))
+        let r = this.dispatch("ECHO", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func eval(script: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(script))
+        for (x in keys) { a.add(elem(x)) }
+        for (x in args) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：EVAL")
+    }
+
+    public func evalsha(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(sha1))
+        for (x in keys) { a.add(elem(x)) }
+        for (x in args) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：EVALSHA")
+    }
+
+    public func evalshaRo(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(sha1))
+        for (x in keys) { a.add(elem(x)) }
+        for (x in args) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：EVALSHA_RO")
+    }
+
+    public func evalRo(script: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(script))
+        for (x in keys) { a.add(elem(x)) }
+        for (x in args) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：EVAL_RO")
+    }
+
+    public func exec(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：EXEC")
+    }
+
+    public func exists(keys: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("EXISTS", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func expire(key: String, seconds: Int64, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(seconds))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        let r = this.dispatch("EXPIRE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func expireat(key: String, unixTimeSeconds: Int64, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(unixTimeSeconds))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        let r = this.dispatch("EXPIREAT", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func expiretime(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("EXPIRETIME", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func failover(toHost!: ?String = None, toPort!: ?Int64 = None, toForce!: Bool = false, abort!: Bool = false, timeoutMilliseconds!: ?Int64 = None): Bool {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：FAILOVER")
+    }
+
+    public func fcall(function: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(function))
+        for (x in keys) { a.add(elem(x)) }
+        for (x in args) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：FCALL")
+    }
+
+    public func fcallRo(function: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(function))
+        for (x in keys) { a.add(elem(x)) }
+        for (x in args) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：FCALL_RO")
+    }
+
+    public func flushall(async!: Bool = false, sync!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (async) { a.add("ASYNC") }
+        if (sync) { a.add("SYNC") }
+        let r = this.dispatch("FLUSHALL", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func flushdb(async!: Bool = false, sync!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (async) { a.add("ASYNC") }
+        if (sync) { a.add("SYNC") }
+        let r = this.dispatch("FLUSHDB", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): PendingReply {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：FT.AGGREGATE")
+    }
+
+    public func ftAliasadd(alias: String, index: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(alias))
+        a.add(elem(index))
+        let r = this.dispatch("FT.ALIASADD", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ftAliasdel(alias: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(alias))
+        let r = this.dispatch("FT.ALIASDEL", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ftAliaslist(index: String): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        let r = this.dispatch("FT.ALIASLIST", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func ftAliasupdate(alias: String, index: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(alias))
+        a.add(elem(index))
+        let r = this.dispatch("FT.ALIASUPDATE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ftAlter(index: String, field: String, options: String, skipinitialscan!: Bool = false, schema!: Bool = false, add!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        if (skipinitialscan) { a.add("SKIPINITIALSCAN") }
+        if (schema) { a.add("SCHEMA") }
+        if (add) { a.add("ADD") }
+        a.add(elem(field))
+        a.add(elem(options))
+        let r = this.dispatch("FT.ALTER", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ftConfigGet(option: String): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(option))
+        let r = this.dispatch("FT.CONFIG GET", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func ftConfigHelp(option: String): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(option))
+        let r = this.dispatch("FT.CONFIG HELP", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func ftConfigSet(option: String, value: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(option))
+        a.add(elem(value))
+        let r = this.dispatch("FT.CONFIG SET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ftCreate(index: String, fieldName: String, hash!: Bool = false, json!: Bool = false, enable!: Bool = false, disable!: Bool = false, prefixs!: Array<String> = [], filter!: ?String = None, languageDefaultLang!: ?String = None, languageFieldLangAttribute!: ?String = None, scoreDefaultScore!: ?Float64 = None, scoreFieldScoreAttribute!: ?String = None, payloadFieldPayloadAttribute!: ?String = None, maxtextfields!: Bool = false, temporarySeconds!: ?Float64 = None, nooffsets!: Bool = false, nohl!: Bool = false, nofields!: Bool = false, nofreqs!: Bool = false, stopwordsStopwords!: Array<String> = [], skipinitialscan!: Bool = false, schema!: Bool = false, asCmdAlias!: ?String = None, text!: Bool = false, tag!: Bool = false, numeric!: Bool = false, geo!: Bool = false, geoshape!: Bool = false, vector!: Bool = false, withsuffixtrie!: Bool = false, iNDEXEMPTY!: Bool = false, indexmissing!: Bool = false, sortable!: Bool = false, uNF!: Bool = false, noindex!: Bool = false): Bool {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：FT.CREATE")
+    }
+
+    public func ftCursorDel(index: String, cursorId: Int64): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        a.add(elem(cursorId))
+        let r = this.dispatch("FT.CURSOR DEL", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func ftCursorRead(index: String, cursorId: Int64, countReadSize!: ?Int64 = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        a.add(elem(cursorId))
+        if (let Some(x) <- countReadSize) { a.add("COUNT"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：FT.CURSOR READ")
+    }
+
+    public func ftDictadd(dict: String, terms: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(dict))
+        for (x in terms) { a.add(elem(x)) }
+        let r = this.dispatch("FT.DICTADD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func ftDictdel(dict: String, terms: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(dict))
+        for (x in terms) { a.add(elem(x)) }
+        let r = this.dispatch("FT.DICTDEL", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func ftDictdump(dict: String): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(dict))
+        let r = this.dispatch("FT.DICTDUMP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func ftDropindex(index: String, ddDeleteDocs!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        if (ddDeleteDocs) { a.add("DD") }
+        let r = this.dispatch("FT.DROPINDEX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ftExplain(index: String, query: String, dialect!: ?Int64 = None): String {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        a.add(elem(query))
+        if (let Some(x) <- dialect) { a.add("DIALECT"); a.add(elem(x)) }
+        let r = this.dispatch("FT.EXPLAIN", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func ftExplaincli(index: String, query: String, dialect!: ?Int64 = None): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        a.add(elem(query))
+        if (let Some(x) <- dialect) { a.add("DIALECT"); a.add(elem(x)) }
+        let r = this.dispatch("FT.EXPLAINCLI", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func ftHybrid(index: String, query: String, field: String, vector: String, search!: Bool = false, scorer!: ?String = None, yieldScoreAs!: ?String = None, vsim!: Bool = false, knn!: Bool = false, count!: ?Int64 = None, k!: ?Int64 = None, efRuntime!: ?Int64 = None, rerank!: ?String = None, shardKRatio!: ?Float64 = None, yieldScoreAs2!: ?String = None, range!: Bool = false, count2!: ?Int64 = None, radius!: ?Float64 = None, epsilon!: ?Float64 = None, rerank2!: ?String = None, yieldScoreAs3!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batches!: Bool = false, batchSizeValue!: ?Int64 = None, combine!: Bool = false, rrf!: Bool = false, count3!: ?Int64 = None, constant!: ?Float64 = None, window!: ?Int64 = None, linear!: Bool = false, count4!: ?Int64 = None, alpha!: ?Float64 = None, beta!: ?Float64 = None, window2!: ?Int64 = None, yieldScoreAs4!: ?String = None, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupby!: Bool = false, nproperties!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count5!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs2!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs3!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs4!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset2!: ?Int64 = None, count6!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, expressions!: Array<(String, String)> = [], filter!: ?String = None): PendingReply {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：FT.HYBRID")
+    }
+
+    public func ftInfo(index: String): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        throw RedisErrorException("返回类型待定型（T3.4）：FT.INFO")
+    }
+
+    public func ftProfile(index: String, query: String, search!: Bool = false, aggregate!: Bool = false, hybrid!: Bool = false, limited!: Bool = false, queryword!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        if (search) { a.add("SEARCH") }
+        if (aggregate) { a.add("AGGREGATE") }
+        if (hybrid) { a.add("HYBRID") }
+        if (limited) { a.add("LIMITED") }
+        if (queryword) { a.add("QUERY") }
+        a.add(elem(query))
+        throw RedisErrorException("返回类型待定型（T3.4）：FT.PROFILE")
+    }
+
+    public func ftSearch(index: String, query: String, nocontent!: Bool = false, verbatim!: Bool = false, nostopwords!: Bool = false, withscores!: Bool = false, withpayloads!: Bool = false, withsortkeys!: Bool = false, filterNumericField!: ?String = None, min!: ?Float64 = None, max!: ?Float64 = None, geofilterGeoField!: ?String = None, lon!: ?Float64 = None, lat!: ?Float64 = None, radius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, mi!: Bool = false, ft!: Bool = false, counts!: Array<(String, String)> = [], counts2!: Array<(String, String)> = [], counts3!: Array<(String, String)> = [], summarize!: Bool = false, counts4!: Array<(String, String)> = [], fragsNum!: ?Int64 = None, lenFragsize!: ?Int64 = None, separator!: ?String = None, highlight!: Bool = false, counts5!: Array<(String, String)> = [], tags!: Bool = false, openCmd!: ?String = None, close!: ?String = None, slop!: ?Int64 = None, timeout!: ?Duration = None, inorder!: Bool = false, language!: ?String = None, expander!: ?String = None, scorer!: ?String = None, explainscore!: Bool = false, payload!: ?String = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        a.add(elem(query))
+        if (nocontent) { a.add("NOCONTENT") }
+        if (verbatim) { a.add("VERBATIM") }
+        if (nostopwords) { a.add("NOSTOPWORDS") }
+        if (withscores) { a.add("WITHSCORES") }
+        if (withpayloads) { a.add("WITHPAYLOADS") }
+        if (withsortkeys) { a.add("WITHSORTKEYS") }
+        if (let Some(x) <- filterNumericField) { a.add("FILTER"); a.add(elem(x)) }
+        if (let Some(x) <- min) { a.add(elem(x)) }
+        if (let Some(x) <- max) { a.add(elem(x)) }
+        if (let Some(x) <- geofilterGeoField) { a.add("GEOFILTER"); a.add(elem(x)) }
+        if (let Some(x) <- lon) { a.add(elem(x)) }
+        if (let Some(x) <- lat) { a.add(elem(x)) }
+        if (let Some(x) <- radius) { a.add(elem(x)) }
+        if (m) { a.add("m") }
+        if (km) { a.add("km") }
+        if (mi) { a.add("mi") }
+        if (ft) { a.add("ft") }
+        for (kv in counts) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        for (kv in counts2) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        for (kv in counts3) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (summarize) { a.add("SUMMARIZE") }
+        for (kv in counts4) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (let Some(x) <- fragsNum) { a.add("FRAGS"); a.add(elem(x)) }
+        if (let Some(x) <- lenFragsize) { a.add("LEN"); a.add(elem(x)) }
+        if (let Some(x) <- separator) { a.add("SEPARATOR"); a.add(elem(x)) }
+        if (highlight) { a.add("HIGHLIGHT") }
+        for (kv in counts5) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (tags) { a.add("TAGS") }
+        if (let Some(x) <- openCmd) { a.add(elem(x)) }
+        if (let Some(x) <- close) { a.add(elem(x)) }
+        if (let Some(x) <- slop) { a.add("SLOP"); a.add(elem(x)) }
+        if (let Some(x) <- timeout) { a.add("TIMEOUT"); a.add(elem(x)) }
+        if (inorder) { a.add("INORDER") }
+        if (let Some(x) <- language) { a.add("LANGUAGE"); a.add(elem(x)) }
+        if (let Some(x) <- expander) { a.add("EXPANDER"); a.add(elem(x)) }
+        if (let Some(x) <- scorer) { a.add("SCORER"); a.add(elem(x)) }
+        if (explainscore) { a.add("EXPLAINSCORE") }
+        if (let Some(x) <- payload) { a.add("PAYLOAD"); a.add(elem(x)) }
+        if (let Some(x) <- sortby) { a.add("SORTBY"); a.add(elem(x)) }
+        if (asc) { a.add("ASC") }
+        if (desc) { a.add("DESC") }
+        if (limit) { a.add("LIMIT") }
+        if (let Some(x) <- offset) { a.add(elem(x)) }
+        if (let Some(x) <- num) { a.add(elem(x)) }
+        if (params) { a.add("PARAMS") }
+        if (let Some(x) <- nargs) { a.add(elem(x)) }
+        for (kv in names) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (let Some(x) <- dialect) { a.add("DIALECT"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：FT.SEARCH")
+    }
+
+    public func ftSpellcheck(index: String, query: String, distance!: ?Int64 = None, termsInclude!: Bool = false, termsExclude!: Bool = false, termsDictionary!: ?String = None, terms!: Array<String> = [], dialect!: ?Int64 = None): PendingReply {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：FT.SPELLCHECK")
+    }
+
+    public func ftSugadd(key: String, string: String, score: Float64, incr!: Bool = false, payload!: ?String = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(string))
+        a.add(elem(score))
+        if (incr) { a.add("INCR") }
+        if (let Some(x) <- payload) { a.add("PAYLOAD"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：FT.SUGADD")
+    }
+
+    public func ftSugdel(key: String, string: String): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(string))
+        throw RedisErrorException("返回类型待定型（T3.4）：FT.SUGDEL")
+    }
+
+    public func ftSugget(key: String, prefix: String, fuzzy!: Bool = false, withscores!: Bool = false, withpayloads!: Bool = false, max!: ?Int64 = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(prefix))
+        if (fuzzy) { a.add("FUZZY") }
+        if (withscores) { a.add("WITHSCORES") }
+        if (withpayloads) { a.add("WITHPAYLOADS") }
+        if (let Some(x) <- max) { a.add("MAX"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：FT.SUGGET")
+    }
+
+    public func ftSuglen(key: String): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        throw RedisErrorException("返回类型待定型（T3.4）：FT.SUGLEN")
+    }
+
+    public func ftSyndump(index: String): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        throw RedisErrorException("返回类型待定型（T3.4）：FT.SYNDUMP")
+    }
+
+    public func ftSynupdate(index: String, synonymGroupId: String, terms: Array<String>, skipinitialscan!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        a.add(elem(synonymGroupId))
+        if (skipinitialscan) { a.add("SKIPINITIALSCAN") }
+        for (x in terms) { a.add(elem(x)) }
+        let r = this.dispatch("FT.SYNUPDATE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ftTagvals(index: String, fieldName: String): String {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        a.add(elem(fieldName))
+        let r = this.dispatch("FT.TAGVALS", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func ftAliasaddifnx(alias: String, index: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(alias))
+        a.add(elem(index))
+        let r = this.dispatch("FT._ALIASADDIFNX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ftAliasdelifx(alias: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(alias))
+        let r = this.dispatch("FT._ALIASDELIFX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ftAlterifnx(index: String, field: String, options: String, skipinitialscan!: Bool = false, schema!: Bool = false, add!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        if (skipinitialscan) { a.add("SKIPINITIALSCAN") }
+        if (schema) { a.add("SCHEMA") }
+        if (add) { a.add("ADD") }
+        a.add(elem(field))
+        a.add(elem(options))
+        let r = this.dispatch("FT._ALTERIFNX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ftCreateifnx(index: String, fieldName: String, hash!: Bool = false, json!: Bool = false, enable!: Bool = false, disable!: Bool = false, prefixs!: Array<String> = [], filter!: ?String = None, languageDefaultLang!: ?String = None, languageFieldLangAttribute!: ?String = None, scoreDefaultScore!: ?Float64 = None, scoreFieldScoreAttribute!: ?String = None, payloadFieldPayloadAttribute!: ?String = None, maxtextfields!: Bool = false, temporarySeconds!: ?Float64 = None, nooffsets!: Bool = false, nohl!: Bool = false, nofields!: Bool = false, nofreqs!: Bool = false, stopwordsStopwords!: Array<String> = [], skipinitialscan!: Bool = false, schema!: Bool = false, asCmdAlias!: ?String = None, text!: Bool = false, tag!: Bool = false, numeric!: Bool = false, geo!: Bool = false, geoshape!: Bool = false, vector!: Bool = false, withsuffixtrie!: Bool = false, iNDEXEMPTY!: Bool = false, indexmissing!: Bool = false, sortable!: Bool = false, uNF!: Bool = false, noindex!: Bool = false): Bool {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：FT._CREATEIFNX")
+    }
+
+    public func ftDropindexifx(index: String, ddDeleteDocs!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        if (ddDeleteDocs) { a.add("DD") }
+        let r = this.dispatch("FT._DROPINDEXIFX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ftList(withclusterstate!: Bool = false): ArrayList<String> {
+        let a = ArrayList<String>()
+        if (withclusterstate) { a.add("WITHCLUSTERSTATE") }
+        let r = this.dispatch("FT._LIST", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func function(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：FUNCTION")
+    }
+
+    public func functionDelete(libraryName: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(libraryName))
+        let r = this.dispatch("FUNCTION DELETE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func functionDump(): Array<Byte> {
+        let a = Array<String>()
+        let r = this.dispatch("FUNCTION DUMP", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：FUNCTION DUMP")
+    }
+
+    public func functionFlush(async!: Bool = false, sync!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (async) { a.add("ASYNC") }
+        if (sync) { a.add("SYNC") }
+        let r = this.dispatch("FUNCTION FLUSH", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func functionHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("FUNCTION HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func functionKill(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("FUNCTION KILL", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func functionList(libraryNamePattern!: ?String = None, withcode!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        if (let Some(x) <- libraryNamePattern) { a.add("LIBRARYNAME"); a.add(elem(x)) }
+        if (withcode) { a.add("WITHCODE") }
+        throw RedisErrorException("返回类型待定型（T3.4）：FUNCTION LIST")
+    }
+
+    public func functionLoad(functionCode: String, replace!: Bool = false): String {
+        let a = ArrayList<String>()
+        if (replace) { a.add("REPLACE") }
+        a.add(elem(functionCode))
+        let r = this.dispatch("FUNCTION LOAD", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func functionRestore(serializedValue: String, flush!: Bool = false, append!: Bool = false, replace!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(serializedValue))
+        if (flush) { a.add("FLUSH") }
+        if (append) { a.add("APPEND") }
+        if (replace) { a.add("REPLACE") }
+        let r = this.dispatch("FUNCTION RESTORE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func functionStats(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：FUNCTION STATS")
+    }
+
+    public func geoadd(key: String, longitude: Float64, latitude: Float64, member: String, nx!: Bool = false, xx!: Bool = false, change!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (change) { a.add("CH") }
+        a.add(elem(longitude))
+        a.add(elem(latitude))
+        a.add(elem(member))
+        let r = this.dispatch("GEOADD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func geodist(key: String, member1: String, member2: String, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false): ?Float64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(member1))
+        a.add(elem(member2))
+        if (m) { a.add("M") }
+        if (km) { a.add("KM") }
+        if (ft) { a.add("FT") }
+        if (mi) { a.add("MI") }
+        let r = this.dispatch("GEODIST", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：GEODIST")
+    }
+
+    public func geohash(key: String, members!: Array<String> = []): ArrayList<?String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in members) { a.add(elem(x)) }
+        let r = this.dispatch("GEOHASH", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：GEOHASH")
+    }
+
+    public func geopos(key: String, members!: Array<String> = []): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in members) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：GEOPOS")
+    }
+
+    public func georadius(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false, storekey!: ?String = None, storedistkey!: ?String = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(longitude))
+        a.add(elem(latitude))
+        a.add(elem(radius))
+        if (m) { a.add("M") }
+        if (km) { a.add("KM") }
+        if (ft) { a.add("FT") }
+        if (mi) { a.add("MI") }
+        if (withcoord) { a.add("WITHCOORD") }
+        if (withdist) { a.add("WITHDIST") }
+        if (withhash) { a.add("WITHHASH") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (any) { a.add("ANY") }
+        if (asc) { a.add("ASC") }
+        if (desc) { a.add("DESC") }
+        if (let Some(x) <- storekey) { a.add("STORE"); a.add(elem(x)) }
+        if (let Some(x) <- storedistkey) { a.add("STOREDIST"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：GEORADIUS")
+    }
+
+    public func georadiusbymember(key: String, member: String, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false, storekey!: ?String = None, storedistkey!: ?String = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(member))
+        a.add(elem(radius))
+        if (m) { a.add("M") }
+        if (km) { a.add("KM") }
+        if (ft) { a.add("FT") }
+        if (mi) { a.add("MI") }
+        if (withcoord) { a.add("WITHCOORD") }
+        if (withdist) { a.add("WITHDIST") }
+        if (withhash) { a.add("WITHHASH") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (any) { a.add("ANY") }
+        if (asc) { a.add("ASC") }
+        if (desc) { a.add("DESC") }
+        if (let Some(x) <- storekey) { a.add("STORE"); a.add(elem(x)) }
+        if (let Some(x) <- storedistkey) { a.add("STOREDIST"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：GEORADIUSBYMEMBER")
+    }
+
+    public func georadiusbymemberRo(key: String, member: String, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(member))
+        a.add(elem(radius))
+        if (m) { a.add("M") }
+        if (km) { a.add("KM") }
+        if (ft) { a.add("FT") }
+        if (mi) { a.add("MI") }
+        if (withcoord) { a.add("WITHCOORD") }
+        if (withdist) { a.add("WITHDIST") }
+        if (withhash) { a.add("WITHHASH") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (any) { a.add("ANY") }
+        if (asc) { a.add("ASC") }
+        if (desc) { a.add("DESC") }
+        throw RedisErrorException("返回类型待定型（T3.4）：GEORADIUSBYMEMBER_RO")
+    }
+
+    public func georadiusRo(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(longitude))
+        a.add(elem(latitude))
+        a.add(elem(radius))
+        if (m) { a.add("M") }
+        if (km) { a.add("KM") }
+        if (ft) { a.add("FT") }
+        if (mi) { a.add("MI") }
+        if (withcoord) { a.add("WITHCOORD") }
+        if (withdist) { a.add("WITHDIST") }
+        if (withhash) { a.add("WITHHASH") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (any) { a.add("ANY") }
+        if (asc) { a.add("ASC") }
+        if (desc) { a.add("DESC") }
+        throw RedisErrorException("返回类型待定型（T3.4）：GEORADIUS_RO")
+    }
+
+    public func geosearch(key: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false): PendingReply {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：GEOSEARCH")
+    }
+
+    public func geosearchstore(destination: String, source: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false, storedist!: Bool = false): Int64 {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：GEOSEARCHSTORE")
+    }
+
+    public func get(key: String): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("GET", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func getbit(key: String, offset: Int64): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(offset))
+        let r = this.dispatch("GETBIT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func getdel(key: String): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("GETDEL", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func getex(key: String, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- exSeconds) { a.add("EX"); a.add(elem(x)) }
+        if (let Some(x) <- pxMilliseconds) { a.add("PX"); a.add(elem(x)) }
+        if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
+        if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
+        if (persist) { a.add("PERSIST") }
+        let r = this.dispatch("GETEX", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func getrange(key: String, start: Int64, end: Int64): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(end))
+        let r = this.dispatch("GETRANGE", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func getset(key: String, value: String): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(value))
+        let r = this.dispatch("GETSET", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func hdel(key: String, fields: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in fields) { a.add(elem(x)) }
+        let r = this.dispatch("HDEL", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func hello(protover!: ?Int64 = None, authUsername!: ?String = None, authPassword!: ?String = None, setnameClientname!: ?String = None): HashMap<String, String> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HELLO")
+    }
+
+    public func hexists(key: String, field: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(field))
+        let r = this.dispatch("HEXISTS", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func hexpire(key: String, seconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HEXPIRE")
+    }
+
+    public func hexpireat(key: String, unixTimeSeconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HEXPIREAT")
+    }
+
+    public func hexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HEXPIRETIME")
+    }
+
+    public func hget(key: String, field: String): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(field))
+        let r = this.dispatch("HGET", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func hgetall(key: String): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("HGETALL", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func hgetdel(key: String, fieldsFields: Array<String>): ArrayList<?String> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HGETDEL")
+    }
+
+    public func hgetex(key: String, fieldsFields: Array<String>, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false): ArrayList<?String> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HGETEX")
+    }
+
+    public func himport(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：HIMPORT")
+    }
+
+    public func himportDiscard(fieldsetName: String): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(fieldsetName))
+        throw RedisErrorException("返回类型待定型（T3.4）：HIMPORT DISCARD")
+    }
+
+    public func himportDiscardall(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：HIMPORT DISCARDALL")
+    }
+
+    public func himportPrepare(fieldsetName: String, fields: Array<String>): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(fieldsetName))
+        for (x in fields) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：HIMPORT PREPARE")
+    }
+
+    public func himportSet(key: String, fieldsetName: String, values: Array<String>): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(fieldsetName))
+        for (x in values) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：HIMPORT SET")
+    }
+
+    public func hincrby(key: String, field: String, increment: Int64): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(field))
+        a.add(elem(increment))
+        let r = this.dispatch("HINCRBY", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func hincrbyfloat(key: String, field: String, increment: Float64): Float64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(field))
+        a.add(elem(increment))
+        let r = this.dispatch("HINCRBYFLOAT", a.toArray(), false)
+        return asFloat(r)
+    }
+
+    public func hkeys(key: String): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("HKEYS", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func hlen(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("HLEN", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func hmget(key: String, fields: Array<String>): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in fields) { a.add(elem(x)) }
+        let r = this.dispatch("HMGET", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func hmset(key: String, fields: Array<(String, String)>): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (kv in fields) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("HMSET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func hotkeys(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：HOTKEYS")
+    }
+
+    public func hotkeysGet(): ArrayList<(String, Int64)> {
+        let a = Array<String>()
+        let r = this.dispatch("HOTKEYS GET", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HOTKEYS GET")
+    }
+
+    public func hotkeysHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("HOTKEYS HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func hotkeysReset(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("HOTKEYS RESET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool = false, metricsNet!: Bool = false, countK!: ?Int64 = None, durationSeconds!: ?Int64 = None, sampleRatio!: ?Int64 = None, counts!: Array<(Int64, Int64)> = []): Bool {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HOTKEYS START")
+    }
+
+    public func hotkeysStop(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("HOTKEYS STOP", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HPERSIST")
+    }
+
+    public func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HPEXPIRE")
+    }
+
+    public func hpexpireat(key: String, unixTimeMilliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HPEXPIREAT")
+    }
+
+    public func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HPEXPIRETIME")
+    }
+
+    public func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HPTTL")
+    }
+
+    public func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        if (withvalues) { a.add("WITHVALUES") }
+        throw RedisErrorException("返回类型待定型（T3.4）：HRANDFIELD")
+    }
+
+    public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, novalues!: Bool = false): (Int64, ArrayList<(String, String)>) {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(cursor))
+        if (let Some(x) <- matchCmdPattern) { a.add("MATCH"); a.add(elem(x)) }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (novalues) { a.add("NOVALUES") }
+        let r = this.dispatch("HSCAN", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HSCAN")
+    }
+
+    public func hset(key: String, fields: Array<(String, String)>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (kv in fields) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("HSET", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func hsetex(key: String, numfields: Array<(Int64, String)>, fnx!: Bool = false, fxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HSETEX")
+    }
+
+    public func hsetnx(key: String, field: String, value: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(field))
+        a.add(elem(value))
+        let r = this.dispatch("HSETNX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func hstrlen(key: String, field: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(field))
+        let r = this.dispatch("HSTRLEN", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func httl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：HTTL")
+    }
+
+    public func hvals(key: String): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("HVALS", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func incr(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("INCR", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func incrby(key: String, increment: Int64): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(increment))
+        let r = this.dispatch("INCRBY", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func incrbyfloat(key: String, increment: Float64): Float64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(increment))
+        let r = this.dispatch("INCRBYFLOAT", a.toArray(), false)
+        return asFloat(r)
+    }
+
+    public func increx(key: String, byfloatFloat!: ?Float64 = None, byintInteger!: ?Int64 = None, saturate!: Bool = false, lboundLowerbound!: ?String = None, uboundUpperbound!: ?String = None, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false, enx!: Bool = false): ?Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- byfloatFloat) { a.add("BYFLOAT"); a.add(elem(x)) }
+        if (let Some(x) <- byintInteger) { a.add("BYINT"); a.add(elem(x)) }
+        if (saturate) { a.add("SATURATE") }
+        if (let Some(x) <- lboundLowerbound) { a.add("LBOUND"); a.add(elem(x)) }
+        if (let Some(x) <- uboundUpperbound) { a.add("UBOUND"); a.add(elem(x)) }
+        if (let Some(x) <- exSeconds) { a.add("EX"); a.add(elem(x)) }
+        if (let Some(x) <- pxMilliseconds) { a.add("PX"); a.add(elem(x)) }
+        if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
+        if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
+        if (persist) { a.add("PERSIST") }
+        if (enx) { a.add("ENX") }
+        let r = this.dispatch("INCREX", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：INCREX")
+    }
+
+    public func info(sections!: Array<String> = []): String {
+        let a = ArrayList<String>()
+        for (x in sections) { a.add(elem(x)) }
+        let r = this.dispatch("INFO", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func jsonArrappend(key: String, path: String, jsons: Array<String>): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(path))
+        for (x in jsons) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.ARRAPPEND", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.ARRAPPEND")
+    }
+
+    public func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64 = None, stop!: ?Int64 = None): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(path))
+        a.add(elem(jsonValue))
+        if (let Some(x) <- start) { a.add(elem(x)) }
+        if (let Some(x) <- stop) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.ARRINDEX", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.ARRINDEX")
+    }
+
+    public func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(path))
+        a.add(elem(index))
+        for (x in jsons) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.ARRINSERT", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.ARRINSERT")
+    }
+
+    public func jsonArrlen(key: String, path!: ?String = None): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- path) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.ARRLEN", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.ARRLEN")
+    }
+
+    public func jsonArrpop(key: String, formatSTRINGS!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, path!: ?String = None, index!: ?Int64 = None): JsonValue {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：JSON.ARRPOP")
+    }
+
+    public func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(path))
+        a.add(elem(start))
+        a.add(elem(stop))
+        let r = this.dispatch("JSON.ARRTRIM", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.ARRTRIM")
+    }
+
+    public func jsonClear(key: String, path!: ?String = None): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- path) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.CLEAR", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.CLEAR")
+    }
+
+    public func jsonDebug(memory!: Bool = false, help!: Bool = false, key!: ?String = None, path!: ?String = None): JsonValue {
+        let a = ArrayList<String>()
+        if (memory) { a.add("MEMORY") }
+        if (help) { a.add("HELP") }
+        if (let Some(x) <- key) { a.add(elem(x)) }
+        if (let Some(x) <- path) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.DEBUG", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.DEBUG")
+    }
+
+    public func jsonDel(key: String, path!: ?String = None): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- path) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.DEL", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.DEL")
+    }
+
+    public func jsonForget(key: String, path!: ?String = None): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- path) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.FORGET", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.FORGET")
+    }
+
+    public func jsonGet(key: String, indent!: ?String = None, newline!: ?String = None, space!: ?String = None, formatSTRING!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, paths!: Array<String> = []): JsonValue {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：JSON.GET")
+    }
+
+    public func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): JsonValue {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：JSON.MERGE")
+    }
+
+    public func jsonMget(keys: Array<String>, path: String): JsonValue {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        a.add(elem(path))
+        let r = this.dispatch("JSON.MGET", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.MGET")
+    }
+
+    public func jsonMset(key: String, path: String, json: String): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(path))
+        a.add(elem(json))
+        let r = this.dispatch("JSON.MSET", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.MSET")
+    }
+
+    public func jsonNumincrby(key: String, path: String, number: Float64): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(path))
+        a.add(elem(number))
+        let r = this.dispatch("JSON.NUMINCRBY", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.NUMINCRBY")
+    }
+
+    public func jsonNummultby(key: String, path: String, number: Float64): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(path))
+        a.add(elem(number))
+        let r = this.dispatch("JSON.NUMMULTBY", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.NUMMULTBY")
+    }
+
+    public func jsonNumpowby(key: String, path: String, number: Float64): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(path))
+        a.add(elem(number))
+        let r = this.dispatch("JSON.NUMPOWBY", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.NUMPOWBY")
+    }
+
+    public func jsonObjkeys(key: String, path!: ?String = None): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- path) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.OBJKEYS", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.OBJKEYS")
+    }
+
+    public func jsonObjlen(key: String, path!: ?String = None): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- path) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.OBJLEN", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.OBJLEN")
+    }
+
+    public func jsonResp(key: String, path!: ?String = None): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- path) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.RESP", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.RESP")
+    }
+
+    public func jsonSet(key: String, path: String, json: String, nx!: Bool = false, xx!: Bool = false, fphaBF16!: Bool = false, fphaFP16!: Bool = false, fphaFP32!: Bool = false, fphaFP64!: Bool = false, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): JsonValue {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：JSON.SET")
+    }
+
+    public func jsonStrappend(key: String, jsonString: String, path!: ?String = None): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- path) { a.add(elem(x)) }
+        a.add(elem(jsonString))
+        let r = this.dispatch("JSON.STRAPPEND", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.STRAPPEND")
+    }
+
+    public func jsonStrlen(key: String, path!: ?String = None): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- path) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.STRLEN", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.STRLEN")
+    }
+
+    public func jsonToggle(key: String, path: String): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(path))
+        let r = this.dispatch("JSON.TOGGLE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.TOGGLE")
+    }
+
+    public func jsonType(key: String, path!: ?String = None): JsonValue {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- path) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.TYPE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.TYPE")
+    }
+
+    public func keys(pattern: String): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(pattern))
+        let r = this.dispatch("KEYS", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func lastsave(): Int64 {
+        let a = Array<String>()
+        let r = this.dispatch("LASTSAVE", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func latency(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：LATENCY")
+    }
+
+    public func latencyDoctor(): String {
+        let a = Array<String>()
+        let r = this.dispatch("LATENCY DOCTOR", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func latencyGraph(event: String): String {
+        let a = ArrayList<String>()
+        a.add(elem(event))
+        let r = this.dispatch("LATENCY GRAPH", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func latencyHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("LATENCY HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func latencyHistogram(commands!: Array<String> = []): PendingReply {
+        let a = ArrayList<String>()
+        for (x in commands) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：LATENCY HISTOGRAM")
+    }
+
+    public func latencyHistory(event: String): ArrayList<(Int64, Int64)> {
+        let a = ArrayList<String>()
+        a.add(elem(event))
+        let r = this.dispatch("LATENCY HISTORY", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：LATENCY HISTORY")
+    }
+
+    public func latencyLatest(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：LATENCY LATEST")
+    }
+
+    public func latencyReset(events!: Array<String> = []): Int64 {
+        let a = ArrayList<String>()
+        for (x in events) { a.add(elem(x)) }
+        let r = this.dispatch("LATENCY RESET", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func lcs(key1: String, key2: String, len!: Bool = false, idx!: Bool = false, minMatchLen!: ?Int64 = None, withmatchlen!: Bool = false): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key1))
+        a.add(elem(key2))
+        if (len) { a.add("LEN") }
+        if (idx) { a.add("IDX") }
+        if (let Some(x) <- minMatchLen) { a.add("MINMATCHLEN"); a.add(elem(x)) }
+        if (withmatchlen) { a.add("WITHMATCHLEN") }
+        let r = this.dispatch("LCS", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func lindex(key: String, index: Int64): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(index))
+        let r = this.dispatch("LINDEX", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func linsert(key: String, pivot: String, element: String, before!: Bool = false, after!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (before) { a.add("BEFORE") }
+        if (after) { a.add("AFTER") }
+        a.add(elem(pivot))
+        a.add(elem(element))
+        let r = this.dispatch("LINSERT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func llen(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("LLEN", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func lmove(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(source))
+        a.add(elem(destination))
+        if (left) { a.add("LEFT") }
+        if (right) { a.add("RIGHT") }
+        if (left2) { a.add("LEFT") }
+        if (right2) { a.add("RIGHT") }
+        let r = this.dispatch("LMOVE", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func lmovem(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
+        let a = ArrayList<String>()
+        a.add(elem(source))
+        a.add(elem(destination))
+        if (left) { a.add("LEFT") }
+        if (right) { a.add("RIGHT") }
+        if (left2) { a.add("LEFT") }
+        if (right2) { a.add("RIGHT") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (let Some(x) <- exactly) { a.add("EXACTLY"); a.add(elem(x)) }
+        if (obo) { a.add("OBO") }
+        if (bulk) { a.add("BULK") }
+        let r = this.dispatch("LMOVEM", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：LMOVEM")
+    }
+
+    public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        if (left) { a.add("LEFT") }
+        if (right) { a.add("RIGHT") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        let r = this.dispatch("LMPOP", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：LMPOP")
+    }
+
+    public func lolwut(version!: ?Int64 = None): String {
+        let a = ArrayList<String>()
+        if (let Some(x) <- version) { a.add("VERSION"); a.add(elem(x)) }
+        let r = this.dispatch("LOLWUT", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func lpop(key: String, count!: ?Int64 = None): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        let r = this.dispatch("LPOP", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func lpos(key: String, element: String, rank!: ?Int64 = None, countNumMatches!: ?Int64 = None, maxlenLen!: ?Int64 = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(element))
+        if (let Some(x) <- rank) { a.add("RANK"); a.add(elem(x)) }
+        if (let Some(x) <- countNumMatches) { a.add("COUNT"); a.add(elem(x)) }
+        if (let Some(x) <- maxlenLen) { a.add("MAXLEN"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：LPOS")
+    }
+
+    public func lpush(key: String, elements: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in elements) { a.add(elem(x)) }
+        let r = this.dispatch("LPUSH", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func lpushx(key: String, elements: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in elements) { a.add(elem(x)) }
+        let r = this.dispatch("LPUSHX", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func lrange(key: String, start: Int64, stop: Int64): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(stop))
+        let r = this.dispatch("LRANGE", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func lrem(key: String, count: Int64, element: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(count))
+        a.add(elem(element))
+        let r = this.dispatch("LREM", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func lset(key: String, index: Int64, element: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(index))
+        a.add(elem(element))
+        let r = this.dispatch("LSET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ltrim(key: String, start: Int64, stop: Int64): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(stop))
+        let r = this.dispatch("LTRIM", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func memory(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：MEMORY")
+    }
+
+    public func memoryDoctor(): String {
+        let a = Array<String>()
+        let r = this.dispatch("MEMORY DOCTOR", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func memoryHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("MEMORY HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func memoryMallocStats(): String {
+        let a = Array<String>()
+        let r = this.dispatch("MEMORY MALLOC-STATS", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func memoryPurge(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("MEMORY PURGE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func memoryStats(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：MEMORY STATS")
+    }
+
+    public func memoryUsage(key: String, samplesCount!: ?Int64 = None): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- samplesCount) { a.add("SAMPLES"); a.add(elem(x)) }
+        let r = this.dispatch("MEMORY USAGE", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func mget(keys: Array<String>): ArrayList<String> {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("MGET", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String = None, emptyString!: Bool = false, copy!: Bool = false, replace!: Bool = false, auth!: ?String = None, auth2Username!: ?String = None, auth2Password!: ?String = None, keys!: Array<String> = []): Bool {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：MIGRATE")
+    }
+
+    public func module(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：MODULE")
+    }
+
+    public func moduleHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("MODULE HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func moduleList(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：MODULE LIST")
+    }
+
+    public func moduleLoad(path: String, args!: Array<String> = []): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(path))
+        for (x in args) { a.add(elem(x)) }
+        let r = this.dispatch("MODULE LOAD", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func moduleLoadex(path: String, names!: Array<(String, String)> = [], args!: Array<String> = []): Bool {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：MODULE LOADEX")
+    }
+
+    public func moduleUnload(name: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(name))
+        let r = this.dispatch("MODULE UNLOAD", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func monitor(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("MONITOR", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func move(key: String, db: Int64): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(db))
+        let r = this.dispatch("MOVE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func mset(keys: Array<(String, String)>): Bool {
+        let a = ArrayList<String>()
+        for (kv in keys) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("MSET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func msetex(numkeys: Int64, keys: Array<(String, String)>, nx!: Bool = false, xx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(numkeys))
+        for (kv in keys) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (let Some(x) <- exSeconds) { a.add("EX"); a.add(elem(x)) }
+        if (let Some(x) <- pxMilliseconds) { a.add("PX"); a.add(elem(x)) }
+        if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
+        if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
+        if (keepttl) { a.add("KEEPTTL") }
+        let r = this.dispatch("MSETEX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func msetnx(keys: Array<(String, String)>): Bool {
+        let a = ArrayList<String>()
+        for (kv in keys) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("MSETNX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func multi(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("MULTI", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func object(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：OBJECT")
+    }
+
+    public func objectEncoding(key: String): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("OBJECT ENCODING", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func objectFreq(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("OBJECT FREQ", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func objectHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("OBJECT HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func objectIdletime(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("OBJECT IDLETIME", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func objectRefcount(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("OBJECT REFCOUNT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func persist(key: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("PERSIST", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func pexpire(key: String, milliseconds: Int64, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(milliseconds))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        let r = this.dispatch("PEXPIRE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func pexpireat(key: String, unixTimeMilliseconds: Int64, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(unixTimeMilliseconds))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        let r = this.dispatch("PEXPIREAT", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func pexpiretime(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("PEXPIRETIME", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func pfadd(key: String, elements!: Array<String> = []): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in elements) { a.add(elem(x)) }
+        let r = this.dispatch("PFADD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func pfcount(keys: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("PFCOUNT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func pfdebug(subcommand: String, key: String): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(subcommand))
+        a.add(elem(key))
+        throw RedisErrorException("返回类型待定型（T3.4）：PFDEBUG")
+    }
+
+    public func pfmerge(destkey: String, sourcekeys!: Array<String> = []): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(destkey))
+        for (x in sourcekeys) { a.add(elem(x)) }
+        let r = this.dispatch("PFMERGE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func pfselftest(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("PFSELFTEST", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func ping(message!: ?String = None): String {
+        let a = ArrayList<String>()
+        if (let Some(x) <- message) { a.add(elem(x)) }
+        let r = this.dispatch("PING", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func psetex(key: String, milliseconds: Int64, value: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(milliseconds))
+        a.add(elem(value))
+        let r = this.dispatch("PSETEX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func psubscribe(patterns: Array<String>): Unit {
+        let a = ArrayList<String>()
+        for (x in patterns) { a.add(elem(x)) }
+        let r = this.dispatch("PSUBSCRIBE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：PSUBSCRIBE")
+    }
+
+    public func psync(replicationid: String, offset: Int64): String {
+        let a = ArrayList<String>()
+        a.add(elem(replicationid))
+        a.add(elem(offset))
+        let r = this.dispatch("PSYNC", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func pttl(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("PTTL", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func publish(channel: String, message: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(channel))
+        a.add(elem(message))
+        let r = this.dispatch("PUBLISH", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func pubsub(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：PUBSUB")
+    }
+
+    public func pubsubChannels(pattern!: ?String = None): ArrayList<String> {
+        let a = ArrayList<String>()
+        if (let Some(x) <- pattern) { a.add(elem(x)) }
+        let r = this.dispatch("PUBSUB CHANNELS", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func pubsubHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("PUBSUB HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func pubsubNumpat(): Int64 {
+        let a = Array<String>()
+        let r = this.dispatch("PUBSUB NUMPAT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func pubsubNumsub(channels!: Array<String> = []): ArrayList<(String, Int64)> {
+        let a = ArrayList<String>()
+        for (x in channels) { a.add(elem(x)) }
+        let r = this.dispatch("PUBSUB NUMSUB", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：PUBSUB NUMSUB")
+    }
+
+    public func pubsubShardchannels(pattern!: ?String = None): ArrayList<String> {
+        let a = ArrayList<String>()
+        if (let Some(x) <- pattern) { a.add(elem(x)) }
+        let r = this.dispatch("PUBSUB SHARDCHANNELS", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func pubsubShardnumsub(shardchannels!: Array<String> = []): ArrayList<(String, Int64)> {
+        let a = ArrayList<String>()
+        for (x in shardchannels) { a.add(elem(x)) }
+        let r = this.dispatch("PUBSUB SHARDNUMSUB", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：PUBSUB SHARDNUMSUB")
+    }
+
+    public func punsubscribe(patterns!: Array<String> = []): Unit {
+        let a = ArrayList<String>()
+        for (x in patterns) { a.add(elem(x)) }
+        let r = this.dispatch("PUNSUBSCRIBE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：PUNSUBSCRIBE")
+    }
+
+    public func quit(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("QUIT", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func randomkey(): ?String {
+        let a = Array<String>()
+        let r = this.dispatch("RANDOMKEY", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func readonly(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("READONLY", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func readwrite(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("READWRITE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func rename(key: String, newkey: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(newkey))
+        let r = this.dispatch("RENAME", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func renamenx(key: String, newkey: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(newkey))
+        let r = this.dispatch("RENAMENX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func replconf(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：REPLCONF")
+    }
+
+    public func replicaof(host!: ?String = None, port!: ?Int64 = None, no!: Bool = false, one!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (let Some(x) <- host) { a.add(elem(x)) }
+        if (let Some(x) <- port) { a.add(elem(x)) }
+        if (no) { a.add("NO") }
+        if (one) { a.add("ONE") }
+        let r = this.dispatch("REPLICAOF", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func reset(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("RESET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func restore(key: String, ttl: Int64, serializedValue: String, replace!: Bool = false, absttl!: Bool = false, idletimeSeconds!: ?Int64 = None, frequency!: ?Int64 = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(ttl))
+        a.add(elem(serializedValue))
+        if (replace) { a.add("REPLACE") }
+        if (absttl) { a.add("ABSTTL") }
+        if (let Some(x) <- idletimeSeconds) { a.add("IDLETIME"); a.add(elem(x)) }
+        if (let Some(x) <- frequency) { a.add("FREQ"); a.add(elem(x)) }
+        let r = this.dispatch("RESTORE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func restoreAsking(key: String, ttl: Int64, serializedValue: String, replace!: Bool = false, absttl!: Bool = false, idletimeSeconds!: ?Int64 = None, frequency!: ?Int64 = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(ttl))
+        a.add(elem(serializedValue))
+        if (replace) { a.add("REPLACE") }
+        if (absttl) { a.add("ABSTTL") }
+        if (let Some(x) <- idletimeSeconds) { a.add("IDLETIME"); a.add(elem(x)) }
+        if (let Some(x) <- frequency) { a.add("FREQ"); a.add(elem(x)) }
+        let r = this.dispatch("RESTORE-ASKING", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func role(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：ROLE")
+    }
+
+    public func rpop(key: String, count!: ?Int64 = None): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        let r = this.dispatch("RPOP", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func rpoplpush(source: String, destination: String): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(source))
+        a.add(elem(destination))
+        let r = this.dispatch("RPOPLPUSH", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func rpush(key: String, elements: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in elements) { a.add(elem(x)) }
+        let r = this.dispatch("RPUSH", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func rpushx(key: String, elements: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in elements) { a.add(elem(x)) }
+        let r = this.dispatch("RPUSHX", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func sadd(key: String, members: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in members) { a.add(elem(x)) }
+        let r = this.dispatch("SADD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func saddex(key: String, membersMembers: Array<String>, mnx!: Bool = false, mxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：SADDEX")
+    }
+
+    public func save(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("SAVE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func scan(cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, typeCmd!: ?String = None): (Int64, ArrayList<String>) {
+        let a = ArrayList<String>()
+        a.add(elem(cursor))
+        if (let Some(x) <- matchCmdPattern) { a.add("MATCH"); a.add(elem(x)) }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (let Some(x) <- typeCmd) { a.add("TYPE"); a.add(elem(x)) }
+        let r = this.dispatch("SCAN", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SCAN")
+    }
+
+    public func scard(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("SCARD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func script(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：SCRIPT")
+    }
+
+    public func scriptDebug(yes!: Bool = false, sync!: Bool = false, no!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (yes) { a.add("YES") }
+        if (sync) { a.add("SYNC") }
+        if (no) { a.add("NO") }
+        let r = this.dispatch("SCRIPT DEBUG", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func scriptExists(sha1s: Array<String>): ArrayList<Bool> {
+        let a = ArrayList<String>()
+        for (x in sha1s) { a.add(elem(x)) }
+        let r = this.dispatch("SCRIPT EXISTS", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SCRIPT EXISTS")
+    }
+
+    public func scriptFlush(async!: Bool = false, sync!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (async) { a.add("ASYNC") }
+        if (sync) { a.add("SYNC") }
+        let r = this.dispatch("SCRIPT FLUSH", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func scriptHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("SCRIPT HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func scriptKill(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("SCRIPT KILL", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func scriptLoad(script: String): String {
+        let a = ArrayList<String>()
+        a.add(elem(script))
+        let r = this.dispatch("SCRIPT LOAD", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func sdiff(keys: Array<String>): ArrayList<String> {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("SDIFF", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func sdiffcard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        if (let Some(x) <- limit) { a.add("LIMIT"); a.add(elem(x)) }
+        let r = this.dispatch("SDIFFCARD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func sdiffstore(destination: String, keys: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(destination))
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("SDIFFSTORE", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func select(index: Int64): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        let r = this.dispatch("SELECT", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func set(key: String, value: String, nx!: Bool = false, xx!: Bool = false, ifeqValue!: ?String = None, ifneValue!: ?String = None, ifdeqDigest!: ?String = None, ifdneDigest!: ?String = None, get!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(value))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (let Some(x) <- ifeqValue) { a.add("IFEQ"); a.add(elem(x)) }
+        if (let Some(x) <- ifneValue) { a.add("IFNE"); a.add(elem(x)) }
+        if (let Some(x) <- ifdeqDigest) { a.add("IFDEQ"); a.add(elem(x)) }
+        if (let Some(x) <- ifdneDigest) { a.add("IFDNE"); a.add(elem(x)) }
+        if (get) { a.add("GET") }
+        if (let Some(x) <- exSeconds) { a.add("EX"); a.add(elem(x)) }
+        if (let Some(x) <- pxMilliseconds) { a.add("PX"); a.add(elem(x)) }
+        if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
+        if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
+        if (keepttl) { a.add("KEEPTTL") }
+        let r = this.dispatch("SET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func setbit(key: String, offset: Int64, value: Int64): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(offset))
+        a.add(elem(value))
+        let r = this.dispatch("SETBIT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func setex(key: String, seconds: Int64, value: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(seconds))
+        a.add(elem(value))
+        let r = this.dispatch("SETEX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func setnx(key: String, value: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(value))
+        let r = this.dispatch("SETNX", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func setrange(key: String, offset: Int64, value: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(offset))
+        a.add(elem(value))
+        let r = this.dispatch("SETRANGE", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func sexpire(key: String, seconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：SEXPIRE")
+    }
+
+    public func sexpireat(key: String, unixTimeSeconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：SEXPIREAT")
+    }
+
+    public func sexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：SEXPIRETIME")
+    }
+
+    public func shutdown(nosave!: Bool = false, save!: Bool = false, now!: Bool = false, force!: Bool = false, abort!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (nosave) { a.add("NOSAVE") }
+        if (save) { a.add("SAVE") }
+        if (now) { a.add("NOW") }
+        if (force) { a.add("FORCE") }
+        if (abort) { a.add("ABORT") }
+        let r = this.dispatch("SHUTDOWN", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func sinter(keys: Array<String>): ArrayList<String> {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("SINTER", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func sintercard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        if (let Some(x) <- limit) { a.add("LIMIT"); a.add(elem(x)) }
+        let r = this.dispatch("SINTERCARD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func sinterstore(destination: String, keys: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(destination))
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("SINTERSTORE", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func sismember(key: String, member: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(member))
+        let r = this.dispatch("SISMEMBER", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func slaveof(host!: ?String = None, port!: ?Int64 = None, no!: Bool = false, one!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        if (let Some(x) <- host) { a.add(elem(x)) }
+        if (let Some(x) <- port) { a.add(elem(x)) }
+        if (no) { a.add("NO") }
+        if (one) { a.add("ONE") }
+        let r = this.dispatch("SLAVEOF", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func slowlog(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：SLOWLOG")
+    }
+
+    public func slowlogGet(count!: ?Int64 = None): PendingReply {
+        let a = ArrayList<String>()
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：SLOWLOG GET")
+    }
+
+    public func slowlogHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("SLOWLOG HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func slowlogLen(): Int64 {
+        let a = Array<String>()
+        let r = this.dispatch("SLOWLOG LEN", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func slowlogReset(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("SLOWLOG RESET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func smembers(key: String): HashSet<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("SMEMBERS", a.toArray(), false)
+        return asStringSet(r)
+    }
+
+    public func smismember(key: String, members: Array<String>): ArrayList<Bool> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in members) { a.add(elem(x)) }
+        let r = this.dispatch("SMISMEMBER", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SMISMEMBER")
+    }
+
+    public func smove(source: String, destination: String, member: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(source))
+        a.add(elem(destination))
+        a.add(elem(member))
+        let r = this.dispatch("SMOVE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func sort(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false, storeDestination!: ?String = None): PendingReply {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：SORT")
+    }
+
+    public func sortRo(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): PendingReply {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：SORT_RO")
+    }
+
+    public func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：SPERSIST")
+    }
+
+    public func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：SPEXPIRE")
+    }
+
+    public func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：SPEXPIREAT")
+    }
+
+    public func spexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：SPEXPIRETIME")
+    }
+
+    public func spop(key: String, count!: ?Int64 = None): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        let r = this.dispatch("SPOP", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：SPTTL")
+    }
+
+    public func spublish(shardchannel: String, message: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(shardchannel))
+        a.add(elem(message))
+        let r = this.dispatch("SPUBLISH", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func srandmember(key: String, count!: ?Int64 = None): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        let r = this.dispatch("SRANDMEMBER", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func srem(key: String, members: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in members) { a.add(elem(x)) }
+        let r = this.dispatch("SREM", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func sscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<String>) {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(cursor))
+        if (let Some(x) <- matchCmdPattern) { a.add("MATCH"); a.add(elem(x)) }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        let r = this.dispatch("SSCAN", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SSCAN")
+    }
+
+    public func ssubscribe(shardchannels: Array<String>): Unit {
+        let a = ArrayList<String>()
+        for (x in shardchannels) { a.add(elem(x)) }
+        let r = this.dispatch("SSUBSCRIBE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SSUBSCRIBE")
+    }
+
+    public func strlen(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("STRLEN", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：STTL")
+    }
+
+    public func subscribe(channels: Array<String>): Unit {
+        let a = ArrayList<String>()
+        for (x in channels) { a.add(elem(x)) }
+        let r = this.dispatch("SUBSCRIBE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SUBSCRIBE")
+    }
+
+    public func substr(key: String, start: Int64, end: Int64): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(end))
+        let r = this.dispatch("SUBSTR", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func sunion(keys: Array<String>): ArrayList<String> {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("SUNION", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func sunioncard(keys: Array<String>, approx!: Bool = false, limit!: ?Int64 = None): Int64 {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        if (approx) { a.add("APPROX") }
+        if (let Some(x) <- limit) { a.add("LIMIT"); a.add(elem(x)) }
+        let r = this.dispatch("SUNIONCARD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func sunionstore(destination: String, keys: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(destination))
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("SUNIONSTORE", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func sunsubscribe(shardchannels!: Array<String> = []): Unit {
+        let a = ArrayList<String>()
+        for (x in shardchannels) { a.add(elem(x)) }
+        let r = this.dispatch("SUNSUBSCRIBE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SUNSUBSCRIBE")
+    }
+
+    public func swapdb(index1: Int64, index2: Int64): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(index1))
+        a.add(elem(index2))
+        let r = this.dispatch("SWAPDB", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func sync(): PendingReply {
+        let a = Array<String>()
+        throw RedisErrorException("返回类型待定型（T3.4）：SYNC")
+    }
+
+    public func tdigestAdd(key: String, values: Array<Float64>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in values) { a.add(elem(x)) }
+        let r = this.dispatch("TDIGEST.ADD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func tdigestByrank(key: String, ranks: Array<Float64>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in ranks) { a.add(elem(x)) }
+        let r = this.dispatch("TDIGEST.BYRANK", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func tdigestByrevrank(key: String, reverseRanks: Array<Float64>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in reverseRanks) { a.add(elem(x)) }
+        let r = this.dispatch("TDIGEST.BYREVRANK", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func tdigestCdf(key: String, values: Array<Float64>): Float64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in values) { a.add(elem(x)) }
+        let r = this.dispatch("TDIGEST.CDF", a.toArray(), false)
+        return asFloat(r)
+    }
+
+    public func tdigestCreate(key: String, compressionToken!: Bool = false, compression!: ?Int64 = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (compressionToken) { a.add("COMPRESSION") }
+        if (let Some(x) <- compression) { a.add(elem(x)) }
+        let r = this.dispatch("TDIGEST.CREATE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func tdigestInfo(key: String): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("TDIGEST.INFO", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func tdigestMax(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("TDIGEST.MAX", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func tdigestMerge(destinationKey: String, sourceKeys: Array<String>, compressionToken!: Bool = false, compression!: ?Int64 = None, overrideCmd!: Bool = false): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(destinationKey))
+        for (x in sourceKeys) { a.add(elem(x)) }
+        if (compressionToken) { a.add("COMPRESSION") }
+        if (let Some(x) <- compression) { a.add(elem(x)) }
+        if (overrideCmd) { a.add("OVERRIDE") }
+        let r = this.dispatch("TDIGEST.MERGE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func tdigestMin(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("TDIGEST.MIN", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func tdigestQuantile(key: String, quantiles: Array<Float64>): ArrayList<Float64> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in quantiles) { a.add(elem(x)) }
+        let r = this.dispatch("TDIGEST.QUANTILE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：TDIGEST.QUANTILE")
+    }
+
+    public func tdigestRank(key: String, values: Array<Float64>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in values) { a.add(elem(x)) }
+        let r = this.dispatch("TDIGEST.RANK", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func tdigestReset(key: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("TDIGEST.RESET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func tdigestRevrank(key: String, values: Array<Float64>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in values) { a.add(elem(x)) }
+        let r = this.dispatch("TDIGEST.REVRANK", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func tdigestTrimmedMean(key: String, lowCutQuantile: Float64, highCutQuantile: Float64): Float64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(lowCutQuantile))
+        a.add(elem(highCutQuantile))
+        let r = this.dispatch("TDIGEST.TRIMMED_MEAN", a.toArray(), false)
+        return asFloat(r)
+    }
+
+    public func time(): (Int64, Int64) {
+        let a = Array<String>()
+        let r = this.dispatch("TIME", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：TIME")
+    }
+
+    public func topkAdd(key: String, items: Array<String>): ArrayList<?String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in items) { a.add(elem(x)) }
+        let r = this.dispatch("TOPK.ADD", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：TOPK.ADD")
+    }
+
+    public func topkCount(key: String, items: Array<String>): ArrayList<Int64> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in items) { a.add(elem(x)) }
+        let r = this.dispatch("TOPK.COUNT", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：TOPK.COUNT")
+    }
+
+    public func topkIncrby(key: String, items: Array<(String, Int64)>): ArrayList<?String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (kv in items) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("TOPK.INCRBY", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：TOPK.INCRBY")
+    }
+
+    public func topkInfo(key: String): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("TOPK.INFO", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func topkList(key: String, withcount!: Bool = false): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (withcount) { a.add("WITHCOUNT") }
+        let r = this.dispatch("TOPK.LIST", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func topkQuery(key: String, items: Array<String>): ArrayList<Bool> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in items) { a.add(elem(x)) }
+        let r = this.dispatch("TOPK.QUERY", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：TOPK.QUERY")
+    }
+
+    public func topkReserve(key: String, topk: Int64, width!: ?Int64 = None, depth!: ?Int64 = None, decay!: ?Float64 = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(topk))
+        if (let Some(x) <- width) { a.add(elem(x)) }
+        if (let Some(x) <- depth) { a.add(elem(x)) }
+        if (let Some(x) <- decay) { a.add(elem(x)) }
+        let r = this.dispatch("TOPK.RESERVE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func touch(keys: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("TOUCH", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func trimslots(numranges: Array<(Int64, String)>): Bool {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：TRIMSLOTS")
+    }
+
+    public func tsAdd(key: String, timestamp: String, value: Float64, retentionPeriod!: ?Int64 = None, eNCODING!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, oNDUPLICATE!: Bool = false, bLOCK2!: ?Duration = None, fIRST2!: Bool = false, lAST2!: Bool = false, mIN2!: Bool = false, mAX2!: Bool = false, sUM2!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(timestamp))
+        a.add(elem(value))
+        if (let Some(x) <- retentionPeriod) { a.add("RETENTION"); a.add(elem(x)) }
+        if (eNCODING) { a.add("ENCODING") }
+        if (cOMPRESSED) { a.add("COMPRESSED") }
+        if (uNCOMPRESSED) { a.add("UNCOMPRESSED") }
+        if (let Some(x) <- chunkSizeSize) { a.add("CHUNK_SIZE"); a.add(elem(x)) }
+        if (dUPLICATEPOLICY) { a.add("DUPLICATE_POLICY") }
+        if (let Some(x) <- bLOCK) { a.add("BLOCK"); a.add(elem(x)) }
+        if (fIRST) { a.add("FIRST") }
+        if (lAST) { a.add("LAST") }
+        if (mIN) { a.add("MIN") }
+        if (mAX) { a.add("MAX") }
+        if (sUM) { a.add("SUM") }
+        if (oNDUPLICATE) { a.add("ON_DUPLICATE") }
+        if (let Some(x) <- bLOCK2) { a.add("BLOCK"); a.add(elem(x)) }
+        if (fIRST2) { a.add("FIRST") }
+        if (lAST2) { a.add("LAST") }
+        if (mIN2) { a.add("MIN") }
+        if (mAX2) { a.add("MAX") }
+        if (sUM2) { a.add("SUM") }
+        if (iGNORE) { a.add("IGNORE") }
+        if (let Some(x) <- ignoreMaxTimediff) { a.add(elem(x)) }
+        if (let Some(x) <- ignoreMaxValDiff) { a.add(elem(x)) }
+        if (lABELS) { a.add("LABELS") }
+        for (kv in labels) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("TS.ADD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func tsAlter(key: String, retentionPeriod!: ?Int64 = None, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- retentionPeriod) { a.add("RETENTION"); a.add(elem(x)) }
+        if (let Some(x) <- chunkSizeSize) { a.add("CHUNK_SIZE"); a.add(elem(x)) }
+        if (dUPLICATEPOLICY) { a.add("DUPLICATE_POLICY") }
+        if (let Some(x) <- bLOCK) { a.add("BLOCK"); a.add(elem(x)) }
+        if (fIRST) { a.add("FIRST") }
+        if (lAST) { a.add("LAST") }
+        if (mIN) { a.add("MIN") }
+        if (mAX) { a.add("MAX") }
+        if (sUM) { a.add("SUM") }
+        if (iGNORE) { a.add("IGNORE") }
+        if (let Some(x) <- ignoreMaxTimediff) { a.add(elem(x)) }
+        if (let Some(x) <- ignoreMaxValDiff) { a.add(elem(x)) }
+        if (lABELS) { a.add("LABELS") }
+        for (kv in labels) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("TS.ALTER", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func tsCreate(key: String, retentionPeriod!: ?Int64 = None, eNCODING!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- retentionPeriod) { a.add("RETENTION"); a.add(elem(x)) }
+        if (eNCODING) { a.add("ENCODING") }
+        if (cOMPRESSED) { a.add("COMPRESSED") }
+        if (uNCOMPRESSED) { a.add("UNCOMPRESSED") }
+        if (let Some(x) <- chunkSizeSize) { a.add("CHUNK_SIZE"); a.add(elem(x)) }
+        if (dUPLICATEPOLICY) { a.add("DUPLICATE_POLICY") }
+        if (let Some(x) <- bLOCK) { a.add("BLOCK"); a.add(elem(x)) }
+        if (fIRST) { a.add("FIRST") }
+        if (lAST) { a.add("LAST") }
+        if (mIN) { a.add("MIN") }
+        if (mAX) { a.add("MAX") }
+        if (sUM) { a.add("SUM") }
+        if (iGNORE) { a.add("IGNORE") }
+        if (let Some(x) <- ignoreMaxTimediff) { a.add(elem(x)) }
+        if (let Some(x) <- ignoreMaxValDiff) { a.add(elem(x)) }
+        if (lABELS) { a.add("LABELS") }
+        for (kv in labels) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("TS.CREATE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func tsCreaterule(sourceKey: String, destKey: String, bucketDuration: Int64, aGGREGATION!: Bool = false, avg!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, range!: Bool = false, count!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, alignTimestamp!: ?Int64 = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(sourceKey))
+        a.add(elem(destKey))
+        if (aGGREGATION) { a.add("AGGREGATION") }
+        if (avg) { a.add("avg") }
+        if (sum) { a.add("sum") }
+        if (min) { a.add("min") }
+        if (max) { a.add("max") }
+        if (range) { a.add("range") }
+        if (count) { a.add("count") }
+        if (first) { a.add("first") }
+        if (last) { a.add("last") }
+        if (stdP) { a.add("std.p") }
+        if (stdS) { a.add("std.s") }
+        if (varP) { a.add("var.p") }
+        if (varS) { a.add("var.s") }
+        if (twa) { a.add("twa") }
+        if (countnan) { a.add("countnan") }
+        if (countall) { a.add("countall") }
+        a.add(elem(bucketDuration))
+        if (let Some(x) <- alignTimestamp) { a.add(elem(x)) }
+        let r = this.dispatch("TS.CREATERULE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func tsDecrby(key: String, subtrahend: Float64, timestampToken!: Bool = false, timestamp!: ?String = None, retentionToken!: Bool = false, retentionPeriod!: ?Int64 = None, encodingToken!: Bool = false, compressed!: Bool = false, uncompressed!: Bool = false, chunkSizeToken!: Bool = false, size!: ?Int64 = None, duplicatePolicyToken!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, ignoreToken!: Bool = false, ignoreMaxTimeDiff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsToken!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(subtrahend))
+        if (timestampToken) { a.add("TIMESTAMP") }
+        if (let Some(x) <- timestamp) { a.add(elem(x)) }
+        if (retentionToken) { a.add("RETENTION") }
+        if (let Some(x) <- retentionPeriod) { a.add(elem(x)) }
+        if (encodingToken) { a.add("ENCODING") }
+        if (compressed) { a.add("COMPRESSED") }
+        if (uncompressed) { a.add("UNCOMPRESSED") }
+        if (chunkSizeToken) { a.add("CHUNK_SIZE") }
+        if (let Some(x) <- size) { a.add(elem(x)) }
+        if (duplicatePolicyToken) { a.add("DUPLICATE_POLICY") }
+        if (let Some(x) <- bLOCK) { a.add("BLOCK"); a.add(elem(x)) }
+        if (fIRST) { a.add("FIRST") }
+        if (lAST) { a.add("LAST") }
+        if (mIN) { a.add("MIN") }
+        if (mAX) { a.add("MAX") }
+        if (sUM) { a.add("SUM") }
+        if (ignoreToken) { a.add("IGNORE") }
+        if (let Some(x) <- ignoreMaxTimeDiff) { a.add(elem(x)) }
+        if (let Some(x) <- ignoreMaxValDiff) { a.add(elem(x)) }
+        if (labelsToken) { a.add("LABELS") }
+        for (kv in labels) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("TS.DECRBY", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func tsDel(key: String, fromTimestamp: Int64, toTimestamp: Int64): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(fromTimestamp))
+        a.add(elem(toTimestamp))
+        let r = this.dispatch("TS.DEL", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func tsDeleterule(sourceKey: String, destKey: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(sourceKey))
+        a.add(elem(destKey))
+        let r = this.dispatch("TS.DELETERULE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func tsGet(key: String, latest!: Bool = false): ?(Int64, Float64) {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (latest) { a.add("LATEST") }
+        let r = this.dispatch("TS.GET", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：TS.GET")
+    }
+
+    public func tsIncrby(key: String, addend: Float64, timestampToken!: Bool = false, timestamp!: ?String = None, retentionToken!: Bool = false, retentionPeriod!: ?Int64 = None, encodingToken!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeToken!: Bool = false, size!: ?Int64 = None, duplicatePolicyToken!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, ignoreToken!: Bool = false, ignoreMaxTimeDiff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsToken!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(addend))
+        if (timestampToken) { a.add("TIMESTAMP") }
+        if (let Some(x) <- timestamp) { a.add(elem(x)) }
+        if (retentionToken) { a.add("RETENTION") }
+        if (let Some(x) <- retentionPeriod) { a.add(elem(x)) }
+        if (encodingToken) { a.add("ENCODING") }
+        if (cOMPRESSED) { a.add("COMPRESSED") }
+        if (uNCOMPRESSED) { a.add("UNCOMPRESSED") }
+        if (chunkSizeToken) { a.add("CHUNK_SIZE") }
+        if (let Some(x) <- size) { a.add(elem(x)) }
+        if (duplicatePolicyToken) { a.add("DUPLICATE_POLICY") }
+        if (let Some(x) <- bLOCK) { a.add("BLOCK"); a.add(elem(x)) }
+        if (fIRST) { a.add("FIRST") }
+        if (lAST) { a.add("LAST") }
+        if (mIN) { a.add("MIN") }
+        if (mAX) { a.add("MAX") }
+        if (sUM) { a.add("SUM") }
+        if (ignoreToken) { a.add("IGNORE") }
+        if (let Some(x) <- ignoreMaxTimeDiff) { a.add(elem(x)) }
+        if (let Some(x) <- ignoreMaxValDiff) { a.add(elem(x)) }
+        if (labelsToken) { a.add("LABELS") }
+        for (kv in labels) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("TS.INCRBY", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func tsInfo(key: String, dEBUG!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (dEBUG) { a.add("DEBUG") }
+        throw RedisErrorException("返回类型待定型（T3.4）：TS.INFO")
+    }
+
+    public func tsMadd(key: String, timestamp: String, value: Float64): ArrayList<Int64> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(timestamp))
+        a.add(elem(value))
+        let r = this.dispatch("TS.MADD", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：TS.MADD")
+    }
+
+    public func tsMget(filterExprs: Array<String>, latest!: Bool = false, withlabels!: Bool = false, selectedLabelsToken!: Bool = false, labels!: Array<String> = [], filterToken!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        if (latest) { a.add("LATEST") }
+        if (withlabels) { a.add("WITHLABELS") }
+        if (selectedLabelsToken) { a.add("SELECTED_LABELS") }
+        for (x in labels) { a.add(elem(x)) }
+        if (filterToken) { a.add("FILTER") }
+        for (x in filterExprs) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：TS.MGET")
+    }
+
+    public func tsMrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(fromTimestamp))
+        a.add(elem(toTimestamp))
+        if (lATEST) { a.add("LATEST") }
+        if (fILTERBYTS) { a.add("FILTER_BY_TS") }
+        for (x in timestamps) { a.add(elem(x)) }
+        if (fILTERBYVALUE) { a.add("FILTER_BY_VALUE") }
+        if (let Some(x) <- min) { a.add(elem(x)) }
+        if (let Some(x) <- max) { a.add(elem(x)) }
+        if (wITHLABELS) { a.add("WITHLABELS") }
+        if (sELECTEDLABELS) { a.add("SELECTED_LABELS") }
+        for (x in labels) { a.add(elem(x)) }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (let Some(x) <- alignment) { a.add("ALIGN"); a.add(elem(x)) }
+        if (aGGREGATION) { a.add("AGGREGATION") }
+        if (let Some(x) <- aggregators) { a.add(elem(x)) }
+        if (let Some(x) <- bucketDuration) { a.add(elem(x)) }
+        if (mid) { a.add("mid") }
+        if (start) { a.add("start") }
+        if (end) { a.add("end") }
+        if (arg) { a.add("+") }
+        if (arg2) { a.add("-") }
+        if (arg3) { a.add("~") }
+        if (eMPTY) { a.add("EMPTY") }
+        if (fILTER) { a.add("FILTER") }
+        for (x in filterExprs) { a.add(elem(x)) }
+        if (gROUPBY) { a.add("GROUPBY") }
+        if (let Some(x) <- label) { a.add(elem(x)) }
+        if (rEDUCE) { a.add("REDUCE") }
+        if (avg) { a.add("avg") }
+        if (sum) { a.add("sum") }
+        if (min2) { a.add("min") }
+        if (max2) { a.add("max") }
+        if (range) { a.add("range") }
+        if (count2) { a.add("count") }
+        if (first) { a.add("first") }
+        if (last) { a.add("last") }
+        if (stdP) { a.add("std.p") }
+        if (stdS) { a.add("std.s") }
+        if (varP) { a.add("var.p") }
+        if (varS) { a.add("var.s") }
+        if (twa) { a.add("twa") }
+        if (countnan) { a.add("countnan") }
+        if (countall) { a.add("countall") }
+        if (eXCLUDEEMPTY) { a.add("EXCLUDEEMPTY") }
+        throw RedisErrorException("返回类型待定型（T3.4）：TS.MRANGE")
+    }
+
+    public func tsMrevrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(fromTimestamp))
+        a.add(elem(toTimestamp))
+        if (lATEST) { a.add("LATEST") }
+        if (fILTERBYTS) { a.add("FILTER_BY_TS") }
+        for (x in timestamps) { a.add(elem(x)) }
+        if (fILTERBYVALUE) { a.add("FILTER_BY_VALUE") }
+        if (let Some(x) <- min) { a.add(elem(x)) }
+        if (let Some(x) <- max) { a.add(elem(x)) }
+        if (wITHLABELS) { a.add("WITHLABELS") }
+        if (sELECTEDLABELS) { a.add("SELECTED_LABELS") }
+        for (x in labels) { a.add(elem(x)) }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (let Some(x) <- alignment) { a.add("ALIGN"); a.add(elem(x)) }
+        if (aGGREGATION) { a.add("AGGREGATION") }
+        if (let Some(x) <- aggregators) { a.add(elem(x)) }
+        if (let Some(x) <- bucketDuration) { a.add(elem(x)) }
+        if (mid) { a.add("mid") }
+        if (start) { a.add("start") }
+        if (end) { a.add("end") }
+        if (arg) { a.add("+") }
+        if (arg2) { a.add("-") }
+        if (arg3) { a.add("~") }
+        if (eMPTY) { a.add("EMPTY") }
+        if (fILTER) { a.add("FILTER") }
+        for (x in filterExprs) { a.add(elem(x)) }
+        if (gROUPBY) { a.add("GROUPBY") }
+        if (let Some(x) <- label) { a.add(elem(x)) }
+        if (rEDUCE) { a.add("REDUCE") }
+        if (avg) { a.add("avg") }
+        if (sum) { a.add("sum") }
+        if (min2) { a.add("min") }
+        if (max2) { a.add("max") }
+        if (range) { a.add("range") }
+        if (count2) { a.add("count") }
+        if (first) { a.add("first") }
+        if (last) { a.add("last") }
+        if (stdP) { a.add("std.p") }
+        if (stdS) { a.add("std.s") }
+        if (varP) { a.add("var.p") }
+        if (varS) { a.add("var.s") }
+        if (twa) { a.add("twa") }
+        if (countnan) { a.add("countnan") }
+        if (countall) { a.add("countall") }
+        if (eXCLUDEEMPTY) { a.add("EXCLUDEEMPTY") }
+        throw RedisErrorException("返回类型待定型（T3.4）：TS.MREVRANGE")
+    }
+
+    public func tsNrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        a.add(elem(fromTimestamp))
+        a.add(elem(toTimestamp))
+        if (latest) { a.add("LATEST") }
+        if (filterByTsToken) { a.add("FILTER_BY_TS") }
+        for (x in ts) { a.add(elem(x)) }
+        if (filterByValueToken) { a.add("FILTER_BY_VALUE") }
+        if (let Some(x) <- min) { a.add(elem(x)) }
+        if (let Some(x) <- max) { a.add(elem(x)) }
+        if (countToken) { a.add("COUNT") }
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        if (alignToken) { a.add("ALIGN") }
+        if (let Some(x) <- align) { a.add(elem(x)) }
+        if (aggregation) { a.add("AGGREGATION") }
+        if (let Some(x) <- aggregators) { a.add(elem(x)) }
+        if (let Some(x) <- bucketDuration) { a.add(elem(x)) }
+        if (buckettimestampToken) { a.add("BUCKETTIMESTAMP") }
+        if (start) { a.add("start") }
+        if (start2) { a.add("-") }
+        if (end) { a.add("end") }
+        if (end2) { a.add("+") }
+        if (mid) { a.add("mid") }
+        if (mid2) { a.add("~") }
+        if (emptyToken) { a.add("EMPTY") }
+        throw RedisErrorException("返回类型待定型（T3.4）：TS.NRANGE")
+    }
+
+    public func tsNrevrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        a.add(elem(fromTimestamp))
+        a.add(elem(toTimestamp))
+        if (latest) { a.add("LATEST") }
+        if (filterByTsToken) { a.add("FILTER_BY_TS") }
+        for (x in ts) { a.add(elem(x)) }
+        if (filterByValueToken) { a.add("FILTER_BY_VALUE") }
+        if (let Some(x) <- min) { a.add(elem(x)) }
+        if (let Some(x) <- max) { a.add(elem(x)) }
+        if (countToken) { a.add("COUNT") }
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        if (alignToken) { a.add("ALIGN") }
+        if (let Some(x) <- align) { a.add(elem(x)) }
+        if (aggregation) { a.add("AGGREGATION") }
+        if (let Some(x) <- aggregators) { a.add(elem(x)) }
+        if (let Some(x) <- bucketDuration) { a.add(elem(x)) }
+        if (buckettimestampToken) { a.add("BUCKETTIMESTAMP") }
+        if (start) { a.add("start") }
+        if (start2) { a.add("-") }
+        if (end) { a.add("end") }
+        if (end2) { a.add("+") }
+        if (mid) { a.add("mid") }
+        if (mid2) { a.add("~") }
+        if (emptyToken) { a.add("EMPTY") }
+        throw RedisErrorException("返回类型待定型（T3.4）：TS.NREVRANGE")
+    }
+
+    public func tsQueryindex(filterExprs: Array<String>): ArrayList<String> {
+        let a = ArrayList<String>()
+        for (x in filterExprs) { a.add(elem(x)) }
+        let r = this.dispatch("TS.QUERYINDEX", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func tsQuerylabels(lABELS!: Bool = false, vALUES!: Bool = false, label!: ?String = None, fILTER!: Bool = false, filterExprs!: Array<String> = []): ArrayList<String> {
+        let a = ArrayList<String>()
+        if (lABELS) { a.add("LABELS") }
+        if (vALUES) { a.add("VALUES") }
+        if (let Some(x) <- label) { a.add(elem(x)) }
+        if (fILTER) { a.add("FILTER") }
+        for (x in filterExprs) { a.add(elem(x)) }
+        let r = this.dispatch("TS.QUERYLABELS", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<(Int64, Float64)> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(fromTimestamp))
+        a.add(elem(toTimestamp))
+        if (latest) { a.add("LATEST") }
+        if (filterByTsToken) { a.add("FILTER_BY_TS") }
+        for (x in ts) { a.add(elem(x)) }
+        if (filterByValueToken) { a.add("FILTER_BY_VALUE") }
+        if (let Some(x) <- min) { a.add(elem(x)) }
+        if (let Some(x) <- max) { a.add(elem(x)) }
+        if (countToken) { a.add("COUNT") }
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        if (alignToken) { a.add("ALIGN") }
+        if (let Some(x) <- align) { a.add(elem(x)) }
+        if (aggregation) { a.add("AGGREGATION") }
+        if (let Some(x) <- aggregators) { a.add(elem(x)) }
+        if (let Some(x) <- bucketDuration) { a.add(elem(x)) }
+        if (buckettimestampToken) { a.add("BUCKETTIMESTAMP") }
+        if (start) { a.add("start") }
+        if (start2) { a.add("-") }
+        if (end) { a.add("end") }
+        if (end2) { a.add("+") }
+        if (mid) { a.add("mid") }
+        if (mid2) { a.add("~") }
+        if (emptyToken) { a.add("EMPTY") }
+        let r = this.dispatch("TS.RANGE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：TS.RANGE")
+    }
+
+    public func tsRead(key: String, timestamp: String, blockMilliseconds!: ?Int64 = None, minCount!: ?Int64 = None, maxCount!: ?Int64 = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(timestamp))
+        if (let Some(x) <- blockMilliseconds) { a.add("BLOCK"); a.add(elem(x)) }
+        if (let Some(x) <- minCount) { a.add(elem(x)) }
+        if (let Some(x) <- maxCount) { a.add("MAX_COUNT"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：TS.READ")
+    }
+
+    public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<(Int64, Float64)> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(fromTimestamp))
+        a.add(elem(toTimestamp))
+        if (latest) { a.add("LATEST") }
+        if (filterByTsToken) { a.add("FILTER_BY_TS") }
+        for (x in ts) { a.add(elem(x)) }
+        if (filterByValueToken) { a.add("FILTER_BY_VALUE") }
+        if (let Some(x) <- min) { a.add(elem(x)) }
+        if (let Some(x) <- max) { a.add(elem(x)) }
+        if (countToken) { a.add("COUNT") }
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        if (alignToken) { a.add("ALIGN") }
+        if (let Some(x) <- align) { a.add(elem(x)) }
+        if (aggregation) { a.add("AGGREGATION") }
+        if (let Some(x) <- aggregators) { a.add(elem(x)) }
+        if (let Some(x) <- bucketDuration) { a.add(elem(x)) }
+        if (buckettimestampToken) { a.add("BUCKETTIMESTAMP") }
+        if (start) { a.add("start") }
+        if (start2) { a.add("-") }
+        if (end) { a.add("end") }
+        if (end2) { a.add("+") }
+        if (mid) { a.add("mid") }
+        if (mid2) { a.add("~") }
+        if (emptyToken) { a.add("EMPTY") }
+        let r = this.dispatch("TS.REVRANGE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：TS.REVRANGE")
+    }
+
+    public func ttl(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("TTL", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func typeCmd(key: String): String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("TYPE", a.toArray(), false)
+        return asStringOrEmpty(r)
+    }
+
+    public func unlink(keys: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("UNLINK", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func unsubscribe(channels!: Array<String> = []): Unit {
+        let a = ArrayList<String>()
+        for (x in channels) { a.add(elem(x)) }
+        let r = this.dispatch("UNSUBSCRIBE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：UNSUBSCRIBE")
+    }
+
+    public func unwatch(): Bool {
+        let a = Array<String>()
+        let r = this.dispatch("UNWATCH", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func vadd(key: String, vector: String, element: String, reduceDim!: ?Int64 = None, fp32!: Bool = false, values!: Bool = false, cas!: Bool = false, noquant!: Bool = false, bin!: Bool = false, q8!: Bool = false, efBuildExplorationFactor!: ?Int64 = None, setattrAttributes!: ?String = None, numlinks!: ?Int64 = None): Bool {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：VADD")
+    }
+
+    public func vcard(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("VCARD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func vdim(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("VDIM", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func vemb(key: String, element: String, raw!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(element))
+        if (raw) { a.add("RAW") }
+        throw RedisErrorException("返回类型待定型（T3.4）：VEMB")
+    }
+
+    public func vgetattr(key: String, element: String): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(element))
+        let r = this.dispatch("VGETATTR", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func vinfo(key: String): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("VINFO", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func vismember(key: String, element: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(element))
+        let r = this.dispatch("VISMEMBER", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func vlinks(key: String, element: String, withscores!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(element))
+        if (withscores) { a.add("WITHSCORES") }
+        throw RedisErrorException("返回类型待定型（T3.4）：VLINKS")
+    }
+
+    public func vrandmember(key: String, count!: ?Int64 = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：VRANDMEMBER")
+    }
+
+    public func vrange(key: String, start: String, end: String, count!: ?Int64 = None): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(end))
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        let r = this.dispatch("VRANGE", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func vrem(key: String, element: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(element))
+        let r = this.dispatch("VREM", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func vsetattr(key: String, element: String, json: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(element))
+        a.add(elem(json))
+        let r = this.dispatch("VSETATTR", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func vsim(key: String, vectorOrElement: String, ele!: Bool = false, fp32!: Bool = false, values!: Bool = false, withscores!: Bool = false, withattribs!: Bool = false, count!: ?Int64 = None, epsilonMaxDistance!: ?Float64 = None, efSearchExplorationFactor!: ?Int64 = None, filterExpression!: ?String = None, maxFilteringEffort!: ?Int64 = None, truth!: Bool = false, nothread!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (ele) { a.add("ELE") }
+        if (fp32) { a.add("FP32") }
+        if (values) { a.add("VALUES") }
+        a.add(elem(vectorOrElement))
+        if (withscores) { a.add("WITHSCORES") }
+        if (withattribs) { a.add("WITHATTRIBS") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (let Some(x) <- epsilonMaxDistance) { a.add("EPSILON"); a.add(elem(x)) }
+        if (let Some(x) <- efSearchExplorationFactor) { a.add("EF"); a.add(elem(x)) }
+        if (let Some(x) <- filterExpression) { a.add("FILTER"); a.add(elem(x)) }
+        if (let Some(x) <- maxFilteringEffort) { a.add("FILTER-EF"); a.add(elem(x)) }
+        if (truth) { a.add("TRUTH") }
+        if (nothread) { a.add("NOTHREAD") }
+        throw RedisErrorException("返回类型待定型（T3.4）：VSIM")
+    }
+
+    public func wait(numreplicas: Int64, timeout: Duration): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(numreplicas))
+        a.add(elem(timeout))
+        let r = this.dispatch("WAIT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): ArrayList<Int64> {
+        let a = ArrayList<String>()
+        a.add(elem(numlocal))
+        a.add(elem(numreplicas))
+        a.add(elem(timeout))
+        let r = this.dispatch("WAITAOF", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：WAITAOF")
+    }
+
+    public func watch(keys: Array<String>): Bool {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("WATCH", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func xack(key: String, group: String, ids: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(group))
+        for (x in ids) { a.add(elem(x)) }
+        let r = this.dispatch("XACK", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：XACKDEL")
+    }
+
+    public func xadd(key: String, fields: Array<(String, String)>, nomkstream!: Bool = false, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false, idmpautoPid!: ?String = None, idmpPid!: ?String = None, idmpIid!: ?String = None, maxlen!: Bool = false, minid!: Bool = false, equal!: Bool = false, approximately!: Bool = false, threshold!: ?String = None, limitCount!: ?Int64 = None, autoId!: Bool = false, id!: ?String = None): ?String {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：XADD")
+    }
+
+    public func xautoclaim(key: String, group: String, consumer: String, minIdleTime: Int64, start: String, count!: ?Int64 = None, justid!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(group))
+        a.add(elem(consumer))
+        a.add(elem(minIdleTime))
+        a.add(elem(start))
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (justid) { a.add("JUSTID") }
+        throw RedisErrorException("返回类型待定型（T3.4）：XAUTOCLAIM")
+    }
+
+    public func xcfgset(key: String, idmpDuration!: ?Int64 = None, idmpMaxsize!: ?Int64 = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- idmpDuration) { a.add("IDMP-DURATION"); a.add(elem(x)) }
+        if (let Some(x) <- idmpMaxsize) { a.add("IDMP-MAXSIZE"); a.add(elem(x)) }
+        let r = this.dispatch("XCFGSET", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func xclaim(key: String, group: String, consumer: String, minIdleTime: Int64, ids: Array<String>, idleMs!: ?Int64 = None, timeUnixTimeMilliseconds!: ?Int64 = None, retrycountCount!: ?Int64 = None, force!: Bool = false, justid!: Bool = false, lastid!: ?String = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(group))
+        a.add(elem(consumer))
+        a.add(elem(minIdleTime))
+        for (x in ids) { a.add(elem(x)) }
+        if (let Some(x) <- idleMs) { a.add("IDLE"); a.add(elem(x)) }
+        if (let Some(x) <- timeUnixTimeMilliseconds) { a.add("TIME"); a.add(elem(x)) }
+        if (let Some(x) <- retrycountCount) { a.add("RETRYCOUNT"); a.add(elem(x)) }
+        if (force) { a.add("FORCE") }
+        if (justid) { a.add("JUSTID") }
+        if (let Some(x) <- lastid) { a.add("LASTID"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：XCLAIM")
+    }
+
+    public func xdel(key: String, ids: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in ids) { a.add(elem(x)) }
+        let r = this.dispatch("XDEL", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func xdelex(key: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：XDELEX")
+    }
+
+    public func xgroup(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：XGROUP")
+    }
+
+    public func xgroupCreate(key: String, group: String, id!: ?String = None, newId!: Bool = false, mkstream!: Bool = false, entriesread!: ?Int64 = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(group))
+        if (let Some(x) <- id) { a.add(elem(x)) }
+        if (newId) { a.add("$") }
+        if (mkstream) { a.add("MKSTREAM") }
+        if (let Some(x) <- entriesread) { a.add("ENTRIESREAD"); a.add(elem(x)) }
+        let r = this.dispatch("XGROUP CREATE", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func xgroupCreateconsumer(key: String, group: String, consumer: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(group))
+        a.add(elem(consumer))
+        let r = this.dispatch("XGROUP CREATECONSUMER", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func xgroupDelconsumer(key: String, group: String, consumer: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(group))
+        a.add(elem(consumer))
+        let r = this.dispatch("XGROUP DELCONSUMER", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func xgroupDestroy(key: String, group: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(group))
+        let r = this.dispatch("XGROUP DESTROY", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func xgroupHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("XGROUP HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func xgroupSetid(key: String, group: String, id!: ?String = None, newId!: Bool = false, entriesread!: ?Int64 = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(group))
+        if (let Some(x) <- id) { a.add(elem(x)) }
+        if (newId) { a.add("$") }
+        if (let Some(x) <- entriesread) { a.add("ENTRIESREAD"); a.add(elem(x)) }
+        let r = this.dispatch("XGROUP SETID", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func xidmprecord(key: String, pid: String, iid: String, streamId: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(pid))
+        a.add(elem(iid))
+        a.add(elem(streamId))
+        let r = this.dispatch("XIDMPRECORD", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func xinfo(args: Array<String>): PendingReply {
+        let a = args
+        throw RedisErrorException("返回类型待定型（T3.4）：XINFO")
+    }
+
+    public func xinfoConsumers(key: String, group: String): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(group))
+        throw RedisErrorException("返回类型待定型（T3.4）：XINFO CONSUMERS")
+    }
+
+    public func xinfoGroups(key: String): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        throw RedisErrorException("返回类型待定型（T3.4）：XINFO GROUPS")
+    }
+
+    public func xinfoHelp(): ArrayList<String> {
+        let a = Array<String>()
+        let r = this.dispatch("XINFO HELP", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func xinfoStream(key: String, full!: Bool = false, count!: ?Int64 = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (full) { a.add("FULL") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：XINFO STREAM")
+    }
+
+    public func xlen(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("XLEN", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool = false, fail!: Bool = false, fatal!: Bool = false, retrycountCount!: ?Int64 = None, force!: Bool = false): ArrayList<Int64> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：XNACK")
+    }
+
+    public func xpending(key: String, group: String, idleMinIdleTime!: ?Int64 = None, start!: ?String = None, end!: ?String = None, count!: ?Int64 = None, consumer!: ?String = None): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(group))
+        if (let Some(x) <- idleMinIdleTime) { a.add("IDLE"); a.add(elem(x)) }
+        if (let Some(x) <- start) { a.add(elem(x)) }
+        if (let Some(x) <- end) { a.add(elem(x)) }
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        if (let Some(x) <- consumer) { a.add(elem(x)) }
+        let r = this.dispatch("XPENDING", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func xrange(key: String, start: String, end: String, count!: ?Int64 = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(end))
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：XRANGE")
+    }
+
+    public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): PendingReply {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：XREAD")
+    }
+
+    public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): PendingReply {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：XREADGROUP")
+    }
+
+    public func xrevrange(key: String, end: String, start: String, count!: ?Int64 = None): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(end))
+        a.add(elem(start))
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：XREVRANGE")
+    }
+
+    public func xsetid(key: String, lastId: String, entriesAdded!: ?Int64 = None, maxDeletedId!: ?String = None): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(lastId))
+        if (let Some(x) <- entriesAdded) { a.add("ENTRIESADDED"); a.add(elem(x)) }
+        if (let Some(x) <- maxDeletedId) { a.add("MAXDELETEDID"); a.add(elem(x)) }
+        let r = this.dispatch("XSETID", a.toArray(), false)
+        return asBool(r)
+    }
+
+    public func xtrim(key: String, threshold: String, maxlen!: Bool = false, minid!: Bool = false, equal!: Bool = false, approximately!: Bool = false, limitCount!: ?Int64 = None, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (maxlen) { a.add("MAXLEN") }
+        if (minid) { a.add("MINID") }
+        if (equal) { a.add("=") }
+        if (approximately) { a.add("~") }
+        a.add(elem(threshold))
+        if (let Some(x) <- limitCount) { a.add("LIMIT"); a.add(elem(x)) }
+        if (keepref) { a.add("KEEPREF") }
+        if (delref) { a.add("DELREF") }
+        if (acked) { a.add("ACKED") }
+        let r = this.dispatch("XTRIM", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zadd(key: String, scores: Array<(Float64, String)>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false, change!: Bool = false, increment!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        if (change) { a.add("CH") }
+        if (increment) { a.add("INCR") }
+        for (kv in scores) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("ZADD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zcard(key: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("ZCARD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zcount(key: String, min: Float64, max: Float64): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(min))
+        a.add(elem(max))
+        let r = this.dispatch("ZCOUNT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zdiff(keys: Array<String>, withscores!: Bool = false): ArrayList<String> {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        if (withscores) { a.add("WITHSCORES") }
+        let r = this.dispatch("ZDIFF", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func zdiffstore(destination: String, keys: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(destination))
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("ZDIFFSTORE", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zincrby(key: String, increment: Int64, member: String): Float64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(increment))
+        a.add(elem(member))
+        let r = this.dispatch("ZINCRBY", a.toArray(), false)
+        return asFloat(r)
+    }
+
+    public func zinter(keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false, withscores!: Bool = false): ArrayList<String> {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        for (x in weightsWeights) { a.add(elem(x)) }
+        if (sum) { a.add("SUM") }
+        if (min) { a.add("MIN") }
+        if (max) { a.add("MAX") }
+        if (count) { a.add("COUNT") }
+        if (withscores) { a.add("WITHSCORES") }
+        let r = this.dispatch("ZINTER", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func zintercard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        if (let Some(x) <- limit) { a.add("LIMIT"); a.add(elem(x)) }
+        let r = this.dispatch("ZINTERCARD", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zinterstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(destination))
+        for (x in keys) { a.add(elem(x)) }
+        for (x in weightsWeights) { a.add(elem(x)) }
+        if (sum) { a.add("SUM") }
+        if (min) { a.add("MIN") }
+        if (max) { a.add("MAX") }
+        if (count) { a.add("COUNT") }
+        let r = this.dispatch("ZINTERSTORE", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zlexcount(key: String, min: String, max: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(min))
+        a.add(elem(max))
+        let r = this.dispatch("ZLEXCOUNT", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zmove(source: String, destination: String, min!: Bool = false, max!: Bool = false, byscore!: Bool = false, scoreMin!: ?Float64 = None, scoreMax!: ?Float64 = None, count!: ?Int64 = None): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(source))
+        a.add(elem(destination))
+        if (min) { a.add("MIN") }
+        if (max) { a.add("MAX") }
+        if (byscore) { a.add("BYSCORE") }
+        if (let Some(x) <- scoreMin) { a.add(elem(x)) }
+        if (let Some(x) <- scoreMax) { a.add(elem(x)) }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        let r = this.dispatch("ZMOVE", a.toArray(), false)
+        return asString(r)
+    }
+
+    public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false): ArrayList<?String> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：ZMOVEMEMBER")
+    }
+
+    public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        if (min) { a.add("MIN") }
+        if (max) { a.add("MAX") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        let r = this.dispatch("ZMPOP", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：ZMPOP")
+    }
+
+    public func zmscore(key: String, members: Array<String>): ArrayList<?Float64> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in members) { a.add(elem(x)) }
+        let r = this.dispatch("ZMSCORE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：ZMSCORE")
+    }
+
+    public func zpopmax(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        let r = this.dispatch("ZPOPMAX", a.toArray(), false)
+        return asScoredPairs(r)
+    }
+
+    public func zpopmin(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        let r = this.dispatch("ZPOPMIN", a.toArray(), false)
+        return asScoredPairs(r)
+    }
+
+    public func zrandmember(key: String, count!: ?Int64 = None, withscores!: Bool = false): PendingReply {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        if (withscores) { a.add("WITHSCORES") }
+        throw RedisErrorException("返回类型待定型（T3.4）：ZRANDMEMBER")
+    }
+
+    public func zrange(key: String, start: String, stop: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, withscores!: Bool = false): ArrayList<String> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：ZRANGE")
+    }
+
+    public func zrangebylex(key: String, min: String, max: String, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：ZRANGEBYLEX")
+    }
+
+    public func zrangebyscore(key: String, min: Float64, max: Float64, withscores!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：ZRANGEBYSCORE")
+    }
+
+    public func zrangestore(dst: String, src: String, min: String, max: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): Int64 {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：ZRANGESTORE")
+    }
+
+    public func zrank(key: String, member: String, withscore!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(member))
+        if (withscore) { a.add("WITHSCORE") }
+        let r = this.dispatch("ZRANK", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zrem(key: String, members: Array<String>): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (x in members) { a.add(elem(x)) }
+        let r = this.dispatch("ZREM", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zremrangebylex(key: String, min: String, max: String): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(min))
+        a.add(elem(max))
+        let r = this.dispatch("ZREMRANGEBYLEX", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zremrangebyrank(key: String, start: Int64, stop: Int64): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(stop))
+        let r = this.dispatch("ZREMRANGEBYRANK", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zremrangebyscore(key: String, min: Float64, max: Float64): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(min))
+        a.add(elem(max))
+        let r = this.dispatch("ZREMRANGEBYSCORE", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zrevrange(key: String, start: Int64, stop: Int64, withscores!: Bool = false): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(stop))
+        if (withscores) { a.add("WITHSCORES") }
+        let r = this.dispatch("ZREVRANGE", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func zrevrangebylex(key: String, max: String, min: String, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：ZREVRANGEBYLEX")
+    }
+
+    public func zrevrangebyscore(key: String, max: Float64, min: Float64, withscores!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
+        throw RedisErrorException("参数拼装待完善（T5.1b）：ZREVRANGEBYSCORE")
+    }
+
+    public func zrevrank(key: String, member: String, withscore!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(member))
+        if (withscore) { a.add("WITHSCORE") }
+        let r = this.dispatch("ZREVRANK", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<(String, Float64)>) {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(cursor))
+        if (let Some(x) <- matchCmdPattern) { a.add("MATCH"); a.add(elem(x)) }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        let r = this.dispatch("ZSCAN", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：ZSCAN")
+    }
+
+    public func zscore(key: String, member: String): Float64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(member))
+        let r = this.dispatch("ZSCORE", a.toArray(), false)
+        return asFloat(r)
+    }
+
+    public func zunion(keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false, withscores!: Bool = false): ArrayList<String> {
+        let a = ArrayList<String>()
+        for (x in keys) { a.add(elem(x)) }
+        for (x in weightsWeights) { a.add(elem(x)) }
+        if (sum) { a.add("SUM") }
+        if (min) { a.add("MIN") }
+        if (max) { a.add("MAX") }
+        if (count) { a.add("COUNT") }
+        if (withscores) { a.add("WITHSCORES") }
+        let r = this.dispatch("ZUNION", a.toArray(), false)
+        return asStringList(r)
+    }
+
+    public func zunionstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(destination))
+        for (x in keys) { a.add(elem(x)) }
+        for (x in weightsWeights) { a.add(elem(x)) }
+        if (sum) { a.add("SUM") }
+        if (min) { a.add("MIN") }
+        if (max) { a.add("MAX") }
+        if (count) { a.add("COUNT") }
+        let r = this.dispatch("ZUNIONSTORE", a.toArray(), false)
+        return asInt(r)
+    }
+
+    public func ftConfigGetLegacy(option: String): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(option))
+        let r = this.dispatch("_FT.CONFIG GET", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func ftConfigHelpLegacy(option: String): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add(elem(option))
+        let r = this.dispatch("_FT.CONFIG HELP", a.toArray(), false)
+        return asStringMap(r)
+    }
+
+    public func ftConfigSetLegacy(option: String, value: String): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(option))
+        a.add(elem(value))
+        let r = this.dispatch("_FT.CONFIG SET", a.toArray(), false)
+        return asBool(r)
+    }
+
+}

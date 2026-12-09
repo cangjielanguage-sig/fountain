@@ -17,6 +17,7 @@ package fountain::f_redis.convert
 
 import std.collection.{ArrayList, HashMap, HashSet}
 import fountain::f_redis.exception.RedisErrorException
+import std.time.*
 import fountain::f_redis.resp.*
 
 /**
@@ -30,7 +31,7 @@ import fountain::f_redis.resp.*
  */
 
 /** 批量串/简单串 → `?String`；空值返回 None。 */
-internal func asString(reply: Reply): ?String {
+protected func asString(reply: Reply): ?String {
     if (reply.isNull()) {
         return None
     }
@@ -46,8 +47,18 @@ internal func asString(reply: Reply): ?String {
     throw unexpected("string", reply)
 }
 
+/** 同 `asString`，但空值给空串（少数命令把"无值"视作空串上报）。 */
+protected func asStringOrEmpty(reply: Reply): String {
+    return asString(reply) ?? ""
+}
+
+/** 阻塞时长转毫秒整数（Redis 的 BLOCK/timeout 参数单位是毫秒）。 */
+protected func millis(d: Duration): Int64 {
+    return d.toNanoseconds() / 1000000
+}
+
 /** 整数 → `Int64`；空值按 0 处理（计数类命令的语义）。 */
-internal func asInt(reply: Reply): Int64 {
+protected func asInt(reply: Reply): Int64 {
     if (reply.isNull()) {
         return 0
     }
@@ -61,7 +72,7 @@ internal func asInt(reply: Reply): Int64 {
 }
 
 /** 双精度 → `Float64`；空值按 0.0 处理。 */
-internal func asFloat(reply: Reply): Float64 {
+protected func asFloat(reply: Reply): Float64 {
     if (reply.isNull()) {
         return 0.0
     }
@@ -75,7 +86,7 @@ internal func asFloat(reply: Reply): Float64 {
 }
 
 /** 状态/整数 → `Bool`：`OK`、1 为真；空值与 0 为假。 */
-internal func asBool(reply: Reply): Bool {
+protected func asBool(reply: Reply): Bool {
     if (reply.isNull()) {
         return false
     }
@@ -92,7 +103,7 @@ internal func asBool(reply: Reply): Bool {
 }
 
 /** 数组/集合 → `ArrayList<String>`，跳过空值元素。 */
-internal func asStringList(reply: Reply): ArrayList<String> {
+protected func asStringList(reply: Reply): ArrayList<String> {
     let out = ArrayList<String>()
     for (item in itemsOf(reply)) {
         if (item.isNull()) {
@@ -110,12 +121,12 @@ internal func asStringList(reply: Reply): ArrayList<String> {
 }
 
 /** 映射 → `HashMap<String, String>`。 */
-internal func asStringMap(reply: Reply): HashMap<String, String> {
+protected func asStringMap(reply: Reply): HashMap<String, String> {
     let out = HashMap<String, String>()
     if (let m: ReplyMap <- reply) {
-        for ((k, v) in m.pairs) {
-            let key = asString(k) ?? ""
-            let value = asString(v) ?? ""
+        for (kv in m.pairs) {
+            let key = asString(kv[0]) ?? ""
+            let value = asString(kv[1]) ?? ""
             out[key] = value
         }
         return out
@@ -124,7 +135,7 @@ internal func asStringMap(reply: Reply): HashMap<String, String> {
 }
 
 /** 数组/集合 → `HashSet<String>`（重复元素自动去重）。 */
-internal func asStringSet(reply: Reply): HashSet<String> {
+protected func asStringSet(reply: Reply): HashSet<String> {
     let out = HashSet<String>()
     for (s in asStringList(reply)) {
         out.add(s)
@@ -133,7 +144,7 @@ internal func asStringSet(reply: Reply): HashSet<String> {
 }
 
 /** 成对序列 `[[m,s],…]` → `ArrayList<(String, Float64)>`；只接受已归一的嵌套形状。 */
-internal func asScoredPairs(reply: Reply): ArrayList<(String, Float64)> {
+protected func asScoredPairs(reply: Reply): ArrayList<(String, Float64)> {
     let out = ArrayList<(String, Float64)>()
     for (item in itemsOf(reply)) {
         if (let pair: ReplyArray <- item) {
