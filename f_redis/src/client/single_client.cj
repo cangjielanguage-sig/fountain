@@ -3577,10 +3577,10 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func moduleList(): PendingReply {
+    public func moduleList(): ArrayList<HashMap<String, String>> {
         let a = Array<String>()
         let r = this.dispatch("MODULE LIST", a.toArray(), false)
-        return PendingReply(r)
+        return asFlatMapList(r)
     }
 
     public func moduleLoad(path: String, args!: Array<String> = []): Bool {
@@ -3923,10 +3923,10 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func replconf(): PendingReply {
+    public func replconf(): String {
         let a = Array<String>()
         let r = this.dispatch("REPLCONF", a.toArray(), false)
-        return PendingReply(r)
+        return asStringOrEmpty(r)
     }
 
     public func replicaof(host!: ?String = None, port!: ?Int64 = None, no!: Bool = false, one!: Bool = false): Bool {
@@ -4293,11 +4293,11 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func slowlogGet(count!: ?Int64 = None): PendingReply {
+    public func slowlogGet(count!: ?Int64 = None): ArrayList<SlowlogEntry> {
         let a = ArrayList<String>()
         if (let Some(x) <- count) { a.add(elem(x)) }
         let r = this.dispatch("SLOWLOG GET", a.toArray(), false)
-        return PendingReply(r)
+        return asSlowlogEntries(r)
     }
 
     public func slowlogHelp(): ArrayList<String> {

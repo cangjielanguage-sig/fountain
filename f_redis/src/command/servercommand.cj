@@ -91,13 +91,13 @@ public interface ServerCommand {
     func memoryUsage(key: String, samplesCount!: ?Int64): Int64
     func module(args: Array<String>): PendingReply
     func moduleHelp(): ArrayList<String>
-    func moduleList(): PendingReply
+    func moduleList(): ArrayList<HashMap<String, String>>
     func moduleLoad(path: String, args!: Array<String>): Bool
     func moduleLoadex(path: String, names!: Array<(String, String)>, args!: Array<String>): Bool
     func moduleUnload(name: String): Bool
     func monitor(): Bool
     func psync(replicationid: String, offset: Int64): String
-    func replconf(): PendingReply
+    func replconf(): String
     func replicaof(host!: ?String, port!: ?Int64, no!: Bool, one!: Bool): Bool
     func restoreAsking(key: String, ttl: Int64, serializedValue: String, replace!: Bool, absttl!: Bool, idletimeSeconds!: ?Int64, frequency!: ?Int64): Bool
     func role(): PendingReply
@@ -105,7 +105,7 @@ public interface ServerCommand {
     func shutdown(nosave!: Bool, save!: Bool, now!: Bool, force!: Bool, abort!: Bool): Bool
     func slaveof(host!: ?String, port!: ?Int64, no!: Bool, one!: Bool): Bool
     func slowlog(args: Array<String>): PendingReply
-    func slowlogGet(count!: ?Int64): PendingReply
+    func slowlogGet(count!: ?Int64): ArrayList<SlowlogEntry>
     func slowlogHelp(): ArrayList<String>
     func slowlogLen(): Int64
     func slowlogReset(): Bool

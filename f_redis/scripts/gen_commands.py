@@ -775,6 +775,9 @@ RETURN_OVERRIDES = {
     'EVALSHA_RO': 'LuaValue',
     'FCALL': 'LuaValue',
     'FCALL_RO': 'LuaValue',
+    'SLOWLOG GET': 'ArrayList<SlowlogEntry>',
+    'MODULE LIST': 'ArrayList<HashMap<String, String>>',
+    'REPLCONF': 'String',
 }
 
 
@@ -1054,6 +1057,8 @@ CONV = {
     'SearchResult': 'asSearchResult',
     'ArrayList<GeoResult>': 'asGeoResults',
     'LuaValue': 'asLuaValue',
+    'ArrayList<SlowlogEntry>': 'asSlowlogEntries',
+    'ArrayList<HashMap<String, String>>': 'asFlatMapList',
 }
 
 

@@ -181,4 +181,27 @@ public class Value_test {
         @Assert(Some("hello"), s.str())
         @Assert(true, s.items().isNone())
     }
+
+    @TestCase
+    public func slowlogEntryParsesSixTupleAndOldFourTuple(): Unit {
+        let modern = arr([ReplyInteger(1), ReplyInteger(1700000000), ReplyInteger(42),
+                          arr([bulk("GET"), bulk("k")]), bulk("127.0.0.1:5000"), bulk("app")])
+        let legacy = arr([ReplyInteger(2), ReplyInteger(1700000001), ReplyInteger(7), arr([bulk("SET")])])
+        let list = asSlowlogEntries(arr([modern, legacy]))
+        @Assert(2, list.size)
+        @Assert(42, list[0].durationMicros)
+        @Assert(2, list[0].commands.size)
+        @Assert(Some("app"), list[0].clientName)
+        @Assert(true, list[1].clientAddr.isNone())
+        @Assert(true, list[1].clientName.isNone())
+    }
+
+    @TestCase
+    public func moduleListParsesFlatMaps(): Unit {
+        let m = arr([bulk("name"), bulk("search"), bulk("ver"), bulk("20800")])
+        let list = asFlatMapList(arr([m]))
+        @Assert(1, list.size)
+        @Assert(Some("search"), list[0].get("name"))
+        @Assert(Some("20800"), list[0].get("ver"))
+    }
 }

@@ -1411,7 +1411,7 @@ public class UnavailableNodeCommand <: Command {
     public func moduleHelp(): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
-    public func moduleList(): PendingReply {
+    public func moduleList(): ArrayList<HashMap<String, String>> {
         throw UnavailableNodeException(peer)
     }
     public func moduleLoad(path: String, args!: Array<String>): Bool {
@@ -1429,7 +1429,7 @@ public class UnavailableNodeCommand <: Command {
     public func psync(replicationid: String, offset: Int64): String {
         throw UnavailableNodeException(peer)
     }
-    public func replconf(): PendingReply {
+    public func replconf(): String {
         throw UnavailableNodeException(peer)
     }
     public func replicaof(host!: ?String, port!: ?Int64, no!: Bool, one!: Bool): Bool {
@@ -1453,7 +1453,7 @@ public class UnavailableNodeCommand <: Command {
     public func slowlog(args: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func slowlogGet(count!: ?Int64): PendingReply {
+    public func slowlogGet(count!: ?Int64): ArrayList<SlowlogEntry> {
         throw UnavailableNodeException(peer)
     }
     public func slowlogHelp(): ArrayList<String> {

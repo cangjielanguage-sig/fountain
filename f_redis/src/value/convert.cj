@@ -15,9 +15,9 @@ limitations under the License.
  */
 package fountain::f_redis.value
 
-import std.collection.ArrayList
+import std.collection.{ArrayList, HashMap}
 import fountain::f_data.json.JsonValue
-import fountain::f_redis.convert.{asFloat, asInt, asOptInt, asString, itemsOf}
+import fountain::f_redis.convert.{asFloat, asInt, asOptInt, asString, asStringList, itemsOf}
 import fountain::f_redis.exception.RedisErrorException
 import std.convert.*
 import fountain::f_redis.resp.*
@@ -244,4 +244,36 @@ protected func asOptIntList(reply: Reply): ArrayList<Option<Int64>> {
 /** `EVAL`/`EVALSHA`/`FCALL`：任意嵌套回复统一包装为 `LuaValue`。 */
 protected func asLuaValue(reply: Reply): LuaValue {
     return LuaValue(reply)
+}
+
+/** `SLOWLOG GET`：每条为 `[id, 时间戳, 耗时(微秒), [命令...], (客户端地址), (客户端名)]`。 */
+protected func asSlowlogEntries(reply: Reply): ArrayList<SlowlogEntry> {
+    let out = ArrayList<SlowlogEntry>()
+    for (item in itemsOf(reply)) {
+        let parts = itemsOf(item)
+        if (parts.size < 3) {
+            throw RedisErrorException("slowlog entry must have at least 3 elements, got ${parts.size}")
+        }
+        let commands = if (parts.size >= 4 && isArrayReply(parts[3])) { asStringList(parts[3]) } else { ArrayList<String>() }
+        let addr: ?String = if (parts.size >= 5) { asString(parts[4]) } else { None }
+        let name: ?String = if (parts.size >= 6) { asString(parts[5]) } else { None }
+        out.add(SlowlogEntry(asInt(parts[0]), asInt(parts[1]), asInt(parts[2]), commands, addr, name, item))
+    }
+    return out
+}
+
+/** `MODULE LIST`：每条为 `{name: ..., ver: ...}` 的扁平键值对 → 映射列表。 */
+protected func asFlatMapList(reply: Reply): ArrayList<HashMap<String, String>> {
+    let out = ArrayList<HashMap<String, String>>()
+    for (item in itemsOf(reply)) {
+        let flat = itemsOf(item)
+        let m = HashMap<String, String>()
+        var i = 0
+        while (i + 1 < flat.size) {
+            m[lenientText(flat[i])] = lenientText(flat[i + 1])
+            i += 2
+        }
+        out.add(m)
+    }
+    return out
 }
