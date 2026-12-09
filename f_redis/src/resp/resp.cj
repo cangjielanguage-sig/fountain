@@ -17,6 +17,8 @@ package fountain::f_redis.resp
 
 import std.collection.ArrayList
 import std.net.TcpSocket
+import std.sync.AtomicBool
+import std.time.*
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.ConnectionException
 import fountain::f_redis.exception.RedisErrorException
@@ -32,7 +34,7 @@ protected class Resp <: Resource {
     private let peer: String
     private var decoder: FrameDecoder = Resp3Decoder()
     private var proto: RespProtocol = RespProtocol.Resp3
-    private var closed = false
+    private let closed = AtomicBool(false)
     private var pushHandler: ?(PushFrame) -> Unit = None
     private var droppedPush: Int64 = 0
 
@@ -56,7 +58,7 @@ protected class Resp <: Resource {
             }
         } catch (e: Exception) {
             this.socket.close()
-            this.closed = true
+            this.closed.store(true)
             throw e
         }
     }
@@ -71,13 +73,44 @@ protected class Resp <: Resource {
     }
 
     /** 执行一条命令：编码 → 发送 → 读一帧 → 按命令上下文归一。 */
-    protected func execute(command: String, args: Array<String>): Reply {
-        if (closed) {
+    protected func execute(command: String, args: Array<String>, timeout!: ?Duration = None): Reply {
+        if (closed.load()) {
             throw ConnectionException(peer + " is closed")
         }
         this.socket.write(encodeCommand(command, args))
-        let reply = readReply()
+        let reply = readWithTimeout(timeout)
         return normalizeReply(command, args, reply)
+    }
+
+    /**
+     * 带超时的读：超时由看门狗线程关闭 socket 触发（读操作本身没有超时开关）。
+     *
+     * 超时后连接一律判死——半包/未回包都属于"状态未知"，不能归还给池（08 文档 7 节）。
+     */
+    private func readWithTimeout(timeout: ?Duration): Reply {
+        match (timeout) {
+            case None => return readReply()
+            case Some(d) =>
+                if (d <= Duration.Zero) {
+                    return readReply()
+                }
+                let done = AtomicBool(false)
+                spawn {
+                    sleep(d)
+                    if (!done.load() && !closed.load()) {
+                        closed.store(true)
+                        socket.close()
+                    }
+                }
+                try {
+                    let reply = readReply()
+                    done.store(true)
+                    return reply
+                } catch (e: Exception) {
+                    done.store(true)
+                    throw e
+                }
+        }
     }
 
     /**
@@ -87,7 +120,7 @@ protected class Resp <: Resource {
      * 由调用方决定怎么处理。推送帧不占位（见 `onPush`）。
      */
     protected func pipeline(commands: Array<(String, Array<String>)>): Array<Reply> {
-        if (closed) {
+        if (closed.load()) {
             throw ConnectionException(peer + " is closed")
         }
         if (commands.size == 0) {
@@ -116,12 +149,12 @@ protected class Resp <: Resource {
     }
 
     public func isClosed(): Bool {
-        return closed
+        return closed.load()
     }
 
     public func close(): Unit {
-        if (!closed) {
-            closed = true
+        if (!closed.load()) {
+            closed.store(true)
             this.socket.close()
         }
     }
@@ -137,9 +170,17 @@ protected class Resp <: Resource {
                 return reply
             }
             let buf = Array<Byte>(4096, repeat: 0)
-            let n = this.socket.read(buf)
+            var n: Int64 = 0
+            try {
+                n = this.socket.read(buf)
+            } catch (e: Exception) {
+                // 看门狗关连接、对端 RST、半包中断都落到这里：一律按连接异常上报
+                closed.store(true)
+                this.socket.close()
+                throw ConnectionException(peer + " read failed: " + e.message)
+            }
             if (n <= 0) {
-                closed = true
+                closed.store(true)
                 this.socket.close()
                 throw ConnectionException(peer + " closed by peer")
             }
