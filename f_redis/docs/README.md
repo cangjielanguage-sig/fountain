@@ -16,7 +16,8 @@
 | 4 | [05-Sentinel设计](./05-Sentinel设计.md) | 写 Sentinel 之前：CREATION 策略表、状态迁移表 |
 | 5 | [06-Cluster设计](./06-Cluster设计.md) | 写集群之前：槽位、MOVED/ASK、四种拓扑 |
 | 6 | [03-命令覆盖清单](./03-命令覆盖清单/00-索引.md) | 对照实现进度：逐命令语法/复杂度/标志/键位/接口骨架 |
-| 7 | [07-待确认清单](./07-待确认清单.md) | **每轮评审先看**：13 项需要拍板的问题，含 1 处草案勘误 |
+| 7 | [08-RESP层设计](./08-RESP层设计.md) | 写协议层之前：`Resp`（protected）、握手与协议协商、帧归一、pipeline/推送 |
+| 8 | [07-待确认清单](./07-待确认清单.md) | **每轮评审先看**：15 项决策记录（全部已定） |
 
 ## 一句话架构
 
@@ -27,7 +28,7 @@
            ├─ SinglePool / MultiPool / MasterSlavePool / MultiMasterSlavePool
            └─ UnavailableNodeCommand（拓扑不可用时的占位）
                        │
-                    f_pool.Pool<V>  ──  TcpSocket ── RESP3
+                    f_pool.Pool<V> ── Resp（protected）── TcpSocket ── RESP2/RESP3
 ```
 
 ## 术语
