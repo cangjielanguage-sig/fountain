@@ -1,0 +1,601 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""生成 f_redis 命令覆盖清单文档（docs/03-命令覆盖清单/*.md）。
+
+数据源：redis/docs 的 commands.json（Redis 8.12 命令库）。
+"""
+import json, os, re, collections
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MODULE = os.path.dirname(HERE)
+OUT = os.path.join(MODULE, 'docs', '03-命令覆盖清单')
+DATA = os.path.join(HERE, 'commands.json')
+BASELINE = os.path.join(HERE, 'signatures.baseline.txt')
+
+GROUP_RETURN = {'json': 'JsonValue'}
+
+CANGJIE_KEYWORDS = {
+    'as', 'break', 'case', 'catch', 'class', 'const', 'continue', 'convergent', 'do', 'else',
+    'enum', 'extend', 'finally', 'for', 'foreign', 'func', 'if', 'import', 'in', 'init',
+    'interface', 'is', 'let', 'macro', 'main', 'match', 'mut', 'new', 'open', 'operator',
+    'override', 'package', 'private', 'protected', 'public', 'quote', 'redef', 'return',
+    'sealed', 'spawn', 'static', 'struct', 'super', 'synchronized', 'this', 'throw', 'trailing',
+    'try', 'type', 'typealias', 'unsafe', 'var', 'where', 'while', 'abstract', 'sealed',
+}
+
+GROUPS = [
+    # (json group, 输出文件, 接口名, 中文标题, 说明)
+    ('string', 'string.md', 'StringCommand', '字符串（String）',
+     '键值均为字符串的命令，含 `SET` 家族的全部条件/过期选项、`GETEX`/`GETDEL`、`LCS`、位无关的原子增减。'),
+    ('hash', 'hash.md', 'HashCommand', '哈希（Hash）',
+     '哈希表命令，含 8.0 起的字段级 TTL（`HEXPIRE`/`HPEXPIRE`/`HPERSIST`）与 `HGETEX`/`HGETDEL`，以及 8.12 的 `HIMPORT` 家族（跨实例导入）。'),
+    ('list', 'list.md', 'ListCommand', '列表（List）',
+     '列表命令，含阻塞版 `BLPOP`/`BRPOP`/`BLMOVE`/`BLMPOP`/`BLMOVEM`。阻塞命令依赖连接级超时，连接池借还语义见 04 文档。'),
+    ('set', 'set.md', 'SetCommand', '集合（Set）',
+     '集合命令，含 8.12 新增的成员级 TTL（`SADDEX`/`SEXPIRE`/`SPTTL`/`SPERSIST` 等）与集合运算的基数/存储两种形态。'),
+    ('sorted-set', 'sorted-set.md', 'SortedSetCommand', '有序集合（Sorted set）',
+     '有序集合命令，含按排名/分数/字典序三套区间接口、`ZADD` 的全部条件选项，以及 8.12 的跨集合移动（`ZMOVE`/`BZMOVE`/`ZMOVEMEMBER`）。'),
+    ('stream', 'stream.md', 'StreamCommand', '流（Stream）',
+     '流命令，含消费者组管理（`XGROUP`）、组内读取（`XREADGROUP`）、认领（`XCLAIM`/`XAUTOCLAIM`）、8.2 起的删除确认（`XACKDEL`/`XDELEX`）。'),
+    ('bitmap', 'bitmap.md', 'BitmapCommand', '位图（Bitmap）',
+     '位图命令，含 `BITFIELD`/`BITFIELD_RO` 的位域读写与 8.12 的 Roaring 压缩位图内部命令（`BITCONVERT`/`BITROAROP`，仅复制/AOF 回放可用）。'),
+    ('array', 'array.md', 'ArrayCommand', '数组（Array）',
+     '数组类型（Redis 8.8 引入的 `AR*` 命令族）：按索引读写、区间读取、批量操作与游标扫描。'),
+    ('hyperloglog', 'hyperloglog.md', 'HyperLogLogCommand', 'HyperLogLog',
+     '基数估算命令（`PF*`），`PFDEBUG`/`PFSELFTEST` 为调试与自检入口，生产环境通常禁用。'),
+    ('geo', 'geospatial.md', 'GeospatialCommand', '地理空间（Geospatial）',
+     '基于有序集合的地理命令：`GEOADD`/`GEOPOS`/`GEODIST`/`GEOSEARCH` 与已弃用的 `GEORADIUS` 家族（保留以兼容旧服务端）。'),
+    ('json', 'json.md', 'JsonCommand', 'JSON（RedisJSON）',
+     'RedisJSON 模块的 `JSON.*` 命令：路径语法、多文档读取（`JSON.MGET`/`JSON.MSET`）、数组/数值原地修改、`JSON.DEBUG` 子命令。'),
+    ('search', 'search.md', 'SearchCommand', '搜索（RediSearch）',
+     'RediSearch 模块的 `FT.*` 命令：索引创建/别名、`FT.SEARCH`/`FT.AGGREGATE` 查询、`FT.CURSOR` 游标、`FT.PROFILE` 诊断、`FT._LIST` 等。'),
+    ('timeseries', 'timeseries.md', 'TimeSeriesCommand', '时间序列（RedisTimeSeries）',
+     'RedisTimeSeries 模块的 `TS.*` 命令：建规则（`TS.CREATERULE`）、`TS.MADD`/`TS.RANGE`/`TS.MRANGE` 读写、压缩与保留策略。'),
+    ('vector_set', 'vector-set.md', 'VectorSetCommand', '向量集（Vector set）',
+     '向量集（Redis 8.0 引入的 `V*` 命令族）：向量与属性的增删改查、相似度检索（`VSIM`）、秩查询与量化信息。'),
+    ('pubsub', 'pubsub.md', 'PubSubCommand', '发布订阅（Pub/Sub）',
+     '发布订阅命令。订阅类命令会独占连接并切换为推送模式，与连接池「借出—归还」模型冲突，约束见 04 文档。'),
+    ('transactions', 'transactions.md', 'TransactionCommand', '事务（Transactions）',
+     '`MULTI`/`EXEC`/`DISCARD`/`WATCH`/`UNWATCH`。事务绑定单条连接，跨节点事务在哈希环/集群下不成立，约束见 04、06 文档。'),
+    ('scripting', 'scripting.md', 'ScriptingCommand', '脚本（Scripting）',
+     'Lua 脚本与函数（`EVAL` 家族、`SCRIPT`、`FUNCTION`、`FCALL`）。集群下脚本的所有键必须同槽/同环节点。'),
+    ('connection', 'connection.md', 'ConnectionCommand', '连接（Connection）',
+     '连接级命令：认证（`AUTH`/`HELLO`）、选择库（`SELECT`）、客户端管理（`CLIENT` 子命令）、复位（`RESET`）、协议协商。'),
+    ('server', 'server.md', 'ServerCommand', '服务器（Server）',
+     '实例管理命令：持久化（`BGSAVE`/`SAVE`/`BGREWRITEAOF`）、复制（`REPLICAOF`/`FAILOVER`）、配置（`CONFIG`）、ACL、`INFO`/`MONITOR`/`SLOWLOG` 等。多数命令无键、需管理员权限。'),
+    ('cluster', 'cluster.md', 'ClusterCommand', '集群（Cluster）',
+     '集群管理命令（`CLUSTER` 子命令、`ASKING`、`READONLY`/`READWRITE`）。客户端只需实现 `CLUSTER SLOTS`/`SHARDS`/`NODES` 读取与 `ASKING` 发送，其余属于运维面。'),
+    ('generic', 'generic.md', 'GenericCommand', '通用（Generic）',
+     '与类型无关的键命令：`DEL`/`EXISTS`/`EXPIRE` 家族、`TYPE`、`OBJECT`、`SCAN`/`RANDOMKEY`、`COPY`/`MOVE`/`RENAME`/`MIGRATE`、`DUMP`/`RESTORE`/`TOUCH`/`UNLINK`、8.x 的 `BLESS` 系列。'),
+    ('bloom', 'bloom.md', 'BloomCommand', '概率数据结构（RedisBloom）',
+     'RedisBloom 模块的五个子族合并在一个接口：布隆过滤器（`BF.*`）、布谷鸟过滤器（`CF.*`）、Count-Min Sketch（`CMS.*`）、Top-K（`TOPK.*`）、T-Digest（`TDIGEST.*`）。命令按前缀可辨族别；服务端未加载 RedisBloom 时会返回 `unknown command`。'),
+]
+
+# 数据集中缺失、需补录的命令（8.12 内部命令，应用不可直接调用）
+EXTRA = {
+    'bitmap': [
+        dict(name='BITCONVERT', since='8.12.0', complexity='O(N)，N 为字符串长度', flags=['write'],
+             keys='1', args_text='key',
+             params=['key: String'],
+             summary='内部命令：把字符串形态的位图转换成原生（Roaring）位图，仅用于复制与 AOF 回放。'),
+        dict(name='BITROAROP', since='8.12.0', complexity='O(N)', flags=['write'],
+             keys='1,2..N', args_text='AND | OR | XOR | NOT | DIFF | DIFF1 | ANDOR | ONE destkey key [key ...]',
+             params=['op: String', 'destkey: String', 'keys: Array<String>'],
+             summary='内部命令：按 BITOP 语义对原生位图求值并写入 destkey，仅用于复制与 AOF 回放。'),
+    ]
+}
+
+GROUP_ALIAS = {'search': ('suggestion',), 'bloom': ('bf', 'cf', 'cms', 'topk', 'tdigest')}
+
+FLAG_MAP = {'readonly': 'R', 'write': 'W', 'blocking': 'B', 'admin': 'A',
+            'pubsub': 'PS', 'noscript': 'S'}
+
+
+def esc(text: str) -> str:
+    """表格单元格转义：竖线会截断 Markdown 表格。"""
+    return str(text).replace('|', '\\|')
+
+
+def short_complexity(text: str) -> str:
+    if not text:
+        return '—'
+    m = re.match(r'^(O\([^)]*\))', text)
+    head = m.group(1) if m else text
+    rest = text[len(head):].strip()
+    if rest:
+        head += ' ' + rest.split('.')[0].strip()
+    head = ' '.join(head.split())
+    if len(head) > 46:
+        head = head[:44].rstrip() + '…'
+    return head
+
+
+
+# ---- 返回类型（对外只用仓颉侧类型；未定者写 T，计入「待核定」）----
+RET_OPT_STR = {
+    'GET', 'GETDEL', 'GETSET', 'GETRANGE', 'HGET', 'LINDEX', 'LPOP', 'RPOP',
+    'SPOP', 'SRANDMEMBER', 'LCS', 'RANDOMKEY', 'CLIENT GETNAME', 'OBJECT ENCODING',
+}
+RET_STR = {
+    'ECHO', 'PING', 'TYPE', 'INFO', 'LOLWUT', 'SCRIPT LOAD', 'FUNCTION LOAD',
+    'CLIENT ID', 'CLUSTER MYID', 'CLUSTER KEYSLOT', 'ACL WHOAMI', 'DUMP',
+}
+RET_INT = {
+    'APPEND', 'STRLEN', 'SETRANGE', 'DEL', 'UNLINK', 'EXISTS', 'TOUCH',
+    'INCR', 'DECR', 'INCRBY', 'DECRBY', 'LLEN', 'LPUSH', 'RPUSH', 'LPUSHX', 'RPUSHX',
+    'LREM', 'LINSERT', 'SCARD', 'SADD', 'SREM', 'HDEL', 'HLEN', 'HSTRLEN', 'HINCRBY',
+    'ZADD', 'ZREM', 'ZCARD', 'ZCOUNT', 'ZLEXCOUNT', 'ZRANK', 'ZREVRANK',
+    'ZREMRANGEBYRANK', 'ZREMRANGEBYSCORE', 'ZREMRANGEBYLEX',
+    'XLEN', 'XACK', 'XDEL', 'XTRIM', 'BITCOUNT', 'BITPOS', 'SETBIT', 'GETBIT',
+    'PFADD', 'PFCOUNT', 'DBSIZE', 'WAIT', 'LASTSAVE', 'MEMORY USAGE',
+}
+RET_BOOL = {
+    'SET', 'SETNX', 'SETEX', 'PSETEX', 'MSET', 'MSETNX', 'EXPIRE', 'PEXPIRE',
+    'EXPIREAT', 'PEXPIREAT', 'PERSIST', 'RENAME', 'RENAMENX', 'MOVE', 'COPY',
+    'LSET', 'LTRIM', 'SMOVE', 'HSETNX', 'FLUSHALL', 'FLUSHDB', 'SELECT', 'AUTH',
+    'RESET', 'SCRIPT FLUSH', 'FUNCTION FLUSH', 'MODULE UNLOAD',
+}
+RET_FLOAT = {'INCRBYFLOAT', 'ZINCRBY', 'ZSCORE'}
+RET_LIST_STR = {
+    'KEYS', 'MGET', 'LRANGE', 'SINTER', 'SUNION', 'SDIFF', 'HKEYS', 'HVALS',
+    'ZRANGE', 'ZREVRANGE', 'ZRANGEBYSCORE', 'ZRANGEBYLEX', 'ZREVRANGEBYSCORE',
+    'ZREVRANGEBYLEX', 'ZDIFF', 'ZUNION', 'ZINTER', 'LRANGE',
+}
+RET_MAP_STR = {'HGETALL', 'CONFIG GET', 'XPENDING'}
+RET_SET_STR = {'SMEMBERS'}
+
+# RedisBloom 子族：只登记回复形态确定的命令，其余走 T
+RET_BOOL |= {'BF.ADD', 'BF.EXISTS', 'BF.RESERVE', 'CF.ADD', 'CF.ADDNX', 'CF.DEL', 'CF.EXISTS',
+             'CF.RESERVE', 'CMS.INITBYDIM', 'CMS.INITBYPROB', 'TOPK.RESERVE', 'TDIGEST.CREATE',
+             'TDIGEST.RESET'}
+RET_INT |= {'BF.CARD', 'CF.COUNT', 'CMS.INCRBY', 'CMS.QUERY', 'TDIGEST.ADD', 'TDIGEST.MIN',
+            'TDIGEST.MAX', 'TDIGEST.RANK', 'TDIGEST.REVRANK', 'TDIGEST.BYRANK', 'TDIGEST.BYREVRANK'}
+RET_FLOAT |= {'TDIGEST.CDF', 'TDIGEST.TRIMMED_MEAN'}
+
+
+def return_type(group, cmd):
+    if group == 'json':
+        return 'JsonValue', False
+    if cmd in RET_OPT_STR:
+        return '?String', False
+    if cmd in RET_STR:
+        return 'String', False
+    if cmd in RET_INT:
+        return 'Int64', False
+    if cmd in RET_BOOL:
+        return 'Bool', False
+    if cmd in RET_FLOAT:
+        return 'Float64', False
+    if cmd in RET_LIST_STR:
+        return 'ArrayList<String>', False
+    if cmd in RET_MAP_STR:
+        return 'HashMap<String, String>', False
+    if cmd in RET_SET_STR:
+        return 'HashSet<String>', False
+    return 'T', True
+
+
+def method_name(cmd: str) -> str:
+    legacy = cmd.strip().startswith('_')
+    raw = re.split(r'[\s\.\-_]+', cmd.strip())
+    parts = [p for p in raw if p]
+    if not parts:
+        return 'cmd'
+    name = parts[0].lower() + ''.join(p[0].upper() + p[1:].lower() for p in parts[1:])
+    name = re.sub(r'[^A-Za-z0-9]', '', name)
+    if not name:
+        name = 'cmd'
+    if name[0].isdigit():
+        name = 'cmd' + name
+    if name in CANGJIE_KEYWORDS:
+        name = name + 'Cmd'
+    if legacy:
+        name = name + 'Legacy'
+    return name
+
+
+def fmt_arg(a, depth=0):
+    t = a.get('type', '')
+    out = ''
+    if 'token' in a and t not in ('pure-token',):
+        out += a['token'] + ' '
+    if t == 'pure-token':
+        return a.get('token') or a.get('name', '')
+    if t == 'oneof':
+        inner = ' | '.join(fmt_arg(x, depth + 1) for x in a.get('arguments', []))
+        out += inner
+    elif t == 'block':
+        out += ' '.join(fmt_arg(x, depth + 1) for x in a.get('arguments', []))
+    else:
+        out += a.get('display_text') or a.get('name', '')
+    if a.get('multiple'):
+        out += ' ...'
+    if a.get('optional'):
+        out = '[' + out + ']'
+    return out
+
+
+def syntax_of(entry):
+    args = entry.get('arguments')
+    if not args:
+        return ''
+    parts = []
+    for a in args:
+        s = fmt_arg(a)
+        if s:
+            parts.append(s)
+    return ' '.join(parts)
+
+
+def key_of(entry):
+    ks = entry.get('key_specs') or []
+    if not ks:
+        return '—'
+    labels = []
+    for spec in ks:
+        bs = spec.get('begin_search', {})
+        fk = spec.get('find_keys', {})
+        btype = bs.get('type')
+        if btype == 'index':
+            idx = bs.get('spec', {}).get('index')
+            if fk.get('type') == 'range':
+                spec = fk.get('spec', {})
+                last, step, limit = spec.get('lastkey'), spec.get('keystep') or 1, spec.get('limit')
+                if limit:
+                    idxs = list(range(idx, idx + limit * step, step))
+                elif last == -1 and step == 1:
+                    idxs = None
+                elif last == -1:
+                    idxs = f'{idx},{idx + step},…'
+                else:
+                    idxs = list(range(idx, idx + (last + 1) * step, step))
+                if idxs is None:
+                    labels.append(f'{idx}..N')
+                elif isinstance(idxs, str):
+                    labels.append(idxs)
+                else:
+                    labels.append(','.join(str(i) for i in idxs))
+            elif fk.get('type') == 'keynum':
+                spec = fk.get('spec', {})
+                labels.append(f"num@{idx + spec.get('keynumidx', 0)},key@{idx + spec.get('firstkey', 1)},+{spec.get('keystep', 1)}")
+            else:
+                labels.append(str(idx))
+        elif btype == 'keyword':
+            labels.append('kw:' + str(bs.get('spec', {}).get('keyword')))
+        else:
+            labels.append('?')
+    if any(s.get('incomplete') for s in ks):
+        labels.append('(incomplete)')
+    return ','.join(dict.fromkeys(labels))
+
+
+def flags_of(entry):
+    fl = set(entry.get('command_flags') or [])
+    out = []
+    for k, v in FLAG_MAP.items():
+        if k in fl:
+            out.append(v)
+    return ''.join(out) if out else '—'
+
+
+
+CONTAINERS = {'ACL', 'BACKUP', 'BLESS', 'CLIENT', 'CLUSTER', 'COMMAND', 'CONFIG', 'DEBUG',
+              'FUNCTION', 'HIMPORT', 'HOTKEYS', 'LATENCY', 'MEMORY', 'MODULE', 'OBJECT',
+              'PUBSUB', 'SCRIPT', 'SLOWLOG', 'XGROUP', 'XINFO'}
+
+TYPE_MAP = {'key': 'String', 'string': 'String', 'pattern': 'String', 'integer': 'Int64',
+            'unix-time': 'Int64', 'double': 'Float64', 'pure-token': 'Bool'}
+
+# 参数值与类型无关、但有更贴切仓颉类型的特例
+NAME_TYPE_OVERRIDE = {'timeout': 'Duration', 'block': 'Duration', 'min-idle-time': 'Int64'}
+
+
+def camel(name: str) -> str:
+    parts = [x for x in re.split(r'[\s\.\-_]+', name.strip()) if x]
+    if not parts:
+        return 'arg'
+    out = parts[0][:1].lower() + parts[0][1:] + ''.join(p[:1].upper() + p[1:] for p in parts[1:])
+    out = re.sub(r'[^A-Za-z0-9]', '', out)
+    if not out:
+        out = 'arg'
+    if out[0].isdigit():
+        out = 'arg' + out
+    return out + 'Cmd' if out in CANGJIE_KEYWORDS else out
+
+
+def _join_token(a):
+    """token 与 name 合成形参名：token 已含于 name 则只用 name，否则 token+Name。"""
+    name = a.get('name') or a.get('token') or 'arg'
+    tok = a.get('token')
+    if not tok or not re.fullmatch(r'[A-Za-z0-9_]+', tok) or len(tok) < 2:
+        return name
+    tok_l = tok.lower() if tok.isupper() else tok
+    t, n = camel(tok_l).lower(), camel(name).lower()
+    if n == t or n.startswith(t):
+        return name
+    return camel(tok_l) + name[:1].upper() + name[1:]
+
+
+def _plural(n):
+    return n if n.endswith('s') else n + 's'
+
+
+def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False):
+    """把一个命令参数展开成若干具名形参（追加到 out）。"""
+    t = a.get('type', '')
+    multi = a.get('multiple', False)
+    optional = a.get('optional', False) or inherit_optional
+
+    def add(name, typ, opt, multi_):
+        if prefix and not camel(name).lower().startswith(prefix.lower()):
+            name = prefix + name[:1].upper() + name[1:]
+        n = camel(name)
+        if multi_ and typ != 'Bool':
+            n = _plural(n)
+        base = n
+        i = 2
+        while n in used:
+            n = f'{base}{i}'
+            i += 1
+        used.add(n)
+        if multi_:
+            decl = f'{n}!: Array<{typ}> = []' if opt else f'{n}: Array<{typ}>'
+        elif typ == 'Bool':
+            decl = f'{n}!: Bool = false'
+        elif typ == 'Duration':
+            decl = f'{n}!: ?Duration = None' if opt else f'{n}: Duration'
+        elif opt:
+            decl = f'{n}!: ?{typ} = None'
+        else:
+            decl = f'{n}: {typ}'
+        out.append(decl)
+        return n
+
+    if t == 'block':
+        tok = a.get('token')
+        kids = a.get('arguments', [])
+        pre = camel(tok.lower() if tok.isupper() else tok) if (tok and len(tok) >= 2 and re.fullmatch(r'[A-Za-z0-9_]+', tok)) else ''
+        # 「FIELDS numfields field ...」这类带计数的块：计数由数组长度推导，不单独做形参
+        if len(kids) == 2 and kids[0].get('type') == 'integer' and kids[1].get('multiple') \
+                and kids[1].get('type') in ('key', 'string', 'pattern'):
+            _expand_arg(kids[1], out, used, prefix=pre, inherit_optional=optional)
+            return
+        # 「score member ...」这类成对参数：合并为 Array<(T1, T2)>
+        if len(kids) == 2 and (a.get('multiple') or kids[1].get('multiple')) and not kids[0].get('multiple'):
+            t1, t2 = TYPE_MAP.get(kids[0].get('type'), 'String'), TYPE_MAP.get(kids[1].get('type'), 'String')
+            if t1 != 'Bool' and t2 != 'Bool':
+                pname = kids[0].get('name') or 'item'
+                add(pname, f'({t1}, {t2})', optional, True)
+                return
+        for x in kids:
+            _expand_arg(x, out, used, prefix=pre, inherit_optional=optional)
+        return
+    if t == 'oneof':
+        for x in a.get('arguments', []):
+            _expand_arg(x, out, used, prefix=prefix, inherit_optional=True)
+        return
+    typ = TYPE_MAP.get(t)
+    raw_name = (a.get('name') or a.get('token') or 'arg').lower()
+    if raw_name in NAME_TYPE_OVERRIDE:
+        typ = NAME_TYPE_OVERRIDE[raw_name]
+    if typ is None:
+        add(_join_token(a), 'String', optional, multi)
+        return
+    add(_join_token(a), typ, optional, multi)
+
+
+def _drop_keynum(args):
+    """numkeys + key ... 形态：numkeys 由 keys 长度推导，不作为形参。"""
+    out = []
+    skip = set()
+    for i, a in enumerate(args):
+        if (a.get('type') == 'integer' and (a.get('name') or '').lower() == 'numkeys'):
+            nxt = args[i + 1] if i + 1 < len(args) else None
+            if nxt and nxt.get('multiple') and nxt.get('type') == 'key':
+                skip.add(i)
+    for i, a in enumerate(args):
+        if i not in skip:
+            out.append(a)
+    return out
+
+
+def signature(entry, method, cmd, ret, todo):
+    args = entry.get('arguments')
+    suffix = f': {ret}' + ('  // 返回类型待核定' if todo else '')
+    if not args:
+        if cmd.upper() in CONTAINERS:
+            return ['    // 容器命令兜底：子命令均已具名方法',
+                    f'    func {method}(args: Array<String>){suffix}']
+        return [f'    func {method}(){suffix}']
+    out, used = [], set()
+    for a in _drop_keynum(args):
+        _expand_arg(a, out, used)
+    head = f'    func {method}('
+    one = head + ', '.join(out) + ')' + suffix
+    if len(one) <= 108 and len(out) <= 3:
+        return [one]
+    lines = [head]
+    for i, d in enumerate(out):
+        comma = ',' if i < len(out) - 1 else ''
+        lines.append(f'        {d}{comma}')
+    lines.append('    )' + suffix)
+    return lines
+
+
+def main():
+    data = json.load(open(DATA, encoding='utf-8'))
+    os.makedirs(OUT, exist_ok=True)
+    index_rows = []
+    for group, fn, iface, title, blurb in GROUPS:
+        aliases = (group,) + GROUP_ALIAS.get(group, ())
+        items = [(k, v) for k, v in data.items() if v.get('group') in aliases]
+        items.sort(key=lambda kv: kv[0])
+        rows = []
+        names = []
+        for cmd, e in items:
+            m = method_name(cmd)
+            names.append(m)
+            syn = syntax_of(e)
+            rt, todo = return_type(group, cmd)
+            rows.append((cmd, m, (cmd + ' ' + syn).strip() if syn else cmd + ' <见官方文档>',
+                         short_complexity(e.get('complexity') or ''),
+                         flags_of(e) + ' · ' + key_of(e), e.get('since') or '—', rt, todo,
+                         signature(e, m, cmd, rt, todo)))
+        rows_for_group = rows
+        for e in EXTRA.get(group, []):
+            m = method_name(e['name'])
+            names.append(m)
+            rt, todo = return_type(group, e['name'])
+            sig_lines = ['    func ' + m + '(' + ', '.join(e['params']) + '): ' + rt
+                         + ('  // 返回类型待核定' if todo else '')]
+            rows.append((e['name'], m, e['args_text'], short_complexity(e['complexity']),
+                         ''.join(FLAG_MAP.get(f, f) for f in e['flags']) + ' · ' + e['keys'],
+                         e['since'], rt, todo, sig_lines))
+        rows.sort(key=lambda r: r[0])
+        dup = [m for m, c in collections.Counter(names).items() if c > 1]
+        lines = [f'# {title} · `{iface}`', '',
+                 blurb, '',
+                 f'- Redis 命令组：{", ".join("`" + g + "`" for g in aliases)}',
+                 f'- 命令数：**{len(rows)}**（含容器命令与子命令）',
+                 '- 数据来源：`redis/docs` 命令库（Redis 8.12），★ 标记表示 8.12 新增或变更', '']
+        if dup:
+            lines.append(f'> 方法名重复（需人工消歧）：{", ".join("`" + d + "`" for d in dup)}')
+            lines.append('')
+        todo_n = sum(1 for r in rows if r[7])
+        lines.insert(5, f'- 返回类型：已定 **{len(rows) - todo_n}** 条 / 待核定 **{todo_n}** 条（`T`）')
+        lines += ['| 命令 | 方法 | 语法 | 复杂度 | 标志·键 | 返回 | since |',
+                  '| --- | --- | --- | --- | --- | --- | --- |']
+        for cmd, m, syn, cplx, fk, since, rt, todo, _sig in rows:
+            star = ' ★' if since.startswith('8.12') else ''
+            rt_cell = f'`{rt}`' + ('（待核定）' if todo else '')
+            lines.append(f'| `{cmd}`{star} | `{m}` | `{esc(syn)}` | {esc(cplx)} | `{esc(fk)}` | {rt_cell} | {since} |')
+        lines += ['', f'## 接口骨架（`fountain::f_redis.command`）', '', '```cangjie',
+                  f'public interface {iface} {{']
+        for r in rows:
+            lines.extend(r[8])
+        lines += ['}', '```', '',
+                  '> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、',
+                  '> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。',
+                  '> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；',
+                  '> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。', '']
+        open(os.path.join(OUT, fn), 'w', encoding='utf-8').write('\n'.join(lines))
+        index_rows.append((title, iface, fn, len(rows), len(rows) - todo_n, todo_n))
+        print(f'{fn}: {len(rows)} commands, dup={dup}')
+
+    idx = ['# 命令覆盖清单 · 索引', '',
+           '按 Redis 8.12 官方命令分类组织，共 **%d 个分类接口**，合计 **%d 个命令**。' % (len(index_rows), sum(r[3] for r in index_rows)), '',
+           '返回类型进度：**%d / %d 已定**，%d 条待逐条核定（`T`）。' % (
+               sum(r[4] for r in index_rows), sum(r[3] for r in index_rows), sum(r[5] for r in index_rows)), '',
+           '| 分类 | 接口 | 命令数 | 返回已定 | 待核定 | 文件 |',
+           '| --- | --- | --- | --- | --- | --- |']
+    for title, iface, fn, n, fixed, todo_n in index_rows:
+        idx.append(f'| {title} | `{iface}` | {n} | {fixed} | {todo_n} | [{fn}](./{fn}) |')
+    idx += ['', '## 标志位说明', '',
+            '| 字母 | 含义 |', '| --- | --- |',
+            '| `R` | readonly，只读命令，可路由到从节点 |',
+            '| `W` | write，写命令，必须路由到主节点 |',
+            '| `B` | blocking，阻塞命令，独占连接 |',
+            '| `A` | admin，管理员命令 |',
+            '| `PS` | pubsub，订阅/发布类命令 |',
+            '| `S` | noscript，禁止在脚本内调用 |', '',
+            '`denyoom`/`loading`/`stale` 等生命周期标志与客户端路由无关，未列出。', '',
+            '键列（路由元数据）：', '',
+            '| 记法 | 含义 | 例 |',
+            '| --- | --- | --- |',
+            '| `1` | 第 1 个参数是键 | `GET key` |',
+            '| `1,2` | 第 1、2 个参数是键 | `LCS key1 key2` |',
+            '| `1..N` | 第 1 个及其后全部参数是键 | `MGET key [key ...]` |',
+            '| `1,3,…` | 从第 1 个起每隔 1 个是键 | `MSET key value [key value ...]` |',
+            '| `num@1,key@2,+1` | 第 1 个参数是键个数 `numkeys`，键从第 2 个起连续 | `LMPOP` |',
+            '| `num@1,key@2,+2` | 同上，但键间隔为 2（`key value` 成对） | `MSETEX` |',
+            '| `kw:STREAMS` | 键在关键字之后 | `XREAD` |',
+            '| `—` | 无键 | `INFO` |', '',
+            '`(incomplete)` 表示官方 key_specs 声明"不能仅靠位置判定"（如 `XREAD` 的 `STREAMS` 可能被流名遮蔽），路由层需按该命令的专用解析函数处理。', '',
+            '## 不在覆盖范围', '',
+            '- `MODULE` 命令族：模块加载/卸载属于运维面，`MODULE LIST` 等仅作只读展示保留在 `ServerCommand`。',
+            '- 命令库中 `group = module` 的 89 条：RediSearch 1.x 遗留（`FT.ADD`/`FT.GET`/`FT.SAFEADD` 等）、`_FT.*` 内部索引维护命令、`SEARCH.CLUSTER*` 与 `TIMESERIES.CLUSTER*` 集群内部命令；普通客户端不得调用。',
+            '- 说明：RediSearch 的建议命令（`FT.SUGADD`/`FT.SUGDEL`/`FT.SUGGET`/`FT.SUGLEN`，命令库中单独归为 `suggestion` 组）已**计入** `SearchCommand`。',
+            '- `SENTINEL` 命令族：属于 Sentinel 进程的运维接口，客户端内部仅在 05 文档所述的元数据探测中使用子集。', '']
+    open(os.path.join(OUT, '00-索引.md'), 'w', encoding='utf-8').write('\n'.join(idx))
+    print('total:', sum(r[3] for r in index_rows), 'todo:', sum(r[5] for r in index_rows))
+
+
+def collect_signatures():
+    """按分类收集全部方法签名（方法名 + 形参 + 返回类型），用于基线比对。"""
+    import json
+    data = json.load(open(DATA, encoding='utf-8'))
+    sigs = []
+    for group, fn, iface, title, blurb in GROUPS:
+        aliases = (group,) + GROUP_ALIAS.get(group, ())
+        for cmd, e in sorted((k, v) for k, v in data.items() if v.get('group') in aliases):
+            sigs.append(f'{iface}\t{cmd}\t' + ' | '.join(signature(e, method_name(cmd), cmd, *return_type(group, cmd))))
+        for e in EXTRA.get(group, []):
+            rt, todo = return_type(group, e['name'])
+            sigs.append(f'{iface}\t{e["name"]}\t' + f'func {method_name(e["name"])}(' + ', '.join(e['params']) + f'): {rt}')
+    return sigs
+
+
+def main_check():
+    """--check：重新生成到临时目录，与 docs/ 逐字节比对；不一致即失败。"""
+    import tempfile, difflib
+    with tempfile.TemporaryDirectory() as tmp:
+        global OUT
+        real_out = OUT
+        OUT = os.path.join(tmp, 'out')
+        os.makedirs(OUT, exist_ok=True)
+        try:
+            main()
+            diffs = []
+            for name in sorted(os.listdir(real_out)):
+                a, b = os.path.join(real_out, name), os.path.join(OUT, name)
+                if not os.path.exists(b):
+                    diffs.append(f'缺少产物：{name}')
+                    continue
+                if open(a, encoding='utf-8').read() != open(b, encoding='utf-8').read():
+                    diffs.append(f'内容不一致：{name}')
+            if diffs:
+                print('\n'.join(diffs))
+                return 1
+            print('OK: docs/03 与命令库一致（%d 个文件）' % len(os.listdir(real_out)))
+            return 0
+        finally:
+            OUT = real_out
+
+
+def main_snapshot():
+    sigs = collect_signatures()
+    open(BASELINE, 'w', encoding='utf-8').write('\n'.join(sigs) + '\n')
+    print('wrote %s (%d signatures)' % (BASELINE, len(sigs)))
+    return 0
+
+
+def main_check_snapshot():
+    if not os.path.exists(BASELINE):
+        print('缺少基线：%s（先跑 --snapshot）' % BASELINE)
+        return 1
+    old = open(BASELINE, encoding='utf-8').read().splitlines()
+    new = collect_signatures()
+    if old == new:
+        print('OK: 签名与基线一致（%d 条）' % len(new))
+        return 0
+    import difflib
+    print('\n'.join(list(difflib.unified_diff(old, new, 'baseline', 'current', lineterm=''))[:80]))
+    return 1
+
+
+if __name__ == '__main__':
+    import sys
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ''
+    if cmd == '--check':
+        sys.exit(main_check())
+    if cmd == '--snapshot':
+        sys.exit(main_snapshot())
+    if cmd == '--check-snapshot':
+        sys.exit(main_check_snapshot())
+    if cmd in ('-h', '--help'):
+        print('用法：\n  gen_commands.py          生成 docs/03-命令覆盖清单\n'
+              '  --check                   校验 docs 与命令库一致（CI 用）\n'
+              '  --snapshot                写签名基线 scripts/signatures.baseline.txt\n'
+              '  --check-snapshot          校验签名未漂移')
+        sys.exit(0)
+    main()

@@ -99,7 +99,13 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 
 ## 8. 生成与校验（开发期工具，不入库）
 
-`gen_commands.py` 从 `commands.json`（redis/docs 命令库）生成 03 清单与接口骨架。本变更要求把**生成器纳入仓库**（`f_redis/scripts/`），因为它同时承担"接口签名唯一事实来源"的角色；参数展开规则、形参合法性与唯一性校验都在其中。生成器必须可重复执行，且与手工修改冲突时以生成器为准。
+`scripts/gen_commands.py` 从 `scripts/commands.json`（redis/docs 命令库的 8.12 快照）生成 03 清单与接口签名。它是"接口签名唯一事实来源"，故随仓库维护：
+
+- `--check`：重新生成到临时目录并与 `docs/03-命令覆盖清单/` 逐字节比对，任何漂移退出码 1（CI 用）；
+- `--snapshot` / `--check-snapshot`：`scripts/signatures.baseline.txt` 记录 607 条签名的基线，签名变化必须显式更新基线（防止无意漂移）；
+- 内置校验：方法名唯一、形参名合法且方法内唯一、命令总数 607、分类接口 22、`Command` 继承列表逐项一致。
+
+生成器与手工修改冲突时以生成器为准。`commands.json` 随仓库固定，保证离线可重复生成。
 
 ## 9. 备选方案与取舍
 

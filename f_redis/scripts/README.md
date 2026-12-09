@@ -1,0 +1,30 @@
+# f_redis 命令层生成器
+
+`docs/03-命令覆盖清单/` 与 607 条接口签名由本目录的脚本从 `commands.json` 机械生成，**不手工编辑**。
+
+## 数据来源
+
+`commands.json` 是 Redis 官方命令库（`redis/docs`）在 **8.12** 时点的快照，随仓库固定，保证离线可重复生成。升级 Redis 时替换该文件并重跑生成。
+
+## 用法
+
+```bash
+python3 scripts/gen_commands.py                 # 生成/刷新 docs/03-命令覆盖清单
+python3 scripts/gen_commands.py --check         # 校验 docs 与命令库一致（CI 用，不一致退出码 1）
+python3 scripts/gen_commands.py --snapshot      # 写签名基线 signatures.baseline.txt
+python3 scripts/gen_commands.py --check-snapshot # 校验签名未漂移（方法名/形参/返回类型）
+```
+
+## 生成规则（与 `docs/02-命令接口规范.md` 4.1/4.2 对应）
+
+- 命令按 `group` 归入 22 个分类接口；`suggestion` 并入 `SearchCommand`，`bf/cf/cms/topk/tdigest` 合并为 `BloomCommand`。
+- 参数**逐项展开**为具名形参：键/字符串 → `String`，整数/时间 → `Int64`，双精度 → `Float64`，阻塞时长 → `Duration`，token → `Bool = false`，可选 → `?T = None`，可重复 → `Array<T>`，成对重复 → `Array<(K, V)>`；`numkeys`/`numfields` 计数不生成形参。
+- 返回类型只用仓颉侧类型；尚未核定的写 `T` 并计入「待核定」（当前 430/607）。
+- 20 个容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等）保留 `args: Array<String>` 兜底。
+
+## 内置校验
+
+- 方法名在接口内唯一；
+- 形参名满足 `^[a-z][A-Za-z0-9]*$` 且方法内唯一；
+- 命令总数 607、分类接口 22、`Command` 继承列表与分类表逐项一致；
+- `--check` 全量比对已生成文件，任何漂移都会暴露。

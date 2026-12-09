@@ -4,9 +4,9 @@
 
 ## 0. 开发前置
 
-- [ ] T0.1 把 `gen_commands.py` 与 `commands.json` 纳入 `f_redis/scripts/`，加 `--check` 模式（离线校验签名快照，不联网）
+- [x] T0.1 把 `gen_commands.py` 与 `commands.json` 纳入 `f_redis/scripts/`，加 `--check` 模式（离线校验签名快照，不联网）
 - [ ] T0.2 补齐 03 清单中 430 条 `T` 返回类型：按 string/hash/list/set/zset → generic/connection/server → stream/cluster/scripting → search/timeseries/vector-set → bloom 的顺序推进，每批先定类型再改生成器、重生成
-- [ ] T0.3 以生成器产出 607 条签名的**快照测试**基线（`f_redis/test/signature_snapshot/`），后续任何签名漂移必须显式更新快照
+- [x] T0.3 以生成器产出 607 条签名的**基线**（`f_redis/scripts/signatures.baseline.txt`），`--check-snapshot` 校验漂移；后续任何签名变化必须显式更新基线
 
 ## 1. 模块骨架
 
