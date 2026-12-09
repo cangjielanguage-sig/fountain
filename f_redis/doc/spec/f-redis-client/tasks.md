@@ -8,7 +8,10 @@
 - [ ] T0.2 补齐 03 清单中 `T` 返回类型（当前剩 361 条，分五批；每批先定类型再改生成器、重生成并更新基线）
   - [x] T0.2a 基础五类（string/hash/list/set/sorted-set）：150 条 → 142 条已定；余 8 条保留 `T`（`HIMPORT`×5 为内部命令无公开回复、`HRANDFIELD`/`LPOS`/`ZRANDMEMBER` 双形态）
   - [x] T0.2b generic / connection：65 条 → 61 条已定；余 4 条保留 `T`（`BLESS`/`OBJECT` 容器、`SORT`/`SORT_RO` 带与不带 `STORE` 双形态）
-  - [ ] T0.2b2 server（81 条，管理类居多，需逐条对回复形态）
+  - [x] T0.2b2 server：91 条 → 66 条已定；余 25 条保留 `T`（容器、`ACL GETUSER`/`ACL LOG`/`COMMAND DOCS`/`ROLE`/`SLOWLOG GET` 等复合回复、`SYNC` 原始复制流）
+  - [x] T0.2c stream / cluster / scripting：87 条 → 58 条已定；余 29 条保留 `T`（流条目嵌套、`CLUSTER SLOTS/SHARDS/NODES` 复合结构、`EVAL` 家族任意返回值）
+  - [x] T0.2d search / timeseries / vector-set：69 条 → 50 条已定；余 19 条保留 `T`（`FT.SEARCH`/`FT.AGGREGATE`/`FT.CURSOR`/`FT.INFO` 复合回复、`TS.MRANGE` 多键聚合、`VSIM`/`VEMB` 双形态）
+  - [ ] T0.2f 其余零散：bitmap/array/geo/pubsub/transactions/hyperloglog + bloom 五族（约 70 条）
   - [ ] T0.2c stream / cluster / scripting
   - [ ] T0.2d search / timeseries / vector-set
   - [ ] T0.2e bloom 剩余

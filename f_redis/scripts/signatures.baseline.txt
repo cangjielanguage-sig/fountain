@@ -149,34 +149,34 @@ SortedSetCommand	ZSCORE	    func zscore(key: String, member: String): Float64
 SortedSetCommand	ZUNION	    func zunion( |         keys: Array<String>, |         weightsWeights!: Array<Int64> = [], |         sum!: Bool = false, |         min!: Bool = false, |         max!: Bool = false, |         count!: Bool = false, |         withscores!: Bool = false |     ): ArrayList<String>
 SortedSetCommand	ZUNIONSTORE	    func zunionstore( |         destination: String, |         keys: Array<String>, |         weightsWeights!: Array<Int64> = [], |         sum!: Bool = false, |         min!: Bool = false, |         max!: Bool = false, |         count!: Bool = false |     ): Int64
 StreamCommand	XACK	    func xack(key: String, group: String, ids: Array<String>): Int64
-StreamCommand	XACKDEL	    func xackdel( |         key: String, |         group: String, |         keepref!: Bool = false, |         delref!: Bool = false, |         acked!: Bool = false, |         idsIds: Array<String> |     ): T  // 返回类型待核定
-StreamCommand	XADD	    func xadd( |         key: String, |         nomkstream!: Bool = false, |         keepref!: Bool = false, |         delref!: Bool = false, |         acked!: Bool = false, |         idmpautoPid!: ?String = None, |         idmpPid!: ?String = None, |         idmpIid!: ?String = None, |         maxlen!: Bool = false, |         minid!: Bool = false, |         equal!: Bool = false, |         approximately!: Bool = false, |         threshold!: ?String = None, |         limitCount!: ?Int64 = None, |         autoId!: Bool = false, |         id!: ?String = None, |         fields: Array<(String, String)> |     ): T  // 返回类型待核定
+StreamCommand	XACKDEL	    func xackdel( |         key: String, |         group: String, |         keepref!: Bool = false, |         delref!: Bool = false, |         acked!: Bool = false, |         idsIds: Array<String> |     ): ArrayList<Int64>
+StreamCommand	XADD	    func xadd( |         key: String, |         nomkstream!: Bool = false, |         keepref!: Bool = false, |         delref!: Bool = false, |         acked!: Bool = false, |         idmpautoPid!: ?String = None, |         idmpPid!: ?String = None, |         idmpIid!: ?String = None, |         maxlen!: Bool = false, |         minid!: Bool = false, |         equal!: Bool = false, |         approximately!: Bool = false, |         threshold!: ?String = None, |         limitCount!: ?Int64 = None, |         autoId!: Bool = false, |         id!: ?String = None, |         fields: Array<(String, String)> |     ): ?String
 StreamCommand	XAUTOCLAIM	    func xautoclaim( |         key: String, |         group: String, |         consumer: String, |         minIdleTime: Int64, |         start: String, |         count!: ?Int64 = None, |         justid!: Bool = false |     ): T  // 返回类型待核定
-StreamCommand	XCFGSET	    func xcfgset(key: String, idmpDuration!: ?Int64 = None, idmpMaxsize!: ?Int64 = None): T  // 返回类型待核定
+StreamCommand	XCFGSET	    func xcfgset(key: String, idmpDuration!: ?Int64 = None, idmpMaxsize!: ?Int64 = None): Bool
 StreamCommand	XCLAIM	    func xclaim( |         key: String, |         group: String, |         consumer: String, |         minIdleTime: Int64, |         ids: Array<String>, |         idleMs!: ?Int64 = None, |         timeUnixTimeMilliseconds!: ?Int64 = None, |         retrycountCount!: ?Int64 = None, |         force!: Bool = false, |         justid!: Bool = false, |         lastid!: ?String = None |     ): T  // 返回类型待核定
 StreamCommand	XDEL	    func xdel(key: String, ids: Array<String>): Int64
-StreamCommand	XDELEX	    func xdelex( |         key: String, |         keepref!: Bool = false, |         delref!: Bool = false, |         acked!: Bool = false, |         idsIds: Array<String> |     ): T  // 返回类型待核定
+StreamCommand	XDELEX	    func xdelex( |         key: String, |         keepref!: Bool = false, |         delref!: Bool = false, |         acked!: Bool = false, |         idsIds: Array<String> |     ): ArrayList<Int64>
 StreamCommand	XGROUP	    // 容器命令兜底：子命令均已具名方法 |     func xgroup(args: Array<String>): T  // 返回类型待核定
-StreamCommand	XGROUP CREATE	    func xgroupCreate( |         key: String, |         group: String, |         id!: ?String = None, |         newId!: Bool = false, |         mkstream!: Bool = false, |         entriesread!: ?Int64 = None |     ): T  // 返回类型待核定
-StreamCommand	XGROUP CREATECONSUMER	    func xgroupCreateconsumer(key: String, group: String, consumer: String): T  // 返回类型待核定
-StreamCommand	XGROUP DELCONSUMER	    func xgroupDelconsumer(key: String, group: String, consumer: String): T  // 返回类型待核定
-StreamCommand	XGROUP DESTROY	    func xgroupDestroy(key: String, group: String): T  // 返回类型待核定
-StreamCommand	XGROUP HELP	    func xgroupHelp(): T  // 返回类型待核定
-StreamCommand	XGROUP SETID	    func xgroupSetid( |         key: String, |         group: String, |         id!: ?String = None, |         newId!: Bool = false, |         entriesread!: ?Int64 = None |     ): T  // 返回类型待核定
-StreamCommand	XIDMPRECORD	    func xidmprecord( |         key: String, |         pid: String, |         iid: String, |         streamId: String |     ): T  // 返回类型待核定
+StreamCommand	XGROUP CREATE	    func xgroupCreate( |         key: String, |         group: String, |         id!: ?String = None, |         newId!: Bool = false, |         mkstream!: Bool = false, |         entriesread!: ?Int64 = None |     ): Bool
+StreamCommand	XGROUP CREATECONSUMER	    func xgroupCreateconsumer(key: String, group: String, consumer: String): Int64
+StreamCommand	XGROUP DELCONSUMER	    func xgroupDelconsumer(key: String, group: String, consumer: String): Int64
+StreamCommand	XGROUP DESTROY	    func xgroupDestroy(key: String, group: String): Bool
+StreamCommand	XGROUP HELP	    func xgroupHelp(): ArrayList<String>
+StreamCommand	XGROUP SETID	    func xgroupSetid( |         key: String, |         group: String, |         id!: ?String = None, |         newId!: Bool = false, |         entriesread!: ?Int64 = None |     ): Bool
+StreamCommand	XIDMPRECORD	    func xidmprecord( |         key: String, |         pid: String, |         iid: String, |         streamId: String |     ): Bool
 StreamCommand	XINFO	    // 容器命令兜底：子命令均已具名方法 |     func xinfo(args: Array<String>): T  // 返回类型待核定
 StreamCommand	XINFO CONSUMERS	    func xinfoConsumers(key: String, group: String): T  // 返回类型待核定
 StreamCommand	XINFO GROUPS	    func xinfoGroups(key: String): T  // 返回类型待核定
-StreamCommand	XINFO HELP	    func xinfoHelp(): T  // 返回类型待核定
+StreamCommand	XINFO HELP	    func xinfoHelp(): ArrayList<String>
 StreamCommand	XINFO STREAM	    func xinfoStream(key: String, full!: Bool = false, count!: ?Int64 = None): T  // 返回类型待核定
 StreamCommand	XLEN	    func xlen(key: String): Int64
-StreamCommand	XNACK	    func xnack( |         key: String, |         group: String, |         silent!: Bool = false, |         fail!: Bool = false, |         fatal!: Bool = false, |         idsIds: Array<String>, |         retrycountCount!: ?Int64 = None, |         force!: Bool = false |     ): T  // 返回类型待核定
+StreamCommand	XNACK	    func xnack( |         key: String, |         group: String, |         silent!: Bool = false, |         fail!: Bool = false, |         fatal!: Bool = false, |         idsIds: Array<String>, |         retrycountCount!: ?Int64 = None, |         force!: Bool = false |     ): ArrayList<Int64>
 StreamCommand	XPENDING	    func xpending( |         key: String, |         group: String, |         idleMinIdleTime!: ?Int64 = None, |         start!: ?String = None, |         end!: ?String = None, |         count!: ?Int64 = None, |         consumer!: ?String = None |     ): HashMap<String, String>
 StreamCommand	XRANGE	    func xrange( |         key: String, |         start: String, |         end: String, |         count!: ?Int64 = None |     ): T  // 返回类型待核定
 StreamCommand	XREAD	    func xread( |         count!: ?Int64 = None, |         maxcount!: ?Int64 = None, |         maxsize!: ?Int64 = None, |         blockMilliseconds!: ?Int64 = None, |         streamsKeys: Array<String>, |         streamsIds: Array<String> |     ): T  // 返回类型待核定
 StreamCommand	XREADGROUP	    func xreadgroup( |         group: String, |         groupConsumer: String, |         count!: ?Int64 = None, |         maxcount!: ?Int64 = None, |         maxsize!: ?Int64 = None, |         blockMilliseconds!: ?Int64 = None, |         claimMinIdleTime!: ?Int64 = None, |         noack!: Bool = false, |         streamsKeys: Array<String>, |         streamsIds: Array<String> |     ): T  // 返回类型待核定
 StreamCommand	XREVRANGE	    func xrevrange( |         key: String, |         end: String, |         start: String, |         count!: ?Int64 = None |     ): T  // 返回类型待核定
-StreamCommand	XSETID	    func xsetid( |         key: String, |         lastId: String, |         entriesAdded!: ?Int64 = None, |         maxDeletedId!: ?String = None |     ): T  // 返回类型待核定
+StreamCommand	XSETID	    func xsetid( |         key: String, |         lastId: String, |         entriesAdded!: ?Int64 = None, |         maxDeletedId!: ?String = None |     ): Bool
 StreamCommand	XTRIM	    func xtrim( |         key: String, |         maxlen!: Bool = false, |         minid!: Bool = false, |         equal!: Bool = false, |         approximately!: Bool = false, |         threshold: String, |         limitCount!: ?Int64 = None, |         keepref!: Bool = false, |         delref!: Bool = false, |         acked!: Bool = false |     ): Int64
 BitmapCommand	BITCOUNT	    func bitcount( |         key: String, |         start!: ?Int64 = None, |         end!: ?Int64 = None, |         byte!: Bool = false, |         bit!: Bool = false |     ): Int64
 BitmapCommand	BITFIELD	    func bitfield( |         key: String, |         getEncoding!: ?String = None, |         getOffset!: ?Int64 = None, |         wrap!: Bool = false, |         sat!: Bool = false, |         fail!: Bool = false, |         setEncoding!: ?String = None, |         setOffset!: ?Int64 = None, |         setValue!: ?Int64 = None, |         incrbyEncoding!: ?String = None, |         incrbyOffset!: ?Int64 = None, |         incrbyIncrement!: ?Int64 = None |     ): T  // 返回类型待核定
@@ -247,23 +247,23 @@ JsonCommand	JSON.STRLEN	    func jsonStrlen(key: String, path!: ?String = None):
 JsonCommand	JSON.TOGGLE	    func jsonToggle(key: String, path: String): JsonValue
 JsonCommand	JSON.TYPE	    func jsonType(key: String, path!: ?String = None): JsonValue
 SearchCommand	FT.AGGREGATE	    func ftAggregate( |         index: String, |         query: String, |         verbatim!: Bool = false, |         counts!: Array<(String, String)> = [], |         timeout!: ?Duration = None, |         loadall!: Bool = false, |         groupbyNargs!: ?Int64 = None, |         propertys!: Array<String> = [], |         reduceToken!: Bool = false, |         count!: Bool = false, |         countDistinct!: Bool = false, |         countDistinctish!: Bool = false, |         sum!: Bool = false, |         min!: Bool = false, |         max!: Bool = false, |         avg!: Bool = false, |         stddev!: Bool = false, |         quantile!: Bool = false, |         tolist!: Bool = false, |         firstValue!: Bool = false, |         randomSample!: Bool = false, |         nargs!: ?Int64 = None, |         args!: Array<String> = [], |         collectToken!: Bool = false, |         nargs2!: ?Int64 = None, |         fields!: Array<String> = [], |         fieldsall!: Bool = false, |         sortbyToken!: Bool = false, |         nargs3!: ?Int64 = None, |         fields2!: Array<(String, String)> = [], |         limitToken!: Bool = false, |         offset!: ?Int64 = None, |         count2!: ?Int64 = None, |         distinct!: Bool = false, |         asCmdName!: ?String = None, |         sortbyNargs!: ?Int64 = None, |         propertys2!: Array<(String, String)> = [], |         maxNum!: ?Int64 = None, |         expressions!: Array<(String, String)> = [], |         limit!: Bool = false, |         offset2!: ?Int64 = None, |         num!: ?Int64 = None, |         filter!: ?String = None, |         withcursor!: Bool = false, |         countReadSize!: ?Int64 = None, |         maxidleIdleTime!: ?Int64 = None, |         params!: Bool = false, |         nargs4!: ?Int64 = None, |         names!: Array<(String, String)> = [], |         dialect!: ?Int64 = None |     ): T  // 返回类型待核定
-SearchCommand	FT.ALIASADD	    func ftAliasadd(alias: String, index: String): T  // 返回类型待核定
-SearchCommand	FT.ALIASDEL	    func ftAliasdel(alias: String): T  // 返回类型待核定
-SearchCommand	FT.ALIASLIST	    func ftAliaslist(index: String): T  // 返回类型待核定
-SearchCommand	FT.ALIASUPDATE	    func ftAliasupdate(alias: String, index: String): T  // 返回类型待核定
-SearchCommand	FT.ALTER	    func ftAlter( |         index: String, |         skipinitialscan!: Bool = false, |         schema!: Bool = false, |         add!: Bool = false, |         field: String, |         options: String |     ): T  // 返回类型待核定
-SearchCommand	FT.CONFIG GET	    func ftConfigGet(option: String): T  // 返回类型待核定
-SearchCommand	FT.CONFIG HELP	    func ftConfigHelp(option: String): T  // 返回类型待核定
-SearchCommand	FT.CONFIG SET	    func ftConfigSet(option: String, value: String): T  // 返回类型待核定
-SearchCommand	FT.CREATE	    func ftCreate( |         index: String, |         hash!: Bool = false, |         json!: Bool = false, |         enable!: Bool = false, |         disable!: Bool = false, |         prefixs!: Array<String> = [], |         filter!: ?String = None, |         languageDefaultLang!: ?String = None, |         languageFieldLangAttribute!: ?String = None, |         scoreDefaultScore!: ?Float64 = None, |         scoreFieldScoreAttribute!: ?String = None, |         payloadFieldPayloadAttribute!: ?String = None, |         maxtextfields!: Bool = false, |         temporarySeconds!: ?Float64 = None, |         nooffsets!: Bool = false, |         nohl!: Bool = false, |         nofields!: Bool = false, |         nofreqs!: Bool = false, |         stopwordsStopwords!: Array<String> = [], |         skipinitialscan!: Bool = false, |         schema!: Bool = false, |         fieldName: String, |         asCmdAlias!: ?String = None, |         text!: Bool = false, |         tag!: Bool = false, |         numeric!: Bool = false, |         geo!: Bool = false, |         geoshape!: Bool = false, |         vector!: Bool = false, |         withsuffixtrie!: Bool = false, |         iNDEXEMPTY!: Bool = false, |         indexmissing!: Bool = false, |         sortable!: Bool = false, |         uNF!: Bool = false, |         noindex!: Bool = false |     ): T  // 返回类型待核定
-SearchCommand	FT.CURSOR DEL	    func ftCursorDel(index: String, cursorId: Int64): T  // 返回类型待核定
+SearchCommand	FT.ALIASADD	    func ftAliasadd(alias: String, index: String): Bool
+SearchCommand	FT.ALIASDEL	    func ftAliasdel(alias: String): Bool
+SearchCommand	FT.ALIASLIST	    func ftAliaslist(index: String): ArrayList<String>
+SearchCommand	FT.ALIASUPDATE	    func ftAliasupdate(alias: String, index: String): Bool
+SearchCommand	FT.ALTER	    func ftAlter( |         index: String, |         skipinitialscan!: Bool = false, |         schema!: Bool = false, |         add!: Bool = false, |         field: String, |         options: String |     ): Bool
+SearchCommand	FT.CONFIG GET	    func ftConfigGet(option: String): HashMap<String, String>
+SearchCommand	FT.CONFIG HELP	    func ftConfigHelp(option: String): HashMap<String, String>
+SearchCommand	FT.CONFIG SET	    func ftConfigSet(option: String, value: String): Bool
+SearchCommand	FT.CREATE	    func ftCreate( |         index: String, |         hash!: Bool = false, |         json!: Bool = false, |         enable!: Bool = false, |         disable!: Bool = false, |         prefixs!: Array<String> = [], |         filter!: ?String = None, |         languageDefaultLang!: ?String = None, |         languageFieldLangAttribute!: ?String = None, |         scoreDefaultScore!: ?Float64 = None, |         scoreFieldScoreAttribute!: ?String = None, |         payloadFieldPayloadAttribute!: ?String = None, |         maxtextfields!: Bool = false, |         temporarySeconds!: ?Float64 = None, |         nooffsets!: Bool = false, |         nohl!: Bool = false, |         nofields!: Bool = false, |         nofreqs!: Bool = false, |         stopwordsStopwords!: Array<String> = [], |         skipinitialscan!: Bool = false, |         schema!: Bool = false, |         fieldName: String, |         asCmdAlias!: ?String = None, |         text!: Bool = false, |         tag!: Bool = false, |         numeric!: Bool = false, |         geo!: Bool = false, |         geoshape!: Bool = false, |         vector!: Bool = false, |         withsuffixtrie!: Bool = false, |         iNDEXEMPTY!: Bool = false, |         indexmissing!: Bool = false, |         sortable!: Bool = false, |         uNF!: Bool = false, |         noindex!: Bool = false |     ): Bool
+SearchCommand	FT.CURSOR DEL	    func ftCursorDel(index: String, cursorId: Int64): Int64
 SearchCommand	FT.CURSOR READ	    func ftCursorRead(index: String, cursorId: Int64, countReadSize!: ?Int64 = None): T  // 返回类型待核定
-SearchCommand	FT.DICTADD	    func ftDictadd(dict: String, terms: Array<String>): T  // 返回类型待核定
-SearchCommand	FT.DICTDEL	    func ftDictdel(dict: String, terms: Array<String>): T  // 返回类型待核定
-SearchCommand	FT.DICTDUMP	    func ftDictdump(dict: String): T  // 返回类型待核定
-SearchCommand	FT.DROPINDEX	    func ftDropindex(index: String, ddDeleteDocs!: Bool = false): T  // 返回类型待核定
-SearchCommand	FT.EXPLAIN	    func ftExplain(index: String, query: String, dialect!: ?Int64 = None): T  // 返回类型待核定
-SearchCommand	FT.EXPLAINCLI	    func ftExplaincli(index: String, query: String, dialect!: ?Int64 = None): T  // 返回类型待核定
+SearchCommand	FT.DICTADD	    func ftDictadd(dict: String, terms: Array<String>): Int64
+SearchCommand	FT.DICTDEL	    func ftDictdel(dict: String, terms: Array<String>): Int64
+SearchCommand	FT.DICTDUMP	    func ftDictdump(dict: String): ArrayList<String>
+SearchCommand	FT.DROPINDEX	    func ftDropindex(index: String, ddDeleteDocs!: Bool = false): Bool
+SearchCommand	FT.EXPLAIN	    func ftExplain(index: String, query: String, dialect!: ?Int64 = None): String
+SearchCommand	FT.EXPLAINCLI	    func ftExplaincli(index: String, query: String, dialect!: ?Int64 = None): ArrayList<String>
 SearchCommand	FT.HYBRID	    func ftHybrid( |         index: String, |         search!: Bool = false, |         query: String, |         scorer!: ?String = None, |         yieldScoreAs!: ?String = None, |         vsim!: Bool = false, |         field: String, |         vector: String, |         knn!: Bool = false, |         count!: ?Int64 = None, |         k!: ?Int64 = None, |         efRuntime!: ?Int64 = None, |         rerank!: ?String = None, |         shardKRatio!: ?Float64 = None, |         yieldScoreAs2!: ?String = None, |         range!: Bool = false, |         count2!: ?Int64 = None, |         radius!: ?Float64 = None, |         epsilon!: ?Float64 = None, |         rerank2!: ?String = None, |         yieldScoreAs3!: ?String = None, |         filterCount!: ?Int64 = None, |         filterExpression!: ?String = None, |         filterAdhoc!: Bool = false, |         batches!: Bool = false, |         batchSizeValue!: ?Int64 = None, |         combine!: Bool = false, |         rrf!: Bool = false, |         count3!: ?Int64 = None, |         constant!: ?Float64 = None, |         window!: ?Int64 = None, |         linear!: Bool = false, |         count4!: ?Int64 = None, |         alpha!: ?Float64 = None, |         beta!: ?Float64 = None, |         window2!: ?Int64 = None, |         yieldScoreAs4!: ?String = None, |         limit!: Bool = false, |         offset!: ?Int64 = None, |         num!: ?Int64 = None, |         sortby!: ?String = None, |         asc!: Bool = false, |         desc!: Bool = false, |         nosort!: Bool = false, |         explainscore!: Bool = false, |         params!: Bool = false, |         nargs!: ?Int64 = None, |         names!: Array<(String, String)> = [], |         timeout!: ?Duration = None, |         format!: ?String = None, |         counts!: Array<(String, String)> = [], |         loadall!: Bool = false, |         groupby!: Bool = false, |         nproperties!: ?Int64 = None, |         propertys!: Array<String> = [], |         reduceToken!: Bool = false, |         count5!: Bool = false, |         countDistinct!: Bool = false, |         countDistinctish!: Bool = false, |         sum!: Bool = false, |         min!: Bool = false, |         max!: Bool = false, |         avg!: Bool = false, |         stddev!: Bool = false, |         quantile!: Bool = false, |         tolist!: Bool = false, |         firstValue!: Bool = false, |         randomSample!: Bool = false, |         nargs2!: ?Int64 = None, |         args!: Array<String> = [], |         collectToken!: Bool = false, |         nargs3!: ?Int64 = None, |         fields!: Array<String> = [], |         fieldsall!: Bool = false, |         sortbyToken!: Bool = false, |         nargs4!: ?Int64 = None, |         fields2!: Array<(String, String)> = [], |         limitToken!: Bool = false, |         offset2!: ?Int64 = None, |         count6!: ?Int64 = None, |         distinct!: Bool = false, |         asCmdName!: ?String = None, |         expressions!: Array<(String, String)> = [], |         filter!: ?String = None |     ): T  // 返回类型待核定
 SearchCommand	FT.INFO	    func ftInfo(index: String): T  // 返回类型待核定
 SearchCommand	FT.PROFILE	    func ftProfile( |         index: String, |         search!: Bool = false, |         aggregate!: Bool = false, |         hybrid!: Bool = false, |         limited!: Bool = false, |         queryword!: Bool = false, |         query: String |     ): T  // 返回类型待核定
@@ -274,50 +274,50 @@ SearchCommand	FT.SUGDEL	    func ftSugdel(key: String, string: String): T  // �
 SearchCommand	FT.SUGGET	    func ftSugget( |         key: String, |         prefix: String, |         fuzzy!: Bool = false, |         withscores!: Bool = false, |         withpayloads!: Bool = false, |         max!: ?Int64 = None |     ): T  // 返回类型待核定
 SearchCommand	FT.SUGLEN	    func ftSuglen(key: String): T  // 返回类型待核定
 SearchCommand	FT.SYNDUMP	    func ftSyndump(index: String): T  // 返回类型待核定
-SearchCommand	FT.SYNUPDATE	    func ftSynupdate( |         index: String, |         synonymGroupId: String, |         skipinitialscan!: Bool = false, |         terms: Array<String> |     ): T  // 返回类型待核定
-SearchCommand	FT.TAGVALS	    func ftTagvals(index: String, fieldName: String): T  // 返回类型待核定
-SearchCommand	FT._ALIASADDIFNX	    func ftAliasaddifnx(alias: String, index: String): T  // 返回类型待核定
-SearchCommand	FT._ALIASDELIFX	    func ftAliasdelifx(alias: String): T  // 返回类型待核定
-SearchCommand	FT._ALTERIFNX	    func ftAlterifnx( |         index: String, |         skipinitialscan!: Bool = false, |         schema!: Bool = false, |         add!: Bool = false, |         field: String, |         options: String |     ): T  // 返回类型待核定
-SearchCommand	FT._CREATEIFNX	    func ftCreateifnx( |         index: String, |         hash!: Bool = false, |         json!: Bool = false, |         enable!: Bool = false, |         disable!: Bool = false, |         prefixs!: Array<String> = [], |         filter!: ?String = None, |         languageDefaultLang!: ?String = None, |         languageFieldLangAttribute!: ?String = None, |         scoreDefaultScore!: ?Float64 = None, |         scoreFieldScoreAttribute!: ?String = None, |         payloadFieldPayloadAttribute!: ?String = None, |         maxtextfields!: Bool = false, |         temporarySeconds!: ?Float64 = None, |         nooffsets!: Bool = false, |         nohl!: Bool = false, |         nofields!: Bool = false, |         nofreqs!: Bool = false, |         stopwordsStopwords!: Array<String> = [], |         skipinitialscan!: Bool = false, |         schema!: Bool = false, |         fieldName: String, |         asCmdAlias!: ?String = None, |         text!: Bool = false, |         tag!: Bool = false, |         numeric!: Bool = false, |         geo!: Bool = false, |         geoshape!: Bool = false, |         vector!: Bool = false, |         withsuffixtrie!: Bool = false, |         iNDEXEMPTY!: Bool = false, |         indexmissing!: Bool = false, |         sortable!: Bool = false, |         uNF!: Bool = false, |         noindex!: Bool = false |     ): T  // 返回类型待核定
-SearchCommand	FT._DROPINDEXIFX	    func ftDropindexifx(index: String, ddDeleteDocs!: Bool = false): T  // 返回类型待核定
-SearchCommand	FT._LIST	    func ftList(withclusterstate!: Bool = false): T  // 返回类型待核定
-SearchCommand	_FT.CONFIG GET	    func ftConfigGetLegacy(option: String): T  // 返回类型待核定
-SearchCommand	_FT.CONFIG HELP	    func ftConfigHelpLegacy(option: String): T  // 返回类型待核定
-SearchCommand	_FT.CONFIG SET	    func ftConfigSetLegacy(option: String, value: String): T  // 返回类型待核定
-TimeSeriesCommand	TS.ADD	    func tsAdd( |         key: String, |         timestamp: String, |         value: Float64, |         retentionPeriod!: ?Int64 = None, |         eNCODING!: Bool = false, |         cOMPRESSED!: Bool = false, |         uNCOMPRESSED!: Bool = false, |         chunkSizeSize!: ?Int64 = None, |         dUPLICATEPOLICY!: Bool = false, |         bLOCK!: ?Duration = None, |         fIRST!: Bool = false, |         lAST!: Bool = false, |         mIN!: Bool = false, |         mAX!: Bool = false, |         sUM!: Bool = false, |         oNDUPLICATE!: Bool = false, |         bLOCK2!: ?Duration = None, |         fIRST2!: Bool = false, |         lAST2!: Bool = false, |         mIN2!: Bool = false, |         mAX2!: Bool = false, |         sUM2!: Bool = false, |         iGNORE!: Bool = false, |         ignoreMaxTimediff!: ?Int64 = None, |         ignoreMaxValDiff!: ?Float64 = None, |         lABELS!: Bool = false, |         labels!: Array<(String, String)> = [] |     ): T  // 返回类型待核定
-TimeSeriesCommand	TS.ALTER	    func tsAlter( |         key: String, |         retentionPeriod!: ?Int64 = None, |         chunkSizeSize!: ?Int64 = None, |         dUPLICATEPOLICY!: Bool = false, |         bLOCK!: ?Duration = None, |         fIRST!: Bool = false, |         lAST!: Bool = false, |         mIN!: Bool = false, |         mAX!: Bool = false, |         sUM!: Bool = false, |         iGNORE!: Bool = false, |         ignoreMaxTimediff!: ?Int64 = None, |         ignoreMaxValDiff!: ?Float64 = None, |         lABELS!: Bool = false, |         labels!: Array<(String, String)> = [] |     ): T  // 返回类型待核定
-TimeSeriesCommand	TS.CREATE	    func tsCreate( |         key: String, |         retentionPeriod!: ?Int64 = None, |         eNCODING!: Bool = false, |         cOMPRESSED!: Bool = false, |         uNCOMPRESSED!: Bool = false, |         chunkSizeSize!: ?Int64 = None, |         dUPLICATEPOLICY!: Bool = false, |         bLOCK!: ?Duration = None, |         fIRST!: Bool = false, |         lAST!: Bool = false, |         mIN!: Bool = false, |         mAX!: Bool = false, |         sUM!: Bool = false, |         iGNORE!: Bool = false, |         ignoreMaxTimediff!: ?Int64 = None, |         ignoreMaxValDiff!: ?Float64 = None, |         lABELS!: Bool = false, |         labels!: Array<(String, String)> = [] |     ): T  // 返回类型待核定
-TimeSeriesCommand	TS.CREATERULE	    func tsCreaterule( |         sourceKey: String, |         destKey: String, |         aGGREGATION!: Bool = false, |         avg!: Bool = false, |         sum!: Bool = false, |         min!: Bool = false, |         max!: Bool = false, |         range!: Bool = false, |         count!: Bool = false, |         first!: Bool = false, |         last!: Bool = false, |         stdP!: Bool = false, |         stdS!: Bool = false, |         varP!: Bool = false, |         varS!: Bool = false, |         twa!: Bool = false, |         countnan!: Bool = false, |         countall!: Bool = false, |         bucketDuration: Int64, |         alignTimestamp!: ?Int64 = None |     ): T  // 返回类型待核定
-TimeSeriesCommand	TS.DECRBY	    func tsDecrby( |         key: String, |         subtrahend: Float64, |         timestampToken!: Bool = false, |         timestamp!: ?String = None, |         retentionToken!: Bool = false, |         retentionPeriod!: ?Int64 = None, |         encodingToken!: Bool = false, |         compressed!: Bool = false, |         uncompressed!: Bool = false, |         chunkSizeToken!: Bool = false, |         size!: ?Int64 = None, |         duplicatePolicyToken!: Bool = false, |         bLOCK!: ?Duration = None, |         fIRST!: Bool = false, |         lAST!: Bool = false, |         mIN!: Bool = false, |         mAX!: Bool = false, |         sUM!: Bool = false, |         ignoreToken!: Bool = false, |         ignoreMaxTimeDiff!: ?Int64 = None, |         ignoreMaxValDiff!: ?Float64 = None, |         labelsToken!: Bool = false, |         labels!: Array<(String, String)> = [] |     ): T  // 返回类型待核定
-TimeSeriesCommand	TS.DEL	    func tsDel(key: String, fromTimestamp: Int64, toTimestamp: Int64): T  // 返回类型待核定
-TimeSeriesCommand	TS.DELETERULE	    func tsDeleterule(sourceKey: String, destKey: String): T  // 返回类型待核定
-TimeSeriesCommand	TS.GET	    func tsGet(key: String, latest!: Bool = false): T  // 返回类型待核定
-TimeSeriesCommand	TS.INCRBY	    func tsIncrby( |         key: String, |         addend: Float64, |         timestampToken!: Bool = false, |         timestamp!: ?String = None, |         retentionToken!: Bool = false, |         retentionPeriod!: ?Int64 = None, |         encodingToken!: Bool = false, |         cOMPRESSED!: Bool = false, |         uNCOMPRESSED!: Bool = false, |         chunkSizeToken!: Bool = false, |         size!: ?Int64 = None, |         duplicatePolicyToken!: Bool = false, |         bLOCK!: ?Duration = None, |         fIRST!: Bool = false, |         lAST!: Bool = false, |         mIN!: Bool = false, |         mAX!: Bool = false, |         sUM!: Bool = false, |         ignoreToken!: Bool = false, |         ignoreMaxTimeDiff!: ?Int64 = None, |         ignoreMaxValDiff!: ?Float64 = None, |         labelsToken!: Bool = false, |         labels!: Array<(String, String)> = [] |     ): T  // 返回类型待核定
+SearchCommand	FT.SYNUPDATE	    func ftSynupdate( |         index: String, |         synonymGroupId: String, |         skipinitialscan!: Bool = false, |         terms: Array<String> |     ): Bool
+SearchCommand	FT.TAGVALS	    func ftTagvals(index: String, fieldName: String): String
+SearchCommand	FT._ALIASADDIFNX	    func ftAliasaddifnx(alias: String, index: String): Bool
+SearchCommand	FT._ALIASDELIFX	    func ftAliasdelifx(alias: String): Bool
+SearchCommand	FT._ALTERIFNX	    func ftAlterifnx( |         index: String, |         skipinitialscan!: Bool = false, |         schema!: Bool = false, |         add!: Bool = false, |         field: String, |         options: String |     ): Bool
+SearchCommand	FT._CREATEIFNX	    func ftCreateifnx( |         index: String, |         hash!: Bool = false, |         json!: Bool = false, |         enable!: Bool = false, |         disable!: Bool = false, |         prefixs!: Array<String> = [], |         filter!: ?String = None, |         languageDefaultLang!: ?String = None, |         languageFieldLangAttribute!: ?String = None, |         scoreDefaultScore!: ?Float64 = None, |         scoreFieldScoreAttribute!: ?String = None, |         payloadFieldPayloadAttribute!: ?String = None, |         maxtextfields!: Bool = false, |         temporarySeconds!: ?Float64 = None, |         nooffsets!: Bool = false, |         nohl!: Bool = false, |         nofields!: Bool = false, |         nofreqs!: Bool = false, |         stopwordsStopwords!: Array<String> = [], |         skipinitialscan!: Bool = false, |         schema!: Bool = false, |         fieldName: String, |         asCmdAlias!: ?String = None, |         text!: Bool = false, |         tag!: Bool = false, |         numeric!: Bool = false, |         geo!: Bool = false, |         geoshape!: Bool = false, |         vector!: Bool = false, |         withsuffixtrie!: Bool = false, |         iNDEXEMPTY!: Bool = false, |         indexmissing!: Bool = false, |         sortable!: Bool = false, |         uNF!: Bool = false, |         noindex!: Bool = false |     ): Bool
+SearchCommand	FT._DROPINDEXIFX	    func ftDropindexifx(index: String, ddDeleteDocs!: Bool = false): Bool
+SearchCommand	FT._LIST	    func ftList(withclusterstate!: Bool = false): ArrayList<String>
+SearchCommand	_FT.CONFIG GET	    func ftConfigGetLegacy(option: String): HashMap<String, String>
+SearchCommand	_FT.CONFIG HELP	    func ftConfigHelpLegacy(option: String): HashMap<String, String>
+SearchCommand	_FT.CONFIG SET	    func ftConfigSetLegacy(option: String, value: String): Bool
+TimeSeriesCommand	TS.ADD	    func tsAdd( |         key: String, |         timestamp: String, |         value: Float64, |         retentionPeriod!: ?Int64 = None, |         eNCODING!: Bool = false, |         cOMPRESSED!: Bool = false, |         uNCOMPRESSED!: Bool = false, |         chunkSizeSize!: ?Int64 = None, |         dUPLICATEPOLICY!: Bool = false, |         bLOCK!: ?Duration = None, |         fIRST!: Bool = false, |         lAST!: Bool = false, |         mIN!: Bool = false, |         mAX!: Bool = false, |         sUM!: Bool = false, |         oNDUPLICATE!: Bool = false, |         bLOCK2!: ?Duration = None, |         fIRST2!: Bool = false, |         lAST2!: Bool = false, |         mIN2!: Bool = false, |         mAX2!: Bool = false, |         sUM2!: Bool = false, |         iGNORE!: Bool = false, |         ignoreMaxTimediff!: ?Int64 = None, |         ignoreMaxValDiff!: ?Float64 = None, |         lABELS!: Bool = false, |         labels!: Array<(String, String)> = [] |     ): Int64
+TimeSeriesCommand	TS.ALTER	    func tsAlter( |         key: String, |         retentionPeriod!: ?Int64 = None, |         chunkSizeSize!: ?Int64 = None, |         dUPLICATEPOLICY!: Bool = false, |         bLOCK!: ?Duration = None, |         fIRST!: Bool = false, |         lAST!: Bool = false, |         mIN!: Bool = false, |         mAX!: Bool = false, |         sUM!: Bool = false, |         iGNORE!: Bool = false, |         ignoreMaxTimediff!: ?Int64 = None, |         ignoreMaxValDiff!: ?Float64 = None, |         lABELS!: Bool = false, |         labels!: Array<(String, String)> = [] |     ): Bool
+TimeSeriesCommand	TS.CREATE	    func tsCreate( |         key: String, |         retentionPeriod!: ?Int64 = None, |         eNCODING!: Bool = false, |         cOMPRESSED!: Bool = false, |         uNCOMPRESSED!: Bool = false, |         chunkSizeSize!: ?Int64 = None, |         dUPLICATEPOLICY!: Bool = false, |         bLOCK!: ?Duration = None, |         fIRST!: Bool = false, |         lAST!: Bool = false, |         mIN!: Bool = false, |         mAX!: Bool = false, |         sUM!: Bool = false, |         iGNORE!: Bool = false, |         ignoreMaxTimediff!: ?Int64 = None, |         ignoreMaxValDiff!: ?Float64 = None, |         lABELS!: Bool = false, |         labels!: Array<(String, String)> = [] |     ): Bool
+TimeSeriesCommand	TS.CREATERULE	    func tsCreaterule( |         sourceKey: String, |         destKey: String, |         aGGREGATION!: Bool = false, |         avg!: Bool = false, |         sum!: Bool = false, |         min!: Bool = false, |         max!: Bool = false, |         range!: Bool = false, |         count!: Bool = false, |         first!: Bool = false, |         last!: Bool = false, |         stdP!: Bool = false, |         stdS!: Bool = false, |         varP!: Bool = false, |         varS!: Bool = false, |         twa!: Bool = false, |         countnan!: Bool = false, |         countall!: Bool = false, |         bucketDuration: Int64, |         alignTimestamp!: ?Int64 = None |     ): Bool
+TimeSeriesCommand	TS.DECRBY	    func tsDecrby( |         key: String, |         subtrahend: Float64, |         timestampToken!: Bool = false, |         timestamp!: ?String = None, |         retentionToken!: Bool = false, |         retentionPeriod!: ?Int64 = None, |         encodingToken!: Bool = false, |         compressed!: Bool = false, |         uncompressed!: Bool = false, |         chunkSizeToken!: Bool = false, |         size!: ?Int64 = None, |         duplicatePolicyToken!: Bool = false, |         bLOCK!: ?Duration = None, |         fIRST!: Bool = false, |         lAST!: Bool = false, |         mIN!: Bool = false, |         mAX!: Bool = false, |         sUM!: Bool = false, |         ignoreToken!: Bool = false, |         ignoreMaxTimeDiff!: ?Int64 = None, |         ignoreMaxValDiff!: ?Float64 = None, |         labelsToken!: Bool = false, |         labels!: Array<(String, String)> = [] |     ): Int64
+TimeSeriesCommand	TS.DEL	    func tsDel(key: String, fromTimestamp: Int64, toTimestamp: Int64): Int64
+TimeSeriesCommand	TS.DELETERULE	    func tsDeleterule(sourceKey: String, destKey: String): Bool
+TimeSeriesCommand	TS.GET	    func tsGet(key: String, latest!: Bool = false): ?(Int64, Float64)
+TimeSeriesCommand	TS.INCRBY	    func tsIncrby( |         key: String, |         addend: Float64, |         timestampToken!: Bool = false, |         timestamp!: ?String = None, |         retentionToken!: Bool = false, |         retentionPeriod!: ?Int64 = None, |         encodingToken!: Bool = false, |         cOMPRESSED!: Bool = false, |         uNCOMPRESSED!: Bool = false, |         chunkSizeToken!: Bool = false, |         size!: ?Int64 = None, |         duplicatePolicyToken!: Bool = false, |         bLOCK!: ?Duration = None, |         fIRST!: Bool = false, |         lAST!: Bool = false, |         mIN!: Bool = false, |         mAX!: Bool = false, |         sUM!: Bool = false, |         ignoreToken!: Bool = false, |         ignoreMaxTimeDiff!: ?Int64 = None, |         ignoreMaxValDiff!: ?Float64 = None, |         labelsToken!: Bool = false, |         labels!: Array<(String, String)> = [] |     ): Int64
 TimeSeriesCommand	TS.INFO	    func tsInfo(key: String, dEBUG!: Bool = false): T  // 返回类型待核定
-TimeSeriesCommand	TS.MADD	    func tsMadd(key: String, timestamp: String, value: Float64): T  // 返回类型待核定
+TimeSeriesCommand	TS.MADD	    func tsMadd(key: String, timestamp: String, value: Float64): ArrayList<Int64>
 TimeSeriesCommand	TS.MGET	    func tsMget( |         latest!: Bool = false, |         withlabels!: Bool = false, |         selectedLabelsToken!: Bool = false, |         labels!: Array<String> = [], |         filterToken!: Bool = false, |         filterExprs: Array<String> |     ): T  // 返回类型待核定
 TimeSeriesCommand	TS.MRANGE	    func tsMrange( |         fromTimestamp: String, |         toTimestamp: String, |         lATEST!: Bool = false, |         fILTERBYTS!: Bool = false, |         timestamps!: Array<String> = [], |         fILTERBYVALUE!: Bool = false, |         min!: ?Float64 = None, |         max!: ?Float64 = None, |         wITHLABELS!: Bool = false, |         sELECTEDLABELS!: Bool = false, |         labels!: Array<String> = [], |         count!: ?Int64 = None, |         alignment!: ?String = None, |         aGGREGATION!: Bool = false, |         aggregators!: ?String = None, |         bucketDuration!: ?Int64 = None, |         mid!: Bool = false, |         start!: Bool = false, |         end!: Bool = false, |         arg!: Bool = false, |         arg2!: Bool = false, |         arg3!: Bool = false, |         eMPTY!: Bool = false, |         fILTER!: Bool = false, |         filterExprs: Array<String>, |         gROUPBY!: Bool = false, |         label!: ?String = None, |         rEDUCE!: Bool = false, |         avg!: Bool = false, |         sum!: Bool = false, |         min2!: Bool = false, |         max2!: Bool = false, |         range!: Bool = false, |         count2!: Bool = false, |         first!: Bool = false, |         last!: Bool = false, |         stdP!: Bool = false, |         stdS!: Bool = false, |         varP!: Bool = false, |         varS!: Bool = false, |         twa!: Bool = false, |         countnan!: Bool = false, |         countall!: Bool = false, |         eXCLUDEEMPTY!: Bool = false |     ): T  // 返回类型待核定
 TimeSeriesCommand	TS.MREVRANGE	    func tsMrevrange( |         fromTimestamp: String, |         toTimestamp: String, |         lATEST!: Bool = false, |         fILTERBYTS!: Bool = false, |         timestamps!: Array<String> = [], |         fILTERBYVALUE!: Bool = false, |         min!: ?Float64 = None, |         max!: ?Float64 = None, |         wITHLABELS!: Bool = false, |         sELECTEDLABELS!: Bool = false, |         labels!: Array<String> = [], |         count!: ?Int64 = None, |         alignment!: ?String = None, |         aGGREGATION!: Bool = false, |         aggregators!: ?String = None, |         bucketDuration!: ?Int64 = None, |         mid!: Bool = false, |         start!: Bool = false, |         end!: Bool = false, |         arg!: Bool = false, |         arg2!: Bool = false, |         arg3!: Bool = false, |         eMPTY!: Bool = false, |         fILTER!: Bool = false, |         filterExprs: Array<String>, |         gROUPBY!: Bool = false, |         label!: ?String = None, |         rEDUCE!: Bool = false, |         avg!: Bool = false, |         sum!: Bool = false, |         min2!: Bool = false, |         max2!: Bool = false, |         range!: Bool = false, |         count2!: Bool = false, |         first!: Bool = false, |         last!: Bool = false, |         stdP!: Bool = false, |         stdS!: Bool = false, |         varP!: Bool = false, |         varS!: Bool = false, |         twa!: Bool = false, |         countnan!: Bool = false, |         countall!: Bool = false, |         eXCLUDEEMPTY!: Bool = false |     ): T  // 返回类型待核定
 TimeSeriesCommand	TS.NRANGE	    func tsNrange( |         keys: Array<String>, |         fromTimestamp: String, |         toTimestamp: String, |         latest!: Bool = false, |         filterByTsToken!: Bool = false, |         ts!: Array<Int64> = [], |         filterByValueToken!: Bool = false, |         min!: ?Float64 = None, |         max!: ?Float64 = None, |         countToken!: Bool = false, |         count!: ?Int64 = None, |         alignToken!: Bool = false, |         align!: ?String = None, |         aggregation!: Bool = false, |         aggregators!: ?String = None, |         bucketDuration!: ?Int64 = None, |         buckettimestampToken!: Bool = false, |         start!: Bool = false, |         start2!: Bool = false, |         end!: Bool = false, |         end2!: Bool = false, |         mid!: Bool = false, |         mid2!: Bool = false, |         emptyToken!: Bool = false |     ): T  // 返回类型待核定
 TimeSeriesCommand	TS.NREVRANGE	    func tsNrevrange( |         keys: Array<String>, |         fromTimestamp: String, |         toTimestamp: String, |         latest!: Bool = false, |         filterByTsToken!: Bool = false, |         ts!: Array<Int64> = [], |         filterByValueToken!: Bool = false, |         min!: ?Float64 = None, |         max!: ?Float64 = None, |         countToken!: Bool = false, |         count!: ?Int64 = None, |         alignToken!: Bool = false, |         align!: ?String = None, |         aggregation!: Bool = false, |         aggregators!: ?String = None, |         bucketDuration!: ?Int64 = None, |         buckettimestampToken!: Bool = false, |         start!: Bool = false, |         start2!: Bool = false, |         end!: Bool = false, |         end2!: Bool = false, |         mid!: Bool = false, |         mid2!: Bool = false, |         emptyToken!: Bool = false |     ): T  // 返回类型待核定
-TimeSeriesCommand	TS.QUERYINDEX	    func tsQueryindex(filterExprs: Array<String>): T  // 返回类型待核定
-TimeSeriesCommand	TS.QUERYLABELS	    func tsQuerylabels( |         lABELS!: Bool = false, |         vALUES!: Bool = false, |         label!: ?String = None, |         fILTER!: Bool = false, |         filterExprs!: Array<String> = [] |     ): T  // 返回类型待核定
-TimeSeriesCommand	TS.RANGE	    func tsRange( |         key: String, |         fromTimestamp: String, |         toTimestamp: String, |         latest!: Bool = false, |         filterByTsToken!: Bool = false, |         ts!: Array<Int64> = [], |         filterByValueToken!: Bool = false, |         min!: ?Float64 = None, |         max!: ?Float64 = None, |         countToken!: Bool = false, |         count!: ?Int64 = None, |         alignToken!: Bool = false, |         align!: ?String = None, |         aggregation!: Bool = false, |         aggregators!: ?String = None, |         bucketDuration!: ?Int64 = None, |         buckettimestampToken!: Bool = false, |         start!: Bool = false, |         start2!: Bool = false, |         end!: Bool = false, |         end2!: Bool = false, |         mid!: Bool = false, |         mid2!: Bool = false, |         emptyToken!: Bool = false |     ): T  // 返回类型待核定
+TimeSeriesCommand	TS.QUERYINDEX	    func tsQueryindex(filterExprs: Array<String>): ArrayList<String>
+TimeSeriesCommand	TS.QUERYLABELS	    func tsQuerylabels( |         lABELS!: Bool = false, |         vALUES!: Bool = false, |         label!: ?String = None, |         fILTER!: Bool = false, |         filterExprs!: Array<String> = [] |     ): ArrayList<String>
+TimeSeriesCommand	TS.RANGE	    func tsRange( |         key: String, |         fromTimestamp: String, |         toTimestamp: String, |         latest!: Bool = false, |         filterByTsToken!: Bool = false, |         ts!: Array<Int64> = [], |         filterByValueToken!: Bool = false, |         min!: ?Float64 = None, |         max!: ?Float64 = None, |         countToken!: Bool = false, |         count!: ?Int64 = None, |         alignToken!: Bool = false, |         align!: ?String = None, |         aggregation!: Bool = false, |         aggregators!: ?String = None, |         bucketDuration!: ?Int64 = None, |         buckettimestampToken!: Bool = false, |         start!: Bool = false, |         start2!: Bool = false, |         end!: Bool = false, |         end2!: Bool = false, |         mid!: Bool = false, |         mid2!: Bool = false, |         emptyToken!: Bool = false |     ): ArrayList<(Int64, Float64)>
 TimeSeriesCommand	TS.READ	    func tsRead( |         key: String, |         timestamp: String, |         blockMilliseconds!: ?Int64 = None, |         minCount!: ?Int64 = None, |         maxCount!: ?Int64 = None |     ): T  // 返回类型待核定
-TimeSeriesCommand	TS.REVRANGE	    func tsRevrange( |         key: String, |         fromTimestamp: String, |         toTimestamp: String, |         latest!: Bool = false, |         filterByTsToken!: Bool = false, |         ts!: Array<Int64> = [], |         filterByValueToken!: Bool = false, |         min!: ?Float64 = None, |         max!: ?Float64 = None, |         countToken!: Bool = false, |         count!: ?Int64 = None, |         alignToken!: Bool = false, |         align!: ?String = None, |         aggregation!: Bool = false, |         aggregators!: ?String = None, |         bucketDuration!: ?Int64 = None, |         buckettimestampToken!: Bool = false, |         start!: Bool = false, |         start2!: Bool = false, |         end!: Bool = false, |         end2!: Bool = false, |         mid!: Bool = false, |         mid2!: Bool = false, |         emptyToken!: Bool = false |     ): T  // 返回类型待核定
-VectorSetCommand	VADD	    func vadd( |         key: String, |         reduceDim!: ?Int64 = None, |         fp32!: Bool = false, |         values!: Bool = false, |         vector: String, |         element: String, |         cas!: Bool = false, |         noquant!: Bool = false, |         bin!: Bool = false, |         q8!: Bool = false, |         efBuildExplorationFactor!: ?Int64 = None, |         setattrAttributes!: ?String = None, |         numlinks!: ?Int64 = None |     ): T  // 返回类型待核定
-VectorSetCommand	VCARD	    func vcard(key: String): T  // 返回类型待核定
-VectorSetCommand	VDIM	    func vdim(key: String): T  // 返回类型待核定
+TimeSeriesCommand	TS.REVRANGE	    func tsRevrange( |         key: String, |         fromTimestamp: String, |         toTimestamp: String, |         latest!: Bool = false, |         filterByTsToken!: Bool = false, |         ts!: Array<Int64> = [], |         filterByValueToken!: Bool = false, |         min!: ?Float64 = None, |         max!: ?Float64 = None, |         countToken!: Bool = false, |         count!: ?Int64 = None, |         alignToken!: Bool = false, |         align!: ?String = None, |         aggregation!: Bool = false, |         aggregators!: ?String = None, |         bucketDuration!: ?Int64 = None, |         buckettimestampToken!: Bool = false, |         start!: Bool = false, |         start2!: Bool = false, |         end!: Bool = false, |         end2!: Bool = false, |         mid!: Bool = false, |         mid2!: Bool = false, |         emptyToken!: Bool = false |     ): ArrayList<(Int64, Float64)>
+VectorSetCommand	VADD	    func vadd( |         key: String, |         reduceDim!: ?Int64 = None, |         fp32!: Bool = false, |         values!: Bool = false, |         vector: String, |         element: String, |         cas!: Bool = false, |         noquant!: Bool = false, |         bin!: Bool = false, |         q8!: Bool = false, |         efBuildExplorationFactor!: ?Int64 = None, |         setattrAttributes!: ?String = None, |         numlinks!: ?Int64 = None |     ): Bool
+VectorSetCommand	VCARD	    func vcard(key: String): Int64
+VectorSetCommand	VDIM	    func vdim(key: String): Int64
 VectorSetCommand	VEMB	    func vemb(key: String, element: String, raw!: Bool = false): T  // 返回类型待核定
-VectorSetCommand	VGETATTR	    func vgetattr(key: String, element: String): T  // 返回类型待核定
-VectorSetCommand	VINFO	    func vinfo(key: String): T  // 返回类型待核定
-VectorSetCommand	VISMEMBER	    func vismember(key: String, element: String): T  // 返回类型待核定
+VectorSetCommand	VGETATTR	    func vgetattr(key: String, element: String): ?String
+VectorSetCommand	VINFO	    func vinfo(key: String): HashMap<String, String>
+VectorSetCommand	VISMEMBER	    func vismember(key: String, element: String): Bool
 VectorSetCommand	VLINKS	    func vlinks(key: String, element: String, withscores!: Bool = false): T  // 返回类型待核定
 VectorSetCommand	VRANDMEMBER	    func vrandmember(key: String, count!: ?Int64 = None): T  // 返回类型待核定
-VectorSetCommand	VRANGE	    func vrange( |         key: String, |         start: String, |         end: String, |         count!: ?Int64 = None |     ): T  // 返回类型待核定
-VectorSetCommand	VREM	    func vrem(key: String, element: String): T  // 返回类型待核定
-VectorSetCommand	VSETATTR	    func vsetattr(key: String, element: String, json: String): T  // 返回类型待核定
+VectorSetCommand	VRANGE	    func vrange( |         key: String, |         start: String, |         end: String, |         count!: ?Int64 = None |     ): ArrayList<String>
+VectorSetCommand	VREM	    func vrem(key: String, element: String): Bool
+VectorSetCommand	VSETATTR	    func vsetattr(key: String, element: String, json: String): Bool
 VectorSetCommand	VSIM	    func vsim( |         key: String, |         ele!: Bool = false, |         fp32!: Bool = false, |         values!: Bool = false, |         vectorOrElement: String, |         withscores!: Bool = false, |         withattribs!: Bool = false, |         count!: ?Int64 = None, |         epsilonMaxDistance!: ?Float64 = None, |         efSearchExplorationFactor!: ?Int64 = None, |         filterExpression!: ?String = None, |         maxFilteringEffort!: ?Int64 = None, |         truth!: Bool = false, |         nothread!: Bool = false |     ): T  // 返回类型待核定
 PubSubCommand	PSUBSCRIBE	    func psubscribe(patterns: Array<String>): T  // 返回类型待核定
 PubSubCommand	PUBLISH	    func publish(channel: String, message: String): T  // 返回类型待核定
@@ -346,21 +346,21 @@ ScriptingCommand	EVAL_RO	    func evalRo(script: String, keys!: Array<String> = 
 ScriptingCommand	FCALL	    func fcall(function: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
 ScriptingCommand	FCALL_RO	    func fcallRo(function: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
 ScriptingCommand	FUNCTION	    // 容器命令兜底：子命令均已具名方法 |     func function(args: Array<String>): T  // 返回类型待核定
-ScriptingCommand	FUNCTION DELETE	    func functionDelete(libraryName: String): T  // 返回类型待核定
-ScriptingCommand	FUNCTION DUMP	    func functionDump(): T  // 返回类型待核定
+ScriptingCommand	FUNCTION DELETE	    func functionDelete(libraryName: String): Bool
+ScriptingCommand	FUNCTION DUMP	    func functionDump(): Array<Byte>
 ScriptingCommand	FUNCTION FLUSH	    func functionFlush(async!: Bool = false, sync!: Bool = false): Bool
-ScriptingCommand	FUNCTION HELP	    func functionHelp(): T  // 返回类型待核定
-ScriptingCommand	FUNCTION KILL	    func functionKill(): T  // 返回类型待核定
+ScriptingCommand	FUNCTION HELP	    func functionHelp(): ArrayList<String>
+ScriptingCommand	FUNCTION KILL	    func functionKill(): Bool
 ScriptingCommand	FUNCTION LIST	    func functionList(libraryNamePattern!: ?String = None, withcode!: Bool = false): T  // 返回类型待核定
 ScriptingCommand	FUNCTION LOAD	    func functionLoad(replace!: Bool = false, functionCode: String): String
-ScriptingCommand	FUNCTION RESTORE	    func functionRestore( |         serializedValue: String, |         flush!: Bool = false, |         append!: Bool = false, |         replace!: Bool = false |     ): T  // 返回类型待核定
+ScriptingCommand	FUNCTION RESTORE	    func functionRestore( |         serializedValue: String, |         flush!: Bool = false, |         append!: Bool = false, |         replace!: Bool = false |     ): Bool
 ScriptingCommand	FUNCTION STATS	    func functionStats(): T  // 返回类型待核定
 ScriptingCommand	SCRIPT	    // 容器命令兜底：子命令均已具名方法 |     func script(args: Array<String>): T  // 返回类型待核定
-ScriptingCommand	SCRIPT DEBUG	    func scriptDebug(yes!: Bool = false, sync!: Bool = false, no!: Bool = false): T  // 返回类型待核定
-ScriptingCommand	SCRIPT EXISTS	    func scriptExists(sha1s: Array<String>): T  // 返回类型待核定
+ScriptingCommand	SCRIPT DEBUG	    func scriptDebug(yes!: Bool = false, sync!: Bool = false, no!: Bool = false): Bool
+ScriptingCommand	SCRIPT EXISTS	    func scriptExists(sha1s: Array<String>): ArrayList<Bool>
 ScriptingCommand	SCRIPT FLUSH	    func scriptFlush(async!: Bool = false, sync!: Bool = false): Bool
-ScriptingCommand	SCRIPT HELP	    func scriptHelp(): T  // 返回类型待核定
-ScriptingCommand	SCRIPT KILL	    func scriptKill(): T  // 返回类型待核定
+ScriptingCommand	SCRIPT HELP	    func scriptHelp(): ArrayList<String>
+ScriptingCommand	SCRIPT KILL	    func scriptKill(): Bool
 ScriptingCommand	SCRIPT LOAD	    func scriptLoad(script: String): String
 ConnectionCommand	AUTH	    func auth(username!: ?String = None, password: String): Bool
 ConnectionCommand	CLIENT	    // 容器命令兜底：子命令均已具名方法 |     func client(args: Array<String>): T  // 返回类型待核定
@@ -389,131 +389,131 @@ ConnectionCommand	QUIT	    func quit(): Bool
 ConnectionCommand	RESET	    func reset(): Bool
 ConnectionCommand	SELECT	    func select(index: Int64): Bool
 ServerCommand	ACL	    // 容器命令兜底：子命令均已具名方法 |     func acl(args: Array<String>): T  // 返回类型待核定
-ServerCommand	ACL CAT	    func aclCat(category!: ?String = None): T  // 返回类型待核定
-ServerCommand	ACL DELUSER	    func aclDeluser(usernames: Array<String>): T  // 返回类型待核定
-ServerCommand	ACL DRYRUN	    func aclDryrun(username: String, command: String, args!: Array<String> = []): T  // 返回类型待核定
-ServerCommand	ACL GENPASS	    func aclGenpass(bits!: ?Int64 = None): T  // 返回类型待核定
+ServerCommand	ACL CAT	    func aclCat(category!: ?String = None): ArrayList<String>
+ServerCommand	ACL DELUSER	    func aclDeluser(usernames: Array<String>): Int64
+ServerCommand	ACL DRYRUN	    func aclDryrun(username: String, command: String, args!: Array<String> = []): String
+ServerCommand	ACL GENPASS	    func aclGenpass(bits!: ?Int64 = None): String
 ServerCommand	ACL GETUSER	    func aclGetuser(username: String): T  // 返回类型待核定
-ServerCommand	ACL HELP	    func aclHelp(): T  // 返回类型待核定
-ServerCommand	ACL LIST	    func aclList(): T  // 返回类型待核定
-ServerCommand	ACL LOAD	    func aclLoad(): T  // 返回类型待核定
+ServerCommand	ACL HELP	    func aclHelp(): ArrayList<String>
+ServerCommand	ACL LIST	    func aclList(): ArrayList<String>
+ServerCommand	ACL LOAD	    func aclLoad(): Bool
 ServerCommand	ACL LOG	    func aclLog(count!: ?Int64 = None, reset!: Bool = false): T  // 返回类型待核定
-ServerCommand	ACL SAVE	    func aclSave(): T  // 返回类型待核定
-ServerCommand	ACL SETUSER	    func aclSetuser(username: String, rules!: Array<String> = []): T  // 返回类型待核定
-ServerCommand	ACL USERS	    func aclUsers(): T  // 返回类型待核定
+ServerCommand	ACL SAVE	    func aclSave(): Bool
+ServerCommand	ACL SETUSER	    func aclSetuser(username: String, rules!: Array<String> = []): Bool
+ServerCommand	ACL USERS	    func aclUsers(): ArrayList<String>
 ServerCommand	ACL WHOAMI	    func aclWhoami(): String
 ServerCommand	BACKUP	    // 容器命令兜底：子命令均已具名方法 |     func backup(args: Array<String>): T  // 返回类型待核定
-ServerCommand	BACKUP ABORT	    func backupAbort(): T  // 返回类型待核定
-ServerCommand	BACKUP CLEANUP	    func backupCleanup(): T  // 返回类型待核定
-ServerCommand	BACKUP HELP	    func backupHelp(): T  // 返回类型待核定
+ServerCommand	BACKUP ABORT	    func backupAbort(): Bool
+ServerCommand	BACKUP CLEANUP	    func backupCleanup(): Bool
+ServerCommand	BACKUP HELP	    func backupHelp(): ArrayList<String>
 ServerCommand	BACKUP LIST	    func backupList(): T  // 返回类型待核定
-ServerCommand	BACKUP SEAL	    func backupSeal(): T  // 返回类型待核定
-ServerCommand	BACKUP START	    func backupStart(): T  // 返回类型待核定
+ServerCommand	BACKUP SEAL	    func backupSeal(): Bool
+ServerCommand	BACKUP START	    func backupStart(): Bool
 ServerCommand	BACKUP STATUS	    func backupStatus(): T  // 返回类型待核定
-ServerCommand	BGREWRITEAOF	    func bgrewriteaof(): T  // 返回类型待核定
-ServerCommand	BGSAVE	    func bgsave(schedule!: Bool = false): T  // 返回类型待核定
+ServerCommand	BGREWRITEAOF	    func bgrewriteaof(): Bool
+ServerCommand	BGSAVE	    func bgsave(schedule!: Bool = false): Bool
 ServerCommand	COMMAND	    // 容器命令兜底：子命令均已具名方法 |     func command(args: Array<String>): T  // 返回类型待核定
-ServerCommand	COMMAND COUNT	    func commandCount(): T  // 返回类型待核定
+ServerCommand	COMMAND COUNT	    func commandCount(): Int64
 ServerCommand	COMMAND DOCS	    func commandDocs(commandNames!: Array<String> = []): T  // 返回类型待核定
-ServerCommand	COMMAND GETKEYS	    func commandGetkeys(command: String, args!: Array<String> = []): T  // 返回类型待核定
+ServerCommand	COMMAND GETKEYS	    func commandGetkeys(command: String, args!: Array<String> = []): ArrayList<String>
 ServerCommand	COMMAND GETKEYSANDFLAGS	    func commandGetkeysandflags(command: String, args!: Array<String> = []): T  // 返回类型待核定
-ServerCommand	COMMAND HELP	    func commandHelp(): T  // 返回类型待核定
+ServerCommand	COMMAND HELP	    func commandHelp(): ArrayList<String>
 ServerCommand	COMMAND INFO	    func commandInfo(commandNames!: Array<String> = []): T  // 返回类型待核定
-ServerCommand	COMMAND LIST	    func commandList( |         moduleName!: ?String = None, |         aclcatCategory!: ?String = None, |         pattern!: ?String = None |     ): T  // 返回类型待核定
+ServerCommand	COMMAND LIST	    func commandList( |         moduleName!: ?String = None, |         aclcatCategory!: ?String = None, |         pattern!: ?String = None |     ): ArrayList<String>
 ServerCommand	CONFIG	    // 容器命令兜底：子命令均已具名方法 |     func config(args: Array<String>): T  // 返回类型待核定
 ServerCommand	CONFIG GET	    func configGet(parameters: Array<String>): HashMap<String, String>
-ServerCommand	CONFIG HELP	    func configHelp(): T  // 返回类型待核定
-ServerCommand	CONFIG RESETSTAT	    func configResetstat(): T  // 返回类型待核定
-ServerCommand	CONFIG REWRITE	    func configRewrite(): T  // 返回类型待核定
-ServerCommand	CONFIG SET	    func configSet(parameters: Array<(String, String)>): T  // 返回类型待核定
+ServerCommand	CONFIG HELP	    func configHelp(): ArrayList<String>
+ServerCommand	CONFIG RESETSTAT	    func configResetstat(): Bool
+ServerCommand	CONFIG REWRITE	    func configRewrite(): Bool
+ServerCommand	CONFIG SET	    func configSet(parameters: Array<(String, String)>): Bool
 ServerCommand	DBSIZE	    func dbsize(): Int64
 ServerCommand	DEBUG	    // 容器命令兜底：子命令均已具名方法 |     func debug(args: Array<String>): T  // 返回类型待核定
-ServerCommand	FAILOVER	    func failover( |         toHost!: ?String = None, |         toPort!: ?Int64 = None, |         toForce!: Bool = false, |         abort!: Bool = false, |         timeoutMilliseconds!: ?Int64 = None |     ): T  // 返回类型待核定
+ServerCommand	FAILOVER	    func failover( |         toHost!: ?String = None, |         toPort!: ?Int64 = None, |         toForce!: Bool = false, |         abort!: Bool = false, |         timeoutMilliseconds!: ?Int64 = None |     ): Bool
 ServerCommand	FLUSHALL	    func flushall(async!: Bool = false, sync!: Bool = false): Bool
 ServerCommand	FLUSHDB	    func flushdb(async!: Bool = false, sync!: Bool = false): Bool
 ServerCommand	HOTKEYS	    // 容器命令兜底：子命令均已具名方法 |     func hotkeys(args: Array<String>): T  // 返回类型待核定
-ServerCommand	HOTKEYS GET	    func hotkeysGet(): T  // 返回类型待核定
-ServerCommand	HOTKEYS HELP	    func hotkeysHelp(): T  // 返回类型待核定
-ServerCommand	HOTKEYS RESET	    func hotkeysReset(): T  // 返回类型待核定
-ServerCommand	HOTKEYS START	    func hotkeysStart( |         metricsCount: Int64, |         metricsCpu!: Bool = false, |         metricsNet!: Bool = false, |         countK!: ?Int64 = None, |         durationSeconds!: ?Int64 = None, |         sampleRatio!: ?Int64 = None, |         counts!: Array<(Int64, Int64)> = [] |     ): T  // 返回类型待核定
-ServerCommand	HOTKEYS STOP	    func hotkeysStop(): T  // 返回类型待核定
+ServerCommand	HOTKEYS GET	    func hotkeysGet(): ArrayList<(String, Int64)>
+ServerCommand	HOTKEYS HELP	    func hotkeysHelp(): ArrayList<String>
+ServerCommand	HOTKEYS RESET	    func hotkeysReset(): Bool
+ServerCommand	HOTKEYS START	    func hotkeysStart( |         metricsCount: Int64, |         metricsCpu!: Bool = false, |         metricsNet!: Bool = false, |         countK!: ?Int64 = None, |         durationSeconds!: ?Int64 = None, |         sampleRatio!: ?Int64 = None, |         counts!: Array<(Int64, Int64)> = [] |     ): Bool
+ServerCommand	HOTKEYS STOP	    func hotkeysStop(): Bool
 ServerCommand	INFO	    func info(sections!: Array<String> = []): String
 ServerCommand	LASTSAVE	    func lastsave(): Int64
 ServerCommand	LATENCY	    // 容器命令兜底：子命令均已具名方法 |     func latency(args: Array<String>): T  // 返回类型待核定
-ServerCommand	LATENCY DOCTOR	    func latencyDoctor(): T  // 返回类型待核定
-ServerCommand	LATENCY GRAPH	    func latencyGraph(event: String): T  // 返回类型待核定
-ServerCommand	LATENCY HELP	    func latencyHelp(): T  // 返回类型待核定
+ServerCommand	LATENCY DOCTOR	    func latencyDoctor(): String
+ServerCommand	LATENCY GRAPH	    func latencyGraph(event: String): String
+ServerCommand	LATENCY HELP	    func latencyHelp(): ArrayList<String>
 ServerCommand	LATENCY HISTOGRAM	    func latencyHistogram(commands!: Array<String> = []): T  // 返回类型待核定
-ServerCommand	LATENCY HISTORY	    func latencyHistory(event: String): T  // 返回类型待核定
+ServerCommand	LATENCY HISTORY	    func latencyHistory(event: String): ArrayList<(Int64, Int64)>
 ServerCommand	LATENCY LATEST	    func latencyLatest(): T  // 返回类型待核定
-ServerCommand	LATENCY RESET	    func latencyReset(events!: Array<String> = []): T  // 返回类型待核定
+ServerCommand	LATENCY RESET	    func latencyReset(events!: Array<String> = []): Int64
 ServerCommand	LOLWUT	    func lolwut(version!: ?Int64 = None): String
 ServerCommand	MEMORY	    // 容器命令兜底：子命令均已具名方法 |     func memory(args: Array<String>): T  // 返回类型待核定
-ServerCommand	MEMORY DOCTOR	    func memoryDoctor(): T  // 返回类型待核定
-ServerCommand	MEMORY HELP	    func memoryHelp(): T  // 返回类型待核定
-ServerCommand	MEMORY MALLOC-STATS	    func memoryMallocStats(): T  // 返回类型待核定
-ServerCommand	MEMORY PURGE	    func memoryPurge(): T  // 返回类型待核定
+ServerCommand	MEMORY DOCTOR	    func memoryDoctor(): String
+ServerCommand	MEMORY HELP	    func memoryHelp(): ArrayList<String>
+ServerCommand	MEMORY MALLOC-STATS	    func memoryMallocStats(): String
+ServerCommand	MEMORY PURGE	    func memoryPurge(): Bool
 ServerCommand	MEMORY STATS	    func memoryStats(): T  // 返回类型待核定
 ServerCommand	MEMORY USAGE	    func memoryUsage(key: String, samplesCount!: ?Int64 = None): Int64
 ServerCommand	MODULE	    // 容器命令兜底：子命令均已具名方法 |     func module(args: Array<String>): T  // 返回类型待核定
-ServerCommand	MODULE HELP	    func moduleHelp(): T  // 返回类型待核定
+ServerCommand	MODULE HELP	    func moduleHelp(): ArrayList<String>
 ServerCommand	MODULE LIST	    func moduleList(): T  // 返回类型待核定
-ServerCommand	MODULE LOAD	    func moduleLoad(path: String, args!: Array<String> = []): T  // 返回类型待核定
-ServerCommand	MODULE LOADEX	    func moduleLoadex( |         path: String, |         names!: Array<(String, String)> = [], |         args!: Array<String> = [] |     ): T  // 返回类型待核定
+ServerCommand	MODULE LOAD	    func moduleLoad(path: String, args!: Array<String> = []): Bool
+ServerCommand	MODULE LOADEX	    func moduleLoadex(path: String, names!: Array<(String, String)> = [], args!: Array<String> = []): Bool
 ServerCommand	MODULE UNLOAD	    func moduleUnload(name: String): Bool
-ServerCommand	MONITOR	    func monitor(): T  // 返回类型待核定
-ServerCommand	PSYNC	    func psync(replicationid: String, offset: Int64): T  // 返回类型待核定
+ServerCommand	MONITOR	    func monitor(): Bool
+ServerCommand	PSYNC	    func psync(replicationid: String, offset: Int64): String
 ServerCommand	REPLCONF	    func replconf(): T  // 返回类型待核定
-ServerCommand	REPLICAOF	    func replicaof( |         host!: ?String = None, |         port!: ?Int64 = None, |         no!: Bool = false, |         one!: Bool = false |     ): T  // 返回类型待核定
-ServerCommand	RESTORE-ASKING	    func restoreAsking( |         key: String, |         ttl: Int64, |         serializedValue: String, |         replace!: Bool = false, |         absttl!: Bool = false, |         idletimeSeconds!: ?Int64 = None, |         frequency!: ?Int64 = None |     ): T  // 返回类型待核定
+ServerCommand	REPLICAOF	    func replicaof( |         host!: ?String = None, |         port!: ?Int64 = None, |         no!: Bool = false, |         one!: Bool = false |     ): Bool
+ServerCommand	RESTORE-ASKING	    func restoreAsking( |         key: String, |         ttl: Int64, |         serializedValue: String, |         replace!: Bool = false, |         absttl!: Bool = false, |         idletimeSeconds!: ?Int64 = None, |         frequency!: ?Int64 = None |     ): Bool
 ServerCommand	ROLE	    func role(): T  // 返回类型待核定
-ServerCommand	SAVE	    func save(): T  // 返回类型待核定
-ServerCommand	SHUTDOWN	    func shutdown( |         nosave!: Bool = false, |         save!: Bool = false, |         now!: Bool = false, |         force!: Bool = false, |         abort!: Bool = false |     ): T  // 返回类型待核定
-ServerCommand	SLAVEOF	    func slaveof( |         host!: ?String = None, |         port!: ?Int64 = None, |         no!: Bool = false, |         one!: Bool = false |     ): T  // 返回类型待核定
+ServerCommand	SAVE	    func save(): Bool
+ServerCommand	SHUTDOWN	    func shutdown( |         nosave!: Bool = false, |         save!: Bool = false, |         now!: Bool = false, |         force!: Bool = false, |         abort!: Bool = false |     ): Bool
+ServerCommand	SLAVEOF	    func slaveof( |         host!: ?String = None, |         port!: ?Int64 = None, |         no!: Bool = false, |         one!: Bool = false |     ): Bool
 ServerCommand	SLOWLOG	    // 容器命令兜底：子命令均已具名方法 |     func slowlog(args: Array<String>): T  // 返回类型待核定
 ServerCommand	SLOWLOG GET	    func slowlogGet(count!: ?Int64 = None): T  // 返回类型待核定
-ServerCommand	SLOWLOG HELP	    func slowlogHelp(): T  // 返回类型待核定
-ServerCommand	SLOWLOG LEN	    func slowlogLen(): T  // 返回类型待核定
-ServerCommand	SLOWLOG RESET	    func slowlogReset(): T  // 返回类型待核定
-ServerCommand	SWAPDB	    func swapdb(index1: Int64, index2: Int64): T  // 返回类型待核定
+ServerCommand	SLOWLOG HELP	    func slowlogHelp(): ArrayList<String>
+ServerCommand	SLOWLOG LEN	    func slowlogLen(): Int64
+ServerCommand	SLOWLOG RESET	    func slowlogReset(): Bool
+ServerCommand	SWAPDB	    func swapdb(index1: Int64, index2: Int64): Bool
 ServerCommand	SYNC	    func sync(): T  // 返回类型待核定
-ServerCommand	TIME	    func time(): T  // 返回类型待核定
-ServerCommand	TRIMSLOTS	    func trimslots(numranges: Array<(Int64, String)>): T  // 返回类型待核定
-ClusterCommand	ASKING	    func asking(): T  // 返回类型待核定
+ServerCommand	TIME	    func time(): (Int64, Int64)
+ServerCommand	TRIMSLOTS	    func trimslots(numranges: Array<(Int64, String)>): Bool
+ClusterCommand	ASKING	    func asking(): Bool
 ClusterCommand	CLUSTER	    // 容器命令兜底：子命令均已具名方法 |     func cluster(args: Array<String>): T  // 返回类型待核定
-ClusterCommand	CLUSTER ADDSLOTS	    func clusterAddslots(slots: Array<Int64>): T  // 返回类型待核定
-ClusterCommand	CLUSTER ADDSLOTSRANGE	    func clusterAddslotsrange(startSlots: Array<(Int64, Int64)>): T  // 返回类型待核定
-ClusterCommand	CLUSTER BUMPEPOCH	    func clusterBumpepoch(): T  // 返回类型待核定
-ClusterCommand	CLUSTER COUNT-FAILURE-REPORTS	    func clusterCountFailureReports(nodeId: String): T  // 返回类型待核定
-ClusterCommand	CLUSTER COUNTKEYSINSLOT	    func clusterCountkeysinslot(slot: Int64): T  // 返回类型待核定
-ClusterCommand	CLUSTER DELSLOTS	    func clusterDelslots(slots: Array<Int64>): T  // 返回类型待核定
-ClusterCommand	CLUSTER DELSLOTSRANGE	    func clusterDelslotsrange(startSlots: Array<(Int64, Int64)>): T  // 返回类型待核定
-ClusterCommand	CLUSTER FAILOVER	    func clusterFailover(force!: Bool = false, takeover!: Bool = false): T  // 返回类型待核定
-ClusterCommand	CLUSTER FLUSHSLOTS	    func clusterFlushslots(): T  // 返回类型待核定
-ClusterCommand	CLUSTER FORGET	    func clusterForget(nodeId: String): T  // 返回类型待核定
-ClusterCommand	CLUSTER GETKEYSINSLOT	    func clusterGetkeysinslot(slot: Int64, count: Int64): T  // 返回类型待核定
-ClusterCommand	CLUSTER HELP	    func clusterHelp(): T  // 返回类型待核定
-ClusterCommand	CLUSTER INFO	    func clusterInfo(): T  // 返回类型待核定
+ClusterCommand	CLUSTER ADDSLOTS	    func clusterAddslots(slots: Array<Int64>): Bool
+ClusterCommand	CLUSTER ADDSLOTSRANGE	    func clusterAddslotsrange(startSlots: Array<(Int64, Int64)>): Bool
+ClusterCommand	CLUSTER BUMPEPOCH	    func clusterBumpepoch(): Bool
+ClusterCommand	CLUSTER COUNT-FAILURE-REPORTS	    func clusterCountFailureReports(nodeId: String): Int64
+ClusterCommand	CLUSTER COUNTKEYSINSLOT	    func clusterCountkeysinslot(slot: Int64): Int64
+ClusterCommand	CLUSTER DELSLOTS	    func clusterDelslots(slots: Array<Int64>): Bool
+ClusterCommand	CLUSTER DELSLOTSRANGE	    func clusterDelslotsrange(startSlots: Array<(Int64, Int64)>): Bool
+ClusterCommand	CLUSTER FAILOVER	    func clusterFailover(force!: Bool = false, takeover!: Bool = false): Bool
+ClusterCommand	CLUSTER FLUSHSLOTS	    func clusterFlushslots(): Bool
+ClusterCommand	CLUSTER FORGET	    func clusterForget(nodeId: String): Bool
+ClusterCommand	CLUSTER GETKEYSINSLOT	    func clusterGetkeysinslot(slot: Int64, count: Int64): ArrayList<String>
+ClusterCommand	CLUSTER HELP	    func clusterHelp(): ArrayList<String>
+ClusterCommand	CLUSTER INFO	    func clusterInfo(): String
 ClusterCommand	CLUSTER KEYSLOT	    func clusterKeyslot(key: String): String
 ClusterCommand	CLUSTER LINKS	    func clusterLinks(): T  // 返回类型待核定
-ClusterCommand	CLUSTER MEET	    func clusterMeet(ip: String, port: Int64, clusterBusPort!: ?Int64 = None): T  // 返回类型待核定
+ClusterCommand	CLUSTER MEET	    func clusterMeet(ip: String, port: Int64, clusterBusPort!: ?Int64 = None): Bool
 ClusterCommand	CLUSTER MIGRATION	    func clusterMigration( |         startSlots!: Array<(Int64, Int64)> = [], |         idTaskId!: ?String = None, |         all!: Bool = false, |         idTaskId2!: ?String = None, |         all2!: Bool = false |     ): T  // 返回类型待核定
 ClusterCommand	CLUSTER MYID	    func clusterMyid(): String
-ClusterCommand	CLUSTER MYSHARDID	    func clusterMyshardid(): T  // 返回类型待核定
-ClusterCommand	CLUSTER NODES	    func clusterNodes(): T  // 返回类型待核定
+ClusterCommand	CLUSTER MYSHARDID	    func clusterMyshardid(): String
+ClusterCommand	CLUSTER NODES	    func clusterNodes(): String
 ClusterCommand	CLUSTER REPLICAS	    func clusterReplicas(nodeId: String): T  // 返回类型待核定
-ClusterCommand	CLUSTER REPLICATE	    func clusterReplicate(nodeId: String): T  // 返回类型待核定
-ClusterCommand	CLUSTER RESET	    func clusterReset(hard!: Bool = false, soft!: Bool = false): T  // 返回类型待核定
-ClusterCommand	CLUSTER SAVECONFIG	    func clusterSaveconfig(): T  // 返回类型待核定
-ClusterCommand	CLUSTER SET-CONFIG-EPOCH	    func clusterSetConfigEpoch(configEpoch: Int64): T  // 返回类型待核定
-ClusterCommand	CLUSTER SETSLOT	    func clusterSetslot( |         slot: Int64, |         importing!: ?String = None, |         migrating!: ?String = None, |         node!: ?String = None, |         stable!: Bool = false |     ): T  // 返回类型待核定
+ClusterCommand	CLUSTER REPLICATE	    func clusterReplicate(nodeId: String): Bool
+ClusterCommand	CLUSTER RESET	    func clusterReset(hard!: Bool = false, soft!: Bool = false): Bool
+ClusterCommand	CLUSTER SAVECONFIG	    func clusterSaveconfig(): Bool
+ClusterCommand	CLUSTER SET-CONFIG-EPOCH	    func clusterSetConfigEpoch(configEpoch: Int64): Bool
+ClusterCommand	CLUSTER SETSLOT	    func clusterSetslot( |         slot: Int64, |         importing!: ?String = None, |         migrating!: ?String = None, |         node!: ?String = None, |         stable!: Bool = false |     ): Bool
 ClusterCommand	CLUSTER SHARDS	    func clusterShards(): T  // 返回类型待核定
 ClusterCommand	CLUSTER SLAVES	    func clusterSlaves(nodeId: String): T  // 返回类型待核定
 ClusterCommand	CLUSTER SLOT-STATS	    func clusterSlotStats( |         slotsrangeStartSlot!: ?Int64 = None, |         slotsrangeEndSlot!: ?Int64 = None, |         orderbyMetric!: ?String = None, |         orderbyLimit!: ?Int64 = None, |         orderbyAsc!: Bool = false, |         orderbyDesc!: Bool = false |     ): T  // 返回类型待核定
 ClusterCommand	CLUSTER SLOTS	    func clusterSlots(): T  // 返回类型待核定
-ClusterCommand	CLUSTER SYNCSLOTS	    func clusterSyncslots( |         taskIds!: Array<(String, String)> = [], |         rdbchannelTaskId!: ?String = None, |         snapshotEof!: Bool = false, |         streamEof!: Bool = false, |         ackState!: ?String = None, |         ackOffset!: ?Int64 = None, |         failError!: ?String = None, |         confOptions!: Array<String> = [], |         confValues!: Array<String> = [] |     ): T  // 返回类型待核定
-ClusterCommand	READONLY	    func readonly(): T  // 返回类型待核定
-ClusterCommand	READWRITE	    func readwrite(): T  // 返回类型待核定
+ClusterCommand	CLUSTER SYNCSLOTS	    func clusterSyncslots( |         taskIds!: Array<(String, String)> = [], |         rdbchannelTaskId!: ?String = None, |         snapshotEof!: Bool = false, |         streamEof!: Bool = false, |         ackState!: ?String = None, |         ackOffset!: ?Int64 = None, |         failError!: ?String = None, |         confOptions!: Array<String> = [], |         confValues!: Array<String> = [] |     ): Bool
+ClusterCommand	READONLY	    func readonly(): Bool
+ClusterCommand	READWRITE	    func readwrite(): Bool
 GenericCommand	BLESS	    // 容器命令兜底：子命令均已具名方法 |     func bless(args: Array<String>): T  // 返回类型待核定
 GenericCommand	BLESS CLEAR	    func blessClear(key: String, noEvict!: Bool = false): Bool
 GenericCommand	BLESS GET	    func blessGet(key: String): String

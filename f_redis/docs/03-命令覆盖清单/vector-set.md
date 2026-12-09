@@ -3,24 +3,24 @@
 向量集（Redis 8.0 引入的 `V*` 命令族）：向量与属性的增删改查、相似度检索（`VSIM`）、秩查询与量化信息。
 
 - Redis 命令组：`vector_set`
-- 返回类型：已定 **0** 条 / 待核定 **13** 条（`T`）
+- 返回类型：已定 **9** 条 / 待核定 **4** 条（`T`）
 - 命令数：**13**（含容器命令与子命令）
 - 数据来源：`redis/docs` 命令库（Redis 8.12），★ 标记表示 8.12 新增或变更
 
 | 命令 | 方法 | 语法 | 复杂度 | 标志·键 | 返回 | since |
 | --- | --- | --- | --- | --- | --- | --- |
-| `VADD` | `vadd` | `VADD key [REDUCE dim] FP32 \| VALUES vector element CAS [NOQUANT \| BIN \| Q8] [EF build-exploration-factor] [SETATTR attributes] [M numlinks]` | — | `W · 1` | `T`（待核定） | 8.0.0 |
-| `VCARD` | `vcard` | `VCARD key` | — | `R · 1` | `T`（待核定） | 8.0.0 |
-| `VDIM` | `vdim` | `VDIM key` | — | `R · 1` | `T`（待核定） | 8.0.0 |
+| `VADD` | `vadd` | `VADD key [REDUCE dim] FP32 \| VALUES vector element CAS [NOQUANT \| BIN \| Q8] [EF build-exploration-factor] [SETATTR attributes] [M numlinks]` | — | `W · 1` | `Bool` | 8.0.0 |
+| `VCARD` | `vcard` | `VCARD key` | — | `R · 1` | `Int64` | 8.0.0 |
+| `VDIM` | `vdim` | `VDIM key` | — | `R · 1` | `Int64` | 8.0.0 |
 | `VEMB` | `vemb` | `VEMB key element RAW` | — | `R · 1` | `T`（待核定） | 8.0.0 |
-| `VGETATTR` | `vgetattr` | `VGETATTR key element` | — | `R · 1` | `T`（待核定） | 8.0.0 |
-| `VINFO` | `vinfo` | `VINFO key` | — | `R · 1` | `T`（待核定） | 8.0.0 |
-| `VISMEMBER` | `vismember` | `VISMEMBER key element` | — | `R · 1` | `T`（待核定） | 8.2.0 |
+| `VGETATTR` | `vgetattr` | `VGETATTR key element` | — | `R · 1` | `?String` | 8.0.0 |
+| `VINFO` | `vinfo` | `VINFO key` | — | `R · 1` | `HashMap<String, String>` | 8.0.0 |
+| `VISMEMBER` | `vismember` | `VISMEMBER key element` | — | `R · 1` | `Bool` | 8.2.0 |
 | `VLINKS` | `vlinks` | `VLINKS key element WITHSCORES` | — | `R · 1` | `T`（待核定） | 8.0.0 |
 | `VRANDMEMBER` | `vrandmember` | `VRANDMEMBER key [count]` | — | `R · 1` | `T`（待核定） | 8.0.0 |
-| `VRANGE` | `vrange` | `VRANGE key start end [count]` | — | `R · 1` | `T`（待核定） | 8.4.0 |
-| `VREM` | `vrem` | `VREM key element` | — | `W · 1` | `T`（待核定） | 8.0.0 |
-| `VSETATTR` | `vsetattr` | `VSETATTR key element json` | — | `W · 1` | `T`（待核定） | 8.0.0 |
+| `VRANGE` | `vrange` | `VRANGE key start end [count]` | — | `R · 1` | `ArrayList<String>` | 8.4.0 |
+| `VREM` | `vrem` | `VREM key element` | — | `W · 1` | `Bool` | 8.0.0 |
+| `VSETATTR` | `vsetattr` | `VSETATTR key element json` | — | `W · 1` | `Bool` | 8.0.0 |
 | `VSIM` | `vsim` | `VSIM key ELE \| FP32 \| VALUES vector_or_element WITHSCORES WITHATTRIBS [COUNT count] [EPSILON max_distance] [EF search-exploration-factor] [FILTER expression] [FILTER-EF max-filtering-effort] TRUTH NOTHREAD` | — | `R · 1` | `T`（待核定） | 8.0.0 |
 
 ## 接口骨架（`fountain::f_redis.command`）
@@ -41,13 +41,13 @@ public interface VectorSetCommand {
         efBuildExplorationFactor!: ?Int64 = None,
         setattrAttributes!: ?String = None,
         numlinks!: ?Int64 = None
-    ): T  // 返回类型待核定
-    func vcard(key: String): T  // 返回类型待核定
-    func vdim(key: String): T  // 返回类型待核定
+    ): Bool
+    func vcard(key: String): Int64
+    func vdim(key: String): Int64
     func vemb(key: String, element: String, raw!: Bool = false): T  // 返回类型待核定
-    func vgetattr(key: String, element: String): T  // 返回类型待核定
-    func vinfo(key: String): T  // 返回类型待核定
-    func vismember(key: String, element: String): T  // 返回类型待核定
+    func vgetattr(key: String, element: String): ?String
+    func vinfo(key: String): HashMap<String, String>
+    func vismember(key: String, element: String): Bool
     func vlinks(key: String, element: String, withscores!: Bool = false): T  // 返回类型待核定
     func vrandmember(key: String, count!: ?Int64 = None): T  // 返回类型待核定
     func vrange(
@@ -55,9 +55,9 @@ public interface VectorSetCommand {
         start: String,
         end: String,
         count!: ?Int64 = None
-    ): T  // 返回类型待核定
-    func vrem(key: String, element: String): T  // 返回类型待核定
-    func vsetattr(key: String, element: String, json: String): T  // 返回类型待核定
+    ): ArrayList<String>
+    func vrem(key: String, element: String): Bool
+    func vsetattr(key: String, element: String, json: String): Bool
     func vsim(
         key: String,
         ele!: Bool = false,

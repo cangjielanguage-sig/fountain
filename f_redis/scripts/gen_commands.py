@@ -113,6 +113,7 @@ def short_complexity(text: str) -> str:
 
 # ---- 返回类型（对外只用仓颉侧类型；未定者写 T，计入「待核定」）----
 RET_OPT_STR = {
+    'XADD',
     'GETEX', 'SUBSTR', 'BLMOVE', 'LMOVE', 'BRPOPLPUSH', 'RPOPLPUSH', 'BZMOVE', 'ZMOVE',
     'GET', 'GETDEL', 'GETSET', 'GETRANGE', 'HGET', 'LINDEX', 'LPOP', 'RPOP',
     'SPOP', 'SRANDMEMBER', 'LCS', 'RANDOMKEY', 'CLIENT GETNAME', 'OBJECT ENCODING',
@@ -153,7 +154,62 @@ RET_LIST_STR = {
     'ZREVRANGEBYLEX', 'ZDIFF', 'ZUNION', 'ZINTER', 'LRANGE',
 }
 RET_MAP_STR = {'HGETALL', 'CONFIG GET', 'XPENDING'}
-RET_HELP = {'OBJECT HELP', 'CLIENT HELP'}
+RET_HELP = {'OBJECT HELP', 'CLIENT HELP', 'ACL HELP', 'BACKUP HELP', 'COMMAND HELP',
+            'CONFIG HELP', 'HOTKEYS HELP', 'LATENCY HELP', 'MEMORY HELP', 'MODULE HELP',
+            'SLOWLOG HELP'}
+RET_STR_LIST = {'ACL CAT', 'ACL LIST', 'ACL USERS', 'COMMAND LIST', 'COMMAND GETKEYS'}
+RET_SERVER_BOOL = {'ACL LOAD', 'ACL SAVE', 'ACL SETUSER', 'BGREWRITEAOF', 'BGSAVE',
+                   'CONFIG RESETSTAT', 'CONFIG REWRITE', 'CONFIG SET', 'FAILOVER',
+                   'HOTKEYS RESET', 'HOTKEYS START', 'HOTKEYS STOP', 'MEMORY PURGE',
+                   'MODULE LOAD', 'MODULE LOADEX', 'MONITOR', 'REPLICAOF', 'SLAVEOF',
+                   'RESTORE-ASKING', 'SAVE', 'SHUTDOWN', 'SWAPDB', 'TRIMSLOTS', 'SLOWLOG RESET',
+                   'BACKUP ABORT', 'BACKUP CLEANUP', 'BACKUP SEAL', 'BACKUP START'}
+RET_SERVER_INT = {'ACL DELUSER', 'COMMAND COUNT', 'LATENCY RESET', 'SLOWLOG LEN'}
+RET_SERVER_STR = {'ACL DRYRUN', 'ACL GENPASS', 'LATENCY DOCTOR', 'LATENCY GRAPH',
+                  'MEMORY DOCTOR', 'MEMORY MALLOC-STATS', 'PSYNC'}
+RET_SP_BOOL = {'FT.ALIASADD', 'FT.ALIASDEL', 'FT.ALIASUPDATE', 'FT.ALTER', 'FT.CREATE',
+               'FT.DROPINDEX', 'FT.SYNUPDATE', 'FT._ALIASADDIFNX', 'FT._ALIASDELIFX',
+               'FT._ALTERIFNX', 'FT._CREATEIFNX', 'FT._DROPINDEXIFX',
+               'FT.CONFIG SET', '_FT.CONFIG SET'}
+RET_SP_INT = {'FT.DICTADD', 'FT.DICTDEL', 'FT.CURSOR DEL'}
+RET_SP_STR = {'FT.EXPLAIN', 'FT.TAGVALS'}
+RET_SP_KEYS = {'FT.ALIASLIST', 'FT.DICTDUMP', 'FT._LIST'}
+RET_SP_TEXT_LIST = {'FT.EXPLAINCLI'}
+RET_SP_MAP = {'FT.CONFIG GET', 'FT.CONFIG HELP', '_FT.CONFIG GET', '_FT.CONFIG HELP'}
+RET_TS_BOOL = {'TS.ALTER', 'TS.CREATE', 'TS.CREATERULE', 'TS.DELETERULE'}
+RET_TS_INT = {'TS.ADD', 'TS.DECRBY', 'TS.INCRBY', 'TS.DEL'}
+RET_TS_INT_LIST = {'TS.MADD'}
+RET_TS_PAIR = {'TS.GET'}
+RET_TS_SERIES = {'TS.RANGE', 'TS.REVRANGE'}
+RET_TS_KEYS = {'TS.QUERYINDEX'}
+RET_TS_LABELS = {'TS.QUERYLABELS'}
+RET_STREAM_BOOL = {'XCFGSET', 'XIDMPRECORD', 'XSETID', 'XGROUP CREATE', 'XGROUP DESTROY',
+                   'XGROUP SETID'}
+RET_STREAM_INT = {'XGROUP CREATECONSUMER', 'XGROUP DELCONSUMER'}
+RET_STREAM_INT_LIST = {'XACKDEL', 'XDELEX', 'XNACK'}
+RET_STREAM_HELP = {'XGROUP HELP', 'XINFO HELP'}
+RET_VSET_BOOL = {'VADD', 'VISMEMBER', 'VREM', 'VSETATTR'}
+RET_VSET_INT = {'VCARD', 'VDIM'}
+RET_VSET_STR = {'VGETATTR'}
+RET_VSET_MAP = {'VINFO'}
+RET_VSET_LIST = {'VRANGE'}
+RET_SCRIPTING_BOOL = {'FUNCTION DELETE', 'FUNCTION KILL', 'FUNCTION RESTORE', 'SCRIPT DEBUG',
+                      'SCRIPT KILL'}
+RET_SCRIPTING_LIST_BOOL = {'SCRIPT EXISTS'}
+RET_BYTES = {'FUNCTION DUMP'}
+RET_SCRIPTING_HELP = {'FUNCTION HELP', 'SCRIPT HELP'}
+RET_CLUSTER_BOOL = {'ASKING', 'READONLY', 'READWRITE', 'CLUSTER ADDSLOTS', 'CLUSTER ADDSLOTSRANGE',
+                    'CLUSTER DELSLOTS', 'CLUSTER DELSLOTSRANGE', 'CLUSTER BUMPEPOCH',
+                    'CLUSTER FAILOVER', 'CLUSTER FLUSHSLOTS', 'CLUSTER FORGET', 'CLUSTER MEET',
+                    'CLUSTER REPLICATE', 'CLUSTER RESET', 'CLUSTER SAVECONFIG',
+                    'CLUSTER SET-CONFIG-EPOCH', 'CLUSTER SETSLOT', 'CLUSTER SYNCSLOTS'}
+RET_CLUSTER_INT = {'CLUSTER COUNT-FAILURE-REPORTS', 'CLUSTER COUNTKEYSINSLOT'}
+RET_CLUSTER_STR = {'CLUSTER INFO', 'CLUSTER NODES', 'CLUSTER MYSHARDID'}
+RET_CLUSTER_KEYS = {'CLUSTER GETKEYSINSLOT'}
+RET_CLUSTER_HELP = {'CLUSTER HELP'}
+RET_PAIR_II = {'TIME'}                       # (seconds, microseconds)
+RET_LIST_PAIR_II = {'LATENCY HISTORY'}       # ArrayList<(timestamp, latency)>
+RET_LIST_PAIR_SI = {'HOTKEYS GET'}           # ArrayList<(key, count)>
 RET_CLIENT_ID = {'CLIENT GETREDIR', 'CLIENT UNBLOCK', 'CLIENT KILL'}
 RET_CLIENT_DETAIL = {'CLIENT TRACKINGINFO', 'HELLO'}
 RET_CLIENT_TEXT = {'CLIENT INFO', 'CLIENT LIST'}
@@ -244,6 +300,82 @@ def return_type(group, cmd):
         return 'Bool', False
     if cmd in RET_CLIENT_TEXT:
         return 'String', False
+    if cmd in RET_STR_LIST:
+        return 'ArrayList<String>', False
+    if cmd in RET_SERVER_BOOL:
+        return 'Bool', False
+    if cmd in RET_SERVER_INT:
+        return 'Int64', False
+    if cmd in RET_SERVER_STR:
+        return 'String', False
+    if cmd in RET_SP_BOOL:
+        return 'Bool', False
+    if cmd in RET_SP_INT:
+        return 'Int64', False
+    if cmd in RET_SP_STR:
+        return 'String', False
+    if cmd in RET_SP_KEYS:
+        return 'ArrayList<String>', False
+    if cmd in RET_SP_TEXT_LIST:
+        return 'ArrayList<String>', False
+    if cmd in RET_SP_MAP:
+        return 'HashMap<String, String>', False
+    if cmd in RET_TS_BOOL:
+        return 'Bool', False
+    if cmd in RET_TS_INT:
+        return 'Int64', False
+    if cmd in RET_TS_INT_LIST:
+        return 'ArrayList<Int64>', False
+    if cmd in RET_TS_PAIR:
+        return '?(Int64, Float64)', False
+    if cmd in RET_TS_SERIES:
+        return 'ArrayList<(Int64, Float64)>', False
+    if cmd in RET_TS_KEYS:
+        return 'ArrayList<String>', False
+    if cmd in RET_TS_LABELS:
+        return 'ArrayList<String>', False
+    if cmd in RET_STREAM_BOOL:
+        return 'Bool', False
+    if cmd in RET_STREAM_INT:
+        return 'Int64', False
+    if cmd in RET_STREAM_INT_LIST:
+        return 'ArrayList<Int64>', False
+    if cmd in RET_STREAM_HELP:
+        return 'ArrayList<String>', False
+    if cmd in RET_VSET_BOOL:
+        return 'Bool', False
+    if cmd in RET_VSET_INT:
+        return 'Int64', False
+    if cmd in RET_VSET_STR:
+        return '?String', False
+    if cmd in RET_VSET_MAP:
+        return 'HashMap<String, String>', False
+    if cmd in RET_VSET_LIST:
+        return 'ArrayList<String>', False
+    if cmd in RET_SCRIPTING_BOOL:
+        return 'Bool', False
+    if cmd in RET_SCRIPTING_LIST_BOOL:
+        return 'ArrayList<Bool>', False
+    if cmd in RET_BYTES:
+        return 'Array<Byte>', False
+    if cmd in RET_SCRIPTING_HELP:
+        return 'ArrayList<String>', False
+    if cmd in RET_CLUSTER_BOOL:
+        return 'Bool', False
+    if cmd in RET_CLUSTER_INT:
+        return 'Int64', False
+    if cmd in RET_CLUSTER_STR:
+        return 'String', False
+    if cmd in RET_CLUSTER_KEYS:
+        return 'ArrayList<String>', False
+    if cmd in RET_CLUSTER_HELP:
+        return 'ArrayList<String>', False
+    if cmd in RET_PAIR_II:
+        return '(Int64, Int64)', False
+    if cmd in RET_LIST_PAIR_II:
+        return 'ArrayList<(Int64, Int64)>', False
+    if cmd in RET_LIST_PAIR_SI:
+        return 'ArrayList<(String, Int64)>', False
     return 'T', True
 
 
