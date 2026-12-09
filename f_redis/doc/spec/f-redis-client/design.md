@@ -172,3 +172,6 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 
 1. **不依赖 `TreeMap` 的 floor/ceiling**：仓库内没有使用 `TreeMap.backward`/`ceilingKey` 的先例，改用**升序 `ArrayList<UInt128>` + 二分查找**，越界回绕到下标 0；插入/删除都按下标操作。
 2. **`UInt128` 的 `==` 不可靠**：实测在 `insertSorted` 里用 `vkeys[idx] == h` 判重会误判——3 个节点 480 个虚拟节点中 29 个被当作重复丢弃（`virtualNodeCount()` 返回 451）。改为"不判重直接插入"后计数正确。`HashMap<UInt128, String>` 的查找仍正常（路由用例 1000 个键全部命中），说明哈希表内部比较与 `==` 运算符不是同一条路径。**结论：环内一切"同一性"判断改用下标/长度，不用 `UInt128 ==`。**
+3. **为什么不用 `TreeMap<UInt128, String>`**（2026-12-09 实测验证）：`TreeMap<UInt128, String>()` 可以构造（`UInt128` 满足其 `Comparable` 约束），`add`/`get`/`contains`/`remove`/`keys()`/`values()` 均可用，但**没有任何区间/导航入口**——`ceilingKey`、`higherKey`、`firstKey`、`lastKey`、`ceilingEntry`、`floorEntry` 全部不存在。一致性哈希要的是"第一个 ≥ key 的虚拟节点"，只能 `keys()` 线性扫描，查询从 O(log n) 退化为 O(n)：480 个虚拟节点时每次多 ~480 次比较，方向正好相反。
+4. **实测查询开销**：3 节点（480 虚拟节点）下 `route()` 20 万次 = **1.0537 s，约 5.3 µs/次**（含每次 `"k:"+i` 的字符串构造与一次 128 位 `murmurHash`）。其中二分查找只占 ~9 次比较（几十纳秒量级），**开销主体是哈希与字符串构造**，不是环结构；换任何有序容器都不会改善这一点，要提速得在调用侧复用哈希或避免重复构造键。
+5. **初始化开销可接受**：`addNode` 对 160 个虚拟节点逐个"二分定位 + 数组插入"（O(n) 移动），3 节点 480 条、20 节点 3200 条，都是毫秒级；拓扑变更频率低，不值得为此换成树结构。
