@@ -111,4 +111,12 @@ public class Value_test {
         @Assert(0, r.docs[1].fields.size)
         @Assert(true, r.docs[1].score.isNone())
     }
+
+    @TestCase
+    public func scoreAsBulkTextParsesToFloat(): Unit {
+        // RESP2 下 WITHSCORES 的分数以批量串返回
+        let doc = arr([bulk("title"), bulk("t"), bulk("__score"), bulk("0.5")])
+        let r = asSearchResult(arr([ReplyInteger(1), bulk("d1"), doc]))
+        @Assert(Some(0.5), r.docs[0].score)
+    }
 }

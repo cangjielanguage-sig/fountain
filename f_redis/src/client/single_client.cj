@@ -6188,4 +6188,22 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
+    public func zrandmemberOne(key: String): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        return asString(this.dispatch("ZRANDMEMBER", a.toArray(), false))
+    }
+
+    public func srandmemberOne(key: String): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        return asString(this.dispatch("SRANDMEMBER", a.toArray(), false))
+    }
+
+    public func hrandfieldOne(key: String): ?String {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        return asString(this.dispatch("HRANDFIELD", a.toArray(), false))
+    }
+
 }

@@ -1258,6 +1258,15 @@ def client_body(method, params, ret, todo, cmd, body_lines, is_write):
     return '\n'.join(lines)
 
 
+# 多态命令的"单值变体"：接口里那条签名的返回形状取决于参数（带 count 与否），
+# 这里按决策 1 追加不带 count 的专用方法，名称加 One 后缀（旧方法保留，承载常用变体）。
+VARIANT_METHODS = [
+    ('zrandmemberOne', 'zrandmember', 'key: String', '?String', 'ZRANDMEMBER'),
+    ('srandmemberOne', 'srandmember', 'key: String', '?String', 'SRANDMEMBER'),
+    ('hrandfieldOne', 'hrandfield', 'key: String', '?String', 'HRANDFIELD'),
+]
+
+
 def emit_client():
     os.makedirs(CLIENT_SRC, exist_ok=True)
     rows = []
@@ -1309,6 +1318,15 @@ def emit_client():
     body.append('')
     for r in rows:
         body.append(client_method(r))
+        body.append('')
+    for (name, _base, params, ret, cmd) in VARIANT_METHODS:
+        body.append('    public func ' + name + '(' + params + '): ' + ret + ' {')
+        body.append('        let a = ArrayList<String>()')
+        for p in [x.strip() for x in params.split(',')]:
+            pname = p.split(':')[0].strip()
+            body.append('        a.add(elem(' + pname + '))')
+        body.append('        return asString(this.dispatch("' + cmd + '", a.toArray(), false))')
+        body.append('    }')
         body.append('')
     body.append('}')
     open(os.path.join(CLIENT_SRC, 'single_client.cj'), 'w', encoding='utf-8').write('\n'.join(body) + '\n')

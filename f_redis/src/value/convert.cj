@@ -19,6 +19,7 @@ import std.collection.ArrayList
 import fountain::f_data.json.JsonValue
 import fountain::f_redis.convert.{asFloat, asInt, asString, itemsOf}
 import fountain::f_redis.exception.RedisErrorException
+import std.convert.*
 import fountain::f_redis.resp.*
 
 private func parseStreamEntry(reply: Reply): StreamEntry {
@@ -151,7 +152,17 @@ private func lenientFloat(reply: Reply): Option<Float64> {
     match (reply) {
         case d: ReplyDouble => return Some(d.value)
         case i: ReplyInteger => return Some(Float64(i.value))
+        case b: ReplyBulk => return tryFloat(String.fromUtf8(b.bytes))
         case _ => return None
+    }
+}
+
+/** 文本转浮点；解析失败返回 `None`（分数缺失或格式异常不应让整次检索失败）。 */
+private func tryFloat(text: String): Option<Float64> {
+    try {
+        return Some(Float64.parse(text))
+    } catch (e: Exception) {
+        return None
     }
 }
 
