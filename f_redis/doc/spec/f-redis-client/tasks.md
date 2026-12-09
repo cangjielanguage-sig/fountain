@@ -1,0 +1,81 @@
+# Tasks
+
+> 执行顺序即依赖顺序；每个任务都按 TDD 走（先写失败用例 → 最小实现 → 重构），**跑绿才勾选**。`[P]` 表示可与同阶段其它任务并行。构建与 `cjpm test` 在融合引擎执行（沙箱无 stdx 目录权限）。
+
+## 0. 开发前置
+
+- [ ] T0.1 把 `gen_commands.py` 与 `commands.json` 纳入 `f_redis/scripts/`，加 `--check` 模式（离线校验签名快照，不联网）
+- [ ] T0.2 补齐 03 清单中 430 条 `T` 返回类型：按 string/hash/list/set/zset → generic/connection/server → stream/cluster/scripting → search/timeseries/vector-set → bloom 的顺序推进，每批先定类型再改生成器、重生成
+- [ ] T0.3 以生成器产出 607 条签名的**快照测试**基线（`f_redis/test/signature_snapshot/`），后续任何签名漂移必须显式更新快照
+
+## 1. 模块骨架
+
+- [ ] T1.1 `cjpm.toml` 校验（依赖 6 个相对路径、`output-type = "dynamic"`、`cjc-version`）与 `src/` 包目录创建
+- [ ] T1.2 `exception` 包：`RedisException <: BaseException` 及 8 个子类；用例覆盖"统一基类可捕获全部"
+- [ ] T1.3 `resp` 包的 `Reply`/`PushFrame`/`RespProtocol` 定义（`protected` 可见性编译验证：跨模块不可见）
+
+## 2. 协议层（`resp`）
+
+- [ ] T2.1 RESP2 解码器：14 种前缀 + `$-1`/`*-1` 空值；分片到达用例（1/2/3/7/13 字节切分结果一致）
+- [ ] T2.2 RESP3 解码器：`%`/`~`/`,`/`#`/`(`/`=`/`_`/`>`/`!`/`|`；属性帧挂载到下一帧
+- [ ] T2.3 命令上下文归一：`HGETALL`/`CONFIG GET` 映射、`SMEMBERS` 系集合、`ZRANGE … WITHSCORES` 成对序列（RESP2 与 RESP3 结果一致）
+- [ ] T2.4 编码器：数组编码、二进制安全、超长参数拒绝
+- [ ] T2.5 `Resp.init` 握手链：`HELLO 3` 成功 / `unknown command` 回落 / `WRONGPASS` 失败 / `SELECT db` / `PING` 校验
+- [ ] T2.6 `pipeline`：多命令一次写入按序收齐，错误项不中断；推送帧插到中间时不影响结果
+- [ ] T2.7 推送分发：注册处理方 / 未注册时丢弃并计数
+- [ ] T2.8 超时与半包：读超时、半包中断 → 连接判死并抛连接异常
+
+## 3. 命令层（`command`）
+
+- [ ] T3.1 22 个分类接口文件（生成器产出）+ `Command` 组合根；用例校验父接口逐项一致、方法数 607
+- [ ] T3.2 `UnavailableNodeCommand`：`protected` 构造、无 `instance`、607 个方法统一抛 `UnavailableNodeException('host:port')`；用例抽样验证消息格式
+- [ ] T3.3 转换器：`Reply` → 对外类型（标量/集合/映射/成对序列/游标+批次/JSON）；用例覆盖空值与错误值
+
+## 4. 路由与池（`ring`/`pool`）
+
+- [ ] T4.1 `HashRing`：160 虚拟节点、`murmurHash` 128 位、`TreeMap.backward` 回绕；用例覆盖稳定性、扩容迁移比例、残留项跳过
+- [ ] T4.2 `SinglePool`：借还模板、`Pool<SingleClient>` 参数映射、归还前检查失败只销毁不影响返回值
+- [ ] T4.3 阻塞池：`initSize = minSize = 0`、正常返回归还、超时/断连销毁、容量背压
+- [ ] T4.4 `MultiPool`/`MultiMasterSlavePool`：节点增删与三步下线顺序、无键命令广播（字典序 + 失败清单 + `allowPartial`）
+- [ ] T4.5 `KeyIterator`：`byScan`/`byKeys` 两模式、跨节点推进、去重、二进制键
+- [ ] T4.6 多键命令：同池校验与跨槽拒绝
+
+## 5. 客户端（`client`）
+
+- [ ] T5.1 `SingleClient`：持 `Resp`、命令拼装、类型转换、`retryOnWrite` 决策
+- [ ] T5.2 `MasterSlaveClient`：主 1 + 每从 1、`masterAlive` 开关、`lastAvailable` 记忆、读降级与写直接失败
+- [ ] T5.3 `MasterSlavePool`：`Pool<MasterSlaveClient>`、`members` 维护、`switchMaster` 广播（含空闲项）
+- [ ] T5.4 重试矩阵：`MOVED`/`ASK` 必重试、`TRYAGAIN`/`CLUSTERDOWN` 看开关、超时/断连写命令永不重试
+
+## 6. 订阅（`pubsub`）
+
+- [ ] T6.1 `Subscription`：独立连接、`next(timeout)`、退订/关闭顺序、断线返回无消息
+- [ ] T6.2 多节点订阅聚合：每主一条、任一断开整体关闭
+
+## 7. 集群（`cluster`）
+
+- [ ] T7.1 `slotOf`：CRC16-XMODEM（复用 `f_util.Crc16.xmodem`）、哈希标签、与服务端 `CLUSTER KEYSLOT` 对齐用例（`foo` → 12182）
+- [ ] T7.2 `SlotTable`：区间二分、覆盖校验、`single(...)` 单主退化、`withRange` 不可变更新
+- [ ] T7.3 `ClusterClient`：键→槽→`Command`、单主/多主同构路径
+- [ ] T7.4 重定向：`MOVED` 刷新槽表重发（上限）、`ASK` 单次转向不改表、`CLUSTERDOWN` 刷新后重试
+- [ ] T7.5 拓扑刷新：四种触发时机、串行化、节点消失时关闭池
+
+## 8. 哨兵（`sentinel`）
+
+- [ ] T8.1 拓扑获取：`get-master-addr-by-name`/`replicas`/`sentinels` 解析与探活
+- [ ] T8.2 CREATION 决策：4 种拓扑 → 4 种池；抖动抑制
+- [ ] T8.3 状态迁移：主地址变化、主不可用（单主 vs 主从差异）、从节点增减、环摘除开关
+- [ ] T8.4 事件监听与自愈：订阅事件、断线重连后全量刷新、串行处理
+
+## 9. 门面
+
+- [ ] T9.1 `MasterSlaves` 值语义与从节点顺序
+- [ ] T9.2 `Redis` 工厂：6 个入口 + 参数原样下发 + 不缓存
+- [ ] T9.3 静态拓扑哨兵（`sentinel(Array<MasterSlaves>)`）不建控制连接；`cluster(Array<MasterSlaves>)` 仍取槽表
+
+## 10. 文档与收尾
+
+- [ ] T10.1 `f_redis/README.md` 与 `README_en.md` 中英成对：能力、六种拓扑示例、连接预算、不支持 TLS
+- [ ] T10.2 `f_redis/doc/spec/f-redis-client/` 落盘四件套（proposal / specs / design / tasks）
+- [ ] T10.3 集成冒烟：单节点、主从、环、Sentinel、集群、伪集群各一组
+- [ ] T10.4 `cjpm test` 全量绿 + `opsx:verify` 无 CRITICAL，再提交 / 建 tag

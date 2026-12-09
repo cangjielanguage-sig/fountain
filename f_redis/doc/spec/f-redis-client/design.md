@@ -1,0 +1,128 @@
+# Design
+
+## 1. 背景与约束
+
+`f_redis` 是纯仓颉实现的 Redis 客户端，覆盖 Redis 8.12 的 **607 条命令 / 22 个分类接口**，支持单节点、主从、一致性哈希环、Sentinel、集群与门面构造。设计文档已定稿于 `f_redis/docs/`（01~09），本设计的每个决策都能在文档中找到出处，冲突时**以文档为准**并回写。
+
+硬约束（`docs/07-待确认清单.md` 的 C1~C22 摘要）：
+
+| # | 约束 |
+| --- | --- |
+| C1 | 集群槽位 CRC16 复用 `f_util.Crc16.xmodem`，禁止用 `f_util` 顶层 `crc16()`（那是 MODBUS） |
+| C2 | 依赖一律相对路径：`f_base`/`f_exception`/`f_log`/`f_pool`/`f_util`/`f_data` |
+| C3 | 覆盖 607 条命令 / 22 接口；`module` 组 89 条遗留命令不在范围 |
+| C4 | 连接池一律基于 `f_pool`，不自研 |
+| C5 | `SingleClient` = 1 连接（`SinglePool` 池化）；`MasterSlaveClient` = 主 1 + 每从 1（`MasterSlavePool` 池化），内部不再设池 |
+| C6 | 一致性哈希用 `f_util.murmurHash`，**完整 128 位**，160 虚拟节点/节点 |
+| C7 | 无键命令广播全部节点；`KEYS`/`SCAN` 逐节点 + `KeyIterator` |
+| C8 | 异常全部在 `f_redis.exception` 且继承 `f_base.BaseException` |
+| C9 | `switchMaster`：`true` = 可用，`false` = 不可用；恢复必须 `true` |
+| C10 | 集群无 `command` 成员，唯一依据是 `SlotTable`（值 = `Command`） |
+| C11 | `retryOnWrite` 为六个入口的初始化参数并原样下传 |
+| C12 | 读可降级从节点；写命令主不可用直接失败 |
+| C13 | 阻塞命令独立池，`initSize = minSize = 0` |
+| C14 | 订阅走独立连接，返回 `Subscription`，不入池 |
+| C15 | 不支持 TLS；`JsonCommand` 返回 `f_data.json.JsonValue` |
+| C16 | 对外 API 只用仓颉类型，`RedisValue`/`Reply` 仅内部 |
+| C17 | 版本随 fountain `1.3.2029` 首发 |
+| C18 | 所有 `*Command` 只在 `f_redis.command` 声明；`Command` 为唯一组合根 |
+| C19 | 协议实现集中在 `f_redis.resp`，模块内唯一入口 `protected class Resp` |
+| C20 | 池参数与 `f_pool` 对齐：`checkOnReturning`、`Duration` 类型的超时 |
+| C21 | 门面 `Redis` 集中配置；`MasterSlaves` = 1 主 N 从 |
+| C22 | 命令参数逐项展开，禁用 `args: Array<String>`（20 个容器命令除外） |
+
+## 2. 包结构与依赖方向
+
+```
+fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
+   ├─ fountain::f_redis.command      22 个分类接口 + Command + UnavailableNodeCommand
+   ├─ fountain::f_redis.client       SingleClient / MasterSlaveClient / SentinelClient / ClusterClient
+   ├─ fountain::f_redis.pool         SinglePool / MultiPool / MasterSlavePool / MultiMasterSlavePool / KeyIterator
+   ├─ fountain::f_redis.cluster      SlotTable / slotOf / ClusterTopology
+   ├─ fountain::f_redis.ring         HashRing（murmurHash 128 位 + 虚拟节点）
+   ├─ fountain::f_redis.sentinel     SentinelObserver / Topology
+   ├─ fountain::f_redis.pubsub       Subscription / PubSubMessage
+   ├─ fountain::f_redis.resp         Resp(protected) / Reply / PushFrame / 编解码器
+   └─ fountain::f_redis.exception    全部异常（BaseException 子类）
+```
+
+依赖方向**单向向下**：门面 → client → pool → resp；`command` 是最底层契约，被 client/pool 实现，不反向依赖它们。`resp` 不依赖 `command`（只产出 `Reply`）。避免环：`pool` 需要 `client`，`client` 需要 `pool`（`MasterSlaveClient` 与 `MasterSlavePool` 互相需要）——用**接口反转**解决：`MasterSlaveClient` 只依赖 `command.Command`，池由 `pool` 包持有并注入配置。
+
+## 3. 关键类型与职责
+
+| 类型 | 职责 | 不做什么 |
+| --- | --- | --- |
+| `Resp`（protected） | 1 条 TCP 连接：握手、编解码、pipeline、推送分发、错误分类 | 不重试、不做类型转换 |
+| `SingleClient` | 1 条连接的命令门面：拼参数、`Reply`→仓颉类型、按 `retryOnWrite` 决策 | 不建连、不管并发 |
+| `SinglePool` | `Pool<SingleClient>` + 阻塞池；借还模板 | 不知道拓扑 |
+| `MasterSlaveClient` | 主 1 + 每从 1 连接；`masterAlive`/`lastAvailable` | 不池化自身 |
+| `MasterSlavePool` | `Pool<MasterSlaveClient>` + 阻塞池 + `switchMaster` 广播 | 不选节点 |
+| `MultiPool` / `MultiMasterSlavePool` | 哈希环选池、节点增删 | 不持连接 |
+| `HashRing` | 虚拟节点 → `host:port`；`TreeMap<UInt128,String>` + `TreeMap.backward` | 不持池引用 |
+| `SlotTable` | 槽区间 → `Command`；不可变 + 整体替换 | 不管理连接 |
+| `SentinelClient` | 元数据监听 + CREATION + 原子替换 | 不做具体路由 |
+| `ClusterClient` | 键→槽→`Command`；MOVED/ASK | 不做一致性哈希 |
+| `Redis` | 配置装配 + 六种拓扑工厂 | 不持连接、不缓存 |
+| `UnavailableNodeCommand` | 节点不可用占位，方法统一抛 `UnavailableNodeException('host:port')` | 不返回默认值 |
+
+## 4. 数据模型
+
+- **哈希环**：`TreeMap<UInt128, String>`（虚拟节点哈希 → `host:port`）+ `HashMap<String, SinglePool>`。缩容顺序固定：先摘池表 → 清环上の 160 条 → `close()`；环上残留项按"查不到池即跳过"处理。
+- **槽表**：`ArrayList<(start, end, host:port)>` + `HashMap<host:port, Command>`；区间有序、二分查询、覆盖 `0..16383` 校验。
+- **拓扑**：`Topology { masters: ArrayList<NodeInfo>, replicasOf: HashMap<String, ArrayList<NodeInfo>> }`，节点串统一 `host:port`。
+- **配置**：`EndpointConfig`（host/port/user/password/db/clientName/timeouts）+ `PoolOptions`（`Int64` 计数、`Duration` 超时、`Bool` 开关）。
+- **订阅**：`Subscription` 内部持 `Resp` + 订阅白名单状态；`PubSubMessage { kind, channel, payload: Array<Byte>, pattern }`。
+
+## 5. 协议与类型转换
+
+`Reply` 是协议无关中间表示；`Resp2Decoder`/`Resp3Decoder` 均产出它。**唯一允许"同一命令两种形状"的地方**是 `Resp` 的命令上下文归一：`HGETALL`/`CONFIG GET`（映射）、`SMEMBERS` 系（集合）、`ZRANGE … WITHSCORES`（成对序列）。`SingleClient` 再把它转成对外仓颉类型。
+
+转换表（`Reply` → 对外）在 `docs/01` §5.6 固化；实现时以 03 清单的「返回」列为准。**当前 607 条中 177 条已定，430 条标 `T`**——这些在本变更内按分类补齐（见 tasks 的 T0），未补齐的不得擅自猜类型。
+
+## 6. 并发与生命周期
+
+- 一条 `Resp` 只被一个线程使用（池保证），协议层不加锁。
+- 元数据（环、槽表、拓扑、订阅注册）用 `synchronized(mutex) { … }`；原子状态用 `AtomicBool`/`AtomicReference`（禁止 `lock()/unlock()`）。
+- `SentinelClient.pool`、`ClusterClient.slots` 均为"构造新实例 → store → 关闭旧实例"，读路径无锁。
+- 关闭：`Command.close()` 幂等；内部按"先停止新请求（摘表）→ 等在途归还 → 关闭连接"的顺序。
+
+## 7. 错误与重试
+
+- 异常层级：`RedisException <: BaseException`；子类按 `docs/01` §5.5。
+- 重试判据只有一条：命令是否可能已执行。`MOVED`/`ASK` 必重试；`TRYAGAIN`/`CLUSTERDOWN` 的写命令看 `retryOnWrite`；超时/断连的写命令永不重试。
+- 读命令默认可重试；借出超时立即失败。
+
+## 8. 生成与校验（开发期工具，不入库）
+
+`gen_commands.py` 从 `commands.json`（redis/docs 命令库）生成 03 清单与接口骨架。本变更要求把**生成器纳入仓库**（`f_redis/scripts/`），因为它同时承担"接口签名唯一事实来源"的角色；参数展开规则、形参合法性与唯一性校验都在其中。生成器必须可重复执行，且与手工修改冲突时以生成器为准。
+
+## 9. 备选方案与取舍
+
+| 议题 | 备选 | 取舍与理由 |
+| --- | --- | --- |
+| 协议实现位置 | 直接写在 `SingleClient` 内 | 选独立 `resp` 包：便于 RESP2/3 双实现与单测；`SingleClient` 只做类型转换 |
+| 哈希环存池引用 | `TreeMap<UInt128, SinglePool>` | 选存 `host:port`：缩容时 160 个引用漏一个即泄漏（`docs/04` §5.3） |
+| 集群路由 | 复用 `MultiPool` 的 murmur 环 | 选独立槽表：集群必须服从服务端 CRC16 槽区间（C10） |
+| 无键命令 | 固定首节点 | 选广播：`SCRIPT LOAD` 只发一个节点会导致其余节点 `NOSCRIPT`（C7） |
+| 阻塞命令 | 与普通命令共池 | 选独立池：一次阻塞会占满普通池（C13） |
+| 订阅 | 走普通池 + 复用连接 | 选独立连接：推送帧会污染下一条命令的回复（C14） |
+| 参数形态 | `args: Array<String>` 统一入口 | 选逐参数展开：可读性与类型安全（C22），容器命令例外 |
+
+## 10. 风险与开放项
+
+1. **430 条返回类型待核定**（`SCAN` 族、`XREAD` 嵌套、`CLUSTER`/`COMMAND`/`ACL` 复合回复、`FT.*`）。必须在对应任务的 TDD 用例里先定类型，不允许"先猜后改"。
+2. **测试依赖真实 Redis**：单测覆盖编解码与路由算法；集成测试需要 6 种部署形态的实例（建议容器化 + `docker compose`，或复用现有环境）。沙箱内 cjpm 无法完成 build（缺 `CANGJIE_STDX_DYNAMIC_PATH`/`stdx` 目录权限），构建须在融合引擎跑。
+3. **`f_pool` 的 `Pool<V>` 不透出池项枚举**：`switchMaster` 广播需池内自维护 `members` 列表，注意 `destroier` 时摘除，否则泄漏。
+4. **RESP3 推送与 pipeline 交错**：`pipeline` 实现必须处理"回复之间插入推送帧"的情形（已列为 spec 场景）。
+5. **`f_util` 无 32 位 murmur**：已定用完整 128 位（C6），不再依赖 32 位实现。
+
+## 11. 测试策略
+
+| 层 | 用例 |
+| --- | --- |
+| `resp` | RESP2/3 双解码矩阵、14 种前缀、三种 null、分片到达（1/2/3/7/13 字节）、属性帧、推送插入、半包/超时 |
+| `ring` | 160 虚拟节点生成、路由稳定性、扩容迁移比例、残留项跳过 |
+| `cluster` | `slotOf` 与服务端 `CLUSTER KEYSLOT` 对齐（含哈希标签）、区间二分、槽表替换 |
+| `command` | 607 条签名快照（生成器产出）、参数展开合法性、`UnavailableNodeCommand` 全量抛异常 |
+| `pool`/`client` | 借还模板、阻塞池 0/0、订阅独立连接、`switchMaster` 广播、重试矩阵 |
+| 集成 | 单节点、主从、环、Sentinel、集群、伪集群各一组冒烟命令 |
