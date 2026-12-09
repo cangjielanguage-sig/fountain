@@ -1130,7 +1130,7 @@ def emit_client():
     body.append('    private let resp: Resp')
     body.append('    private let timeout: ?Duration')
     body.append('')
-    body.append('    internal init(resp: Resp, timeout!: ?Duration = None) {')
+    body.append('    protected init(resp: Resp, timeout!: ?Duration = None) {')
     body.append('        this.resp = resp')
     body.append('        this.timeout = timeout')
     body.append('    }')

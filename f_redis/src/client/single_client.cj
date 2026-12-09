@@ -31,7 +31,7 @@ public class SingleClient <: Command {
     private let resp: Resp
     private let timeout: ?Duration
 
-    internal init(resp: Resp, timeout!: ?Duration = None) {
+    protected init(resp: Resp, timeout!: ?Duration = None) {
         this.resp = resp
         this.timeout = timeout
     }
