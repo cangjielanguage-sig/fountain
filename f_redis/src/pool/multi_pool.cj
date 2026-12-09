@@ -33,16 +33,28 @@ internal class MultiPool {
     private let ring = HashRing()
     private let pools = HashMap<String, ClientPool>()
     private let blockingPools = HashMap<String, ClientPool>()
+    private let initSize: Int64
+    private let minSize: Int64
     private let maxSize: Int64
     private let borrowTimeout: Duration
     private let commandTimeout: ?Duration
+    private let checkOnCreation: Bool
+    private let checkOnBorrowing: Bool
+    private let checkOnReturning: Bool
     private var closed = false
 
-    init(configs: ArrayList<EndpointConfig>, maxSize!: Int64 = 64,
-         borrowTimeout!: Duration = Duration.Max, commandTimeout!: ?Duration = None) {
+    init(configs: ArrayList<EndpointConfig>, initSize!: Int64 = 5, minSize!: Int64 = 5,
+         maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
+         commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
+         checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false) {
+        this.initSize = initSize
+        this.minSize = minSize
         this.maxSize = maxSize
         this.borrowTimeout = borrowTimeout
         this.commandTimeout = commandTimeout
+        this.checkOnCreation = checkOnCreation
+        this.checkOnBorrowing = checkOnBorrowing
+        this.checkOnReturning = checkOnReturning
         for (cfg in configs) {
             addNode(cfg)
         }
@@ -54,8 +66,10 @@ internal class MultiPool {
             return
         }
         ring.addNode(peer)
-        pools[peer] = ClientPool.regular(config, maxSize: maxSize, borrowTimeout: borrowTimeout,
-                                        commandTimeout: commandTimeout)
+        pools[peer] = ClientPool.regular(config, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                        borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
+                                        checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                                        checkOnReturning: checkOnReturning)
         blockingPools[peer] = ClientPool.blocking(config, maxSize: 4, commandTimeout: commandTimeout)
     }
 

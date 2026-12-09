@@ -264,3 +264,11 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 | 键之间相互依赖：`RENAME`/`SMOVE`/`BLPOP`/`LMOVE` | `sameNodeOrThrow` 直接拒绝（`CrossSlotException`） | 拆分会产生跨节点原子性问题，无法用"分别执行 + 合并"还原 |
 
 合并语义三种：`ConcatOrdered`（`MGET`，各节点结果按原下标就位）、`Sum`（`DEL`/`UNLINK`/`TOUCH` 计数）、`AllTrue`（`EXISTS` 等多键布尔语义）。
+
+### 13.9 `MultiPool` 参数（T4.4）
+
+`MultiPool(configs, initSize = 5, minSize = 5, maxSize = 64, borrowTimeout = Duration.Max, commandTimeout = None, checkOnCreation = false, checkOnBorrowing = true, checkOnReturning = false)`：
+
+- 全部容量/检查参数**逐节点透传**给该节点的 `ClientPool.regular`；
+- 每个节点的**阻塞池固定 0/0 + maxSize 4**（不继承 `initSize`/`minSize`，否则阻塞池会被预热成常驻连接，违背"空闲不留连接"）；
+- 后续 `addNode()` 新加入的节点沿用同一组参数，保证"同一集群内各节点池策略一致"。
