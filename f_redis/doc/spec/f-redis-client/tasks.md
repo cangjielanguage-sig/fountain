@@ -7,7 +7,8 @@
 - [x] T0.1 把 `gen_commands.py` 与 `commands.json` 纳入 `f_redis/scripts/`，加 `--check` 模式（离线校验签名快照，不联网）
 - [ ] T0.2 补齐 03 清单中 `T` 返回类型（当前剩 361 条，分五批；每批先定类型再改生成器、重生成并更新基线）
   - [x] T0.2a 基础五类（string/hash/list/set/sorted-set）：150 条 → 142 条已定；余 8 条保留 `T`（`HIMPORT`×5 为内部命令无公开回复、`HRANDFIELD`/`LPOS`/`ZRANDMEMBER` 双形态）
-  - [ ] T0.2b generic / connection / server
+  - [x] T0.2b generic / connection：65 条 → 61 条已定；余 4 条保留 `T`（`BLESS`/`OBJECT` 容器、`SORT`/`SORT_RO` 带与不带 `STORE` 双形态）
+  - [ ] T0.2b2 server（81 条，管理类居多，需逐条对回复形态）
   - [ ] T0.2c stream / cluster / scripting
   - [ ] T0.2d search / timeseries / vector-set
   - [ ] T0.2e bloom 剩余

@@ -364,28 +364,28 @@ ScriptingCommand	SCRIPT KILL	    func scriptKill(): T  // 返回类型待核定
 ScriptingCommand	SCRIPT LOAD	    func scriptLoad(script: String): String
 ConnectionCommand	AUTH	    func auth(username!: ?String = None, password: String): Bool
 ConnectionCommand	CLIENT	    // 容器命令兜底：子命令均已具名方法 |     func client(args: Array<String>): T  // 返回类型待核定
-ConnectionCommand	CLIENT CACHING	    func clientCaching(yes!: Bool = false, no!: Bool = false): T  // 返回类型待核定
+ConnectionCommand	CLIENT CACHING	    func clientCaching(yes!: Bool = false, no!: Bool = false): Bool
 ConnectionCommand	CLIENT GETNAME	    func clientGetname(): ?String
-ConnectionCommand	CLIENT GETREDIR	    func clientGetredir(): T  // 返回类型待核定
-ConnectionCommand	CLIENT HELP	    func clientHelp(): T  // 返回类型待核定
+ConnectionCommand	CLIENT GETREDIR	    func clientGetredir(): Int64
+ConnectionCommand	CLIENT HELP	    func clientHelp(): ArrayList<String>
 ConnectionCommand	CLIENT ID	    func clientId(): String
-ConnectionCommand	CLIENT INFO	    func clientInfo(): T  // 返回类型待核定
-ConnectionCommand	CLIENT KILL	    func clientKill( |         oldFormat!: ?String = None, |         idClientId!: ?Int64 = None, |         normal!: Bool = false, |         master!: Bool = false, |         slave!: Bool = false, |         replica!: Bool = false, |         pubsub!: Bool = false, |         username!: ?String = None, |         addr!: ?String = None, |         laddr!: ?String = None, |         yes!: Bool = false, |         no!: Bool = false, |         maxage!: ?Int64 = None |     ): T  // 返回类型待核定
-ConnectionCommand	CLIENT LIST	    func clientList( |         normal!: Bool = false, |         master!: Bool = false, |         replica!: Bool = false, |         pubsub!: Bool = false, |         idClientIds!: Array<Int64> = [] |     ): T  // 返回类型待核定
-ConnectionCommand	CLIENT NO-EVICT	    func clientNoEvict(on!: Bool = false, off!: Bool = false): T  // 返回类型待核定
-ConnectionCommand	CLIENT NO-TOUCH	    func clientNoTouch(on!: Bool = false, off!: Bool = false): T  // 返回类型待核定
-ConnectionCommand	CLIENT PAUSE	    func clientPause(timeout: Duration, write!: Bool = false, all!: Bool = false): T  // 返回类型待核定
-ConnectionCommand	CLIENT REPLY	    func clientReply(on!: Bool = false, off!: Bool = false, skip!: Bool = false): T  // 返回类型待核定
-ConnectionCommand	CLIENT SETINFO	    func clientSetinfo(libname!: ?String = None, libver!: ?String = None): T  // 返回类型待核定
-ConnectionCommand	CLIENT SETNAME	    func clientSetname(connectionName: String): T  // 返回类型待核定
-ConnectionCommand	CLIENT TRACKING	    func clientTracking( |         on!: Bool = false, |         off!: Bool = false, |         redirectClientId!: ?Int64 = None, |         prefixs!: Array<String> = [], |         bcast!: Bool = false, |         optin!: Bool = false, |         optout!: Bool = false, |         noloop!: Bool = false |     ): T  // 返回类型待核定
-ConnectionCommand	CLIENT TRACKINGINFO	    func clientTrackinginfo(): T  // 返回类型待核定
-ConnectionCommand	CLIENT UNBLOCK	    func clientUnblock(clientId: Int64, timeout!: ?Duration = None, error!: Bool = false): T  // 返回类型待核定
-ConnectionCommand	CLIENT UNPAUSE	    func clientUnpause(): T  // 返回类型待核定
+ConnectionCommand	CLIENT INFO	    func clientInfo(): String
+ConnectionCommand	CLIENT KILL	    func clientKill( |         oldFormat!: ?String = None, |         idClientId!: ?Int64 = None, |         normal!: Bool = false, |         master!: Bool = false, |         slave!: Bool = false, |         replica!: Bool = false, |         pubsub!: Bool = false, |         username!: ?String = None, |         addr!: ?String = None, |         laddr!: ?String = None, |         yes!: Bool = false, |         no!: Bool = false, |         maxage!: ?Int64 = None |     ): Int64
+ConnectionCommand	CLIENT LIST	    func clientList( |         normal!: Bool = false, |         master!: Bool = false, |         replica!: Bool = false, |         pubsub!: Bool = false, |         idClientIds!: Array<Int64> = [] |     ): String
+ConnectionCommand	CLIENT NO-EVICT	    func clientNoEvict(on!: Bool = false, off!: Bool = false): Bool
+ConnectionCommand	CLIENT NO-TOUCH	    func clientNoTouch(on!: Bool = false, off!: Bool = false): Bool
+ConnectionCommand	CLIENT PAUSE	    func clientPause(timeout: Duration, write!: Bool = false, all!: Bool = false): Bool
+ConnectionCommand	CLIENT REPLY	    func clientReply(on!: Bool = false, off!: Bool = false, skip!: Bool = false): Bool
+ConnectionCommand	CLIENT SETINFO	    func clientSetinfo(libname!: ?String = None, libver!: ?String = None): Bool
+ConnectionCommand	CLIENT SETNAME	    func clientSetname(connectionName: String): Bool
+ConnectionCommand	CLIENT TRACKING	    func clientTracking( |         on!: Bool = false, |         off!: Bool = false, |         redirectClientId!: ?Int64 = None, |         prefixs!: Array<String> = [], |         bcast!: Bool = false, |         optin!: Bool = false, |         optout!: Bool = false, |         noloop!: Bool = false |     ): Bool
+ConnectionCommand	CLIENT TRACKINGINFO	    func clientTrackinginfo(): HashMap<String, String>
+ConnectionCommand	CLIENT UNBLOCK	    func clientUnblock(clientId: Int64, timeout!: ?Duration = None, error!: Bool = false): Int64
+ConnectionCommand	CLIENT UNPAUSE	    func clientUnpause(): Bool
 ConnectionCommand	ECHO	    func echo(message: String): String
-ConnectionCommand	HELLO	    func hello( |         protover!: ?Int64 = None, |         authUsername!: ?String = None, |         authPassword!: ?String = None, |         setnameClientname!: ?String = None |     ): T  // 返回类型待核定
+ConnectionCommand	HELLO	    func hello( |         protover!: ?Int64 = None, |         authUsername!: ?String = None, |         authPassword!: ?String = None, |         setnameClientname!: ?String = None |     ): HashMap<String, String>
 ConnectionCommand	PING	    func ping(message!: ?String = None): String
-ConnectionCommand	QUIT	    func quit(): T  // 返回类型待核定
+ConnectionCommand	QUIT	    func quit(): Bool
 ConnectionCommand	RESET	    func reset(): Bool
 ConnectionCommand	SELECT	    func select(index: Int64): Bool
 ServerCommand	ACL	    // 容器命令兜底：子命令均已具名方法 |     func acl(args: Array<String>): T  // 返回类型待核定
@@ -515,44 +515,44 @@ ClusterCommand	CLUSTER SYNCSLOTS	    func clusterSyncslots( |         taskIds!: 
 ClusterCommand	READONLY	    func readonly(): T  // 返回类型待核定
 ClusterCommand	READWRITE	    func readwrite(): T  // 返回类型待核定
 GenericCommand	BLESS	    // 容器命令兜底：子命令均已具名方法 |     func bless(args: Array<String>): T  // 返回类型待核定
-GenericCommand	BLESS CLEAR	    func blessClear(key: String, noEvict!: Bool = false): T  // 返回类型待核定
-GenericCommand	BLESS GET	    func blessGet(key: String): T  // 返回类型待核定
-GenericCommand	BLESS SCAN	    func blessScan(cursor: Int64, noEvict!: Bool = false, count!: ?Int64 = None): T  // 返回类型待核定
-GenericCommand	BLESS SET	    func blessSet(key: String, noEvict!: Bool = false): T  // 返回类型待核定
+GenericCommand	BLESS CLEAR	    func blessClear(key: String, noEvict!: Bool = false): Bool
+GenericCommand	BLESS GET	    func blessGet(key: String): String
+GenericCommand	BLESS SCAN	    func blessScan(cursor: Int64, noEvict!: Bool = false, count!: ?Int64 = None): (Int64, ArrayList<String>)
+GenericCommand	BLESS SET	    func blessSet(key: String, noEvict!: Bool = false): Bool
 GenericCommand	COPY	    func copy( |         source: String, |         destination: String, |         dbDestinationDb!: ?Int64 = None, |         replace!: Bool = false |     ): Bool
 GenericCommand	DEL	    func del(keys: Array<String>): Int64
 GenericCommand	DUMP	    func dump(key: String): String
 GenericCommand	EXISTS	    func exists(keys: Array<String>): Int64
 GenericCommand	EXPIRE	    func expire( |         key: String, |         seconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false |     ): Bool
 GenericCommand	EXPIREAT	    func expireat( |         key: String, |         unixTimeSeconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false |     ): Bool
-GenericCommand	EXPIRETIME	    func expiretime(key: String): T  // 返回类型待核定
+GenericCommand	EXPIRETIME	    func expiretime(key: String): Int64
 GenericCommand	KEYS	    func keys(pattern: String): ArrayList<String>
-GenericCommand	MIGRATE	    func migrate( |         host: String, |         port: Int64, |         key!: ?String = None, |         emptyString!: Bool = false, |         destinationDb: Int64, |         timeout: Duration, |         copy!: Bool = false, |         replace!: Bool = false, |         auth!: ?String = None, |         auth2Username!: ?String = None, |         auth2Password!: ?String = None, |         keys!: Array<String> = [] |     ): T  // 返回类型待核定
+GenericCommand	MIGRATE	    func migrate( |         host: String, |         port: Int64, |         key!: ?String = None, |         emptyString!: Bool = false, |         destinationDb: Int64, |         timeout: Duration, |         copy!: Bool = false, |         replace!: Bool = false, |         auth!: ?String = None, |         auth2Username!: ?String = None, |         auth2Password!: ?String = None, |         keys!: Array<String> = [] |     ): Bool
 GenericCommand	MOVE	    func move(key: String, db: Int64): Bool
 GenericCommand	OBJECT	    // 容器命令兜底：子命令均已具名方法 |     func object(args: Array<String>): T  // 返回类型待核定
 GenericCommand	OBJECT ENCODING	    func objectEncoding(key: String): ?String
-GenericCommand	OBJECT FREQ	    func objectFreq(key: String): T  // 返回类型待核定
-GenericCommand	OBJECT HELP	    func objectHelp(): T  // 返回类型待核定
-GenericCommand	OBJECT IDLETIME	    func objectIdletime(key: String): T  // 返回类型待核定
-GenericCommand	OBJECT REFCOUNT	    func objectRefcount(key: String): T  // 返回类型待核定
+GenericCommand	OBJECT FREQ	    func objectFreq(key: String): Int64
+GenericCommand	OBJECT HELP	    func objectHelp(): ArrayList<String>
+GenericCommand	OBJECT IDLETIME	    func objectIdletime(key: String): Int64
+GenericCommand	OBJECT REFCOUNT	    func objectRefcount(key: String): Int64
 GenericCommand	PERSIST	    func persist(key: String): Bool
 GenericCommand	PEXPIRE	    func pexpire( |         key: String, |         milliseconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false |     ): Bool
 GenericCommand	PEXPIREAT	    func pexpireat( |         key: String, |         unixTimeMilliseconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false |     ): Bool
-GenericCommand	PEXPIRETIME	    func pexpiretime(key: String): T  // 返回类型待核定
-GenericCommand	PTTL	    func pttl(key: String): T  // 返回类型待核定
+GenericCommand	PEXPIRETIME	    func pexpiretime(key: String): Int64
+GenericCommand	PTTL	    func pttl(key: String): Int64
 GenericCommand	RANDOMKEY	    func randomkey(): ?String
 GenericCommand	RENAME	    func rename(key: String, newkey: String): Bool
 GenericCommand	RENAMENX	    func renamenx(key: String, newkey: String): Bool
-GenericCommand	RESTORE	    func restore( |         key: String, |         ttl: Int64, |         serializedValue: String, |         replace!: Bool = false, |         absttl!: Bool = false, |         idletimeSeconds!: ?Int64 = None, |         frequency!: ?Int64 = None |     ): T  // 返回类型待核定
-GenericCommand	SCAN	    func scan( |         cursor: Int64, |         matchCmdPattern!: ?String = None, |         count!: ?Int64 = None, |         typeCmd!: ?String = None |     ): T  // 返回类型待核定
+GenericCommand	RESTORE	    func restore( |         key: String, |         ttl: Int64, |         serializedValue: String, |         replace!: Bool = false, |         absttl!: Bool = false, |         idletimeSeconds!: ?Int64 = None, |         frequency!: ?Int64 = None |     ): Bool
+GenericCommand	SCAN	    func scan( |         cursor: Int64, |         matchCmdPattern!: ?String = None, |         count!: ?Int64 = None, |         typeCmd!: ?String = None |     ): (Int64, ArrayList<String>)
 GenericCommand	SORT	    func sort( |         key: String, |         byPattern!: ?String = None, |         limitOffset!: ?Int64 = None, |         limitCount!: ?Int64 = None, |         getPatterns!: Array<String> = [], |         asc!: Bool = false, |         desc!: Bool = false, |         alphaSorting!: Bool = false, |         storeDestination!: ?String = None |     ): T  // 返回类型待核定
 GenericCommand	SORT_RO	    func sortRo( |         key: String, |         byPattern!: ?String = None, |         limitOffset!: ?Int64 = None, |         limitCount!: ?Int64 = None, |         getPatterns!: Array<String> = [], |         asc!: Bool = false, |         desc!: Bool = false, |         alphaSorting!: Bool = false |     ): T  // 返回类型待核定
 GenericCommand	TOUCH	    func touch(keys: Array<String>): Int64
-GenericCommand	TTL	    func ttl(key: String): T  // 返回类型待核定
+GenericCommand	TTL	    func ttl(key: String): Int64
 GenericCommand	TYPE	    func typeCmd(key: String): String
 GenericCommand	UNLINK	    func unlink(keys: Array<String>): Int64
 GenericCommand	WAIT	    func wait(numreplicas: Int64, timeout: Duration): Int64
-GenericCommand	WAITAOF	    func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): T  // 返回类型待核定
+GenericCommand	WAITAOF	    func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): ArrayList<Int64>
 BloomCommand	BF.ADD	    func bfAdd(key: String, item: String): Bool
 BloomCommand	BF.CARD	    func bfCard(key: String): Int64
 BloomCommand	BF.DEBUG	    func bfDebug(key: String): T  // 返回类型待核定
