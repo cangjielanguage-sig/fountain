@@ -45,9 +45,7 @@ public class LocalTypes {
     /** 从既有字节重建（加载期：code 段内 `localTypesOff` 起的 `nLocals` 字节）。 */
     public static func read(bs: Array<UInt8>): LocalTypes {
         let t = LocalTypes(bs.size)
-        for (i in 0..bs.size) {
-            t.slots[i] = bs[i]
-        }
+        bs.copyTo(t.slots)
         t
     }
 

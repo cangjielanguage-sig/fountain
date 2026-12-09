@@ -136,9 +136,7 @@ internal class ByteSniffer {
             if (n <= 0) {
                 return
             }
-            for (i in 0..n) {
-                sink.add(buf[i])
-            }
+            sink.add(all: buf[0..n])
         }
     }
 

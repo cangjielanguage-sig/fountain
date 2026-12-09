@@ -189,9 +189,7 @@ public class ByteReader {
         }
         need(n)
         let out = Array<UInt8>(n, repeat: 0u8)
-        for (i in 0..n) {
-            out[i] = this.data[this.pos + i]
-        }
+        this.data.copyTo(out, this.pos, 0, n)
         this.pos = this.pos + n
         out
     }

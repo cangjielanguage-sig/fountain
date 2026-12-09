@@ -199,9 +199,7 @@ public class SseReader <: Resource {
             want = want * 2
         }
         let grown = Array<Byte>(want, repeat: 0)
-        for(i in 0 .. lineLen){
-            grown[i] = lineBuf[i]
-        }
+        lineBuf.copyTo(grown, 0, 0, lineLen)
         lineBuf = grown
     }
 

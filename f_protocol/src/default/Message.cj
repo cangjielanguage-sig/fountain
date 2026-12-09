@@ -77,9 +77,7 @@ private func readFully(input: InputStream, buffer: Array<Byte>): Int64 {
             }
             throw CodecException('frame truncated: ${got} of ${buffer.size} bytes read')
         }
-        for (i in 0..n) {
-            buffer[got + i] = tmp[i]
-        }
+        tmp.copyTo(buffer, 0, got, n)
         got += n
     }
     got
@@ -122,9 +120,7 @@ private class FrameBodyStream <: SizeBoundedInput {
                 // 帧还没读完，对端就没了 ⇒ 截断（不是“干净关闭”）
                 throw CodecException('frame truncated: ${remaining} bytes unread')
             }
-            for (i in 0..n) {
-                buffer[got + i] = tmp[i]
-            }
+            tmp.copyTo(buffer, 0, got, n)
             crc = crc32Update(crc, tmp[0..n])
             got += n
             remaining -= n

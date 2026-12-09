@@ -302,11 +302,7 @@ class IvfIndex {
     // ---- math ----
 
     private static func copyOf(vector: Array<Float64>): Array<Float64> {
-        let copy = Array<Float64>(vector.size, repeat: 0.0f64)
-        for(index in 0..vector.size){
-            copy[index] = vector[index]
-        }
-        copy
+        vector.clone()
     }
 
     private static func sqrt(value: Float64): Float64 {

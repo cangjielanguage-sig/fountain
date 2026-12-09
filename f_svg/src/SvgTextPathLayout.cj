@@ -89,9 +89,7 @@ public class SvgTextPathLayout {
             textAdvance += advance
         }
         let adjusted = Array<Float64>(advances.size, repeat: 0.0)
-        for (index in 0..advances.size) {
-            adjusted[index] = advances[index]
-        }
+        advances.copyTo(adjusted)
         if (method == SvgTextPathMethod.Stretch && total > 0.0 && textAdvance > 0.0) {
             let factor = total / textAdvance
             for (index in 0..adjusted.size) {

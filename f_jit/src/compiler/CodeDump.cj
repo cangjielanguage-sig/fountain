@@ -88,9 +88,7 @@ internal class CodeDump {
     private static func sliceText(s: String, n: Int64): String {
         let bs = s.unsafeBytes()
         var out = Array<UInt8>(bs.size - n, repeat: 0u8)
-        for (i in n..bs.size) {
-            out[i - n] = bs[i]
-        }
+        bs.copyTo(out, n, 0, bs.size - n)
         String.fromUtf8(out)
     }
 

@@ -216,11 +216,7 @@ internal class Parser {
                 case _ => ()
             }
         }
-        var stmts = ArrayList<AstStmt>()
-        for (i in 0..n) {
-            stmts.add(body[i])
-        }
-        (stmts.toArray(), ret)
+        (body.clone(0..n), ret)
     }
 
     /**

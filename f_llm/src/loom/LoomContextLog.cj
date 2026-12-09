@@ -78,12 +78,8 @@ public class LoomContextLog {
             }
             if (Int64(turns.size) >= MAX_TURNS) {
                 // 保留最近 MAX-1 条，再追加本条：长流程下快照不会无限增长
-                let kept = ArrayList<LlmTurn>()
                 let start = turns.size - (MAX_TURNS - 1)
-                for (index in start..turns.size) {
-                    kept.add(turns[index])
-                }
-                turns = kept
+                turns = turns[start..]
             }
             turns.add(turn)
         }

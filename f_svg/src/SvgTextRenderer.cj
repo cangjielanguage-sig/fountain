@@ -338,10 +338,7 @@ public class SvgTextRenderer {
                             root: root,
                             styles: styles
                         )
-                        let produced = ArrayList<String>()
-                        for (index in start..this.warnings.size) {
-                            produced.add(this.warnings[index])
-                        }
+                        let produced = this.warnings[start..this.warnings.size]
                         cache.put(key, SvgCachedTextLayout(value, produced.toArray()))
                         return value
                 }
@@ -1681,9 +1678,7 @@ private func bidiArrangement(
                 for (visual in segmentOrder) {
                     order.add(start + visual)
                 }
-                for (offset in 0..segmentLevels.size) {
-                    levels[start + offset] = segmentLevels[offset]
-                }
+                segmentLevels.copyTo(levels, 0, start, segmentLevels.size)
             }
             if (index < size) {
                 levels[index] = if (baseRtl) { 1 } else { 0 }

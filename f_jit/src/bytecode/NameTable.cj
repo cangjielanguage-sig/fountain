@@ -16,7 +16,7 @@ limitations under the License.
 package fountain::f_jit.bytecode
 
 import std.collection.ArrayList
-import fountain::f_base.UnsafeBytes
+import fountain::f_base.*
 
 /**
  * 变量名表 —— design-m1 §3.3.7、plan-m1 S2.10。
@@ -167,11 +167,8 @@ public class NameTable {
 
     private func nameAt(e: NameEntry): String {
         let start = Int64(e.strOff)
-        let end = start + Int64(e.strLen)
         let bs = Array<UInt8>(Int64(e.strLen), repeat: 0u8)
-        for (i in start..end) {
-            bs[i - start] = this.strBytes[i]
-        }
+        this.strBytes.unsafeData().copyTo(bs, start, 0, Int64(e.strLen))
         String.fromUtf8(bs)
     }
 

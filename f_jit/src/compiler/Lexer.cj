@@ -645,9 +645,7 @@ internal class Lexer {
             let b = bs[p]
             if (b == 0x24u8 && p + 1 < n && bs[p + 1] == 0x7Bu8) {
                 let end = Lexer.skipInterp(bs, p, src, sx, sy, sc)
-                for (k in p..end) {
-                    out.add(bs[k])
-                }
+                out.add(all: bs[p..end])
                 p = end
                 continue
             }
@@ -882,9 +880,7 @@ internal class Lexer {
         } else {
             k = from
         }
-        for (i in k..to) {
-            out.add(bs[i])
-        }
+        out.add(all: bs[k..to])
     }
 
     // ------------------------------------------------------------------

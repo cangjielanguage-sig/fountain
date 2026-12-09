@@ -403,10 +403,6 @@ internal class FnvCore {
     }
 
     private static func copyOf(src: Array<UInt32>): Array<UInt32> {
-        var out = Array<UInt32>(src.size, repeat: 0u32)
-        for (i in 0..src.size) {
-            out[i] = src[i]
-        }
-        out
+        src.clone()
     }
 }

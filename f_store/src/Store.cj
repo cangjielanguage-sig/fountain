@@ -224,9 +224,7 @@ public class Store <: Resource {
         while (i >= 0) {
             if (bytes[i] < 0xFF) {
                 let newBytes = Array<Byte>(i + 1, repeat: 0u8)
-                for (j in 0..i) {
-                    newBytes[j] = bytes[j]
-                }
+                bytes.copyTo(newBytes, 0, 0, i)
                 newBytes[i] = bytes[i] + 1
                 return Some(ByteArray(newBytes))
             }

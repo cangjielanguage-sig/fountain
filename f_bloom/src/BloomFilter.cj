@@ -237,9 +237,7 @@ public class BloomFilter {
     private static func writeFloat64LE(buf: Array<Byte>, offset: Int64, value: Float64): Int64 {
         let tempBuf = Array<Byte>(8, repeat: 0u8)
         value.writeLittleEndian(tempBuf)
-        for (i in 0..8) {
-            buf[offset + i] = tempBuf[i]
-        }
+        tempBuf.copyTo(buf, 0, offset, 8)
         offset + 8
     }
 

@@ -130,14 +130,9 @@ public class SseStream <: InputStream {
     /** 已消费的槽位过多时重建列表，避免长期运行下的内存膨胀 */
     private func compact(): Unit {
         if (head >= 64 && head * 2 >= Int64(frames.size)) {
-            let kept = ArrayList<String>()
-            for (index in head..frames.size) {
-                kept.add(frames[index])
-            }
+            let kept = frames[head..]
             frames.clear()
-            for (frame in kept) {
-                frames.add(frame)
-            }
+            frames.add(all: kept)
             head = 0
         }
     }

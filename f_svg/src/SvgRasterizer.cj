@@ -645,9 +645,7 @@ private func appendCubic(
         matrix.apply(p3),
         tolerance
     )
-    for (index in 1..device.size) {
-        out.add(device[index])
-    }
+    out.add(all: device[1..device.size])
 }
 
 private func appendQuadratic(

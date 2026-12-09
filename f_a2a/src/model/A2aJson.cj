@@ -143,11 +143,7 @@ public class A2aJson {
                 } catch (e: Exception) {
                     return ArrayList<JsonValue>()
                 }
-                let result = ArrayList<JsonValue>()
-                for (index in 0..array.size) {
-                    result.add(array[index])
-                }
-                result
+                ArrayList<JsonValue>(array)
             case None => ArrayList<JsonValue>()
         }
     }

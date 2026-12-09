@@ -105,9 +105,7 @@ public class SvgFilterRenderer {
     ): SvgBitmap {
         if (filter.primitives.size == 0) {
             let output = SvgBitmap(source.width, source.height)
-            for (index in 0..source.pixels.size) {
-                output.pixels[index] = source.pixels[index]
-            }
+            source.pixels.copyTo(output.pixels)
             return output
         }
         let area = this.region(filter, objectBounds, transform, source)

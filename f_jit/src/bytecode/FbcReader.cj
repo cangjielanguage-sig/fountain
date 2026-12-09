@@ -432,9 +432,7 @@ internal func sliceOf(raw: Array<UInt8>, off: Int64, len: Int64): Array<UInt8> {
         rejectFormat('段越界: off=${off}, len=${len}, raw=${raw.size}')
     }
     let out = Array<UInt8>(len, repeat: 0u8)
-    for (i in 0..len) {
-        out[i] = raw[off + i]
-    }
+    raw.copyTo(out, off, 0, len)
     out
 }
 
