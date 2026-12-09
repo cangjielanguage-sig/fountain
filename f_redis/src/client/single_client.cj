@@ -434,7 +434,17 @@ public class SingleClient <: Command {
     }
 
     public func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64 = None, error!: ?Float64 = None, expansion!: ?Int64 = None, nocreate!: Bool = false, nonscaling!: Bool = false, items!: Bool = false): ArrayList<Bool> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：BF.INSERT")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- capacity) { a.add("CAPACITY"); a.add(elem(x)) }
+        if (let Some(x) <- error) { a.add("ERROR"); a.add(elem(x)) }
+        if (let Some(x) <- expansion) { a.add("EXPANSION"); a.add(elem(x)) }
+        if (nocreate) { a.add("NOCREATE") }
+        if (nonscaling) { a.add("NONSCALING") }
+        if (items) { a.add("ITEMS") }
+        for (x in items2) { a.add(elem(x)) }
+        let r = this.dispatch("BF.INSERT", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BF.INSERT")
     }
 
     public func bfLoadchunk(key: String, iterator: Int64, data: String): Bool {
@@ -463,7 +473,14 @@ public class SingleClient <: Command {
     }
 
     public func bfReserve(key: String, errorRate: Float64, capacity: Int64, expansion!: ?Int64 = None, nonscaling!: Bool = false): Bool {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：BF.RESERVE")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(errorRate))
+        a.add(elem(capacity))
+        if (let Some(x) <- expansion) { a.add("EXPANSION"); a.add(elem(x)) }
+        if (nonscaling) { a.add("NONSCALING") }
+        let r = this.dispatch("BF.RESERVE", a.toArray(), false)
+        return asBool(r)
     }
 
     public func bfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
@@ -503,11 +520,32 @@ public class SingleClient <: Command {
     }
 
     public func bitfield(key: String, getEncoding!: ?String = None, getOffset!: ?Int64 = None, wrap!: Bool = false, sat!: Bool = false, fail!: Bool = false, setEncoding!: ?String = None, setOffset!: ?Int64 = None, setValue!: ?Int64 = None, incrbyEncoding!: ?String = None, incrbyOffset!: ?Int64 = None, incrbyIncrement!: ?Int64 = None): ArrayList<?Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：BITFIELD")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- getEncoding) { a.add("GET"); a.add(elem(x)) }
+        if (let Some(x) <- getOffset) { a.add(elem(x)) }
+        if (wrap) { a.add("WRAP") }
+        if (sat) { a.add("SAT") }
+        if (fail) { a.add("FAIL") }
+        if (let Some(x) <- setEncoding) { a.add("SET"); a.add(elem(x)) }
+        if (let Some(x) <- setOffset) { a.add(elem(x)) }
+        if (let Some(x) <- setValue) { a.add(elem(x)) }
+        if (let Some(x) <- incrbyEncoding) { a.add("INCRBY"); a.add(elem(x)) }
+        if (let Some(x) <- incrbyOffset) { a.add(elem(x)) }
+        if (let Some(x) <- incrbyIncrement) { a.add(elem(x)) }
+        let r = this.dispatch("BITFIELD", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BITFIELD")
     }
 
     public func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): ArrayList<?Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：BITFIELD_RO")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (kv in encodings) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("BITFIELD_RO", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：BITFIELD_RO")
     }
 
     public func bitop(destkey: String, keys: Array<String>, and!: Bool = false, or!: Bool = false, xor!: Bool = false, not!: Bool = false, diff!: Bool = false, diff1!: Bool = false, andor!: Bool = false, one!: Bool = false): Int64 {
@@ -799,7 +837,14 @@ public class SingleClient <: Command {
     }
 
     public func cfReserve(key: String, capacity: Int64, bucketsize!: ?Int64 = None, maxiterations!: ?Int64 = None, expansion!: ?Int64 = None): Bool {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：CF.RESERVE")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(capacity))
+        if (let Some(x) <- bucketsize) { a.add("BUCKETSIZE"); a.add(elem(x)) }
+        if (let Some(x) <- maxiterations) { a.add("MAXITERATIONS"); a.add(elem(x)) }
+        if (let Some(x) <- expansion) { a.add("EXPANSION"); a.add(elem(x)) }
+        let r = this.dispatch("CF.RESERVE", a.toArray(), false)
+        return asBool(r)
     }
 
     public func cfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
@@ -1089,7 +1134,16 @@ public class SingleClient <: Command {
     }
 
     public func clusterMigration(startSlots!: Array<(Int64, Int64)> = [], idTaskId!: ?String = None, all!: Bool = false, idTaskId2!: ?String = None, all2!: Bool = false): PendingReply {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：CLUSTER MIGRATION")
+        let a = ArrayList<String>()
+        for (kv in startSlots) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (let Some(x) <- idTaskId) { a.add("ID"); a.add(elem(x)) }
+        if (all) { a.add("ALL") }
+        if (let Some(x) <- idTaskId2) { a.add("ID"); a.add(elem(x)) }
+        if (all2) { a.add("ALL") }
+        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER MIGRATION")
     }
 
     public func clusterMyid(): String {
@@ -2054,11 +2108,57 @@ public class SingleClient <: Command {
     }
 
     public func geosearch(key: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false): PendingReply {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：GEOSEARCH")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- frommemberMember) { a.add("FROMMEMBER"); a.add(elem(x)) }
+        if (let Some(x) <- fromlonlatLongitude) { a.add("FROMLONLAT"); a.add(elem(x)) }
+        if (let Some(x) <- fromlonlatLatitude) { a.add(elem(x)) }
+        if (let Some(x) <- byradiusRadius) { a.add("BYRADIUS"); a.add(elem(x)) }
+        if (m) { a.add("M") }
+        if (km) { a.add("KM") }
+        if (ft) { a.add("FT") }
+        if (mi) { a.add("MI") }
+        if (let Some(x) <- byboxWidth) { a.add("BYBOX"); a.add(elem(x)) }
+        if (let Some(x) <- height) { a.add(elem(x)) }
+        if (m2) { a.add("M") }
+        if (km2) { a.add("KM") }
+        if (ft2) { a.add("FT") }
+        if (mi2) { a.add("MI") }
+        if (asc) { a.add("ASC") }
+        if (desc) { a.add("DESC") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (any) { a.add("ANY") }
+        if (withcoord) { a.add("WITHCOORD") }
+        if (withdist) { a.add("WITHDIST") }
+        if (withhash) { a.add("WITHHASH") }
+        throw RedisErrorException("返回类型待定型（T3.4）：GEOSEARCH")
     }
 
     public func geosearchstore(destination: String, source: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false, storedist!: Bool = false): Int64 {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：GEOSEARCHSTORE")
+        let a = ArrayList<String>()
+        a.add(elem(destination))
+        a.add(elem(source))
+        if (let Some(x) <- frommemberMember) { a.add("FROMMEMBER"); a.add(elem(x)) }
+        if (let Some(x) <- fromlonlatLongitude) { a.add("FROMLONLAT"); a.add(elem(x)) }
+        if (let Some(x) <- fromlonlatLatitude) { a.add(elem(x)) }
+        if (let Some(x) <- byradiusRadius) { a.add("BYRADIUS"); a.add(elem(x)) }
+        if (m) { a.add("M") }
+        if (km) { a.add("KM") }
+        if (ft) { a.add("FT") }
+        if (mi) { a.add("MI") }
+        if (let Some(x) <- byboxWidth) { a.add("BYBOX"); a.add(elem(x)) }
+        if (let Some(x) <- height) { a.add(elem(x)) }
+        if (m2) { a.add("M") }
+        if (km2) { a.add("KM") }
+        if (ft2) { a.add("FT") }
+        if (mi2) { a.add("MI") }
+        if (asc) { a.add("ASC") }
+        if (desc) { a.add("DESC") }
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (any) { a.add("ANY") }
+        if (storedist) { a.add("STOREDIST") }
+        let r = this.dispatch("GEOSEARCHSTORE", a.toArray(), false)
+        return asInt(r)
     }
 
     public func get(key: String): ?String {
@@ -2121,7 +2221,13 @@ public class SingleClient <: Command {
     }
 
     public func hello(protover!: ?Int64 = None, authUsername!: ?String = None, authPassword!: ?String = None, setnameClientname!: ?String = None): HashMap<String, String> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HELLO")
+        let a = ArrayList<String>()
+        if (let Some(x) <- protover) { a.add(elem(x)) }
+        if (let Some(x) <- authUsername) { a.add("AUTH"); a.add(elem(x)) }
+        if (let Some(x) <- authPassword) { a.add(elem(x)) }
+        if (let Some(x) <- setnameClientname) { a.add("SETNAME"); a.add(elem(x)) }
+        let r = this.dispatch("HELLO", a.toArray(), false)
+        return asStringMap(r)
     }
 
     public func hexists(key: String, field: String): Bool {
@@ -2451,7 +2557,15 @@ public class SingleClient <: Command {
     }
 
     public func jsonArrpop(key: String, formatSTRINGS!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, path!: ?String = None, index!: ?Int64 = None): JsonValue {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：JSON.ARRPOP")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (formatSTRINGS) { a.add("STRINGS") }
+        if (formatEXPAND1) { a.add("EXPAND1") }
+        if (formatEXPAND) { a.add("EXPAND") }
+        if (let Some(x) <- path) { a.add(elem(x)) }
+        if (let Some(x) <- index) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.ARRPOP", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.ARRPOP")
     }
 
     public func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): JsonValue {
@@ -2499,11 +2613,29 @@ public class SingleClient <: Command {
     }
 
     public func jsonGet(key: String, indent!: ?String = None, newline!: ?String = None, space!: ?String = None, formatSTRING!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, paths!: Array<String> = []): JsonValue {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：JSON.GET")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- indent) { a.add("INDENT"); a.add(elem(x)) }
+        if (let Some(x) <- newline) { a.add("NEWLINE"); a.add(elem(x)) }
+        if (let Some(x) <- space) { a.add("SPACE"); a.add(elem(x)) }
+        if (formatSTRING) { a.add("STRING") }
+        if (formatEXPAND1) { a.add("EXPAND1") }
+        if (formatEXPAND) { a.add("EXPAND") }
+        for (x in paths) { a.add(elem(x)) }
+        let r = this.dispatch("JSON.GET", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.GET")
     }
 
     public func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): JsonValue {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：JSON.MERGE")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(path))
+        a.add(elem(json))
+        if (formatSTRING) { a.add("STRING") }
+        if (formatJSON) { a.add("JSON") }
+        if (formatBSON) { a.add("BSON") }
+        let r = this.dispatch("JSON.MERGE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.MERGE")
     }
 
     public func jsonMget(keys: Array<String>, path: String): JsonValue {
@@ -2575,7 +2707,21 @@ public class SingleClient <: Command {
     }
 
     public func jsonSet(key: String, path: String, json: String, nx!: Bool = false, xx!: Bool = false, fphaBF16!: Bool = false, fphaFP16!: Bool = false, fphaFP32!: Bool = false, fphaFP64!: Bool = false, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): JsonValue {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：JSON.SET")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(path))
+        a.add(elem(json))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (fphaBF16) { a.add("BF16") }
+        if (fphaFP16) { a.add("FP16") }
+        if (fphaFP32) { a.add("FP32") }
+        if (fphaFP64) { a.add("FP64") }
+        if (formatSTRING) { a.add("STRING") }
+        if (formatJSON) { a.add("JSON") }
+        if (formatBSON) { a.add("BSON") }
+        let r = this.dispatch("JSON.SET", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：JSON.SET")
     }
 
     public func jsonStrappend(key: String, jsonString: String, path!: ?String = None): JsonValue {
@@ -2904,7 +3050,15 @@ public class SingleClient <: Command {
     }
 
     public func moduleLoadex(path: String, names!: Array<(String, String)> = [], args!: Array<String> = []): Bool {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：MODULE LOADEX")
+        let a = ArrayList<String>()
+        a.add(elem(path))
+        for (kv in names) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        for (x in args) { a.add(elem(x)) }
+        let r = this.dispatch("MODULE LOADEX", a.toArray(), false)
+        return asBool(r)
     }
 
     public func moduleUnload(name: String): Bool {
@@ -3591,11 +3745,30 @@ public class SingleClient <: Command {
     }
 
     public func sort(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false, storeDestination!: ?String = None): PendingReply {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：SORT")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- byPattern) { a.add("BY"); a.add(elem(x)) }
+        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
+        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        for (x in getPatterns) { a.add(elem(x)) }
+        if (asc) { a.add("ASC") }
+        if (desc) { a.add("DESC") }
+        if (alphaSorting) { a.add("ALPHA") }
+        if (let Some(x) <- storeDestination) { a.add("STORE"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：SORT")
     }
 
     public func sortRo(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): PendingReply {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：SORT_RO")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- byPattern) { a.add("BY"); a.add(elem(x)) }
+        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
+        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        for (x in getPatterns) { a.add(elem(x)) }
+        if (asc) { a.add("ASC") }
+        if (desc) { a.add("DESC") }
+        if (alphaSorting) { a.add("ALPHA") }
+        throw RedisErrorException("返回类型待定型（T3.4）：SORT_RO")
     }
 
     public func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64> {
@@ -4433,7 +4606,22 @@ public class SingleClient <: Command {
     }
 
     public func vadd(key: String, vector: String, element: String, reduceDim!: ?Int64 = None, fp32!: Bool = false, values!: Bool = false, cas!: Bool = false, noquant!: Bool = false, bin!: Bool = false, q8!: Bool = false, efBuildExplorationFactor!: ?Int64 = None, setattrAttributes!: ?String = None, numlinks!: ?Int64 = None): Bool {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：VADD")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- reduceDim) { a.add("REDUCE"); a.add(elem(x)) }
+        if (fp32) { a.add("FP32") }
+        if (values) { a.add("VALUES") }
+        a.add(elem(vector))
+        a.add(elem(element))
+        if (cas) { a.add("CAS") }
+        if (noquant) { a.add("NOQUANT") }
+        if (bin) { a.add("BIN") }
+        if (q8) { a.add("Q8") }
+        if (let Some(x) <- efBuildExplorationFactor) { a.add("EF"); a.add(elem(x)) }
+        if (let Some(x) <- setattrAttributes) { a.add("SETATTR"); a.add(elem(x)) }
+        if (let Some(x) <- numlinks) { a.add("M"); a.add(elem(x)) }
+        let r = this.dispatch("VADD", a.toArray(), false)
+        return asBool(r)
     }
 
     public func vcard(key: String): Int64 {
@@ -4580,7 +4768,29 @@ public class SingleClient <: Command {
     }
 
     public func xadd(key: String, fields: Array<(String, String)>, nomkstream!: Bool = false, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false, idmpautoPid!: ?String = None, idmpPid!: ?String = None, idmpIid!: ?String = None, maxlen!: Bool = false, minid!: Bool = false, equal!: Bool = false, approximately!: Bool = false, threshold!: ?String = None, limitCount!: ?Int64 = None, autoId!: Bool = false, id!: ?String = None): ?String {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：XADD")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (nomkstream) { a.add("NOMKSTREAM") }
+        if (keepref) { a.add("KEEPREF") }
+        if (delref) { a.add("DELREF") }
+        if (acked) { a.add("ACKED") }
+        if (let Some(x) <- idmpautoPid) { a.add("IDMPAUTO"); a.add(elem(x)) }
+        if (let Some(x) <- idmpPid) { a.add("IDMP"); a.add(elem(x)) }
+        if (let Some(x) <- idmpIid) { a.add(elem(x)) }
+        if (maxlen) { a.add("MAXLEN") }
+        if (minid) { a.add("MINID") }
+        if (equal) { a.add("=") }
+        if (approximately) { a.add("~") }
+        if (let Some(x) <- threshold) { a.add(elem(x)) }
+        if (let Some(x) <- limitCount) { a.add("LIMIT"); a.add(elem(x)) }
+        if (autoId) { a.add("*") }
+        if (let Some(x) <- id) { a.add(elem(x)) }
+        for (kv in fields) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("XADD", a.toArray(), false)
+        return asString(r)
     }
 
     public func xautoclaim(key: String, group: String, consumer: String, minIdleTime: Int64, start: String, count!: ?Int64 = None, justid!: Bool = false): PendingReply {
@@ -4972,19 +5182,56 @@ public class SingleClient <: Command {
     }
 
     public func zrange(key: String, start: String, stop: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, withscores!: Bool = false): ArrayList<String> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：ZRANGE")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(start))
+        a.add(elem(stop))
+        if (byscore) { a.add("BYSCORE") }
+        if (bylex) { a.add("BYLEX") }
+        if (rev) { a.add("REV") }
+        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
+        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        if (withscores) { a.add("WITHSCORES") }
+        let r = this.dispatch("ZRANGE", a.toArray(), false)
+        return asStringList(r)
     }
 
     public func zrangebylex(key: String, min: String, max: String, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：ZRANGEBYLEX")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(min))
+        a.add(elem(max))
+        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
+        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        let r = this.dispatch("ZRANGEBYLEX", a.toArray(), false)
+        return asStringList(r)
     }
 
     public func zrangebyscore(key: String, min: Float64, max: Float64, withscores!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：ZRANGEBYSCORE")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(min))
+        a.add(elem(max))
+        if (withscores) { a.add("WITHSCORES") }
+        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
+        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        let r = this.dispatch("ZRANGEBYSCORE", a.toArray(), false)
+        return asStringList(r)
     }
 
     public func zrangestore(dst: String, src: String, min: String, max: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): Int64 {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：ZRANGESTORE")
+        let a = ArrayList<String>()
+        a.add(elem(dst))
+        a.add(elem(src))
+        a.add(elem(min))
+        a.add(elem(max))
+        if (byscore) { a.add("BYSCORE") }
+        if (bylex) { a.add("BYLEX") }
+        if (rev) { a.add("REV") }
+        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
+        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        let r = this.dispatch("ZRANGESTORE", a.toArray(), false)
+        return asInt(r)
     }
 
     public func zrank(key: String, member: String, withscore!: Bool = false): Int64 {
@@ -5042,11 +5289,26 @@ public class SingleClient <: Command {
     }
 
     public func zrevrangebylex(key: String, max: String, min: String, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：ZREVRANGEBYLEX")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(max))
+        a.add(elem(min))
+        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
+        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        let r = this.dispatch("ZREVRANGEBYLEX", a.toArray(), false)
+        return asStringList(r)
     }
 
     public func zrevrangebyscore(key: String, max: Float64, min: Float64, withscores!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：ZREVRANGEBYSCORE")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(max))
+        a.add(elem(min))
+        if (withscores) { a.add("WITHSCORES") }
+        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
+        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        let r = this.dispatch("ZREVRANGEBYSCORE", a.toArray(), false)
+        return asStringList(r)
     }
 
     public func zrevrank(key: String, member: String, withscore!: Bool = false): Int64 {

@@ -55,7 +55,8 @@
 ## 5. 客户端（`client`）
 
 - [x] T5.1 `SingleClient`：持 `Resp`、命令拼装、类型转换（607 个方法由 `--emit-client` 生成；**384 条完整可调用**、223 条为显式抛错桩：158 条返回类型待 T3.4、65 条块级 token 待 T5.1b；7 条 `Unit` 方法只派发不返回）
-- [ ] T5.1b 块级 token 命令的参数拼装（65 条，如 `XADD IDMP`/`TRIM`、`XPENDING` 形态）
+- [x] T5.1b（部分）块级 token：单子参数块与全必需多子参数块已支持——token 继承给**第一个子参数**，据此生成 `if (Some(x)) { a.add("EXPANSION"); a.add(elem(x)) }` 之类（65 → 41 条桩）
+- [ ] T5.1b2 剩余 41 条多子参数可选块：`HEXPIRE FIELDS …`、`XREAD BLOCK/COUNT`、`FT.AGGREGATE`、`CLUSTER SYNCSLOTS`、`BITFIELD GET/SET/INCRBY`、`MIGRATE` 等需"整块条件发射"（任一子参数给出才发 token 与全部子参数）
 - [ ] T5.2 `MasterSlaveClient`：主 1 + 每从 1、`masterAlive` 开关、`lastAvailable` 记忆、读降级与写直接失败
 - [ ] T5.3 `MasterSlavePool`：`Pool<MasterSlaveClient>`、`members` 维护、`switchMaster` 广播（含空闲项）
 - [ ] T5.4 重试矩阵：`MOVED`/`ASK` 必重试、`TRYAGAIN`/`CLUSTERDOWN` 看开关、超时/断连写命令永不重试

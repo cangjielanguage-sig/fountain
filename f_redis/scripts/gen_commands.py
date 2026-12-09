@@ -610,7 +610,7 @@ def _plural(n):
     return n if n.endswith('s') else n + 's'
 
 
-def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False):
+def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False, emit_tok=None):
     """把一个命令参数展开成若干具名形参（追加到 out）。"""
     t = a.get('type', '')
     multi = a.get('multiple', False)
@@ -664,8 +664,9 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
                 pname = kids[0].get('name') or 'item'
                 add(pname, f'({t1}, {t2})', optional, True, kind='pair')
                 return
-        for x in kids:
-            _expand_arg(x, out, used, prefix=pre, inherit_optional=optional)
+        for idx, x in enumerate(kids):
+            _expand_arg(x, out, used, prefix=pre, inherit_optional=optional,
+                        emit_tok=(tok if idx == 0 else None))
         return
     if t == 'oneof':
         for x in a.get('arguments', []):
@@ -678,7 +679,8 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
     if typ is None:
         add(_join_token(a), 'String', optional, multi)
         return
-    add(_join_token(a), typ, optional, multi, tok=a.get('token'), kind='flag' if typ == 'Bool' else 'value')
+    add(_join_token(a), typ, optional, multi, tok=(a.get('token') or emit_tok),
+        kind='flag' if typ == 'Bool' else 'value')
 
 
 def _drop_keynum(args):
@@ -1002,8 +1004,14 @@ def plan_args(entry):
 
 
 def has_block_token(entry):
+    def bad(blk):
+        kids = blk.get('arguments') or []
+        if len(kids) <= 1:
+            return False
+        return any((k.get('optional') or k.get('multiple') or k.get('type') in ('oneof', 'block')) for k in kids)
+
     def walk(a):
-        if a.get('type') == 'block' and a.get('token'):
+        if a.get('type') == 'block' and a.get('token') and bad(a):
             return True
         for c in a.get('arguments', []) or []:
             if walk(c):
@@ -1050,16 +1058,28 @@ def client_method(row):
                 + '        throw RedisErrorException("参数拼装待完善（T5.1b）：' + cmd + '")\n    }')
     params = params_for_cj(row, with_defaults=True)
     lines = ['        let a = ArrayList<String>()']
+    try:
+        emit_steps(plan, lines)
+    except Unsupported:
+        return ('    public func ' + m + '(' + params + '): ' + cj_type(ret) + ' {\n'
+                + '        throw RedisErrorException("参数拼装待完善（T5.1b）：' + cmd + '")\n    }')
+    write = 'write' in (e.get('flags') or [])
+    return client_body(m, params, ret, todo, cmd, lines, is_write=write)
+
+
+def emit_steps(plan, lines):
     for (name, typ, tok, opt, multi, kind) in plan:
         if kind == 'flag':
+            if not tok:
+                raise Unsupported('anonymous flag')
             lines.append('        if (' + name + ') { a.add("' + tok + '") }')
+        elif kind == 'list':
+            lines.append('        for (x in ' + name + ') { a.add(elem(x)) }')
         elif kind == 'pair':
             lines.append('        for (kv in ' + name + ') {')
             lines.append('            a.add(elem(kv[0]))')
             lines.append('            a.add(elem(kv[1]))')
             lines.append('        }')
-        elif kind == 'list':
-            lines.append('        for (x in ' + name + ') { a.add(elem(x)) }')
         else:
             if opt:
                 if tok:
@@ -1070,8 +1090,6 @@ def client_method(row):
                 if tok:
                     lines.append('        a.add("' + tok + '")')
                 lines.append('        a.add(elem(' + name + '))')
-    write = 'write' in (e.get('flags') or [])
-    return client_body(m, params, ret, todo, cmd, lines, is_write=write)
 
 
 def client_body(method, params, ret, todo, cmd, body_lines, is_write):
