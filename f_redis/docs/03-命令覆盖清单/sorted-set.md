@@ -52,47 +52,178 @@
 
 ```cangjie
 public interface SortedSetCommand {
-    func bzmove(args: Array<String>): T  // 返回类型待核定
-    func bzmpop(args: Array<String>): T  // 返回类型待核定
-    func bzpopmax(args: Array<String>): T  // 返回类型待核定
-    func bzpopmin(args: Array<String>): T  // 返回类型待核定
-    func zadd(args: Array<String>): Int64
-    func zcard(args: Array<String>): Int64
-    func zcount(args: Array<String>): Int64
-    func zdiff(args: Array<String>): ArrayList<String>
-    func zdiffstore(args: Array<String>): T  // 返回类型待核定
-    func zincrby(args: Array<String>): Float64
-    func zinter(args: Array<String>): ArrayList<String>
-    func zintercard(args: Array<String>): T  // 返回类型待核定
-    func zinterstore(args: Array<String>): T  // 返回类型待核定
-    func zlexcount(args: Array<String>): Int64
-    func zmove(args: Array<String>): T  // 返回类型待核定
-    func zmovemember(args: Array<String>): T  // 返回类型待核定
-    func zmpop(args: Array<String>): T  // 返回类型待核定
-    func zmscore(args: Array<String>): T  // 返回类型待核定
-    func zpopmax(args: Array<String>): T  // 返回类型待核定
-    func zpopmin(args: Array<String>): T  // 返回类型待核定
-    func zrandmember(args: Array<String>): T  // 返回类型待核定
-    func zrange(args: Array<String>): ArrayList<String>
-    func zrangebylex(args: Array<String>): ArrayList<String>
-    func zrangebyscore(args: Array<String>): ArrayList<String>
-    func zrangestore(args: Array<String>): T  // 返回类型待核定
-    func zrank(args: Array<String>): Int64
-    func zrem(args: Array<String>): Int64
-    func zremrangebylex(args: Array<String>): Int64
-    func zremrangebyrank(args: Array<String>): Int64
-    func zremrangebyscore(args: Array<String>): Int64
-    func zrevrange(args: Array<String>): ArrayList<String>
-    func zrevrangebylex(args: Array<String>): ArrayList<String>
-    func zrevrangebyscore(args: Array<String>): ArrayList<String>
-    func zrevrank(args: Array<String>): Int64
-    func zscan(args: Array<String>): T  // 返回类型待核定
-    func zscore(args: Array<String>): Float64
-    func zunion(args: Array<String>): ArrayList<String>
-    func zunionstore(args: Array<String>): T  // 返回类型待核定
+    func bzmove(
+        source: String,
+        destination: String,
+        min!: Bool = false,
+        max!: Bool = false,
+        timeout: Duration,
+        count!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func bzmpop(
+        timeout: Duration,
+        keys: Array<String>,
+        min!: Bool = false,
+        max!: Bool = false,
+        count!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func bzpopmax(keys: Array<String>, timeout: Duration): T  // 返回类型待核定
+    func bzpopmin(keys: Array<String>, timeout: Duration): T  // 返回类型待核定
+    func zadd(
+        key: String,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false,
+        change!: Bool = false,
+        increment!: Bool = false,
+        scores: Array<(Float64, String)>
+    ): Int64
+    func zcard(key: String): Int64
+    func zcount(key: String, min: Float64, max: Float64): Int64
+    func zdiff(keys: Array<String>, withscores!: Bool = false): ArrayList<String>
+    func zdiffstore(destination: String, keys: Array<String>): T  // 返回类型待核定
+    func zincrby(key: String, increment: Int64, member: String): Float64
+    func zinter(
+        keys: Array<String>,
+        weightsWeights!: Array<Int64> = [],
+        sum!: Bool = false,
+        min!: Bool = false,
+        max!: Bool = false,
+        count!: Bool = false,
+        withscores!: Bool = false
+    ): ArrayList<String>
+    func zintercard(keys: Array<String>, limit!: ?Int64 = None): T  // 返回类型待核定
+    func zinterstore(
+        destination: String,
+        keys: Array<String>,
+        weightsWeights!: Array<Int64> = [],
+        sum!: Bool = false,
+        min!: Bool = false,
+        max!: Bool = false,
+        count!: Bool = false
+    ): T  // 返回类型待核定
+    func zlexcount(key: String, min: String, max: String): Int64
+    func zmove(
+        source: String,
+        destination: String,
+        min!: Bool = false,
+        max!: Bool = false,
+        byscore!: Bool = false,
+        scoreMin!: ?Float64 = None,
+        scoreMax!: ?Float64 = None,
+        count!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func zmovemember(
+        source: String,
+        destination: String,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        membersMembers: Array<String>
+    ): T  // 返回类型待核定
+    func zmpop(
+        keys: Array<String>,
+        min!: Bool = false,
+        max!: Bool = false,
+        count!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func zmscore(key: String, members: Array<String>): T  // 返回类型待核定
+    func zpopmax(key: String, count!: ?Int64 = None): T  // 返回类型待核定
+    func zpopmin(key: String, count!: ?Int64 = None): T  // 返回类型待核定
+    func zrandmember(key: String, count!: ?Int64 = None, withscores!: Bool = false): T  // 返回类型待核定
+    func zrange(
+        key: String,
+        start: String,
+        stop: String,
+        byscore!: Bool = false,
+        bylex!: Bool = false,
+        rev!: Bool = false,
+        limitOffset!: ?Int64 = None,
+        limitCount!: ?Int64 = None,
+        withscores!: Bool = false
+    ): ArrayList<String>
+    func zrangebylex(
+        key: String,
+        min: String,
+        max: String,
+        limitOffset!: ?Int64 = None,
+        limitCount!: ?Int64 = None
+    ): ArrayList<String>
+    func zrangebyscore(
+        key: String,
+        min: Float64,
+        max: Float64,
+        withscores!: Bool = false,
+        limitOffset!: ?Int64 = None,
+        limitCount!: ?Int64 = None
+    ): ArrayList<String>
+    func zrangestore(
+        dst: String,
+        src: String,
+        min: String,
+        max: String,
+        byscore!: Bool = false,
+        bylex!: Bool = false,
+        rev!: Bool = false,
+        limitOffset!: ?Int64 = None,
+        limitCount!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func zrank(key: String, member: String, withscore!: Bool = false): Int64
+    func zrem(key: String, members: Array<String>): Int64
+    func zremrangebylex(key: String, min: String, max: String): Int64
+    func zremrangebyrank(key: String, start: Int64, stop: Int64): Int64
+    func zremrangebyscore(key: String, min: Float64, max: Float64): Int64
+    func zrevrange(
+        key: String,
+        start: Int64,
+        stop: Int64,
+        withscores!: Bool = false
+    ): ArrayList<String>
+    func zrevrangebylex(
+        key: String,
+        max: String,
+        min: String,
+        limitOffset!: ?Int64 = None,
+        limitCount!: ?Int64 = None
+    ): ArrayList<String>
+    func zrevrangebyscore(
+        key: String,
+        max: Float64,
+        min: Float64,
+        withscores!: Bool = false,
+        limitOffset!: ?Int64 = None,
+        limitCount!: ?Int64 = None
+    ): ArrayList<String>
+    func zrevrank(key: String, member: String, withscore!: Bool = false): Int64
+    func zscan(
+        key: String,
+        cursor: Int64,
+        matchCmdPattern!: ?String = None,
+        count!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func zscore(key: String, member: String): Float64
+    func zunion(
+        keys: Array<String>,
+        weightsWeights!: Array<Int64> = [],
+        sum!: Bool = false,
+        min!: Bool = false,
+        max!: Bool = false,
+        count!: Bool = false,
+        withscores!: Bool = false
+    ): ArrayList<String>
+    func zunionstore(
+        destination: String,
+        keys: Array<String>,
+        weightsWeights!: Array<Int64> = [],
+        sum!: Bool = false,
+        min!: Bool = false,
+        max!: Bool = false,
+        count!: Bool = false
+    ): T  // 返回类型待核定
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

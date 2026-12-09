@@ -27,22 +27,57 @@
 
 ```cangjie
 public interface VectorSetCommand {
-    func vadd(args: Array<String>): T  // 返回类型待核定
-    func vcard(args: Array<String>): T  // 返回类型待核定
-    func vdim(args: Array<String>): T  // 返回类型待核定
-    func vemb(args: Array<String>): T  // 返回类型待核定
-    func vgetattr(args: Array<String>): T  // 返回类型待核定
-    func vinfo(args: Array<String>): T  // 返回类型待核定
-    func vismember(args: Array<String>): T  // 返回类型待核定
-    func vlinks(args: Array<String>): T  // 返回类型待核定
-    func vrandmember(args: Array<String>): T  // 返回类型待核定
-    func vrange(args: Array<String>): T  // 返回类型待核定
-    func vrem(args: Array<String>): T  // 返回类型待核定
-    func vsetattr(args: Array<String>): T  // 返回类型待核定
-    func vsim(args: Array<String>): T  // 返回类型待核定
+    func vadd(
+        key: String,
+        reduceDim!: ?Int64 = None,
+        fp32!: Bool = false,
+        values!: Bool = false,
+        vector: String,
+        element: String,
+        cas!: Bool = false,
+        noquant!: Bool = false,
+        bin!: Bool = false,
+        q8!: Bool = false,
+        efBuildExplorationFactor!: ?Int64 = None,
+        setattrAttributes!: ?String = None,
+        numlinks!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func vcard(key: String): T  // 返回类型待核定
+    func vdim(key: String): T  // 返回类型待核定
+    func vemb(key: String, element: String, raw!: Bool = false): T  // 返回类型待核定
+    func vgetattr(key: String, element: String): T  // 返回类型待核定
+    func vinfo(key: String): T  // 返回类型待核定
+    func vismember(key: String, element: String): T  // 返回类型待核定
+    func vlinks(key: String, element: String, withscores!: Bool = false): T  // 返回类型待核定
+    func vrandmember(key: String, count!: ?Int64 = None): T  // 返回类型待核定
+    func vrange(
+        key: String,
+        start: String,
+        end: String,
+        count!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func vrem(key: String, element: String): T  // 返回类型待核定
+    func vsetattr(key: String, element: String, json: String): T  // 返回类型待核定
+    func vsim(
+        key: String,
+        ele!: Bool = false,
+        fp32!: Bool = false,
+        values!: Bool = false,
+        vectorOrElement: String,
+        withscores!: Bool = false,
+        withattribs!: Bool = false,
+        count!: ?Int64 = None,
+        epsilonMaxDistance!: ?Float64 = None,
+        efSearchExplorationFactor!: ?Int64 = None,
+        filterExpression!: ?String = None,
+        maxFilteringEffort!: ?Int64 = None,
+        truth!: Bool = false,
+        nothread!: Bool = false
+    ): T  // 返回类型待核定
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

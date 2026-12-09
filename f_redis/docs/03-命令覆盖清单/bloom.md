@@ -66,61 +66,133 @@ RedisBloom 模块的五个子族合并在一个接口：布隆过滤器（`BF.*`
 
 ```cangjie
 public interface BloomCommand {
-    func bfAdd(args: Array<String>): Bool
-    func bfCard(args: Array<String>): Int64
-    func bfDebug(args: Array<String>): T  // 返回类型待核定
-    func bfExists(args: Array<String>): Bool
-    func bfInfo(args: Array<String>): T  // 返回类型待核定
-    func bfInsert(args: Array<String>): T  // 返回类型待核定
-    func bfLoadchunk(args: Array<String>): T  // 返回类型待核定
-    func bfMadd(args: Array<String>): T  // 返回类型待核定
-    func bfMexists(args: Array<String>): T  // 返回类型待核定
-    func bfReserve(args: Array<String>): Bool
-    func bfScandump(args: Array<String>): T  // 返回类型待核定
-    func cfAdd(args: Array<String>): Bool
-    func cfAddnx(args: Array<String>): Bool
-    func cfCompact(args: Array<String>): T  // 返回类型待核定
-    func cfCount(args: Array<String>): Int64
-    func cfDebug(args: Array<String>): T  // 返回类型待核定
-    func cfDel(args: Array<String>): Bool
-    func cfExists(args: Array<String>): Bool
-    func cfInfo(args: Array<String>): T  // 返回类型待核定
-    func cfInsert(args: Array<String>): T  // 返回类型待核定
-    func cfInsertnx(args: Array<String>): T  // 返回类型待核定
-    func cfLoadchunk(args: Array<String>): T  // 返回类型待核定
-    func cfMexists(args: Array<String>): T  // 返回类型待核定
-    func cfReserve(args: Array<String>): Bool
-    func cfScandump(args: Array<String>): T  // 返回类型待核定
-    func cmsIncrby(args: Array<String>): Int64
-    func cmsInfo(args: Array<String>): T  // 返回类型待核定
-    func cmsInitbydim(args: Array<String>): Bool
-    func cmsInitbyprob(args: Array<String>): Bool
-    func cmsMerge(args: Array<String>): T  // 返回类型待核定
-    func cmsQuery(args: Array<String>): Int64
-    func tdigestAdd(args: Array<String>): Int64
-    func tdigestByrank(args: Array<String>): Int64
-    func tdigestByrevrank(args: Array<String>): Int64
-    func tdigestCdf(args: Array<String>): Float64
-    func tdigestCreate(args: Array<String>): Bool
-    func tdigestInfo(args: Array<String>): T  // 返回类型待核定
-    func tdigestMax(args: Array<String>): Int64
-    func tdigestMerge(args: Array<String>): T  // 返回类型待核定
-    func tdigestMin(args: Array<String>): Int64
-    func tdigestQuantile(args: Array<String>): T  // 返回类型待核定
-    func tdigestRank(args: Array<String>): Int64
-    func tdigestReset(args: Array<String>): Bool
-    func tdigestRevrank(args: Array<String>): Int64
-    func tdigestTrimmedMean(args: Array<String>): Float64
-    func topkAdd(args: Array<String>): T  // 返回类型待核定
-    func topkCount(args: Array<String>): T  // 返回类型待核定
-    func topkIncrby(args: Array<String>): T  // 返回类型待核定
-    func topkInfo(args: Array<String>): T  // 返回类型待核定
-    func topkList(args: Array<String>): T  // 返回类型待核定
-    func topkQuery(args: Array<String>): T  // 返回类型待核定
-    func topkReserve(args: Array<String>): Bool
+    func bfAdd(key: String, item: String): Bool
+    func bfCard(key: String): Int64
+    func bfDebug(key: String): T  // 返回类型待核定
+    func bfExists(key: String, item: String): Bool
+    func bfInfo(
+        key: String,
+        capacityCapcaity!: Bool = false,
+        sIZE!: Bool = false,
+        fILTERS!: Bool = false,
+        iTEMS!: Bool = false,
+        eXPANSION!: Bool = false
+    ): T  // 返回类型待核定
+    func bfInsert(
+        key: String,
+        capacity!: ?Int64 = None,
+        error!: ?Float64 = None,
+        expansion!: ?Int64 = None,
+        nocreate!: Bool = false,
+        nonscaling!: Bool = false,
+        items!: Bool = false,
+        items2: Array<String>
+    ): T  // 返回类型待核定
+    func bfLoadchunk(key: String, iterator: Int64, data: String): T  // 返回类型待核定
+    func bfMadd(key: String, items: Array<String>): T  // 返回类型待核定
+    func bfMexists(key: String, items: Array<String>): T  // 返回类型待核定
+    func bfReserve(
+        key: String,
+        errorRate: Float64,
+        capacity: Int64,
+        expansion!: ?Int64 = None,
+        nonscaling!: Bool = false
+    ): Bool
+    func bfScandump(key: String, iterator: Int64): T  // 返回类型待核定
+    func cfAdd(key: String, item: String): Bool
+    func cfAddnx(key: String, item: String): Bool
+    func cfCompact(key: String): T  // 返回类型待核定
+    func cfCount(key: String, item: String): Int64
+    func cfDebug(key: String): T  // 返回类型待核定
+    func cfDel(key: String, item: String): Bool
+    func cfExists(key: String, item: String): Bool
+    func cfInfo(key: String): T  // 返回类型待核定
+    func cfInsert(
+        key: String,
+        capacity!: Bool = false,
+        capacity2!: ?Int64 = None,
+        nocreate!: Bool = false,
+        items!: Bool = false,
+        items2: Array<String>
+    ): T  // 返回类型待核定
+    func cfInsertnx(
+        key: String,
+        capacity!: Bool = false,
+        capacity2!: ?Int64 = None,
+        nocreate!: Bool = false,
+        items!: Bool = false,
+        items2: Array<String>
+    ): T  // 返回类型待核定
+    func cfLoadchunk(key: String, iterator: Int64, data: String): T  // 返回类型待核定
+    func cfMexists(key: String, items: Array<String>): T  // 返回类型待核定
+    func cfReserve(
+        key: String,
+        capacity: Int64,
+        bucketsize!: ?Int64 = None,
+        maxiterations!: ?Int64 = None,
+        expansion!: ?Int64 = None
+    ): Bool
+    func cfScandump(key: String, iterator: Int64): T  // 返回类型待核定
+    func cmsIncrby(key: String, items: Array<(String, Int64)>): Int64
+    func cmsInfo(key: String): T  // 返回类型待核定
+    func cmsInitbydim(
+        key: String,
+        width: Int64,
+        depth: Int64,
+        cellSize!: Bool = false,
+        size!: ?Int64 = None
+    ): Bool
+    func cmsInitbyprob(
+        key: String,
+        error: Float64,
+        probability: Float64,
+        cellSize!: Bool = false,
+        size!: ?Int64 = None
+    ): Bool
+    func cmsMerge(
+        key: String,
+        sources: Array<String>,
+        weights!: Bool = false,
+        weights2!: Array<Float64> = []
+    ): T  // 返回类型待核定
+    func cmsQuery(key: String, items: Array<String>): Int64
+    func tdigestAdd(key: String, values: Array<Float64>): Int64
+    func tdigestByrank(key: String, ranks: Array<Float64>): Int64
+    func tdigestByrevrank(key: String, reverseRanks: Array<Float64>): Int64
+    func tdigestCdf(key: String, values: Array<Float64>): Float64
+    func tdigestCreate(key: String, compressionToken!: Bool = false, compression!: ?Int64 = None): Bool
+    func tdigestInfo(key: String): T  // 返回类型待核定
+    func tdigestMax(key: String): Int64
+    func tdigestMerge(
+        destinationKey: String,
+        sourceKeys: Array<String>,
+        compressionToken!: Bool = false,
+        compression!: ?Int64 = None,
+        overrideCmd!: Bool = false
+    ): T  // 返回类型待核定
+    func tdigestMin(key: String): Int64
+    func tdigestQuantile(key: String, quantiles: Array<Float64>): T  // 返回类型待核定
+    func tdigestRank(key: String, values: Array<Float64>): Int64
+    func tdigestReset(key: String): Bool
+    func tdigestRevrank(key: String, values: Array<Float64>): Int64
+    func tdigestTrimmedMean(key: String, lowCutQuantile: Float64, highCutQuantile: Float64): Float64
+    func topkAdd(key: String, items: Array<String>): T  // 返回类型待核定
+    func topkCount(key: String, items: Array<String>): T  // 返回类型待核定
+    func topkIncrby(key: String, items: Array<(String, Int64)>): T  // 返回类型待核定
+    func topkInfo(key: String): T  // 返回类型待核定
+    func topkList(key: String, withcount!: Bool = false): T  // 返回类型待核定
+    func topkQuery(key: String, items: Array<String>): T  // 返回类型待核定
+    func topkReserve(
+        key: String,
+        topk: Int64,
+        width!: ?Int64 = None,
+        depth!: ?Int64 = None,
+        decay!: ?Float64 = None
+    ): Bool
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

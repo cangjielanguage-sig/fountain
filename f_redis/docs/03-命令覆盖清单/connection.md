@@ -40,35 +40,71 @@
 
 ```cangjie
 public interface ConnectionCommand {
-    func auth(args: Array<String>): Bool
+    func auth(username!: ?String = None, password: String): Bool
+    // 容器命令兜底：子命令均已具名方法
     func client(args: Array<String>): T  // 返回类型待核定
-    func clientCaching(args: Array<String>): T  // 返回类型待核定
-    func clientGetname(args: Array<String>): ?String
-    func clientGetredir(args: Array<String>): T  // 返回类型待核定
-    func clientHelp(args: Array<String>): T  // 返回类型待核定
-    func clientId(args: Array<String>): String
-    func clientInfo(args: Array<String>): T  // 返回类型待核定
-    func clientKill(args: Array<String>): T  // 返回类型待核定
-    func clientList(args: Array<String>): T  // 返回类型待核定
-    func clientNoEvict(args: Array<String>): T  // 返回类型待核定
-    func clientNoTouch(args: Array<String>): T  // 返回类型待核定
-    func clientPause(args: Array<String>): T  // 返回类型待核定
-    func clientReply(args: Array<String>): T  // 返回类型待核定
-    func clientSetinfo(args: Array<String>): T  // 返回类型待核定
-    func clientSetname(args: Array<String>): T  // 返回类型待核定
-    func clientTracking(args: Array<String>): T  // 返回类型待核定
-    func clientTrackinginfo(args: Array<String>): T  // 返回类型待核定
-    func clientUnblock(args: Array<String>): T  // 返回类型待核定
-    func clientUnpause(args: Array<String>): T  // 返回类型待核定
-    func echo(args: Array<String>): String
-    func hello(args: Array<String>): T  // 返回类型待核定
-    func ping(args: Array<String>): String
-    func quit(args: Array<String>): T  // 返回类型待核定
-    func reset(args: Array<String>): Bool
-    func select(args: Array<String>): Bool
+    func clientCaching(yes!: Bool = false, no!: Bool = false): T  // 返回类型待核定
+    func clientGetname(): ?String
+    func clientGetredir(): T  // 返回类型待核定
+    func clientHelp(): T  // 返回类型待核定
+    func clientId(): String
+    func clientInfo(): T  // 返回类型待核定
+    func clientKill(
+        oldFormat!: ?String = None,
+        idClientId!: ?Int64 = None,
+        normal!: Bool = false,
+        master!: Bool = false,
+        slave!: Bool = false,
+        replica!: Bool = false,
+        pubsub!: Bool = false,
+        username!: ?String = None,
+        addr!: ?String = None,
+        laddr!: ?String = None,
+        yes!: Bool = false,
+        no!: Bool = false,
+        maxage!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func clientList(
+        normal!: Bool = false,
+        master!: Bool = false,
+        replica!: Bool = false,
+        pubsub!: Bool = false,
+        idClientIds!: Array<Int64> = []
+    ): T  // 返回类型待核定
+    func clientNoEvict(on!: Bool = false, off!: Bool = false): T  // 返回类型待核定
+    func clientNoTouch(on!: Bool = false, off!: Bool = false): T  // 返回类型待核定
+    func clientPause(timeout: Duration, write!: Bool = false, all!: Bool = false): T  // 返回类型待核定
+    func clientReply(on!: Bool = false, off!: Bool = false, skip!: Bool = false): T  // 返回类型待核定
+    func clientSetinfo(libname!: ?String = None, libver!: ?String = None): T  // 返回类型待核定
+    func clientSetname(connectionName: String): T  // 返回类型待核定
+    func clientTracking(
+        on!: Bool = false,
+        off!: Bool = false,
+        redirectClientId!: ?Int64 = None,
+        prefixs!: Array<String> = [],
+        bcast!: Bool = false,
+        optin!: Bool = false,
+        optout!: Bool = false,
+        noloop!: Bool = false
+    ): T  // 返回类型待核定
+    func clientTrackinginfo(): T  // 返回类型待核定
+    func clientUnblock(clientId: Int64, timeout!: ?Duration = None, error!: Bool = false): T  // 返回类型待核定
+    func clientUnpause(): T  // 返回类型待核定
+    func echo(message: String): String
+    func hello(
+        protover!: ?Int64 = None,
+        authUsername!: ?String = None,
+        authPassword!: ?String = None,
+        setnameClientname!: ?String = None
+    ): T  // 返回类型待核定
+    func ping(message!: ?String = None): String
+    func quit(): T  // 返回类型待核定
+    func reset(): Bool
+    func select(index: Int64): Bool
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

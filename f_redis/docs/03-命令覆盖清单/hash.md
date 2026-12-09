@@ -47,42 +47,100 @@
 
 ```cangjie
 public interface HashCommand {
-    func hdel(args: Array<String>): Int64
-    func hexists(args: Array<String>): T  // 返回类型待核定
-    func hexpire(args: Array<String>): T  // 返回类型待核定
-    func hexpireat(args: Array<String>): T  // 返回类型待核定
-    func hexpiretime(args: Array<String>): T  // 返回类型待核定
-    func hget(args: Array<String>): ?String
-    func hgetall(args: Array<String>): HashMap<String, String>
-    func hgetdel(args: Array<String>): T  // 返回类型待核定
-    func hgetex(args: Array<String>): T  // 返回类型待核定
+    func hdel(key: String, fields: Array<String>): Int64
+    func hexists(key: String, field: String): T  // 返回类型待核定
+    func hexpire(
+        key: String,
+        seconds: Int64,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false,
+        fieldsFields: Array<String>
+    ): T  // 返回类型待核定
+    func hexpireat(
+        key: String,
+        unixTimeSeconds: Int64,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false,
+        fieldsFields: Array<String>
+    ): T  // 返回类型待核定
+    func hexpiretime(key: String, fieldsFields: Array<String>): T  // 返回类型待核定
+    func hget(key: String, field: String): ?String
+    func hgetall(key: String): HashMap<String, String>
+    func hgetdel(key: String, fieldsFields: Array<String>): T  // 返回类型待核定
+    func hgetex(
+        key: String,
+        exSeconds!: ?Int64 = None,
+        pxMilliseconds!: ?Int64 = None,
+        exatUnixTimeSeconds!: ?Int64 = None,
+        pxatUnixTimeMilliseconds!: ?Int64 = None,
+        persist!: Bool = false,
+        fieldsFields: Array<String>
+    ): T  // 返回类型待核定
+    // 容器命令兜底：子命令均已具名方法
     func himport(args: Array<String>): T  // 返回类型待核定
-    func himportDiscard(args: Array<String>): T  // 返回类型待核定
-    func himportDiscardall(args: Array<String>): T  // 返回类型待核定
-    func himportPrepare(args: Array<String>): T  // 返回类型待核定
-    func himportSet(args: Array<String>): T  // 返回类型待核定
-    func hincrby(args: Array<String>): Int64
-    func hincrbyfloat(args: Array<String>): T  // 返回类型待核定
-    func hkeys(args: Array<String>): ArrayList<String>
-    func hlen(args: Array<String>): Int64
-    func hmget(args: Array<String>): T  // 返回类型待核定
-    func hmset(args: Array<String>): T  // 返回类型待核定
-    func hpersist(args: Array<String>): T  // 返回类型待核定
-    func hpexpire(args: Array<String>): T  // 返回类型待核定
-    func hpexpireat(args: Array<String>): T  // 返回类型待核定
-    func hpexpiretime(args: Array<String>): T  // 返回类型待核定
-    func hpttl(args: Array<String>): T  // 返回类型待核定
-    func hrandfield(args: Array<String>): T  // 返回类型待核定
-    func hscan(args: Array<String>): T  // 返回类型待核定
-    func hset(args: Array<String>): T  // 返回类型待核定
-    func hsetex(args: Array<String>): T  // 返回类型待核定
-    func hsetnx(args: Array<String>): Bool
-    func hstrlen(args: Array<String>): Int64
-    func httl(args: Array<String>): T  // 返回类型待核定
-    func hvals(args: Array<String>): ArrayList<String>
+    func himportDiscard(fieldsetName: String): T  // 返回类型待核定
+    func himportDiscardall(): T  // 返回类型待核定
+    func himportPrepare(fieldsetName: String, fields: Array<String>): T  // 返回类型待核定
+    func himportSet(key: String, fieldsetName: String, values: Array<String>): T  // 返回类型待核定
+    func hincrby(key: String, field: String, increment: Int64): Int64
+    func hincrbyfloat(key: String, field: String, increment: Float64): T  // 返回类型待核定
+    func hkeys(key: String): ArrayList<String>
+    func hlen(key: String): Int64
+    func hmget(key: String, fields: Array<String>): T  // 返回类型待核定
+    func hmset(key: String, fields: Array<(String, String)>): T  // 返回类型待核定
+    func hpersist(key: String, fieldsFields: Array<String>): T  // 返回类型待核定
+    func hpexpire(
+        key: String,
+        milliseconds: Int64,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false,
+        fieldsFields: Array<String>
+    ): T  // 返回类型待核定
+    func hpexpireat(
+        key: String,
+        unixTimeMilliseconds: Int64,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false,
+        fieldsFields: Array<String>
+    ): T  // 返回类型待核定
+    func hpexpiretime(key: String, fieldsFields: Array<String>): T  // 返回类型待核定
+    func hpttl(key: String, fieldsFields: Array<String>): T  // 返回类型待核定
+    func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): T  // 返回类型待核定
+    func hscan(
+        key: String,
+        cursor: Int64,
+        matchCmdPattern!: ?String = None,
+        count!: ?Int64 = None,
+        novalues!: Bool = false
+    ): T  // 返回类型待核定
+    func hset(key: String, fields: Array<(String, String)>): T  // 返回类型待核定
+    func hsetex(
+        key: String,
+        fnx!: Bool = false,
+        fxx!: Bool = false,
+        exSeconds!: ?Int64 = None,
+        pxMilliseconds!: ?Int64 = None,
+        exatUnixTimeSeconds!: ?Int64 = None,
+        pxatUnixTimeMilliseconds!: ?Int64 = None,
+        keepttl!: Bool = false,
+        numfields: Array<(Int64, String)>
+    ): T  // 返回类型待核定
+    func hsetnx(key: String, field: String, value: String): Bool
+    func hstrlen(key: String, field: String): Int64
+    func httl(key: String, fieldsFields: Array<String>): T  // 返回类型待核定
+    func hvals(key: String): ArrayList<String>
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

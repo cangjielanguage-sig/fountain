@@ -53,48 +53,129 @@
 
 ```cangjie
 public interface GenericCommand {
+    // 容器命令兜底：子命令均已具名方法
     func bless(args: Array<String>): T  // 返回类型待核定
-    func blessClear(args: Array<String>): T  // 返回类型待核定
-    func blessGet(args: Array<String>): T  // 返回类型待核定
-    func blessScan(args: Array<String>): T  // 返回类型待核定
-    func blessSet(args: Array<String>): T  // 返回类型待核定
-    func copy(args: Array<String>): Bool
-    func del(args: Array<String>): Int64
-    func dump(args: Array<String>): String
-    func exists(args: Array<String>): Int64
-    func expire(args: Array<String>): Bool
-    func expireat(args: Array<String>): Bool
-    func expiretime(args: Array<String>): T  // 返回类型待核定
-    func keys(args: Array<String>): ArrayList<String>
-    func migrate(args: Array<String>): T  // 返回类型待核定
-    func move(args: Array<String>): Bool
+    func blessClear(key: String, noEvict!: Bool = false): T  // 返回类型待核定
+    func blessGet(key: String): T  // 返回类型待核定
+    func blessScan(cursor: Int64, noEvict!: Bool = false, count!: ?Int64 = None): T  // 返回类型待核定
+    func blessSet(key: String, noEvict!: Bool = false): T  // 返回类型待核定
+    func copy(
+        source: String,
+        destination: String,
+        dbDestinationDb!: ?Int64 = None,
+        replace!: Bool = false
+    ): Bool
+    func del(keys: Array<String>): Int64
+    func dump(key: String): String
+    func exists(keys: Array<String>): Int64
+    func expire(
+        key: String,
+        seconds: Int64,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false
+    ): Bool
+    func expireat(
+        key: String,
+        unixTimeSeconds: Int64,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false
+    ): Bool
+    func expiretime(key: String): T  // 返回类型待核定
+    func keys(pattern: String): ArrayList<String>
+    func migrate(
+        host: String,
+        port: Int64,
+        key!: ?String = None,
+        emptyString!: Bool = false,
+        destinationDb: Int64,
+        timeout: Duration,
+        copy!: Bool = false,
+        replace!: Bool = false,
+        auth!: ?String = None,
+        auth2Username!: ?String = None,
+        auth2Password!: ?String = None,
+        keys!: Array<String> = []
+    ): T  // 返回类型待核定
+    func move(key: String, db: Int64): Bool
+    // 容器命令兜底：子命令均已具名方法
     func object(args: Array<String>): T  // 返回类型待核定
-    func objectEncoding(args: Array<String>): ?String
-    func objectFreq(args: Array<String>): T  // 返回类型待核定
-    func objectHelp(args: Array<String>): T  // 返回类型待核定
-    func objectIdletime(args: Array<String>): T  // 返回类型待核定
-    func objectRefcount(args: Array<String>): T  // 返回类型待核定
-    func persist(args: Array<String>): Bool
-    func pexpire(args: Array<String>): Bool
-    func pexpireat(args: Array<String>): Bool
-    func pexpiretime(args: Array<String>): T  // 返回类型待核定
-    func pttl(args: Array<String>): T  // 返回类型待核定
-    func randomkey(args: Array<String>): ?String
-    func rename(args: Array<String>): Bool
-    func renamenx(args: Array<String>): Bool
-    func restore(args: Array<String>): T  // 返回类型待核定
-    func scan(args: Array<String>): T  // 返回类型待核定
-    func sort(args: Array<String>): T  // 返回类型待核定
-    func sortRo(args: Array<String>): T  // 返回类型待核定
-    func touch(args: Array<String>): Int64
-    func ttl(args: Array<String>): T  // 返回类型待核定
-    func typeCmd(args: Array<String>): String
-    func unlink(args: Array<String>): Int64
-    func wait(args: Array<String>): Int64
-    func waitaof(args: Array<String>): T  // 返回类型待核定
+    func objectEncoding(key: String): ?String
+    func objectFreq(key: String): T  // 返回类型待核定
+    func objectHelp(): T  // 返回类型待核定
+    func objectIdletime(key: String): T  // 返回类型待核定
+    func objectRefcount(key: String): T  // 返回类型待核定
+    func persist(key: String): Bool
+    func pexpire(
+        key: String,
+        milliseconds: Int64,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false
+    ): Bool
+    func pexpireat(
+        key: String,
+        unixTimeMilliseconds: Int64,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false
+    ): Bool
+    func pexpiretime(key: String): T  // 返回类型待核定
+    func pttl(key: String): T  // 返回类型待核定
+    func randomkey(): ?String
+    func rename(key: String, newkey: String): Bool
+    func renamenx(key: String, newkey: String): Bool
+    func restore(
+        key: String,
+        ttl: Int64,
+        serializedValue: String,
+        replace!: Bool = false,
+        absttl!: Bool = false,
+        idletimeSeconds!: ?Int64 = None,
+        frequency!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func scan(
+        cursor: Int64,
+        matchCmdPattern!: ?String = None,
+        count!: ?Int64 = None,
+        typeCmd!: ?String = None
+    ): T  // 返回类型待核定
+    func sort(
+        key: String,
+        byPattern!: ?String = None,
+        limitOffset!: ?Int64 = None,
+        limitCount!: ?Int64 = None,
+        getPatterns!: Array<String> = [],
+        asc!: Bool = false,
+        desc!: Bool = false,
+        alphaSorting!: Bool = false,
+        storeDestination!: ?String = None
+    ): T  // 返回类型待核定
+    func sortRo(
+        key: String,
+        byPattern!: ?String = None,
+        limitOffset!: ?Int64 = None,
+        limitCount!: ?Int64 = None,
+        getPatterns!: Array<String> = [],
+        asc!: Bool = false,
+        desc!: Bool = false,
+        alphaSorting!: Bool = false
+    ): T  // 返回类型待核定
+    func touch(keys: Array<String>): Int64
+    func ttl(key: String): T  // 返回类型待核定
+    func typeCmd(key: String): String
+    func unlink(keys: Array<String>): Int64
+    func wait(numreplicas: Int64, timeout: Duration): Int64
+    func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): T  // 返回类型待核定
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

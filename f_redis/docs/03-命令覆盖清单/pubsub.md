@@ -29,24 +29,26 @@
 
 ```cangjie
 public interface PubSubCommand {
-    func psubscribe(args: Array<String>): T  // 返回类型待核定
-    func publish(args: Array<String>): T  // 返回类型待核定
+    func psubscribe(patterns: Array<String>): T  // 返回类型待核定
+    func publish(channel: String, message: String): T  // 返回类型待核定
+    // 容器命令兜底：子命令均已具名方法
     func pubsub(args: Array<String>): T  // 返回类型待核定
-    func pubsubChannels(args: Array<String>): T  // 返回类型待核定
-    func pubsubHelp(args: Array<String>): T  // 返回类型待核定
-    func pubsubNumpat(args: Array<String>): T  // 返回类型待核定
-    func pubsubNumsub(args: Array<String>): T  // 返回类型待核定
-    func pubsubShardchannels(args: Array<String>): T  // 返回类型待核定
-    func pubsubShardnumsub(args: Array<String>): T  // 返回类型待核定
-    func punsubscribe(args: Array<String>): T  // 返回类型待核定
-    func spublish(args: Array<String>): T  // 返回类型待核定
-    func ssubscribe(args: Array<String>): T  // 返回类型待核定
-    func subscribe(args: Array<String>): T  // 返回类型待核定
-    func sunsubscribe(args: Array<String>): T  // 返回类型待核定
-    func unsubscribe(args: Array<String>): T  // 返回类型待核定
+    func pubsubChannels(pattern!: ?String = None): T  // 返回类型待核定
+    func pubsubHelp(): T  // 返回类型待核定
+    func pubsubNumpat(): T  // 返回类型待核定
+    func pubsubNumsub(channels!: Array<String> = []): T  // 返回类型待核定
+    func pubsubShardchannels(pattern!: ?String = None): T  // 返回类型待核定
+    func pubsubShardnumsub(shardchannels!: Array<String> = []): T  // 返回类型待核定
+    func punsubscribe(patterns!: Array<String> = []): T  // 返回类型待核定
+    func spublish(shardchannel: String, message: String): T  // 返回类型待核定
+    func ssubscribe(shardchannels: Array<String>): T  // 返回类型待核定
+    func subscribe(channels: Array<String>): T  // 返回类型待核定
+    func sunsubscribe(shardchannels!: Array<String> = []): T  // 返回类型待核定
+    func unsubscribe(channels!: Array<String> = []): T  // 返回类型待核定
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

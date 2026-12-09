@@ -43,38 +43,86 @@
 
 ```cangjie
 public interface SetCommand {
-    func sadd(args: Array<String>): Int64
-    func saddex(args: Array<String>): T  // 返回类型待核定
-    func scard(args: Array<String>): Int64
-    func sdiff(args: Array<String>): ArrayList<String>
-    func sdiffcard(args: Array<String>): T  // 返回类型待核定
-    func sdiffstore(args: Array<String>): T  // 返回类型待核定
-    func sexpire(args: Array<String>): T  // 返回类型待核定
-    func sexpireat(args: Array<String>): T  // 返回类型待核定
-    func sexpiretime(args: Array<String>): T  // 返回类型待核定
-    func sinter(args: Array<String>): ArrayList<String>
-    func sintercard(args: Array<String>): T  // 返回类型待核定
-    func sinterstore(args: Array<String>): T  // 返回类型待核定
-    func sismember(args: Array<String>): T  // 返回类型待核定
-    func smembers(args: Array<String>): HashSet<String>
-    func smismember(args: Array<String>): T  // 返回类型待核定
-    func smove(args: Array<String>): Bool
-    func spersist(args: Array<String>): T  // 返回类型待核定
-    func spexpire(args: Array<String>): T  // 返回类型待核定
-    func spexpireat(args: Array<String>): T  // 返回类型待核定
-    func spexpiretime(args: Array<String>): T  // 返回类型待核定
-    func spop(args: Array<String>): ?String
-    func spttl(args: Array<String>): T  // 返回类型待核定
-    func srandmember(args: Array<String>): ?String
-    func srem(args: Array<String>): Int64
-    func sscan(args: Array<String>): T  // 返回类型待核定
-    func sttl(args: Array<String>): T  // 返回类型待核定
-    func sunion(args: Array<String>): ArrayList<String>
-    func sunioncard(args: Array<String>): T  // 返回类型待核定
-    func sunionstore(args: Array<String>): T  // 返回类型待核定
+    func sadd(key: String, members: Array<String>): Int64
+    func saddex(
+        key: String,
+        mnx!: Bool = false,
+        mxx!: Bool = false,
+        exSeconds!: ?Int64 = None,
+        pxMilliseconds!: ?Int64 = None,
+        exatUnixTimeSeconds!: ?Int64 = None,
+        pxatUnixTimeMilliseconds!: ?Int64 = None,
+        keepttl!: Bool = false,
+        membersMembers: Array<String>
+    ): T  // 返回类型待核定
+    func scard(key: String): Int64
+    func sdiff(keys: Array<String>): ArrayList<String>
+    func sdiffcard(keys: Array<String>, limit!: ?Int64 = None): T  // 返回类型待核定
+    func sdiffstore(destination: String, keys: Array<String>): T  // 返回类型待核定
+    func sexpire(
+        key: String,
+        seconds: Int64,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false,
+        membersMembers: Array<String>
+    ): T  // 返回类型待核定
+    func sexpireat(
+        key: String,
+        unixTimeSeconds: Int64,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false,
+        membersMembers: Array<String>
+    ): T  // 返回类型待核定
+    func sexpiretime(key: String, membersMembers: Array<String>): T  // 返回类型待核定
+    func sinter(keys: Array<String>): ArrayList<String>
+    func sintercard(keys: Array<String>, limit!: ?Int64 = None): T  // 返回类型待核定
+    func sinterstore(destination: String, keys: Array<String>): T  // 返回类型待核定
+    func sismember(key: String, member: String): T  // 返回类型待核定
+    func smembers(key: String): HashSet<String>
+    func smismember(key: String, members: Array<String>): T  // 返回类型待核定
+    func smove(source: String, destination: String, member: String): Bool
+    func spersist(key: String, membersMembers: Array<String>): T  // 返回类型待核定
+    func spexpire(
+        key: String,
+        milliseconds: Int64,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false,
+        membersMembers: Array<String>
+    ): T  // 返回类型待核定
+    func spexpireat(
+        key: String,
+        unixTimeMilliseconds: Int64,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        gt!: Bool = false,
+        lt!: Bool = false,
+        membersMembers: Array<String>
+    ): T  // 返回类型待核定
+    func spexpiretime(key: String, membersMembers: Array<String>): T  // 返回类型待核定
+    func spop(key: String, count!: ?Int64 = None): ?String
+    func spttl(key: String, membersMembers: Array<String>): T  // 返回类型待核定
+    func srandmember(key: String, count!: ?Int64 = None): ?String
+    func srem(key: String, members: Array<String>): Int64
+    func sscan(
+        key: String,
+        cursor: Int64,
+        matchCmdPattern!: ?String = None,
+        count!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func sttl(key: String, membersMembers: Array<String>): T  // 返回类型待核定
+    func sunion(keys: Array<String>): ArrayList<String>
+    func sunioncard(keys: Array<String>, approx!: Bool = false, limit!: ?Int64 = None): T  // 返回类型待核定
+    func sunionstore(destination: String, keys: Array<String>): T  // 返回类型待核定
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

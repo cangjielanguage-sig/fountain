@@ -37,32 +37,40 @@ Lua 脚本与函数（`EVAL` 家族、`SCRIPT`、`FUNCTION`、`FCALL`）。集�
 
 ```cangjie
 public interface ScriptingCommand {
-    func eval(args: Array<String>): T  // 返回类型待核定
-    func evalsha(args: Array<String>): T  // 返回类型待核定
-    func evalshaRo(args: Array<String>): T  // 返回类型待核定
-    func evalRo(args: Array<String>): T  // 返回类型待核定
-    func fcall(args: Array<String>): T  // 返回类型待核定
-    func fcallRo(args: Array<String>): T  // 返回类型待核定
+    func eval(script: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
+    func evalsha(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
+    func evalshaRo(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
+    func evalRo(script: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
+    func fcall(function: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
+    func fcallRo(function: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
+    // 容器命令兜底：子命令均已具名方法
     func function(args: Array<String>): T  // 返回类型待核定
-    func functionDelete(args: Array<String>): T  // 返回类型待核定
-    func functionDump(args: Array<String>): T  // 返回类型待核定
-    func functionFlush(args: Array<String>): Bool
-    func functionHelp(args: Array<String>): T  // 返回类型待核定
-    func functionKill(args: Array<String>): T  // 返回类型待核定
-    func functionList(args: Array<String>): T  // 返回类型待核定
-    func functionLoad(args: Array<String>): String
-    func functionRestore(args: Array<String>): T  // 返回类型待核定
-    func functionStats(args: Array<String>): T  // 返回类型待核定
+    func functionDelete(libraryName: String): T  // 返回类型待核定
+    func functionDump(): T  // 返回类型待核定
+    func functionFlush(async!: Bool = false, sync!: Bool = false): Bool
+    func functionHelp(): T  // 返回类型待核定
+    func functionKill(): T  // 返回类型待核定
+    func functionList(libraryNamePattern!: ?String = None, withcode!: Bool = false): T  // 返回类型待核定
+    func functionLoad(replace!: Bool = false, functionCode: String): String
+    func functionRestore(
+        serializedValue: String,
+        flush!: Bool = false,
+        append!: Bool = false,
+        replace!: Bool = false
+    ): T  // 返回类型待核定
+    func functionStats(): T  // 返回类型待核定
+    // 容器命令兜底：子命令均已具名方法
     func script(args: Array<String>): T  // 返回类型待核定
-    func scriptDebug(args: Array<String>): T  // 返回类型待核定
-    func scriptExists(args: Array<String>): T  // 返回类型待核定
-    func scriptFlush(args: Array<String>): Bool
-    func scriptHelp(args: Array<String>): T  // 返回类型待核定
-    func scriptKill(args: Array<String>): T  // 返回类型待核定
-    func scriptLoad(args: Array<String>): String
+    func scriptDebug(yes!: Bool = false, sync!: Bool = false, no!: Bool = false): T  // 返回类型待核定
+    func scriptExists(sha1s: Array<String>): T  // 返回类型待核定
+    func scriptFlush(async!: Bool = false, sync!: Bool = false): Bool
+    func scriptHelp(): T  // 返回类型待核定
+    func scriptKill(): T  // 返回类型待核定
+    func scriptLoad(script: String): String
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

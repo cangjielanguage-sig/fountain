@@ -24,19 +24,147 @@
 
 ```cangjie
 public interface GeospatialCommand {
-    func geoadd(args: Array<String>): T  // 返回类型待核定
-    func geodist(args: Array<String>): T  // 返回类型待核定
-    func geohash(args: Array<String>): T  // 返回类型待核定
-    func geopos(args: Array<String>): T  // 返回类型待核定
-    func georadius(args: Array<String>): T  // 返回类型待核定
-    func georadiusbymember(args: Array<String>): T  // 返回类型待核定
-    func georadiusbymemberRo(args: Array<String>): T  // 返回类型待核定
-    func georadiusRo(args: Array<String>): T  // 返回类型待核定
-    func geosearch(args: Array<String>): T  // 返回类型待核定
-    func geosearchstore(args: Array<String>): T  // 返回类型待核定
+    func geoadd(
+        key: String,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        change!: Bool = false,
+        longitude: Float64,
+        latitude: Float64,
+        member: String
+    ): T  // 返回类型待核定
+    func geodist(
+        key: String,
+        member1: String,
+        member2: String,
+        m!: Bool = false,
+        km!: Bool = false,
+        ft!: Bool = false,
+        mi!: Bool = false
+    ): T  // 返回类型待核定
+    func geohash(key: String, members!: Array<String> = []): T  // 返回类型待核定
+    func geopos(key: String, members!: Array<String> = []): T  // 返回类型待核定
+    func georadius(
+        key: String,
+        longitude: Float64,
+        latitude: Float64,
+        radius: Float64,
+        m!: Bool = false,
+        km!: Bool = false,
+        ft!: Bool = false,
+        mi!: Bool = false,
+        withcoord!: Bool = false,
+        withdist!: Bool = false,
+        withhash!: Bool = false,
+        count!: ?Int64 = None,
+        any!: Bool = false,
+        asc!: Bool = false,
+        desc!: Bool = false,
+        storekey!: ?String = None,
+        storedistkey!: ?String = None
+    ): T  // 返回类型待核定
+    func georadiusbymember(
+        key: String,
+        member: String,
+        radius: Float64,
+        m!: Bool = false,
+        km!: Bool = false,
+        ft!: Bool = false,
+        mi!: Bool = false,
+        withcoord!: Bool = false,
+        withdist!: Bool = false,
+        withhash!: Bool = false,
+        count!: ?Int64 = None,
+        any!: Bool = false,
+        asc!: Bool = false,
+        desc!: Bool = false,
+        storekey!: ?String = None,
+        storedistkey!: ?String = None
+    ): T  // 返回类型待核定
+    func georadiusbymemberRo(
+        key: String,
+        member: String,
+        radius: Float64,
+        m!: Bool = false,
+        km!: Bool = false,
+        ft!: Bool = false,
+        mi!: Bool = false,
+        withcoord!: Bool = false,
+        withdist!: Bool = false,
+        withhash!: Bool = false,
+        count!: ?Int64 = None,
+        any!: Bool = false,
+        asc!: Bool = false,
+        desc!: Bool = false
+    ): T  // 返回类型待核定
+    func georadiusRo(
+        key: String,
+        longitude: Float64,
+        latitude: Float64,
+        radius: Float64,
+        m!: Bool = false,
+        km!: Bool = false,
+        ft!: Bool = false,
+        mi!: Bool = false,
+        withcoord!: Bool = false,
+        withdist!: Bool = false,
+        withhash!: Bool = false,
+        count!: ?Int64 = None,
+        any!: Bool = false,
+        asc!: Bool = false,
+        desc!: Bool = false
+    ): T  // 返回类型待核定
+    func geosearch(
+        key: String,
+        frommemberMember!: ?String = None,
+        fromlonlatLongitude!: ?Float64 = None,
+        fromlonlatLatitude!: ?Float64 = None,
+        byradiusRadius!: ?Float64 = None,
+        m!: Bool = false,
+        km!: Bool = false,
+        ft!: Bool = false,
+        mi!: Bool = false,
+        byboxWidth!: ?Float64 = None,
+        height!: ?Float64 = None,
+        m2!: Bool = false,
+        km2!: Bool = false,
+        ft2!: Bool = false,
+        mi2!: Bool = false,
+        asc!: Bool = false,
+        desc!: Bool = false,
+        count!: ?Int64 = None,
+        any!: Bool = false,
+        withcoord!: Bool = false,
+        withdist!: Bool = false,
+        withhash!: Bool = false
+    ): T  // 返回类型待核定
+    func geosearchstore(
+        destination: String,
+        source: String,
+        frommemberMember!: ?String = None,
+        fromlonlatLongitude!: ?Float64 = None,
+        fromlonlatLatitude!: ?Float64 = None,
+        byradiusRadius!: ?Float64 = None,
+        m!: Bool = false,
+        km!: Bool = false,
+        ft!: Bool = false,
+        mi!: Bool = false,
+        byboxWidth!: ?Float64 = None,
+        height!: ?Float64 = None,
+        m2!: Bool = false,
+        km2!: Bool = false,
+        ft2!: Bool = false,
+        mi2!: Bool = false,
+        asc!: Bool = false,
+        desc!: Bool = false,
+        count!: ?Int64 = None,
+        any!: Bool = false,
+        storedist!: Bool = false
+    ): T  // 返回类型待核定
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

@@ -38,33 +38,95 @@
 
 ```cangjie
 public interface ListCommand {
-    func blmove(args: Array<String>): T  // 返回类型待核定
-    func blmovem(args: Array<String>): T  // 返回类型待核定
-    func blmpop(args: Array<String>): T  // 返回类型待核定
-    func blpop(args: Array<String>): T  // 返回类型待核定
-    func brpop(args: Array<String>): T  // 返回类型待核定
-    func brpoplpush(args: Array<String>): T  // 返回类型待核定
-    func lindex(args: Array<String>): ?String
-    func linsert(args: Array<String>): Int64
-    func llen(args: Array<String>): Int64
-    func lmove(args: Array<String>): T  // 返回类型待核定
-    func lmovem(args: Array<String>): T  // 返回类型待核定
-    func lmpop(args: Array<String>): T  // 返回类型待核定
-    func lpop(args: Array<String>): ?String
-    func lpos(args: Array<String>): T  // 返回类型待核定
-    func lpush(args: Array<String>): Int64
-    func lpushx(args: Array<String>): Int64
-    func lrange(args: Array<String>): ArrayList<String>
-    func lrem(args: Array<String>): Int64
-    func lset(args: Array<String>): Bool
-    func ltrim(args: Array<String>): Bool
-    func rpop(args: Array<String>): ?String
-    func rpoplpush(args: Array<String>): T  // 返回类型待核定
-    func rpush(args: Array<String>): Int64
-    func rpushx(args: Array<String>): Int64
+    func blmove(
+        source: String,
+        destination: String,
+        left!: Bool = false,
+        right!: Bool = false,
+        left2!: Bool = false,
+        right2!: Bool = false,
+        timeout: Duration
+    ): T  // 返回类型待核定
+    func blmovem(
+        source: String,
+        destination: String,
+        left!: Bool = false,
+        right!: Bool = false,
+        left2!: Bool = false,
+        right2!: Bool = false,
+        timeout: Duration,
+        count!: ?Int64 = None,
+        exactly!: ?Int64 = None,
+        obo!: Bool = false,
+        bulk!: Bool = false
+    ): T  // 返回类型待核定
+    func blmpop(
+        timeout: Duration,
+        keys: Array<String>,
+        left!: Bool = false,
+        right!: Bool = false,
+        count!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func blpop(keys: Array<String>, timeout: Duration): T  // 返回类型待核定
+    func brpop(keys: Array<String>, timeout: Duration): T  // 返回类型待核定
+    func brpoplpush(source: String, destination: String, timeout: Duration): T  // 返回类型待核定
+    func lindex(key: String, index: Int64): ?String
+    func linsert(
+        key: String,
+        before!: Bool = false,
+        after!: Bool = false,
+        pivot: String,
+        element: String
+    ): Int64
+    func llen(key: String): Int64
+    func lmove(
+        source: String,
+        destination: String,
+        left!: Bool = false,
+        right!: Bool = false,
+        left2!: Bool = false,
+        right2!: Bool = false
+    ): T  // 返回类型待核定
+    func lmovem(
+        source: String,
+        destination: String,
+        left!: Bool = false,
+        right!: Bool = false,
+        left2!: Bool = false,
+        right2!: Bool = false,
+        count!: ?Int64 = None,
+        exactly!: ?Int64 = None,
+        obo!: Bool = false,
+        bulk!: Bool = false
+    ): T  // 返回类型待核定
+    func lmpop(
+        keys: Array<String>,
+        left!: Bool = false,
+        right!: Bool = false,
+        count!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func lpop(key: String, count!: ?Int64 = None): ?String
+    func lpos(
+        key: String,
+        element: String,
+        rank!: ?Int64 = None,
+        countNumMatches!: ?Int64 = None,
+        maxlenLen!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func lpush(key: String, elements: Array<String>): Int64
+    func lpushx(key: String, elements: Array<String>): Int64
+    func lrange(key: String, start: Int64, stop: Int64): ArrayList<String>
+    func lrem(key: String, count: Int64, element: String): Int64
+    func lset(key: String, index: Int64, element: String): Bool
+    func ltrim(key: String, start: Int64, stop: Int64): Bool
+    func rpop(key: String, count!: ?Int64 = None): ?String
+    func rpoplpush(source: String, destination: String): T  // 返回类型待核定
+    func rpush(key: String, elements: Array<String>): Int64
+    func rpushx(key: String, elements: Array<String>): Int64
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

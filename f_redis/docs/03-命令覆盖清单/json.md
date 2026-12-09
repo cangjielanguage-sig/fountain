@@ -39,34 +39,92 @@ RedisJSON 模块的 `JSON.*` 命令：路径语法、多文档读取（`JSON.MGE
 
 ```cangjie
 public interface JsonCommand {
-    func jsonArrappend(args: Array<String>): JsonValue
-    func jsonArrindex(args: Array<String>): JsonValue
-    func jsonArrinsert(args: Array<String>): JsonValue
-    func jsonArrlen(args: Array<String>): JsonValue
-    func jsonArrpop(args: Array<String>): JsonValue
-    func jsonArrtrim(args: Array<String>): JsonValue
-    func jsonClear(args: Array<String>): JsonValue
-    func jsonDebug(args: Array<String>): JsonValue
-    func jsonDel(args: Array<String>): JsonValue
-    func jsonForget(args: Array<String>): JsonValue
-    func jsonGet(args: Array<String>): JsonValue
-    func jsonMerge(args: Array<String>): JsonValue
-    func jsonMget(args: Array<String>): JsonValue
-    func jsonMset(args: Array<String>): JsonValue
-    func jsonNumincrby(args: Array<String>): JsonValue
-    func jsonNummultby(args: Array<String>): JsonValue
-    func jsonNumpowby(args: Array<String>): JsonValue
-    func jsonObjkeys(args: Array<String>): JsonValue
-    func jsonObjlen(args: Array<String>): JsonValue
-    func jsonResp(args: Array<String>): JsonValue
-    func jsonSet(args: Array<String>): JsonValue
-    func jsonStrappend(args: Array<String>): JsonValue
-    func jsonStrlen(args: Array<String>): JsonValue
-    func jsonToggle(args: Array<String>): JsonValue
-    func jsonType(args: Array<String>): JsonValue
+    func jsonArrappend(key: String, path: String, jsons: Array<String>): JsonValue
+    func jsonArrindex(
+        key: String,
+        path: String,
+        jsonValue: String,
+        start!: ?Int64 = None,
+        stop!: ?Int64 = None
+    ): JsonValue
+    func jsonArrinsert(
+        key: String,
+        path: String,
+        index: Int64,
+        jsons: Array<String>
+    ): JsonValue
+    func jsonArrlen(key: String, path!: ?String = None): JsonValue
+    func jsonArrpop(
+        key: String,
+        formatSTRINGS!: Bool = false,
+        formatEXPAND1!: Bool = false,
+        formatEXPAND!: Bool = false,
+        path!: ?String = None,
+        index!: ?Int64 = None
+    ): JsonValue
+    func jsonArrtrim(
+        key: String,
+        path: String,
+        start: Int64,
+        stop: Int64
+    ): JsonValue
+    func jsonClear(key: String, path!: ?String = None): JsonValue
+    func jsonDebug(
+        memory!: Bool = false,
+        help!: Bool = false,
+        key!: ?String = None,
+        path!: ?String = None
+    ): JsonValue
+    func jsonDel(key: String, path!: ?String = None): JsonValue
+    func jsonForget(key: String, path!: ?String = None): JsonValue
+    func jsonGet(
+        key: String,
+        indent!: ?String = None,
+        newline!: ?String = None,
+        space!: ?String = None,
+        formatSTRING!: Bool = false,
+        formatEXPAND1!: Bool = false,
+        formatEXPAND!: Bool = false,
+        paths!: Array<String> = []
+    ): JsonValue
+    func jsonMerge(
+        key: String,
+        path: String,
+        json: String,
+        formatSTRING!: Bool = false,
+        formatJSON!: Bool = false,
+        formatBSON!: Bool = false
+    ): JsonValue
+    func jsonMget(keys: Array<String>, path: String): JsonValue
+    func jsonMset(key: String, path: String, json: String): JsonValue
+    func jsonNumincrby(key: String, path: String, number: Float64): JsonValue
+    func jsonNummultby(key: String, path: String, number: Float64): JsonValue
+    func jsonNumpowby(key: String, path: String, number: Float64): JsonValue
+    func jsonObjkeys(key: String, path!: ?String = None): JsonValue
+    func jsonObjlen(key: String, path!: ?String = None): JsonValue
+    func jsonResp(key: String, path!: ?String = None): JsonValue
+    func jsonSet(
+        key: String,
+        path: String,
+        json: String,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        fphaBF16!: Bool = false,
+        fphaFP16!: Bool = false,
+        fphaFP32!: Bool = false,
+        fphaFP64!: Bool = false,
+        formatSTRING!: Bool = false,
+        formatJSON!: Bool = false,
+        formatBSON!: Bool = false
+    ): JsonValue
+    func jsonStrappend(key: String, path!: ?String = None, jsonString: String): JsonValue
+    func jsonStrlen(key: String, path!: ?String = None): JsonValue
+    func jsonToggle(key: String, path: String): JsonValue
+    func jsonType(key: String, path!: ?String = None): JsonValue
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

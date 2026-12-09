@@ -53,48 +53,357 @@ RediSearch 模块的 `FT.*` 命令：索引创建/别名、`FT.SEARCH`/`FT.AGGRE
 
 ```cangjie
 public interface SearchCommand {
-    func ftAggregate(args: Array<String>): T  // 返回类型待核定
-    func ftAliasadd(args: Array<String>): T  // 返回类型待核定
-    func ftAliasdel(args: Array<String>): T  // 返回类型待核定
-    func ftAliaslist(args: Array<String>): T  // 返回类型待核定
-    func ftAliasupdate(args: Array<String>): T  // 返回类型待核定
-    func ftAlter(args: Array<String>): T  // 返回类型待核定
-    func ftConfigGet(args: Array<String>): T  // 返回类型待核定
-    func ftConfigHelp(args: Array<String>): T  // 返回类型待核定
-    func ftConfigSet(args: Array<String>): T  // 返回类型待核定
-    func ftCreate(args: Array<String>): T  // 返回类型待核定
-    func ftCursorDel(args: Array<String>): T  // 返回类型待核定
-    func ftCursorRead(args: Array<String>): T  // 返回类型待核定
-    func ftDictadd(args: Array<String>): T  // 返回类型待核定
-    func ftDictdel(args: Array<String>): T  // 返回类型待核定
-    func ftDictdump(args: Array<String>): T  // 返回类型待核定
-    func ftDropindex(args: Array<String>): T  // 返回类型待核定
-    func ftExplain(args: Array<String>): T  // 返回类型待核定
-    func ftExplaincli(args: Array<String>): T  // 返回类型待核定
-    func ftHybrid(args: Array<String>): T  // 返回类型待核定
-    func ftInfo(args: Array<String>): T  // 返回类型待核定
-    func ftProfile(args: Array<String>): T  // 返回类型待核定
-    func ftSearch(args: Array<String>): T  // 返回类型待核定
-    func ftSpellcheck(args: Array<String>): T  // 返回类型待核定
-    func ftSugadd(args: Array<String>): T  // 返回类型待核定
-    func ftSugdel(args: Array<String>): T  // 返回类型待核定
-    func ftSugget(args: Array<String>): T  // 返回类型待核定
-    func ftSuglen(args: Array<String>): T  // 返回类型待核定
-    func ftSyndump(args: Array<String>): T  // 返回类型待核定
-    func ftSynupdate(args: Array<String>): T  // 返回类型待核定
-    func ftTagvals(args: Array<String>): T  // 返回类型待核定
-    func ftAliasaddifnx(args: Array<String>): T  // 返回类型待核定
-    func ftAliasdelifx(args: Array<String>): T  // 返回类型待核定
-    func ftAlterifnx(args: Array<String>): T  // 返回类型待核定
-    func ftCreateifnx(args: Array<String>): T  // 返回类型待核定
-    func ftDropindexifx(args: Array<String>): T  // 返回类型待核定
-    func ftList(args: Array<String>): T  // 返回类型待核定
-    func ftConfigGetLegacy(args: Array<String>): T  // 返回类型待核定
-    func ftConfigHelpLegacy(args: Array<String>): T  // 返回类型待核定
-    func ftConfigSetLegacy(args: Array<String>): T  // 返回类型待核定
+    func ftAggregate(
+        index: String,
+        query: String,
+        verbatim!: Bool = false,
+        counts!: Array<(String, String)> = [],
+        timeout!: ?Duration = None,
+        loadall!: Bool = false,
+        groupbyNargs!: ?Int64 = None,
+        propertys!: Array<String> = [],
+        reduceToken!: Bool = false,
+        count!: Bool = false,
+        countDistinct!: Bool = false,
+        countDistinctish!: Bool = false,
+        sum!: Bool = false,
+        min!: Bool = false,
+        max!: Bool = false,
+        avg!: Bool = false,
+        stddev!: Bool = false,
+        quantile!: Bool = false,
+        tolist!: Bool = false,
+        firstValue!: Bool = false,
+        randomSample!: Bool = false,
+        nargs!: ?Int64 = None,
+        args!: Array<String> = [],
+        collectToken!: Bool = false,
+        nargs2!: ?Int64 = None,
+        fields!: Array<String> = [],
+        fieldsall!: Bool = false,
+        sortbyToken!: Bool = false,
+        nargs3!: ?Int64 = None,
+        fields2!: Array<(String, String)> = [],
+        limitToken!: Bool = false,
+        offset!: ?Int64 = None,
+        count2!: ?Int64 = None,
+        distinct!: Bool = false,
+        asCmdName!: ?String = None,
+        sortbyNargs!: ?Int64 = None,
+        propertys2!: Array<(String, String)> = [],
+        maxNum!: ?Int64 = None,
+        expressions!: Array<(String, String)> = [],
+        limit!: Bool = false,
+        offset2!: ?Int64 = None,
+        num!: ?Int64 = None,
+        filter!: ?String = None,
+        withcursor!: Bool = false,
+        countReadSize!: ?Int64 = None,
+        maxidleIdleTime!: ?Int64 = None,
+        params!: Bool = false,
+        nargs4!: ?Int64 = None,
+        names!: Array<(String, String)> = [],
+        dialect!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func ftAliasadd(alias: String, index: String): T  // 返回类型待核定
+    func ftAliasdel(alias: String): T  // 返回类型待核定
+    func ftAliaslist(index: String): T  // 返回类型待核定
+    func ftAliasupdate(alias: String, index: String): T  // 返回类型待核定
+    func ftAlter(
+        index: String,
+        skipinitialscan!: Bool = false,
+        schema!: Bool = false,
+        add!: Bool = false,
+        field: String,
+        options: String
+    ): T  // 返回类型待核定
+    func ftConfigGet(option: String): T  // 返回类型待核定
+    func ftConfigHelp(option: String): T  // 返回类型待核定
+    func ftConfigSet(option: String, value: String): T  // 返回类型待核定
+    func ftCreate(
+        index: String,
+        hash!: Bool = false,
+        json!: Bool = false,
+        enable!: Bool = false,
+        disable!: Bool = false,
+        prefixs!: Array<String> = [],
+        filter!: ?String = None,
+        languageDefaultLang!: ?String = None,
+        languageFieldLangAttribute!: ?String = None,
+        scoreDefaultScore!: ?Float64 = None,
+        scoreFieldScoreAttribute!: ?String = None,
+        payloadFieldPayloadAttribute!: ?String = None,
+        maxtextfields!: Bool = false,
+        temporarySeconds!: ?Float64 = None,
+        nooffsets!: Bool = false,
+        nohl!: Bool = false,
+        nofields!: Bool = false,
+        nofreqs!: Bool = false,
+        stopwordsStopwords!: Array<String> = [],
+        skipinitialscan!: Bool = false,
+        schema!: Bool = false,
+        fieldName: String,
+        asCmdAlias!: ?String = None,
+        text!: Bool = false,
+        tag!: Bool = false,
+        numeric!: Bool = false,
+        geo!: Bool = false,
+        geoshape!: Bool = false,
+        vector!: Bool = false,
+        withsuffixtrie!: Bool = false,
+        iNDEXEMPTY!: Bool = false,
+        indexmissing!: Bool = false,
+        sortable!: Bool = false,
+        uNF!: Bool = false,
+        noindex!: Bool = false
+    ): T  // 返回类型待核定
+    func ftCursorDel(index: String, cursorId: Int64): T  // 返回类型待核定
+    func ftCursorRead(index: String, cursorId: Int64, countReadSize!: ?Int64 = None): T  // 返回类型待核定
+    func ftDictadd(dict: String, terms: Array<String>): T  // 返回类型待核定
+    func ftDictdel(dict: String, terms: Array<String>): T  // 返回类型待核定
+    func ftDictdump(dict: String): T  // 返回类型待核定
+    func ftDropindex(index: String, ddDeleteDocs!: Bool = false): T  // 返回类型待核定
+    func ftExplain(index: String, query: String, dialect!: ?Int64 = None): T  // 返回类型待核定
+    func ftExplaincli(index: String, query: String, dialect!: ?Int64 = None): T  // 返回类型待核定
+    func ftHybrid(
+        index: String,
+        search!: Bool = false,
+        query: String,
+        scorer!: ?String = None,
+        yieldScoreAs!: ?String = None,
+        vsim!: Bool = false,
+        field: String,
+        vector: String,
+        knn!: Bool = false,
+        count!: ?Int64 = None,
+        k!: ?Int64 = None,
+        efRuntime!: ?Int64 = None,
+        rerank!: ?String = None,
+        shardKRatio!: ?Float64 = None,
+        yieldScoreAs2!: ?String = None,
+        range!: Bool = false,
+        count2!: ?Int64 = None,
+        radius!: ?Float64 = None,
+        epsilon!: ?Float64 = None,
+        rerank2!: ?String = None,
+        yieldScoreAs3!: ?String = None,
+        filterCount!: ?Int64 = None,
+        filterExpression!: ?String = None,
+        filterAdhoc!: Bool = false,
+        batches!: Bool = false,
+        batchSizeValue!: ?Int64 = None,
+        combine!: Bool = false,
+        rrf!: Bool = false,
+        count3!: ?Int64 = None,
+        constant!: ?Float64 = None,
+        window!: ?Int64 = None,
+        linear!: Bool = false,
+        count4!: ?Int64 = None,
+        alpha!: ?Float64 = None,
+        beta!: ?Float64 = None,
+        window2!: ?Int64 = None,
+        yieldScoreAs4!: ?String = None,
+        limit!: Bool = false,
+        offset!: ?Int64 = None,
+        num!: ?Int64 = None,
+        sortby!: ?String = None,
+        asc!: Bool = false,
+        desc!: Bool = false,
+        nosort!: Bool = false,
+        explainscore!: Bool = false,
+        params!: Bool = false,
+        nargs!: ?Int64 = None,
+        names!: Array<(String, String)> = [],
+        timeout!: ?Duration = None,
+        format!: ?String = None,
+        counts!: Array<(String, String)> = [],
+        loadall!: Bool = false,
+        groupby!: Bool = false,
+        nproperties!: ?Int64 = None,
+        propertys!: Array<String> = [],
+        reduceToken!: Bool = false,
+        count5!: Bool = false,
+        countDistinct!: Bool = false,
+        countDistinctish!: Bool = false,
+        sum!: Bool = false,
+        min!: Bool = false,
+        max!: Bool = false,
+        avg!: Bool = false,
+        stddev!: Bool = false,
+        quantile!: Bool = false,
+        tolist!: Bool = false,
+        firstValue!: Bool = false,
+        randomSample!: Bool = false,
+        nargs2!: ?Int64 = None,
+        args!: Array<String> = [],
+        collectToken!: Bool = false,
+        nargs3!: ?Int64 = None,
+        fields!: Array<String> = [],
+        fieldsall!: Bool = false,
+        sortbyToken!: Bool = false,
+        nargs4!: ?Int64 = None,
+        fields2!: Array<(String, String)> = [],
+        limitToken!: Bool = false,
+        offset2!: ?Int64 = None,
+        count6!: ?Int64 = None,
+        distinct!: Bool = false,
+        asCmdName!: ?String = None,
+        expressions!: Array<(String, String)> = [],
+        filter!: ?String = None
+    ): T  // 返回类型待核定
+    func ftInfo(index: String): T  // 返回类型待核定
+    func ftProfile(
+        index: String,
+        search!: Bool = false,
+        aggregate!: Bool = false,
+        hybrid!: Bool = false,
+        limited!: Bool = false,
+        queryword!: Bool = false,
+        query: String
+    ): T  // 返回类型待核定
+    func ftSearch(
+        index: String,
+        query: String,
+        nocontent!: Bool = false,
+        verbatim!: Bool = false,
+        nostopwords!: Bool = false,
+        withscores!: Bool = false,
+        withpayloads!: Bool = false,
+        withsortkeys!: Bool = false,
+        filterNumericField!: ?String = None,
+        min!: ?Float64 = None,
+        max!: ?Float64 = None,
+        geofilterGeoField!: ?String = None,
+        lon!: ?Float64 = None,
+        lat!: ?Float64 = None,
+        radius!: ?Float64 = None,
+        m!: Bool = false,
+        km!: Bool = false,
+        mi!: Bool = false,
+        ft!: Bool = false,
+        counts!: Array<(String, String)> = [],
+        counts2!: Array<(String, String)> = [],
+        counts3!: Array<(String, String)> = [],
+        summarize!: Bool = false,
+        counts4!: Array<(String, String)> = [],
+        fragsNum!: ?Int64 = None,
+        lenFragsize!: ?Int64 = None,
+        separator!: ?String = None,
+        highlight!: Bool = false,
+        counts5!: Array<(String, String)> = [],
+        tags!: Bool = false,
+        openCmd!: ?String = None,
+        close!: ?String = None,
+        slop!: ?Int64 = None,
+        timeout!: ?Duration = None,
+        inorder!: Bool = false,
+        language!: ?String = None,
+        expander!: ?String = None,
+        scorer!: ?String = None,
+        explainscore!: Bool = false,
+        payload!: ?String = None,
+        sortby!: ?String = None,
+        asc!: Bool = false,
+        desc!: Bool = false,
+        limit!: Bool = false,
+        offset!: ?Int64 = None,
+        num!: ?Int64 = None,
+        params!: Bool = false,
+        nargs!: ?Int64 = None,
+        names!: Array<(String, String)> = [],
+        dialect!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func ftSpellcheck(
+        index: String,
+        query: String,
+        distance!: ?Int64 = None,
+        termsInclude!: Bool = false,
+        termsExclude!: Bool = false,
+        termsDictionary!: ?String = None,
+        terms!: Array<String> = [],
+        dialect!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func ftSugadd(
+        key: String,
+        string: String,
+        score: Float64,
+        incr!: Bool = false,
+        payload!: ?String = None
+    ): T  // 返回类型待核定
+    func ftSugdel(key: String, string: String): T  // 返回类型待核定
+    func ftSugget(
+        key: String,
+        prefix: String,
+        fuzzy!: Bool = false,
+        withscores!: Bool = false,
+        withpayloads!: Bool = false,
+        max!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func ftSuglen(key: String): T  // 返回类型待核定
+    func ftSyndump(index: String): T  // 返回类型待核定
+    func ftSynupdate(
+        index: String,
+        synonymGroupId: String,
+        skipinitialscan!: Bool = false,
+        terms: Array<String>
+    ): T  // 返回类型待核定
+    func ftTagvals(index: String, fieldName: String): T  // 返回类型待核定
+    func ftAliasaddifnx(alias: String, index: String): T  // 返回类型待核定
+    func ftAliasdelifx(alias: String): T  // 返回类型待核定
+    func ftAlterifnx(
+        index: String,
+        skipinitialscan!: Bool = false,
+        schema!: Bool = false,
+        add!: Bool = false,
+        field: String,
+        options: String
+    ): T  // 返回类型待核定
+    func ftCreateifnx(
+        index: String,
+        hash!: Bool = false,
+        json!: Bool = false,
+        enable!: Bool = false,
+        disable!: Bool = false,
+        prefixs!: Array<String> = [],
+        filter!: ?String = None,
+        languageDefaultLang!: ?String = None,
+        languageFieldLangAttribute!: ?String = None,
+        scoreDefaultScore!: ?Float64 = None,
+        scoreFieldScoreAttribute!: ?String = None,
+        payloadFieldPayloadAttribute!: ?String = None,
+        maxtextfields!: Bool = false,
+        temporarySeconds!: ?Float64 = None,
+        nooffsets!: Bool = false,
+        nohl!: Bool = false,
+        nofields!: Bool = false,
+        nofreqs!: Bool = false,
+        stopwordsStopwords!: Array<String> = [],
+        skipinitialscan!: Bool = false,
+        schema!: Bool = false,
+        fieldName: String,
+        asCmdAlias!: ?String = None,
+        text!: Bool = false,
+        tag!: Bool = false,
+        numeric!: Bool = false,
+        geo!: Bool = false,
+        geoshape!: Bool = false,
+        vector!: Bool = false,
+        withsuffixtrie!: Bool = false,
+        iNDEXEMPTY!: Bool = false,
+        indexmissing!: Bool = false,
+        sortable!: Bool = false,
+        uNF!: Bool = false,
+        noindex!: Bool = false
+    ): T  // 返回类型待核定
+    func ftDropindexifx(index: String, ddDeleteDocs!: Bool = false): T  // 返回类型待核定
+    func ftList(withclusterstate!: Bool = false): T  // 返回类型待核定
+    func ftConfigGetLegacy(option: String): T  // 返回类型待核定
+    func ftConfigHelpLegacy(option: String): T  // 返回类型待核定
+    func ftConfigSetLegacy(option: String, value: String): T  // 返回类型待核定
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

@@ -32,27 +32,63 @@
 
 ```cangjie
 public interface ArrayCommand {
-    func arcount(args: Array<String>): T  // 返回类型待核定
-    func ardel(args: Array<String>): T  // 返回类型待核定
-    func ardelrange(args: Array<String>): T  // 返回类型待核定
-    func arget(args: Array<String>): T  // 返回类型待核定
-    func argetrange(args: Array<String>): T  // 返回类型待核定
-    func argrep(args: Array<String>): T  // 返回类型待核定
-    func arinfo(args: Array<String>): T  // 返回类型待核定
-    func arinsert(args: Array<String>): T  // 返回类型待核定
-    func arlastitems(args: Array<String>): T  // 返回类型待核定
-    func arlen(args: Array<String>): T  // 返回类型待核定
-    func armget(args: Array<String>): T  // 返回类型待核定
-    func armset(args: Array<String>): T  // 返回类型待核定
-    func arnext(args: Array<String>): T  // 返回类型待核定
-    func arop(args: Array<String>): T  // 返回类型待核定
-    func arring(args: Array<String>): T  // 返回类型待核定
-    func arscan(args: Array<String>): T  // 返回类型待核定
-    func arseek(args: Array<String>): T  // 返回类型待核定
-    func arset(args: Array<String>): T  // 返回类型待核定
+    func arcount(key: String): T  // 返回类型待核定
+    func ardel(key: String, indexs: Array<Int64>): T  // 返回类型待核定
+    func ardelrange(key: String, starts: Array<(Int64, Int64)>): T  // 返回类型待核定
+    func arget(key: String, index: Int64): T  // 返回类型待核定
+    func argetrange(key: String, start: Int64, end: Int64): T  // 返回类型待核定
+    func argrep(
+        key: String,
+        start: String,
+        end: String,
+        exact!: Bool = false,
+        string!: ?String = None,
+        matchCmd!: Bool = false,
+        string2!: ?String = None,
+        glob!: Bool = false,
+        pattern!: ?String = None,
+        re!: Bool = false,
+        pattern2!: ?String = None,
+        and!: Bool = false,
+        or!: Bool = false,
+        limit!: ?Int64 = None,
+        withvalues!: Bool = false,
+        nocase!: Bool = false
+    ): T  // 返回类型待核定
+    func arinfo(key: String, full!: Bool = false): T  // 返回类型待核定
+    func arinsert(key: String, values: Array<String>): T  // 返回类型待核定
+    func arlastitems(key: String, count: Int64, rev!: Bool = false): T  // 返回类型待核定
+    func arlen(key: String): T  // 返回类型待核定
+    func armget(key: String, indexs: Array<Int64>): T  // 返回类型待核定
+    func armset(key: String, indexs: Array<(Int64, String)>): T  // 返回类型待核定
+    func arnext(key: String): T  // 返回类型待核定
+    func arop(
+        key: String,
+        start: Int64,
+        end: Int64,
+        sum!: Bool = false,
+        min!: Bool = false,
+        max!: Bool = false,
+        and!: Bool = false,
+        or!: Bool = false,
+        xor!: Bool = false,
+        matchCmd!: Bool = false,
+        value!: ?String = None,
+        used!: Bool = false
+    ): T  // 返回类型待核定
+    func arring(key: String, size: Int64, values: Array<String>): T  // 返回类型待核定
+    func arscan(
+        key: String,
+        start: Int64,
+        end: Int64,
+        limit!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func arseek(key: String, index: Int64): T  // 返回类型待核定
+    func arset(key: String, index: Int64, values: Array<String>): T  // 返回类型待核定
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

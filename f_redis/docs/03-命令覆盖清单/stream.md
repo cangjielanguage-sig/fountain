@@ -44,39 +44,172 @@
 
 ```cangjie
 public interface StreamCommand {
-    func xack(args: Array<String>): Int64
-    func xackdel(args: Array<String>): T  // 返回类型待核定
-    func xadd(args: Array<String>): T  // 返回类型待核定
-    func xautoclaim(args: Array<String>): T  // 返回类型待核定
-    func xcfgset(args: Array<String>): T  // 返回类型待核定
-    func xclaim(args: Array<String>): T  // 返回类型待核定
-    func xdel(args: Array<String>): Int64
-    func xdelex(args: Array<String>): T  // 返回类型待核定
+    func xack(key: String, group: String, ids: Array<String>): Int64
+    func xackdel(
+        key: String,
+        group: String,
+        keepref!: Bool = false,
+        delref!: Bool = false,
+        acked!: Bool = false,
+        idsIds: Array<String>
+    ): T  // 返回类型待核定
+    func xadd(
+        key: String,
+        nomkstream!: Bool = false,
+        keepref!: Bool = false,
+        delref!: Bool = false,
+        acked!: Bool = false,
+        idmpautoPid!: ?String = None,
+        idmpPid!: ?String = None,
+        idmpIid!: ?String = None,
+        maxlen!: Bool = false,
+        minid!: Bool = false,
+        equal!: Bool = false,
+        approximately!: Bool = false,
+        threshold!: ?String = None,
+        limitCount!: ?Int64 = None,
+        autoId!: Bool = false,
+        id!: ?String = None,
+        fields: Array<(String, String)>
+    ): T  // 返回类型待核定
+    func xautoclaim(
+        key: String,
+        group: String,
+        consumer: String,
+        minIdleTime: Int64,
+        start: String,
+        count!: ?Int64 = None,
+        justid!: Bool = false
+    ): T  // 返回类型待核定
+    func xcfgset(key: String, idmpDuration!: ?Int64 = None, idmpMaxsize!: ?Int64 = None): T  // 返回类型待核定
+    func xclaim(
+        key: String,
+        group: String,
+        consumer: String,
+        minIdleTime: Int64,
+        ids: Array<String>,
+        idleMs!: ?Int64 = None,
+        timeUnixTimeMilliseconds!: ?Int64 = None,
+        retrycountCount!: ?Int64 = None,
+        force!: Bool = false,
+        justid!: Bool = false,
+        lastid!: ?String = None
+    ): T  // 返回类型待核定
+    func xdel(key: String, ids: Array<String>): Int64
+    func xdelex(
+        key: String,
+        keepref!: Bool = false,
+        delref!: Bool = false,
+        acked!: Bool = false,
+        idsIds: Array<String>
+    ): T  // 返回类型待核定
+    // 容器命令兜底：子命令均已具名方法
     func xgroup(args: Array<String>): T  // 返回类型待核定
-    func xgroupCreate(args: Array<String>): T  // 返回类型待核定
-    func xgroupCreateconsumer(args: Array<String>): T  // 返回类型待核定
-    func xgroupDelconsumer(args: Array<String>): T  // 返回类型待核定
-    func xgroupDestroy(args: Array<String>): T  // 返回类型待核定
-    func xgroupHelp(args: Array<String>): T  // 返回类型待核定
-    func xgroupSetid(args: Array<String>): T  // 返回类型待核定
-    func xidmprecord(args: Array<String>): T  // 返回类型待核定
+    func xgroupCreate(
+        key: String,
+        group: String,
+        id!: ?String = None,
+        newId!: Bool = false,
+        mkstream!: Bool = false,
+        entriesread!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func xgroupCreateconsumer(key: String, group: String, consumer: String): T  // 返回类型待核定
+    func xgroupDelconsumer(key: String, group: String, consumer: String): T  // 返回类型待核定
+    func xgroupDestroy(key: String, group: String): T  // 返回类型待核定
+    func xgroupHelp(): T  // 返回类型待核定
+    func xgroupSetid(
+        key: String,
+        group: String,
+        id!: ?String = None,
+        newId!: Bool = false,
+        entriesread!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func xidmprecord(
+        key: String,
+        pid: String,
+        iid: String,
+        streamId: String
+    ): T  // 返回类型待核定
+    // 容器命令兜底：子命令均已具名方法
     func xinfo(args: Array<String>): T  // 返回类型待核定
-    func xinfoConsumers(args: Array<String>): T  // 返回类型待核定
-    func xinfoGroups(args: Array<String>): T  // 返回类型待核定
-    func xinfoHelp(args: Array<String>): T  // 返回类型待核定
-    func xinfoStream(args: Array<String>): T  // 返回类型待核定
-    func xlen(args: Array<String>): Int64
-    func xnack(args: Array<String>): T  // 返回类型待核定
-    func xpending(args: Array<String>): HashMap<String, String>
-    func xrange(args: Array<String>): T  // 返回类型待核定
-    func xread(args: Array<String>): T  // 返回类型待核定
-    func xreadgroup(args: Array<String>): T  // 返回类型待核定
-    func xrevrange(args: Array<String>): T  // 返回类型待核定
-    func xsetid(args: Array<String>): T  // 返回类型待核定
-    func xtrim(args: Array<String>): Int64
+    func xinfoConsumers(key: String, group: String): T  // 返回类型待核定
+    func xinfoGroups(key: String): T  // 返回类型待核定
+    func xinfoHelp(): T  // 返回类型待核定
+    func xinfoStream(key: String, full!: Bool = false, count!: ?Int64 = None): T  // 返回类型待核定
+    func xlen(key: String): Int64
+    func xnack(
+        key: String,
+        group: String,
+        silent!: Bool = false,
+        fail!: Bool = false,
+        fatal!: Bool = false,
+        idsIds: Array<String>,
+        retrycountCount!: ?Int64 = None,
+        force!: Bool = false
+    ): T  // 返回类型待核定
+    func xpending(
+        key: String,
+        group: String,
+        idleMinIdleTime!: ?Int64 = None,
+        start!: ?String = None,
+        end!: ?String = None,
+        count!: ?Int64 = None,
+        consumer!: ?String = None
+    ): HashMap<String, String>
+    func xrange(
+        key: String,
+        start: String,
+        end: String,
+        count!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func xread(
+        count!: ?Int64 = None,
+        maxcount!: ?Int64 = None,
+        maxsize!: ?Int64 = None,
+        blockMilliseconds!: ?Int64 = None,
+        streamsKeys: Array<String>,
+        streamsIds: Array<String>
+    ): T  // 返回类型待核定
+    func xreadgroup(
+        group: String,
+        groupConsumer: String,
+        count!: ?Int64 = None,
+        maxcount!: ?Int64 = None,
+        maxsize!: ?Int64 = None,
+        blockMilliseconds!: ?Int64 = None,
+        claimMinIdleTime!: ?Int64 = None,
+        noack!: Bool = false,
+        streamsKeys: Array<String>,
+        streamsIds: Array<String>
+    ): T  // 返回类型待核定
+    func xrevrange(
+        key: String,
+        end: String,
+        start: String,
+        count!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func xsetid(
+        key: String,
+        lastId: String,
+        entriesAdded!: ?Int64 = None,
+        maxDeletedId!: ?String = None
+    ): T  // 返回类型待核定
+    func xtrim(
+        key: String,
+        maxlen!: Bool = false,
+        minid!: Bool = false,
+        equal!: Bool = false,
+        approximately!: Bool = false,
+        threshold: String,
+        limitCount!: ?Int64 = None,
+        keepref!: Bool = false,
+        delref!: Bool = false,
+        acked!: Bool = false
+    ): Int64
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

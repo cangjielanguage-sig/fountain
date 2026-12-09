@@ -24,19 +24,65 @@
 
 ```cangjie
 public interface BitmapCommand {
-    func bitconvert(args: Array<String>): T  // 返回类型待核定
-    func bitcount(args: Array<String>): Int64
-    func bitfield(args: Array<String>): T  // 返回类型待核定
-    func bitfieldRo(args: Array<String>): T  // 返回类型待核定
-    func bitop(args: Array<String>): T  // 返回类型待核定
-    func bitpos(args: Array<String>): Int64
-    func bitrangeintarray(args: Array<String>): T  // 返回类型待核定
-    func bitroarop(args: Array<String>): T  // 返回类型待核定
-    func getbit(args: Array<String>): Int64
-    func setbit(args: Array<String>): Int64
+    func bitconvert(key: String): T  // 返回类型待核定
+    func bitcount(
+        key: String,
+        start!: ?Int64 = None,
+        end!: ?Int64 = None,
+        byte!: Bool = false,
+        bit!: Bool = false
+    ): Int64
+    func bitfield(
+        key: String,
+        getEncoding!: ?String = None,
+        getOffset!: ?Int64 = None,
+        wrap!: Bool = false,
+        sat!: Bool = false,
+        fail!: Bool = false,
+        setEncoding!: ?String = None,
+        setOffset!: ?Int64 = None,
+        setValue!: ?Int64 = None,
+        incrbyEncoding!: ?String = None,
+        incrbyOffset!: ?Int64 = None,
+        incrbyIncrement!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): T  // 返回类型待核定
+    func bitop(
+        and!: Bool = false,
+        or!: Bool = false,
+        xor!: Bool = false,
+        not!: Bool = false,
+        diff!: Bool = false,
+        diff1!: Bool = false,
+        andor!: Bool = false,
+        one!: Bool = false,
+        destkey: String,
+        keys: Array<String>
+    ): T  // 返回类型待核定
+    func bitpos(
+        key: String,
+        bit: Int64,
+        start!: ?Int64 = None,
+        end!: ?Int64 = None,
+        byte!: Bool = false,
+        bit2!: Bool = false
+    ): Int64
+    func bitrangeintarray(
+        key: String,
+        start: Int64,
+        end: Int64,
+        byte!: Bool = false,
+        bit!: Bool = false,
+        limitCount!: ?Int64 = None,
+        zeros!: Bool = false
+    ): T  // 返回类型待核定
+    func bitroarop(op: String, destkey: String, keys: Array<String>): T  // 返回类型待核定
+    func getbit(key: String, offset: Int64): Int64
+    func setbit(key: String, offset: Int64, value: Int64): Int64
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

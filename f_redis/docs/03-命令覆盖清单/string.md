@@ -40,35 +40,94 @@
 
 ```cangjie
 public interface StringCommand {
-    func append(args: Array<String>): Int64
-    func decr(args: Array<String>): Int64
-    func decrby(args: Array<String>): Int64
-    func delex(args: Array<String>): T  // 返回类型待核定
-    func digest(args: Array<String>): T  // 返回类型待核定
-    func get(args: Array<String>): ?String
-    func getdel(args: Array<String>): ?String
-    func getex(args: Array<String>): T  // 返回类型待核定
-    func getrange(args: Array<String>): ?String
-    func getset(args: Array<String>): ?String
-    func incr(args: Array<String>): Int64
-    func incrby(args: Array<String>): Int64
-    func incrbyfloat(args: Array<String>): Float64
-    func increx(args: Array<String>): T  // 返回类型待核定
-    func lcs(args: Array<String>): ?String
-    func mget(args: Array<String>): ArrayList<String>
-    func mset(args: Array<String>): Bool
-    func msetex(args: Array<String>): T  // 返回类型待核定
-    func msetnx(args: Array<String>): Bool
-    func psetex(args: Array<String>): Bool
-    func set(args: Array<String>): Bool
-    func setex(args: Array<String>): Bool
-    func setnx(args: Array<String>): Bool
-    func setrange(args: Array<String>): Int64
-    func strlen(args: Array<String>): Int64
-    func substr(args: Array<String>): T  // 返回类型待核定
+    func append(key: String, value: String): Int64
+    func decr(key: String): Int64
+    func decrby(key: String, decrement: Int64): Int64
+    func delex(
+        key: String,
+        ifeqValue!: ?String = None,
+        ifneValue!: ?String = None,
+        ifdeqDigest!: ?String = None,
+        ifdneDigest!: ?String = None
+    ): T  // 返回类型待核定
+    func digest(key: String): T  // 返回类型待核定
+    func get(key: String): ?String
+    func getdel(key: String): ?String
+    func getex(
+        key: String,
+        exSeconds!: ?Int64 = None,
+        pxMilliseconds!: ?Int64 = None,
+        exatUnixTimeSeconds!: ?Int64 = None,
+        pxatUnixTimeMilliseconds!: ?Int64 = None,
+        persist!: Bool = false
+    ): T  // 返回类型待核定
+    func getrange(key: String, start: Int64, end: Int64): ?String
+    func getset(key: String, value: String): ?String
+    func incr(key: String): Int64
+    func incrby(key: String, increment: Int64): Int64
+    func incrbyfloat(key: String, increment: Float64): Float64
+    func increx(
+        key: String,
+        byfloatFloat!: ?Float64 = None,
+        byintInteger!: ?Int64 = None,
+        saturate!: Bool = false,
+        lboundLowerbound!: ?String = None,
+        uboundUpperbound!: ?String = None,
+        exSeconds!: ?Int64 = None,
+        pxMilliseconds!: ?Int64 = None,
+        exatUnixTimeSeconds!: ?Int64 = None,
+        pxatUnixTimeMilliseconds!: ?Int64 = None,
+        persist!: Bool = false,
+        enx!: Bool = false
+    ): T  // 返回类型待核定
+    func lcs(
+        key1: String,
+        key2: String,
+        len!: Bool = false,
+        idx!: Bool = false,
+        minMatchLen!: ?Int64 = None,
+        withmatchlen!: Bool = false
+    ): ?String
+    func mget(keys: Array<String>): ArrayList<String>
+    func mset(keys: Array<(String, String)>): Bool
+    func msetex(
+        numkeys: Int64,
+        keys: Array<(String, String)>,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        exSeconds!: ?Int64 = None,
+        pxMilliseconds!: ?Int64 = None,
+        exatUnixTimeSeconds!: ?Int64 = None,
+        pxatUnixTimeMilliseconds!: ?Int64 = None,
+        keepttl!: Bool = false
+    ): T  // 返回类型待核定
+    func msetnx(keys: Array<(String, String)>): Bool
+    func psetex(key: String, milliseconds: Int64, value: String): Bool
+    func set(
+        key: String,
+        value: String,
+        nx!: Bool = false,
+        xx!: Bool = false,
+        ifeqValue!: ?String = None,
+        ifneValue!: ?String = None,
+        ifdeqDigest!: ?String = None,
+        ifdneDigest!: ?String = None,
+        get!: Bool = false,
+        exSeconds!: ?Int64 = None,
+        pxMilliseconds!: ?Int64 = None,
+        exatUnixTimeSeconds!: ?Int64 = None,
+        pxatUnixTimeMilliseconds!: ?Int64 = None,
+        keepttl!: Bool = false
+    ): Bool
+    func setex(key: String, seconds: Int64, value: String): Bool
+    func setnx(key: String, value: String): Bool
+    func setrange(key: String, offset: Int64, value: String): Int64
+    func strlen(key: String): Int64
+    func substr(key: String, start: Int64, end: Int64): T  // 返回类型待核定
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

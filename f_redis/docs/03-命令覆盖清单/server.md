@@ -105,100 +105,157 @@
 
 ```cangjie
 public interface ServerCommand {
+    // 容器命令兜底：子命令均已具名方法
     func acl(args: Array<String>): T  // 返回类型待核定
-    func aclCat(args: Array<String>): T  // 返回类型待核定
-    func aclDeluser(args: Array<String>): T  // 返回类型待核定
-    func aclDryrun(args: Array<String>): T  // 返回类型待核定
-    func aclGenpass(args: Array<String>): T  // 返回类型待核定
-    func aclGetuser(args: Array<String>): T  // 返回类型待核定
-    func aclHelp(args: Array<String>): T  // 返回类型待核定
-    func aclList(args: Array<String>): T  // 返回类型待核定
-    func aclLoad(args: Array<String>): T  // 返回类型待核定
-    func aclLog(args: Array<String>): T  // 返回类型待核定
-    func aclSave(args: Array<String>): T  // 返回类型待核定
-    func aclSetuser(args: Array<String>): T  // 返回类型待核定
-    func aclUsers(args: Array<String>): T  // 返回类型待核定
-    func aclWhoami(args: Array<String>): String
+    func aclCat(category!: ?String = None): T  // 返回类型待核定
+    func aclDeluser(usernames: Array<String>): T  // 返回类型待核定
+    func aclDryrun(username: String, command: String, args!: Array<String> = []): T  // 返回类型待核定
+    func aclGenpass(bits!: ?Int64 = None): T  // 返回类型待核定
+    func aclGetuser(username: String): T  // 返回类型待核定
+    func aclHelp(): T  // 返回类型待核定
+    func aclList(): T  // 返回类型待核定
+    func aclLoad(): T  // 返回类型待核定
+    func aclLog(count!: ?Int64 = None, reset!: Bool = false): T  // 返回类型待核定
+    func aclSave(): T  // 返回类型待核定
+    func aclSetuser(username: String, rules!: Array<String> = []): T  // 返回类型待核定
+    func aclUsers(): T  // 返回类型待核定
+    func aclWhoami(): String
+    // 容器命令兜底：子命令均已具名方法
     func backup(args: Array<String>): T  // 返回类型待核定
-    func backupAbort(args: Array<String>): T  // 返回类型待核定
-    func backupCleanup(args: Array<String>): T  // 返回类型待核定
-    func backupHelp(args: Array<String>): T  // 返回类型待核定
-    func backupList(args: Array<String>): T  // 返回类型待核定
-    func backupSeal(args: Array<String>): T  // 返回类型待核定
-    func backupStart(args: Array<String>): T  // 返回类型待核定
-    func backupStatus(args: Array<String>): T  // 返回类型待核定
-    func bgrewriteaof(args: Array<String>): T  // 返回类型待核定
-    func bgsave(args: Array<String>): T  // 返回类型待核定
+    func backupAbort(): T  // 返回类型待核定
+    func backupCleanup(): T  // 返回类型待核定
+    func backupHelp(): T  // 返回类型待核定
+    func backupList(): T  // 返回类型待核定
+    func backupSeal(): T  // 返回类型待核定
+    func backupStart(): T  // 返回类型待核定
+    func backupStatus(): T  // 返回类型待核定
+    func bgrewriteaof(): T  // 返回类型待核定
+    func bgsave(schedule!: Bool = false): T  // 返回类型待核定
+    // 容器命令兜底：子命令均已具名方法
     func command(args: Array<String>): T  // 返回类型待核定
-    func commandCount(args: Array<String>): T  // 返回类型待核定
-    func commandDocs(args: Array<String>): T  // 返回类型待核定
-    func commandGetkeys(args: Array<String>): T  // 返回类型待核定
-    func commandGetkeysandflags(args: Array<String>): T  // 返回类型待核定
-    func commandHelp(args: Array<String>): T  // 返回类型待核定
-    func commandInfo(args: Array<String>): T  // 返回类型待核定
-    func commandList(args: Array<String>): T  // 返回类型待核定
+    func commandCount(): T  // 返回类型待核定
+    func commandDocs(commandNames!: Array<String> = []): T  // 返回类型待核定
+    func commandGetkeys(command: String, args!: Array<String> = []): T  // 返回类型待核定
+    func commandGetkeysandflags(command: String, args!: Array<String> = []): T  // 返回类型待核定
+    func commandHelp(): T  // 返回类型待核定
+    func commandInfo(commandNames!: Array<String> = []): T  // 返回类型待核定
+    func commandList(
+        moduleName!: ?String = None,
+        aclcatCategory!: ?String = None,
+        pattern!: ?String = None
+    ): T  // 返回类型待核定
+    // 容器命令兜底：子命令均已具名方法
     func config(args: Array<String>): T  // 返回类型待核定
-    func configGet(args: Array<String>): HashMap<String, String>
-    func configHelp(args: Array<String>): T  // 返回类型待核定
-    func configResetstat(args: Array<String>): T  // 返回类型待核定
-    func configRewrite(args: Array<String>): T  // 返回类型待核定
-    func configSet(args: Array<String>): T  // 返回类型待核定
-    func dbsize(args: Array<String>): Int64
+    func configGet(parameters: Array<String>): HashMap<String, String>
+    func configHelp(): T  // 返回类型待核定
+    func configResetstat(): T  // 返回类型待核定
+    func configRewrite(): T  // 返回类型待核定
+    func configSet(parameters: Array<(String, String)>): T  // 返回类型待核定
+    func dbsize(): Int64
+    // 容器命令兜底：子命令均已具名方法
     func debug(args: Array<String>): T  // 返回类型待核定
-    func failover(args: Array<String>): T  // 返回类型待核定
-    func flushall(args: Array<String>): Bool
-    func flushdb(args: Array<String>): Bool
+    func failover(
+        toHost!: ?String = None,
+        toPort!: ?Int64 = None,
+        toForce!: Bool = false,
+        abort!: Bool = false,
+        timeoutMilliseconds!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func flushall(async!: Bool = false, sync!: Bool = false): Bool
+    func flushdb(async!: Bool = false, sync!: Bool = false): Bool
+    // 容器命令兜底：子命令均已具名方法
     func hotkeys(args: Array<String>): T  // 返回类型待核定
-    func hotkeysGet(args: Array<String>): T  // 返回类型待核定
-    func hotkeysHelp(args: Array<String>): T  // 返回类型待核定
-    func hotkeysReset(args: Array<String>): T  // 返回类型待核定
-    func hotkeysStart(args: Array<String>): T  // 返回类型待核定
-    func hotkeysStop(args: Array<String>): T  // 返回类型待核定
-    func info(args: Array<String>): String
-    func lastsave(args: Array<String>): Int64
+    func hotkeysGet(): T  // 返回类型待核定
+    func hotkeysHelp(): T  // 返回类型待核定
+    func hotkeysReset(): T  // 返回类型待核定
+    func hotkeysStart(
+        metricsCount: Int64,
+        metricsCpu!: Bool = false,
+        metricsNet!: Bool = false,
+        countK!: ?Int64 = None,
+        durationSeconds!: ?Int64 = None,
+        sampleRatio!: ?Int64 = None,
+        counts!: Array<(Int64, Int64)> = []
+    ): T  // 返回类型待核定
+    func hotkeysStop(): T  // 返回类型待核定
+    func info(sections!: Array<String> = []): String
+    func lastsave(): Int64
+    // 容器命令兜底：子命令均已具名方法
     func latency(args: Array<String>): T  // 返回类型待核定
-    func latencyDoctor(args: Array<String>): T  // 返回类型待核定
-    func latencyGraph(args: Array<String>): T  // 返回类型待核定
-    func latencyHelp(args: Array<String>): T  // 返回类型待核定
-    func latencyHistogram(args: Array<String>): T  // 返回类型待核定
-    func latencyHistory(args: Array<String>): T  // 返回类型待核定
-    func latencyLatest(args: Array<String>): T  // 返回类型待核定
-    func latencyReset(args: Array<String>): T  // 返回类型待核定
-    func lolwut(args: Array<String>): String
+    func latencyDoctor(): T  // 返回类型待核定
+    func latencyGraph(event: String): T  // 返回类型待核定
+    func latencyHelp(): T  // 返回类型待核定
+    func latencyHistogram(commands!: Array<String> = []): T  // 返回类型待核定
+    func latencyHistory(event: String): T  // 返回类型待核定
+    func latencyLatest(): T  // 返回类型待核定
+    func latencyReset(events!: Array<String> = []): T  // 返回类型待核定
+    func lolwut(version!: ?Int64 = None): String
+    // 容器命令兜底：子命令均已具名方法
     func memory(args: Array<String>): T  // 返回类型待核定
-    func memoryDoctor(args: Array<String>): T  // 返回类型待核定
-    func memoryHelp(args: Array<String>): T  // 返回类型待核定
-    func memoryMallocStats(args: Array<String>): T  // 返回类型待核定
-    func memoryPurge(args: Array<String>): T  // 返回类型待核定
-    func memoryStats(args: Array<String>): T  // 返回类型待核定
-    func memoryUsage(args: Array<String>): Int64
+    func memoryDoctor(): T  // 返回类型待核定
+    func memoryHelp(): T  // 返回类型待核定
+    func memoryMallocStats(): T  // 返回类型待核定
+    func memoryPurge(): T  // 返回类型待核定
+    func memoryStats(): T  // 返回类型待核定
+    func memoryUsage(key: String, samplesCount!: ?Int64 = None): Int64
+    // 容器命令兜底：子命令均已具名方法
     func module(args: Array<String>): T  // 返回类型待核定
-    func moduleHelp(args: Array<String>): T  // 返回类型待核定
-    func moduleList(args: Array<String>): T  // 返回类型待核定
-    func moduleLoad(args: Array<String>): T  // 返回类型待核定
-    func moduleLoadex(args: Array<String>): T  // 返回类型待核定
-    func moduleUnload(args: Array<String>): Bool
-    func monitor(args: Array<String>): T  // 返回类型待核定
-    func psync(args: Array<String>): T  // 返回类型待核定
-    func replconf(args: Array<String>): T  // 返回类型待核定
-    func replicaof(args: Array<String>): T  // 返回类型待核定
-    func restoreAsking(args: Array<String>): T  // 返回类型待核定
-    func role(args: Array<String>): T  // 返回类型待核定
-    func save(args: Array<String>): T  // 返回类型待核定
-    func shutdown(args: Array<String>): T  // 返回类型待核定
-    func slaveof(args: Array<String>): T  // 返回类型待核定
+    func moduleHelp(): T  // 返回类型待核定
+    func moduleList(): T  // 返回类型待核定
+    func moduleLoad(path: String, args!: Array<String> = []): T  // 返回类型待核定
+    func moduleLoadex(
+        path: String,
+        names!: Array<(String, String)> = [],
+        args!: Array<String> = []
+    ): T  // 返回类型待核定
+    func moduleUnload(name: String): Bool
+    func monitor(): T  // 返回类型待核定
+    func psync(replicationid: String, offset: Int64): T  // 返回类型待核定
+    func replconf(): T  // 返回类型待核定
+    func replicaof(
+        host!: ?String = None,
+        port!: ?Int64 = None,
+        no!: Bool = false,
+        one!: Bool = false
+    ): T  // 返回类型待核定
+    func restoreAsking(
+        key: String,
+        ttl: Int64,
+        serializedValue: String,
+        replace!: Bool = false,
+        absttl!: Bool = false,
+        idletimeSeconds!: ?Int64 = None,
+        frequency!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func role(): T  // 返回类型待核定
+    func save(): T  // 返回类型待核定
+    func shutdown(
+        nosave!: Bool = false,
+        save!: Bool = false,
+        now!: Bool = false,
+        force!: Bool = false,
+        abort!: Bool = false
+    ): T  // 返回类型待核定
+    func slaveof(
+        host!: ?String = None,
+        port!: ?Int64 = None,
+        no!: Bool = false,
+        one!: Bool = false
+    ): T  // 返回类型待核定
+    // 容器命令兜底：子命令均已具名方法
     func slowlog(args: Array<String>): T  // 返回类型待核定
-    func slowlogGet(args: Array<String>): T  // 返回类型待核定
-    func slowlogHelp(args: Array<String>): T  // 返回类型待核定
-    func slowlogLen(args: Array<String>): T  // 返回类型待核定
-    func slowlogReset(args: Array<String>): T  // 返回类型待核定
-    func swapdb(args: Array<String>): T  // 返回类型待核定
-    func sync(args: Array<String>): T  // 返回类型待核定
-    func time(args: Array<String>): T  // 返回类型待核定
-    func trimslots(args: Array<String>): T  // 返回类型待核定
+    func slowlogGet(count!: ?Int64 = None): T  // 返回类型待核定
+    func slowlogHelp(): T  // 返回类型待核定
+    func slowlogLen(): T  // 返回类型待核定
+    func slowlogReset(): T  // 返回类型待核定
+    func swapdb(index1: Int64, index2: Int64): T  // 返回类型待核定
+    func sync(): T  // 返回类型待核定
+    func time(): T  // 返回类型待核定
+    func trimslots(numranges: Array<(Int64, String)>): T  // 返回类型待核定
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

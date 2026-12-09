@@ -49,44 +49,75 @@
 
 ```cangjie
 public interface ClusterCommand {
-    func asking(args: Array<String>): T  // 返回类型待核定
+    func asking(): T  // 返回类型待核定
+    // 容器命令兜底：子命令均已具名方法
     func cluster(args: Array<String>): T  // 返回类型待核定
-    func clusterAddslots(args: Array<String>): T  // 返回类型待核定
-    func clusterAddslotsrange(args: Array<String>): T  // 返回类型待核定
-    func clusterBumpepoch(args: Array<String>): T  // 返回类型待核定
-    func clusterCountFailureReports(args: Array<String>): T  // 返回类型待核定
-    func clusterCountkeysinslot(args: Array<String>): T  // 返回类型待核定
-    func clusterDelslots(args: Array<String>): T  // 返回类型待核定
-    func clusterDelslotsrange(args: Array<String>): T  // 返回类型待核定
-    func clusterFailover(args: Array<String>): T  // 返回类型待核定
-    func clusterFlushslots(args: Array<String>): T  // 返回类型待核定
-    func clusterForget(args: Array<String>): T  // 返回类型待核定
-    func clusterGetkeysinslot(args: Array<String>): T  // 返回类型待核定
-    func clusterHelp(args: Array<String>): T  // 返回类型待核定
-    func clusterInfo(args: Array<String>): T  // 返回类型待核定
-    func clusterKeyslot(args: Array<String>): String
-    func clusterLinks(args: Array<String>): T  // 返回类型待核定
-    func clusterMeet(args: Array<String>): T  // 返回类型待核定
-    func clusterMigration(args: Array<String>): T  // 返回类型待核定
-    func clusterMyid(args: Array<String>): String
-    func clusterMyshardid(args: Array<String>): T  // 返回类型待核定
-    func clusterNodes(args: Array<String>): T  // 返回类型待核定
-    func clusterReplicas(args: Array<String>): T  // 返回类型待核定
-    func clusterReplicate(args: Array<String>): T  // 返回类型待核定
-    func clusterReset(args: Array<String>): T  // 返回类型待核定
-    func clusterSaveconfig(args: Array<String>): T  // 返回类型待核定
-    func clusterSetConfigEpoch(args: Array<String>): T  // 返回类型待核定
-    func clusterSetslot(args: Array<String>): T  // 返回类型待核定
-    func clusterShards(args: Array<String>): T  // 返回类型待核定
-    func clusterSlaves(args: Array<String>): T  // 返回类型待核定
-    func clusterSlotStats(args: Array<String>): T  // 返回类型待核定
-    func clusterSlots(args: Array<String>): T  // 返回类型待核定
-    func clusterSyncslots(args: Array<String>): T  // 返回类型待核定
-    func readonly(args: Array<String>): T  // 返回类型待核定
-    func readwrite(args: Array<String>): T  // 返回类型待核定
+    func clusterAddslots(slots: Array<Int64>): T  // 返回类型待核定
+    func clusterAddslotsrange(startSlots: Array<(Int64, Int64)>): T  // 返回类型待核定
+    func clusterBumpepoch(): T  // 返回类型待核定
+    func clusterCountFailureReports(nodeId: String): T  // 返回类型待核定
+    func clusterCountkeysinslot(slot: Int64): T  // 返回类型待核定
+    func clusterDelslots(slots: Array<Int64>): T  // 返回类型待核定
+    func clusterDelslotsrange(startSlots: Array<(Int64, Int64)>): T  // 返回类型待核定
+    func clusterFailover(force!: Bool = false, takeover!: Bool = false): T  // 返回类型待核定
+    func clusterFlushslots(): T  // 返回类型待核定
+    func clusterForget(nodeId: String): T  // 返回类型待核定
+    func clusterGetkeysinslot(slot: Int64, count: Int64): T  // 返回类型待核定
+    func clusterHelp(): T  // 返回类型待核定
+    func clusterInfo(): T  // 返回类型待核定
+    func clusterKeyslot(key: String): String
+    func clusterLinks(): T  // 返回类型待核定
+    func clusterMeet(ip: String, port: Int64, clusterBusPort!: ?Int64 = None): T  // 返回类型待核定
+    func clusterMigration(
+        startSlots!: Array<(Int64, Int64)> = [],
+        idTaskId!: ?String = None,
+        all!: Bool = false,
+        idTaskId2!: ?String = None,
+        all2!: Bool = false
+    ): T  // 返回类型待核定
+    func clusterMyid(): String
+    func clusterMyshardid(): T  // 返回类型待核定
+    func clusterNodes(): T  // 返回类型待核定
+    func clusterReplicas(nodeId: String): T  // 返回类型待核定
+    func clusterReplicate(nodeId: String): T  // 返回类型待核定
+    func clusterReset(hard!: Bool = false, soft!: Bool = false): T  // 返回类型待核定
+    func clusterSaveconfig(): T  // 返回类型待核定
+    func clusterSetConfigEpoch(configEpoch: Int64): T  // 返回类型待核定
+    func clusterSetslot(
+        slot: Int64,
+        importing!: ?String = None,
+        migrating!: ?String = None,
+        node!: ?String = None,
+        stable!: Bool = false
+    ): T  // 返回类型待核定
+    func clusterShards(): T  // 返回类型待核定
+    func clusterSlaves(nodeId: String): T  // 返回类型待核定
+    func clusterSlotStats(
+        slotsrangeStartSlot!: ?Int64 = None,
+        slotsrangeEndSlot!: ?Int64 = None,
+        orderbyMetric!: ?String = None,
+        orderbyLimit!: ?Int64 = None,
+        orderbyAsc!: Bool = false,
+        orderbyDesc!: Bool = false
+    ): T  // 返回类型待核定
+    func clusterSlots(): T  // 返回类型待核定
+    func clusterSyncslots(
+        taskIds!: Array<(String, String)> = [],
+        rdbchannelTaskId!: ?String = None,
+        snapshotEof!: Bool = false,
+        streamEof!: Bool = false,
+        ackState!: ?String = None,
+        ackOffset!: ?Int64 = None,
+        failError!: ?String = None,
+        confOptions!: Array<String> = [],
+        confValues!: Array<String> = []
+    ): T  // 返回类型待核定
+    func readonly(): T  // 返回类型待核定
+    func readwrite(): T  // 返回类型待核定
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。

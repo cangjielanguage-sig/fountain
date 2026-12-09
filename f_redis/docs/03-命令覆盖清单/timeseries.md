@@ -35,30 +35,372 @@ RedisTimeSeries 模块的 `TS.*` 命令：建规则（`TS.CREATERULE`）、`TS.M
 
 ```cangjie
 public interface TimeSeriesCommand {
-    func tsAdd(args: Array<String>): T  // 返回类型待核定
-    func tsAlter(args: Array<String>): T  // 返回类型待核定
-    func tsCreate(args: Array<String>): T  // 返回类型待核定
-    func tsCreaterule(args: Array<String>): T  // 返回类型待核定
-    func tsDecrby(args: Array<String>): T  // 返回类型待核定
-    func tsDel(args: Array<String>): T  // 返回类型待核定
-    func tsDeleterule(args: Array<String>): T  // 返回类型待核定
-    func tsGet(args: Array<String>): T  // 返回类型待核定
-    func tsIncrby(args: Array<String>): T  // 返回类型待核定
-    func tsInfo(args: Array<String>): T  // 返回类型待核定
-    func tsMadd(args: Array<String>): T  // 返回类型待核定
-    func tsMget(args: Array<String>): T  // 返回类型待核定
-    func tsMrange(args: Array<String>): T  // 返回类型待核定
-    func tsMrevrange(args: Array<String>): T  // 返回类型待核定
-    func tsNrange(args: Array<String>): T  // 返回类型待核定
-    func tsNrevrange(args: Array<String>): T  // 返回类型待核定
-    func tsQueryindex(args: Array<String>): T  // 返回类型待核定
-    func tsQuerylabels(args: Array<String>): T  // 返回类型待核定
-    func tsRange(args: Array<String>): T  // 返回类型待核定
-    func tsRead(args: Array<String>): T  // 返回类型待核定
-    func tsRevrange(args: Array<String>): T  // 返回类型待核定
+    func tsAdd(
+        key: String,
+        timestamp: String,
+        value: Float64,
+        retentionPeriod!: ?Int64 = None,
+        eNCODING!: Bool = false,
+        cOMPRESSED!: Bool = false,
+        uNCOMPRESSED!: Bool = false,
+        chunkSizeSize!: ?Int64 = None,
+        dUPLICATEPOLICY!: Bool = false,
+        bLOCK!: ?Duration = None,
+        fIRST!: Bool = false,
+        lAST!: Bool = false,
+        mIN!: Bool = false,
+        mAX!: Bool = false,
+        sUM!: Bool = false,
+        oNDUPLICATE!: Bool = false,
+        bLOCK2!: ?Duration = None,
+        fIRST2!: Bool = false,
+        lAST2!: Bool = false,
+        mIN2!: Bool = false,
+        mAX2!: Bool = false,
+        sUM2!: Bool = false,
+        iGNORE!: Bool = false,
+        ignoreMaxTimediff!: ?Int64 = None,
+        ignoreMaxValDiff!: ?Float64 = None,
+        lABELS!: Bool = false,
+        labels!: Array<(String, String)> = []
+    ): T  // 返回类型待核定
+    func tsAlter(
+        key: String,
+        retentionPeriod!: ?Int64 = None,
+        chunkSizeSize!: ?Int64 = None,
+        dUPLICATEPOLICY!: Bool = false,
+        bLOCK!: ?Duration = None,
+        fIRST!: Bool = false,
+        lAST!: Bool = false,
+        mIN!: Bool = false,
+        mAX!: Bool = false,
+        sUM!: Bool = false,
+        iGNORE!: Bool = false,
+        ignoreMaxTimediff!: ?Int64 = None,
+        ignoreMaxValDiff!: ?Float64 = None,
+        lABELS!: Bool = false,
+        labels!: Array<(String, String)> = []
+    ): T  // 返回类型待核定
+    func tsCreate(
+        key: String,
+        retentionPeriod!: ?Int64 = None,
+        eNCODING!: Bool = false,
+        cOMPRESSED!: Bool = false,
+        uNCOMPRESSED!: Bool = false,
+        chunkSizeSize!: ?Int64 = None,
+        dUPLICATEPOLICY!: Bool = false,
+        bLOCK!: ?Duration = None,
+        fIRST!: Bool = false,
+        lAST!: Bool = false,
+        mIN!: Bool = false,
+        mAX!: Bool = false,
+        sUM!: Bool = false,
+        iGNORE!: Bool = false,
+        ignoreMaxTimediff!: ?Int64 = None,
+        ignoreMaxValDiff!: ?Float64 = None,
+        lABELS!: Bool = false,
+        labels!: Array<(String, String)> = []
+    ): T  // 返回类型待核定
+    func tsCreaterule(
+        sourceKey: String,
+        destKey: String,
+        aGGREGATION!: Bool = false,
+        avg!: Bool = false,
+        sum!: Bool = false,
+        min!: Bool = false,
+        max!: Bool = false,
+        range!: Bool = false,
+        count!: Bool = false,
+        first!: Bool = false,
+        last!: Bool = false,
+        stdP!: Bool = false,
+        stdS!: Bool = false,
+        varP!: Bool = false,
+        varS!: Bool = false,
+        twa!: Bool = false,
+        countnan!: Bool = false,
+        countall!: Bool = false,
+        bucketDuration: Int64,
+        alignTimestamp!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func tsDecrby(
+        key: String,
+        subtrahend: Float64,
+        timestampToken!: Bool = false,
+        timestamp!: ?String = None,
+        retentionToken!: Bool = false,
+        retentionPeriod!: ?Int64 = None,
+        encodingToken!: Bool = false,
+        compressed!: Bool = false,
+        uncompressed!: Bool = false,
+        chunkSizeToken!: Bool = false,
+        size!: ?Int64 = None,
+        duplicatePolicyToken!: Bool = false,
+        bLOCK!: ?Duration = None,
+        fIRST!: Bool = false,
+        lAST!: Bool = false,
+        mIN!: Bool = false,
+        mAX!: Bool = false,
+        sUM!: Bool = false,
+        ignoreToken!: Bool = false,
+        ignoreMaxTimeDiff!: ?Int64 = None,
+        ignoreMaxValDiff!: ?Float64 = None,
+        labelsToken!: Bool = false,
+        labels!: Array<(String, String)> = []
+    ): T  // 返回类型待核定
+    func tsDel(key: String, fromTimestamp: Int64, toTimestamp: Int64): T  // 返回类型待核定
+    func tsDeleterule(sourceKey: String, destKey: String): T  // 返回类型待核定
+    func tsGet(key: String, latest!: Bool = false): T  // 返回类型待核定
+    func tsIncrby(
+        key: String,
+        addend: Float64,
+        timestampToken!: Bool = false,
+        timestamp!: ?String = None,
+        retentionToken!: Bool = false,
+        retentionPeriod!: ?Int64 = None,
+        encodingToken!: Bool = false,
+        cOMPRESSED!: Bool = false,
+        uNCOMPRESSED!: Bool = false,
+        chunkSizeToken!: Bool = false,
+        size!: ?Int64 = None,
+        duplicatePolicyToken!: Bool = false,
+        bLOCK!: ?Duration = None,
+        fIRST!: Bool = false,
+        lAST!: Bool = false,
+        mIN!: Bool = false,
+        mAX!: Bool = false,
+        sUM!: Bool = false,
+        ignoreToken!: Bool = false,
+        ignoreMaxTimeDiff!: ?Int64 = None,
+        ignoreMaxValDiff!: ?Float64 = None,
+        labelsToken!: Bool = false,
+        labels!: Array<(String, String)> = []
+    ): T  // 返回类型待核定
+    func tsInfo(key: String, dEBUG!: Bool = false): T  // 返回类型待核定
+    func tsMadd(key: String, timestamp: String, value: Float64): T  // 返回类型待核定
+    func tsMget(
+        latest!: Bool = false,
+        withlabels!: Bool = false,
+        selectedLabelsToken!: Bool = false,
+        labels!: Array<String> = [],
+        filterToken!: Bool = false,
+        filterExprs: Array<String>
+    ): T  // 返回类型待核定
+    func tsMrange(
+        fromTimestamp: String,
+        toTimestamp: String,
+        lATEST!: Bool = false,
+        fILTERBYTS!: Bool = false,
+        timestamps!: Array<String> = [],
+        fILTERBYVALUE!: Bool = false,
+        min!: ?Float64 = None,
+        max!: ?Float64 = None,
+        wITHLABELS!: Bool = false,
+        sELECTEDLABELS!: Bool = false,
+        labels!: Array<String> = [],
+        count!: ?Int64 = None,
+        alignment!: ?String = None,
+        aGGREGATION!: Bool = false,
+        aggregators!: ?String = None,
+        bucketDuration!: ?Int64 = None,
+        mid!: Bool = false,
+        start!: Bool = false,
+        end!: Bool = false,
+        arg!: Bool = false,
+        arg2!: Bool = false,
+        arg3!: Bool = false,
+        eMPTY!: Bool = false,
+        fILTER!: Bool = false,
+        filterExprs: Array<String>,
+        gROUPBY!: Bool = false,
+        label!: ?String = None,
+        rEDUCE!: Bool = false,
+        avg!: Bool = false,
+        sum!: Bool = false,
+        min2!: Bool = false,
+        max2!: Bool = false,
+        range!: Bool = false,
+        count2!: Bool = false,
+        first!: Bool = false,
+        last!: Bool = false,
+        stdP!: Bool = false,
+        stdS!: Bool = false,
+        varP!: Bool = false,
+        varS!: Bool = false,
+        twa!: Bool = false,
+        countnan!: Bool = false,
+        countall!: Bool = false,
+        eXCLUDEEMPTY!: Bool = false
+    ): T  // 返回类型待核定
+    func tsMrevrange(
+        fromTimestamp: String,
+        toTimestamp: String,
+        lATEST!: Bool = false,
+        fILTERBYTS!: Bool = false,
+        timestamps!: Array<String> = [],
+        fILTERBYVALUE!: Bool = false,
+        min!: ?Float64 = None,
+        max!: ?Float64 = None,
+        wITHLABELS!: Bool = false,
+        sELECTEDLABELS!: Bool = false,
+        labels!: Array<String> = [],
+        count!: ?Int64 = None,
+        alignment!: ?String = None,
+        aGGREGATION!: Bool = false,
+        aggregators!: ?String = None,
+        bucketDuration!: ?Int64 = None,
+        mid!: Bool = false,
+        start!: Bool = false,
+        end!: Bool = false,
+        arg!: Bool = false,
+        arg2!: Bool = false,
+        arg3!: Bool = false,
+        eMPTY!: Bool = false,
+        fILTER!: Bool = false,
+        filterExprs: Array<String>,
+        gROUPBY!: Bool = false,
+        label!: ?String = None,
+        rEDUCE!: Bool = false,
+        avg!: Bool = false,
+        sum!: Bool = false,
+        min2!: Bool = false,
+        max2!: Bool = false,
+        range!: Bool = false,
+        count2!: Bool = false,
+        first!: Bool = false,
+        last!: Bool = false,
+        stdP!: Bool = false,
+        stdS!: Bool = false,
+        varP!: Bool = false,
+        varS!: Bool = false,
+        twa!: Bool = false,
+        countnan!: Bool = false,
+        countall!: Bool = false,
+        eXCLUDEEMPTY!: Bool = false
+    ): T  // 返回类型待核定
+    func tsNrange(
+        keys: Array<String>,
+        fromTimestamp: String,
+        toTimestamp: String,
+        latest!: Bool = false,
+        filterByTsToken!: Bool = false,
+        ts!: Array<Int64> = [],
+        filterByValueToken!: Bool = false,
+        min!: ?Float64 = None,
+        max!: ?Float64 = None,
+        countToken!: Bool = false,
+        count!: ?Int64 = None,
+        alignToken!: Bool = false,
+        align!: ?String = None,
+        aggregation!: Bool = false,
+        aggregators!: ?String = None,
+        bucketDuration!: ?Int64 = None,
+        buckettimestampToken!: Bool = false,
+        start!: Bool = false,
+        start2!: Bool = false,
+        end!: Bool = false,
+        end2!: Bool = false,
+        mid!: Bool = false,
+        mid2!: Bool = false,
+        emptyToken!: Bool = false
+    ): T  // 返回类型待核定
+    func tsNrevrange(
+        keys: Array<String>,
+        fromTimestamp: String,
+        toTimestamp: String,
+        latest!: Bool = false,
+        filterByTsToken!: Bool = false,
+        ts!: Array<Int64> = [],
+        filterByValueToken!: Bool = false,
+        min!: ?Float64 = None,
+        max!: ?Float64 = None,
+        countToken!: Bool = false,
+        count!: ?Int64 = None,
+        alignToken!: Bool = false,
+        align!: ?String = None,
+        aggregation!: Bool = false,
+        aggregators!: ?String = None,
+        bucketDuration!: ?Int64 = None,
+        buckettimestampToken!: Bool = false,
+        start!: Bool = false,
+        start2!: Bool = false,
+        end!: Bool = false,
+        end2!: Bool = false,
+        mid!: Bool = false,
+        mid2!: Bool = false,
+        emptyToken!: Bool = false
+    ): T  // 返回类型待核定
+    func tsQueryindex(filterExprs: Array<String>): T  // 返回类型待核定
+    func tsQuerylabels(
+        lABELS!: Bool = false,
+        vALUES!: Bool = false,
+        label!: ?String = None,
+        fILTER!: Bool = false,
+        filterExprs!: Array<String> = []
+    ): T  // 返回类型待核定
+    func tsRange(
+        key: String,
+        fromTimestamp: String,
+        toTimestamp: String,
+        latest!: Bool = false,
+        filterByTsToken!: Bool = false,
+        ts!: Array<Int64> = [],
+        filterByValueToken!: Bool = false,
+        min!: ?Float64 = None,
+        max!: ?Float64 = None,
+        countToken!: Bool = false,
+        count!: ?Int64 = None,
+        alignToken!: Bool = false,
+        align!: ?String = None,
+        aggregation!: Bool = false,
+        aggregators!: ?String = None,
+        bucketDuration!: ?Int64 = None,
+        buckettimestampToken!: Bool = false,
+        start!: Bool = false,
+        start2!: Bool = false,
+        end!: Bool = false,
+        end2!: Bool = false,
+        mid!: Bool = false,
+        mid2!: Bool = false,
+        emptyToken!: Bool = false
+    ): T  // 返回类型待核定
+    func tsRead(
+        key: String,
+        timestamp: String,
+        blockMilliseconds!: ?Int64 = None,
+        minCount!: ?Int64 = None,
+        maxCount!: ?Int64 = None
+    ): T  // 返回类型待核定
+    func tsRevrange(
+        key: String,
+        fromTimestamp: String,
+        toTimestamp: String,
+        latest!: Bool = false,
+        filterByTsToken!: Bool = false,
+        ts!: Array<Int64> = [],
+        filterByValueToken!: Bool = false,
+        min!: ?Float64 = None,
+        max!: ?Float64 = None,
+        countToken!: Bool = false,
+        count!: ?Int64 = None,
+        alignToken!: Bool = false,
+        align!: ?String = None,
+        aggregation!: Bool = false,
+        aggregators!: ?String = None,
+        bucketDuration!: ?Int64 = None,
+        buckettimestampToken!: Bool = false,
+        start!: Bool = false,
+        start2!: Bool = false,
+        end!: Bool = false,
+        end2!: Bool = false,
+        mid!: Bool = false,
+        mid2!: Bool = false,
+        emptyToken!: Bool = false
+    ): T  // 返回类型待核定
 }
 ```
 
-> 骨架统一用 `args: Array<String>` 形态保证全量覆盖；返回类型只用仓颉侧类型（`String`/`Int64`/`Float64`/`Bool`/
-> `ArrayList<T>`/`HashMap<K,V>`/`HashSet<T>`/`JsonValue`），`RedisValue` 只作内部类型，不出现在公开签名。
-> 标 `T` 的条目返回类型待逐条核定；具名参数版本按 02 文档 4.3 写入独立的 `*_typed.cj`。
+> 每个命令**逐参数展开**为具名形参（一个 Redis 参数对应一个形参）：键 `String`、计数 `Int64`、分数 `Float64`、
+> 阻塞时长 `Duration`、可选值 `?T = None`、开关 token `Bool = false`、可重复参数 `Array<T>`、成对参数 `Array<(K, V)>`。
+> 返回类型只用仓颉侧类型；`RedisValue` 仅内部类型。标 `T` 的返回类型待逐条核定；
+> 仅容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等 20 个）保留 `args: Array<String>` 兜底，其子命令均已具名。
