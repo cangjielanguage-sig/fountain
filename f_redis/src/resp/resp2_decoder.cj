@@ -31,19 +31,19 @@ internal class IncompleteFrame <: Exception {
  *
  * 只支持 RESP2 的 5 种前缀；`%`/`~`/`,`/`#`/`_`/`>` 等 RESP3 前缀一律报协议错误。
  */
-internal class Resp2Decoder {
+internal class Resp2Decoder <: FrameDecoder {
     private var buf = ArrayList<Byte>()
     private var pos: Int64 = 0
 
     init() {}
 
     /** 追加字节（可多次调用以模拟分片到达）。 */
-    func feed(bytes: Array<Byte>): Unit {
+    public func feed(bytes: Array<Byte>): Unit {
         buf.add(all: bytes)
     }
 
     /** 取下一个完整帧；缓冲区不足时返回 None 且不消耗任何字节。 */
-    func next(): ?Reply {
+    public func next(): ?Reply {
         let save = pos
         try {
             let reply = parse()

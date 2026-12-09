@@ -31,7 +31,7 @@
 - [x] T2.3 命令上下文归一：`HGETALL`/`CONFIG GET` 映射、`SMEMBERS` 系集合、`ZRANGE … WITHSCORES`/`ZPOPMIN`/`ZPOPMAX` 成对序列（10 用例绿；长度奇数/形状不符原样返回）
 - [x] T2.4 编码器：数组编码、二进制安全（`Array<Byte>` 原样）、超长参数拒绝（`maxBulk`）、命令名空白校验（8 用例绿）
 - [x] T2.5 握手状态机：`HELLO 3 [AUTH][SETNAME]` →（成功：RESP3+PING / `unknown command`·`NOPROTO`：回落 RESP2 + `AUTH` + `SELECT` + `PING` / `WRONGPASS`·`NOAUTH`：致命抛错）；9 用例绿
-- [ ] T2.5b `Resp` 与 socket 集成：`init` 依次建连、驱动 T2.5 状态机、失败关连接；用本地 `TcpServer` 假服务端覆盖成功/回落/致命三条路径
+- [x] T2.5b `Resp` 与 socket 集成：`protected class Resp` 持 `TcpSocket`，`init` 建连→驱动握手→按协商结果选解码器→失败关连接；`execute` 编码/读帧/归一；用本地 `TcpServerSocket` 假服务端覆盖 RESP3 成功、RESP2 回落、`WRONGPASS` 致命、握手后执行命令（4 用例绿）
 - [ ] T2.6 `pipeline`：多命令一次写入按序收齐，错误项不中断；推送帧插到中间时不影响结果
 - [ ] T2.7 推送分发：注册处理方 / 未注册时丢弃并计数
 - [ ] T2.8 超时与半包：读超时、半包中断 → 连接判死并抛连接异常

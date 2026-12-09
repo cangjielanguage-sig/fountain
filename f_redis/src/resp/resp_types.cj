@@ -17,6 +17,12 @@ package fountain::f_redis.resp
 
 import std.collection.ArrayList
 
+/** 增量帧解码器：两种协议各一个实现，Resp 只需面向这个接口。 */
+internal interface FrameDecoder {
+    func feed(bytes: Array<Byte>): Unit
+    func next(): ?Reply
+}
+
 /** 连接建立时协商出的协议版本。 */
 protected enum RespProtocol <: Equatable<RespProtocol> {
     | Resp2

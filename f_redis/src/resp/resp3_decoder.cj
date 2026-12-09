@@ -25,17 +25,17 @@ import fountain::f_redis.exception.RedisErrorException
  * 相比 RESP2 增加 map/set/double/boolean/big number/verbatim/null/push/blob error/attribute。
  * 属性帧（`|`）不单独返回，而是挂到紧随其后的帧上。
  */
-internal class Resp3Decoder {
+internal class Resp3Decoder <: FrameDecoder {
     private var buf = ArrayList<Byte>()
     private var pos: Int64 = 0
 
     init() {}
 
-    func feed(bytes: Array<Byte>): Unit {
+    public func feed(bytes: Array<Byte>): Unit {
         buf.add(all: bytes)
     }
 
-    func next(): ?Reply {
+    public func next(): ?Reply {
         let save = pos
         try {
             let reply = parse()
