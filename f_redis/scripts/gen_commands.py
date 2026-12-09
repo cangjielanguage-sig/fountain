@@ -769,6 +769,12 @@ RETURN_OVERRIDES = {
     'SORT': 'ArrayList<String>',
     'GEORADIUS': 'ArrayList<String>',
     'GEOSEARCH': 'ArrayList<String>',
+    'EVAL': 'LuaValue',
+    'EVALSHA': 'LuaValue',
+    'EVAL_RO': 'LuaValue',
+    'EVALSHA_RO': 'LuaValue',
+    'FCALL': 'LuaValue',
+    'FCALL_RO': 'LuaValue',
 }
 
 
@@ -1047,6 +1053,7 @@ CONV = {
     'ArrayList<ClusterNode>': 'asClusterNodes',
     'SearchResult': 'asSearchResult',
     'ArrayList<GeoResult>': 'asGeoResults',
+    'LuaValue': 'asLuaValue',
 }
 
 

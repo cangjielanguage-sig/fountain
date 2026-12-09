@@ -22,12 +22,12 @@ import fountain::f_redis.value.*
 
 
 public interface ScriptingCommand {
-    func eval(script: String, keys!: Array<String>, args!: Array<String>): PendingReply
-    func evalsha(sha1: String, keys!: Array<String>, args!: Array<String>): PendingReply
-    func evalshaRo(sha1: String, keys!: Array<String>, args!: Array<String>): PendingReply
-    func evalRo(script: String, keys!: Array<String>, args!: Array<String>): PendingReply
-    func fcall(function: String, keys!: Array<String>, args!: Array<String>): PendingReply
-    func fcallRo(function: String, keys!: Array<String>, args!: Array<String>): PendingReply
+    func eval(script: String, keys!: Array<String>, args!: Array<String>): LuaValue
+    func evalsha(sha1: String, keys!: Array<String>, args!: Array<String>): LuaValue
+    func evalshaRo(sha1: String, keys!: Array<String>, args!: Array<String>): LuaValue
+    func evalRo(script: String, keys!: Array<String>, args!: Array<String>): LuaValue
+    func fcall(function: String, keys!: Array<String>, args!: Array<String>): LuaValue
+    func fcallRo(function: String, keys!: Array<String>, args!: Array<String>): LuaValue
     func function(args: Array<String>): PendingReply
     func functionDelete(libraryName: String): Bool
     func functionDump(): Array<Byte>

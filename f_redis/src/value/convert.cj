@@ -136,7 +136,7 @@ protected func asClusterNodes(reply: Reply): ArrayList<ClusterNode> {
     return out
 }
 
-private func lenientText(reply: Reply): String {
+protected func lenientText(reply: Reply): String {
     match (reply) {
         case b: ReplyBulk => return String.fromUtf8(b.bytes)
         case v: ReplyVerbatim => return v.text
@@ -148,7 +148,7 @@ private func lenientText(reply: Reply): String {
     }
 }
 
-private func lenientFloat(reply: Reply): Option<Float64> {
+protected func lenientFloat(reply: Reply): Option<Float64> {
     match (reply) {
         case d: ReplyDouble => return Some(d.value)
         case i: ReplyInteger => return Some(Float64(i.value))
@@ -157,7 +157,7 @@ private func lenientFloat(reply: Reply): Option<Float64> {
     }
 }
 
-private func isArrayReply(reply: Reply): Bool {
+protected func isArrayReply(reply: Reply): Bool {
     match (reply) {
         case _: ReplyArray => return true
         case _: ReplySet => return true
@@ -239,4 +239,9 @@ protected func asOptIntList(reply: Reply): ArrayList<Option<Int64>> {
         out.add(asOptInt(item))
     }
     return out
+}
+
+/** `EVAL`/`EVALSHA`/`FCALL`：任意嵌套回复统一包装为 `LuaValue`。 */
+protected func asLuaValue(reply: Reply): LuaValue {
+    return LuaValue(reply)
 }

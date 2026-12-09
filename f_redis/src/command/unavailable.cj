@@ -1057,22 +1057,22 @@ public class UnavailableNodeCommand <: Command {
     public func watch(keys: Array<String>): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func eval(script: String, keys!: Array<String>, args!: Array<String>): PendingReply {
+    public func eval(script: String, keys!: Array<String>, args!: Array<String>): LuaValue {
         throw UnavailableNodeException(peer)
     }
-    public func evalsha(sha1: String, keys!: Array<String>, args!: Array<String>): PendingReply {
+    public func evalsha(sha1: String, keys!: Array<String>, args!: Array<String>): LuaValue {
         throw UnavailableNodeException(peer)
     }
-    public func evalshaRo(sha1: String, keys!: Array<String>, args!: Array<String>): PendingReply {
+    public func evalshaRo(sha1: String, keys!: Array<String>, args!: Array<String>): LuaValue {
         throw UnavailableNodeException(peer)
     }
-    public func evalRo(script: String, keys!: Array<String>, args!: Array<String>): PendingReply {
+    public func evalRo(script: String, keys!: Array<String>, args!: Array<String>): LuaValue {
         throw UnavailableNodeException(peer)
     }
-    public func fcall(function: String, keys!: Array<String>, args!: Array<String>): PendingReply {
+    public func fcall(function: String, keys!: Array<String>, args!: Array<String>): LuaValue {
         throw UnavailableNodeException(peer)
     }
-    public func fcallRo(function: String, keys!: Array<String>, args!: Array<String>): PendingReply {
+    public func fcallRo(function: String, keys!: Array<String>, args!: Array<String>): LuaValue {
         throw UnavailableNodeException(peer)
     }
     public func function(args: Array<String>): PendingReply {

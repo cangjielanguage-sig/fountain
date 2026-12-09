@@ -154,4 +154,31 @@ public class Value_test {
         @Assert(true, r[1].isNone())
         @Assert(Some(2), r[2])
     }
+
+    @TestCase
+    public func luaValueNestsArrays(): Unit {
+        let inner = arr([ReplyInteger(1), bulk("two")])
+        let v = asLuaValue(arr([inner, ReplyInteger(3)]))
+        @Assert(false, v.isNull())
+        match (v.items()) {
+            case Some(list) =>
+                @Assert(2, list.size)
+                @Assert(Some(3), list[1].integer())
+                match (list[0].items()) {
+                    case Some(deep) => @Assert(Some("two"), deep[1].str())
+                    case None => @Fail("应可递归取子数组")
+                }
+            case None => @Fail("应识别为数组")
+        }
+    }
+
+    @TestCase
+    public func luaValueNullAndScalars(): Unit {
+        let n = asLuaValue(ReplyNull())
+        @Assert(true, n.isNull())
+        @Assert(true, n.integer().isNone())
+        let s = asLuaValue(bulk("hello"))
+        @Assert(Some("hello"), s.str())
+        @Assert(true, s.items().isNone())
+    }
 }

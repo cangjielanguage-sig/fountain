@@ -1544,40 +1544,40 @@ public class SingleClient <: Command {
         return asStringOrEmpty(r)
     }
 
-    public func eval(script: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
+    public func eval(script: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         let a = ArrayList<String>()
         a.add(elem(script))
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("EVAL", a.toArray(), false)
-        return PendingReply(r)
+        return asLuaValue(r)
     }
 
-    public func evalsha(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
+    public func evalsha(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         let a = ArrayList<String>()
         a.add(elem(sha1))
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("EVALSHA", a.toArray(), false)
-        return PendingReply(r)
+        return asLuaValue(r)
     }
 
-    public func evalshaRo(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
+    public func evalshaRo(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         let a = ArrayList<String>()
         a.add(elem(sha1))
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("EVALSHA_RO", a.toArray(), false)
-        return PendingReply(r)
+        return asLuaValue(r)
     }
 
-    public func evalRo(script: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
+    public func evalRo(script: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         let a = ArrayList<String>()
         a.add(elem(script))
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("EVAL_RO", a.toArray(), false)
-        return PendingReply(r)
+        return asLuaValue(r)
     }
 
     public func exec(): PendingReply {
@@ -1638,22 +1638,22 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func fcall(function: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
+    public func fcall(function: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         let a = ArrayList<String>()
         a.add(elem(function))
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("FCALL", a.toArray(), false)
-        return PendingReply(r)
+        return asLuaValue(r)
     }
 
-    public func fcallRo(function: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
+    public func fcallRo(function: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         let a = ArrayList<String>()
         a.add(elem(function))
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("FCALL_RO", a.toArray(), false)
-        return PendingReply(r)
+        return asLuaValue(r)
     }
 
     public func flushall(async!: Bool = false, sync!: Bool = false): Bool {
