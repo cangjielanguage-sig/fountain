@@ -21,7 +21,8 @@ import fountain::f_redis.client.SingleClient
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.PoolExhaustedException
 import fountain::f_redis.exception.RedisErrorException
-import fountain::f_redis.ring.{HashRing, sameNodeOrThrow}
+import fountain::f_redis.ring.{HashRing, MergeMode, KeyPartition, partitionByNode, mergeReplies, sameNodeOrThrow}
+import fountain::f_redis.resp.Reply
 
 /**
  * 多节点按键分池：每个节点两个池（普通 + 阻塞），键经一致性哈希环选节点。
@@ -119,6 +120,42 @@ internal class MultiPool {
 
     func releaseBlocking(peer: String, client: SingleClient): Unit {
         blockingPools[peer].release(client)
+    }
+
+    /**
+     * 可拆分的多键命令：按节点分片、逐节点下发、按 `mode` 合并。
+     *
+     * 借出的客户端在成功/失败路径都会归还（`finally` 语义用显式中转实现），
+     * 避免异常路径把连接死死占住。
+     */
+    func executeMultiKey(command: String, keys: Array<String>, mode: MergeMode): Reply {
+        if (closed) {
+            throw PoolExhaustedException("multi pool is closed")
+        }
+        let parts = partitionByNode(ring, keys)
+        let results = ArrayList<Reply>()
+        let held = ArrayList<(String, SingleClient)>()
+        var failure: ?Exception = None
+        try {
+            for ((node, idx) in parts.groups) {
+                let client = pools[node].borrow()
+                held.add((node, client))
+                let subKeys = ArrayList<String>()
+                for (i in idx) {
+                    subKeys.add(keys[i])
+                }
+                results.add(client.rawExecute(command, subKeys.toArray()))
+            }
+        } catch (e: Exception) {
+            failure = e
+        }
+        for ((node, client) in held) {
+            pools[node].release(client)
+        }
+        match (failure) {
+            case Some(e) => throw e
+            case None => return mergeReplies(mode, parts, results)
+        }
     }
 
     /** 不可拆分的多键命令（`RENAME`/`SMOVE`/`BLPOP`）在发送前校验同节点。 */
