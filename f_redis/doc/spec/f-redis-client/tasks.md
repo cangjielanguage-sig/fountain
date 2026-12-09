@@ -45,7 +45,7 @@
 
 ## 4. 路由与池（`ring`/`pool`）
 
-- [ ] T4.1 `HashRing`：160 虚拟节点、`murmurHash` 128 位、`TreeMap.backward` 回绕；用例覆盖稳定性、扩容迁移比例、残留项跳过
+- [x] T4.1 `HashRing`：160 虚拟节点/节点、`murmurHash` 128 位、升序数组二分查找 + 回绕（改用有序 `ArrayList`，未依赖 `TreeMap` 的 floor/ceiling）；用例 7 条覆盖稳定性、分布、扩容只接管、缩容、重复删除（绿）
 - [ ] T4.2 `SinglePool`：借还模板、`Pool<SingleClient>` 参数映射、归还前检查失败只销毁不影响返回值
 - [ ] T4.3 阻塞池：`initSize = minSize = 0`、正常返回归还、超时/断连销毁、容量背压
 - [ ] T4.4 `MultiPool`/`MultiMasterSlavePool`：节点增删与三步下线顺序、无键命令广播（字典序 + 失败清单 + `allowPartial`）
