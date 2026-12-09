@@ -236,3 +236,11 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 2. **握手读**：每条握手命令的回复都用 `readWithTimeout(Some(connectTimeout))`，超时即判连接不可用并抛 `ConnectionException`。
 
 实测：假服务端 accept 后一个字节都不写，`connectTimeout = 300ms` 时 **307ms** 抛 `ConnectionException`（此前会永久阻塞）。
+
+### 13.6 阻塞命令专用池（T4.3）
+
+`BlockingPool(config, maxSize = 64, borrowTimeout = Duration.Zero, commandTimeout = None)`：
+
+- `initSize = minSize = 0`：空闲不留连接，否则就是一堆谁也用不上的连接；
+- `checkOnBorrowing` / `checkOnReturning` 默认 **true**：阻塞连接最容易被服务端 `timeout` 掐掉，一次 PING 相对几十秒阻塞可忽略；
+- **已知冲突**：`borrowTimeout = Duration.Zero` 与"按需建连"矛盾——池空时 `get(timeout = 0)` 立即返回空，首个借用永远失败。实测表现为 `PoolExhaustedException`，用例必须显式传 500ms 才能建连。建议把默认值改为 `100 * Duration.millisecond` 并同步 07 文档 C20（已登记 T4.3a）。
