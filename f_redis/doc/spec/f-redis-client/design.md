@@ -107,11 +107,13 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 | --- | --- | --- |
 | 协议实现位置 | 直接写在 `SingleClient` 内 | 选独立 `resp` 包：便于 RESP2/3 双实现与单测；`SingleClient` 只做类型转换 |
 | 哈希环存池引用 | `TreeMap<UInt128, SinglePool>` | 选存 `host:port`：缩容时 160 个引用漏一个即泄漏（`docs/04` §5.3） |
-| 集群路由 | 复用 `MultiPool` 的 murmur 环 | 选独立槽表：集群必须服从服务端 CRC16 槽区间（C10） |
+| 集群路由 | 把集群当"多主 + 哈希环"，直接复用 `MultiPool` 的选池实现 | **不选**：集群的槽归属由服务端分配（CRC16 槽区间），与 `murmurHash` 环无对应关系；复用会把键发到不持有该槽的节点，引发大量 `MOVED` 与跨槽失败。集群用独立 `SlotTable`（C10） |
 | 无键命令 | 固定首节点 | 选广播：`SCRIPT LOAD` 只发一个节点会导致其余节点 `NOSCRIPT`（C7） |
 | 阻塞命令 | 与普通命令共池 | 选独立池：一次阻塞会占满普通池（C13） |
 | 订阅 | 走普通池 + 复用连接 | 选独立连接：推送帧会污染下一条命令的回复（C14） |
 | 参数形态 | `args: Array<String>` 统一入口 | 选逐参数展开：可读性与类型安全（C22），容器命令例外 |
+
+> **关于"复用"的边界**：集群与哈希环是**互斥的两种路由策略**。`ClusterClient` 复用 `MultiPool`/`MultiMasterSlavePool` 的**节点池生命周期管理**（建池、健康检查、关闭、阻塞池挂载），但**不复用其选池算法**——路由分别由 `SlotTable`（CRC16）与 `HashRing`（murmurHash）实现。因此"集群复用 murmur 环"这件事在本模块内**不存在**，上表该行只是记录一个被否掉的备选。
 
 ## 10. 风险与开放项
 
