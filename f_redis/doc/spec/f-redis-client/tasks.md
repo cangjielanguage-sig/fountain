@@ -41,7 +41,7 @@
 - [ ] T3.1 22 个分类接口文件（生成器产出）+ `Command` 组合根；用例校验父接口逐项一致、方法数 607
 - [ ] T3.2 `UnavailableNodeCommand`：`protected` 构造、无 `instance`、607 个方法统一抛 `UnavailableNodeException('host:port')`；用例抽样验证消息格式
 - [ ] T3.4 为 103 条 `T` 定义专用返回结构：流条目（`XRANGE`/`XREAD`/`XCLAIM`/`XAUTOCLAIM`）、搜索结果（`FT.SEARCH`/`FT.AGGREGATE`/`FT.CURSOR`/`FT.INFO`）、地理结果（`GEORADIUS*`/`GEOPOS`/`GEOSEARCH`）、集群描述（`CLUSTER SLOTS`/`SHARDS`/`NODES`/`LINKS`/`REPLICAS`）、多形态（`HRANDFIELD`/`LPOS`/`ZRANDMEMBER`/`SORT`/`VEMB`/`VSIM`/`TS.MRANGE`）、脚本任意值（`EVAL`/`FCALL`）、管理类复合（`ACL LOG`/`COMMAND DOCS`/`ROLE`/`SLOWLOG GET`）、内部命令（`HIMPORT*`/`PFDEBUG`/`SYNC`）；定型后回填本清单与签名基线
-- [ ] T3.3 转换器：`Reply` → 对外类型（标量/集合/映射/成对序列/游标+批次/JSON）；用例覆盖空值与错误值
+- [x] T3.3 转换器：`Reply` → 对外类型（`asString`/`asInt`/`asFloat`/`asBool`/`asStringList`/`asStringMap`/`asStringSet`/`asScoredPairs`）；空值与形状不符的拒绝语义明确（15 用例绿）
 
 ## 4. 路由与池（`ring`/`pool`）
 

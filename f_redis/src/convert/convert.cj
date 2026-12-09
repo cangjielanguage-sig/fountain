@@ -1,0 +1,239 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
+package fountain::f_redis.convert
+
+import std.collection.{ArrayList, HashMap, HashSet}
+import fountain::f_redis.exception.RedisErrorException
+import fountain::f_redis.resp.*
+
+/**
+ * `Reply`（协议中间表示）→ 仓颉侧类型。
+ *
+ * 这里是"对外 API 只用仓颉类型"（约束 C16）的落地层：所有类型判定与拒绝都发生在此，
+ * 上层命令接口只负责调用对应的 `asXxx`。
+ *
+ * 转换失败一律抛 `RedisErrorException`——拿到意料之外的形状说明协议解码或归一有 bug，
+ * 静默给默认值会把问题推到业务侧。
+ */
+
+/** 批量串/简单串 → `?String`；空值返回 None。 */
+internal func asString(reply: Reply): ?String {
+    if (reply.isNull()) {
+        return None
+    }
+    if (let b: ReplyBulk <- reply) {
+        return Some(String.fromUtf8(b.bytes))
+    }
+    if (let s: ReplySimple <- reply) {
+        return Some(s.text)
+    }
+    if (let v: ReplyVerbatim <- reply) {
+        return Some(v.text)
+    }
+    throw unexpected("string", reply)
+}
+
+/** 整数 → `Int64`；空值按 0 处理（计数类命令的语义）。 */
+internal func asInt(reply: Reply): Int64 {
+    if (reply.isNull()) {
+        return 0
+    }
+    if (let i: ReplyInteger <- reply) {
+        return i.value
+    }
+    if (let b: ReplyBulk <- reply) {
+        return parseI64(String.fromUtf8(b.bytes))
+    }
+    throw unexpected("integer", reply)
+}
+
+/** 双精度 → `Float64`；空值按 0.0 处理。 */
+internal func asFloat(reply: Reply): Float64 {
+    if (reply.isNull()) {
+        return 0.0
+    }
+    if (let d: ReplyDouble <- reply) {
+        return d.value
+    }
+    if (let b: ReplyBulk <- reply) {
+        return parseF64(String.fromUtf8(b.bytes))
+    }
+    throw unexpected("double", reply)
+}
+
+/** 状态/整数 → `Bool`：`OK`、1 为真；空值与 0 为假。 */
+internal func asBool(reply: Reply): Bool {
+    if (reply.isNull()) {
+        return false
+    }
+    if (let b: ReplyBool <- reply) {
+        return b.value
+    }
+    if (let i: ReplyInteger <- reply) {
+        return i.value != 0
+    }
+    if (let s: ReplySimple <- reply) {
+        return s.text != ""
+    }
+    throw unexpected("boolean", reply)
+}
+
+/** 数组/集合 → `ArrayList<String>`，跳过空值元素。 */
+internal func asStringList(reply: Reply): ArrayList<String> {
+    let out = ArrayList<String>()
+    for (item in itemsOf(reply)) {
+        if (item.isNull()) {
+            continue
+        }
+        if (let b: ReplyBulk <- item) {
+            out.add(String.fromUtf8(b.bytes))
+        } else if (let s: ReplySimple <- item) {
+            out.add(s.text)
+        } else {
+            throw unexpected("string element", item)
+        }
+    }
+    return out
+}
+
+/** 映射 → `HashMap<String, String>`。 */
+internal func asStringMap(reply: Reply): HashMap<String, String> {
+    let out = HashMap<String, String>()
+    if (let m: ReplyMap <- reply) {
+        for ((k, v) in m.pairs) {
+            let key = asString(k) ?? ""
+            let value = asString(v) ?? ""
+            out[key] = value
+        }
+        return out
+    }
+    throw unexpected("map", reply)
+}
+
+/** 数组/集合 → `HashSet<String>`（重复元素自动去重）。 */
+internal func asStringSet(reply: Reply): HashSet<String> {
+    let out = HashSet<String>()
+    for (s in asStringList(reply)) {
+        out.add(s)
+    }
+    return out
+}
+
+/** 成对序列 `[[m,s],…]` → `ArrayList<(String, Float64)>`；只接受已归一的嵌套形状。 */
+internal func asScoredPairs(reply: Reply): ArrayList<(String, Float64)> {
+    let out = ArrayList<(String, Float64)>()
+    for (item in itemsOf(reply)) {
+        if (let pair: ReplyArray <- item) {
+            if (pair.items.size != 2) {
+                throw RedisErrorException("scored pair must have 2 elements, got ${pair.items.size}")
+            }
+            out.add((asString(pair.items[0]) ?? "", asFloat(pair.items[1])))
+        } else {
+            throw unexpected("scored pair", item)
+        }
+    }
+    return out
+}
+
+private func itemsOf(reply: Reply): ArrayList<Reply> {
+    if (let a: ReplyArray <- reply) {
+        return a.items
+    }
+    if (let s: ReplySet <- reply) {
+        return s.items
+    }
+    if (reply.isNull()) {
+        return ArrayList<Reply>()
+    }
+    throw unexpected("array or set", reply)
+}
+
+private func unexpected(expected: String, actual: Reply): RedisErrorException {
+    return RedisErrorException("expected ${expected} reply, got ${typeName(actual)}")
+}
+
+private func typeName(reply: Reply): String {
+    match (reply) {
+        case _: ReplyNull => return "null"
+        case _: ReplySimple => return "simple string"
+        case _: ReplyError => return "error"
+        case _: ReplyInteger => return "integer"
+        case _: ReplyDouble => return "double"
+        case _: ReplyBool => return "boolean"
+        case _: ReplyBulk => return "bulk string"
+        case _: ReplyVerbatim => return "verbatim string"
+        case _: ReplyBigNumber => return "big number"
+        case _: ReplyArray => return "array"
+        case _: ReplySet => return "set"
+        case _: ReplyMap => return "map"
+        case _: ReplyPush => return "push"
+        case _ => return "unknown"
+    }
+}
+
+private func parseI64(text: String): Int64 {
+    let bytes = text.toArray()
+    var i = 0
+    var sign: Int64 = 1
+    if (bytes.size > 0 && bytes[0] == 45) {
+        sign = -1
+        i = 1
+    }
+    if (i >= bytes.size) {
+        throw RedisErrorException("invalid integer: ${text}")
+    }
+    var v: Int64 = 0
+    while (i < bytes.size) {
+        let c = Int64(bytes[i])
+        if (c < 48 || c > 57) {
+            throw RedisErrorException("invalid integer: ${text}")
+        }
+        v = v * 10 + (c - 48)
+        i += 1
+    }
+    return v * sign
+}
+
+private func parseF64(text: String): Float64 {
+    let bytes = text.toArray()
+    var i = 0
+    var sign: Float64 = 1.0
+    if (i < bytes.size && bytes[i] == 45) {
+        sign = -1.0
+        i += 1
+    }
+    var mantissa: Float64 = 0.0
+    var digits = 0
+    while (i < bytes.size && bytes[i] >= 48 && bytes[i] <= 57) {
+        mantissa = mantissa * 10.0 + Float64(Int64(bytes[i]) - 48)
+        digits += 1
+        i += 1
+    }
+    if (i < bytes.size && bytes[i] == 46) {
+        i += 1
+        var scale: Float64 = 0.1
+        while (i < bytes.size && bytes[i] >= 48 && bytes[i] <= 57) {
+            mantissa = mantissa + Float64(Int64(bytes[i]) - 48) * scale
+            scale = scale / 10.0
+            digits += 1
+            i += 1
+        }
+    }
+    if (digits == 0) {
+        throw RedisErrorException("invalid double: ${text}")
+    }
+    return sign * mantissa
+}
