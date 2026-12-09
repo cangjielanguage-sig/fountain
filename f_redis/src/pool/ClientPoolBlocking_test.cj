@@ -33,8 +33,7 @@ public class ClientPoolBlocking_test {
     public func blockingPoolDoesNotPrewarm(): Unit {
         let accepted = AtomicInt64(0)
         let (server, port) = serveCounted("%1\r\n+proto\r\n:3\r\n+PONG\r\n+PONG\r\n$1\r\nv\r\n", 4, accepted)
-        let p = ClientPool.blocking(EndpointConfig("127.0.0.1", port), borrowTimeout: 500 * Duration.millisecond,
-                      commandTimeout: Some(1 * Duration.second))
+        let p = ClientPool.blocking(EndpointConfig("127.0.0.1", port), commandTimeout: Some(1 * Duration.second))
         // 空闲不留连接：构建后不应有任何连接建立
         sleep(200 * Duration.millisecond)
         @Assert(0, accepted.load())
@@ -50,8 +49,7 @@ public class ClientPoolBlocking_test {
     public func blockIngPoolRejectsAfterClose(): Unit {
         let accepted = AtomicInt64(0)
         let (server, port) = serveCounted("%1\r\n+proto\r\n:3\r\n+PONG\r\n", 2, accepted)
-        let p = ClientPool.blocking(EndpointConfig("127.0.0.1", port), borrowTimeout: 500 * Duration.millisecond,
-                      commandTimeout: Some(1 * Duration.second))
+        let p = ClientPool.blocking(EndpointConfig("127.0.0.1", port), commandTimeout: Some(1 * Duration.second))
         p.close()
         var failed = false
         try {

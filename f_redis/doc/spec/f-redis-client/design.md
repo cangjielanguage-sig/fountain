@@ -243,7 +243,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 
 - `initSize = minSize = 0`：空闲不留连接，否则就是一堆谁也用不上的连接；
 - 三个检查开关都是构造参数，两池默认均为 `false` / `true` / `false`：阻塞连接最容易被服务端 `timeout` 掐掉，一次 PING 相对几十秒阻塞可忽略；
-- **已知冲突**：`borrowTimeout = Duration.Zero` 与"按需建连"矛盾——池空时 `get(timeout = 0)` 立即返回空，首个借用永远失败。实测表现为 `PoolExhaustedException`，用例必须显式传 500ms 才能建连。建议把默认值改为 `100 * Duration.millisecond` 并同步 07 文档 C20（已登记 T4.3a）。
+- **已修正（T4.3a）**：默认值由 `Duration.Zero` 改为 **`100 * Duration.millisecond`**。原值让池空时首个借用永远失败（`get(timeout = 0)` 立即返回空，而建连 + 握手需要时间），实测表现为 `PoolExhaustedException`。100ms 是同机房取值；跨机房建议按 `3 × RTT` 放大，参数本身可配。
 
 ### 13.7 两池合并为 `ClientPool`（T4.2/T4.3 收口）
 
@@ -252,6 +252,6 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 | 预设 | initSize/minSize | maxSize | borrowTimeout | 语义 |
 | --- | --- | --- | --- | --- |
 | `ClientPool.regular(...)` | 5 / 5 | 64 | `Duration.Max` | 常规命令，允许在池口排队 |
-| `ClientPool.blocking(...)` | 0 / 0 | 4 | `Duration.Zero` | 阻塞命令，借不到立即失败 |
+| `ClientPool.blocking(...)` | 0 / 0 | 4 | `100 ms` | 阻塞命令，借不到快速失败 |
 
 关键澄清：**"两个池"的必要性不在参数，而在资源隔离**——一条连接同时只能跑一条命令，几次 `BLPOP` 就能抽干池子；所以普通池与阻塞池必须各自持有独立的 `Pool<SingleClient>` 实例，工厂方法只是把参数差异显式化，并不改变"两个实例"这一事实。

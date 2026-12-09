@@ -32,7 +32,7 @@ import fountain::f_redis.resp.Resp
  * | 预设 | initSize/minSize | borrowTimeout | 用途 |
  * | --- | --- | --- | --- |
  * | [regular] | 5 / 5 | `Duration.Max` | 常规命令，允许在池口排队 |
- * | [blocking] | 0 / 0 | `Duration.Zero` | `BLPOP` 等阻塞命令，借不到立即失败 |
+ * | [blocking] | 0 / 0 | `100 ms` | `BLPOP` 等阻塞命令，借不到快速失败（留出建连+握手余量） |
  *
  * 三个检查开关两池一致：`checkOnCreation = false`（新建即已握手）、
  * `checkOnBorrowing = true`（借出时 `PING`）、`checkOnReturning = false`（归还不再多付一次 RTT）。
@@ -86,7 +86,8 @@ internal class ClientPool {
 
     /** 阻塞池：不预热、空闲不留连接、借不到立即失败。 */
     static func blocking(config: EndpointConfig, maxSize!: Int64 = 4,
-                         borrowTimeout!: Duration = Duration.Zero, commandTimeout!: ?Duration = None,
+                         borrowTimeout!: Duration = 100 * Duration.millisecond,
+                         commandTimeout!: ?Duration = None,
                          checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
                          checkOnReturning!: Bool = false): ClientPool {
         return ClientPool(config, 0, 0, maxSize, borrowTimeout, commandTimeout,
