@@ -19,7 +19,7 @@
 | `GEOSEARCH` | `geosearch` | `GEOSEARCH key FROMMEMBER member \| FROMLONLAT longitude latitude BYRADIUS radius M \| KM \| FT \| MI \| BYBOX width height M \| KM \| FT \| MI [ASC \| DESC] [COUNT count ANY] WITHCOORD WITHDIST WITHHASH` | O(N+log(M) ) where N is the number of elemen… | `R · 1` | 6.2.0 |
 | `GEOSEARCHSTORE` | `geosearchstore` | `GEOSEARCHSTORE destination source FROMMEMBER member \| FROMLONLAT longitude latitude BYRADIUS radius M \| KM \| FT \| MI \| BYBOX width height M \| KM \| FT \| MI [ASC \| DESC] [COUNT count ANY] STOREDIST` | O(N+log(M) ) where N is the number of elemen… | `W · 1,2` | 6.2.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface GeospatialCommand {

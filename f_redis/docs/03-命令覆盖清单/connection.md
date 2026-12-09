@@ -35,7 +35,7 @@
 | `RESET` | `reset` | `RESET <见官方文档>` | O(1) | `S · —` | 6.2.0 |
 | `SELECT` | `select` | `SELECT index` | O(1) | `— · —` | 1.0.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface ConnectionCommand {

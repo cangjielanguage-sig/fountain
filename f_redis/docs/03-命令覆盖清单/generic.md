@@ -48,7 +48,7 @@
 | `WAIT` | `wait` | `WAIT numreplicas timeout` | O(1) | `B · —` | 3.0.0 |
 | `WAITAOF` | `waitaof` | `WAITAOF numlocal numreplicas timeout` | O(1) | `B · —` | 7.2.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface GenericCommand {

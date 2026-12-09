@@ -11,7 +11,7 @@
 | # | 文档 | 何时读 |
 | --- | --- | --- |
 | 1 | [01-总体设计](./01-总体设计.md) | 先看：形态矩阵、分层、包结构、值模型、错误模型 |
-| 2 | [02-命令接口规范](./02-命令接口规范.md) | 写命令层之前：21 个接口、命名规则、`EmptyCommand` |
+| 2 | [02-命令接口规范](./02-命令接口规范.md) | 写命令层之前：21 个接口、命名规则、`UnavailableNodeCommand` |
 | 3 | [04-连接池设计](./04-连接池设计.md) | 写池/路由之前：一致性哈希环、无键命令、借还协议 |
 | 4 | [05-Sentinel设计](./05-Sentinel设计.md) | 写 Sentinel 之前：CREATION 策略表、状态迁移表 |
 | 5 | [06-Cluster设计](./06-Cluster设计.md) | 写集群之前：槽位、MOVED/ASK、四种拓扑 |
@@ -25,7 +25,7 @@
            ▲
            ├─ SingleClient / MasterSlaveClient / SentinelClient / ClusterClient
            ├─ SinglePool / MultiPool / MasterSlavePool / MultiMasterSlavePool
-           └─ EmptyCommand（拓扑不可用时的占位）
+           └─ UnavailableNodeCommand（拓扑不可用时的占位）
                        │
                     f_pool.Pool<V>  ──  TcpSocket ── RESP3
 ```

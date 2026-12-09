@@ -32,7 +32,7 @@ Lua 脚本与函数（`EVAL` 家族、`SCRIPT`、`FUNCTION`、`FCALL`）。集�
 | `SCRIPT KILL` | `scriptKill` | `SCRIPT KILL <见官方文档>` | O(1) | `S · —` | 2.6.0 |
 | `SCRIPT LOAD` | `scriptLoad` | `SCRIPT LOAD script` | O(N) with N being the length in bytes of the… | `S · —` | 2.6.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface ScriptingCommand {

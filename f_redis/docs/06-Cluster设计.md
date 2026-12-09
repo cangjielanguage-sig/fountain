@@ -18,7 +18,7 @@
 | 调用 | `Crc16.xmodem.compute(key): UInt16`；需要增量计算时用 `initRegister()` / `update(crc, data)` / `finish(crc)` |
 
 ```cangjie
-package fountain::redis.cluster
+package fountain::f_redis.cluster
 
 import fountain::f_util.*
 

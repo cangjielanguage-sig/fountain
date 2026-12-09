@@ -38,7 +38,7 @@
 | `SUNIONCARD` | `sunioncard` | `SUNIONCARD numkeys key ... APPROX [LIMIT limit]` | O(N) where N is the total number of elements… | `R · num@1,key@2,+1` | 8.10.0 |
 | `SUNIONSTORE` | `sunionstore` | `SUNIONSTORE destination key ...` | O(N) where N is the total number of elements… | `W · 1,2..N` | 1.0.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface SetCommand {

@@ -22,7 +22,7 @@
 | `VSETATTR` | `vsetattr` | `VSETATTR key element json` | — | `W · 1` | 8.0.0 |
 | `VSIM` | `vsim` | `VSIM key ELE \| FP32 \| VALUES vector_or_element WITHSCORES WITHATTRIBS [COUNT count] [EPSILON max_distance] [EF search-exploration-factor] [FILTER expression] [FILTER-EF max-filtering-effort] TRUTH NOTHREAD` | — | `R · 1` | 8.0.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface VectorSetCommand {

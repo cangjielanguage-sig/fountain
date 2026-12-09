@@ -42,7 +42,7 @@
 | `HTTL` | `httl` | `HTTL key FIELDS numfields field ...` | O(N) where N is the number of specified fields | `R · 1` | 7.4.0 |
 | `HVALS` | `hvals` | `HVALS key` | O(N) where N is the size of the hash | `R · 1` | 2.0.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface HashCommand {

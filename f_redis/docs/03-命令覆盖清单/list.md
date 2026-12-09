@@ -33,7 +33,7 @@
 | `RPUSH` | `rpush` | `RPUSH key element ...` | O(1) for each element added, so O(N) to add… | `W · 1` | 1.0.0 |
 | `RPUSHX` | `rpushx` | `RPUSHX key element ...` | O(1) for each element added, so O(N) to add… | `W · 1` | 2.2.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface ListCommand {

@@ -14,7 +14,7 @@
 | `UNWATCH` | `unwatch` | `UNWATCH <见官方文档>` | O(1) | `S · —` | 2.2.0 |
 | `WATCH` | `watch` | `WATCH key ...` | O(1) for every key | `S · 1..N` | 2.2.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface TransactionCommand {

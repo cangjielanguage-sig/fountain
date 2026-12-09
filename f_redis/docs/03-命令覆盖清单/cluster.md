@@ -44,7 +44,7 @@
 | `READONLY` | `readonly` | `READONLY <见官方文档>` | O(1) | `— · —` | 3.0.0 |
 | `READWRITE` | `readwrite` | `READWRITE <见官方文档>` | O(1) | `— · —` | 3.0.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface ClusterCommand {

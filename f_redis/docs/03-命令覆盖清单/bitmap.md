@@ -19,7 +19,7 @@
 | `GETBIT` | `getbit` | `GETBIT key offset` | O(1) | `R · 1` | 2.2.0 |
 | `SETBIT` | `setbit` | `SETBIT key offset value` | O(1) | `W · 1` | 2.2.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface BitmapCommand {

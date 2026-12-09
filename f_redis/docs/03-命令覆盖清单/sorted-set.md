@@ -47,7 +47,7 @@
 | `ZUNION` | `zunion` | `ZUNION numkeys key ... [WEIGHTS weight ...] [AGGREGATE SUM \| MIN \| MAX \| COUNT] WITHSCORES` | O(N) +O(M*log(M)) with N being the sum of th… | `R · num@1,key@2,+1` | 6.2.0 |
 | `ZUNIONSTORE` | `zunionstore` | `ZUNIONSTORE destination numkeys key ... [WEIGHTS weight ...] [AGGREGATE SUM \| MIN \| MAX \| COUNT]` | O(N) +O(M log(M)) with N being the sum of th… | `W · 1,num@2,key@3,+1` | 2.0.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface SortedSetCommand {

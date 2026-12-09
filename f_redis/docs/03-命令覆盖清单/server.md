@@ -100,7 +100,7 @@
 | `TIME` | `time` | `TIME <见官方文档>` | O(1) | `— · —` | 2.6.0 |
 | `TRIMSLOTS` | `trimslots` | `TRIMSLOTS RANGES numranges startslot endslot ...` | O(N) where N is the total number of keys in… | `W · —` | 8.4.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface ServerCommand {

@@ -35,7 +35,7 @@
 | `STRLEN` | `strlen` | `STRLEN key` | O(1) | `R · 1` | 2.2.0 |
 | `SUBSTR` | `substr` | `SUBSTR key start end` | O(N) where N is the length of the returned s… | `R · 1` | 1.0.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface StringCommand {

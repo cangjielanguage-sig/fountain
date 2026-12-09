@@ -39,7 +39,7 @@
 | `XSETID` | `xsetid` | `XSETID key last-id [ENTRIESADDED entries-added] [MAXDELETEDID max-deleted-id]` | O(1) | `W · 1` | 5.0.0 |
 | `XTRIM` | `xtrim` | `XTRIM key MAXLEN \| MINID [= \| ~] threshold [LIMIT count] [KEEPREF \| DELREF \| ACKED]` | O(N) , with N being the number of evicted en… | `W · 1` | 5.0.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface StreamCommand {

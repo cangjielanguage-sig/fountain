@@ -24,7 +24,7 @@
 | `SUNSUBSCRIBE` | `sunsubscribe` | `SUNSUBSCRIBE [shardchannel ...]` | O(N) where N is the number of shard channels… | `PSS · 1..N` | 7.0.0 |
 | `UNSUBSCRIBE` | `unsubscribe` | `UNSUBSCRIBE [channel ...]` | O(N) where N is the number of channels to un… | `PSS · —` | 2.0.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface PubSubCommand {

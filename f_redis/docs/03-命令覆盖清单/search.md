@@ -48,7 +48,7 @@ RediSearch 模块的 `FT.*` 命令：索引创建/别名、`FT.SEARCH`/`FT.AGGRE
 | `_FT.CONFIG HELP` | `ftConfigHelpLegacy` | `_FT.CONFIG HELP option` | O(1) | `R · —` | 1.0.0 |
 | `_FT.CONFIG SET` | `ftConfigSetLegacy` | `_FT.CONFIG SET option value` | O(1) | `W · —` | 1.0.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface SearchCommand {

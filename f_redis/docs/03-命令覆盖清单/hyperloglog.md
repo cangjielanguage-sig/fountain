@@ -14,7 +14,7 @@
 | `PFMERGE` | `pfmerge` | `PFMERGE destkey [sourcekey ...]` | O(N) to merge N HyperLogLogs, but with high… | `W · 1,2..N` | 2.8.9 |
 | `PFSELFTEST` | `pfselftest` | `PFSELFTEST <见官方文档>` | N/A | `A · —` | 2.8.9 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface HyperLogLogCommand {

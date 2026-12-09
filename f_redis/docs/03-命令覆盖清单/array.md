@@ -27,7 +27,7 @@
 | `ARSEEK` | `arseek` | `ARSEEK key index` | O(1) | `W · 1` | 8.8.0 |
 | `ARSET` | `arset` | `ARSET key index value ...` | O(N) where N is the number of values | `W · 1` | 8.8.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface ArrayCommand {

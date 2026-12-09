@@ -34,7 +34,7 @@ RedisJSON 模块的 `JSON.*` 命令：路径语法、多文档读取（`JSON.MGE
 | `JSON.TOGGLE` | `jsonToggle` | `JSON.TOGGLE key path` | O(1) when path is evaluated to a single valu… | `W · 1` | 2.0.0 |
 | `JSON.TYPE` | `jsonType` | `JSON.TYPE key [path]` | O(1) when path is evaluated to a single valu… | `R · 1` | 1.0.0 |
 
-## 接口骨架（`fountain::redis.command`）
+## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface JsonCommand {

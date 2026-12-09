@@ -38,7 +38,7 @@ public class SentinelClient <: Command {
 ## 3. 元数据模型
 
 ```cangjie
-package fountain::redis.sentinel
+package fountain::f_redis.sentinel
 
 public struct NodeInfo {
     public let host: String
@@ -70,8 +70,8 @@ public struct Topology {
 
 异常处理：
 
-- 全部 Sentinel 不可达 → 抛 `ConnectionException`（启动失败，不做"空拓扑降级"，否则客户端会持有 `EmptyCommand` 而业务全然不知）。
-- 拓扑拉取成功但没有任何健康节点 → 装载 `EmptyCommand`，控制连接继续监听（等拓扑恢复）。
+- 全部 Sentinel 不可达 → 抛 `ConnectionException`（启动失败，不做"空拓扑降级"，否则客户端会持有 `UnavailableNodeCommand` 而业务全然不知）。
+- 拓扑拉取成功但没有任何健康节点 → 用 Sentinel 上报的 master 地址构造 `UnavailableNodeCommand(masterHost, masterPort)` 占位，控制连接继续监听（等拓扑恢复）；若连 master 地址都拿不到 → 抛启动异常，不构造占位（没有 `host:port` 的占位对象对排查毫无价值）。
 
 ## 5. `CREATION` 策略
 
@@ -82,7 +82,7 @@ public struct Topology {
 | ≥2 | 0 | `MultiPool` | 一致性哈希环 |
 | ≥2 | ≥1 | `MultiMasterSlavePool` | 主从 + 哈希环 |
 
-决策只看"健康且被 Sentinel 认可"的节点；`s_down`/`o_down` 的节点不参与计数（否则一个瞬断就会把 `SinglePool` 误降级为 `EmptyCommand`）。计数的稳定性由**抖动抑制**保证：同一拓扑快照连续两次一致（间隔 ≥ 1 秒）才触发重建。
+决策只看"健康且被 Sentinel 认可"的节点；`s_down`/`o_down` 的节点不参与计数（否则一个瞬断就会把 `SinglePool` 误降级为 `UnavailableNodeCommand`）。计数的稳定性由**抖动抑制**保证：同一拓扑快照连续两次一致（间隔 ≥ 1 秒）才触发重建。
 
 ## 6. 状态迁移
 
@@ -93,7 +93,7 @@ public struct Topology {
 | 事件 | 动作 |
 | --- | --- |
 | 发现新 master（`+switch-master` 且新地址不在现有集合） | 执行 `CREATION` 构造新 `Command` → `pool.store(new)` → 旧实例 `close()` |
-| `+sdown master` 且该主不是集群内唯一主 | 见各池类型细则；**不**直接替换为 `EmptyCommand` |
+| `+sdown master` 且该主不是集群内唯一主 | 见各池类型细则；**不**直接替换为 `UnavailableNodeCommand` |
 | `+odown` | 同 `+sdown`，但提高日志级别（客观下线意味着多数 Sentinel 同意） |
 | `+sentinel` / `-sentinel` | 仅更新 Sentinel 列表，不影响池 |
 | 控制连接断开 | 指数退避重连（1s→2s→4s…上限 30s），重连成功后强制全量刷新拓扑 |
@@ -103,10 +103,10 @@ public struct Topology {
 | 事件 | 动作 |
 | --- | --- |
 | 主 `host:port` 变化（`+switch-master`） | 新建 `SinglePool` 指向新主 → 替换 → 关闭旧池 |
-| 主不可用（`+sdown master` / `+odown`） | 关闭旧池 → 替换为 `EmptyCommand` |
-| 主恢复（`-sdown master`，地址未变） | 新建 `SinglePool` → 替换 `EmptyCommand` |
+| 主不可用（`+sdown master` / `+odown`） | 关闭旧池 → 替换为 `UnavailableNodeCommand` |
+| 主恢复（`-sdown master`，地址未变） | 新建 `SinglePool` → 替换 `UnavailableNodeCommand` |
 
-单节点无降级路径，`EmptyCommand` 期间的命令调用抛 `UnavailableException` 是预期行为。
+单节点无降级路径，`UnavailableNodeCommand` 期间的命令调用抛 `UnavailableNodeException` 是预期行为。
 
 ### 6.3 `MasterSlavePool`
 
@@ -117,15 +117,15 @@ public struct Topology {
 | `+slave` / `-slave` | 增删 `MasterSlaveClient.slaves`。**需重建 `MasterSlavePool`**（`slaves` 在池项构造时固定），重建后替换并关闭旧池 |
 | `+switch-master`（主地址变了） | 按 `CREATION` 重建（从节点归属也会整体变化） |
 
-> 主从池**不**因主不可用而替换为 `EmptyCommand`：从节点仍可服务读命令（`masterAlive=false` 时降级）。这是与 `SinglePool` 的关键差异。
+> 主从池**不**因主不可用而替换为 `UnavailableNodeCommand`：从节点仍可服务读命令（`masterAlive=false` 时降级）。这是与 `SinglePool` 的关键差异。
 
 ### 6.4 `MultiPool`
 
 | 事件 | 动作 |
 | --- | --- |
 | 任一主不可用，`kickUnavailable == true` | 从环上摘除该主 → 用剩余主重建 `MultiPool` → 替换 → 关闭旧池 |
-| 任一主不可用，`kickUnavailable == false` | 关闭该主的 `SinglePool`（**保留 `pools` 表项与环上虚拟节点**）；当**全部**主不可用 → 替换为 `EmptyCommand` |
-| 主恢复 | 为该 `host:port` 新建 `SinglePool` 填回原表项；若当前是 `EmptyCommand` → 重建 `MultiPool` |
+| 任一主不可用，`kickUnavailable == false` | 关闭该主的 `SinglePool`（**保留 `pools` 表项与环上虚拟节点**）；当**全部**主不可用 → 替换为 `UnavailableNodeCommand` |
+| 主恢复 | 为该 `host:port` 新建 `SinglePool` 填回原表项；若当前是 `UnavailableNodeCommand` → 重建 `MultiPool` |
 | 新主加入 | 生成 160 个虚拟节点入环 + 建池（增量，无需重建） |
 
 保留关闭的池项而不是从环上删除，是为了让"恢复"只重建连接、不迁移键：键的路由在池关闭期间仍然指向同一节点，避免恢复瞬间的双重迁移。
@@ -143,7 +143,7 @@ public struct Topology {
 
 - **只对多主场景生效**（`MultiPool`、`MultiMasterSlavePool`），单主场景该参数被忽略（构造时告警一次）。
 - `true`：不可用的主**立即退出路由**，其键全部迁移到剩余主 → 适合"宁可迁移也不要失败"的场景，但会在故障期间引入最坏 `1/N` 的键错位（键在旧节点上仍存在，迁移后读不到）。
-- `false`：保留路由位置，命令直接失败（`UnavailableException`）→ 适合"宁可失败也不要错位"的场景。
+- `false`：保留路由位置，命令直接失败（`UnavailableNodeException`）→ 适合"宁可失败也不要错位"的场景。
 
 两种取舍都改变不了 Redis 单节点数据不复制的事实，文档必须显式写明：**一致性哈希环不是分片方案，节点丢失即数据丢失**。
 
@@ -165,7 +165,7 @@ public struct Topology {
 | --- | --- | --- | --- |
 | `MultiMasterSlavePool` 主恢复 | `switchMaster(host, port, false)` | `switchMaster(host, port, true)` | 恢复可用应为 `true`，否则永远停在不可用（07 文档 P4） |
 | `+slave`/`-slave` 处理 | 未明确 | 重建对应的 `MasterSlavePool` | `slaves` 列表在池项构造时固定，无法原地增删 |
-| 初始化失败 | 未明确 | 全 Sentinel 不可达即抛异常 | 避免静默持有 `EmptyCommand` |
+| 初始化失败 | 未明确 | 全 Sentinel 不可达即抛异常 | 避免静默持有 `UnavailableNodeCommand` |
 
 ## 10. 待确认
 
