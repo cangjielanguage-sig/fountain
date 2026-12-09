@@ -534,17 +534,26 @@ public class SingleClient <: Command {
     public func bitfield(key: String, getEncoding!: ?String = None, getOffset!: ?Int64 = None, wrap!: Bool = false, sat!: Bool = false, fail!: Bool = false, setEncoding!: ?String = None, setOffset!: ?Int64 = None, setValue!: ?Int64 = None, incrbyEncoding!: ?String = None, incrbyOffset!: ?Int64 = None, incrbyIncrement!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (let Some(x) <- getEncoding) { a.add("GET"); a.add(elem(x)) }
-        if (let Some(x) <- getOffset) { a.add(elem(x)) }
+        if ((getEncoding.isSome() || getOffset.isSome())) {
+            a.add("GET")
+            if (let Some(x) <- getEncoding) { a.add(elem(x)) }
+            if (let Some(x) <- getOffset) { a.add(elem(x)) }
+        }
         if (wrap) { a.add("WRAP") }
         if (sat) { a.add("SAT") }
         if (fail) { a.add("FAIL") }
-        if (let Some(x) <- setEncoding) { a.add("SET"); a.add(elem(x)) }
-        if (let Some(x) <- setOffset) { a.add(elem(x)) }
-        if (let Some(x) <- setValue) { a.add(elem(x)) }
-        if (let Some(x) <- incrbyEncoding) { a.add("INCRBY"); a.add(elem(x)) }
-        if (let Some(x) <- incrbyOffset) { a.add(elem(x)) }
-        if (let Some(x) <- incrbyIncrement) { a.add(elem(x)) }
+        if ((setEncoding.isSome() || setOffset.isSome() || setValue.isSome())) {
+            a.add("SET")
+            if (let Some(x) <- setEncoding) { a.add(elem(x)) }
+            if (let Some(x) <- setOffset) { a.add(elem(x)) }
+            if (let Some(x) <- setValue) { a.add(elem(x)) }
+        }
+        if ((incrbyEncoding.isSome() || incrbyOffset.isSome() || incrbyIncrement.isSome())) {
+            a.add("INCRBY")
+            if (let Some(x) <- incrbyEncoding) { a.add(elem(x)) }
+            if (let Some(x) <- incrbyOffset) { a.add(elem(x)) }
+            if (let Some(x) <- incrbyIncrement) { a.add(elem(x)) }
+        }
         let r = this.dispatch("BITFIELD", a.toArray(), false)
         return PendingReply(r)
     }
@@ -938,7 +947,10 @@ public class SingleClient <: Command {
         if (master) { a.add("MASTER") }
         if (replica) { a.add("REPLICA") }
         if (pubsub) { a.add("PUBSUB") }
-        for (x in idClientIds) { a.add(elem(x)) }
+        if (idClientIds.size > 0) {
+            a.add("ID")
+            for (x in idClientIds) { a.add(elem(x)) }
+        }
         let r = this.dispatch("CLIENT LIST", a.toArray(), false)
         return asStringOrEmpty(r)
     }
@@ -997,7 +1009,10 @@ public class SingleClient <: Command {
         if (on) { a.add("ON") }
         if (off) { a.add("OFF") }
         if (let Some(x) <- redirectClientId) { a.add("REDIRECT"); a.add(elem(x)) }
-        for (x in prefixs) { a.add(elem(x)) }
+        if (prefixs.size > 0) {
+            a.add("PREFIX")
+            for (x in prefixs) { a.add(elem(x)) }
+        }
         if (bcast) { a.add("BCAST") }
         if (optin) { a.add("OPTIN") }
         if (optout) { a.add("OPTOUT") }
@@ -1243,12 +1258,17 @@ public class SingleClient <: Command {
 
     public func clusterSlotStats(slotsrangeStartSlot!: ?Int64 = None, slotsrangeEndSlot!: ?Int64 = None, orderbyMetric!: ?String = None, orderbyLimit!: ?Int64 = None, orderbyAsc!: Bool = false, orderbyDesc!: Bool = false): PendingReply {
         let a = ArrayList<String>()
-        if (let Some(x) <- slotsrangeStartSlot) { a.add("SLOTSRANGE"); a.add(elem(x)) }
-        if (let Some(x) <- slotsrangeEndSlot) { a.add(elem(x)) }
-        if (orderbyMetric.isSome() || orderbyLimit.isSome() || orderbyAsc || orderbyDesc) {
+        if ((slotsrangeStartSlot.isSome() || slotsrangeEndSlot.isSome())) {
+            a.add("SLOTSRANGE")
+            if (let Some(x) <- slotsrangeStartSlot) { a.add(elem(x)) }
+            if (let Some(x) <- slotsrangeEndSlot) { a.add(elem(x)) }
+        }
+        if ((orderbyMetric.isSome() || orderbyLimit.isSome() || orderbyAsc || orderbyDesc)) {
             a.add("ORDERBY")
             if (let Some(x) <- orderbyMetric) { a.add(elem(x)) }
-            if (let Some(x) <- orderbyLimit) { a.add(elem(x)) }
+            if (let Some(x) <- orderbyLimit) { a.add("LIMIT"); a.add(elem(x)) }
+            if (orderbyAsc) { a.add("ASC") }
+            if (orderbyDesc) { a.add("DESC") }
         }
         let r = this.dispatch("CLUSTER SLOT-STATS", a.toArray(), false)
         return PendingReply(r)
@@ -1269,10 +1289,13 @@ public class SingleClient <: Command {
         if (let Some(x) <- rdbchannelTaskId) { a.add("RDBCHANNEL"); a.add(elem(x)) }
         if (snapshotEof) { a.add("SNAPSHOT-EOF") }
         if (streamEof) { a.add("STREAM-EOF") }
-        if (let Some(x) <- ackState) { a.add("ACK"); a.add(elem(x)) }
-        if (let Some(x) <- ackOffset) { a.add(elem(x)) }
+        if ((ackState.isSome() || ackOffset.isSome())) {
+            a.add("ACK")
+            if (let Some(x) <- ackState) { a.add(elem(x)) }
+            if (let Some(x) <- ackOffset) { a.add(elem(x)) }
+        }
         if (let Some(x) <- failError) { a.add("FAIL"); a.add(elem(x)) }
-        if (confOptions.size > 0 || confValues.size > 0) {
+        if ((confOptions.size > 0 || confValues.size > 0)) {
             a.add("CONF")
             for (x in confOptions) { a.add(elem(x)) }
             for (x in confValues) { a.add(elem(x)) }
@@ -1601,10 +1624,11 @@ public class SingleClient <: Command {
 
     public func failover(toHost!: ?String = None, toPort!: ?Int64 = None, toForce!: Bool = false, abort!: Bool = false, timeoutMilliseconds!: ?Int64 = None): Bool {
         let a = ArrayList<String>()
-        if (toHost.isSome() || toPort.isSome() || toForce) {
+        if ((toHost.isSome() || toPort.isSome() || toForce)) {
             a.add("TO")
             if (let Some(x) <- toHost) { a.add(elem(x)) }
             if (let Some(x) <- toPort) { a.add(elem(x)) }
+            if (toForce) { a.add("FORCE") }
         }
         if (abort) { a.add("ABORT") }
         if (let Some(x) <- timeoutMilliseconds) { a.add("TIMEOUT"); a.add(elem(x)) }
@@ -1647,7 +1671,74 @@ public class SingleClient <: Command {
     }
 
     public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): PendingReply {
-        return PendingReply.error("参数拼装待完善（T5.1b3）：FT.AGGREGATE")
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        a.add(elem(query))
+        if (verbatim) { a.add("VERBATIM") }
+        for (kv in counts) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (let Some(x) <- timeout) { a.add("TIMEOUT"); a.add(elem(x)) }
+        if (loadall) { a.add("LOAD *") }
+        if (let Some(x) <- groupbyNargs) { a.add("GROUPBY"); a.add(elem(x)) }
+        for (x in propertys) { a.add(elem(x)) }
+        if (reduceToken) { a.add("REDUCE") }
+        if (count) { a.add("COUNT") }
+        if (countDistinct) { a.add("COUNT_DISTINCT") }
+        if (countDistinctish) { a.add("COUNT_DISTINCTISH") }
+        if (sum) { a.add("SUM") }
+        if (min) { a.add("MIN") }
+        if (max) { a.add("MAX") }
+        if (avg) { a.add("AVG") }
+        if (stddev) { a.add("STDDEV") }
+        if (quantile) { a.add("QUANTILE") }
+        if (tolist) { a.add("TOLIST") }
+        if (firstValue) { a.add("FIRST_VALUE") }
+        if (randomSample) { a.add("RANDOM_SAMPLE") }
+        if (let Some(x) <- nargs) { a.add(elem(x)) }
+        for (x in args) { a.add(elem(x)) }
+        if (collectToken) { a.add("COLLECT") }
+        if (let Some(x) <- nargs2) { a.add(elem(x)) }
+        for (x in fields) { a.add(elem(x)) }
+        if (fieldsall) { a.add("FIELDS *") }
+        if (sortbyToken) { a.add("SORTBY") }
+        if (let Some(x) <- nargs3) { a.add(elem(x)) }
+        for (kv in fields2) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (limitToken) { a.add("LIMIT") }
+        if (let Some(x) <- offset) { a.add(elem(x)) }
+        if (let Some(x) <- count2) { a.add(elem(x)) }
+        if (distinct) { a.add("DISTINCT") }
+        if (let Some(x) <- asCmdName) { a.add("AS"); a.add(elem(x)) }
+        if (let Some(x) <- sortbyNargs) { a.add("SORTBY"); a.add(elem(x)) }
+        for (kv in propertys2) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (let Some(x) <- maxNum) { a.add("MAX"); a.add(elem(x)) }
+        for (kv in expressions) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (limit) { a.add("LIMIT") }
+        if (let Some(x) <- offset2) { a.add(elem(x)) }
+        if (let Some(x) <- num) { a.add(elem(x)) }
+        if (let Some(x) <- filter) { a.add("FILTER"); a.add(elem(x)) }
+        if (withcursor) { a.add("WITHCURSOR") }
+        if (let Some(x) <- countReadSize) { a.add("COUNT"); a.add(elem(x)) }
+        if (let Some(x) <- maxidleIdleTime) { a.add("MAXIDLE"); a.add(elem(x)) }
+        if (params) { a.add("PARAMS") }
+        if (let Some(x) <- nargs4) { a.add(elem(x)) }
+        for (kv in names) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (let Some(x) <- dialect) { a.add("DIALECT"); a.add(elem(x)) }
+        let r = this.dispatch("FT.AGGREGATE", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func ftAliasadd(alias: String, index: String): Bool {
@@ -1734,7 +1825,7 @@ public class SingleClient <: Command {
         if (nohl) { a.add("NOHL") }
         if (nofields) { a.add("NOFIELDS") }
         if (nofreqs) { a.add("NOFREQS") }
-        if (stopwordsStopwords.size > 0) {
+        if ((stopwordsStopwords.size > 0)) {
             a.add("STOPWORDS")
             for (x in stopwordsStopwords) { a.add(elem(x)) }
         }
@@ -1825,7 +1916,108 @@ public class SingleClient <: Command {
     }
 
     public func ftHybrid(index: String, query: String, field: String, vector: String, search!: Bool = false, scorer!: ?String = None, yieldScoreAs!: ?String = None, vsim!: Bool = false, knn!: Bool = false, count!: ?Int64 = None, k!: ?Int64 = None, efRuntime!: ?Int64 = None, rerank!: ?String = None, shardKRatio!: ?Float64 = None, yieldScoreAs2!: ?String = None, range!: Bool = false, count2!: ?Int64 = None, radius!: ?Float64 = None, epsilon!: ?Float64 = None, rerank2!: ?String = None, yieldScoreAs3!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batches!: Bool = false, batchSizeValue!: ?Int64 = None, combine!: Bool = false, rrf!: Bool = false, count3!: ?Int64 = None, constant!: ?Float64 = None, window!: ?Int64 = None, linear!: Bool = false, count4!: ?Int64 = None, alpha!: ?Float64 = None, beta!: ?Float64 = None, window2!: ?Int64 = None, yieldScoreAs4!: ?String = None, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupby!: Bool = false, nproperties!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count5!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs2!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs3!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs4!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset2!: ?Int64 = None, count6!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, expressions!: Array<(String, String)> = [], filter!: ?String = None): PendingReply {
-        return PendingReply.error("参数拼装待完善（T5.1b3）：FT.HYBRID")
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        if (search) { a.add("SEARCH") }
+        a.add(elem(query))
+        if (let Some(x) <- scorer) { a.add("SCORER"); a.add(elem(x)) }
+        if (let Some(x) <- yieldScoreAs) { a.add("YIELD_SCORE_AS"); a.add(elem(x)) }
+        if (vsim) { a.add("VSIM") }
+        a.add(elem(field))
+        a.add(elem(vector))
+        if (knn) { a.add("KNN") }
+        if (let Some(x) <- count) { a.add(elem(x)) }
+        if (let Some(x) <- k) { a.add("K"); a.add(elem(x)) }
+        if (let Some(x) <- efRuntime) { a.add("EF_RUNTIME"); a.add(elem(x)) }
+        if (let Some(x) <- rerank) { a.add("RERANK"); a.add(elem(x)) }
+        if (let Some(x) <- shardKRatio) { a.add("SHARD_K_RATIO"); a.add(elem(x)) }
+        if (let Some(x) <- yieldScoreAs2) { a.add("YIELD_SCORE_AS"); a.add(elem(x)) }
+        if (range) { a.add("RANGE") }
+        if (let Some(x) <- count2) { a.add(elem(x)) }
+        if (let Some(x) <- radius) { a.add("RADIUS"); a.add(elem(x)) }
+        if (let Some(x) <- epsilon) { a.add("EPSILON"); a.add(elem(x)) }
+        if (let Some(x) <- rerank2) { a.add("RERANK"); a.add(elem(x)) }
+        if (let Some(x) <- yieldScoreAs3) { a.add("YIELD_SCORE_AS"); a.add(elem(x)) }
+        if ((filterCount.isSome() || filterExpression.isSome() || filterAdhoc || batches || batchSizeValue.isSome())) {
+            a.add("FILTER")
+            if (let Some(x) <- filterCount) { a.add(elem(x)) }
+            if (let Some(x) <- filterExpression) { a.add(elem(x)) }
+            if (filterAdhoc) { a.add("ADHOC") }
+            if (batches) { a.add("BATCHES") }
+            if (let Some(x) <- batchSizeValue) { a.add("BATCH_SIZE"); a.add(elem(x)) }
+        }
+        if (combine) { a.add("COMBINE") }
+        if (rrf) { a.add("RRF") }
+        if (let Some(x) <- count3) { a.add(elem(x)) }
+        if (let Some(x) <- constant) { a.add("CONSTANT"); a.add(elem(x)) }
+        if (let Some(x) <- window) { a.add("WINDOW"); a.add(elem(x)) }
+        if (linear) { a.add("LINEAR") }
+        if (let Some(x) <- count4) { a.add(elem(x)) }
+        if (let Some(x) <- alpha) { a.add("ALPHA"); a.add(elem(x)) }
+        if (let Some(x) <- beta) { a.add("BETA"); a.add(elem(x)) }
+        if (let Some(x) <- window2) { a.add("WINDOW"); a.add(elem(x)) }
+        if (let Some(x) <- yieldScoreAs4) { a.add("YIELD_SCORE_AS"); a.add(elem(x)) }
+        if (limit) { a.add("LIMIT") }
+        if (let Some(x) <- offset) { a.add(elem(x)) }
+        if (let Some(x) <- num) { a.add(elem(x)) }
+        if (let Some(x) <- sortby) { a.add("SORTBY"); a.add(elem(x)) }
+        if (asc) { a.add("ASC") }
+        if (desc) { a.add("DESC") }
+        if (nosort) { a.add("NOSORT") }
+        if (explainscore) { a.add("EXPLAINSCORE") }
+        if (params) { a.add("PARAMS") }
+        if (let Some(x) <- nargs) { a.add(elem(x)) }
+        for (kv in names) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (let Some(x) <- timeout) { a.add("TIMEOUT"); a.add(elem(x)) }
+        if (let Some(x) <- format) { a.add("FORMAT"); a.add(elem(x)) }
+        for (kv in counts) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (loadall) { a.add("LOAD *") }
+        if (groupby) { a.add("GROUPBY") }
+        if (let Some(x) <- nproperties) { a.add(elem(x)) }
+        for (x in propertys) { a.add(elem(x)) }
+        if (reduceToken) { a.add("REDUCE") }
+        if (count5) { a.add("COUNT") }
+        if (countDistinct) { a.add("COUNT_DISTINCT") }
+        if (countDistinctish) { a.add("COUNT_DISTINCTISH") }
+        if (sum) { a.add("SUM") }
+        if (min) { a.add("MIN") }
+        if (max) { a.add("MAX") }
+        if (avg) { a.add("AVG") }
+        if (stddev) { a.add("STDDEV") }
+        if (quantile) { a.add("QUANTILE") }
+        if (tolist) { a.add("TOLIST") }
+        if (firstValue) { a.add("FIRST_VALUE") }
+        if (randomSample) { a.add("RANDOM_SAMPLE") }
+        if (let Some(x) <- nargs2) { a.add(elem(x)) }
+        for (x in args) { a.add(elem(x)) }
+        if (collectToken) { a.add("COLLECT") }
+        if (let Some(x) <- nargs3) { a.add(elem(x)) }
+        for (x in fields) { a.add(elem(x)) }
+        if (fieldsall) { a.add("FIELDS *") }
+        if (sortbyToken) { a.add("SORTBY") }
+        if (let Some(x) <- nargs4) { a.add(elem(x)) }
+        for (kv in fields2) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (limitToken) { a.add("LIMIT") }
+        if (let Some(x) <- offset2) { a.add(elem(x)) }
+        if (let Some(x) <- count6) { a.add(elem(x)) }
+        if (distinct) { a.add("DISTINCT") }
+        if (let Some(x) <- asCmdName) { a.add("AS"); a.add(elem(x)) }
+        for (kv in expressions) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (let Some(x) <- filter) { a.add("FILTER"); a.add(elem(x)) }
+        let r = this.dispatch("FT.HYBRID", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func ftInfo(index: String): PendingReply {
@@ -1927,8 +2119,10 @@ public class SingleClient <: Command {
         a.add(elem(index))
         a.add(elem(query))
         if (let Some(x) <- distance) { a.add("DISTANCE"); a.add(elem(x)) }
-        if (termsInclude || termsExclude || termsDictionary.isSome() || terms.size > 0) {
+        if ((termsInclude || termsExclude || termsDictionary.isSome() || terms.size > 0)) {
             a.add("TERMS")
+            if (termsInclude) { a.add("INCLUDE") }
+            if (termsExclude) { a.add("EXCLUDE") }
             if (let Some(x) <- termsDictionary) { a.add(elem(x)) }
             for (x in terms) { a.add(elem(x)) }
         }
@@ -2047,7 +2241,7 @@ public class SingleClient <: Command {
         if (nohl) { a.add("NOHL") }
         if (nofields) { a.add("NOFIELDS") }
         if (nofreqs) { a.add("NOFREQS") }
-        if (stopwordsStopwords.size > 0) {
+        if ((stopwordsStopwords.size > 0)) {
             a.add("STOPWORDS")
             for (x in stopwordsStopwords) { a.add(elem(x)) }
         }
@@ -2289,8 +2483,11 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- frommemberMember) { a.add("FROMMEMBER"); a.add(elem(x)) }
-        if (let Some(x) <- fromlonlatLongitude) { a.add("FROMLONLAT"); a.add(elem(x)) }
-        if (let Some(x) <- fromlonlatLatitude) { a.add(elem(x)) }
+        if ((fromlonlatLongitude.isSome() || fromlonlatLatitude.isSome())) {
+            a.add("FROMLONLAT")
+            if (let Some(x) <- fromlonlatLongitude) { a.add(elem(x)) }
+            if (let Some(x) <- fromlonlatLatitude) { a.add(elem(x)) }
+        }
         if (let Some(x) <- byradiusRadius) { a.add("BYRADIUS"); a.add(elem(x)) }
         if (m) { a.add("M") }
         if (km) { a.add("KM") }
@@ -2318,8 +2515,11 @@ public class SingleClient <: Command {
         a.add(elem(destination))
         a.add(elem(source))
         if (let Some(x) <- frommemberMember) { a.add("FROMMEMBER"); a.add(elem(x)) }
-        if (let Some(x) <- fromlonlatLongitude) { a.add("FROMLONLAT"); a.add(elem(x)) }
-        if (let Some(x) <- fromlonlatLatitude) { a.add(elem(x)) }
+        if ((fromlonlatLongitude.isSome() || fromlonlatLatitude.isSome())) {
+            a.add("FROMLONLAT")
+            if (let Some(x) <- fromlonlatLongitude) { a.add(elem(x)) }
+            if (let Some(x) <- fromlonlatLatitude) { a.add(elem(x)) }
+        }
         if (let Some(x) <- byradiusRadius) { a.add("BYRADIUS"); a.add(elem(x)) }
         if (m) { a.add("M") }
         if (km) { a.add("KM") }
@@ -2402,8 +2602,11 @@ public class SingleClient <: Command {
     public func hello(protover!: ?Int64 = None, authUsername!: ?String = None, authPassword!: ?String = None, setnameClientname!: ?String = None): HashMap<String, String> {
         let a = ArrayList<String>()
         if (let Some(x) <- protover) { a.add(elem(x)) }
-        if (let Some(x) <- authUsername) { a.add("AUTH"); a.add(elem(x)) }
-        if (let Some(x) <- authPassword) { a.add(elem(x)) }
+        if ((authUsername.isSome() || authPassword.isSome())) {
+            a.add("AUTH")
+            if (let Some(x) <- authUsername) { a.add(elem(x)) }
+            if (let Some(x) <- authPassword) { a.add(elem(x)) }
+        }
         if (let Some(x) <- setnameClientname) { a.add("SETNAME"); a.add(elem(x)) }
         let r = this.dispatch("HELLO", a.toArray(), false)
         return asStringMap(r)
@@ -2425,7 +2628,7 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if (fieldsFields.size > 0) {
+        if ((fieldsFields.size > 0)) {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
@@ -2441,7 +2644,7 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if (fieldsFields.size > 0) {
+        if ((fieldsFields.size > 0)) {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
@@ -2452,7 +2655,7 @@ public class SingleClient <: Command {
     public func hexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (fieldsFields.size > 0) {
+        if ((fieldsFields.size > 0)) {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
@@ -2478,7 +2681,7 @@ public class SingleClient <: Command {
     public func hgetdel(key: String, fieldsFields: Array<String>): ArrayList<?String> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (fieldsFields.size > 0) {
+        if ((fieldsFields.size > 0)) {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
@@ -2494,7 +2697,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
         if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
         if (persist) { a.add("PERSIST") }
-        if (fieldsFields.size > 0) {
+        if ((fieldsFields.size > 0)) {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
@@ -2615,9 +2818,11 @@ public class SingleClient <: Command {
 
     public func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool = false, metricsNet!: Bool = false, countK!: ?Int64 = None, durationSeconds!: ?Int64 = None, sampleRatio!: ?Int64 = None, counts!: Array<(Int64, Int64)> = []): Bool {
         let a = ArrayList<String>()
-        if (true || metricsCpu || metricsNet) {
+        if ((true || metricsCpu || metricsNet)) {
             a.add("METRICS")
             a.add(elem(metricsCount))
+            if (metricsCpu) { a.add("CPU") }
+            if (metricsNet) { a.add("NET") }
         }
         if (let Some(x) <- countK) { a.add("COUNT"); a.add(elem(x)) }
         if (let Some(x) <- durationSeconds) { a.add("DURATION"); a.add(elem(x)) }
@@ -2639,7 +2844,7 @@ public class SingleClient <: Command {
     public func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (fieldsFields.size > 0) {
+        if ((fieldsFields.size > 0)) {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
@@ -2655,7 +2860,7 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if (fieldsFields.size > 0) {
+        if ((fieldsFields.size > 0)) {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
@@ -2671,7 +2876,7 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if (fieldsFields.size > 0) {
+        if ((fieldsFields.size > 0)) {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
@@ -2682,7 +2887,7 @@ public class SingleClient <: Command {
     public func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (fieldsFields.size > 0) {
+        if ((fieldsFields.size > 0)) {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
@@ -2693,7 +2898,7 @@ public class SingleClient <: Command {
     public func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (fieldsFields.size > 0) {
+        if ((fieldsFields.size > 0)) {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
@@ -2770,7 +2975,7 @@ public class SingleClient <: Command {
     public func httl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (fieldsFields.size > 0) {
+        if ((fieldsFields.size > 0)) {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
@@ -3342,8 +3547,28 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String = None, emptyString!: Bool = false, copy!: Bool = false, replace!: Bool = false, auth!: ?String = None, auth2Username!: ?String = None, auth2Password!: ?String = None, keys!: Array<String> = []): PendingReply {
-        return PendingReply.error("参数拼装待完善（T5.1b3）：MIGRATE")
+    public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String = None, emptyString!: Bool = false, copy!: Bool = false, replace!: Bool = false, auth!: ?String = None, auth2Username!: ?String = None, auth2Password!: ?String = None, keys!: Array<String> = []): Bool {
+        let a = ArrayList<String>()
+        a.add(elem(host))
+        a.add(elem(port))
+        if (let Some(x) <- key) { a.add(elem(x)) }
+        if (emptyString) { a.add("") }
+        a.add(elem(destinationDb))
+        a.add(elem(timeout))
+        if (copy) { a.add("COPY") }
+        if (replace) { a.add("REPLACE") }
+        if (let Some(x) <- auth) { a.add("AUTH"); a.add(elem(x)) }
+        if ((auth2Username.isSome() || auth2Password.isSome())) {
+            a.add("AUTH2")
+            if (let Some(x) <- auth2Username) { a.add(elem(x)) }
+            if (let Some(x) <- auth2Password) { a.add(elem(x)) }
+        }
+        if (keys.size > 0) {
+            a.add("KEYS")
+            for (x in keys) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("MIGRATE", a.toArray(), false)
+        return asBool(r)
     }
 
     public func module(args: Array<String>): PendingReply {
@@ -3379,7 +3604,10 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        for (x in args) { a.add(elem(x)) }
+        if (args.size > 0) {
+            a.add("ARGS")
+            for (x in args) { a.add(elem(x)) }
+        }
         let r = this.dispatch("MODULE LOADEX", a.toArray(), false)
         return asBool(r)
     }
@@ -3805,7 +4033,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
         if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
         if (keepttl) { a.add("KEEPTTL") }
-        if (membersMembers.size > 0) {
+        if ((membersMembers.size > 0)) {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
@@ -3978,7 +4206,7 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if (membersMembers.size > 0) {
+        if ((membersMembers.size > 0)) {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
@@ -3994,7 +4222,7 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if (membersMembers.size > 0) {
+        if ((membersMembers.size > 0)) {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
@@ -4005,7 +4233,7 @@ public class SingleClient <: Command {
     public func sexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (membersMembers.size > 0) {
+        if ((membersMembers.size > 0)) {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
@@ -4124,9 +4352,15 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- byPattern) { a.add("BY"); a.add(elem(x)) }
-        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
-        if (let Some(x) <- limitCount) { a.add(elem(x)) }
-        for (x in getPatterns) { a.add(elem(x)) }
+        if ((limitOffset.isSome() || limitCount.isSome())) {
+            a.add("LIMIT")
+            if (let Some(x) <- limitOffset) { a.add(elem(x)) }
+            if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        }
+        if (getPatterns.size > 0) {
+            a.add("GET")
+            for (x in getPatterns) { a.add(elem(x)) }
+        }
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
         if (alphaSorting) { a.add("ALPHA") }
@@ -4139,9 +4373,15 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- byPattern) { a.add("BY"); a.add(elem(x)) }
-        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
-        if (let Some(x) <- limitCount) { a.add(elem(x)) }
-        for (x in getPatterns) { a.add(elem(x)) }
+        if ((limitOffset.isSome() || limitCount.isSome())) {
+            a.add("LIMIT")
+            if (let Some(x) <- limitOffset) { a.add(elem(x)) }
+            if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        }
+        if (getPatterns.size > 0) {
+            a.add("GET")
+            for (x in getPatterns) { a.add(elem(x)) }
+        }
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
         if (alphaSorting) { a.add("ALPHA") }
@@ -4152,7 +4392,7 @@ public class SingleClient <: Command {
     public func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (membersMembers.size > 0) {
+        if ((membersMembers.size > 0)) {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
@@ -4168,7 +4408,7 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if (membersMembers.size > 0) {
+        if ((membersMembers.size > 0)) {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
@@ -4184,7 +4424,7 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if (membersMembers.size > 0) {
+        if ((membersMembers.size > 0)) {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
@@ -4195,7 +4435,7 @@ public class SingleClient <: Command {
     public func spexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (membersMembers.size > 0) {
+        if ((membersMembers.size > 0)) {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
@@ -4214,7 +4454,7 @@ public class SingleClient <: Command {
     public func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (membersMembers.size > 0) {
+        if ((membersMembers.size > 0)) {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
@@ -4272,7 +4512,7 @@ public class SingleClient <: Command {
     public func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (membersMembers.size > 0) {
+        if ((membersMembers.size > 0)) {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
@@ -5218,7 +5458,7 @@ public class SingleClient <: Command {
         if (keepref) { a.add("KEEPREF") }
         if (delref) { a.add("DELREF") }
         if (acked) { a.add("ACKED") }
-        if (idsIds.size > 0) {
+        if ((idsIds.size > 0)) {
             a.add("IDS")
             for (x in idsIds) { a.add(elem(x)) }
         }
@@ -5234,8 +5474,11 @@ public class SingleClient <: Command {
         if (delref) { a.add("DELREF") }
         if (acked) { a.add("ACKED") }
         if (let Some(x) <- idmpautoPid) { a.add("IDMPAUTO"); a.add(elem(x)) }
-        if (let Some(x) <- idmpPid) { a.add("IDMP"); a.add(elem(x)) }
-        if (let Some(x) <- idmpIid) { a.add(elem(x)) }
+        if ((idmpPid.isSome() || idmpIid.isSome())) {
+            a.add("IDMP")
+            if (let Some(x) <- idmpPid) { a.add(elem(x)) }
+            if (let Some(x) <- idmpIid) { a.add(elem(x)) }
+        }
         if (maxlen) { a.add("MAXLEN") }
         if (minid) { a.add("MINID") }
         if (equal) { a.add("=") }
@@ -5305,7 +5548,7 @@ public class SingleClient <: Command {
         if (keepref) { a.add("KEEPREF") }
         if (delref) { a.add("DELREF") }
         if (acked) { a.add("ACKED") }
-        if (idsIds.size > 0) {
+        if ((idsIds.size > 0)) {
             a.add("IDS")
             for (x in idsIds) { a.add(elem(x)) }
         }
@@ -5434,7 +5677,7 @@ public class SingleClient <: Command {
         if (silent) { a.add("SILENT") }
         if (fail) { a.add("FAIL") }
         if (fatal) { a.add("FATAL") }
-        if (idsIds.size > 0) {
+        if ((idsIds.size > 0)) {
             a.add("IDS")
             for (x in idsIds) { a.add(elem(x)) }
         }
@@ -5473,7 +5716,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- maxcount) { a.add("MAXCOUNT"); a.add(elem(x)) }
         if (let Some(x) <- maxsize) { a.add("MAXSIZE"); a.add(elem(x)) }
         if (let Some(x) <- blockMilliseconds) { a.add("BLOCK"); a.add(elem(x)) }
-        if (streamsKeys.size > 0 || streamsIds.size > 0) {
+        if ((streamsKeys.size > 0 || streamsIds.size > 0)) {
             a.add("STREAMS")
             for (x in streamsKeys) { a.add(elem(x)) }
             for (x in streamsIds) { a.add(elem(x)) }
@@ -5484,16 +5727,18 @@ public class SingleClient <: Command {
 
     public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): PendingReply {
         let a = ArrayList<String>()
-        a.add("GROUP")
-        a.add(elem(group))
-        a.add(elem(groupConsumer))
+        if ((true || true)) {
+            a.add("GROUP")
+            a.add(elem(group))
+            a.add(elem(groupConsumer))
+        }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         if (let Some(x) <- maxcount) { a.add("MAXCOUNT"); a.add(elem(x)) }
         if (let Some(x) <- maxsize) { a.add("MAXSIZE"); a.add(elem(x)) }
         if (let Some(x) <- blockMilliseconds) { a.add("BLOCK"); a.add(elem(x)) }
         if (let Some(x) <- claimMinIdleTime) { a.add("CLAIM"); a.add(elem(x)) }
         if (noack) { a.add("NOACK") }
-        if (streamsKeys.size > 0 || streamsIds.size > 0) {
+        if ((streamsKeys.size > 0 || streamsIds.size > 0)) {
             a.add("STREAMS")
             for (x in streamsKeys) { a.add(elem(x)) }
             for (x in streamsIds) { a.add(elem(x)) }
@@ -5599,7 +5844,10 @@ public class SingleClient <: Command {
     public func zinter(keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false, withscores!: Bool = false): ArrayList<String> {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
-        for (x in weightsWeights) { a.add(elem(x)) }
+        if (weightsWeights.size > 0) {
+            a.add("WEIGHTS")
+            for (x in weightsWeights) { a.add(elem(x)) }
+        }
         if (sum) { a.add("SUM") }
         if (min) { a.add("MIN") }
         if (max) { a.add("MAX") }
@@ -5621,7 +5869,10 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(destination))
         for (x in keys) { a.add(elem(x)) }
-        for (x in weightsWeights) { a.add(elem(x)) }
+        if (weightsWeights.size > 0) {
+            a.add("WEIGHTS")
+            for (x in weightsWeights) { a.add(elem(x)) }
+        }
         if (sum) { a.add("SUM") }
         if (min) { a.add("MIN") }
         if (max) { a.add("MAX") }
@@ -5659,7 +5910,7 @@ public class SingleClient <: Command {
         a.add(elem(destination))
         if (nx) { a.add("NX") }
         if (xx) { a.add("XX") }
-        if (membersMembers.size > 0) {
+        if ((membersMembers.size > 0)) {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
@@ -5718,8 +5969,11 @@ public class SingleClient <: Command {
         if (byscore) { a.add("BYSCORE") }
         if (bylex) { a.add("BYLEX") }
         if (rev) { a.add("REV") }
-        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
-        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        if ((limitOffset.isSome() || limitCount.isSome())) {
+            a.add("LIMIT")
+            if (let Some(x) <- limitOffset) { a.add(elem(x)) }
+            if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        }
         if (withscores) { a.add("WITHSCORES") }
         let r = this.dispatch("ZRANGE", a.toArray(), false)
         return asStringList(r)
@@ -5730,8 +5984,11 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(min))
         a.add(elem(max))
-        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
-        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        if ((limitOffset.isSome() || limitCount.isSome())) {
+            a.add("LIMIT")
+            if (let Some(x) <- limitOffset) { a.add(elem(x)) }
+            if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        }
         let r = this.dispatch("ZRANGEBYLEX", a.toArray(), false)
         return asStringList(r)
     }
@@ -5742,8 +5999,11 @@ public class SingleClient <: Command {
         a.add(elem(min))
         a.add(elem(max))
         if (withscores) { a.add("WITHSCORES") }
-        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
-        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        if ((limitOffset.isSome() || limitCount.isSome())) {
+            a.add("LIMIT")
+            if (let Some(x) <- limitOffset) { a.add(elem(x)) }
+            if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        }
         let r = this.dispatch("ZRANGEBYSCORE", a.toArray(), false)
         return asStringList(r)
     }
@@ -5757,8 +6017,11 @@ public class SingleClient <: Command {
         if (byscore) { a.add("BYSCORE") }
         if (bylex) { a.add("BYLEX") }
         if (rev) { a.add("REV") }
-        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
-        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        if ((limitOffset.isSome() || limitCount.isSome())) {
+            a.add("LIMIT")
+            if (let Some(x) <- limitOffset) { a.add(elem(x)) }
+            if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        }
         let r = this.dispatch("ZRANGESTORE", a.toArray(), false)
         return asInt(r)
     }
@@ -5822,8 +6085,11 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(max))
         a.add(elem(min))
-        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
-        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        if ((limitOffset.isSome() || limitCount.isSome())) {
+            a.add("LIMIT")
+            if (let Some(x) <- limitOffset) { a.add(elem(x)) }
+            if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        }
         let r = this.dispatch("ZREVRANGEBYLEX", a.toArray(), false)
         return asStringList(r)
     }
@@ -5834,8 +6100,11 @@ public class SingleClient <: Command {
         a.add(elem(max))
         a.add(elem(min))
         if (withscores) { a.add("WITHSCORES") }
-        if (let Some(x) <- limitOffset) { a.add("LIMIT"); a.add(elem(x)) }
-        if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        if ((limitOffset.isSome() || limitCount.isSome())) {
+            a.add("LIMIT")
+            if (let Some(x) <- limitOffset) { a.add(elem(x)) }
+            if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        }
         let r = this.dispatch("ZREVRANGEBYSCORE", a.toArray(), false)
         return asStringList(r)
     }
@@ -5870,7 +6139,10 @@ public class SingleClient <: Command {
     public func zunion(keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false, withscores!: Bool = false): ArrayList<String> {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
-        for (x in weightsWeights) { a.add(elem(x)) }
+        if (weightsWeights.size > 0) {
+            a.add("WEIGHTS")
+            for (x in weightsWeights) { a.add(elem(x)) }
+        }
         if (sum) { a.add("SUM") }
         if (min) { a.add("MIN") }
         if (max) { a.add("MAX") }
@@ -5884,7 +6156,10 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(destination))
         for (x in keys) { a.add(elem(x)) }
-        for (x in weightsWeights) { a.add(elem(x)) }
+        if (weightsWeights.size > 0) {
+            a.add("WEIGHTS")
+            for (x in weightsWeights) { a.add(elem(x)) }
+        }
         if (sum) { a.add("SUM") }
         if (min) { a.add("MIN") }
         if (max) { a.add("MAX") }

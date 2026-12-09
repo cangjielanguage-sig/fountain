@@ -1620,7 +1620,7 @@ public class UnavailableNodeCommand <: Command {
     public func keys(pattern: String): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
-    public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String, emptyString!: Bool, copy!: Bool, replace!: Bool, auth!: ?String, auth2Username!: ?String, auth2Password!: ?String, keys!: Array<String>): PendingReply {
+    public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String, emptyString!: Bool, copy!: Bool, replace!: Bool, auth!: ?String, auth2Username!: ?String, auth2Password!: ?String, keys!: Array<String>): Bool {
         throw UnavailableNodeException(peer)
     }
     public func move(key: String, db: Int64): Bool {

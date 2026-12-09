@@ -34,7 +34,7 @@ public interface GenericCommand {
     func expireat(key: String, unixTimeSeconds: Int64, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): Bool
     func expiretime(key: String): Int64
     func keys(pattern: String): ArrayList<String>
-    func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String, emptyString!: Bool, copy!: Bool, replace!: Bool, auth!: ?String, auth2Username!: ?String, auth2Password!: ?String, keys!: Array<String>): PendingReply
+    func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String, emptyString!: Bool, copy!: Bool, replace!: Bool, auth!: ?String, auth2Username!: ?String, auth2Password!: ?String, keys!: Array<String>): Bool
     func move(key: String, db: Int64): Bool
     func object(args: Array<String>): PendingReply
     func objectEncoding(key: String): ?String

@@ -272,3 +272,20 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 - 全部容量/检查参数**逐节点透传**给该节点的 `ClientPool.regular`；
 - 每个节点的**阻塞池固定 0/0 + maxSize 4**（不继承 `initSize`/`minSize`，否则阻塞池会被预热成常驻连接，违背"空闲不留连接"）；
 - 后续 `addNode()` 新加入的节点沿用同一组参数，保证"同一集群内各节点池策略一致"。
+
+### 13.10 返回类型定型的五条决策（T3.4，已拍板）
+
+1. **多态命令按参数拆方法**（如 `georadius` 与 `georadiusWithDetail`），不返回"字段全可选"的统一结构；
+2. 管理类命令允许**弱类型兜底**：`JSON.*` 统一 `JsonValue`，形状不稳的管理类用 `String`/`HashMap`/`JsonValue`；
+3. 结构体放新包 **`f_redis/value/`**（`StreamEntry`、`SearchDoc`、`ClusterSlot`、`TsSample`、`GeoResult` 等），字段用**有序对** `ArrayList<(String, String)>` 保序且允许重名；
+4. 空值语义统一为 **`Option`**：无结果、键不存在均返回 `None`，不用空列表冒充"没有"；
+5. 每个结构体提供 **`raw()`** 逃生口（返回 `PendingReply`），应对版本差异。
+
+### 13.11 生成器记录结构改为树（T5.1b3）
+
+原先 `PLAN_RECORD` 是扁平列表 + `__group_token__` 标记，遇到内层标记会**提前截断外层**，导致嵌套块被打平。现改为：
+
+- 记录：`_expand_arg` 把子节点挂到父节点的 `children`；带 token 的多子参数块一律成组；
+- 发射：`emit_nodes` 递归，组节点条件 = 子节点存在性之或，`true` 时直接发 token 不发 `if`；
+- 收益：`FT.AGGREGATE`/`FT.HYBRID`/`MIGRATE` 不再需要兜底；`has_block_token` 兜底删除；
+- 顺带修掉两个隐性 bug：空字符串 token 被 `or` 误判成 `None`（`MIGRATE` 的 `empty-string`）、带 token 的多值参数丢掉 token（`MIGRATE KEYS`）。
