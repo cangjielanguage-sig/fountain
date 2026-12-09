@@ -3105,7 +3105,6 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         for (x in patterns) { a.add(elem(x)) }
         let r = this.dispatch("PSUBSCRIBE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：PSUBSCRIBE")
     }
 
     public func psync(replicationid: String, offset: Int64): String {
@@ -3180,7 +3179,6 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         for (x in patterns) { a.add(elem(x)) }
         let r = this.dispatch("PUNSUBSCRIBE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：PUNSUBSCRIBE")
     }
 
     public func quit(): Bool {
@@ -3666,7 +3664,6 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         for (x in shardchannels) { a.add(elem(x)) }
         let r = this.dispatch("SSUBSCRIBE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SSUBSCRIBE")
     }
 
     public func strlen(key: String): Int64 {
@@ -3684,7 +3681,6 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         for (x in channels) { a.add(elem(x)) }
         let r = this.dispatch("SUBSCRIBE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SUBSCRIBE")
     }
 
     public func substr(key: String, start: Int64, end: Int64): ?String {
@@ -3724,7 +3720,6 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         for (x in shardchannels) { a.add(elem(x)) }
         let r = this.dispatch("SUNSUBSCRIBE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SUNSUBSCRIBE")
     }
 
     public func swapdb(index1: Int64, index2: Int64): Bool {
@@ -4429,7 +4424,6 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         for (x in channels) { a.add(elem(x)) }
         let r = this.dispatch("UNSUBSCRIBE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：UNSUBSCRIBE")
     }
 
     public func unwatch(): Bool {

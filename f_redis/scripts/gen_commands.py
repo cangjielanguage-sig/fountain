@@ -1082,6 +1082,9 @@ def client_body(method, params, ret, todo, cmd, body_lines, is_write):
         lines.append('    }')
         return '\n'.join(lines)
     lines.append('        let r = this.dispatch("' + cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + ')')
+    if ret == 'Unit':
+        lines.append('    }')
+        return '\n'.join(lines)
     conv = CONV.get(ret)
     if conv is None:
         lines.append('        throw RedisErrorException("返回类型待定型（T3.4）：' + cmd + '")')
