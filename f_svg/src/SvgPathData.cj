@@ -269,10 +269,7 @@ public class SvgPathData <: ToString {
                     currentX = values[0]
                     currentY = values[1]
                 case ArcTo =>
-                    let arcValues = ArrayList<Float64>()
-                    for (index in 0..5) {
-                        arcValues.add(command.values[index])
-                    }
+                    let arcValues = ArrayList<Float64>(command.values[0..5])
                     if (command.relative) {
                         arcValues.add(currentX + command.values[5])
                         arcValues.add(currentY + command.values[6])

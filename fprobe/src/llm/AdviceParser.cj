@@ -55,10 +55,7 @@ public class AdviceParser {
             if (lines[end - 1].trimAscii().startsWith("```")) {
                 end -= 1
             }
-            let body = ArrayList<String>()
-            for (i in 1..end) {
-                body.add(lines[i])
-            }
+            let body = ArrayList<String>(lines[1..end])
             return join(body, "\n").trimAscii()
         }
         trimmed
