@@ -703,79 +703,79 @@ public class UnavailableNodeCommand <: Command {
     public func geosearchstore(destination: String, source: String, frommemberMember!: ?String, fromlonlatLongitude!: ?Float64, fromlonlatLatitude!: ?Float64, byradiusRadius!: ?Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, byboxWidth!: ?Float64, height!: ?Float64, m2!: Bool, km2!: Bool, ft2!: Bool, mi2!: Bool, asc!: Bool, desc!: Bool, count!: ?Int64, any!: Bool, storedist!: Bool): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func jsonArrappend(key: String, path: String, jsons: Array<String>): ?String {
+    public func jsonArrappend(key: String, path: String, jsons: Array<String>): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64, stop!: ?Int64): ?String {
+    public func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64, stop!: ?Int64): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): ?String {
+    public func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonArrlen(key: String, path!: ?String): ?String {
+    public func jsonArrlen(key: String, path!: ?String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonArrpop(key: String, formatSTRINGS!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, path!: ?String, index!: ?Int64): ?String {
+    public func jsonArrpop(key: String, formatSTRINGS!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, path!: ?String, index!: ?Int64): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): ?String {
+    public func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonClear(key: String, path!: ?String): ?String {
+    public func jsonClear(key: String, path!: ?String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonDebug(memory!: Bool, help!: Bool, key!: ?String, path!: ?String): ?String {
+    public func jsonDebug(memory!: Bool, help!: Bool, key!: ?String, path!: ?String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonDel(key: String, path!: ?String): ?String {
+    public func jsonDel(key: String, path!: ?String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonForget(key: String, path!: ?String): ?String {
+    public func jsonForget(key: String, path!: ?String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonGet(key: String, indent!: ?String, newline!: ?String, space!: ?String, formatSTRING!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, paths!: Array<String>): ?String {
+    public func jsonGet(key: String, indent!: ?String, newline!: ?String, space!: ?String, formatSTRING!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, paths!: Array<String>): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): ?String {
+    public func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonMget(keys: Array<String>, path: String): ?String {
+    public func jsonMget(keys: Array<String>, path: String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonMset(key: String, path: String, json: String): ?String {
+    public func jsonMset(key: String, path: String, json: String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonNumincrby(key: String, path: String, number: Float64): ?String {
+    public func jsonNumincrby(key: String, path: String, number: Float64): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonNummultby(key: String, path: String, number: Float64): ?String {
+    public func jsonNummultby(key: String, path: String, number: Float64): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonNumpowby(key: String, path: String, number: Float64): ?String {
+    public func jsonNumpowby(key: String, path: String, number: Float64): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonObjkeys(key: String, path!: ?String): ?String {
+    public func jsonObjkeys(key: String, path!: ?String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonObjlen(key: String, path!: ?String): ?String {
+    public func jsonObjlen(key: String, path!: ?String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonResp(key: String, path!: ?String): ?String {
+    public func jsonResp(key: String, path!: ?String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonSet(key: String, path: String, json: String, nx!: Bool, xx!: Bool, fphaBF16!: Bool, fphaFP16!: Bool, fphaFP32!: Bool, fphaFP64!: Bool, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): ?String {
+    public func jsonSet(key: String, path: String, json: String, nx!: Bool, xx!: Bool, fphaBF16!: Bool, fphaFP16!: Bool, fphaFP32!: Bool, fphaFP64!: Bool, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonStrappend(key: String, jsonString: String, path!: ?String): ?String {
+    public func jsonStrappend(key: String, jsonString: String, path!: ?String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonStrlen(key: String, path!: ?String): ?String {
+    public func jsonStrlen(key: String, path!: ?String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonToggle(key: String, path: String): ?String {
+    public func jsonToggle(key: String, path: String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
-    public func jsonType(key: String, path!: ?String): ?String {
+    public func jsonType(key: String, path!: ?String): ?JsonValue {
         throw UnavailableNodeException(peer)
     }
     public func ftAggregate(index: String, query: String, verbatim!: Bool, counts!: Array<(String, String)>, timeout!: ?Duration, loadall!: Bool, groupbyNargs!: ?Int64, propertys!: Array<String>, reduceToken!: Bool, count!: Bool, countDistinct!: Bool, countDistinctish!: Bool, sum!: Bool, min!: Bool, max!: Bool, avg!: Bool, stddev!: Bool, quantile!: Bool, tolist!: Bool, firstValue!: Bool, randomSample!: Bool, nargs!: ?Int64, args!: Array<String>, collectToken!: Bool, nargs2!: ?Int64, fields!: Array<String>, fieldsall!: Bool, sortbyToken!: Bool, nargs3!: ?Int64, fields2!: Array<(String, String)>, limitToken!: Bool, offset!: ?Int64, count2!: ?Int64, distinct!: Bool, asCmdName!: ?String, sortbyNargs!: ?Int64, propertys2!: Array<(String, String)>, maxNum!: ?Int64, expressions!: Array<(String, String)>, limit!: Bool, offset2!: ?Int64, num!: ?Int64, filter!: ?String, withcursor!: Bool, countReadSize!: ?Int64, maxidleIdleTime!: ?Int64, params!: Bool, nargs4!: ?Int64, names!: Array<(String, String)>, dialect!: ?Int64): PendingReply {

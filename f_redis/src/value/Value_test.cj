@@ -60,4 +60,15 @@ public class Value_test {
         let list = asStreamEntries(arr([entry]))
         @Assert(false, list[0].raw().isError())
     }
+
+    @TestCase
+    public func jsonTextParsesToValue(): Unit {
+        let parsed = asJson(bulk("{\"a\":1,\"b\":[true,null]}"))
+        @Assert(false, parsed.isNone())
+        match (parsed) {
+            case Some(v) =>
+                @Assert("{\"a\":1,\"b\":[true,null]}", v.toString())
+            case None => @Fail("应为 JsonValue")
+        }
+    }
 }

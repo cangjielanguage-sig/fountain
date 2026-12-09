@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_redis.value
 
 import std.collection.ArrayList
+import fountain::f_data.json.JsonValue
 import fountain::f_redis.convert.{asFloat, asInt, asString, itemsOf}
 import fountain::f_redis.exception.RedisErrorException
 import fountain::f_redis.resp.Reply
@@ -83,4 +84,12 @@ protected func asTsSampleOpt(reply: Reply): Option<TsSample> {
         return None
     }
     return Some(parseTsSample(reply))
+}
+
+/** 批量字符串里的 JSON 文本 → `JsonValue`。 */
+protected func asJson(reply: Reply): Option<JsonValue> {
+    match (asString(reply)) {
+        case Some(text) => return Some(JsonValue.fromStr(text))
+        case None => return None
+    }
 }
