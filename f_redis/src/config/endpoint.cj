@@ -15,6 +15,8 @@ limitations under the License.
  */
 package fountain::f_redis.config
 
+import std.time.*
+
 /**
  * 单个节点的连接配置。
  *
@@ -28,15 +30,18 @@ public class EndpointConfig {
     public let password: ?String
     public let db: Int64
     public let clientName: ?String
+    public let connectTimeout: Duration
 
     public init(host: String, port: UInt16, user!: ?String = None, password!: ?String = None,
-                db!: Int64 = 0, clientName!: ?String = None) {
+                db!: Int64 = 0, clientName!: ?String = None,
+                connectTimeout!: Duration = 3 * Duration.second) {
         this.host = host
         this.port = port
         this.user = user
         this.password = password
         this.db = db
         this.clientName = clientName
+        this.connectTimeout = connectTimeout
     }
 
     /** `host:port`，用于异常消息、日志与节点标识。 */

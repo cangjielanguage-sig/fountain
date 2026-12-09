@@ -227,3 +227,12 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 - `checkOnCreation` 默认 **false**：新建连接刚握手成功，再 ping 一次白花 RTT；需要严格校验时可显式打开。探活主要交给 `checkOnBorrowing` / `checkOnReturning`；
 - `checker` 不只看 `isClosed()`，还发一次 `PING` 并比对 `PONG`（异常视为不健康）；
 - 关闭后 `borrow()` **先判 `pool.isClosed()` 快速失败**，否则 `get(timeout = Duration.Max)` 会永久阻塞。
+
+### 13.5 建连与握手超时（T2.9）
+
+`EndpointConfig.connectTimeout`（默认 **3 秒**）同时约束两段：
+
+1. **`TcpSocket.connect()`**：看门狗线程在超时后 `socket.close()`；注意 OS 层 `connect` 未必能被 close 打断，这条是**尽力而为**，主要防"连接已建立但迟迟不返回"类场景；
+2. **握手读**：每条握手命令的回复都用 `readWithTimeout(Some(connectTimeout))`，超时即判连接不可用并抛 `ConnectionException`。
+
+实测：假服务端 accept 后一个字节都不写，`connectTimeout = 300ms` 时 **307ms** 抛 `ConnectionException`（此前会永久阻塞）。

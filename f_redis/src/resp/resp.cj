@@ -41,13 +41,23 @@ protected class Resp <: Resource {
     protected init(config: EndpointConfig) {
         this.peer = config.peer()
         this.socket = TcpSocket(config.host, config.port)
+        // 建连也受 connectTimeout 约束：看门狗在超时后关闭 socket，让阻塞的 connect/read 返回错误
+        let connected = AtomicBool(false)
+        spawn {
+            sleep(config.connectTimeout)
+            if (!connected.load() && !closed.load()) {
+                closed.store(true)
+                socket.close()
+            }
+        }
         this.socket.connect()
+        connected.store(true)
         try {
             let handshake = Handshake(config)
             while (!handshake.isDone()) {
                 if (let Some((command, args)) <- handshake.current()) {
                     this.socket.write(encodeCommand(command, args))
-                    handshake.onReply(readReply())
+                    handshake.onReply(readWithTimeout(Some(config.connectTimeout)))
                 } else {
                     break
                 }
