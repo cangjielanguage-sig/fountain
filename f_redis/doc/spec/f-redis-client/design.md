@@ -28,7 +28,7 @@
 | C18 | 所有 `*Command` 只在 `f_redis.command` 声明；`Command` 为唯一组合根 |
 | C19 | 协议实现集中在 `f_redis.resp`，模块内唯一入口 `protected class Resp` |
 | C20 | 池参数与 `f_pool` 对齐：`checkOnReturning`、`Duration` 类型的超时 |
-| C21 | 门面 `Redis` 集中配置；`MasterSlaves` = 1 主 N 从 |
+| C21 | 门面 `Redis` 集中配置（含 `retryOnWrite`/`kickUnavailable`）；`MasterSlaves` = 1 主 N 从 |
 | C22 | 命令参数逐项展开，禁用 `args: Array<String>`（20 个容器命令除外） |
 
 ## 2. 包结构与依赖方向
@@ -46,7 +46,12 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
    └─ fountain::f_redis.exception    全部异常（BaseException 子类）
 ```
 
-依赖方向**单向向下**：门面 → client → pool → resp；`command` 是最底层契约，被 client/pool 实现，不反向依赖它们。`resp` 不依赖 `command`（只产出 `Reply`）。避免环：`pool` 需要 `client`，`client` 需要 `pool`（`MasterSlaveClient` 与 `MasterSlavePool` 互相需要）——用**接口反转**解决：`MasterSlaveClient` 只依赖 `command.Command`，池由 `pool` 包持有并注入配置。
+依赖方向**单向向下**：**门面 → pool → client → resp**。含义是：池持有并池化客户端（`SinglePool` 持 `SingleClient`，`MasterSlavePool` 持 `MasterSlaveClient`），客户端只向下依赖协议层，**客户端不感知池的存在**。因此 `MasterSlaveClient`（主 1 + 每从 1 连接）不需要引用 `MasterSlavePool`，也不存在"客户端与池互相依赖"的环。
+
+- `command` 是横切的**契约层**：被 `pool` 与 `client` 实现（两者都实现 `Command`），本身不依赖任何实现包。
+- `resp` 不依赖 `command`（只产出 `Reply`），是依赖链的最底层（`exception` 与 `command` 同级、可被任意层引用）。
+- `cluster`/`ring`/`sentinel` 属于**策略包**，被 `pool`/`client` 引用；`pubsub` 被 `client` 与 `pool` 引用。
+- 门面是唯一知道全部拓扑装配顺序的包，故位于最上层；它只依赖 `pool`/`client` 的公开类型，不触碰 `resp`。
 
 ## 3. 关键类型与职责
 

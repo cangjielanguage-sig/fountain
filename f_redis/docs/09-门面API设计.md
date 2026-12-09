@@ -13,6 +13,7 @@ public class Redis {
         blockingMaxSize!: Int64 = 4,                        // 阻塞池上限
         blockingBorrowTimeout!: Duration = Duration.Zero,   // 阻塞池借出超时
         retryOnWrite!: Bool = false,                        // 六个入口统一透传
+        kickUnavailable!: Bool = false,                     // 多主场景：主不可用时是否摘出路由（见 05 文档 7 节）
         user!: ?String = None,                              // ACL 用户名（6.0+）
         password!: ?String = None,                          // 密码
         db!: Int64 = 0,                                     // 逻辑库
@@ -22,6 +23,8 @@ public class Redis {
     )
 }
 ```
+
+`kickUnavailable` 只对多主场景生效（`multi(Array<MasterSlaves>)`、`sentinel(...)` 且拓扑为多主），单主场景下门面会忽略它并在日志中提示一次（与 05 文档 7 节一致）：`true` 表示主不可用立即摘出环、由剩余主承接（可能错位），`false` 表示保留路由位置、命令直接失败（宁可失败不要错位）。
 
 门面实例是**不可变配置 + 纯工厂**：`Redis` 自己不持有任何连接，调用工厂方法时才建连接池。同一个 `Redis` 实例可被多线程共享（无状态）；但它**不缓存**已创建的客户端——同一地址调两次 `single()` 会得到两个独立连接池，调用方应自行持有返回值。
 

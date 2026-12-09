@@ -70,7 +70,7 @@
 ## 9. 门面
 
 - [ ] T9.1 `MasterSlaves` 值语义与从节点顺序
-- [ ] T9.2 `Redis` 工厂：6 个入口 + 参数原样下发 + 不缓存
+- [ ] T9.2 `Redis` 工厂：6 个入口 + 参数原样下发（含 `retryOnWrite`、`kickUnavailable`）+ 不缓存；`kickUnavailable` 仅在多主生效，单主忽略并提示
 - [ ] T9.3 静态拓扑哨兵（`sentinel(Array<MasterSlaves>)`）不建控制连接；`cluster(Array<MasterSlaves>)` 仍取槽表
 
 ## 10. 文档与收尾
