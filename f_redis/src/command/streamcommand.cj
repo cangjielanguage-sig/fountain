@@ -22,13 +22,13 @@ import fountain::f_redis.exception.UnavailableNodeException
 
 public interface StreamCommand {
     func xack(key: String, group: String, ids: Array<String>): Int64
-    func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool, delref!: Bool, acked!: Bool): ArrayList<Int64>
+    func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool, delref!: Bool, acked!: Bool): PendingReply
     func xadd(key: String, fields: Array<(String, String)>, nomkstream!: Bool, keepref!: Bool, delref!: Bool, acked!: Bool, idmpautoPid!: ?String, idmpPid!: ?String, idmpIid!: ?String, maxlen!: Bool, minid!: Bool, equal!: Bool, approximately!: Bool, threshold!: ?String, limitCount!: ?Int64, autoId!: Bool, id!: ?String): ?String
     func xautoclaim(key: String, group: String, consumer: String, minIdleTime: Int64, start: String, count!: ?Int64, justid!: Bool): PendingReply
     func xcfgset(key: String, idmpDuration!: ?Int64, idmpMaxsize!: ?Int64): Bool
     func xclaim(key: String, group: String, consumer: String, minIdleTime: Int64, ids: Array<String>, idleMs!: ?Int64, timeUnixTimeMilliseconds!: ?Int64, retrycountCount!: ?Int64, force!: Bool, justid!: Bool, lastid!: ?String): PendingReply
     func xdel(key: String, ids: Array<String>): Int64
-    func xdelex(key: String, idsIds: Array<String>, keepref!: Bool, delref!: Bool, acked!: Bool): ArrayList<Int64>
+    func xdelex(key: String, idsIds: Array<String>, keepref!: Bool, delref!: Bool, acked!: Bool): PendingReply
     func xgroup(args: Array<String>): PendingReply
     func xgroupCreate(key: String, group: String, id!: ?String, newId!: Bool, mkstream!: Bool, entriesread!: ?Int64): Bool
     func xgroupCreateconsumer(key: String, group: String, consumer: String): Int64
@@ -43,7 +43,7 @@ public interface StreamCommand {
     func xinfoHelp(): ArrayList<String>
     func xinfoStream(key: String, full!: Bool, count!: ?Int64): PendingReply
     func xlen(key: String): Int64
-    func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool, fail!: Bool, fatal!: Bool, retrycountCount!: ?Int64, force!: Bool): ArrayList<Int64>
+    func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool, fail!: Bool, fatal!: Bool, retrycountCount!: ?Int64, force!: Bool): PendingReply
     func xpending(key: String, group: String, idleMinIdleTime!: ?Int64, start!: ?String, end!: ?String, count!: ?Int64, consumer!: ?String): HashMap<String, String>
     func xrange(key: String, start: String, end: String, count!: ?Int64): PendingReply
     func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64, maxcount!: ?Int64, maxsize!: ?Int64, blockMilliseconds!: ?Int64): PendingReply

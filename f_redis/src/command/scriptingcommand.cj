@@ -29,7 +29,7 @@ public interface ScriptingCommand {
     func fcallRo(function: String, keys!: Array<String>, args!: Array<String>): PendingReply
     func function(args: Array<String>): PendingReply
     func functionDelete(libraryName: String): Bool
-    func functionDump(): Array<Byte>
+    func functionDump(): PendingReply
     func functionFlush(async!: Bool, sync!: Bool): Bool
     func functionHelp(): ArrayList<String>
     func functionKill(): Bool
@@ -39,7 +39,7 @@ public interface ScriptingCommand {
     func functionStats(): PendingReply
     func script(args: Array<String>): PendingReply
     func scriptDebug(yes!: Bool, sync!: Bool, no!: Bool): Bool
-    func scriptExists(sha1s: Array<String>): ArrayList<Bool>
+    func scriptExists(sha1s: Array<String>): PendingReply
     func scriptFlush(async!: Bool, sync!: Bool): Bool
     func scriptHelp(): ArrayList<String>
     func scriptKill(): Bool

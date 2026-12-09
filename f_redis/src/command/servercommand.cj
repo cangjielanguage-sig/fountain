@@ -65,7 +65,7 @@ public interface ServerCommand {
     func flushall(async!: Bool, sync!: Bool): Bool
     func flushdb(async!: Bool, sync!: Bool): Bool
     func hotkeys(args: Array<String>): PendingReply
-    func hotkeysGet(): ArrayList<(String, Int64)>
+    func hotkeysGet(): PendingReply
     func hotkeysHelp(): ArrayList<String>
     func hotkeysReset(): Bool
     func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool, metricsNet!: Bool, countK!: ?Int64, durationSeconds!: ?Int64, sampleRatio!: ?Int64, counts!: Array<(Int64, Int64)>): Bool
@@ -77,7 +77,7 @@ public interface ServerCommand {
     func latencyGraph(event: String): String
     func latencyHelp(): ArrayList<String>
     func latencyHistogram(commands!: Array<String>): PendingReply
-    func latencyHistory(event: String): ArrayList<(Int64, Int64)>
+    func latencyHistory(event: String): PendingReply
     func latencyLatest(): PendingReply
     func latencyReset(events!: Array<String>): Int64
     func lolwut(version!: ?Int64): String
@@ -110,6 +110,6 @@ public interface ServerCommand {
     func slowlogReset(): Bool
     func swapdb(index1: Int64, index2: Int64): Bool
     func sync(): PendingReply
-    func time(): (Int64, Int64)
+    func time(): PendingReply
     func trimslots(numranges: Array<(Int64, String)>): Bool
 }

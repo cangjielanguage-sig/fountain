@@ -213,7 +213,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 
 ### 13.2 返回类型转换
 
-按 4.1 映射表逐类型选择 `convert` 包里的函数（`asString`/`asInt`/`asFloat`/`asBool`/`asStringList`/`asStringMap`/`asStringSet`/`asScoredPairs`）；`Unit` 方法不转返回值；`PendingReply`（103 条未定型）**生成时直接抛 `RedisErrorException("返回类型待定型（T3.4）：<命令>")`**——宁可显式失败，也不返回一个假的占位对象。
+按 4.1 映射表逐类型选择 `convert` 包里的函数（`asString`/`asInt`/`asFloat`/`asBool`/`asStringList`/`asStringMap`/`asStringSet`/`asScoredPairs`）；`Unit` 方法不转返回值；`PendingReply`（未定型返回类型）**不再抛异常**：命令照常下发，回复装进 `PendingReply`，调用方用 `text()/number()/texts()/isError()` 取值；参数拼装尚不支持的命令（`BITCONVERT` 等 5 条）返回 `PendingReply.error(原因)` 的**错误值**，同样不抛。理由：调用方不必为每次调用写 try/catch，且"命令是否可用"变成可检查的数据而非控制流。
 
 ### 13.3 重试与错误
 

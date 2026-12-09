@@ -63,7 +63,8 @@ public class SingleClient <: Command {
 
     public func acl(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：ACL")
+        let r = this.dispatch("ACL", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func aclCat(category!: ?String = None): ArrayList<String> {
@@ -99,7 +100,8 @@ public class SingleClient <: Command {
     public func aclGetuser(username: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(username))
-        throw RedisErrorException("返回类型待定型（T3.4）：ACL GETUSER")
+        let r = this.dispatch("ACL GETUSER", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func aclHelp(): ArrayList<String> {
@@ -124,7 +126,8 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         if (let Some(x) <- count) { a.add(elem(x)) }
         if (reset) { a.add("RESET") }
-        throw RedisErrorException("返回类型待定型（T3.4）：ACL LOG")
+        let r = this.dispatch("ACL LOG", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func aclSave(): Bool {
@@ -258,12 +261,12 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func armget(key: String, indexs: Array<Int64>): ArrayList<?String> {
+    public func armget(key: String, indexs: Array<Int64>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in indexs) { a.add(elem(x)) }
         let r = this.dispatch("ARMGET", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：ARMGET")
+        return PendingReply(r)
     }
 
     public func armset(key: String, indexs: Array<(Int64, String)>): Int64 {
@@ -298,7 +301,8 @@ public class SingleClient <: Command {
         if (matchCmd) { a.add("MATCH") }
         if (let Some(x) <- value) { a.add(elem(x)) }
         if (used) { a.add("USED") }
-        throw RedisErrorException("返回类型待定型（T3.4）：AROP")
+        let r = this.dispatch("AROP", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func arring(key: String, size: Int64, values: Array<String>): Int64 {
@@ -310,14 +314,14 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func arscan(key: String, start: Int64, end: Int64, limit!: ?Int64 = None): (Int64, ArrayList<String>) {
+    public func arscan(key: String, start: Int64, end: Int64, limit!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(start))
         a.add(elem(end))
         if (let Some(x) <- limit) { a.add("LIMIT"); a.add(elem(x)) }
         let r = this.dispatch("ARSCAN", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：ARSCAN")
+        return PendingReply(r)
     }
 
     public func arseek(key: String, index: Int64): Int64 {
@@ -353,7 +357,8 @@ public class SingleClient <: Command {
 
     public func backup(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：BACKUP")
+        let r = this.dispatch("BACKUP", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func backupAbort(): Bool {
@@ -376,7 +381,8 @@ public class SingleClient <: Command {
 
     public func backupList(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：BACKUP LIST")
+        let r = this.dispatch("BACKUP LIST", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func backupSeal(): Bool {
@@ -393,7 +399,8 @@ public class SingleClient <: Command {
 
     public func backupStatus(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：BACKUP STATUS")
+        let r = this.dispatch("BACKUP STATUS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func bfAdd(key: String, item: String): Bool {
@@ -438,7 +445,7 @@ public class SingleClient <: Command {
         return asStringMap(r)
     }
 
-    public func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64 = None, error!: ?Float64 = None, expansion!: ?Int64 = None, nocreate!: Bool = false, nonscaling!: Bool = false, items!: Bool = false): ArrayList<Bool> {
+    public func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64 = None, error!: ?Float64 = None, expansion!: ?Int64 = None, nocreate!: Bool = false, nonscaling!: Bool = false, items!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- capacity) { a.add("CAPACITY"); a.add(elem(x)) }
@@ -449,7 +456,7 @@ public class SingleClient <: Command {
         if (items) { a.add("ITEMS") }
         for (x in items2) { a.add(elem(x)) }
         let r = this.dispatch("BF.INSERT", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BF.INSERT")
+        return PendingReply(r)
     }
 
     public func bfLoadchunk(key: String, iterator: Int64, data: String): Bool {
@@ -461,20 +468,20 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func bfMadd(key: String, items: Array<String>): ArrayList<Bool> {
+    public func bfMadd(key: String, items: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
         let r = this.dispatch("BF.MADD", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BF.MADD")
+        return PendingReply(r)
     }
 
-    public func bfMexists(key: String, items: Array<String>): ArrayList<Bool> {
+    public func bfMexists(key: String, items: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
         let r = this.dispatch("BF.MEXISTS", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BF.MEXISTS")
+        return PendingReply(r)
     }
 
     public func bfReserve(key: String, errorRate: Float64, capacity: Int64, expansion!: ?Int64 = None, nonscaling!: Bool = false): Bool {
@@ -488,12 +495,12 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func bfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
+    public func bfScandump(key: String, iterator: Int64): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(iterator))
         let r = this.dispatch("BF.SCANDUMP", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BF.SCANDUMP")
+        return PendingReply(r)
     }
 
     public func bgrewriteaof(): Bool {
@@ -510,7 +517,7 @@ public class SingleClient <: Command {
     }
 
     public func bitconvert(key: String): PendingReply {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：BITCONVERT")
+        return PendingReply.error("参数拼装待完善（T5.1b3）：BITCONVERT")
     }
 
     public func bitcount(key: String, start!: ?Int64 = None, end!: ?Int64 = None, byte!: Bool = false, bit!: Bool = false): Int64 {
@@ -524,7 +531,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func bitfield(key: String, getEncoding!: ?String = None, getOffset!: ?Int64 = None, wrap!: Bool = false, sat!: Bool = false, fail!: Bool = false, setEncoding!: ?String = None, setOffset!: ?Int64 = None, setValue!: ?Int64 = None, incrbyEncoding!: ?String = None, incrbyOffset!: ?Int64 = None, incrbyIncrement!: ?Int64 = None): ArrayList<?Int64> {
+    public func bitfield(key: String, getEncoding!: ?String = None, getOffset!: ?Int64 = None, wrap!: Bool = false, sat!: Bool = false, fail!: Bool = false, setEncoding!: ?String = None, setOffset!: ?Int64 = None, setValue!: ?Int64 = None, incrbyEncoding!: ?String = None, incrbyOffset!: ?Int64 = None, incrbyIncrement!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- getEncoding) { a.add("GET"); a.add(elem(x)) }
@@ -539,10 +546,10 @@ public class SingleClient <: Command {
         if (let Some(x) <- incrbyOffset) { a.add(elem(x)) }
         if (let Some(x) <- incrbyIncrement) { a.add(elem(x)) }
         let r = this.dispatch("BITFIELD", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BITFIELD")
+        return PendingReply(r)
     }
 
-    public func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): ArrayList<?Int64> {
+    public func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (kv in encodings) {
@@ -550,7 +557,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[1]))
         }
         let r = this.dispatch("BITFIELD_RO", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BITFIELD_RO")
+        return PendingReply(r)
     }
 
     public func bitop(destkey: String, keys: Array<String>, and!: Bool = false, or!: Bool = false, xor!: Bool = false, not!: Bool = false, diff!: Bool = false, diff1!: Bool = false, andor!: Bool = false, one!: Bool = false): Int64 {
@@ -590,16 +597,18 @@ public class SingleClient <: Command {
         if (bit) { a.add("BIT") }
         if (let Some(x) <- limitCount) { a.add("LIMIT"); a.add(elem(x)) }
         if (zeros) { a.add("ZEROS") }
-        throw RedisErrorException("返回类型待定型（T3.4）：BITRANGEINTARRAY")
+        let r = this.dispatch("BITRANGEINTARRAY", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func bitroarop(op: String, destkey: String, keys: Array<String>): PendingReply {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：BITROAROP")
+        return PendingReply.error("参数拼装待完善（T5.1b3）：BITROAROP")
     }
 
     public func bless(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：BLESS")
+        let r = this.dispatch("BLESS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func blessClear(key: String, noEvict!: Bool = false): Bool {
@@ -617,13 +626,13 @@ public class SingleClient <: Command {
         return asStringOrEmpty(r)
     }
 
-    public func blessScan(cursor: Int64, noEvict!: Bool = false, count!: ?Int64 = None): (Int64, ArrayList<String>) {
+    public func blessScan(cursor: Int64, noEvict!: Bool = false, count!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(cursor))
         if (noEvict) { a.add("NO-EVICT") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("BLESS SCAN", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BLESS SCAN")
+        return PendingReply(r)
     }
 
     public func blessSet(key: String, noEvict!: Bool = false): Bool {
@@ -647,7 +656,7 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
+    public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(source))
         a.add(elem(destination))
@@ -661,10 +670,10 @@ public class SingleClient <: Command {
         if (obo) { a.add("OBO") }
         if (bulk) { a.add("BULK") }
         let r = this.dispatch("BLMOVEM", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BLMOVEM")
+        return PendingReply(r)
     }
 
-    public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
+    public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(timeout))
         for (x in keys) { a.add(elem(x)) }
@@ -672,23 +681,23 @@ public class SingleClient <: Command {
         if (right) { a.add("RIGHT") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("BLMPOP", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BLMPOP")
+        return PendingReply(r)
     }
 
-    public func blpop(keys: Array<String>, timeout: Duration): ?(String, String) {
+    public func blpop(keys: Array<String>, timeout: Duration): PendingReply {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(timeout))
         let r = this.dispatch("BLPOP", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BLPOP")
+        return PendingReply(r)
     }
 
-    public func brpop(keys: Array<String>, timeout: Duration): ?(String, String) {
+    public func brpop(keys: Array<String>, timeout: Duration): PendingReply {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(timeout))
         let r = this.dispatch("BRPOP", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BRPOP")
+        return PendingReply(r)
     }
 
     public func brpoplpush(source: String, destination: String, timeout: Duration): ?String {
@@ -712,7 +721,7 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
+    public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(timeout))
         for (x in keys) { a.add(elem(x)) }
@@ -720,23 +729,23 @@ public class SingleClient <: Command {
         if (max) { a.add("MAX") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("BZMPOP", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BZMPOP")
+        return PendingReply(r)
     }
 
-    public func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64) {
+    public func bzpopmax(keys: Array<String>, timeout: Duration): PendingReply {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(timeout))
         let r = this.dispatch("BZPOPMAX", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BZPOPMAX")
+        return PendingReply(r)
     }
 
-    public func bzpopmin(keys: Array<String>, timeout: Duration): ?(String, Float64) {
+    public func bzpopmin(keys: Array<String>, timeout: Duration): PendingReply {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(timeout))
         let r = this.dispatch("BZPOPMIN", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：BZPOPMIN")
+        return PendingReply(r)
     }
 
     public func cfAdd(key: String, item: String): Bool {
@@ -800,7 +809,7 @@ public class SingleClient <: Command {
         return asStringMap(r)
     }
 
-    public func cfInsert(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
+    public func cfInsert(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (capacity) { a.add("CAPACITY") }
@@ -809,10 +818,10 @@ public class SingleClient <: Command {
         if (items) { a.add("ITEMS") }
         for (x in items2) { a.add(elem(x)) }
         let r = this.dispatch("CF.INSERT", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：CF.INSERT")
+        return PendingReply(r)
     }
 
-    public func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
+    public func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (capacity) { a.add("CAPACITY") }
@@ -821,7 +830,7 @@ public class SingleClient <: Command {
         if (items) { a.add("ITEMS") }
         for (x in items2) { a.add(elem(x)) }
         let r = this.dispatch("CF.INSERTNX", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：CF.INSERTNX")
+        return PendingReply(r)
     }
 
     public func cfLoadchunk(key: String, iterator: Int64, data: String): Bool {
@@ -833,12 +842,12 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func cfMexists(key: String, items: Array<String>): ArrayList<Bool> {
+    public func cfMexists(key: String, items: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
         let r = this.dispatch("CF.MEXISTS", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：CF.MEXISTS")
+        return PendingReply(r)
     }
 
     public func cfReserve(key: String, capacity: Int64, bucketsize!: ?Int64 = None, maxiterations!: ?Int64 = None, expansion!: ?Int64 = None): Bool {
@@ -852,17 +861,18 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func cfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
+    public func cfScandump(key: String, iterator: Int64): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(iterator))
         let r = this.dispatch("CF.SCANDUMP", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：CF.SCANDUMP")
+        return PendingReply(r)
     }
 
     public func client(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：CLIENT")
+        let r = this.dispatch("CLIENT", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func clientCaching(yes!: Bool = false, no!: Bool = false): Bool {
@@ -1019,7 +1029,8 @@ public class SingleClient <: Command {
 
     public func cluster(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER")
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func clusterAddslots(slots: Array<Int64>): Bool {
@@ -1126,7 +1137,8 @@ public class SingleClient <: Command {
 
     public func clusterLinks(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER LINKS")
+        let r = this.dispatch("CLUSTER LINKS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func clusterMeet(ip: String, port: Int64, clusterBusPort!: ?Int64 = None): Bool {
@@ -1148,7 +1160,8 @@ public class SingleClient <: Command {
         if (all) { a.add("ALL") }
         if (let Some(x) <- idTaskId2) { a.add("ID"); a.add(elem(x)) }
         if (all2) { a.add("ALL") }
-        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER MIGRATION")
+        let r = this.dispatch("CLUSTER MIGRATION", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func clusterMyid(): String {
@@ -1172,7 +1185,8 @@ public class SingleClient <: Command {
     public func clusterReplicas(nodeId: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(nodeId))
-        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER REPLICAS")
+        let r = this.dispatch("CLUSTER REPLICAS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func clusterReplicate(nodeId: String): Bool {
@@ -1216,13 +1230,15 @@ public class SingleClient <: Command {
 
     public func clusterShards(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER SHARDS")
+        let r = this.dispatch("CLUSTER SHARDS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func clusterSlaves(nodeId: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(nodeId))
-        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER SLAVES")
+        let r = this.dispatch("CLUSTER SLAVES", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func clusterSlotStats(slotsrangeStartSlot!: ?Int64 = None, slotsrangeEndSlot!: ?Int64 = None, orderbyMetric!: ?String = None, orderbyLimit!: ?Int64 = None, orderbyAsc!: Bool = false, orderbyDesc!: Bool = false): PendingReply {
@@ -1234,12 +1250,14 @@ public class SingleClient <: Command {
             if (let Some(x) <- orderbyMetric) { a.add(elem(x)) }
             if (let Some(x) <- orderbyLimit) { a.add(elem(x)) }
         }
-        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER SLOT-STATS")
+        let r = this.dispatch("CLUSTER SLOT-STATS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func clusterSlots(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER SLOTS")
+        let r = this.dispatch("CLUSTER SLOTS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func clusterSyncslots(taskIds!: Array<(String, String)> = [], rdbchannelTaskId!: ?String = None, snapshotEof!: Bool = false, streamEof!: Bool = false, ackState!: ?String = None, ackOffset!: ?Int64 = None, failError!: ?String = None, confOptions!: Array<String> = [], confValues!: Array<String> = []): Bool {
@@ -1323,7 +1341,8 @@ public class SingleClient <: Command {
 
     public func command(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：COMMAND")
+        let r = this.dispatch("COMMAND", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func commandCount(): Int64 {
@@ -1335,7 +1354,8 @@ public class SingleClient <: Command {
     public func commandDocs(commandNames!: Array<String> = []): PendingReply {
         let a = ArrayList<String>()
         for (x in commandNames) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：COMMAND DOCS")
+        let r = this.dispatch("COMMAND DOCS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func commandGetkeys(command: String, args!: Array<String> = []): ArrayList<String> {
@@ -1350,7 +1370,8 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(command))
         for (x in args) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：COMMAND GETKEYSANDFLAGS")
+        let r = this.dispatch("COMMAND GETKEYSANDFLAGS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func commandHelp(): ArrayList<String> {
@@ -1362,7 +1383,8 @@ public class SingleClient <: Command {
     public func commandInfo(commandNames!: Array<String> = []): PendingReply {
         let a = ArrayList<String>()
         for (x in commandNames) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：COMMAND INFO")
+        let r = this.dispatch("COMMAND INFO", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func commandList(moduleName!: ?String = None, aclcatCategory!: ?String = None, pattern!: ?String = None): ArrayList<String> {
@@ -1376,7 +1398,8 @@ public class SingleClient <: Command {
 
     public func config(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：CONFIG")
+        let r = this.dispatch("CONFIG", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func configGet(parameters: Array<String>): HashMap<String, String> {
@@ -1432,7 +1455,8 @@ public class SingleClient <: Command {
 
     public func debug(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：DEBUG")
+        let r = this.dispatch("DEBUG", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func decr(key: String): Int64 {
@@ -1500,7 +1524,8 @@ public class SingleClient <: Command {
         a.add(elem(script))
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：EVAL")
+        let r = this.dispatch("EVAL", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func evalsha(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
@@ -1508,7 +1533,8 @@ public class SingleClient <: Command {
         a.add(elem(sha1))
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：EVALSHA")
+        let r = this.dispatch("EVALSHA", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func evalshaRo(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
@@ -1516,7 +1542,8 @@ public class SingleClient <: Command {
         a.add(elem(sha1))
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：EVALSHA_RO")
+        let r = this.dispatch("EVALSHA_RO", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func evalRo(script: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
@@ -1524,12 +1551,14 @@ public class SingleClient <: Command {
         a.add(elem(script))
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：EVAL_RO")
+        let r = this.dispatch("EVAL_RO", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func exec(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：EXEC")
+        let r = this.dispatch("EXEC", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func exists(keys: Array<String>): Int64 {
@@ -1588,7 +1617,8 @@ public class SingleClient <: Command {
         a.add(elem(function))
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：FCALL")
+        let r = this.dispatch("FCALL", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func fcallRo(function: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
@@ -1596,7 +1626,8 @@ public class SingleClient <: Command {
         a.add(elem(function))
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：FCALL_RO")
+        let r = this.dispatch("FCALL_RO", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func flushall(async!: Bool = false, sync!: Bool = false): Bool {
@@ -1616,7 +1647,7 @@ public class SingleClient <: Command {
     }
 
     public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): PendingReply {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：FT.AGGREGATE")
+        return PendingReply.error("参数拼装待完善（T5.1b3）：FT.AGGREGATE")
     }
 
     public func ftAliasadd(alias: String, index: String): Bool {
@@ -1740,7 +1771,8 @@ public class SingleClient <: Command {
         a.add(elem(index))
         a.add(elem(cursorId))
         if (let Some(x) <- countReadSize) { a.add("COUNT"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：FT.CURSOR READ")
+        let r = this.dispatch("FT.CURSOR READ", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func ftDictadd(dict: String, terms: Array<String>): Int64 {
@@ -1793,13 +1825,14 @@ public class SingleClient <: Command {
     }
 
     public func ftHybrid(index: String, query: String, field: String, vector: String, search!: Bool = false, scorer!: ?String = None, yieldScoreAs!: ?String = None, vsim!: Bool = false, knn!: Bool = false, count!: ?Int64 = None, k!: ?Int64 = None, efRuntime!: ?Int64 = None, rerank!: ?String = None, shardKRatio!: ?Float64 = None, yieldScoreAs2!: ?String = None, range!: Bool = false, count2!: ?Int64 = None, radius!: ?Float64 = None, epsilon!: ?Float64 = None, rerank2!: ?String = None, yieldScoreAs3!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batches!: Bool = false, batchSizeValue!: ?Int64 = None, combine!: Bool = false, rrf!: Bool = false, count3!: ?Int64 = None, constant!: ?Float64 = None, window!: ?Int64 = None, linear!: Bool = false, count4!: ?Int64 = None, alpha!: ?Float64 = None, beta!: ?Float64 = None, window2!: ?Int64 = None, yieldScoreAs4!: ?String = None, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupby!: Bool = false, nproperties!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count5!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs2!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs3!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs4!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset2!: ?Int64 = None, count6!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, expressions!: Array<(String, String)> = [], filter!: ?String = None): PendingReply {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：FT.HYBRID")
+        return PendingReply.error("参数拼装待完善（T5.1b3）：FT.HYBRID")
     }
 
     public func ftInfo(index: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(index))
-        throw RedisErrorException("返回类型待定型（T3.4）：FT.INFO")
+        let r = this.dispatch("FT.INFO", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func ftProfile(index: String, query: String, search!: Bool = false, aggregate!: Bool = false, hybrid!: Bool = false, limited!: Bool = false, queryword!: Bool = false): PendingReply {
@@ -1811,7 +1844,8 @@ public class SingleClient <: Command {
         if (limited) { a.add("LIMITED") }
         if (queryword) { a.add("QUERY") }
         a.add(elem(query))
-        throw RedisErrorException("返回类型待定型（T3.4）：FT.PROFILE")
+        let r = this.dispatch("FT.PROFILE", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func ftSearch(index: String, query: String, nocontent!: Bool = false, verbatim!: Bool = false, nostopwords!: Bool = false, withscores!: Bool = false, withpayloads!: Bool = false, withsortkeys!: Bool = false, filterNumericField!: ?String = None, min!: ?Float64 = None, max!: ?Float64 = None, geofilterGeoField!: ?String = None, lon!: ?Float64 = None, lat!: ?Float64 = None, radius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, mi!: Bool = false, ft!: Bool = false, counts!: Array<(String, String)> = [], counts2!: Array<(String, String)> = [], counts3!: Array<(String, String)> = [], summarize!: Bool = false, counts4!: Array<(String, String)> = [], fragsNum!: ?Int64 = None, lenFragsize!: ?Int64 = None, separator!: ?String = None, highlight!: Bool = false, counts5!: Array<(String, String)> = [], tags!: Bool = false, openCmd!: ?String = None, close!: ?String = None, slop!: ?Int64 = None, timeout!: ?Duration = None, inorder!: Bool = false, language!: ?String = None, expander!: ?String = None, scorer!: ?String = None, explainscore!: Bool = false, payload!: ?String = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): PendingReply {
@@ -1884,7 +1918,8 @@ public class SingleClient <: Command {
             a.add(elem(kv[1]))
         }
         if (let Some(x) <- dialect) { a.add("DIALECT"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：FT.SEARCH")
+        let r = this.dispatch("FT.SEARCH", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func ftSpellcheck(index: String, query: String, distance!: ?Int64 = None, termsInclude!: Bool = false, termsExclude!: Bool = false, termsDictionary!: ?String = None, terms!: Array<String> = [], dialect!: ?Int64 = None): PendingReply {
@@ -1898,7 +1933,8 @@ public class SingleClient <: Command {
             for (x in terms) { a.add(elem(x)) }
         }
         if (let Some(x) <- dialect) { a.add("DIALECT"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：FT.SPELLCHECK")
+        let r = this.dispatch("FT.SPELLCHECK", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func ftSugadd(key: String, string: String, score: Float64, incr!: Bool = false, payload!: ?String = None): PendingReply {
@@ -1908,14 +1944,16 @@ public class SingleClient <: Command {
         a.add(elem(score))
         if (incr) { a.add("INCR") }
         if (let Some(x) <- payload) { a.add("PAYLOAD"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：FT.SUGADD")
+        let r = this.dispatch("FT.SUGADD", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func ftSugdel(key: String, string: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(string))
-        throw RedisErrorException("返回类型待定型（T3.4）：FT.SUGDEL")
+        let r = this.dispatch("FT.SUGDEL", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func ftSugget(key: String, prefix: String, fuzzy!: Bool = false, withscores!: Bool = false, withpayloads!: Bool = false, max!: ?Int64 = None): PendingReply {
@@ -1926,19 +1964,22 @@ public class SingleClient <: Command {
         if (withscores) { a.add("WITHSCORES") }
         if (withpayloads) { a.add("WITHPAYLOADS") }
         if (let Some(x) <- max) { a.add("MAX"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：FT.SUGGET")
+        let r = this.dispatch("FT.SUGGET", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func ftSuglen(key: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
-        throw RedisErrorException("返回类型待定型（T3.4）：FT.SUGLEN")
+        let r = this.dispatch("FT.SUGLEN", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func ftSyndump(index: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(index))
-        throw RedisErrorException("返回类型待定型（T3.4）：FT.SYNDUMP")
+        let r = this.dispatch("FT.SYNDUMP", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func ftSynupdate(index: String, synonymGroupId: String, terms: Array<String>, skipinitialscan!: Bool = false): Bool {
@@ -2047,7 +2088,8 @@ public class SingleClient <: Command {
 
     public func function(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：FUNCTION")
+        let r = this.dispatch("FUNCTION", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func functionDelete(libraryName: String): Bool {
@@ -2057,10 +2099,10 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func functionDump(): Array<Byte> {
+    public func functionDump(): PendingReply {
         let a = Array<String>()
         let r = this.dispatch("FUNCTION DUMP", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：FUNCTION DUMP")
+        return PendingReply(r)
     }
 
     public func functionFlush(async!: Bool = false, sync!: Bool = false): Bool {
@@ -2087,7 +2129,8 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         if (let Some(x) <- libraryNamePattern) { a.add("LIBRARYNAME"); a.add(elem(x)) }
         if (withcode) { a.add("WITHCODE") }
-        throw RedisErrorException("返回类型待定型（T3.4）：FUNCTION LIST")
+        let r = this.dispatch("FUNCTION LIST", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func functionLoad(functionCode: String, replace!: Bool = false): String {
@@ -2110,7 +2153,8 @@ public class SingleClient <: Command {
 
     public func functionStats(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：FUNCTION STATS")
+        let r = this.dispatch("FUNCTION STATS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func geoadd(key: String, longitude: Float64, latitude: Float64, member: String, nx!: Bool = false, xx!: Bool = false, change!: Bool = false): Int64 {
@@ -2126,7 +2170,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func geodist(key: String, member1: String, member2: String, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false): ?Float64 {
+    public func geodist(key: String, member1: String, member2: String, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(member1))
@@ -2136,22 +2180,23 @@ public class SingleClient <: Command {
         if (ft) { a.add("FT") }
         if (mi) { a.add("MI") }
         let r = this.dispatch("GEODIST", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：GEODIST")
+        return PendingReply(r)
     }
 
-    public func geohash(key: String, members!: Array<String> = []): ArrayList<?String> {
+    public func geohash(key: String, members!: Array<String> = []): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in members) { a.add(elem(x)) }
         let r = this.dispatch("GEOHASH", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：GEOHASH")
+        return PendingReply(r)
     }
 
     public func geopos(key: String, members!: Array<String> = []): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in members) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：GEOPOS")
+        let r = this.dispatch("GEOPOS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func georadius(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false, storekey!: ?String = None, storedistkey!: ?String = None): PendingReply {
@@ -2173,7 +2218,8 @@ public class SingleClient <: Command {
         if (desc) { a.add("DESC") }
         if (let Some(x) <- storekey) { a.add("STORE"); a.add(elem(x)) }
         if (let Some(x) <- storedistkey) { a.add("STOREDIST"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：GEORADIUS")
+        let r = this.dispatch("GEORADIUS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func georadiusbymember(key: String, member: String, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false, storekey!: ?String = None, storedistkey!: ?String = None): PendingReply {
@@ -2194,7 +2240,8 @@ public class SingleClient <: Command {
         if (desc) { a.add("DESC") }
         if (let Some(x) <- storekey) { a.add("STORE"); a.add(elem(x)) }
         if (let Some(x) <- storedistkey) { a.add("STOREDIST"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：GEORADIUSBYMEMBER")
+        let r = this.dispatch("GEORADIUSBYMEMBER", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func georadiusbymemberRo(key: String, member: String, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): PendingReply {
@@ -2213,7 +2260,8 @@ public class SingleClient <: Command {
         if (any) { a.add("ANY") }
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
-        throw RedisErrorException("返回类型待定型（T3.4）：GEORADIUSBYMEMBER_RO")
+        let r = this.dispatch("GEORADIUSBYMEMBER_RO", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func georadiusRo(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): PendingReply {
@@ -2233,7 +2281,8 @@ public class SingleClient <: Command {
         if (any) { a.add("ANY") }
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
-        throw RedisErrorException("返回类型待定型（T3.4）：GEORADIUS_RO")
+        let r = this.dispatch("GEORADIUS_RO", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func geosearch(key: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false): PendingReply {
@@ -2260,7 +2309,8 @@ public class SingleClient <: Command {
         if (withcoord) { a.add("WITHCOORD") }
         if (withdist) { a.add("WITHDIST") }
         if (withhash) { a.add("WITHHASH") }
-        throw RedisErrorException("返回类型待定型（T3.4）：GEOSEARCH")
+        let r = this.dispatch("GEOSEARCH", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func geosearchstore(destination: String, source: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false, storedist!: Bool = false): Int64 {
@@ -2367,7 +2417,7 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func hexpire(key: String, seconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+    public func hexpire(key: String, seconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(seconds))
@@ -2380,10 +2430,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HEXPIRE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HEXPIRE")
+        return PendingReply(r)
     }
 
-    public func hexpireat(key: String, unixTimeSeconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+    public func hexpireat(key: String, unixTimeSeconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(unixTimeSeconds))
@@ -2396,10 +2446,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HEXPIREAT", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HEXPIREAT")
+        return PendingReply(r)
     }
 
-    public func hexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+    public func hexpiretime(key: String, fieldsFields: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fieldsFields.size > 0) {
@@ -2407,7 +2457,7 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HEXPIRETIME", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HEXPIRETIME")
+        return PendingReply(r)
     }
 
     public func hget(key: String, field: String): ?String {
@@ -2425,7 +2475,7 @@ public class SingleClient <: Command {
         return asStringMap(r)
     }
 
-    public func hgetdel(key: String, fieldsFields: Array<String>): ArrayList<?String> {
+    public func hgetdel(key: String, fieldsFields: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fieldsFields.size > 0) {
@@ -2433,10 +2483,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HGETDEL", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HGETDEL")
+        return PendingReply(r)
     }
 
-    public func hgetex(key: String, fieldsFields: Array<String>, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false): ArrayList<?String> {
+    public func hgetex(key: String, fieldsFields: Array<String>, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- exSeconds) { a.add("EX"); a.add(elem(x)) }
@@ -2449,30 +2499,34 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HGETEX", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HGETEX")
+        return PendingReply(r)
     }
 
     public func himport(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：HIMPORT")
+        let r = this.dispatch("HIMPORT", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func himportDiscard(fieldsetName: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(fieldsetName))
-        throw RedisErrorException("返回类型待定型（T3.4）：HIMPORT DISCARD")
+        let r = this.dispatch("HIMPORT DISCARD", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func himportDiscardall(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：HIMPORT DISCARDALL")
+        let r = this.dispatch("HIMPORT DISCARDALL", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func himportPrepare(fieldsetName: String, fields: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(fieldsetName))
         for (x in fields) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：HIMPORT PREPARE")
+        let r = this.dispatch("HIMPORT PREPARE", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func himportSet(key: String, fieldsetName: String, values: Array<String>): PendingReply {
@@ -2480,7 +2534,8 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(fieldsetName))
         for (x in values) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：HIMPORT SET")
+        let r = this.dispatch("HIMPORT SET", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func hincrby(key: String, field: String, increment: Int64): Int64 {
@@ -2536,13 +2591,14 @@ public class SingleClient <: Command {
 
     public func hotkeys(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：HOTKEYS")
+        let r = this.dispatch("HOTKEYS", a.toArray(), false)
+        return PendingReply(r)
     }
 
-    public func hotkeysGet(): ArrayList<(String, Int64)> {
+    public func hotkeysGet(): PendingReply {
         let a = Array<String>()
         let r = this.dispatch("HOTKEYS GET", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HOTKEYS GET")
+        return PendingReply(r)
     }
 
     public func hotkeysHelp(): ArrayList<String> {
@@ -2580,7 +2636,7 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+    public func hpersist(key: String, fieldsFields: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fieldsFields.size > 0) {
@@ -2588,10 +2644,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HPERSIST", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HPERSIST")
+        return PendingReply(r)
     }
 
-    public func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+    public func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(milliseconds))
@@ -2604,10 +2660,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HPEXPIRE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HPEXPIRE")
+        return PendingReply(r)
     }
 
-    public func hpexpireat(key: String, unixTimeMilliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+    public func hpexpireat(key: String, unixTimeMilliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(unixTimeMilliseconds))
@@ -2620,10 +2676,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HPEXPIREAT", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HPEXPIREAT")
+        return PendingReply(r)
     }
 
-    public func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+    public func hpexpiretime(key: String, fieldsFields: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fieldsFields.size > 0) {
@@ -2631,10 +2687,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HPEXPIRETIME", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HPEXPIRETIME")
+        return PendingReply(r)
     }
 
-    public func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+    public func hpttl(key: String, fieldsFields: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fieldsFields.size > 0) {
@@ -2642,7 +2698,7 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HPTTL", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HPTTL")
+        return PendingReply(r)
     }
 
     public func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): PendingReply {
@@ -2650,10 +2706,11 @@ public class SingleClient <: Command {
         a.add(elem(key))
         if (let Some(x) <- count) { a.add(elem(x)) }
         if (withvalues) { a.add("WITHVALUES") }
-        throw RedisErrorException("返回类型待定型（T3.4）：HRANDFIELD")
+        let r = this.dispatch("HRANDFIELD", a.toArray(), false)
+        return PendingReply(r)
     }
 
-    public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, novalues!: Bool = false): (Int64, ArrayList<(String, String)>) {
+    public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, novalues!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(cursor))
@@ -2661,7 +2718,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         if (novalues) { a.add("NOVALUES") }
         let r = this.dispatch("HSCAN", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HSCAN")
+        return PendingReply(r)
     }
 
     public func hset(key: String, fields: Array<(String, String)>): Int64 {
@@ -2710,7 +2767,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func httl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+    public func httl(key: String, fieldsFields: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fieldsFields.size > 0) {
@@ -2718,7 +2775,7 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HTTL", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：HTTL")
+        return PendingReply(r)
     }
 
     public func hvals(key: String): ArrayList<String> {
@@ -2751,7 +2808,7 @@ public class SingleClient <: Command {
         return asFloat(r)
     }
 
-    public func increx(key: String, byfloatFloat!: ?Float64 = None, byintInteger!: ?Int64 = None, saturate!: Bool = false, lboundLowerbound!: ?String = None, uboundUpperbound!: ?String = None, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false, enx!: Bool = false): ?Int64 {
+    public func increx(key: String, byfloatFloat!: ?Float64 = None, byintInteger!: ?Int64 = None, saturate!: Bool = false, lboundLowerbound!: ?String = None, uboundUpperbound!: ?String = None, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false, enx!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- byfloatFloat) { a.add("BYFLOAT"); a.add(elem(x)) }
@@ -2766,7 +2823,7 @@ public class SingleClient <: Command {
         if (persist) { a.add("PERSIST") }
         if (enx) { a.add("ENX") }
         let r = this.dispatch("INCREX", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：INCREX")
+        return PendingReply(r)
     }
 
     public func info(sections!: Array<String> = []): String {
@@ -2776,16 +2833,16 @@ public class SingleClient <: Command {
         return asStringOrEmpty(r)
     }
 
-    public func jsonArrappend(key: String, path: String, jsons: Array<String>): JsonValue {
+    public func jsonArrappend(key: String, path: String, jsons: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         for (x in jsons) { a.add(elem(x)) }
         let r = this.dispatch("JSON.ARRAPPEND", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.ARRAPPEND")
+        return PendingReply(r)
     }
 
-    public func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64 = None, stop!: ?Int64 = None): JsonValue {
+    public func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64 = None, stop!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
@@ -2793,28 +2850,28 @@ public class SingleClient <: Command {
         if (let Some(x) <- start) { a.add(elem(x)) }
         if (let Some(x) <- stop) { a.add(elem(x)) }
         let r = this.dispatch("JSON.ARRINDEX", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.ARRINDEX")
+        return PendingReply(r)
     }
 
-    public func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): JsonValue {
+    public func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(index))
         for (x in jsons) { a.add(elem(x)) }
         let r = this.dispatch("JSON.ARRINSERT", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.ARRINSERT")
+        return PendingReply(r)
     }
 
-    public func jsonArrlen(key: String, path!: ?String = None): JsonValue {
+    public func jsonArrlen(key: String, path!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.ARRLEN", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.ARRLEN")
+        return PendingReply(r)
     }
 
-    public func jsonArrpop(key: String, formatSTRINGS!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, path!: ?String = None, index!: ?Int64 = None): JsonValue {
+    public func jsonArrpop(key: String, formatSTRINGS!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, path!: ?String = None, index!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (formatSTRINGS) { a.add("STRINGS") }
@@ -2823,54 +2880,54 @@ public class SingleClient <: Command {
         if (let Some(x) <- path) { a.add(elem(x)) }
         if (let Some(x) <- index) { a.add(elem(x)) }
         let r = this.dispatch("JSON.ARRPOP", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.ARRPOP")
+        return PendingReply(r)
     }
 
-    public func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): JsonValue {
+    public func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(start))
         a.add(elem(stop))
         let r = this.dispatch("JSON.ARRTRIM", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.ARRTRIM")
+        return PendingReply(r)
     }
 
-    public func jsonClear(key: String, path!: ?String = None): JsonValue {
+    public func jsonClear(key: String, path!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.CLEAR", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.CLEAR")
+        return PendingReply(r)
     }
 
-    public func jsonDebug(memory!: Bool = false, help!: Bool = false, key!: ?String = None, path!: ?String = None): JsonValue {
+    public func jsonDebug(memory!: Bool = false, help!: Bool = false, key!: ?String = None, path!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         if (memory) { a.add("MEMORY") }
         if (help) { a.add("HELP") }
         if (let Some(x) <- key) { a.add(elem(x)) }
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.DEBUG", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.DEBUG")
+        return PendingReply(r)
     }
 
-    public func jsonDel(key: String, path!: ?String = None): JsonValue {
+    public func jsonDel(key: String, path!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.DEL", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.DEL")
+        return PendingReply(r)
     }
 
-    public func jsonForget(key: String, path!: ?String = None): JsonValue {
+    public func jsonForget(key: String, path!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.FORGET", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.FORGET")
+        return PendingReply(r)
     }
 
-    public func jsonGet(key: String, indent!: ?String = None, newline!: ?String = None, space!: ?String = None, formatSTRING!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, paths!: Array<String> = []): JsonValue {
+    public func jsonGet(key: String, indent!: ?String = None, newline!: ?String = None, space!: ?String = None, formatSTRING!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, paths!: Array<String> = []): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- indent) { a.add("INDENT"); a.add(elem(x)) }
@@ -2881,10 +2938,10 @@ public class SingleClient <: Command {
         if (formatEXPAND) { a.add("EXPAND") }
         for (x in paths) { a.add(elem(x)) }
         let r = this.dispatch("JSON.GET", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.GET")
+        return PendingReply(r)
     }
 
-    public func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): JsonValue {
+    public func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
@@ -2893,78 +2950,78 @@ public class SingleClient <: Command {
         if (formatJSON) { a.add("JSON") }
         if (formatBSON) { a.add("BSON") }
         let r = this.dispatch("JSON.MERGE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.MERGE")
+        return PendingReply(r)
     }
 
-    public func jsonMget(keys: Array<String>, path: String): JsonValue {
+    public func jsonMget(keys: Array<String>, path: String): PendingReply {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(path))
         let r = this.dispatch("JSON.MGET", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.MGET")
+        return PendingReply(r)
     }
 
-    public func jsonMset(key: String, path: String, json: String): JsonValue {
+    public func jsonMset(key: String, path: String, json: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(json))
         let r = this.dispatch("JSON.MSET", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.MSET")
+        return PendingReply(r)
     }
 
-    public func jsonNumincrby(key: String, path: String, number: Float64): JsonValue {
+    public func jsonNumincrby(key: String, path: String, number: Float64): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(number))
         let r = this.dispatch("JSON.NUMINCRBY", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.NUMINCRBY")
+        return PendingReply(r)
     }
 
-    public func jsonNummultby(key: String, path: String, number: Float64): JsonValue {
+    public func jsonNummultby(key: String, path: String, number: Float64): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(number))
         let r = this.dispatch("JSON.NUMMULTBY", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.NUMMULTBY")
+        return PendingReply(r)
     }
 
-    public func jsonNumpowby(key: String, path: String, number: Float64): JsonValue {
+    public func jsonNumpowby(key: String, path: String, number: Float64): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(number))
         let r = this.dispatch("JSON.NUMPOWBY", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.NUMPOWBY")
+        return PendingReply(r)
     }
 
-    public func jsonObjkeys(key: String, path!: ?String = None): JsonValue {
+    public func jsonObjkeys(key: String, path!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.OBJKEYS", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.OBJKEYS")
+        return PendingReply(r)
     }
 
-    public func jsonObjlen(key: String, path!: ?String = None): JsonValue {
+    public func jsonObjlen(key: String, path!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.OBJLEN", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.OBJLEN")
+        return PendingReply(r)
     }
 
-    public func jsonResp(key: String, path!: ?String = None): JsonValue {
+    public func jsonResp(key: String, path!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.RESP", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.RESP")
+        return PendingReply(r)
     }
 
-    public func jsonSet(key: String, path: String, json: String, nx!: Bool = false, xx!: Bool = false, fphaBF16!: Bool = false, fphaFP16!: Bool = false, fphaFP32!: Bool = false, fphaFP64!: Bool = false, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): JsonValue {
+    public func jsonSet(key: String, path: String, json: String, nx!: Bool = false, xx!: Bool = false, fphaBF16!: Bool = false, fphaFP16!: Bool = false, fphaFP32!: Bool = false, fphaFP64!: Bool = false, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
@@ -2979,40 +3036,40 @@ public class SingleClient <: Command {
         if (formatJSON) { a.add("JSON") }
         if (formatBSON) { a.add("BSON") }
         let r = this.dispatch("JSON.SET", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.SET")
+        return PendingReply(r)
     }
 
-    public func jsonStrappend(key: String, jsonString: String, path!: ?String = None): JsonValue {
+    public func jsonStrappend(key: String, jsonString: String, path!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         a.add(elem(jsonString))
         let r = this.dispatch("JSON.STRAPPEND", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.STRAPPEND")
+        return PendingReply(r)
     }
 
-    public func jsonStrlen(key: String, path!: ?String = None): JsonValue {
+    public func jsonStrlen(key: String, path!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.STRLEN", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.STRLEN")
+        return PendingReply(r)
     }
 
-    public func jsonToggle(key: String, path: String): JsonValue {
+    public func jsonToggle(key: String, path: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         let r = this.dispatch("JSON.TOGGLE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.TOGGLE")
+        return PendingReply(r)
     }
 
-    public func jsonType(key: String, path!: ?String = None): JsonValue {
+    public func jsonType(key: String, path!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.TYPE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：JSON.TYPE")
+        return PendingReply(r)
     }
 
     public func keys(pattern: String): ArrayList<String> {
@@ -3030,7 +3087,8 @@ public class SingleClient <: Command {
 
     public func latency(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：LATENCY")
+        let r = this.dispatch("LATENCY", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func latencyDoctor(): String {
@@ -3055,19 +3113,21 @@ public class SingleClient <: Command {
     public func latencyHistogram(commands!: Array<String> = []): PendingReply {
         let a = ArrayList<String>()
         for (x in commands) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：LATENCY HISTOGRAM")
+        let r = this.dispatch("LATENCY HISTOGRAM", a.toArray(), false)
+        return PendingReply(r)
     }
 
-    public func latencyHistory(event: String): ArrayList<(Int64, Int64)> {
+    public func latencyHistory(event: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(event))
         let r = this.dispatch("LATENCY HISTORY", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：LATENCY HISTORY")
+        return PendingReply(r)
     }
 
     public func latencyLatest(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：LATENCY LATEST")
+        let r = this.dispatch("LATENCY LATEST", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func latencyReset(events!: Array<String> = []): Int64 {
@@ -3127,7 +3187,7 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func lmovem(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
+    public func lmovem(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(source))
         a.add(elem(destination))
@@ -3140,17 +3200,17 @@ public class SingleClient <: Command {
         if (obo) { a.add("OBO") }
         if (bulk) { a.add("BULK") }
         let r = this.dispatch("LMOVEM", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：LMOVEM")
+        return PendingReply(r)
     }
 
-    public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
+    public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         if (left) { a.add("LEFT") }
         if (right) { a.add("RIGHT") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("LMPOP", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：LMPOP")
+        return PendingReply(r)
     }
 
     public func lolwut(version!: ?Int64 = None): String {
@@ -3175,7 +3235,8 @@ public class SingleClient <: Command {
         if (let Some(x) <- rank) { a.add("RANK"); a.add(elem(x)) }
         if (let Some(x) <- countNumMatches) { a.add("COUNT"); a.add(elem(x)) }
         if (let Some(x) <- maxlenLen) { a.add("MAXLEN"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：LPOS")
+        let r = this.dispatch("LPOS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func lpush(key: String, elements: Array<String>): Int64 {
@@ -3232,7 +3293,8 @@ public class SingleClient <: Command {
 
     public func memory(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：MEMORY")
+        let r = this.dispatch("MEMORY", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func memoryDoctor(): String {
@@ -3261,7 +3323,8 @@ public class SingleClient <: Command {
 
     public func memoryStats(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：MEMORY STATS")
+        let r = this.dispatch("MEMORY STATS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func memoryUsage(key: String, samplesCount!: ?Int64 = None): Int64 {
@@ -3279,13 +3342,14 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String = None, emptyString!: Bool = false, copy!: Bool = false, replace!: Bool = false, auth!: ?String = None, auth2Username!: ?String = None, auth2Password!: ?String = None, keys!: Array<String> = []): Bool {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：MIGRATE")
+    public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String = None, emptyString!: Bool = false, copy!: Bool = false, replace!: Bool = false, auth!: ?String = None, auth2Username!: ?String = None, auth2Password!: ?String = None, keys!: Array<String> = []): PendingReply {
+        return PendingReply.error("参数拼装待完善（T5.1b3）：MIGRATE")
     }
 
     public func module(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：MODULE")
+        let r = this.dispatch("MODULE", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func moduleHelp(): ArrayList<String> {
@@ -3296,7 +3360,8 @@ public class SingleClient <: Command {
 
     public func moduleList(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：MODULE LIST")
+        let r = this.dispatch("MODULE LIST", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func moduleLoad(path: String, args!: Array<String> = []): Bool {
@@ -3386,7 +3451,8 @@ public class SingleClient <: Command {
 
     public func object(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：OBJECT")
+        let r = this.dispatch("OBJECT", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func objectEncoding(key: String): ?String {
@@ -3480,7 +3546,8 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(subcommand))
         a.add(elem(key))
-        throw RedisErrorException("返回类型待定型（T3.4）：PFDEBUG")
+        let r = this.dispatch("PFDEBUG", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func pfmerge(destkey: String, sourcekeys!: Array<String> = []): Bool {
@@ -3544,7 +3611,8 @@ public class SingleClient <: Command {
 
     public func pubsub(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：PUBSUB")
+        let r = this.dispatch("PUBSUB", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func pubsubChannels(pattern!: ?String = None): ArrayList<String> {
@@ -3566,11 +3634,11 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func pubsubNumsub(channels!: Array<String> = []): ArrayList<(String, Int64)> {
+    public func pubsubNumsub(channels!: Array<String> = []): PendingReply {
         let a = ArrayList<String>()
         for (x in channels) { a.add(elem(x)) }
         let r = this.dispatch("PUBSUB NUMSUB", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：PUBSUB NUMSUB")
+        return PendingReply(r)
     }
 
     public func pubsubShardchannels(pattern!: ?String = None): ArrayList<String> {
@@ -3580,11 +3648,11 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func pubsubShardnumsub(shardchannels!: Array<String> = []): ArrayList<(String, Int64)> {
+    public func pubsubShardnumsub(shardchannels!: Array<String> = []): PendingReply {
         let a = ArrayList<String>()
         for (x in shardchannels) { a.add(elem(x)) }
         let r = this.dispatch("PUBSUB SHARDNUMSUB", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：PUBSUB SHARDNUMSUB")
+        return PendingReply(r)
     }
 
     public func punsubscribe(patterns!: Array<String> = []): Unit {
@@ -3635,7 +3703,8 @@ public class SingleClient <: Command {
 
     public func replconf(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：REPLCONF")
+        let r = this.dispatch("REPLCONF", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func replicaof(host!: ?String = None, port!: ?Int64 = None, no!: Bool = false, one!: Bool = false): Bool {
@@ -3682,7 +3751,8 @@ public class SingleClient <: Command {
 
     public func role(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：ROLE")
+        let r = this.dispatch("ROLE", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func rpop(key: String, count!: ?Int64 = None): ?String {
@@ -3749,14 +3819,14 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func scan(cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, typeCmd!: ?String = None): (Int64, ArrayList<String>) {
+    public func scan(cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, typeCmd!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(cursor))
         if (let Some(x) <- matchCmdPattern) { a.add("MATCH"); a.add(elem(x)) }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         if (let Some(x) <- typeCmd) { a.add("TYPE"); a.add(elem(x)) }
         let r = this.dispatch("SCAN", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SCAN")
+        return PendingReply(r)
     }
 
     public func scard(key: String): Int64 {
@@ -3768,7 +3838,8 @@ public class SingleClient <: Command {
 
     public func script(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：SCRIPT")
+        let r = this.dispatch("SCRIPT", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func scriptDebug(yes!: Bool = false, sync!: Bool = false, no!: Bool = false): Bool {
@@ -3780,11 +3851,11 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func scriptExists(sha1s: Array<String>): ArrayList<Bool> {
+    public func scriptExists(sha1s: Array<String>): PendingReply {
         let a = ArrayList<String>()
         for (x in sha1s) { a.add(elem(x)) }
         let r = this.dispatch("SCRIPT EXISTS", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SCRIPT EXISTS")
+        return PendingReply(r)
     }
 
     public func scriptFlush(async!: Bool = false, sync!: Bool = false): Bool {
@@ -3899,7 +3970,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func sexpire(key: String, seconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+    public func sexpire(key: String, seconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(seconds))
@@ -3912,10 +3983,10 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SEXPIRE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SEXPIRE")
+        return PendingReply(r)
     }
 
-    public func sexpireat(key: String, unixTimeSeconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+    public func sexpireat(key: String, unixTimeSeconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(unixTimeSeconds))
@@ -3928,10 +3999,10 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SEXPIREAT", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SEXPIREAT")
+        return PendingReply(r)
     }
 
-    public func sexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+    public func sexpiretime(key: String, membersMembers: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (membersMembers.size > 0) {
@@ -3939,7 +4010,7 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SEXPIRETIME", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SEXPIRETIME")
+        return PendingReply(r)
     }
 
     public func shutdown(nosave!: Bool = false, save!: Bool = false, now!: Bool = false, force!: Bool = false, abort!: Bool = false): Bool {
@@ -3996,13 +4067,15 @@ public class SingleClient <: Command {
 
     public func slowlog(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：SLOWLOG")
+        let r = this.dispatch("SLOWLOG", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func slowlogGet(count!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         if (let Some(x) <- count) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：SLOWLOG GET")
+        let r = this.dispatch("SLOWLOG GET", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func slowlogHelp(): ArrayList<String> {
@@ -4030,12 +4103,12 @@ public class SingleClient <: Command {
         return asStringSet(r)
     }
 
-    public func smismember(key: String, members: Array<String>): ArrayList<Bool> {
+    public func smismember(key: String, members: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in members) { a.add(elem(x)) }
         let r = this.dispatch("SMISMEMBER", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SMISMEMBER")
+        return PendingReply(r)
     }
 
     public func smove(source: String, destination: String, member: String): Bool {
@@ -4058,7 +4131,8 @@ public class SingleClient <: Command {
         if (desc) { a.add("DESC") }
         if (alphaSorting) { a.add("ALPHA") }
         if (let Some(x) <- storeDestination) { a.add("STORE"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：SORT")
+        let r = this.dispatch("SORT", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func sortRo(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): PendingReply {
@@ -4071,10 +4145,11 @@ public class SingleClient <: Command {
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
         if (alphaSorting) { a.add("ALPHA") }
-        throw RedisErrorException("返回类型待定型（T3.4）：SORT_RO")
+        let r = this.dispatch("SORT_RO", a.toArray(), false)
+        return PendingReply(r)
     }
 
-    public func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+    public func spersist(key: String, membersMembers: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (membersMembers.size > 0) {
@@ -4082,10 +4157,10 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SPERSIST", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SPERSIST")
+        return PendingReply(r)
     }
 
-    public func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+    public func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(milliseconds))
@@ -4098,10 +4173,10 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SPEXPIRE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SPEXPIRE")
+        return PendingReply(r)
     }
 
-    public func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
+    public func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(unixTimeMilliseconds))
@@ -4114,10 +4189,10 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SPEXPIREAT", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SPEXPIREAT")
+        return PendingReply(r)
     }
 
-    public func spexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+    public func spexpiretime(key: String, membersMembers: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (membersMembers.size > 0) {
@@ -4125,7 +4200,7 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SPEXPIRETIME", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SPEXPIRETIME")
+        return PendingReply(r)
     }
 
     public func spop(key: String, count!: ?Int64 = None): ?String {
@@ -4136,7 +4211,7 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+    public func spttl(key: String, membersMembers: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (membersMembers.size > 0) {
@@ -4144,7 +4219,7 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SPTTL", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SPTTL")
+        return PendingReply(r)
     }
 
     public func spublish(shardchannel: String, message: String): Int64 {
@@ -4171,14 +4246,14 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func sscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<String>) {
+    public func sscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(cursor))
         if (let Some(x) <- matchCmdPattern) { a.add("MATCH"); a.add(elem(x)) }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("SSCAN", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：SSCAN")
+        return PendingReply(r)
     }
 
     public func ssubscribe(shardchannels: Array<String>): Unit {
@@ -4194,7 +4269,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+    public func sttl(key: String, membersMembers: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (membersMembers.size > 0) {
@@ -4202,7 +4277,7 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("STTL", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：STTL")
+        return PendingReply(r)
     }
 
     public func subscribe(channels: Array<String>): Unit {
@@ -4260,7 +4335,8 @@ public class SingleClient <: Command {
 
     public func sync(): PendingReply {
         let a = Array<String>()
-        throw RedisErrorException("返回类型待定型（T3.4）：SYNC")
+        let r = this.dispatch("SYNC", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func tdigestAdd(key: String, values: Array<Float64>): Int64 {
@@ -4336,12 +4412,12 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func tdigestQuantile(key: String, quantiles: Array<Float64>): ArrayList<Float64> {
+    public func tdigestQuantile(key: String, quantiles: Array<Float64>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in quantiles) { a.add(elem(x)) }
         let r = this.dispatch("TDIGEST.QUANTILE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：TDIGEST.QUANTILE")
+        return PendingReply(r)
     }
 
     public func tdigestRank(key: String, values: Array<Float64>): Int64 {
@@ -4376,29 +4452,29 @@ public class SingleClient <: Command {
         return asFloat(r)
     }
 
-    public func time(): (Int64, Int64) {
+    public func time(): PendingReply {
         let a = Array<String>()
         let r = this.dispatch("TIME", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：TIME")
+        return PendingReply(r)
     }
 
-    public func topkAdd(key: String, items: Array<String>): ArrayList<?String> {
+    public func topkAdd(key: String, items: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
         let r = this.dispatch("TOPK.ADD", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：TOPK.ADD")
+        return PendingReply(r)
     }
 
-    public func topkCount(key: String, items: Array<String>): ArrayList<Int64> {
+    public func topkCount(key: String, items: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
         let r = this.dispatch("TOPK.COUNT", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：TOPK.COUNT")
+        return PendingReply(r)
     }
 
-    public func topkIncrby(key: String, items: Array<(String, Int64)>): ArrayList<?String> {
+    public func topkIncrby(key: String, items: Array<(String, Int64)>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (kv in items) {
@@ -4406,7 +4482,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[1]))
         }
         let r = this.dispatch("TOPK.INCRBY", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：TOPK.INCRBY")
+        return PendingReply(r)
     }
 
     public func topkInfo(key: String): HashMap<String, String> {
@@ -4424,12 +4500,12 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func topkQuery(key: String, items: Array<String>): ArrayList<Bool> {
+    public func topkQuery(key: String, items: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
         let r = this.dispatch("TOPK.QUERY", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：TOPK.QUERY")
+        return PendingReply(r)
     }
 
     public func topkReserve(key: String, topk: Int64, width!: ?Int64 = None, depth!: ?Int64 = None, decay!: ?Float64 = None): Bool {
@@ -4622,12 +4698,12 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func tsGet(key: String, latest!: Bool = false): ?(Int64, Float64) {
+    public func tsGet(key: String, latest!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (latest) { a.add("LATEST") }
         let r = this.dispatch("TS.GET", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：TS.GET")
+        return PendingReply(r)
     }
 
     public func tsIncrby(key: String, addend: Float64, timestampToken!: Bool = false, timestamp!: ?String = None, retentionToken!: Bool = false, retentionPeriod!: ?Int64 = None, encodingToken!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeToken!: Bool = false, size!: ?Int64 = None, duplicatePolicyToken!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, ignoreToken!: Bool = false, ignoreMaxTimeDiff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsToken!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
@@ -4666,16 +4742,17 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (dEBUG) { a.add("DEBUG") }
-        throw RedisErrorException("返回类型待定型（T3.4）：TS.INFO")
+        let r = this.dispatch("TS.INFO", a.toArray(), false)
+        return PendingReply(r)
     }
 
-    public func tsMadd(key: String, timestamp: String, value: Float64): ArrayList<Int64> {
+    public func tsMadd(key: String, timestamp: String, value: Float64): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(timestamp))
         a.add(elem(value))
         let r = this.dispatch("TS.MADD", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：TS.MADD")
+        return PendingReply(r)
     }
 
     public func tsMget(filterExprs: Array<String>, latest!: Bool = false, withlabels!: Bool = false, selectedLabelsToken!: Bool = false, labels!: Array<String> = [], filterToken!: Bool = false): PendingReply {
@@ -4686,7 +4763,8 @@ public class SingleClient <: Command {
         for (x in labels) { a.add(elem(x)) }
         if (filterToken) { a.add("FILTER") }
         for (x in filterExprs) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：TS.MGET")
+        let r = this.dispatch("TS.MGET", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func tsMrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): PendingReply {
@@ -4735,7 +4813,8 @@ public class SingleClient <: Command {
         if (countnan) { a.add("countnan") }
         if (countall) { a.add("countall") }
         if (eXCLUDEEMPTY) { a.add("EXCLUDEEMPTY") }
-        throw RedisErrorException("返回类型待定型（T3.4）：TS.MRANGE")
+        let r = this.dispatch("TS.MRANGE", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func tsMrevrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): PendingReply {
@@ -4784,7 +4863,8 @@ public class SingleClient <: Command {
         if (countnan) { a.add("countnan") }
         if (countall) { a.add("countall") }
         if (eXCLUDEEMPTY) { a.add("EXCLUDEEMPTY") }
-        throw RedisErrorException("返回类型待定型（T3.4）：TS.MREVRANGE")
+        let r = this.dispatch("TS.MREVRANGE", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func tsNrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
@@ -4813,7 +4893,8 @@ public class SingleClient <: Command {
         if (mid) { a.add("mid") }
         if (mid2) { a.add("~") }
         if (emptyToken) { a.add("EMPTY") }
-        throw RedisErrorException("返回类型待定型（T3.4）：TS.NRANGE")
+        let r = this.dispatch("TS.NRANGE", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func tsNrevrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
@@ -4842,7 +4923,8 @@ public class SingleClient <: Command {
         if (mid) { a.add("mid") }
         if (mid2) { a.add("~") }
         if (emptyToken) { a.add("EMPTY") }
-        throw RedisErrorException("返回类型待定型（T3.4）：TS.NREVRANGE")
+        let r = this.dispatch("TS.NREVRANGE", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func tsQueryindex(filterExprs: Array<String>): ArrayList<String> {
@@ -4863,7 +4945,7 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<(Int64, Float64)> {
+    public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(fromTimestamp))
@@ -4890,7 +4972,7 @@ public class SingleClient <: Command {
         if (mid2) { a.add("~") }
         if (emptyToken) { a.add("EMPTY") }
         let r = this.dispatch("TS.RANGE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：TS.RANGE")
+        return PendingReply(r)
     }
 
     public func tsRead(key: String, timestamp: String, blockMilliseconds!: ?Int64 = None, minCount!: ?Int64 = None, maxCount!: ?Int64 = None): PendingReply {
@@ -4900,10 +4982,11 @@ public class SingleClient <: Command {
         if (let Some(x) <- blockMilliseconds) { a.add("BLOCK"); a.add(elem(x)) }
         if (let Some(x) <- minCount) { a.add(elem(x)) }
         if (let Some(x) <- maxCount) { a.add("MAX_COUNT"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：TS.READ")
+        let r = this.dispatch("TS.READ", a.toArray(), false)
+        return PendingReply(r)
     }
 
-    public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<(Int64, Float64)> {
+    public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(fromTimestamp))
@@ -4930,7 +5013,7 @@ public class SingleClient <: Command {
         if (mid2) { a.add("~") }
         if (emptyToken) { a.add("EMPTY") }
         let r = this.dispatch("TS.REVRANGE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：TS.REVRANGE")
+        return PendingReply(r)
     }
 
     public func ttl(key: String): Int64 {
@@ -5004,7 +5087,8 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(element))
         if (raw) { a.add("RAW") }
-        throw RedisErrorException("返回类型待定型（T3.4）：VEMB")
+        let r = this.dispatch("VEMB", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func vgetattr(key: String, element: String): ?String {
@@ -5035,14 +5119,16 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(element))
         if (withscores) { a.add("WITHSCORES") }
-        throw RedisErrorException("返回类型待定型（T3.4）：VLINKS")
+        let r = this.dispatch("VLINKS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func vrandmember(key: String, count!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- count) { a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：VRANDMEMBER")
+        let r = this.dispatch("VRANDMEMBER", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func vrange(key: String, start: String, end: String, count!: ?Int64 = None): ArrayList<String> {
@@ -5088,7 +5174,8 @@ public class SingleClient <: Command {
         if (let Some(x) <- maxFilteringEffort) { a.add("FILTER-EF"); a.add(elem(x)) }
         if (truth) { a.add("TRUTH") }
         if (nothread) { a.add("NOTHREAD") }
-        throw RedisErrorException("返回类型待定型（T3.4）：VSIM")
+        let r = this.dispatch("VSIM", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func wait(numreplicas: Int64, timeout: Duration): Int64 {
@@ -5099,13 +5186,13 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): ArrayList<Int64> {
+    public func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(numlocal))
         a.add(elem(numreplicas))
         a.add(elem(timeout))
         let r = this.dispatch("WAITAOF", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：WAITAOF")
+        return PendingReply(r)
     }
 
     public func watch(keys: Array<String>): Bool {
@@ -5124,7 +5211,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): ArrayList<Int64> {
+    public func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(group))
@@ -5136,7 +5223,7 @@ public class SingleClient <: Command {
             for (x in idsIds) { a.add(elem(x)) }
         }
         let r = this.dispatch("XACKDEL", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：XACKDEL")
+        return PendingReply(r)
     }
 
     public func xadd(key: String, fields: Array<(String, String)>, nomkstream!: Bool = false, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false, idmpautoPid!: ?String = None, idmpPid!: ?String = None, idmpIid!: ?String = None, maxlen!: Bool = false, minid!: Bool = false, equal!: Bool = false, approximately!: Bool = false, threshold!: ?String = None, limitCount!: ?Int64 = None, autoId!: Bool = false, id!: ?String = None): ?String {
@@ -5174,7 +5261,8 @@ public class SingleClient <: Command {
         a.add(elem(start))
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         if (justid) { a.add("JUSTID") }
-        throw RedisErrorException("返回类型待定型（T3.4）：XAUTOCLAIM")
+        let r = this.dispatch("XAUTOCLAIM", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func xcfgset(key: String, idmpDuration!: ?Int64 = None, idmpMaxsize!: ?Int64 = None): Bool {
@@ -5199,7 +5287,8 @@ public class SingleClient <: Command {
         if (force) { a.add("FORCE") }
         if (justid) { a.add("JUSTID") }
         if (let Some(x) <- lastid) { a.add("LASTID"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：XCLAIM")
+        let r = this.dispatch("XCLAIM", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func xdel(key: String, ids: Array<String>): Int64 {
@@ -5210,7 +5299,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func xdelex(key: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): ArrayList<Int64> {
+    public func xdelex(key: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (keepref) { a.add("KEEPREF") }
@@ -5221,12 +5310,13 @@ public class SingleClient <: Command {
             for (x in idsIds) { a.add(elem(x)) }
         }
         let r = this.dispatch("XDELEX", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：XDELEX")
+        return PendingReply(r)
     }
 
     public func xgroup(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：XGROUP")
+        let r = this.dispatch("XGROUP", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func xgroupCreate(key: String, group: String, id!: ?String = None, newId!: Bool = false, mkstream!: Bool = false, entriesread!: ?Int64 = None): Bool {
@@ -5296,20 +5386,23 @@ public class SingleClient <: Command {
 
     public func xinfo(args: Array<String>): PendingReply {
         let a = args
-        throw RedisErrorException("返回类型待定型（T3.4）：XINFO")
+        let r = this.dispatch("XINFO", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func xinfoConsumers(key: String, group: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(group))
-        throw RedisErrorException("返回类型待定型（T3.4）：XINFO CONSUMERS")
+        let r = this.dispatch("XINFO CONSUMERS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func xinfoGroups(key: String): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
-        throw RedisErrorException("返回类型待定型（T3.4）：XINFO GROUPS")
+        let r = this.dispatch("XINFO GROUPS", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func xinfoHelp(): ArrayList<String> {
@@ -5323,7 +5416,8 @@ public class SingleClient <: Command {
         a.add(elem(key))
         if (full) { a.add("FULL") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：XINFO STREAM")
+        let r = this.dispatch("XINFO STREAM", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func xlen(key: String): Int64 {
@@ -5333,7 +5427,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool = false, fail!: Bool = false, fatal!: Bool = false, retrycountCount!: ?Int64 = None, force!: Bool = false): ArrayList<Int64> {
+    public func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool = false, fail!: Bool = false, fatal!: Bool = false, retrycountCount!: ?Int64 = None, force!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(group))
@@ -5347,7 +5441,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- retrycountCount) { a.add("RETRYCOUNT"); a.add(elem(x)) }
         if (force) { a.add("FORCE") }
         let r = this.dispatch("XNACK", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：XNACK")
+        return PendingReply(r)
     }
 
     public func xpending(key: String, group: String, idleMinIdleTime!: ?Int64 = None, start!: ?String = None, end!: ?String = None, count!: ?Int64 = None, consumer!: ?String = None): HashMap<String, String> {
@@ -5369,7 +5463,8 @@ public class SingleClient <: Command {
         a.add(elem(start))
         a.add(elem(end))
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：XRANGE")
+        let r = this.dispatch("XRANGE", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): PendingReply {
@@ -5383,7 +5478,8 @@ public class SingleClient <: Command {
             for (x in streamsKeys) { a.add(elem(x)) }
             for (x in streamsIds) { a.add(elem(x)) }
         }
-        throw RedisErrorException("返回类型待定型（T3.4）：XREAD")
+        let r = this.dispatch("XREAD", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): PendingReply {
@@ -5402,7 +5498,8 @@ public class SingleClient <: Command {
             for (x in streamsKeys) { a.add(elem(x)) }
             for (x in streamsIds) { a.add(elem(x)) }
         }
-        throw RedisErrorException("返回类型待定型（T3.4）：XREADGROUP")
+        let r = this.dispatch("XREADGROUP", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func xrevrange(key: String, end: String, start: String, count!: ?Int64 = None): PendingReply {
@@ -5411,7 +5508,8 @@ public class SingleClient <: Command {
         a.add(elem(end))
         a.add(elem(start))
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        throw RedisErrorException("返回类型待定型（T3.4）：XREVRANGE")
+        let r = this.dispatch("XREVRANGE", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func xsetid(key: String, lastId: String, entriesAdded!: ?Int64 = None, maxDeletedId!: ?String = None): Bool {
@@ -5555,7 +5653,7 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false): ArrayList<?String> {
+    public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(source))
         a.add(elem(destination))
@@ -5566,25 +5664,25 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("ZMOVEMEMBER", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：ZMOVEMEMBER")
+        return PendingReply(r)
     }
 
-    public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
+    public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         if (min) { a.add("MIN") }
         if (max) { a.add("MAX") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("ZMPOP", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：ZMPOP")
+        return PendingReply(r)
     }
 
-    public func zmscore(key: String, members: Array<String>): ArrayList<?Float64> {
+    public func zmscore(key: String, members: Array<String>): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in members) { a.add(elem(x)) }
         let r = this.dispatch("ZMSCORE", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：ZMSCORE")
+        return PendingReply(r)
     }
 
     public func zpopmax(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)> {
@@ -5608,7 +5706,8 @@ public class SingleClient <: Command {
         a.add(elem(key))
         if (let Some(x) <- count) { a.add(elem(x)) }
         if (withscores) { a.add("WITHSCORES") }
-        throw RedisErrorException("返回类型待定型（T3.4）：ZRANDMEMBER")
+        let r = this.dispatch("ZRANDMEMBER", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func zrange(key: String, start: String, stop: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, withscores!: Bool = false): ArrayList<String> {
@@ -5750,14 +5849,14 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<(String, Float64)>) {
+    public func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(cursor))
         if (let Some(x) <- matchCmdPattern) { a.add("MATCH"); a.add(elem(x)) }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("ZSCAN", a.toArray(), false)
-        throw RedisErrorException("返回类型待定型（T3.4）：ZSCAN")
+        return PendingReply(r)
     }
 
     public func zscore(key: String, member: String): Float64 {

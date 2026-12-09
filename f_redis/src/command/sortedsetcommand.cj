@@ -22,9 +22,9 @@ import fountain::f_redis.exception.UnavailableNodeException
 
 public interface SortedSetCommand {
     func bzmove(source: String, destination: String, timeout: Duration, min!: Bool, max!: Bool, count!: ?Int64): ?String
-    func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): ?(String, ArrayList<(String, Float64)>)
-    func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64)
-    func bzpopmin(keys: Array<String>, timeout: Duration): ?(String, Float64)
+    func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): PendingReply
+    func bzpopmax(keys: Array<String>, timeout: Duration): PendingReply
+    func bzpopmin(keys: Array<String>, timeout: Duration): PendingReply
     func zadd(key: String, scores: Array<(Float64, String)>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool, change!: Bool, increment!: Bool): Int64
     func zcard(key: String): Int64
     func zcount(key: String, min: Float64, max: Float64): Int64
@@ -36,9 +36,9 @@ public interface SortedSetCommand {
     func zinterstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64>, sum!: Bool, min!: Bool, max!: Bool, count!: Bool): Int64
     func zlexcount(key: String, min: String, max: String): Int64
     func zmove(source: String, destination: String, min!: Bool, max!: Bool, byscore!: Bool, scoreMin!: ?Float64, scoreMax!: ?Float64, count!: ?Int64): ?String
-    func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool, xx!: Bool): ArrayList<?String>
-    func zmpop(keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): ?(String, ArrayList<(String, Float64)>)
-    func zmscore(key: String, members: Array<String>): ArrayList<?Float64>
+    func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool, xx!: Bool): PendingReply
+    func zmpop(keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): PendingReply
+    func zmscore(key: String, members: Array<String>): PendingReply
     func zpopmax(key: String, count!: ?Int64): ArrayList<(String, Float64)>
     func zpopmin(key: String, count!: ?Int64): ArrayList<(String, Float64)>
     func zrandmember(key: String, count!: ?Int64, withscores!: Bool): PendingReply
@@ -55,7 +55,7 @@ public interface SortedSetCommand {
     func zrevrangebylex(key: String, max: String, min: String, limitOffset!: ?Int64, limitCount!: ?Int64): ArrayList<String>
     func zrevrangebyscore(key: String, max: Float64, min: Float64, withscores!: Bool, limitOffset!: ?Int64, limitCount!: ?Int64): ArrayList<String>
     func zrevrank(key: String, member: String, withscore!: Bool): Int64
-    func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): (Int64, ArrayList<(String, Float64)>)
+    func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): PendingReply
     func zscore(key: String, member: String): Float64
     func zunion(keys: Array<String>, weightsWeights!: Array<Int64>, sum!: Bool, min!: Bool, max!: Bool, count!: Bool, withscores!: Bool): ArrayList<String>
     func zunionstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64>, sum!: Bool, min!: Bool, max!: Bool, count!: Bool): Int64

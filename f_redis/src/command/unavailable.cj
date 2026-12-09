@@ -72,7 +72,7 @@ public class UnavailableNodeCommand <: Command {
     public func incrbyfloat(key: String, increment: Float64): Float64 {
         throw UnavailableNodeException(peer)
     }
-    public func increx(key: String, byfloatFloat!: ?Float64, byintInteger!: ?Int64, saturate!: Bool, lboundLowerbound!: ?String, uboundUpperbound!: ?String, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, persist!: Bool, enx!: Bool): ?Int64 {
+    public func increx(key: String, byfloatFloat!: ?Float64, byintInteger!: ?Int64, saturate!: Bool, lboundLowerbound!: ?String, uboundUpperbound!: ?String, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, persist!: Bool, enx!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func lcs(key1: String, key2: String, len!: Bool, idx!: Bool, minMatchLen!: ?Int64, withmatchlen!: Bool): ?String {
@@ -117,13 +117,13 @@ public class UnavailableNodeCommand <: Command {
     public func hexists(key: String, field: String): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func hexpire(key: String, seconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64> {
+    public func hexpire(key: String, seconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func hexpireat(key: String, unixTimeSeconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64> {
+    public func hexpireat(key: String, unixTimeSeconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func hexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+    public func hexpiretime(key: String, fieldsFields: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func hget(key: String, field: String): ?String {
@@ -132,10 +132,10 @@ public class UnavailableNodeCommand <: Command {
     public func hgetall(key: String): HashMap<String, String> {
         throw UnavailableNodeException(peer)
     }
-    public func hgetdel(key: String, fieldsFields: Array<String>): ArrayList<?String> {
+    public func hgetdel(key: String, fieldsFields: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func hgetex(key: String, fieldsFields: Array<String>, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, persist!: Bool): ArrayList<?String> {
+    public func hgetex(key: String, fieldsFields: Array<String>, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, persist!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func himport(args: Array<String>): PendingReply {
@@ -171,25 +171,25 @@ public class UnavailableNodeCommand <: Command {
     public func hmset(key: String, fields: Array<(String, String)>): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+    public func hpersist(key: String, fieldsFields: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64> {
+    public func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func hpexpireat(key: String, unixTimeMilliseconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64> {
+    public func hpexpireat(key: String, unixTimeMilliseconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+    public func hpexpiretime(key: String, fieldsFields: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+    public func hpttl(key: String, fieldsFields: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func hrandfield(key: String, count!: ?Int64, withvalues!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64, novalues!: Bool): (Int64, ArrayList<(String, String)>) {
+    public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64, novalues!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func hset(key: String, fields: Array<(String, String)>): Int64 {
@@ -204,7 +204,7 @@ public class UnavailableNodeCommand <: Command {
     public func hstrlen(key: String, field: String): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func httl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
+    public func httl(key: String, fieldsFields: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func hvals(key: String): ArrayList<String> {
@@ -213,16 +213,16 @@ public class UnavailableNodeCommand <: Command {
     public func blmove(source: String, destination: String, timeout: Duration, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool): ?String {
         throw UnavailableNodeException(peer)
     }
-    public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): ArrayList<?String> {
+    public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): ?(String, ArrayList<String>) {
+    public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func blpop(keys: Array<String>, timeout: Duration): ?(String, String) {
+    public func blpop(keys: Array<String>, timeout: Duration): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func brpop(keys: Array<String>, timeout: Duration): ?(String, String) {
+    public func brpop(keys: Array<String>, timeout: Duration): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func brpoplpush(source: String, destination: String, timeout: Duration): ?String {
@@ -240,10 +240,10 @@ public class UnavailableNodeCommand <: Command {
     public func lmove(source: String, destination: String, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool): ?String {
         throw UnavailableNodeException(peer)
     }
-    public func lmovem(source: String, destination: String, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): ArrayList<?String> {
+    public func lmovem(source: String, destination: String, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func lmpop(keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): ?(String, ArrayList<String>) {
+    public func lmpop(keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func lpop(key: String, count!: ?Int64): ?String {
@@ -300,13 +300,13 @@ public class UnavailableNodeCommand <: Command {
     public func sdiffstore(destination: String, keys: Array<String>): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func sexpire(key: String, seconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64> {
+    public func sexpire(key: String, seconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func sexpireat(key: String, unixTimeSeconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64> {
+    public func sexpireat(key: String, unixTimeSeconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func sexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+    public func sexpiretime(key: String, membersMembers: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func sinter(keys: Array<String>): ArrayList<String> {
@@ -324,28 +324,28 @@ public class UnavailableNodeCommand <: Command {
     public func smembers(key: String): HashSet<String> {
         throw UnavailableNodeException(peer)
     }
-    public func smismember(key: String, members: Array<String>): ArrayList<Bool> {
+    public func smismember(key: String, members: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func smove(source: String, destination: String, member: String): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+    public func spersist(key: String, membersMembers: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64> {
+    public func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64> {
+    public func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func spexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+    public func spexpiretime(key: String, membersMembers: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func spop(key: String, count!: ?Int64): ?String {
         throw UnavailableNodeException(peer)
     }
-    public func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+    public func spttl(key: String, membersMembers: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func srandmember(key: String, count!: ?Int64): ?String {
@@ -354,10 +354,10 @@ public class UnavailableNodeCommand <: Command {
     public func srem(key: String, members: Array<String>): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func sscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): (Int64, ArrayList<String>) {
+    public func sscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
+    public func sttl(key: String, membersMembers: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func sunion(keys: Array<String>): ArrayList<String> {
@@ -372,13 +372,13 @@ public class UnavailableNodeCommand <: Command {
     public func bzmove(source: String, destination: String, timeout: Duration, min!: Bool, max!: Bool, count!: ?Int64): ?String {
         throw UnavailableNodeException(peer)
     }
-    public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): ?(String, ArrayList<(String, Float64)>) {
+    public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64) {
+    public func bzpopmax(keys: Array<String>, timeout: Duration): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func bzpopmin(keys: Array<String>, timeout: Duration): ?(String, Float64) {
+    public func bzpopmin(keys: Array<String>, timeout: Duration): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func zadd(key: String, scores: Array<(Float64, String)>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool, change!: Bool, increment!: Bool): Int64 {
@@ -414,13 +414,13 @@ public class UnavailableNodeCommand <: Command {
     public func zmove(source: String, destination: String, min!: Bool, max!: Bool, byscore!: Bool, scoreMin!: ?Float64, scoreMax!: ?Float64, count!: ?Int64): ?String {
         throw UnavailableNodeException(peer)
     }
-    public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool, xx!: Bool): ArrayList<?String> {
+    public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool, xx!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func zmpop(keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): ?(String, ArrayList<(String, Float64)>) {
+    public func zmpop(keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func zmscore(key: String, members: Array<String>): ArrayList<?Float64> {
+    public func zmscore(key: String, members: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func zpopmax(key: String, count!: ?Int64): ArrayList<(String, Float64)> {
@@ -471,7 +471,7 @@ public class UnavailableNodeCommand <: Command {
     public func zrevrank(key: String, member: String, withscore!: Bool): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): (Int64, ArrayList<(String, Float64)>) {
+    public func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func zscore(key: String, member: String): Float64 {
@@ -486,7 +486,7 @@ public class UnavailableNodeCommand <: Command {
     public func xack(key: String, group: String, ids: Array<String>): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool, delref!: Bool, acked!: Bool): ArrayList<Int64> {
+    public func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool, delref!: Bool, acked!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func xadd(key: String, fields: Array<(String, String)>, nomkstream!: Bool, keepref!: Bool, delref!: Bool, acked!: Bool, idmpautoPid!: ?String, idmpPid!: ?String, idmpIid!: ?String, maxlen!: Bool, minid!: Bool, equal!: Bool, approximately!: Bool, threshold!: ?String, limitCount!: ?Int64, autoId!: Bool, id!: ?String): ?String {
@@ -504,7 +504,7 @@ public class UnavailableNodeCommand <: Command {
     public func xdel(key: String, ids: Array<String>): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func xdelex(key: String, idsIds: Array<String>, keepref!: Bool, delref!: Bool, acked!: Bool): ArrayList<Int64> {
+    public func xdelex(key: String, idsIds: Array<String>, keepref!: Bool, delref!: Bool, acked!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func xgroup(args: Array<String>): PendingReply {
@@ -549,7 +549,7 @@ public class UnavailableNodeCommand <: Command {
     public func xlen(key: String): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool, fail!: Bool, fatal!: Bool, retrycountCount!: ?Int64, force!: Bool): ArrayList<Int64> {
+    public func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool, fail!: Bool, fatal!: Bool, retrycountCount!: ?Int64, force!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func xpending(key: String, group: String, idleMinIdleTime!: ?Int64, start!: ?String, end!: ?String, count!: ?Int64, consumer!: ?String): HashMap<String, String> {
@@ -579,10 +579,10 @@ public class UnavailableNodeCommand <: Command {
     public func bitcount(key: String, start!: ?Int64, end!: ?Int64, byte!: Bool, bit!: Bool): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func bitfield(key: String, getEncoding!: ?String, getOffset!: ?Int64, wrap!: Bool, sat!: Bool, fail!: Bool, setEncoding!: ?String, setOffset!: ?Int64, setValue!: ?Int64, incrbyEncoding!: ?String, incrbyOffset!: ?Int64, incrbyIncrement!: ?Int64): ArrayList<?Int64> {
+    public func bitfield(key: String, getEncoding!: ?String, getOffset!: ?Int64, wrap!: Bool, sat!: Bool, fail!: Bool, setEncoding!: ?String, setOffset!: ?Int64, setValue!: ?Int64, incrbyEncoding!: ?String, incrbyOffset!: ?Int64, incrbyIncrement!: ?Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func bitfieldRo(key: String, encodings!: Array<(String, Int64)>): ArrayList<?Int64> {
+    public func bitfieldRo(key: String, encodings!: Array<(String, Int64)>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func bitop(destkey: String, keys: Array<String>, and!: Bool, or!: Bool, xor!: Bool, not!: Bool, diff!: Bool, diff1!: Bool, andor!: Bool, one!: Bool): Int64 {
@@ -633,7 +633,7 @@ public class UnavailableNodeCommand <: Command {
     public func arlen(key: String): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func armget(key: String, indexs: Array<Int64>): ArrayList<?String> {
+    public func armget(key: String, indexs: Array<Int64>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func armset(key: String, indexs: Array<(Int64, String)>): Int64 {
@@ -648,7 +648,7 @@ public class UnavailableNodeCommand <: Command {
     public func arring(key: String, size: Int64, values: Array<String>): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func arscan(key: String, start: Int64, end: Int64, limit!: ?Int64): (Int64, ArrayList<String>) {
+    public func arscan(key: String, start: Int64, end: Int64, limit!: ?Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func arseek(key: String, index: Int64): Int64 {
@@ -675,10 +675,10 @@ public class UnavailableNodeCommand <: Command {
     public func geoadd(key: String, longitude: Float64, latitude: Float64, member: String, nx!: Bool, xx!: Bool, change!: Bool): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func geodist(key: String, member1: String, member2: String, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool): ?Float64 {
+    public func geodist(key: String, member1: String, member2: String, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func geohash(key: String, members!: Array<String>): ArrayList<?String> {
+    public func geohash(key: String, members!: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func geopos(key: String, members!: Array<String>): PendingReply {
@@ -702,79 +702,79 @@ public class UnavailableNodeCommand <: Command {
     public func geosearchstore(destination: String, source: String, frommemberMember!: ?String, fromlonlatLongitude!: ?Float64, fromlonlatLatitude!: ?Float64, byradiusRadius!: ?Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, byboxWidth!: ?Float64, height!: ?Float64, m2!: Bool, km2!: Bool, ft2!: Bool, mi2!: Bool, asc!: Bool, desc!: Bool, count!: ?Int64, any!: Bool, storedist!: Bool): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func jsonArrappend(key: String, path: String, jsons: Array<String>): JsonValue {
+    public func jsonArrappend(key: String, path: String, jsons: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64, stop!: ?Int64): JsonValue {
+    public func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64, stop!: ?Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): JsonValue {
+    public func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonArrlen(key: String, path!: ?String): JsonValue {
+    public func jsonArrlen(key: String, path!: ?String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonArrpop(key: String, formatSTRINGS!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, path!: ?String, index!: ?Int64): JsonValue {
+    public func jsonArrpop(key: String, formatSTRINGS!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, path!: ?String, index!: ?Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): JsonValue {
+    public func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonClear(key: String, path!: ?String): JsonValue {
+    public func jsonClear(key: String, path!: ?String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonDebug(memory!: Bool, help!: Bool, key!: ?String, path!: ?String): JsonValue {
+    public func jsonDebug(memory!: Bool, help!: Bool, key!: ?String, path!: ?String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonDel(key: String, path!: ?String): JsonValue {
+    public func jsonDel(key: String, path!: ?String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonForget(key: String, path!: ?String): JsonValue {
+    public func jsonForget(key: String, path!: ?String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonGet(key: String, indent!: ?String, newline!: ?String, space!: ?String, formatSTRING!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, paths!: Array<String>): JsonValue {
+    public func jsonGet(key: String, indent!: ?String, newline!: ?String, space!: ?String, formatSTRING!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, paths!: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): JsonValue {
+    public func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonMget(keys: Array<String>, path: String): JsonValue {
+    public func jsonMget(keys: Array<String>, path: String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonMset(key: String, path: String, json: String): JsonValue {
+    public func jsonMset(key: String, path: String, json: String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonNumincrby(key: String, path: String, number: Float64): JsonValue {
+    public func jsonNumincrby(key: String, path: String, number: Float64): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonNummultby(key: String, path: String, number: Float64): JsonValue {
+    public func jsonNummultby(key: String, path: String, number: Float64): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonNumpowby(key: String, path: String, number: Float64): JsonValue {
+    public func jsonNumpowby(key: String, path: String, number: Float64): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonObjkeys(key: String, path!: ?String): JsonValue {
+    public func jsonObjkeys(key: String, path!: ?String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonObjlen(key: String, path!: ?String): JsonValue {
+    public func jsonObjlen(key: String, path!: ?String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonResp(key: String, path!: ?String): JsonValue {
+    public func jsonResp(key: String, path!: ?String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonSet(key: String, path: String, json: String, nx!: Bool, xx!: Bool, fphaBF16!: Bool, fphaFP16!: Bool, fphaFP32!: Bool, fphaFP64!: Bool, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): JsonValue {
+    public func jsonSet(key: String, path: String, json: String, nx!: Bool, xx!: Bool, fphaBF16!: Bool, fphaFP16!: Bool, fphaFP32!: Bool, fphaFP64!: Bool, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonStrappend(key: String, jsonString: String, path!: ?String): JsonValue {
+    public func jsonStrappend(key: String, jsonString: String, path!: ?String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonStrlen(key: String, path!: ?String): JsonValue {
+    public func jsonStrlen(key: String, path!: ?String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonToggle(key: String, path: String): JsonValue {
+    public func jsonToggle(key: String, path: String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func jsonType(key: String, path!: ?String): JsonValue {
+    public func jsonType(key: String, path!: ?String): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func ftAggregate(index: String, query: String, verbatim!: Bool, counts!: Array<(String, String)>, timeout!: ?Duration, loadall!: Bool, groupbyNargs!: ?Int64, propertys!: Array<String>, reduceToken!: Bool, count!: Bool, countDistinct!: Bool, countDistinctish!: Bool, sum!: Bool, min!: Bool, max!: Bool, avg!: Bool, stddev!: Bool, quantile!: Bool, tolist!: Bool, firstValue!: Bool, randomSample!: Bool, nargs!: ?Int64, args!: Array<String>, collectToken!: Bool, nargs2!: ?Int64, fields!: Array<String>, fieldsall!: Bool, sortbyToken!: Bool, nargs3!: ?Int64, fields2!: Array<(String, String)>, limitToken!: Bool, offset!: ?Int64, count2!: ?Int64, distinct!: Bool, asCmdName!: ?String, sortbyNargs!: ?Int64, propertys2!: Array<(String, String)>, maxNum!: ?Int64, expressions!: Array<(String, String)>, limit!: Bool, offset2!: ?Int64, num!: ?Int64, filter!: ?String, withcursor!: Bool, countReadSize!: ?Int64, maxidleIdleTime!: ?Int64, params!: Bool, nargs4!: ?Int64, names!: Array<(String, String)>, dialect!: ?Int64): PendingReply {
@@ -915,7 +915,7 @@ public class UnavailableNodeCommand <: Command {
     public func tsDeleterule(sourceKey: String, destKey: String): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func tsGet(key: String, latest!: Bool): ?(Int64, Float64) {
+    public func tsGet(key: String, latest!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func tsIncrby(key: String, addend: Float64, timestampToken!: Bool, timestamp!: ?String, retentionToken!: Bool, retentionPeriod!: ?Int64, encodingToken!: Bool, cOMPRESSED!: Bool, uNCOMPRESSED!: Bool, chunkSizeToken!: Bool, size!: ?Int64, duplicatePolicyToken!: Bool, bLOCK!: ?Duration, fIRST!: Bool, lAST!: Bool, mIN!: Bool, mAX!: Bool, sUM!: Bool, ignoreToken!: Bool, ignoreMaxTimeDiff!: ?Int64, ignoreMaxValDiff!: ?Float64, labelsToken!: Bool, labels!: Array<(String, String)>): Int64 {
@@ -924,7 +924,7 @@ public class UnavailableNodeCommand <: Command {
     public func tsInfo(key: String, dEBUG!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func tsMadd(key: String, timestamp: String, value: Float64): ArrayList<Int64> {
+    public func tsMadd(key: String, timestamp: String, value: Float64): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func tsMget(filterExprs: Array<String>, latest!: Bool, withlabels!: Bool, selectedLabelsToken!: Bool, labels!: Array<String>, filterToken!: Bool): PendingReply {
@@ -948,13 +948,13 @@ public class UnavailableNodeCommand <: Command {
     public func tsQuerylabels(lABELS!: Bool, vALUES!: Bool, label!: ?String, fILTER!: Bool, filterExprs!: Array<String>): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
-    public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool, filterByTsToken!: Bool, ts!: Array<Int64>, filterByValueToken!: Bool, min!: ?Float64, max!: ?Float64, countToken!: Bool, count!: ?Int64, alignToken!: Bool, align!: ?String, aggregation!: Bool, aggregators!: ?String, bucketDuration!: ?Int64, buckettimestampToken!: Bool, start!: Bool, start2!: Bool, end!: Bool, end2!: Bool, mid!: Bool, mid2!: Bool, emptyToken!: Bool): ArrayList<(Int64, Float64)> {
+    public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool, filterByTsToken!: Bool, ts!: Array<Int64>, filterByValueToken!: Bool, min!: ?Float64, max!: ?Float64, countToken!: Bool, count!: ?Int64, alignToken!: Bool, align!: ?String, aggregation!: Bool, aggregators!: ?String, bucketDuration!: ?Int64, buckettimestampToken!: Bool, start!: Bool, start2!: Bool, end!: Bool, end2!: Bool, mid!: Bool, mid2!: Bool, emptyToken!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func tsRead(key: String, timestamp: String, blockMilliseconds!: ?Int64, minCount!: ?Int64, maxCount!: ?Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool, filterByTsToken!: Bool, ts!: Array<Int64>, filterByValueToken!: Bool, min!: ?Float64, max!: ?Float64, countToken!: Bool, count!: ?Int64, alignToken!: Bool, align!: ?String, aggregation!: Bool, aggregators!: ?String, bucketDuration!: ?Int64, buckettimestampToken!: Bool, start!: Bool, start2!: Bool, end!: Bool, end2!: Bool, mid!: Bool, mid2!: Bool, emptyToken!: Bool): ArrayList<(Int64, Float64)> {
+    public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool, filterByTsToken!: Bool, ts!: Array<Int64>, filterByValueToken!: Bool, min!: ?Float64, max!: ?Float64, countToken!: Bool, count!: ?Int64, alignToken!: Bool, align!: ?String, aggregation!: Bool, aggregators!: ?String, bucketDuration!: ?Int64, buckettimestampToken!: Bool, start!: Bool, start2!: Bool, end!: Bool, end2!: Bool, mid!: Bool, mid2!: Bool, emptyToken!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func vadd(key: String, vector: String, element: String, reduceDim!: ?Int64, fp32!: Bool, values!: Bool, cas!: Bool, noquant!: Bool, bin!: Bool, q8!: Bool, efBuildExplorationFactor!: ?Int64, setattrAttributes!: ?String, numlinks!: ?Int64): Bool {
@@ -1014,13 +1014,13 @@ public class UnavailableNodeCommand <: Command {
     public func pubsubNumpat(): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func pubsubNumsub(channels!: Array<String>): ArrayList<(String, Int64)> {
+    public func pubsubNumsub(channels!: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func pubsubShardchannels(pattern!: ?String): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
-    public func pubsubShardnumsub(shardchannels!: Array<String>): ArrayList<(String, Int64)> {
+    public func pubsubShardnumsub(shardchannels!: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func punsubscribe(patterns!: Array<String>): Unit {
@@ -1080,7 +1080,7 @@ public class UnavailableNodeCommand <: Command {
     public func functionDelete(libraryName: String): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func functionDump(): Array<Byte> {
+    public func functionDump(): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func functionFlush(async!: Bool, sync!: Bool): Bool {
@@ -1110,7 +1110,7 @@ public class UnavailableNodeCommand <: Command {
     public func scriptDebug(yes!: Bool, sync!: Bool, no!: Bool): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func scriptExists(sha1s: Array<String>): ArrayList<Bool> {
+    public func scriptExists(sha1s: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func scriptFlush(async!: Bool, sync!: Bool): Bool {
@@ -1335,7 +1335,7 @@ public class UnavailableNodeCommand <: Command {
     public func hotkeys(args: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func hotkeysGet(): ArrayList<(String, Int64)> {
+    public func hotkeysGet(): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func hotkeysHelp(): ArrayList<String> {
@@ -1371,7 +1371,7 @@ public class UnavailableNodeCommand <: Command {
     public func latencyHistogram(commands!: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func latencyHistory(event: String): ArrayList<(Int64, Int64)> {
+    public func latencyHistory(event: String): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func latencyLatest(): PendingReply {
@@ -1470,7 +1470,7 @@ public class UnavailableNodeCommand <: Command {
     public func sync(): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func time(): (Int64, Int64) {
+    public func time(): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func trimslots(numranges: Array<(Int64, String)>): Bool {
@@ -1590,7 +1590,7 @@ public class UnavailableNodeCommand <: Command {
     public func blessGet(key: String): String {
         throw UnavailableNodeException(peer)
     }
-    public func blessScan(cursor: Int64, noEvict!: Bool, count!: ?Int64): (Int64, ArrayList<String>) {
+    public func blessScan(cursor: Int64, noEvict!: Bool, count!: ?Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func blessSet(key: String, noEvict!: Bool): Bool {
@@ -1620,7 +1620,7 @@ public class UnavailableNodeCommand <: Command {
     public func keys(pattern: String): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
-    public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String, emptyString!: Bool, copy!: Bool, replace!: Bool, auth!: ?String, auth2Username!: ?String, auth2Password!: ?String, keys!: Array<String>): Bool {
+    public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String, emptyString!: Bool, copy!: Bool, replace!: Bool, auth!: ?String, auth2Username!: ?String, auth2Password!: ?String, keys!: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func move(key: String, db: Int64): Bool {
@@ -1671,7 +1671,7 @@ public class UnavailableNodeCommand <: Command {
     public func restore(key: String, ttl: Int64, serializedValue: String, replace!: Bool, absttl!: Bool, idletimeSeconds!: ?Int64, frequency!: ?Int64): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func scan(cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64, typeCmd!: ?String): (Int64, ArrayList<String>) {
+    public func scan(cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64, typeCmd!: ?String): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func sort(key: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool, storeDestination!: ?String): PendingReply {
@@ -1695,7 +1695,7 @@ public class UnavailableNodeCommand <: Command {
     public func wait(numreplicas: Int64, timeout: Duration): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): ArrayList<Int64> {
+    public func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func bfAdd(key: String, item: String): Bool {
@@ -1713,22 +1713,22 @@ public class UnavailableNodeCommand <: Command {
     public func bfInfo(key: String, capacityCapcaity!: Bool, sIZE!: Bool, fILTERS!: Bool, iTEMS!: Bool, eXPANSION!: Bool): HashMap<String, String> {
         throw UnavailableNodeException(peer)
     }
-    public func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64, error!: ?Float64, expansion!: ?Int64, nocreate!: Bool, nonscaling!: Bool, items!: Bool): ArrayList<Bool> {
+    public func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64, error!: ?Float64, expansion!: ?Int64, nocreate!: Bool, nonscaling!: Bool, items!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func bfLoadchunk(key: String, iterator: Int64, data: String): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func bfMadd(key: String, items: Array<String>): ArrayList<Bool> {
+    public func bfMadd(key: String, items: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func bfMexists(key: String, items: Array<String>): ArrayList<Bool> {
+    public func bfMexists(key: String, items: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func bfReserve(key: String, errorRate: Float64, capacity: Int64, expansion!: ?Int64, nonscaling!: Bool): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func bfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
+    public func bfScandump(key: String, iterator: Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func cfAdd(key: String, item: String): Bool {
@@ -1755,22 +1755,22 @@ public class UnavailableNodeCommand <: Command {
     public func cfInfo(key: String): HashMap<String, String> {
         throw UnavailableNodeException(peer)
     }
-    public func cfInsert(key: String, items2: Array<String>, capacity!: Bool, capacity2!: ?Int64, nocreate!: Bool, items!: Bool): ArrayList<Bool> {
+    public func cfInsert(key: String, items2: Array<String>, capacity!: Bool, capacity2!: ?Int64, nocreate!: Bool, items!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool, capacity2!: ?Int64, nocreate!: Bool, items!: Bool): ArrayList<Bool> {
+    public func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool, capacity2!: ?Int64, nocreate!: Bool, items!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func cfLoadchunk(key: String, iterator: Int64, data: String): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func cfMexists(key: String, items: Array<String>): ArrayList<Bool> {
+    public func cfMexists(key: String, items: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func cfReserve(key: String, capacity: Int64, bucketsize!: ?Int64, maxiterations!: ?Int64, expansion!: ?Int64): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func cfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
+    public func cfScandump(key: String, iterator: Int64): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func cmsIncrby(key: String, items: Array<(String, Int64)>): Int64 {
@@ -1818,7 +1818,7 @@ public class UnavailableNodeCommand <: Command {
     public func tdigestMin(key: String): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func tdigestQuantile(key: String, quantiles: Array<Float64>): ArrayList<Float64> {
+    public func tdigestQuantile(key: String, quantiles: Array<Float64>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func tdigestRank(key: String, values: Array<Float64>): Int64 {
@@ -1833,13 +1833,13 @@ public class UnavailableNodeCommand <: Command {
     public func tdigestTrimmedMean(key: String, lowCutQuantile: Float64, highCutQuantile: Float64): Float64 {
         throw UnavailableNodeException(peer)
     }
-    public func topkAdd(key: String, items: Array<String>): ArrayList<?String> {
+    public func topkAdd(key: String, items: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func topkCount(key: String, items: Array<String>): ArrayList<Int64> {
+    public func topkCount(key: String, items: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func topkIncrby(key: String, items: Array<(String, Int64)>): ArrayList<?String> {
+    public func topkIncrby(key: String, items: Array<(String, Int64)>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func topkInfo(key: String): HashMap<String, String> {
@@ -1848,7 +1848,7 @@ public class UnavailableNodeCommand <: Command {
     public func topkList(key: String, withcount!: Bool): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
-    public func topkQuery(key: String, items: Array<String>): ArrayList<Bool> {
+    public func topkQuery(key: String, items: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func topkReserve(key: String, topk: Int64, width!: ?Int64, depth!: ?Int64, decay!: ?Float64): Bool {

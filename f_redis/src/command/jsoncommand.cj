@@ -21,29 +21,29 @@ import fountain::f_redis.exception.UnavailableNodeException
 
 
 public interface JsonCommand {
-    func jsonArrappend(key: String, path: String, jsons: Array<String>): JsonValue
-    func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64, stop!: ?Int64): JsonValue
-    func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): JsonValue
-    func jsonArrlen(key: String, path!: ?String): JsonValue
-    func jsonArrpop(key: String, formatSTRINGS!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, path!: ?String, index!: ?Int64): JsonValue
-    func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): JsonValue
-    func jsonClear(key: String, path!: ?String): JsonValue
-    func jsonDebug(memory!: Bool, help!: Bool, key!: ?String, path!: ?String): JsonValue
-    func jsonDel(key: String, path!: ?String): JsonValue
-    func jsonForget(key: String, path!: ?String): JsonValue
-    func jsonGet(key: String, indent!: ?String, newline!: ?String, space!: ?String, formatSTRING!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, paths!: Array<String>): JsonValue
-    func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): JsonValue
-    func jsonMget(keys: Array<String>, path: String): JsonValue
-    func jsonMset(key: String, path: String, json: String): JsonValue
-    func jsonNumincrby(key: String, path: String, number: Float64): JsonValue
-    func jsonNummultby(key: String, path: String, number: Float64): JsonValue
-    func jsonNumpowby(key: String, path: String, number: Float64): JsonValue
-    func jsonObjkeys(key: String, path!: ?String): JsonValue
-    func jsonObjlen(key: String, path!: ?String): JsonValue
-    func jsonResp(key: String, path!: ?String): JsonValue
-    func jsonSet(key: String, path: String, json: String, nx!: Bool, xx!: Bool, fphaBF16!: Bool, fphaFP16!: Bool, fphaFP32!: Bool, fphaFP64!: Bool, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): JsonValue
-    func jsonStrappend(key: String, jsonString: String, path!: ?String): JsonValue
-    func jsonStrlen(key: String, path!: ?String): JsonValue
-    func jsonToggle(key: String, path: String): JsonValue
-    func jsonType(key: String, path!: ?String): JsonValue
+    func jsonArrappend(key: String, path: String, jsons: Array<String>): PendingReply
+    func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64, stop!: ?Int64): PendingReply
+    func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): PendingReply
+    func jsonArrlen(key: String, path!: ?String): PendingReply
+    func jsonArrpop(key: String, formatSTRINGS!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, path!: ?String, index!: ?Int64): PendingReply
+    func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): PendingReply
+    func jsonClear(key: String, path!: ?String): PendingReply
+    func jsonDebug(memory!: Bool, help!: Bool, key!: ?String, path!: ?String): PendingReply
+    func jsonDel(key: String, path!: ?String): PendingReply
+    func jsonForget(key: String, path!: ?String): PendingReply
+    func jsonGet(key: String, indent!: ?String, newline!: ?String, space!: ?String, formatSTRING!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, paths!: Array<String>): PendingReply
+    func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): PendingReply
+    func jsonMget(keys: Array<String>, path: String): PendingReply
+    func jsonMset(key: String, path: String, json: String): PendingReply
+    func jsonNumincrby(key: String, path: String, number: Float64): PendingReply
+    func jsonNummultby(key: String, path: String, number: Float64): PendingReply
+    func jsonNumpowby(key: String, path: String, number: Float64): PendingReply
+    func jsonObjkeys(key: String, path!: ?String): PendingReply
+    func jsonObjlen(key: String, path!: ?String): PendingReply
+    func jsonResp(key: String, path!: ?String): PendingReply
+    func jsonSet(key: String, path: String, json: String, nx!: Bool, xx!: Bool, fphaBF16!: Bool, fphaFP16!: Bool, fphaFP32!: Bool, fphaFP64!: Bool, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): PendingReply
+    func jsonStrappend(key: String, jsonString: String, path!: ?String): PendingReply
+    func jsonStrlen(key: String, path!: ?String): PendingReply
+    func jsonToggle(key: String, path: String): PendingReply
+    func jsonType(key: String, path!: ?String): PendingReply
 }

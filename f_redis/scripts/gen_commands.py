@@ -743,6 +743,17 @@ EXTRA_CACHE = {}
 EXTRA_LOOKUP = {}
 
 
+
+def norm_rt(rt, entry=None):
+    """没有转换器的返回类型、或参数拼装尚不支持的命令，统一降级为 T（PendingReply）——
+    接口与实现必须同时降级，否则实现端的返回类型与接口不一致无法编译。"""
+    if rt in ('Unit', 'T'):
+        return rt
+    if entry is not None and has_block_token(entry):
+        return 'T'
+    return rt if rt in CONV else 'T'
+
+
 def rows_of(group):
     """构造某个分类的行数据（与 main 的表行同构，供仓颉代码生成复用）。"""
     data = json.load(open(DATA, encoding='utf-8'))
@@ -757,6 +768,7 @@ def rows_of(group):
         m = method_name(cmd)
         syn = syntax_of(e)
         rt, todo = return_type(group, cmd)
+        rt = norm_rt(rt, e)
         rows.append((cmd, m, (cmd + ' ' + syn).strip() if syn else cmd + ' <见官方文档>',
                      short_complexity(e.get('complexity') or ''),
                      flags_of(e) + ' · ' + key_of(e), e.get('since') or '—', rt, todo,
@@ -764,11 +776,20 @@ def rows_of(group):
     for e in EXTRA.get(group, []):
         m = method_name(e['name'])
         rt, todo = return_type(group, e['name'])
+        rt = 'T'
         sig_lines = ['    func ' + m + '(' + ', '.join(e['params']) + '): ' + rt]
         rows.append((e['name'], m, e['args_text'], short_complexity(e['complexity']),
                      ''.join(FLAG_MAP.get(f, f) for f in e['flags']) + ' · ' + e['keys'],
                      e['since'], rt, todo, sig_lines))
     rows.sort(key=lambda r: r[0])
+    # 后置校正：凡是生成出来是 PendingReply.error 桩的命令，其接口返回类型必须是 T，
+    # 否则实现端与接口的返回类型不一致，无法编译。
+    for idx, r in enumerate(rows):
+        if r[6] == 'T':
+            continue
+        body = client_method(r)
+        if 'PendingReply.error' in body:
+            rows[idx] = (r[0], r[1], r[2], r[3], r[4], r[5], 'T', True, r[8])
     return rows
 
 
@@ -1042,7 +1063,7 @@ def client_method(row):
     entry = EXTRA_LOOKUP.get(cmd)
     if entry is not None:
         return ('    public func ' + m + '(' + ', '.join(entry['params']) + '): ' + cj_type(ret) + ' {\n'
-                + '        throw RedisErrorException("参数拼装待完善（T5.1b）：' + cmd + '")\n    }')
+                + '        return PendingReply.error("参数拼装待完善（T5.1b3）：' + cmd + '")\n    }')
     data = EXTRA_CACHE['data']
     e = data.get(cmd)
     if e is None or not e.get('arguments'):
@@ -1055,8 +1076,8 @@ def client_method(row):
         return client_body(m, params, ret, todo, cmd, body, is_write=False)
     if has_block_token(e):
         params = params_for_cj(row, with_defaults=True)
-        return ('    public func ' + m + '(' + params + '): ' + cj_type(ret) + ' {\n'
-                + '        throw RedisErrorException("参数拼装待完善（T5.1b）：' + cmd + '")\n    }')
+        return ('    public func ' + m + '(' + params + '): PendingReply {\n'
+                + '        return PendingReply.error("参数拼装待完善（T5.1b3）：' + cmd + '")\n    }')
     globals()['RECORDING'] = True
     PLAN_RECORD.clear()
     try:
@@ -1068,15 +1089,15 @@ def client_method(row):
     finally:
         globals()['RECORDING'] = False
     if plan is None:
-        return ('    public func ' + m + '(' + params + '): ' + cj_type(ret) + ' {\n'
-                + '        throw RedisErrorException("参数拼装待完善（T5.1b）：' + cmd + '")\n    }')
+        return ('    public func ' + m + '(' + params + '): PendingReply {\n'
+                + '        return PendingReply.error("参数拼装待完善（T5.1b3）：' + cmd + '")\n    }')
     params = params_for_cj(row, with_defaults=True)
     lines = ['        let a = ArrayList<String>()']
     try:
         emit_steps(plan, lines)
     except Unsupported:
-        return ('    public func ' + m + '(' + params + '): ' + cj_type(ret) + ' {\n'
-                + '        throw RedisErrorException("参数拼装待完善（T5.1b）：' + cmd + '")\n    }')
+        return ('    public func ' + m + '(' + params + '): PendingReply {\n'
+                + '        return PendingReply.error("参数拼装待完善（T5.1b3）：' + cmd + '")\n    }')
     write = 'write' in (e.get('flags') or [])
     return client_body(m, params, ret, todo, cmd, lines, is_write=write)
 
@@ -1086,7 +1107,7 @@ def emit_one(item, lines, indent, skip_token):
     if kind == 'flag':
         if skip_token:
             return
-        if not tok:
+        if tok is None:
             raise Unsupported('anonymous flag')
         lines.append(indent + 'if (' + name + ') { a.add("' + tok + '") }')
     elif kind == 'list':
@@ -1098,12 +1119,12 @@ def emit_one(item, lines, indent, skip_token):
         lines.append(indent + '}')
     else:
         if opt:
-            if tok and not skip_token:
+            if tok is not None and not skip_token:
                 lines.append(indent + 'if (let Some(x) <- ' + name + ') { a.add("' + tok + '"); a.add(elem(x)) }')
             else:
                 lines.append(indent + 'if (let Some(x) <- ' + name + ') { a.add(elem(x)) }')
         else:
-            if tok and not skip_token:
+            if tok is not None and not skip_token:
                 lines.append(indent + 'a.add("' + tok + '")')
             lines.append(indent + 'a.add(elem(' + name + '))')
 
@@ -1143,11 +1164,19 @@ def emit_steps(plan, lines, indent='        '):
         i += 1
 
 
+def effective_ret(ret, todo):
+    if todo or ret == 'T' or ret == 'Unit':
+        return cj_type(ret)
+    return ret if ret in CONV else 'PendingReply'
+
+
 def client_body(method, params, ret, todo, cmd, body_lines, is_write):
-    lines = ['    public func ' + method + '(' + params + '): ' + cj_type(ret) + ' {']
+    eff = effective_ret(ret, todo)
+    lines = ['    public func ' + method + '(' + params + '): ' + eff + ' {']
     lines.extend(body_lines)
-    if todo or ret == 'T':
-        lines.append('        throw RedisErrorException("返回类型待定型（T3.4）：' + cmd + '")')
+    if eff == 'PendingReply':
+        lines.append('        let r = this.dispatch("' + cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + ')')
+        lines.append('        return PendingReply(r)')
         lines.append('    }')
         return '\n'.join(lines)
     lines.append('        let r = this.dispatch("' + cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + ')')
@@ -1156,7 +1185,7 @@ def client_body(method, params, ret, todo, cmd, body_lines, is_write):
         return '\n'.join(lines)
     conv = CONV.get(ret)
     if conv is None:
-        lines.append('        throw RedisErrorException("返回类型待定型（T3.4）：' + cmd + '")')
+        lines.append('        return PendingReply(r)')
     else:
         lines.append('        return ' + conv + '(r)')
     lines.append('    }')
@@ -1234,6 +1263,7 @@ def main():
             names.append(m)
             syn = syntax_of(e)
             rt, todo = return_type(group, cmd)
+            rt = norm_rt(rt, e)
             rows.append((cmd, m, (cmd + ' ' + syn).strip() if syn else cmd + ' <见官方文档>',
                          short_complexity(e.get('complexity') or ''),
                          flags_of(e) + ' · ' + key_of(e), e.get('since') or '—', rt, todo,

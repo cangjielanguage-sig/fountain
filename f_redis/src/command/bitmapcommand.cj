@@ -23,8 +23,8 @@ import fountain::f_redis.exception.UnavailableNodeException
 public interface BitmapCommand {
     func bitconvert(key: String): PendingReply
     func bitcount(key: String, start!: ?Int64, end!: ?Int64, byte!: Bool, bit!: Bool): Int64
-    func bitfield(key: String, getEncoding!: ?String, getOffset!: ?Int64, wrap!: Bool, sat!: Bool, fail!: Bool, setEncoding!: ?String, setOffset!: ?Int64, setValue!: ?Int64, incrbyEncoding!: ?String, incrbyOffset!: ?Int64, incrbyIncrement!: ?Int64): ArrayList<?Int64>
-    func bitfieldRo(key: String, encodings!: Array<(String, Int64)>): ArrayList<?Int64>
+    func bitfield(key: String, getEncoding!: ?String, getOffset!: ?Int64, wrap!: Bool, sat!: Bool, fail!: Bool, setEncoding!: ?String, setOffset!: ?Int64, setValue!: ?Int64, incrbyEncoding!: ?String, incrbyOffset!: ?Int64, incrbyIncrement!: ?Int64): PendingReply
+    func bitfieldRo(key: String, encodings!: Array<(String, Int64)>): PendingReply
     func bitop(destkey: String, keys: Array<String>, and!: Bool, or!: Bool, xor!: Bool, not!: Bool, diff!: Bool, diff1!: Bool, andor!: Bool, one!: Bool): Int64
     func bitpos(key: String, bit: Int64, start!: ?Int64, end!: ?Int64, byte!: Bool, bit2!: Bool): Int64
     func bitrangeintarray(key: String, start: Int64, end: Int64, byte!: Bool, bit!: Bool, limitCount!: ?Int64, zeros!: Bool): PendingReply

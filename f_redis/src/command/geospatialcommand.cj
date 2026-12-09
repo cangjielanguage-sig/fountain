@@ -22,8 +22,8 @@ import fountain::f_redis.exception.UnavailableNodeException
 
 public interface GeospatialCommand {
     func geoadd(key: String, longitude: Float64, latitude: Float64, member: String, nx!: Bool, xx!: Bool, change!: Bool): Int64
-    func geodist(key: String, member1: String, member2: String, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool): ?Float64
-    func geohash(key: String, members!: Array<String>): ArrayList<?String>
+    func geodist(key: String, member1: String, member2: String, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool): PendingReply
+    func geohash(key: String, members!: Array<String>): PendingReply
     func geopos(key: String, members!: Array<String>): PendingReply
     func georadius(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, withcoord!: Bool, withdist!: Bool, withhash!: Bool, count!: ?Int64, any!: Bool, asc!: Bool, desc!: Bool, storekey!: ?String, storedistkey!: ?String): PendingReply
     func georadiusbymember(key: String, member: String, radius: Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, withcoord!: Bool, withdist!: Bool, withhash!: Bool, count!: ?Int64, any!: Bool, asc!: Bool, desc!: Bool, storekey!: ?String, storedistkey!: ?String): PendingReply
