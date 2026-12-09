@@ -3,7 +3,7 @@
 纯仓颉实现的 Redis 客户端。本目录是**编码前的设计基线**：先定接口与拓扑语义，再写代码。
 
 - 状态：草案 v0.1（2026-12-09）
-- 目标服务端：Redis **8.12**（命令覆盖 555 条）
+- 目标服务端：Redis **8.12**（命令覆盖 607 条）
 - 硬依赖：`fountain::f_pool`（连接池）、`fountain::f_base`、`fountain::f_util`（CRC16-XMODEM 等哈希工具）
 
 ## 阅读顺序
@@ -11,7 +11,7 @@
 | # | 文档 | 何时读 |
 | --- | --- | --- |
 | 1 | [01-总体设计](./01-总体设计.md) | 先看：形态矩阵、分层、包结构、值模型、错误模型 |
-| 2 | [02-命令接口规范](./02-命令接口规范.md) | 写命令层之前：21 个接口、命名规则、`UnavailableNodeCommand` |
+| 2 | [02-命令接口规范](./02-命令接口规范.md) | 写命令层之前：22 个接口（含 `BloomCommand`）、命名规则、`UnavailableNodeCommand` |
 | 3 | [04-连接池设计](./04-连接池设计.md) | 写池/路由之前：一致性哈希环、无键命令、借还协议 |
 | 4 | [05-Sentinel设计](./05-Sentinel设计.md) | 写 Sentinel 之前：CREATION 策略表、状态迁移表 |
 | 5 | [06-Cluster设计](./06-Cluster设计.md) | 写集群之前：槽位、MOVED/ASK、四种拓扑 |
@@ -49,6 +49,6 @@
 python3 scripts/gen_commands.py     # 数据源：commands.json（redis/docs）
 ```
 
-生成器内置校验：21 个分类、555 条命令、方法名无重复。Redis 升级时更新 `commands.json` 后重跑，接口只增不改。
+生成器内置校验：22 个分类、607 条命令、方法名无重复。Redis 升级时更新 `commands.json` 后重跑，接口只增不改。
 
 > 脚本与 `commands.json` 尚未入库，待确认放置位置后提交到 `f_redis/scripts/`。
