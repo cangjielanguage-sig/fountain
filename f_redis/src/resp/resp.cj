@@ -15,6 +15,7 @@ limitations under the License.
  */
 package fountain::f_redis.resp
 
+import std.collection.ArrayList
 import std.net.TcpSocket
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.ConnectionException
@@ -32,6 +33,8 @@ protected class Resp <: Resource {
     private var decoder: FrameDecoder = Resp3Decoder()
     private var proto: RespProtocol = RespProtocol.Resp3
     private var closed = false
+    private var pushHandler: ?(PushFrame) -> Unit = None
+    private var droppedPush: Int64 = 0
 
     protected init(config: EndpointConfig) {
         this.peer = config.peer()
@@ -77,6 +80,41 @@ protected class Resp <: Resource {
         return normalizeReply(command, args, reply)
     }
 
+    /**
+     * 流水线：一次写出全部命令，再按序收齐回复。
+     *
+     * 某条回复是错误时**不中断**——错误作为该项的值返回（与 `EXEC` 内逐条错误的语义一致），
+     * 由调用方决定怎么处理。推送帧不占位（见 `onPush`）。
+     */
+    protected func pipeline(commands: Array<(String, Array<String>)>): Array<Reply> {
+        if (closed) {
+            throw ConnectionException(peer + " is closed")
+        }
+        if (commands.size == 0) {
+            return Array<Reply>()
+        }
+        let out = ArrayList<Byte>()
+        for (c in commands) {
+            out.add(all: encodeCommand(c[0], c[1]))
+        }
+        this.socket.write(out.toArray())
+        let replies = ArrayList<Reply>()
+        for (c in commands) {
+            replies.add(normalizeReply(c[0], c[1], readReply()))
+        }
+        return replies.toArray()
+    }
+
+    /** 注册 RESP3 推送处理方（pub/sub 消息、client tracking 失效通知）。 */
+    protected func onPush(handler: (PushFrame) -> Unit): Unit {
+        this.pushHandler = handler
+    }
+
+    /** 未注册处理方时被丢弃的推送帧数量（丢弃不影响命令回复的完整性）。 */
+    protected func droppedPushCount(): Int64 {
+        return droppedPush
+    }
+
     public func isClosed(): Bool {
         return closed
     }
@@ -92,6 +130,10 @@ protected class Resp <: Resource {
     private func readReply(): Reply {
         while (true) {
             if (let Some(reply) <- decoder.next()) {
+                if (let push: ReplyPush <- reply) {
+                    dispatchPush(push)
+                    continue
+                }
                 return reply
             }
             let buf = Array<Byte>(4096, repeat: 0)
@@ -104,5 +146,12 @@ protected class Resp <: Resource {
             decoder.feed(buf[0..n])
         }
         throw RedisErrorException("unreachable")
+    }
+
+    private func dispatchPush(push: ReplyPush): Unit {
+        match (pushHandler) {
+            case Some(h) => h(PushFrame(push.items))
+            case None => droppedPush += 1
+        }
     }
 }
