@@ -94,7 +94,7 @@ interface NodePicker { func pick(key: Array<Byte>): Command }   // 环策略 / �
 ```
 execute(args)
   ├─ 解析出全部键（03 文档「键」列；numkeys 形式按 num@1,key@2,+1 解析）
-  ├─ 无键            → 走 slotTable.commandOf(0) 或配置的 defaultNode
+  ├─ 无键            → 广播到全部主节点各执行一次（见 04 文档 5.5）；KEYS/SCAN 用 KeyIterator（04 文档 5.6）
   ├─ 多键且不同槽    → CrossSlotException（不拆分；MULTI/EVAL 同理）
   └─ 单槽/同槽
        └─ pool = slotTable.commandOf(slot)
