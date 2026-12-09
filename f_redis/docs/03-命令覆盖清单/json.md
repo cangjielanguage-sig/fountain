@@ -38,31 +38,31 @@ RedisJSON 模块的 `JSON.*` 命令：路径语法、多文档读取（`JSON.MGE
 
 ```cangjie
 public interface JsonCommand {
-    func jsonArrappend(args: Array<String>): RedisValue
-    func jsonArrindex(args: Array<String>): RedisValue
-    func jsonArrinsert(args: Array<String>): RedisValue
-    func jsonArrlen(args: Array<String>): RedisValue
-    func jsonArrpop(args: Array<String>): RedisValue
-    func jsonArrtrim(args: Array<String>): RedisValue
-    func jsonClear(args: Array<String>): RedisValue
-    func jsonDebug(args: Array<String>): RedisValue
-    func jsonDel(args: Array<String>): RedisValue
-    func jsonForget(args: Array<String>): RedisValue
-    func jsonGet(args: Array<String>): RedisValue
-    func jsonMerge(args: Array<String>): RedisValue
-    func jsonMget(args: Array<String>): RedisValue
-    func jsonMset(args: Array<String>): RedisValue
-    func jsonNumincrby(args: Array<String>): RedisValue
-    func jsonNummultby(args: Array<String>): RedisValue
-    func jsonNumpowby(args: Array<String>): RedisValue
-    func jsonObjkeys(args: Array<String>): RedisValue
-    func jsonObjlen(args: Array<String>): RedisValue
-    func jsonResp(args: Array<String>): RedisValue
-    func jsonSet(args: Array<String>): RedisValue
-    func jsonStrappend(args: Array<String>): RedisValue
-    func jsonStrlen(args: Array<String>): RedisValue
-    func jsonToggle(args: Array<String>): RedisValue
-    func jsonType(args: Array<String>): RedisValue
+    func jsonArrappend(args: Array<String>): JsonValue
+    func jsonArrindex(args: Array<String>): JsonValue
+    func jsonArrinsert(args: Array<String>): JsonValue
+    func jsonArrlen(args: Array<String>): JsonValue
+    func jsonArrpop(args: Array<String>): JsonValue
+    func jsonArrtrim(args: Array<String>): JsonValue
+    func jsonClear(args: Array<String>): JsonValue
+    func jsonDebug(args: Array<String>): JsonValue
+    func jsonDel(args: Array<String>): JsonValue
+    func jsonForget(args: Array<String>): JsonValue
+    func jsonGet(args: Array<String>): JsonValue
+    func jsonMerge(args: Array<String>): JsonValue
+    func jsonMget(args: Array<String>): JsonValue
+    func jsonMset(args: Array<String>): JsonValue
+    func jsonNumincrby(args: Array<String>): JsonValue
+    func jsonNummultby(args: Array<String>): JsonValue
+    func jsonNumpowby(args: Array<String>): JsonValue
+    func jsonObjkeys(args: Array<String>): JsonValue
+    func jsonObjlen(args: Array<String>): JsonValue
+    func jsonResp(args: Array<String>): JsonValue
+    func jsonSet(args: Array<String>): JsonValue
+    func jsonStrappend(args: Array<String>): JsonValue
+    func jsonStrlen(args: Array<String>): JsonValue
+    func jsonToggle(args: Array<String>): JsonValue
+    func jsonType(args: Array<String>): JsonValue
 }
 ```
 
