@@ -39,9 +39,20 @@ protected enum RespProtocol <: Equatable<RespProtocol> {
  * 协议无关的回复中间表示。RESP2 与 RESP3 解码器都产出它，由命令层再转成仓颉侧类型。
  */
 protected abstract class Reply {
+    private var attrs = ArrayList<(Reply, Reply)>()
+
     /** 是否为 null 回复。 */
     protected open func isNull(): Bool {
         false
+    }
+
+    /** 挂在本帧上的属性（RESP3 `|`），无属性时为空。 */
+    protected func attributes(): ArrayList<(Reply, Reply)> {
+        return attrs
+    }
+
+    internal func attachAttributes(pairs: ArrayList<(Reply, Reply)>): Unit {
+        this.attrs = pairs
     }
 }
 
