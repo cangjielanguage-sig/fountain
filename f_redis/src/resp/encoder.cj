@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_redis.resp
 
 import std.collection.ArrayList
+import fountain::f_base.UnsafeBytes
 import fountain::f_redis.exception.RedisErrorException
 
 /** 单个参数的上限，默认 512 MB（与服务端默认 `proto-max-bulk-len` 一致）。 */
@@ -27,12 +28,14 @@ internal const DEFAULT_MAX_BULK: Int64 = 512 * 1024 * 1024
  * - 命令名与参数均为字符串时走 [encodeCommand]；二进制参数走 [encodeCommandBytes]。
  * - RESP 是长度前缀协议，参数里出现 `\r\n` 无需转义。
  * - 超过 `maxBulk` 的参数在发送前就拒绝，不把非法包发到服务端。
+ * - 字符串转字节用 `f_base` 的 `unsafeBytes()`（零拷贝视图）：只在函数内立即拷入输出缓冲，
+ *   不得把该视图存进任何跨调用存活的结构。
  */
 internal func encodeCommand(command: String, args: Array<String>, maxBulk!: Int64 = DEFAULT_MAX_BULK): Array<Byte> {
     let raw = ArrayList<Array<Byte>>()
-    raw.add(command.toArray())
+    raw.add(command.unsafeBytes())
     for (a in args) {
-        raw.add(a.toArray())
+        raw.add(a.unsafeBytes())
     }
     return encodeParts(raw, maxBulk)
 }
@@ -40,7 +43,7 @@ internal func encodeCommand(command: String, args: Array<String>, maxBulk!: Int6
 /** 二进制安全版本：参数按原始字节编码，不做任何字符集转换。 */
 internal func encodeCommandBytes(command: String, args: Array<Array<Byte>>, maxBulk!: Int64 = DEFAULT_MAX_BULK): Array<Byte> {
     let raw = ArrayList<Array<Byte>>()
-    raw.add(command.toArray())
+    raw.add(command.unsafeBytes())
     for (a in args) {
         raw.add(a)
     }
@@ -76,7 +79,7 @@ private func encodeParts(parts: ArrayList<Array<Byte>>, maxBulk: Int64): Array<B
 }
 
 private func writeLine(out: ArrayList<Byte>, line: String): Unit {
-    out.add(all: line.toArray())
+    out.add(all: line.unsafeBytes())
     out.add(13)
     out.add(10)
 }

@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_redis.resp
 
 import std.collection.ArrayList
+import fountain::f_base.UnsafeBytes
 import fountain::f_redis.exception.RedisErrorException
 
 /** 帧尚未收完整：内部信号，不对外抛出。 */
@@ -105,7 +106,7 @@ internal class Resp2Decoder {
 
     /** 十进制解析：RESP 的整数/长度都是纯十进制，手写解析避免依赖 std 的转换入口。 */
     private func parseNumber(text: String): Int64 {
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         var i = 0
         var sign: Int64 = 1
         if (bytes.size > 0 && bytes[0] == 45) { // '-'

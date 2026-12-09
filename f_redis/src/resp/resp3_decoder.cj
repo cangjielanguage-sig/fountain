@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_redis.resp
 
 import std.collection.ArrayList
+import fountain::f_base.UnsafeBytes
 import fountain::f_redis.exception.RedisErrorException
 
 /**
@@ -110,7 +111,7 @@ internal class Resp3Decoder {
     }
 
     private func parseInteger(text: String): Int64 {
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         var i = 0
         var sign: Int64 = 1
         if (bytes.size > 0 && bytes[0] == 45) {
@@ -134,7 +135,7 @@ internal class Resp3Decoder {
 
     /** 手写浮点解析：支持符号、整数部分、小数部分与指数部分。 */
     private func parseFloat(text: String): Float64 {
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         var i = 0
         var sign: Float64 = 1.0
         if (i < bytes.size && bytes[i] == 45) {
