@@ -163,7 +163,7 @@ public struct Topology {
 
 | 项 | 草案 | 本设计 | 理由 |
 | --- | --- | --- | --- |
-| `MultiMasterSlavePool` 主恢复 | `switchMaster(host, port, false)` | `switchMaster(host, port, true)` | 恢复可用应为 `true`，否则永远停在不可用（07 文档 P4） |
+| `MultiMasterSlavePool` 主恢复 | `switchMaster(host, port, false)` | `switchMaster(host, port, true)` | 已按 07 文档 P4 勘误定案：恢复可用必须传 `true`，否则永远停在不可用 |
 | `+slave`/`-slave` 处理 | 未明确 | 重建对应的 `MasterSlavePool` | `slaves` 列表在池项构造时固定，无法原地增删 |
 | 初始化失败 | 未明确 | 全 Sentinel 不可达即抛异常 | 避免静默持有 `UnavailableNodeCommand` |
 
