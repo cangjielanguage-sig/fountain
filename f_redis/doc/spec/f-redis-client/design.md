@@ -149,11 +149,21 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 | **对外公开**的类型（`Command`、各 `*Command`、`SinglePool`、`Resp`（模块内 `protected`）、`Redis`、`MasterSlaves`、`Subscription`、异常类…） | **不加 `@local`** | 公开/跨模块可见的类型必须能被外部持有与逃逸；加 `@local!` 会让外部无法使用 |
 | **模块内部实现**、不对外暴露的类（解码器、编码器、哈希环节点、槽区间、拓扑快照、内部状态机等） | **`@local!`** | 生命周期不出模块，交给编译器做局部化优化 |
 | 仅在函数体内作为**局部变量**出现、且不逃逸的类 | **`@local!`** | 同上；这类对象禁止被存入全局/堆结构 |
+| **字符串与数组/集合**（`String`、`Array<T>`、`ArrayList<T>`、`HashMap<K,V>`、`HashSet<T>`），只要只作局部变量或不出模块 | **`@ local!`** | 这类值在 local mode 下同样可标注；解码缓冲、临时拼接串、批处理数组都属此类，标了才能与包内 `@local!` 对象互传 |
 
 三条约束：
 
 1. **`@local!` 类型不得出现在任何公开签名里**（参数、返回值、字段都不行），否则使用方拿到的是不可逃逸值，编译期即失败。
 2. `@local!` 对象**不得进入**需要跨调用存活的容器（如池里的 `Command`、`AtomicReference` 里的对象）；确需跨调用存活的对象一律不加 `@local`。
 3. 模块内部若某类开始需要跨调用存活（例如从"临时解析结果"变成"缓存的槽表"），必须去掉 `@local!` 并把该变化写进本节的表格——这是签名级改动，需回评审。
+4. `@ local!` 的值**不能跨函数返回**给调用方（调用方的局部区比被调方长）。需要把局部构造的值传出去时，用 `exclave` 表达式显式提升，或干脆去掉标注。写法示例：
+
+   ```cangjie
+   // 内部局部变量：标 @ local!
+   let buf: Array<Byte> @ local! = Array<Byte>(4096, repeat: 0)
+   let line: String @ local! = decodeLine(buf)
+   // 需要交给调用方：用 exclave 提升，或参数类型不标
+   return exclave(line)
+   ```
 
 验证方式：`cjpm build` 必须零错误（`--enable-local-mode` 生效），且 `@local!` 相关错误在 review 时按"是否越界到公开签名"判读。
