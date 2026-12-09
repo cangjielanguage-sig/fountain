@@ -10,8 +10,10 @@ public class SentinelClient <: Command {
     private let sentinels: Array<EndpointConfig>     // Sentinel 地址列表
     private let masterName: String                   // 被监视的 master 名称
     private let kickUnavailable: Bool                // 仅多主场景生效
+    private let retryOnWrite: Bool                   // 透传给 CREATION 构造出的所有池
     public init(sentinels: Array<EndpointConfig>, masterName: String,
-                poolOptions: PoolOptions = PoolOptions(), kickUnavailable: Bool = false)
+                poolOptions!: PoolOptions = PoolOptions(), kickUnavailable!: Bool = false,
+                retryOnWrite!: Bool = false)
 }
 ```
 
@@ -70,6 +72,7 @@ public struct Topology {
 
 异常处理：
 
+- `retryOnWrite` 只保存不外用，全部转交给第 3 步 CREATION 造出来的池（`SinglePool`/`MasterSlavePool`/`MultiPool`/`MultiMasterSlavePool`），重建时同样沿用同一个值（见 04 文档 8.1）。
 - 全部 Sentinel 不可达 → 抛 `ConnectionException`（启动失败，不做"空拓扑降级"，否则客户端会持有 `UnavailableNodeCommand` 而业务全然不知）。
 - 拓扑拉取成功但没有任何健康节点 → 用 Sentinel 上报的 master 地址构造 `UnavailableNodeCommand(masterHost, masterPort)` 占位，控制连接继续监听（等拓扑恢复）；若连 master 地址都拿不到 → 抛启动异常，不构造占位（没有 `host:port` 的占位对象对排查毫无价值）。
 

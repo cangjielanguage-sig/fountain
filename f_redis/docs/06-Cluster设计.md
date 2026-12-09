@@ -66,7 +66,9 @@ private var commands: HashMap<String, Command> = HashMap()            // 'host:p
 ```cangjie
 public class ClusterClient <: Command {
     private let slots: AtomicReference<SlotTable>   // 槽 → Command 实例（SinglePool / MasterSlavePool）
-    public init(seeds: Array<EndpointConfig>, options: ClusterOptions)
+    private let retryOnWrite: Bool                  // 透传给每个节点池
+    public init(seeds: Array<EndpointConfig>, options!: ClusterOptions = ClusterOptions(),
+                retryOnWrite!: Bool = false)
 }
 ```
 
@@ -127,7 +129,8 @@ execute(args)
 
 - **`MOVED` 是永久重定向**：更新槽表后重发；同一命令重定向次数用尽仍失败则抛 `MovedRedirectException`。
 - **`ASK` 是临时重定向**：只影响这一次请求，**不更新槽表**（迁移中的槽仍归源节点），且必须紧跟 `ASKING`。
-- 重试只对"幂等可重试"场景自动进行：`MOVED`/`ASK` 由服务端明确拒绝（命令未执行），安全；`TRYAGAIN`/`CLUSTERDOWN` 对写命令的风险需业务选择（`ClusterOptions.retryOnWrite`，默认 `false`）。
+- 重试判定见 04 文档 8.1：`MOVED`/`ASK` 无论读写都重试（服务端明确拒绝、命令未执行）；`TRYAGAIN`/`CLUSTERDOWN` 仅在 `retryOnWrite = true` 时对写命令重试（默认 `false`）；发送后超时/断连的写命令**永不重试**。
+- `ClusterOptions` 只保留拓扑与超时类配置；`retryOnWrite` 是 `ClusterClient` 的初始化参数（同时透传给每个节点池），不再是 `ClusterOptions` 字段。
 - 槽表刷新全局串行：`refreshLock` 保证同一时刻只有一个刷新在跑，其他线程在刷新完成后读新表。
 
 ## 5. 四种拓扑的初始化
@@ -178,5 +181,4 @@ execute(args)
 
 ## 10. 待确认
 
-- 写命令在 `TRYAGAIN` 下是否允许自动重试（P6）。
 - 槽表刷新间隔与"刷新风暴"抑制策略。
