@@ -983,6 +983,21 @@ CONV = {
     'HashMap<String, String>': 'asStringMap',
     'HashSet<String>': 'asStringSet',
     'ArrayList<(String, Float64)>': 'asScoredPairs',
+    'ArrayList<Int64>': 'asIntList',
+    'ArrayList<Bool>': 'asBoolList',
+    'ArrayList<Float64>': 'asFloatList',
+    'ArrayList<?String>': 'asOptStringList',
+    '?Int64': 'asOptInt',
+    '?Float64': 'asOptFloat',
+    'Array<Byte>': 'asBytes',
+    '(Int64, ArrayList<String>)': 'asCursorList',
+    '(Int64, ArrayList<(String, Float64)>)': 'asCursorScored',
+    '(Int64, Array<Byte>)': 'asCursorBytes',
+    '(Int64, Int64)': 'asIntPair',
+    'ArrayList<(String, Int64)>': 'asStringIntPairs',
+    'ArrayList<(Int64, Float64)>': 'asIntFloatPairs',
+    '?(String, String)': 'asOptStringString',
+    '?(String, Float64)': 'asOptStringFloat',
 }
 
 

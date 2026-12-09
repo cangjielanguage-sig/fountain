@@ -248,3 +248,149 @@ private func parseF64(text: String): Float64 {
     }
     return sign * mantissa
 }
+
+/** 数组 → `ArrayList<Int64>`（`LRANGE` 的索引类、`BITCOUNT` 批量等）。 */
+protected func asIntList(reply: Reply): ArrayList<Int64> {
+    let out = ArrayList<Int64>()
+    for (item in itemsOf(reply)) {
+        out.add(asInt(item))
+    }
+    return out
+}
+
+/** 数组 → `ArrayList<Bool>`（`SCRIPT EXISTS`、`BF.MEXISTS` 等）。 */
+protected func asBoolList(reply: Reply): ArrayList<Bool> {
+    let out = ArrayList<Bool>()
+    for (item in itemsOf(reply)) {
+        out.add(asBool(item))
+    }
+    return out
+}
+
+/** 数组 → `ArrayList<Float64>`。 */
+protected func asFloatList(reply: Reply): ArrayList<Float64> {
+    let out = ArrayList<Float64>()
+    for (item in itemsOf(reply)) {
+        out.add(asFloat(item))
+    }
+    return out
+}
+
+/** 数组 → `ArrayList<?String>`（保留空位：`HMGET` 缺失字段语义）。 */
+protected func asOptStringList(reply: Reply): ArrayList<Option<String>> {
+    let out = ArrayList<Option<String>>()
+    for (item in itemsOf(reply)) {
+        out.add(asString(item))
+    }
+    return out
+}
+
+/** 可空整数。 */
+protected func asOptInt(reply: Reply): Option<Int64> {
+    if (reply.isNull()) {
+        return None
+    }
+    return Some(asInt(reply))
+}
+
+/** 可空浮点。 */
+protected func asOptFloat(reply: Reply): Option<Float64> {
+    if (reply.isNull()) {
+        return None
+    }
+    return Some(asFloat(reply))
+}
+
+/** 二进制安全取值（`DUMP`/`GET` 原始字节）。 */
+protected func asBytes(reply: Reply): Array<Byte> {
+    if (let b: ReplyBulk <- reply) {
+        return b.bytes
+    }
+    throw unexpected("bulk string", reply)
+}
+
+/** `[cursor, [key...]]` → `(Int64, ArrayList<String>)`（`SCAN`/`SSCAN`/`HSCAN`）。 */
+protected func asCursorList(reply: Reply): (Int64, ArrayList<String>) {
+    let items = itemsOf(reply)
+    if (items.size != 2) {
+        throw RedisErrorException("cursor reply must have 2 elements, got ${items.size}")
+    }
+    return (asInt(items[0]), asStringList(items[1]))
+}
+
+/** `[cursor, [[member, score]...]]` → `(Int64, ArrayList<(String, Float64)>)`（`ZSCAN`）。 */
+protected func asCursorScored(reply: Reply): (Int64, ArrayList<(String, Float64)>) {
+    let items = itemsOf(reply)
+    if (items.size != 2) {
+        throw RedisErrorException("cursor reply must have 2 elements, got ${items.size}")
+    }
+    return (asInt(items[0]), asScoredPairs(items[1]))
+}
+
+/** `[cursor, bytes]` → `(Int64, Array<Byte>)`（`BITPOS` 的游标+字节对形态）。 */
+protected func asCursorBytes(reply: Reply): (Int64, Array<Byte>) {
+    let items = itemsOf(reply)
+    if (items.size != 2) {
+        throw RedisErrorException("cursor reply must have 2 elements, got ${items.size}")
+    }
+    return (asInt(items[0]), asBytes(items[1]))
+}
+
+/** 两个整数 → `(Int64, Int64)`。 */
+protected func asIntPair(reply: Reply): (Int64, Int64) {
+    let items = itemsOf(reply)
+    if (items.size != 2) {
+        throw RedisErrorException("pair reply must have 2 elements, got ${items.size}")
+    }
+    return (asInt(items[0]), asInt(items[1]))
+}
+
+/** `[[a, b]...]` → `ArrayList<(String, Int64)>`。 */
+protected func asStringIntPairs(reply: Reply): ArrayList<(String, Int64)> {
+    let out = ArrayList<(String, Int64)>()
+    for (item in itemsOf(reply)) {
+        let pair = itemsOf(item)
+        if (pair.size != 2) {
+            throw RedisErrorException("pair element must have 2 elements")
+        }
+        out.add((asString(pair[0]) ?? "", asInt(pair[1])))
+    }
+    return out
+}
+
+/** `[[a, b]...]` → `ArrayList<(Int64, Float64)>`。 */
+protected func asIntFloatPairs(reply: Reply): ArrayList<(Int64, Float64)> {
+    let out = ArrayList<(Int64, Float64)>()
+    for (item in itemsOf(reply)) {
+        let pair = itemsOf(item)
+        if (pair.size != 2) {
+            throw RedisErrorException("pair element must have 2 elements")
+        }
+        out.add((asInt(pair[0]), asFloat(pair[1])))
+    }
+    return out
+}
+
+/** 二元字符串组。 */
+protected func asOptStringString(reply: Reply): Option<(String, String)> {
+    if (reply.isNull()) {
+        return None
+    }
+    let items = itemsOf(reply)
+    if (items.size != 2) {
+        throw RedisErrorException("pair reply must have 2 elements, got ${items.size}")
+    }
+    return Some((asString(items[0]) ?? "", asString(items[1]) ?? ""))
+}
+
+/** `(String, Float64)` 可空组。 */
+protected func asOptStringFloat(reply: Reply): Option<(String, Float64)> {
+    if (reply.isNull()) {
+        return None
+    }
+    let items = itemsOf(reply)
+    if (items.size != 2) {
+        throw RedisErrorException("pair reply must have 2 elements, got ${items.size}")
+    }
+    return Some((asString(items[0]) ?? "", asFloat(items[1])))
+}

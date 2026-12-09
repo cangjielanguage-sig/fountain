@@ -27,26 +27,26 @@ public interface SetCommand {
     func sdiff(keys: Array<String>): ArrayList<String>
     func sdiffcard(keys: Array<String>, limit!: ?Int64): Int64
     func sdiffstore(destination: String, keys: Array<String>): Int64
-    func sexpire(key: String, seconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply
-    func sexpireat(key: String, unixTimeSeconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply
-    func sexpiretime(key: String, membersMembers: Array<String>): PendingReply
+    func sexpire(key: String, seconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64>
+    func sexpireat(key: String, unixTimeSeconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64>
+    func sexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64>
     func sinter(keys: Array<String>): ArrayList<String>
     func sintercard(keys: Array<String>, limit!: ?Int64): Int64
     func sinterstore(destination: String, keys: Array<String>): Int64
     func sismember(key: String, member: String): Bool
     func smembers(key: String): HashSet<String>
-    func smismember(key: String, members: Array<String>): PendingReply
+    func smismember(key: String, members: Array<String>): ArrayList<Bool>
     func smove(source: String, destination: String, member: String): Bool
-    func spersist(key: String, membersMembers: Array<String>): PendingReply
-    func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply
-    func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply
-    func spexpiretime(key: String, membersMembers: Array<String>): PendingReply
+    func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64>
+    func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64>
+    func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64>
+    func spexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64>
     func spop(key: String, count!: ?Int64): ?String
-    func spttl(key: String, membersMembers: Array<String>): PendingReply
+    func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64>
     func srandmember(key: String, count!: ?Int64): ?String
     func srem(key: String, members: Array<String>): Int64
-    func sscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): PendingReply
-    func sttl(key: String, membersMembers: Array<String>): PendingReply
+    func sscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): (Int64, ArrayList<String>)
+    func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64>
     func sunion(keys: Array<String>): ArrayList<String>
     func sunioncard(keys: Array<String>, approx!: Bool, limit!: ?Int64): Int64
     func sunionstore(destination: String, keys: Array<String>): Int64

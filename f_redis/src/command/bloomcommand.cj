@@ -26,12 +26,12 @@ public interface BloomCommand {
     func bfDebug(key: String): HashMap<String, String>
     func bfExists(key: String, item: String): Bool
     func bfInfo(key: String, capacityCapcaity!: Bool, sIZE!: Bool, fILTERS!: Bool, iTEMS!: Bool, eXPANSION!: Bool): HashMap<String, String>
-    func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64, error!: ?Float64, expansion!: ?Int64, nocreate!: Bool, nonscaling!: Bool, items!: Bool): PendingReply
+    func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64, error!: ?Float64, expansion!: ?Int64, nocreate!: Bool, nonscaling!: Bool, items!: Bool): ArrayList<Bool>
     func bfLoadchunk(key: String, iterator: Int64, data: String): Bool
-    func bfMadd(key: String, items: Array<String>): PendingReply
-    func bfMexists(key: String, items: Array<String>): PendingReply
+    func bfMadd(key: String, items: Array<String>): ArrayList<Bool>
+    func bfMexists(key: String, items: Array<String>): ArrayList<Bool>
     func bfReserve(key: String, errorRate: Float64, capacity: Int64, expansion!: ?Int64, nonscaling!: Bool): Bool
-    func bfScandump(key: String, iterator: Int64): PendingReply
+    func bfScandump(key: String, iterator: Int64): (Int64, Array<Byte>)
     func cfAdd(key: String, item: String): Bool
     func cfAddnx(key: String, item: String): Bool
     func cfCompact(key: String): Bool
@@ -40,12 +40,12 @@ public interface BloomCommand {
     func cfDel(key: String, item: String): Bool
     func cfExists(key: String, item: String): Bool
     func cfInfo(key: String): HashMap<String, String>
-    func cfInsert(key: String, items2: Array<String>, capacity!: Bool, capacity2!: ?Int64, nocreate!: Bool, items!: Bool): PendingReply
-    func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool, capacity2!: ?Int64, nocreate!: Bool, items!: Bool): PendingReply
+    func cfInsert(key: String, items2: Array<String>, capacity!: Bool, capacity2!: ?Int64, nocreate!: Bool, items!: Bool): ArrayList<Bool>
+    func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool, capacity2!: ?Int64, nocreate!: Bool, items!: Bool): ArrayList<Bool>
     func cfLoadchunk(key: String, iterator: Int64, data: String): Bool
-    func cfMexists(key: String, items: Array<String>): PendingReply
+    func cfMexists(key: String, items: Array<String>): ArrayList<Bool>
     func cfReserve(key: String, capacity: Int64, bucketsize!: ?Int64, maxiterations!: ?Int64, expansion!: ?Int64): Bool
-    func cfScandump(key: String, iterator: Int64): PendingReply
+    func cfScandump(key: String, iterator: Int64): (Int64, Array<Byte>)
     func cmsIncrby(key: String, items: Array<(String, Int64)>): Int64
     func cmsInfo(key: String): HashMap<String, String>
     func cmsInitbydim(key: String, width: Int64, depth: Int64, cellSize!: Bool, size!: ?Int64): Bool
@@ -61,16 +61,16 @@ public interface BloomCommand {
     func tdigestMax(key: String): Int64
     func tdigestMerge(destinationKey: String, sourceKeys: Array<String>, compressionToken!: Bool, compression!: ?Int64, overrideCmd!: Bool): Bool
     func tdigestMin(key: String): Int64
-    func tdigestQuantile(key: String, quantiles: Array<Float64>): PendingReply
+    func tdigestQuantile(key: String, quantiles: Array<Float64>): ArrayList<Float64>
     func tdigestRank(key: String, values: Array<Float64>): Int64
     func tdigestReset(key: String): Bool
     func tdigestRevrank(key: String, values: Array<Float64>): Int64
     func tdigestTrimmedMean(key: String, lowCutQuantile: Float64, highCutQuantile: Float64): Float64
-    func topkAdd(key: String, items: Array<String>): PendingReply
-    func topkCount(key: String, items: Array<String>): PendingReply
-    func topkIncrby(key: String, items: Array<(String, Int64)>): PendingReply
+    func topkAdd(key: String, items: Array<String>): ArrayList<?String>
+    func topkCount(key: String, items: Array<String>): ArrayList<Int64>
+    func topkIncrby(key: String, items: Array<(String, Int64)>): ArrayList<?String>
     func topkInfo(key: String): HashMap<String, String>
     func topkList(key: String, withcount!: Bool): ArrayList<String>
-    func topkQuery(key: String, items: Array<String>): PendingReply
+    func topkQuery(key: String, items: Array<String>): ArrayList<Bool>
     func topkReserve(key: String, topk: Int64, width!: ?Int64, depth!: ?Int64, decay!: ?Float64): Bool
 }

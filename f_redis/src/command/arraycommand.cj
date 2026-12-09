@@ -31,12 +31,12 @@ public interface ArrayCommand {
     func arinsert(key: String, values: Array<String>): Int64
     func arlastitems(key: String, count: Int64, rev!: Bool): ArrayList<String>
     func arlen(key: String): Int64
-    func armget(key: String, indexs: Array<Int64>): PendingReply
+    func armget(key: String, indexs: Array<Int64>): ArrayList<?String>
     func armset(key: String, indexs: Array<(Int64, String)>): Int64
     func arnext(key: String): Int64
     func arop(key: String, start: Int64, end: Int64, sum!: Bool, min!: Bool, max!: Bool, and!: Bool, or!: Bool, xor!: Bool, matchCmd!: Bool, value!: ?String, used!: Bool): PendingReply
     func arring(key: String, size: Int64, values: Array<String>): Int64
-    func arscan(key: String, start: Int64, end: Int64, limit!: ?Int64): PendingReply
+    func arscan(key: String, start: Int64, end: Int64, limit!: ?Int64): (Int64, ArrayList<String>)
     func arseek(key: String, index: Int64): Int64
     func arset(key: String, index: Int64, values: Array<String>): Int64
 }

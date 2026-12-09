@@ -24,7 +24,7 @@ public interface GenericCommand {
     func bless(args: Array<String>): PendingReply
     func blessClear(key: String, noEvict!: Bool): Bool
     func blessGet(key: String): String
-    func blessScan(cursor: Int64, noEvict!: Bool, count!: ?Int64): PendingReply
+    func blessScan(cursor: Int64, noEvict!: Bool, count!: ?Int64): (Int64, ArrayList<String>)
     func blessSet(key: String, noEvict!: Bool): Bool
     func copy(source: String, destination: String, dbDestinationDb!: ?Int64, replace!: Bool): Bool
     func del(keys: Array<String>): Int64
@@ -51,7 +51,7 @@ public interface GenericCommand {
     func rename(key: String, newkey: String): Bool
     func renamenx(key: String, newkey: String): Bool
     func restore(key: String, ttl: Int64, serializedValue: String, replace!: Bool, absttl!: Bool, idletimeSeconds!: ?Int64, frequency!: ?Int64): Bool
-    func scan(cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64, typeCmd!: ?String): PendingReply
+    func scan(cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64, typeCmd!: ?String): (Int64, ArrayList<String>)
     func sort(key: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool, storeDestination!: ?String): PendingReply
     func sortRo(key: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool): PendingReply
     func touch(keys: Array<String>): Int64
@@ -59,5 +59,5 @@ public interface GenericCommand {
     func typeCmd(key: String): String
     func unlink(keys: Array<String>): Int64
     func wait(numreplicas: Int64, timeout: Duration): Int64
-    func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): PendingReply
+    func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): ArrayList<Int64>
 }

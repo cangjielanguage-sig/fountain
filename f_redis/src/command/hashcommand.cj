@@ -23,13 +23,13 @@ import fountain::f_redis.exception.UnavailableNodeException
 public interface HashCommand {
     func hdel(key: String, fields: Array<String>): Int64
     func hexists(key: String, field: String): Bool
-    func hexpire(key: String, seconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply
-    func hexpireat(key: String, unixTimeSeconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply
-    func hexpiretime(key: String, fieldsFields: Array<String>): PendingReply
+    func hexpire(key: String, seconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64>
+    func hexpireat(key: String, unixTimeSeconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64>
+    func hexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64>
     func hget(key: String, field: String): ?String
     func hgetall(key: String): HashMap<String, String>
-    func hgetdel(key: String, fieldsFields: Array<String>): PendingReply
-    func hgetex(key: String, fieldsFields: Array<String>, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, persist!: Bool): PendingReply
+    func hgetdel(key: String, fieldsFields: Array<String>): ArrayList<?String>
+    func hgetex(key: String, fieldsFields: Array<String>, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, persist!: Bool): ArrayList<?String>
     func himport(args: Array<String>): PendingReply
     func himportDiscard(fieldsetName: String): PendingReply
     func himportDiscardall(): PendingReply
@@ -41,17 +41,17 @@ public interface HashCommand {
     func hlen(key: String): Int64
     func hmget(key: String, fields: Array<String>): ArrayList<String>
     func hmset(key: String, fields: Array<(String, String)>): Bool
-    func hpersist(key: String, fieldsFields: Array<String>): PendingReply
-    func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply
-    func hpexpireat(key: String, unixTimeMilliseconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): PendingReply
-    func hpexpiretime(key: String, fieldsFields: Array<String>): PendingReply
-    func hpttl(key: String, fieldsFields: Array<String>): PendingReply
+    func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64>
+    func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64>
+    func hpexpireat(key: String, unixTimeMilliseconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64>
+    func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64>
+    func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64>
     func hrandfield(key: String, count!: ?Int64, withvalues!: Bool): PendingReply
     func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64, novalues!: Bool): PendingReply
     func hset(key: String, fields: Array<(String, String)>): Int64
     func hsetex(key: String, numfields: Array<(Int64, String)>, fnx!: Bool, fxx!: Bool, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, keepttl!: Bool): Int64
     func hsetnx(key: String, field: String, value: String): Bool
     func hstrlen(key: String, field: String): Int64
-    func httl(key: String, fieldsFields: Array<String>): PendingReply
+    func httl(key: String, fieldsFields: Array<String>): ArrayList<Int64>
     func hvals(key: String): ArrayList<String>
 }

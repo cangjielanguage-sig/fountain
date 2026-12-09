@@ -261,12 +261,12 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func armget(key: String, indexs: Array<Int64>): PendingReply {
+    public func armget(key: String, indexs: Array<Int64>): ArrayList<?String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in indexs) { a.add(elem(x)) }
         let r = this.dispatch("ARMGET", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringList(r)
     }
 
     public func armset(key: String, indexs: Array<(Int64, String)>): Int64 {
@@ -314,14 +314,14 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func arscan(key: String, start: Int64, end: Int64, limit!: ?Int64 = None): PendingReply {
+    public func arscan(key: String, start: Int64, end: Int64, limit!: ?Int64 = None): (Int64, ArrayList<String>) {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(start))
         a.add(elem(end))
         if (let Some(x) <- limit) { a.add("LIMIT"); a.add(elem(x)) }
         let r = this.dispatch("ARSCAN", a.toArray(), false)
-        return PendingReply(r)
+        return asCursorList(r)
     }
 
     public func arseek(key: String, index: Int64): Int64 {
@@ -445,7 +445,7 @@ public class SingleClient <: Command {
         return asStringMap(r)
     }
 
-    public func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64 = None, error!: ?Float64 = None, expansion!: ?Int64 = None, nocreate!: Bool = false, nonscaling!: Bool = false, items!: Bool = false): PendingReply {
+    public func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64 = None, error!: ?Float64 = None, expansion!: ?Int64 = None, nocreate!: Bool = false, nonscaling!: Bool = false, items!: Bool = false): ArrayList<Bool> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- capacity) { a.add("CAPACITY"); a.add(elem(x)) }
@@ -456,7 +456,7 @@ public class SingleClient <: Command {
         if (items) { a.add("ITEMS") }
         for (x in items2) { a.add(elem(x)) }
         let r = this.dispatch("BF.INSERT", a.toArray(), false)
-        return PendingReply(r)
+        return asBoolList(r)
     }
 
     public func bfLoadchunk(key: String, iterator: Int64, data: String): Bool {
@@ -468,20 +468,20 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func bfMadd(key: String, items: Array<String>): PendingReply {
+    public func bfMadd(key: String, items: Array<String>): ArrayList<Bool> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
         let r = this.dispatch("BF.MADD", a.toArray(), false)
-        return PendingReply(r)
+        return asBoolList(r)
     }
 
-    public func bfMexists(key: String, items: Array<String>): PendingReply {
+    public func bfMexists(key: String, items: Array<String>): ArrayList<Bool> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
         let r = this.dispatch("BF.MEXISTS", a.toArray(), false)
-        return PendingReply(r)
+        return asBoolList(r)
     }
 
     public func bfReserve(key: String, errorRate: Float64, capacity: Int64, expansion!: ?Int64 = None, nonscaling!: Bool = false): Bool {
@@ -495,12 +495,12 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func bfScandump(key: String, iterator: Int64): PendingReply {
+    public func bfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(iterator))
         let r = this.dispatch("BF.SCANDUMP", a.toArray(), false)
-        return PendingReply(r)
+        return asCursorBytes(r)
     }
 
     public func bgrewriteaof(): Bool {
@@ -626,13 +626,13 @@ public class SingleClient <: Command {
         return asStringOrEmpty(r)
     }
 
-    public func blessScan(cursor: Int64, noEvict!: Bool = false, count!: ?Int64 = None): PendingReply {
+    public func blessScan(cursor: Int64, noEvict!: Bool = false, count!: ?Int64 = None): (Int64, ArrayList<String>) {
         let a = ArrayList<String>()
         a.add(elem(cursor))
         if (noEvict) { a.add("NO-EVICT") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("BLESS SCAN", a.toArray(), false)
-        return PendingReply(r)
+        return asCursorList(r)
     }
 
     public func blessSet(key: String, noEvict!: Bool = false): Bool {
@@ -656,7 +656,7 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): PendingReply {
+    public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
         let a = ArrayList<String>()
         a.add(elem(source))
         a.add(elem(destination))
@@ -670,7 +670,7 @@ public class SingleClient <: Command {
         if (obo) { a.add("OBO") }
         if (bulk) { a.add("BULK") }
         let r = this.dispatch("BLMOVEM", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringList(r)
     }
 
     public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
@@ -684,20 +684,20 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func blpop(keys: Array<String>, timeout: Duration): PendingReply {
+    public func blpop(keys: Array<String>, timeout: Duration): ?(String, String) {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(timeout))
         let r = this.dispatch("BLPOP", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringString(r)
     }
 
-    public func brpop(keys: Array<String>, timeout: Duration): PendingReply {
+    public func brpop(keys: Array<String>, timeout: Duration): ?(String, String) {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(timeout))
         let r = this.dispatch("BRPOP", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringString(r)
     }
 
     public func brpoplpush(source: String, destination: String, timeout: Duration): ?String {
@@ -732,20 +732,20 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func bzpopmax(keys: Array<String>, timeout: Duration): PendingReply {
+    public func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64) {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(timeout))
         let r = this.dispatch("BZPOPMAX", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringFloat(r)
     }
 
-    public func bzpopmin(keys: Array<String>, timeout: Duration): PendingReply {
+    public func bzpopmin(keys: Array<String>, timeout: Duration): ?(String, Float64) {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(timeout))
         let r = this.dispatch("BZPOPMIN", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringFloat(r)
     }
 
     public func cfAdd(key: String, item: String): Bool {
@@ -809,7 +809,7 @@ public class SingleClient <: Command {
         return asStringMap(r)
     }
 
-    public func cfInsert(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): PendingReply {
+    public func cfInsert(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (capacity) { a.add("CAPACITY") }
@@ -818,10 +818,10 @@ public class SingleClient <: Command {
         if (items) { a.add("ITEMS") }
         for (x in items2) { a.add(elem(x)) }
         let r = this.dispatch("CF.INSERT", a.toArray(), false)
-        return PendingReply(r)
+        return asBoolList(r)
     }
 
-    public func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): PendingReply {
+    public func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (capacity) { a.add("CAPACITY") }
@@ -830,7 +830,7 @@ public class SingleClient <: Command {
         if (items) { a.add("ITEMS") }
         for (x in items2) { a.add(elem(x)) }
         let r = this.dispatch("CF.INSERTNX", a.toArray(), false)
-        return PendingReply(r)
+        return asBoolList(r)
     }
 
     public func cfLoadchunk(key: String, iterator: Int64, data: String): Bool {
@@ -842,12 +842,12 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func cfMexists(key: String, items: Array<String>): PendingReply {
+    public func cfMexists(key: String, items: Array<String>): ArrayList<Bool> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
         let r = this.dispatch("CF.MEXISTS", a.toArray(), false)
-        return PendingReply(r)
+        return asBoolList(r)
     }
 
     public func cfReserve(key: String, capacity: Int64, bucketsize!: ?Int64 = None, maxiterations!: ?Int64 = None, expansion!: ?Int64 = None): Bool {
@@ -861,12 +861,12 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func cfScandump(key: String, iterator: Int64): PendingReply {
+    public func cfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(iterator))
         let r = this.dispatch("CF.SCANDUMP", a.toArray(), false)
-        return PendingReply(r)
+        return asCursorBytes(r)
     }
 
     public func client(args: Array<String>): PendingReply {
@@ -2099,10 +2099,10 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func functionDump(): PendingReply {
+    public func functionDump(): Array<Byte> {
         let a = Array<String>()
         let r = this.dispatch("FUNCTION DUMP", a.toArray(), false)
-        return PendingReply(r)
+        return asBytes(r)
     }
 
     public func functionFlush(async!: Bool = false, sync!: Bool = false): Bool {
@@ -2170,7 +2170,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func geodist(key: String, member1: String, member2: String, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false): PendingReply {
+    public func geodist(key: String, member1: String, member2: String, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false): ?Float64 {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(member1))
@@ -2180,15 +2180,15 @@ public class SingleClient <: Command {
         if (ft) { a.add("FT") }
         if (mi) { a.add("MI") }
         let r = this.dispatch("GEODIST", a.toArray(), false)
-        return PendingReply(r)
+        return asOptFloat(r)
     }
 
-    public func geohash(key: String, members!: Array<String> = []): PendingReply {
+    public func geohash(key: String, members!: Array<String> = []): ArrayList<?String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in members) { a.add(elem(x)) }
         let r = this.dispatch("GEOHASH", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringList(r)
     }
 
     public func geopos(key: String, members!: Array<String> = []): PendingReply {
@@ -2417,7 +2417,7 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func hexpire(key: String, seconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
+    public func hexpire(key: String, seconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(seconds))
@@ -2430,10 +2430,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HEXPIRE", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
-    public func hexpireat(key: String, unixTimeSeconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
+    public func hexpireat(key: String, unixTimeSeconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(unixTimeSeconds))
@@ -2446,10 +2446,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HEXPIREAT", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
-    public func hexpiretime(key: String, fieldsFields: Array<String>): PendingReply {
+    public func hexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fieldsFields.size > 0) {
@@ -2457,7 +2457,7 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HEXPIRETIME", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
     public func hget(key: String, field: String): ?String {
@@ -2475,7 +2475,7 @@ public class SingleClient <: Command {
         return asStringMap(r)
     }
 
-    public func hgetdel(key: String, fieldsFields: Array<String>): PendingReply {
+    public func hgetdel(key: String, fieldsFields: Array<String>): ArrayList<?String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fieldsFields.size > 0) {
@@ -2483,10 +2483,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HGETDEL", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringList(r)
     }
 
-    public func hgetex(key: String, fieldsFields: Array<String>, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false): PendingReply {
+    public func hgetex(key: String, fieldsFields: Array<String>, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false): ArrayList<?String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- exSeconds) { a.add("EX"); a.add(elem(x)) }
@@ -2499,7 +2499,7 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HGETEX", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringList(r)
     }
 
     public func himport(args: Array<String>): PendingReply {
@@ -2595,10 +2595,10 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func hotkeysGet(): PendingReply {
+    public func hotkeysGet(): ArrayList<(String, Int64)> {
         let a = Array<String>()
         let r = this.dispatch("HOTKEYS GET", a.toArray(), false)
-        return PendingReply(r)
+        return asStringIntPairs(r)
     }
 
     public func hotkeysHelp(): ArrayList<String> {
@@ -2636,7 +2636,7 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func hpersist(key: String, fieldsFields: Array<String>): PendingReply {
+    public func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fieldsFields.size > 0) {
@@ -2644,10 +2644,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HPERSIST", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
-    public func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
+    public func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(milliseconds))
@@ -2660,10 +2660,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HPEXPIRE", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
-    public func hpexpireat(key: String, unixTimeMilliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
+    public func hpexpireat(key: String, unixTimeMilliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(unixTimeMilliseconds))
@@ -2676,10 +2676,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HPEXPIREAT", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
-    public func hpexpiretime(key: String, fieldsFields: Array<String>): PendingReply {
+    public func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fieldsFields.size > 0) {
@@ -2687,10 +2687,10 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HPEXPIRETIME", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
-    public func hpttl(key: String, fieldsFields: Array<String>): PendingReply {
+    public func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fieldsFields.size > 0) {
@@ -2698,7 +2698,7 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HPTTL", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
     public func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): PendingReply {
@@ -2767,7 +2767,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func httl(key: String, fieldsFields: Array<String>): PendingReply {
+    public func httl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fieldsFields.size > 0) {
@@ -2775,7 +2775,7 @@ public class SingleClient <: Command {
             for (x in fieldsFields) { a.add(elem(x)) }
         }
         let r = this.dispatch("HTTL", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
     public func hvals(key: String): ArrayList<String> {
@@ -2808,7 +2808,7 @@ public class SingleClient <: Command {
         return asFloat(r)
     }
 
-    public func increx(key: String, byfloatFloat!: ?Float64 = None, byintInteger!: ?Int64 = None, saturate!: Bool = false, lboundLowerbound!: ?String = None, uboundUpperbound!: ?String = None, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false, enx!: Bool = false): PendingReply {
+    public func increx(key: String, byfloatFloat!: ?Float64 = None, byintInteger!: ?Int64 = None, saturate!: Bool = false, lboundLowerbound!: ?String = None, uboundUpperbound!: ?String = None, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false, enx!: Bool = false): ?Int64 {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- byfloatFloat) { a.add("BYFLOAT"); a.add(elem(x)) }
@@ -2823,7 +2823,7 @@ public class SingleClient <: Command {
         if (persist) { a.add("PERSIST") }
         if (enx) { a.add("ENX") }
         let r = this.dispatch("INCREX", a.toArray(), false)
-        return PendingReply(r)
+        return asOptInt(r)
     }
 
     public func info(sections!: Array<String> = []): String {
@@ -3187,7 +3187,7 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func lmovem(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): PendingReply {
+    public func lmovem(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
         let a = ArrayList<String>()
         a.add(elem(source))
         a.add(elem(destination))
@@ -3200,7 +3200,7 @@ public class SingleClient <: Command {
         if (obo) { a.add("OBO") }
         if (bulk) { a.add("BULK") }
         let r = this.dispatch("LMOVEM", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringList(r)
     }
 
     public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
@@ -3634,11 +3634,11 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func pubsubNumsub(channels!: Array<String> = []): PendingReply {
+    public func pubsubNumsub(channels!: Array<String> = []): ArrayList<(String, Int64)> {
         let a = ArrayList<String>()
         for (x in channels) { a.add(elem(x)) }
         let r = this.dispatch("PUBSUB NUMSUB", a.toArray(), false)
-        return PendingReply(r)
+        return asStringIntPairs(r)
     }
 
     public func pubsubShardchannels(pattern!: ?String = None): ArrayList<String> {
@@ -3648,11 +3648,11 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func pubsubShardnumsub(shardchannels!: Array<String> = []): PendingReply {
+    public func pubsubShardnumsub(shardchannels!: Array<String> = []): ArrayList<(String, Int64)> {
         let a = ArrayList<String>()
         for (x in shardchannels) { a.add(elem(x)) }
         let r = this.dispatch("PUBSUB SHARDNUMSUB", a.toArray(), false)
-        return PendingReply(r)
+        return asStringIntPairs(r)
     }
 
     public func punsubscribe(patterns!: Array<String> = []): Unit {
@@ -3819,14 +3819,14 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func scan(cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, typeCmd!: ?String = None): PendingReply {
+    public func scan(cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, typeCmd!: ?String = None): (Int64, ArrayList<String>) {
         let a = ArrayList<String>()
         a.add(elem(cursor))
         if (let Some(x) <- matchCmdPattern) { a.add("MATCH"); a.add(elem(x)) }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         if (let Some(x) <- typeCmd) { a.add("TYPE"); a.add(elem(x)) }
         let r = this.dispatch("SCAN", a.toArray(), false)
-        return PendingReply(r)
+        return asCursorList(r)
     }
 
     public func scard(key: String): Int64 {
@@ -3851,11 +3851,11 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func scriptExists(sha1s: Array<String>): PendingReply {
+    public func scriptExists(sha1s: Array<String>): ArrayList<Bool> {
         let a = ArrayList<String>()
         for (x in sha1s) { a.add(elem(x)) }
         let r = this.dispatch("SCRIPT EXISTS", a.toArray(), false)
-        return PendingReply(r)
+        return asBoolList(r)
     }
 
     public func scriptFlush(async!: Bool = false, sync!: Bool = false): Bool {
@@ -3970,7 +3970,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func sexpire(key: String, seconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
+    public func sexpire(key: String, seconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(seconds))
@@ -3983,10 +3983,10 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SEXPIRE", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
-    public func sexpireat(key: String, unixTimeSeconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
+    public func sexpireat(key: String, unixTimeSeconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(unixTimeSeconds))
@@ -3999,10 +3999,10 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SEXPIREAT", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
-    public func sexpiretime(key: String, membersMembers: Array<String>): PendingReply {
+    public func sexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (membersMembers.size > 0) {
@@ -4010,7 +4010,7 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SEXPIRETIME", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
     public func shutdown(nosave!: Bool = false, save!: Bool = false, now!: Bool = false, force!: Bool = false, abort!: Bool = false): Bool {
@@ -4103,12 +4103,12 @@ public class SingleClient <: Command {
         return asStringSet(r)
     }
 
-    public func smismember(key: String, members: Array<String>): PendingReply {
+    public func smismember(key: String, members: Array<String>): ArrayList<Bool> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in members) { a.add(elem(x)) }
         let r = this.dispatch("SMISMEMBER", a.toArray(), false)
-        return PendingReply(r)
+        return asBoolList(r)
     }
 
     public func smove(source: String, destination: String, member: String): Bool {
@@ -4149,7 +4149,7 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func spersist(key: String, membersMembers: Array<String>): PendingReply {
+    public func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (membersMembers.size > 0) {
@@ -4157,10 +4157,10 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SPERSIST", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
-    public func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
+    public func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(milliseconds))
@@ -4173,10 +4173,10 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SPEXPIRE", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
-    public func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): PendingReply {
+    public func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(unixTimeMilliseconds))
@@ -4189,10 +4189,10 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SPEXPIREAT", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
-    public func spexpiretime(key: String, membersMembers: Array<String>): PendingReply {
+    public func spexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (membersMembers.size > 0) {
@@ -4200,7 +4200,7 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SPEXPIRETIME", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
     public func spop(key: String, count!: ?Int64 = None): ?String {
@@ -4211,7 +4211,7 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func spttl(key: String, membersMembers: Array<String>): PendingReply {
+    public func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (membersMembers.size > 0) {
@@ -4219,7 +4219,7 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("SPTTL", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
     public func spublish(shardchannel: String, message: String): Int64 {
@@ -4246,14 +4246,14 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func sscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): PendingReply {
+    public func sscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<String>) {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(cursor))
         if (let Some(x) <- matchCmdPattern) { a.add("MATCH"); a.add(elem(x)) }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("SSCAN", a.toArray(), false)
-        return PendingReply(r)
+        return asCursorList(r)
     }
 
     public func ssubscribe(shardchannels: Array<String>): Unit {
@@ -4269,7 +4269,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func sttl(key: String, membersMembers: Array<String>): PendingReply {
+    public func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (membersMembers.size > 0) {
@@ -4277,7 +4277,7 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("STTL", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
     public func subscribe(channels: Array<String>): Unit {
@@ -4412,12 +4412,12 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func tdigestQuantile(key: String, quantiles: Array<Float64>): PendingReply {
+    public func tdigestQuantile(key: String, quantiles: Array<Float64>): ArrayList<Float64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in quantiles) { a.add(elem(x)) }
         let r = this.dispatch("TDIGEST.QUANTILE", a.toArray(), false)
-        return PendingReply(r)
+        return asFloatList(r)
     }
 
     public func tdigestRank(key: String, values: Array<Float64>): Int64 {
@@ -4452,29 +4452,29 @@ public class SingleClient <: Command {
         return asFloat(r)
     }
 
-    public func time(): PendingReply {
+    public func time(): (Int64, Int64) {
         let a = Array<String>()
         let r = this.dispatch("TIME", a.toArray(), false)
-        return PendingReply(r)
+        return asIntPair(r)
     }
 
-    public func topkAdd(key: String, items: Array<String>): PendingReply {
+    public func topkAdd(key: String, items: Array<String>): ArrayList<?String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
         let r = this.dispatch("TOPK.ADD", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringList(r)
     }
 
-    public func topkCount(key: String, items: Array<String>): PendingReply {
+    public func topkCount(key: String, items: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
         let r = this.dispatch("TOPK.COUNT", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
-    public func topkIncrby(key: String, items: Array<(String, Int64)>): PendingReply {
+    public func topkIncrby(key: String, items: Array<(String, Int64)>): ArrayList<?String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (kv in items) {
@@ -4482,7 +4482,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[1]))
         }
         let r = this.dispatch("TOPK.INCRBY", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringList(r)
     }
 
     public func topkInfo(key: String): HashMap<String, String> {
@@ -4500,12 +4500,12 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func topkQuery(key: String, items: Array<String>): PendingReply {
+    public func topkQuery(key: String, items: Array<String>): ArrayList<Bool> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
         let r = this.dispatch("TOPK.QUERY", a.toArray(), false)
-        return PendingReply(r)
+        return asBoolList(r)
     }
 
     public func topkReserve(key: String, topk: Int64, width!: ?Int64 = None, depth!: ?Int64 = None, decay!: ?Float64 = None): Bool {
@@ -4746,13 +4746,13 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func tsMadd(key: String, timestamp: String, value: Float64): PendingReply {
+    public func tsMadd(key: String, timestamp: String, value: Float64): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(timestamp))
         a.add(elem(value))
         let r = this.dispatch("TS.MADD", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
     public func tsMget(filterExprs: Array<String>, latest!: Bool = false, withlabels!: Bool = false, selectedLabelsToken!: Bool = false, labels!: Array<String> = [], filterToken!: Bool = false): PendingReply {
@@ -4945,7 +4945,7 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
+    public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<(Int64, Float64)> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(fromTimestamp))
@@ -4972,7 +4972,7 @@ public class SingleClient <: Command {
         if (mid2) { a.add("~") }
         if (emptyToken) { a.add("EMPTY") }
         let r = this.dispatch("TS.RANGE", a.toArray(), false)
-        return PendingReply(r)
+        return asIntFloatPairs(r)
     }
 
     public func tsRead(key: String, timestamp: String, blockMilliseconds!: ?Int64 = None, minCount!: ?Int64 = None, maxCount!: ?Int64 = None): PendingReply {
@@ -4986,7 +4986,7 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
+    public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<(Int64, Float64)> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(fromTimestamp))
@@ -5013,7 +5013,7 @@ public class SingleClient <: Command {
         if (mid2) { a.add("~") }
         if (emptyToken) { a.add("EMPTY") }
         let r = this.dispatch("TS.REVRANGE", a.toArray(), false)
-        return PendingReply(r)
+        return asIntFloatPairs(r)
     }
 
     public func ttl(key: String): Int64 {
@@ -5186,13 +5186,13 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): PendingReply {
+    public func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(numlocal))
         a.add(elem(numreplicas))
         a.add(elem(timeout))
         let r = this.dispatch("WAITAOF", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
     public func watch(keys: Array<String>): Bool {
@@ -5211,7 +5211,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): PendingReply {
+    public func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(group))
@@ -5223,7 +5223,7 @@ public class SingleClient <: Command {
             for (x in idsIds) { a.add(elem(x)) }
         }
         let r = this.dispatch("XACKDEL", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
     public func xadd(key: String, fields: Array<(String, String)>, nomkstream!: Bool = false, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false, idmpautoPid!: ?String = None, idmpPid!: ?String = None, idmpIid!: ?String = None, maxlen!: Bool = false, minid!: Bool = false, equal!: Bool = false, approximately!: Bool = false, threshold!: ?String = None, limitCount!: ?Int64 = None, autoId!: Bool = false, id!: ?String = None): ?String {
@@ -5299,7 +5299,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func xdelex(key: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): PendingReply {
+    public func xdelex(key: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (keepref) { a.add("KEEPREF") }
@@ -5310,7 +5310,7 @@ public class SingleClient <: Command {
             for (x in idsIds) { a.add(elem(x)) }
         }
         let r = this.dispatch("XDELEX", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
     public func xgroup(args: Array<String>): PendingReply {
@@ -5427,7 +5427,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool = false, fail!: Bool = false, fatal!: Bool = false, retrycountCount!: ?Int64 = None, force!: Bool = false): PendingReply {
+    public func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool = false, fail!: Bool = false, fatal!: Bool = false, retrycountCount!: ?Int64 = None, force!: Bool = false): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(group))
@@ -5441,7 +5441,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- retrycountCount) { a.add("RETRYCOUNT"); a.add(elem(x)) }
         if (force) { a.add("FORCE") }
         let r = this.dispatch("XNACK", a.toArray(), false)
-        return PendingReply(r)
+        return asIntList(r)
     }
 
     public func xpending(key: String, group: String, idleMinIdleTime!: ?Int64 = None, start!: ?String = None, end!: ?String = None, count!: ?Int64 = None, consumer!: ?String = None): HashMap<String, String> {
@@ -5653,7 +5653,7 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false): PendingReply {
+    public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false): ArrayList<?String> {
         let a = ArrayList<String>()
         a.add(elem(source))
         a.add(elem(destination))
@@ -5664,7 +5664,7 @@ public class SingleClient <: Command {
             for (x in membersMembers) { a.add(elem(x)) }
         }
         let r = this.dispatch("ZMOVEMEMBER", a.toArray(), false)
-        return PendingReply(r)
+        return asOptStringList(r)
     }
 
     public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
@@ -5849,14 +5849,14 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): PendingReply {
+    public func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<(String, Float64)>) {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(cursor))
         if (let Some(x) <- matchCmdPattern) { a.add("MATCH"); a.add(elem(x)) }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("ZSCAN", a.toArray(), false)
-        return PendingReply(r)
+        return asCursorScored(r)
     }
 
     public func zscore(key: String, member: String): Float64 {

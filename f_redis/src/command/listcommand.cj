@@ -22,16 +22,16 @@ import fountain::f_redis.exception.UnavailableNodeException
 
 public interface ListCommand {
     func blmove(source: String, destination: String, timeout: Duration, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool): ?String
-    func blmovem(source: String, destination: String, timeout: Duration, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): PendingReply
+    func blmovem(source: String, destination: String, timeout: Duration, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): ArrayList<?String>
     func blmpop(timeout: Duration, keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): PendingReply
-    func blpop(keys: Array<String>, timeout: Duration): PendingReply
-    func brpop(keys: Array<String>, timeout: Duration): PendingReply
+    func blpop(keys: Array<String>, timeout: Duration): ?(String, String)
+    func brpop(keys: Array<String>, timeout: Duration): ?(String, String)
     func brpoplpush(source: String, destination: String, timeout: Duration): ?String
     func lindex(key: String, index: Int64): ?String
     func linsert(key: String, pivot: String, element: String, before!: Bool, after!: Bool): Int64
     func llen(key: String): Int64
     func lmove(source: String, destination: String, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool): ?String
-    func lmovem(source: String, destination: String, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): PendingReply
+    func lmovem(source: String, destination: String, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): ArrayList<?String>
     func lmpop(keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): PendingReply
     func lpop(key: String, count!: ?Int64): ?String
     func lpos(key: String, element: String, rank!: ?Int64, countNumMatches!: ?Int64, maxlenLen!: ?Int64): PendingReply
