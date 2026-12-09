@@ -51,43 +51,60 @@ public func slotOf(key: Array<Byte>): Int64 {
 | `CLUSTER SHARDS` | 7.0 | `[{slots: [start, end, ...], nodes: [{id, ip, port, role, health, ...}]}]` | 备用：支持多槽区间与健康字段，但 7.0 以下不可用 |
 | `CLUSTER NODES` | 3.0 | 文本行格式 | 仅诊断，不用于路由（解析脆弱） |
 
+槽表结构（公开 API 见 §3）：内部是"区间有序数组 + 每节点一个 `Command` 实例"。
+
 ```cangjie
-public class SlotTable {
-    private var ranges: ArrayList<(Int64, Int64, String)> = ArrayList()  // (start, end, 'host:port')
-    private var pools: HashMap<String, Command> = HashMap()              // 'host:port' → 该节点的池
-    public func commandOf(slot: Int64): Command
-}
+// SlotTable 的内部表示（对应 §3 的公开 API）
+private var ranges: ArrayList<(Int64, Int64, String)> = ArrayList()   // (start, end, 'host:port') 按 start 升序
+private var commands: HashMap<String, Command> = HashMap()            // 'host:port' → 该节点的 Command
 ```
 
-槽表查找：区间有序 + 二分。区间总是不重叠且覆盖 `0..16383`，拓扑变更时整体替换（`AtomicReference<SlotTable>`），不在原表上就地修改。
+槽表查找：区间有序 + 二分（`O(log n)`）。区间互不重叠且覆盖 `0..16383`（启动时校验，缺槽视为数据不完整并触发刷新）。拓扑变更时**整表替换**（`AtomicReference<SlotTable>`），不在原表上就地修改；同一 `host:port` 的池在替换后复用（不重建连接），只是新表项指向同一个 `Command` 实例。
 
 ## 3. `ClusterClient` 结构
 
 ```cangjie
 public class ClusterClient <: Command {
-    private let slots: AtomicReference<SlotTable>   // 槽 → 节点池
-    private let single: AtomicReference<Command>    // 草案的 command：单主场景的整拓扑句柄
-    private let masters: HashMap<String, Command>   // 节点池（按拓扑类型为 SinglePool / MasterSlavePool）
+    private let slots: AtomicReference<SlotTable>   // 槽 → Command 实例（SinglePool / MasterSlavePool）
     public init(seeds: Array<EndpointConfig>, options: ClusterOptions)
 }
 ```
 
-草案要求 `private let command: Command`，在**伪集群（单主）**下完全成立；在**多主**下槽表不可省略（一个 `Command` 无法表达"槽 A 归节点 1、槽 B 归节点 2"）。因此：
-
-| 场景 | 路由依据 | 内部结构 |
-| --- | --- | --- |
-| 单主无从 | 唯一节点 | `command = SinglePool`，槽表可退化（全部槽指向它） |
-| 单主 N 从 | 唯一节点（主/从） | `command = MasterSlavePool`，同上 |
-| 多主无从 | 槽表 | `slotTable` + 每主一个 `SinglePool` |
-| 多主 N 从 | 槽表 | `slotTable` + 每主一个 `MasterSlavePool` |
-
-**多主场景下 `MultiPool`/`MultiMasterSlavePool` 不能直接复用**：它们的路由键是 `murmur(key)`，而集群要求 `CRC16(key)` 且必须服从服务端分配的槽区间。复用的正确做法是抽出共同的"节点池集合 + 选池"骨架，由两个策略实现：
+**没有 `command` 成员。** 唯一的路由依据是槽表，槽表的每个值就是一个 `Command` 实例：
 
 ```cangjie
-interface NodePicker { func pick(key: Array<Byte>): Command }   // 环策略 / 槽策略
+package fountain::f_redis.cluster
+
+public class SlotTable {
+    /** 单主：全部 16384 个槽指向同一个 Command（SinglePool 或 MasterSlavePool）。 */
+    public static func single(command: Command): SlotTable
+
+    /** 多主：按服务端返回的槽区间建表，值是每个主节点的池。 */
+    public static func of(ranges: Array<(Int64, Int64, Command)>): SlotTable
+
+    public func commandOf(slot: Int64): Command
+    public func commandOf(key: Array<Byte>): Command          // = commandOf(slotOf(key))
+    public func ranges(): Array<(Int64, Int64, Command)>       // 诊断/刷新用
+
+    /** 不可变更新：返回新表，不修改自身（配合 AtomicReference 整体替换）。 */
+    public func withRange(start: Int64, end: Int64, command: Command): SlotTable
+}
 ```
 
-见 07 文档 P5。
+设计要点：
+
+1. **单主与多主同构**：单主时槽表就是"一个 `SinglePool` 或 `MasterSlavePool` 铺满 0..16383"；多主时就是"多个 `SinglePool`/`MasterSlavePool` 按区间切片"。路由代码没有 `if (单主)` 分支，只有一次查表。
+2. **槽表持 `Command` 而非 `Pool` 类型**：单主 N 从时值是 `MasterSlavePool`，单主无从时是 `SinglePool`，多主同理混用——统一成 `Command` 后，路由层不需要认识池的具体类型。
+3. **不可变 + 原子替换**：`withRange` 返回新表，`slots.store(newTable)` 一次生效。读路径 `slots.load().commandOf(slot)` 无锁，刷新期间不会读到"改了一半"的表。
+4. **拓扑刷新 = 重建整表**：`CLUSTER SLOTS` 全量结果 → 新建 `SlotTable` → 替换。没变化的节点池按 `host:port` 复用（不重建连接），只是表项指向同一个 `Command` 实例。
+5. **`MultiPool`/`MultiMasterSlavePool` 不参与集群路由**：它们的选池键是 `murmurHash(key)`，而集群必须服从服务端的 `CRC16(key)` 槽区间。共享的只是"节点池集合 + 生命周期管理"这一层，不是选池算法。
+
+| 场景 | 槽表内容 | 值的类型 |
+| --- | --- | --- |
+| 单主无从 | 1 个区间 `0..16383` | `SinglePool` |
+| 单主 N 从 | 1 个区间 `0..16383` | `MasterSlavePool` |
+| 多主无从 | 每主若干区间 | 多个 `SinglePool` |
+| 多主 N 从 | 每主若干区间 | 多个 `MasterSlavePool` |
 
 ## 4. 命令执行流程
 
@@ -97,7 +114,7 @@ execute(args)
   ├─ 无键            → 广播到全部主节点各执行一次（见 04 文档 5.5）；KEYS/SCAN 用 KeyIterator（04 文档 5.6）
   ├─ 多键且不同槽    → CrossSlotException（不拆分；MULTI/EVAL 同理）
   └─ 单槽/同槽
-       └─ pool = slotTable.commandOf(slot)
+       └─ command = slots.load().commandOf(slot)      // 单主/多主同一路径
           └─ 发送 → 若首个帧是错误
                ├─ MOVED slot host:port  → 刷新槽表 → 重发（最多 movedRetries=3 次）
                ├─ ASK slot host:port    → 向目标节点发 ASKING，紧接原命令（只重试 1 次）
@@ -117,10 +134,10 @@ execute(args)
 
 | 拓扑 | 判定 | 建池 | 槽表 |
 | --- | --- | --- | --- |
-| 单主无从 | `CLUSTER SLOTS` 只有一个主、无从 | 1 个 `SinglePool` | 全槽指向该节点（可跳过查表） |
-| 单主 N 从 | 一个主 + ≥1 从 | 1 个 `MasterSlavePool` | 同上 |
-| 多主无从 | ≥2 主、无从 | 每主 1 个 `SinglePool` | 完整槽表 |
-| 多主 N 从 | ≥2 主 + ≥1 从 | 每主 1 个 `MasterSlavePool` | 完整槽表 |
+| 单主无从 | `CLUSTER SLOTS` 只有一个主、无从 | 1 个 `SinglePool` | `SlotTable.single(pool)`：全 16384 槽指向它 |
+| 单主 N 从 | 一个主 + ≥1 从 | 1 个 `MasterSlavePool` | `SlotTable.single(pool)` |
+| 多主无从 | ≥2 主、无从 | 每主 1 个 `SinglePool` | `SlotTable.of(ranges)`：按服务端区间 |
+| 多主 N 从 | ≥2 主 + ≥1 从 | 每主 1 个 `MasterSlavePool` | 同上 |
 
 伪集群（单主）必须能正常工作：这是开发/测试环境的常见形态，`CLUSTER SLOTS` 返回单一区间 `0..16383`。
 
@@ -161,6 +178,5 @@ execute(args)
 
 ## 10. 待确认
 
-- 多主场景下 `command: Command` 字段的存废（P5）。
 - 写命令在 `TRYAGAIN` 下是否允许自动重试（P6）。
 - 槽表刷新间隔与"刷新风暴"抑制策略。
