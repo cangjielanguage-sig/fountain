@@ -36,7 +36,7 @@ internal class SinglePool {
     init(config: EndpointConfig, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
          borrowTimeout!: Duration = Duration.Max,
          commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
-         checkOnBorrowing!: Bool = false, checkOnReturning!: Bool = false) {
+         checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false) {
         this.endpoint = config.peer()
         this.borrowTimeout = borrowTimeout
         let cfg = config

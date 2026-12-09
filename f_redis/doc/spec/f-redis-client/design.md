@@ -224,7 +224,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 `SinglePool(config, initSize = 5, minSize = 5, maxSize = 64, borrowTimeout = Duration.Max, commandTimeout = None, checkOnCreation = false, checkOnBorrowing = false, checkOnReturning = false)`：
 
 - `initSize` / `minSize` 直接透传 `f_pool.PoolBuilder`（默认各 **5**），`maxSize` 默认 64；
-- `checkOnCreation` 默认 **false**：新建连接刚握手成功，再 ping 一次白花 RTT；需要严格校验时可显式打开。探活主要交给 `checkOnBorrowing` / `checkOnReturning`；
+- 三个检查开关统一口径（两池一致）：`checkOnCreation = false`（新建即已握手）、`checkOnBorrowing = true`（借出时 `PING` 一次）、`checkOnReturning = false`（归还不再额外 `PING`）。代价是**每次借用多一个 RTT**，收益是坏连接在借出时即被淘汰；
 - `checker` 不只看 `isClosed()`，还发一次 `PING` 并比对 `PONG`（异常视为不健康）；
 - 关闭后 `borrow()` **先判 `pool.isClosed()` 快速失败**，否则 `get(timeout = Duration.Max)` 会永久阻塞。
 
@@ -242,5 +242,5 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 `BlockingPool(config, maxSize = 64, borrowTimeout = Duration.Zero, commandTimeout = None, checkOnCreation = false, checkOnBorrowing = true, checkOnReturning = true)`：
 
 - `initSize = minSize = 0`：空闲不留连接，否则就是一堆谁也用不上的连接；
-- 三个检查开关都是构造参数，阻塞池默认 `checkOnCreation = false`、`checkOnBorrowing = true`、`checkOnReturning = true`：阻塞连接最容易被服务端 `timeout` 掐掉，一次 PING 相对几十秒阻塞可忽略；
+- 三个检查开关都是构造参数，两池默认均为 `false` / `true` / `false`：阻塞连接最容易被服务端 `timeout` 掐掉，一次 PING 相对几十秒阻塞可忽略；
 - **已知冲突**：`borrowTimeout = Duration.Zero` 与"按需建连"矛盾——池空时 `get(timeout = 0)` 立即返回空，首个借用永远失败。实测表现为 `PoolExhaustedException`，用例必须显式传 500ms 才能建连。建议把默认值改为 `100 * Duration.millisecond` 并同步 07 文档 C20（已登记 T4.3a）。

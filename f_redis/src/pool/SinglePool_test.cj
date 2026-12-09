@@ -31,14 +31,14 @@ public class SinglePool_test {
 
     private func pool(port: UInt16): SinglePool {
         // 关键：给命令层设超时，否则服务端不再接受连接时握手读会永久阻塞
-        return SinglePool(EndpointConfig("127.0.0.1", port), maxSize: 2,
+        return SinglePool(EndpointConfig("127.0.0.1", port), initSize: 1, minSize: 1, maxSize: 1,
                           borrowTimeout: 500 * Duration.millisecond,
                           commandTimeout: Some(1 * Duration.second))
     }
 
     @TestCase
     public func borrowAndReuseConnection(): Unit {
-        let (server, port) = serveLoop("%1\r\n+proto\r\n:3\r\n+PONG\r\n$1\r\nv\r\n$1\r\nv\r\n", 8)
+        let (server, port) = serveLoop("%1\r\n+proto\r\n:3\r\n+PONG\r\n+PONG\r\n$1\r\nv\r\n+PONG\r\n$1\r\nv\r\n", 8)
         let p = pool(port)
         let c1 = p.borrow()
         @Assert(Some("v"), c1.get("k"))

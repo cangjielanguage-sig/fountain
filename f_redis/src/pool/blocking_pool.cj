@@ -39,7 +39,7 @@ internal class BlockingPool {
     init(config: EndpointConfig, maxSize!: Int64 = 64,
          borrowTimeout!: Duration = Duration.Zero, commandTimeout!: ?Duration = None,
          checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
-         checkOnReturning!: Bool = true) {
+         checkOnReturning!: Bool = false) {
         this.endpoint = config.peer()
         this.borrowTimeout = borrowTimeout
         let cfg = config
