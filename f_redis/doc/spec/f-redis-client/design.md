@@ -255,3 +255,12 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 | `ClientPool.blocking(...)` | 0 / 0 | 4 | `100 ms` | 阻塞命令，借不到快速失败 |
 
 关键澄清：**"两个池"的必要性不在参数，而在资源隔离**——一条连接同时只能跑一条命令，几次 `BLPOP` 就能抽干池子；所以普通池与阻塞池必须各自持有独立的 `Pool<SingleClient>` 实例，工厂方法只是把参数差异显式化，并不改变"两个实例"这一事实。
+
+### 13.8 多键命令：能拆就聚合，不能拆就拒绝（T4.6）
+
+| 命令类型 | 处理 | 理由 |
+| --- | --- | --- |
+| 各键彼此独立：`MGET`/`MSET`/`DEL`/`UNLINK`/`EXISTS`/`TOUCH` | `partitionByNode` 按节点分组 → 各池并发下发 → `mergeReplies` 合并 | 拆分不影响语义，聚合后可一次调用完成跨节点操作 |
+| 键之间相互依赖：`RENAME`/`SMOVE`/`BLPOP`/`LMOVE` | `sameNodeOrThrow` 直接拒绝（`CrossSlotException`） | 拆分会产生跨节点原子性问题，无法用"分别执行 + 合并"还原 |
+
+合并语义三种：`ConcatOrdered`（`MGET`，各节点结果按原下标就位）、`Sum`（`DEL`/`UNLINK`/`TOUCH` 计数）、`AllTrue`（`EXISTS` 等多键布尔语义）。
