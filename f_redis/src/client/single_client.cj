@@ -3038,16 +3038,16 @@ public class SingleClient <: Command {
         return asStringOrEmpty(r)
     }
 
-    public func jsonArrappend(key: String, path: String, jsons: Array<String>): PendingReply {
+    public func jsonArrappend(key: String, path: String, jsons: Array<String>): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         for (x in jsons) { a.add(elem(x)) }
         let r = this.dispatch("JSON.ARRAPPEND", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64 = None, stop!: ?Int64 = None): PendingReply {
+    public func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64 = None, stop!: ?Int64 = None): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
@@ -3055,28 +3055,28 @@ public class SingleClient <: Command {
         if (let Some(x) <- start) { a.add(elem(x)) }
         if (let Some(x) <- stop) { a.add(elem(x)) }
         let r = this.dispatch("JSON.ARRINDEX", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): PendingReply {
+    public func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(index))
         for (x in jsons) { a.add(elem(x)) }
         let r = this.dispatch("JSON.ARRINSERT", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonArrlen(key: String, path!: ?String = None): PendingReply {
+    public func jsonArrlen(key: String, path!: ?String = None): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.ARRLEN", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonArrpop(key: String, formatSTRINGS!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, path!: ?String = None, index!: ?Int64 = None): PendingReply {
+    public func jsonArrpop(key: String, formatSTRINGS!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, path!: ?String = None, index!: ?Int64 = None): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (formatSTRINGS) { a.add("STRINGS") }
@@ -3085,54 +3085,54 @@ public class SingleClient <: Command {
         if (let Some(x) <- path) { a.add(elem(x)) }
         if (let Some(x) <- index) { a.add(elem(x)) }
         let r = this.dispatch("JSON.ARRPOP", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): PendingReply {
+    public func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(start))
         a.add(elem(stop))
         let r = this.dispatch("JSON.ARRTRIM", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonClear(key: String, path!: ?String = None): PendingReply {
+    public func jsonClear(key: String, path!: ?String = None): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.CLEAR", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonDebug(memory!: Bool = false, help!: Bool = false, key!: ?String = None, path!: ?String = None): PendingReply {
+    public func jsonDebug(memory!: Bool = false, help!: Bool = false, key!: ?String = None, path!: ?String = None): ?String {
         let a = ArrayList<String>()
         if (memory) { a.add("MEMORY") }
         if (help) { a.add("HELP") }
         if (let Some(x) <- key) { a.add(elem(x)) }
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.DEBUG", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonDel(key: String, path!: ?String = None): PendingReply {
+    public func jsonDel(key: String, path!: ?String = None): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.DEL", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonForget(key: String, path!: ?String = None): PendingReply {
+    public func jsonForget(key: String, path!: ?String = None): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.FORGET", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonGet(key: String, indent!: ?String = None, newline!: ?String = None, space!: ?String = None, formatSTRING!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, paths!: Array<String> = []): PendingReply {
+    public func jsonGet(key: String, indent!: ?String = None, newline!: ?String = None, space!: ?String = None, formatSTRING!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, paths!: Array<String> = []): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- indent) { a.add("INDENT"); a.add(elem(x)) }
@@ -3143,10 +3143,10 @@ public class SingleClient <: Command {
         if (formatEXPAND) { a.add("EXPAND") }
         for (x in paths) { a.add(elem(x)) }
         let r = this.dispatch("JSON.GET", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): PendingReply {
+    public func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
@@ -3155,78 +3155,78 @@ public class SingleClient <: Command {
         if (formatJSON) { a.add("JSON") }
         if (formatBSON) { a.add("BSON") }
         let r = this.dispatch("JSON.MERGE", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonMget(keys: Array<String>, path: String): PendingReply {
+    public func jsonMget(keys: Array<String>, path: String): ?String {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(path))
         let r = this.dispatch("JSON.MGET", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonMset(key: String, path: String, json: String): PendingReply {
+    public func jsonMset(key: String, path: String, json: String): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(json))
         let r = this.dispatch("JSON.MSET", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonNumincrby(key: String, path: String, number: Float64): PendingReply {
+    public func jsonNumincrby(key: String, path: String, number: Float64): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(number))
         let r = this.dispatch("JSON.NUMINCRBY", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonNummultby(key: String, path: String, number: Float64): PendingReply {
+    public func jsonNummultby(key: String, path: String, number: Float64): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(number))
         let r = this.dispatch("JSON.NUMMULTBY", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonNumpowby(key: String, path: String, number: Float64): PendingReply {
+    public func jsonNumpowby(key: String, path: String, number: Float64): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(number))
         let r = this.dispatch("JSON.NUMPOWBY", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonObjkeys(key: String, path!: ?String = None): PendingReply {
+    public func jsonObjkeys(key: String, path!: ?String = None): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.OBJKEYS", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonObjlen(key: String, path!: ?String = None): PendingReply {
+    public func jsonObjlen(key: String, path!: ?String = None): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.OBJLEN", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonResp(key: String, path!: ?String = None): PendingReply {
+    public func jsonResp(key: String, path!: ?String = None): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.RESP", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonSet(key: String, path: String, json: String, nx!: Bool = false, xx!: Bool = false, fphaBF16!: Bool = false, fphaFP16!: Bool = false, fphaFP32!: Bool = false, fphaFP64!: Bool = false, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): PendingReply {
+    public func jsonSet(key: String, path: String, json: String, nx!: Bool = false, xx!: Bool = false, fphaBF16!: Bool = false, fphaFP16!: Bool = false, fphaFP32!: Bool = false, fphaFP64!: Bool = false, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
@@ -3241,40 +3241,40 @@ public class SingleClient <: Command {
         if (formatJSON) { a.add("JSON") }
         if (formatBSON) { a.add("BSON") }
         let r = this.dispatch("JSON.SET", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonStrappend(key: String, jsonString: String, path!: ?String = None): PendingReply {
+    public func jsonStrappend(key: String, jsonString: String, path!: ?String = None): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         a.add(elem(jsonString))
         let r = this.dispatch("JSON.STRAPPEND", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonStrlen(key: String, path!: ?String = None): PendingReply {
+    public func jsonStrlen(key: String, path!: ?String = None): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.STRLEN", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonToggle(key: String, path: String): PendingReply {
+    public func jsonToggle(key: String, path: String): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
         let r = this.dispatch("JSON.TOGGLE", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
-    public func jsonType(key: String, path!: ?String = None): PendingReply {
+    public func jsonType(key: String, path!: ?String = None): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         let r = this.dispatch("JSON.TYPE", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
     public func keys(pattern: String): ArrayList<String> {

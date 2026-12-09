@@ -22,29 +22,29 @@ import fountain::f_redis.value.*
 
 
 public interface JsonCommand {
-    func jsonArrappend(key: String, path: String, jsons: Array<String>): PendingReply
-    func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64, stop!: ?Int64): PendingReply
-    func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): PendingReply
-    func jsonArrlen(key: String, path!: ?String): PendingReply
-    func jsonArrpop(key: String, formatSTRINGS!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, path!: ?String, index!: ?Int64): PendingReply
-    func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): PendingReply
-    func jsonClear(key: String, path!: ?String): PendingReply
-    func jsonDebug(memory!: Bool, help!: Bool, key!: ?String, path!: ?String): PendingReply
-    func jsonDel(key: String, path!: ?String): PendingReply
-    func jsonForget(key: String, path!: ?String): PendingReply
-    func jsonGet(key: String, indent!: ?String, newline!: ?String, space!: ?String, formatSTRING!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, paths!: Array<String>): PendingReply
-    func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): PendingReply
-    func jsonMget(keys: Array<String>, path: String): PendingReply
-    func jsonMset(key: String, path: String, json: String): PendingReply
-    func jsonNumincrby(key: String, path: String, number: Float64): PendingReply
-    func jsonNummultby(key: String, path: String, number: Float64): PendingReply
-    func jsonNumpowby(key: String, path: String, number: Float64): PendingReply
-    func jsonObjkeys(key: String, path!: ?String): PendingReply
-    func jsonObjlen(key: String, path!: ?String): PendingReply
-    func jsonResp(key: String, path!: ?String): PendingReply
-    func jsonSet(key: String, path: String, json: String, nx!: Bool, xx!: Bool, fphaBF16!: Bool, fphaFP16!: Bool, fphaFP32!: Bool, fphaFP64!: Bool, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): PendingReply
-    func jsonStrappend(key: String, jsonString: String, path!: ?String): PendingReply
-    func jsonStrlen(key: String, path!: ?String): PendingReply
-    func jsonToggle(key: String, path: String): PendingReply
-    func jsonType(key: String, path!: ?String): PendingReply
+    func jsonArrappend(key: String, path: String, jsons: Array<String>): ?String
+    func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64, stop!: ?Int64): ?String
+    func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): ?String
+    func jsonArrlen(key: String, path!: ?String): ?String
+    func jsonArrpop(key: String, formatSTRINGS!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, path!: ?String, index!: ?Int64): ?String
+    func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): ?String
+    func jsonClear(key: String, path!: ?String): ?String
+    func jsonDebug(memory!: Bool, help!: Bool, key!: ?String, path!: ?String): ?String
+    func jsonDel(key: String, path!: ?String): ?String
+    func jsonForget(key: String, path!: ?String): ?String
+    func jsonGet(key: String, indent!: ?String, newline!: ?String, space!: ?String, formatSTRING!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, paths!: Array<String>): ?String
+    func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): ?String
+    func jsonMget(keys: Array<String>, path: String): ?String
+    func jsonMset(key: String, path: String, json: String): ?String
+    func jsonNumincrby(key: String, path: String, number: Float64): ?String
+    func jsonNummultby(key: String, path: String, number: Float64): ?String
+    func jsonNumpowby(key: String, path: String, number: Float64): ?String
+    func jsonObjkeys(key: String, path!: ?String): ?String
+    func jsonObjlen(key: String, path!: ?String): ?String
+    func jsonResp(key: String, path!: ?String): ?String
+    func jsonSet(key: String, path: String, json: String, nx!: Bool, xx!: Bool, fphaBF16!: Bool, fphaFP16!: Bool, fphaFP32!: Bool, fphaFP64!: Bool, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): ?String
+    func jsonStrappend(key: String, jsonString: String, path!: ?String): ?String
+    func jsonStrlen(key: String, path!: ?String): ?String
+    func jsonToggle(key: String, path: String): ?String
+    func jsonType(key: String, path!: ?String): ?String
 }

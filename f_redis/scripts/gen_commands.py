@@ -786,6 +786,9 @@ def rows_of(group):
         syn = syntax_of(e)
         rt, todo = return_type(group, cmd)
         rt = norm_rt(rt, e, cmd)
+        # JSON 家族：原始 JSON 文本（不引入 JsonValue 依赖，调用方自行解析）
+        if group == 'json' and rt == 'T':
+            rt = '?String'
         rows.append((cmd, m, (cmd + ' ' + syn).strip() if syn else cmd + ' <见官方文档>',
                      short_complexity(e.get('complexity') or ''),
                      flags_of(e) + ' · ' + key_of(e), e.get('since') or '—', rt, todo,
