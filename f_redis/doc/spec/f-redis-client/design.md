@@ -221,9 +221,9 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 
 ### 13.4 池构造参数（T4.2）
 
-`SinglePool(config, initSize = 5, minSize = 5, maxSize = 64, borrowTimeout = Duration.Max, commandTimeout = None, checkOnBorrowing = false, checkOnReturning = false)`：
+`SinglePool(config, initSize = 5, minSize = 5, maxSize = 64, borrowTimeout = Duration.Max, commandTimeout = None, checkOnCreation = false, checkOnBorrowing = false, checkOnReturning = false)`：
 
 - `initSize` / `minSize` 直接透传 `f_pool.PoolBuilder`（默认各 **5**），`maxSize` 默认 64；
-- `checkOnCreation` 固定 **false**：新建连接刚握手成功，再 ping 一次白花 RTT；探活交给 `checkOnBorrowing` / `checkOnReturning`；
+- `checkOnCreation` 默认 **false**：新建连接刚握手成功，再 ping 一次白花 RTT；需要严格校验时可显式打开。探活主要交给 `checkOnBorrowing` / `checkOnReturning`；
 - `checker` 不只看 `isClosed()`，还发一次 `PING` 并比对 `PONG`（异常视为不健康）；
 - 关闭后 `borrow()` **先判 `pool.isClosed()` 快速失败**，否则 `get(timeout = Duration.Max)` 会永久阻塞。
