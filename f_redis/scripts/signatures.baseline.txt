@@ -1,21 +1,21 @@
 StringCommand	APPEND	    func append(key: String, value: String): Int64
 StringCommand	DECR	    func decr(key: String): Int64
 StringCommand	DECRBY	    func decrby(key: String, decrement: Int64): Int64
-StringCommand	DELEX	    func delex( |         key: String, |         ifeqValue!: ?String = None, |         ifneValue!: ?String = None, |         ifdeqDigest!: ?String = None, |         ifdneDigest!: ?String = None |     ): T  // 返回类型待核定
-StringCommand	DIGEST	    func digest(key: String): T  // 返回类型待核定
+StringCommand	DELEX	    func delex( |         key: String, |         ifeqValue!: ?String = None, |         ifneValue!: ?String = None, |         ifdeqDigest!: ?String = None, |         ifdneDigest!: ?String = None |     ): Bool
+StringCommand	DIGEST	    func digest(key: String): String
 StringCommand	GET	    func get(key: String): ?String
 StringCommand	GETDEL	    func getdel(key: String): ?String
-StringCommand	GETEX	    func getex( |         key: String, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         persist!: Bool = false |     ): T  // 返回类型待核定
+StringCommand	GETEX	    func getex( |         key: String, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         persist!: Bool = false |     ): ?String
 StringCommand	GETRANGE	    func getrange(key: String, start: Int64, end: Int64): ?String
 StringCommand	GETSET	    func getset(key: String, value: String): ?String
 StringCommand	INCR	    func incr(key: String): Int64
 StringCommand	INCRBY	    func incrby(key: String, increment: Int64): Int64
 StringCommand	INCRBYFLOAT	    func incrbyfloat(key: String, increment: Float64): Float64
-StringCommand	INCREX	    func increx( |         key: String, |         byfloatFloat!: ?Float64 = None, |         byintInteger!: ?Int64 = None, |         saturate!: Bool = false, |         lboundLowerbound!: ?String = None, |         uboundUpperbound!: ?String = None, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         persist!: Bool = false, |         enx!: Bool = false |     ): T  // 返回类型待核定
+StringCommand	INCREX	    func increx( |         key: String, |         byfloatFloat!: ?Float64 = None, |         byintInteger!: ?Int64 = None, |         saturate!: Bool = false, |         lboundLowerbound!: ?String = None, |         uboundUpperbound!: ?String = None, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         persist!: Bool = false, |         enx!: Bool = false |     ): ?Int64
 StringCommand	LCS	    func lcs( |         key1: String, |         key2: String, |         len!: Bool = false, |         idx!: Bool = false, |         minMatchLen!: ?Int64 = None, |         withmatchlen!: Bool = false |     ): ?String
 StringCommand	MGET	    func mget(keys: Array<String>): ArrayList<String>
 StringCommand	MSET	    func mset(keys: Array<(String, String)>): Bool
-StringCommand	MSETEX	    func msetex( |         numkeys: Int64, |         keys: Array<(String, String)>, |         nx!: Bool = false, |         xx!: Bool = false, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         keepttl!: Bool = false |     ): T  // 返回类型待核定
+StringCommand	MSETEX	    func msetex( |         numkeys: Int64, |         keys: Array<(String, String)>, |         nx!: Bool = false, |         xx!: Bool = false, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         keepttl!: Bool = false |     ): Bool
 StringCommand	MSETNX	    func msetnx(keys: Array<(String, String)>): Bool
 StringCommand	PSETEX	    func psetex(key: String, milliseconds: Int64, value: String): Bool
 StringCommand	SET	    func set( |         key: String, |         value: String, |         nx!: Bool = false, |         xx!: Bool = false, |         ifeqValue!: ?String = None, |         ifneValue!: ?String = None, |         ifdeqDigest!: ?String = None, |         ifdneDigest!: ?String = None, |         get!: Bool = false, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         keepttl!: Bool = false |     ): Bool
@@ -23,52 +23,52 @@ StringCommand	SETEX	    func setex(key: String, seconds: Int64, value: String): 
 StringCommand	SETNX	    func setnx(key: String, value: String): Bool
 StringCommand	SETRANGE	    func setrange(key: String, offset: Int64, value: String): Int64
 StringCommand	STRLEN	    func strlen(key: String): Int64
-StringCommand	SUBSTR	    func substr(key: String, start: Int64, end: Int64): T  // 返回类型待核定
+StringCommand	SUBSTR	    func substr(key: String, start: Int64, end: Int64): ?String
 HashCommand	HDEL	    func hdel(key: String, fields: Array<String>): Int64
-HashCommand	HEXISTS	    func hexists(key: String, field: String): T  // 返回类型待核定
-HashCommand	HEXPIRE	    func hexpire( |         key: String, |         seconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         fieldsFields: Array<String> |     ): T  // 返回类型待核定
-HashCommand	HEXPIREAT	    func hexpireat( |         key: String, |         unixTimeSeconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         fieldsFields: Array<String> |     ): T  // 返回类型待核定
-HashCommand	HEXPIRETIME	    func hexpiretime(key: String, fieldsFields: Array<String>): T  // 返回类型待核定
+HashCommand	HEXISTS	    func hexists(key: String, field: String): Bool
+HashCommand	HEXPIRE	    func hexpire( |         key: String, |         seconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         fieldsFields: Array<String> |     ): ArrayList<Int64>
+HashCommand	HEXPIREAT	    func hexpireat( |         key: String, |         unixTimeSeconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         fieldsFields: Array<String> |     ): ArrayList<Int64>
+HashCommand	HEXPIRETIME	    func hexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64>
 HashCommand	HGET	    func hget(key: String, field: String): ?String
 HashCommand	HGETALL	    func hgetall(key: String): HashMap<String, String>
-HashCommand	HGETDEL	    func hgetdel(key: String, fieldsFields: Array<String>): T  // 返回类型待核定
-HashCommand	HGETEX	    func hgetex( |         key: String, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         persist!: Bool = false, |         fieldsFields: Array<String> |     ): T  // 返回类型待核定
+HashCommand	HGETDEL	    func hgetdel(key: String, fieldsFields: Array<String>): ArrayList<?String>
+HashCommand	HGETEX	    func hgetex( |         key: String, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         persist!: Bool = false, |         fieldsFields: Array<String> |     ): ArrayList<?String>
 HashCommand	HIMPORT	    // 容器命令兜底：子命令均已具名方法 |     func himport(args: Array<String>): T  // 返回类型待核定
 HashCommand	HIMPORT DISCARD	    func himportDiscard(fieldsetName: String): T  // 返回类型待核定
 HashCommand	HIMPORT DISCARDALL	    func himportDiscardall(): T  // 返回类型待核定
 HashCommand	HIMPORT PREPARE	    func himportPrepare(fieldsetName: String, fields: Array<String>): T  // 返回类型待核定
 HashCommand	HIMPORT SET	    func himportSet(key: String, fieldsetName: String, values: Array<String>): T  // 返回类型待核定
 HashCommand	HINCRBY	    func hincrby(key: String, field: String, increment: Int64): Int64
-HashCommand	HINCRBYFLOAT	    func hincrbyfloat(key: String, field: String, increment: Float64): T  // 返回类型待核定
+HashCommand	HINCRBYFLOAT	    func hincrbyfloat(key: String, field: String, increment: Float64): Float64
 HashCommand	HKEYS	    func hkeys(key: String): ArrayList<String>
 HashCommand	HLEN	    func hlen(key: String): Int64
-HashCommand	HMGET	    func hmget(key: String, fields: Array<String>): T  // 返回类型待核定
-HashCommand	HMSET	    func hmset(key: String, fields: Array<(String, String)>): T  // 返回类型待核定
-HashCommand	HPERSIST	    func hpersist(key: String, fieldsFields: Array<String>): T  // 返回类型待核定
-HashCommand	HPEXPIRE	    func hpexpire( |         key: String, |         milliseconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         fieldsFields: Array<String> |     ): T  // 返回类型待核定
-HashCommand	HPEXPIREAT	    func hpexpireat( |         key: String, |         unixTimeMilliseconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         fieldsFields: Array<String> |     ): T  // 返回类型待核定
-HashCommand	HPEXPIRETIME	    func hpexpiretime(key: String, fieldsFields: Array<String>): T  // 返回类型待核定
-HashCommand	HPTTL	    func hpttl(key: String, fieldsFields: Array<String>): T  // 返回类型待核定
+HashCommand	HMGET	    func hmget(key: String, fields: Array<String>): ArrayList<String>
+HashCommand	HMSET	    func hmset(key: String, fields: Array<(String, String)>): Bool
+HashCommand	HPERSIST	    func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64>
+HashCommand	HPEXPIRE	    func hpexpire( |         key: String, |         milliseconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         fieldsFields: Array<String> |     ): ArrayList<Int64>
+HashCommand	HPEXPIREAT	    func hpexpireat( |         key: String, |         unixTimeMilliseconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         fieldsFields: Array<String> |     ): ArrayList<Int64>
+HashCommand	HPEXPIRETIME	    func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64>
+HashCommand	HPTTL	    func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64>
 HashCommand	HRANDFIELD	    func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): T  // 返回类型待核定
-HashCommand	HSCAN	    func hscan( |         key: String, |         cursor: Int64, |         matchCmdPattern!: ?String = None, |         count!: ?Int64 = None, |         novalues!: Bool = false |     ): T  // 返回类型待核定
-HashCommand	HSET	    func hset(key: String, fields: Array<(String, String)>): T  // 返回类型待核定
-HashCommand	HSETEX	    func hsetex( |         key: String, |         fnx!: Bool = false, |         fxx!: Bool = false, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         keepttl!: Bool = false, |         numfields: Array<(Int64, String)> |     ): T  // 返回类型待核定
+HashCommand	HSCAN	    func hscan( |         key: String, |         cursor: Int64, |         matchCmdPattern!: ?String = None, |         count!: ?Int64 = None, |         novalues!: Bool = false |     ): (Int64, ArrayList<(String, String)>)
+HashCommand	HSET	    func hset(key: String, fields: Array<(String, String)>): Int64
+HashCommand	HSETEX	    func hsetex( |         key: String, |         fnx!: Bool = false, |         fxx!: Bool = false, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         keepttl!: Bool = false, |         numfields: Array<(Int64, String)> |     ): Int64
 HashCommand	HSETNX	    func hsetnx(key: String, field: String, value: String): Bool
 HashCommand	HSTRLEN	    func hstrlen(key: String, field: String): Int64
-HashCommand	HTTL	    func httl(key: String, fieldsFields: Array<String>): T  // 返回类型待核定
+HashCommand	HTTL	    func httl(key: String, fieldsFields: Array<String>): ArrayList<Int64>
 HashCommand	HVALS	    func hvals(key: String): ArrayList<String>
-ListCommand	BLMOVE	    func blmove( |         source: String, |         destination: String, |         left!: Bool = false, |         right!: Bool = false, |         left2!: Bool = false, |         right2!: Bool = false, |         timeout: Duration |     ): T  // 返回类型待核定
-ListCommand	BLMOVEM	    func blmovem( |         source: String, |         destination: String, |         left!: Bool = false, |         right!: Bool = false, |         left2!: Bool = false, |         right2!: Bool = false, |         timeout: Duration, |         count!: ?Int64 = None, |         exactly!: ?Int64 = None, |         obo!: Bool = false, |         bulk!: Bool = false |     ): T  // 返回类型待核定
-ListCommand	BLMPOP	    func blmpop( |         timeout: Duration, |         keys: Array<String>, |         left!: Bool = false, |         right!: Bool = false, |         count!: ?Int64 = None |     ): T  // 返回类型待核定
-ListCommand	BLPOP	    func blpop(keys: Array<String>, timeout: Duration): T  // 返回类型待核定
-ListCommand	BRPOP	    func brpop(keys: Array<String>, timeout: Duration): T  // 返回类型待核定
-ListCommand	BRPOPLPUSH	    func brpoplpush(source: String, destination: String, timeout: Duration): T  // 返回类型待核定
+ListCommand	BLMOVE	    func blmove( |         source: String, |         destination: String, |         left!: Bool = false, |         right!: Bool = false, |         left2!: Bool = false, |         right2!: Bool = false, |         timeout: Duration |     ): ?String
+ListCommand	BLMOVEM	    func blmovem( |         source: String, |         destination: String, |         left!: Bool = false, |         right!: Bool = false, |         left2!: Bool = false, |         right2!: Bool = false, |         timeout: Duration, |         count!: ?Int64 = None, |         exactly!: ?Int64 = None, |         obo!: Bool = false, |         bulk!: Bool = false |     ): ArrayList<?String>
+ListCommand	BLMPOP	    func blmpop( |         timeout: Duration, |         keys: Array<String>, |         left!: Bool = false, |         right!: Bool = false, |         count!: ?Int64 = None |     ): ?(String, ArrayList<String>)
+ListCommand	BLPOP	    func blpop(keys: Array<String>, timeout: Duration): ?(String, String)
+ListCommand	BRPOP	    func brpop(keys: Array<String>, timeout: Duration): ?(String, String)
+ListCommand	BRPOPLPUSH	    func brpoplpush(source: String, destination: String, timeout: Duration): ?String
 ListCommand	LINDEX	    func lindex(key: String, index: Int64): ?String
 ListCommand	LINSERT	    func linsert( |         key: String, |         before!: Bool = false, |         after!: Bool = false, |         pivot: String, |         element: String |     ): Int64
 ListCommand	LLEN	    func llen(key: String): Int64
-ListCommand	LMOVE	    func lmove( |         source: String, |         destination: String, |         left!: Bool = false, |         right!: Bool = false, |         left2!: Bool = false, |         right2!: Bool = false |     ): T  // 返回类型待核定
-ListCommand	LMOVEM	    func lmovem( |         source: String, |         destination: String, |         left!: Bool = false, |         right!: Bool = false, |         left2!: Bool = false, |         right2!: Bool = false, |         count!: ?Int64 = None, |         exactly!: ?Int64 = None, |         obo!: Bool = false, |         bulk!: Bool = false |     ): T  // 返回类型待核定
-ListCommand	LMPOP	    func lmpop( |         keys: Array<String>, |         left!: Bool = false, |         right!: Bool = false, |         count!: ?Int64 = None |     ): T  // 返回类型待核定
+ListCommand	LMOVE	    func lmove( |         source: String, |         destination: String, |         left!: Bool = false, |         right!: Bool = false, |         left2!: Bool = false, |         right2!: Bool = false |     ): ?String
+ListCommand	LMOVEM	    func lmovem( |         source: String, |         destination: String, |         left!: Bool = false, |         right!: Bool = false, |         left2!: Bool = false, |         right2!: Bool = false, |         count!: ?Int64 = None, |         exactly!: ?Int64 = None, |         obo!: Bool = false, |         bulk!: Bool = false |     ): ArrayList<?String>
+ListCommand	LMPOP	    func lmpop( |         keys: Array<String>, |         left!: Bool = false, |         right!: Bool = false, |         count!: ?Int64 = None |     ): ?(String, ArrayList<String>)
 ListCommand	LPOP	    func lpop(key: String, count!: ?Int64 = None): ?String
 ListCommand	LPOS	    func lpos( |         key: String, |         element: String, |         rank!: ?Int64 = None, |         countNumMatches!: ?Int64 = None, |         maxlenLen!: ?Int64 = None |     ): T  // 返回类型待核定
 ListCommand	LPUSH	    func lpush(key: String, elements: Array<String>): Int64
@@ -78,63 +78,63 @@ ListCommand	LREM	    func lrem(key: String, count: Int64, element: String): Int6
 ListCommand	LSET	    func lset(key: String, index: Int64, element: String): Bool
 ListCommand	LTRIM	    func ltrim(key: String, start: Int64, stop: Int64): Bool
 ListCommand	RPOP	    func rpop(key: String, count!: ?Int64 = None): ?String
-ListCommand	RPOPLPUSH	    func rpoplpush(source: String, destination: String): T  // 返回类型待核定
+ListCommand	RPOPLPUSH	    func rpoplpush(source: String, destination: String): ?String
 ListCommand	RPUSH	    func rpush(key: String, elements: Array<String>): Int64
 ListCommand	RPUSHX	    func rpushx(key: String, elements: Array<String>): Int64
 SetCommand	SADD	    func sadd(key: String, members: Array<String>): Int64
-SetCommand	SADDEX	    func saddex( |         key: String, |         mnx!: Bool = false, |         mxx!: Bool = false, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         keepttl!: Bool = false, |         membersMembers: Array<String> |     ): T  // 返回类型待核定
+SetCommand	SADDEX	    func saddex( |         key: String, |         mnx!: Bool = false, |         mxx!: Bool = false, |         exSeconds!: ?Int64 = None, |         pxMilliseconds!: ?Int64 = None, |         exatUnixTimeSeconds!: ?Int64 = None, |         pxatUnixTimeMilliseconds!: ?Int64 = None, |         keepttl!: Bool = false, |         membersMembers: Array<String> |     ): Int64
 SetCommand	SCARD	    func scard(key: String): Int64
 SetCommand	SDIFF	    func sdiff(keys: Array<String>): ArrayList<String>
-SetCommand	SDIFFCARD	    func sdiffcard(keys: Array<String>, limit!: ?Int64 = None): T  // 返回类型待核定
-SetCommand	SDIFFSTORE	    func sdiffstore(destination: String, keys: Array<String>): T  // 返回类型待核定
-SetCommand	SEXPIRE	    func sexpire( |         key: String, |         seconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         membersMembers: Array<String> |     ): T  // 返回类型待核定
-SetCommand	SEXPIREAT	    func sexpireat( |         key: String, |         unixTimeSeconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         membersMembers: Array<String> |     ): T  // 返回类型待核定
-SetCommand	SEXPIRETIME	    func sexpiretime(key: String, membersMembers: Array<String>): T  // 返回类型待核定
+SetCommand	SDIFFCARD	    func sdiffcard(keys: Array<String>, limit!: ?Int64 = None): Int64
+SetCommand	SDIFFSTORE	    func sdiffstore(destination: String, keys: Array<String>): Int64
+SetCommand	SEXPIRE	    func sexpire( |         key: String, |         seconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         membersMembers: Array<String> |     ): ArrayList<Int64>
+SetCommand	SEXPIREAT	    func sexpireat( |         key: String, |         unixTimeSeconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         membersMembers: Array<String> |     ): ArrayList<Int64>
+SetCommand	SEXPIRETIME	    func sexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64>
 SetCommand	SINTER	    func sinter(keys: Array<String>): ArrayList<String>
-SetCommand	SINTERCARD	    func sintercard(keys: Array<String>, limit!: ?Int64 = None): T  // 返回类型待核定
-SetCommand	SINTERSTORE	    func sinterstore(destination: String, keys: Array<String>): T  // 返回类型待核定
-SetCommand	SISMEMBER	    func sismember(key: String, member: String): T  // 返回类型待核定
+SetCommand	SINTERCARD	    func sintercard(keys: Array<String>, limit!: ?Int64 = None): Int64
+SetCommand	SINTERSTORE	    func sinterstore(destination: String, keys: Array<String>): Int64
+SetCommand	SISMEMBER	    func sismember(key: String, member: String): Bool
 SetCommand	SMEMBERS	    func smembers(key: String): HashSet<String>
-SetCommand	SMISMEMBER	    func smismember(key: String, members: Array<String>): T  // 返回类型待核定
+SetCommand	SMISMEMBER	    func smismember(key: String, members: Array<String>): ArrayList<Bool>
 SetCommand	SMOVE	    func smove(source: String, destination: String, member: String): Bool
-SetCommand	SPERSIST	    func spersist(key: String, membersMembers: Array<String>): T  // 返回类型待核定
-SetCommand	SPEXPIRE	    func spexpire( |         key: String, |         milliseconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         membersMembers: Array<String> |     ): T  // 返回类型待核定
-SetCommand	SPEXPIREAT	    func spexpireat( |         key: String, |         unixTimeMilliseconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         membersMembers: Array<String> |     ): T  // 返回类型待核定
-SetCommand	SPEXPIRETIME	    func spexpiretime(key: String, membersMembers: Array<String>): T  // 返回类型待核定
+SetCommand	SPERSIST	    func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64>
+SetCommand	SPEXPIRE	    func spexpire( |         key: String, |         milliseconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         membersMembers: Array<String> |     ): ArrayList<Int64>
+SetCommand	SPEXPIREAT	    func spexpireat( |         key: String, |         unixTimeMilliseconds: Int64, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         membersMembers: Array<String> |     ): ArrayList<Int64>
+SetCommand	SPEXPIRETIME	    func spexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64>
 SetCommand	SPOP	    func spop(key: String, count!: ?Int64 = None): ?String
-SetCommand	SPTTL	    func spttl(key: String, membersMembers: Array<String>): T  // 返回类型待核定
+SetCommand	SPTTL	    func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64>
 SetCommand	SRANDMEMBER	    func srandmember(key: String, count!: ?Int64 = None): ?String
 SetCommand	SREM	    func srem(key: String, members: Array<String>): Int64
-SetCommand	SSCAN	    func sscan( |         key: String, |         cursor: Int64, |         matchCmdPattern!: ?String = None, |         count!: ?Int64 = None |     ): T  // 返回类型待核定
-SetCommand	STTL	    func sttl(key: String, membersMembers: Array<String>): T  // 返回类型待核定
+SetCommand	SSCAN	    func sscan( |         key: String, |         cursor: Int64, |         matchCmdPattern!: ?String = None, |         count!: ?Int64 = None |     ): (Int64, ArrayList<String>)
+SetCommand	STTL	    func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64>
 SetCommand	SUNION	    func sunion(keys: Array<String>): ArrayList<String>
-SetCommand	SUNIONCARD	    func sunioncard(keys: Array<String>, approx!: Bool = false, limit!: ?Int64 = None): T  // 返回类型待核定
-SetCommand	SUNIONSTORE	    func sunionstore(destination: String, keys: Array<String>): T  // 返回类型待核定
-SortedSetCommand	BZMOVE	    func bzmove( |         source: String, |         destination: String, |         min!: Bool = false, |         max!: Bool = false, |         timeout: Duration, |         count!: ?Int64 = None |     ): T  // 返回类型待核定
-SortedSetCommand	BZMPOP	    func bzmpop( |         timeout: Duration, |         keys: Array<String>, |         min!: Bool = false, |         max!: Bool = false, |         count!: ?Int64 = None |     ): T  // 返回类型待核定
-SortedSetCommand	BZPOPMAX	    func bzpopmax(keys: Array<String>, timeout: Duration): T  // 返回类型待核定
-SortedSetCommand	BZPOPMIN	    func bzpopmin(keys: Array<String>, timeout: Duration): T  // 返回类型待核定
+SetCommand	SUNIONCARD	    func sunioncard(keys: Array<String>, approx!: Bool = false, limit!: ?Int64 = None): Int64
+SetCommand	SUNIONSTORE	    func sunionstore(destination: String, keys: Array<String>): Int64
+SortedSetCommand	BZMOVE	    func bzmove( |         source: String, |         destination: String, |         min!: Bool = false, |         max!: Bool = false, |         timeout: Duration, |         count!: ?Int64 = None |     ): ?String
+SortedSetCommand	BZMPOP	    func bzmpop( |         timeout: Duration, |         keys: Array<String>, |         min!: Bool = false, |         max!: Bool = false, |         count!: ?Int64 = None |     ): ?(String, ArrayList<(String, Float64)>)
+SortedSetCommand	BZPOPMAX	    func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64)
+SortedSetCommand	BZPOPMIN	    func bzpopmin(keys: Array<String>, timeout: Duration): ?(String, Float64)
 SortedSetCommand	ZADD	    func zadd( |         key: String, |         nx!: Bool = false, |         xx!: Bool = false, |         gt!: Bool = false, |         lt!: Bool = false, |         change!: Bool = false, |         increment!: Bool = false, |         scores: Array<(Float64, String)> |     ): Int64
 SortedSetCommand	ZCARD	    func zcard(key: String): Int64
 SortedSetCommand	ZCOUNT	    func zcount(key: String, min: Float64, max: Float64): Int64
 SortedSetCommand	ZDIFF	    func zdiff(keys: Array<String>, withscores!: Bool = false): ArrayList<String>
-SortedSetCommand	ZDIFFSTORE	    func zdiffstore(destination: String, keys: Array<String>): T  // 返回类型待核定
+SortedSetCommand	ZDIFFSTORE	    func zdiffstore(destination: String, keys: Array<String>): Int64
 SortedSetCommand	ZINCRBY	    func zincrby(key: String, increment: Int64, member: String): Float64
 SortedSetCommand	ZINTER	    func zinter( |         keys: Array<String>, |         weightsWeights!: Array<Int64> = [], |         sum!: Bool = false, |         min!: Bool = false, |         max!: Bool = false, |         count!: Bool = false, |         withscores!: Bool = false |     ): ArrayList<String>
-SortedSetCommand	ZINTERCARD	    func zintercard(keys: Array<String>, limit!: ?Int64 = None): T  // 返回类型待核定
-SortedSetCommand	ZINTERSTORE	    func zinterstore( |         destination: String, |         keys: Array<String>, |         weightsWeights!: Array<Int64> = [], |         sum!: Bool = false, |         min!: Bool = false, |         max!: Bool = false, |         count!: Bool = false |     ): T  // 返回类型待核定
+SortedSetCommand	ZINTERCARD	    func zintercard(keys: Array<String>, limit!: ?Int64 = None): Int64
+SortedSetCommand	ZINTERSTORE	    func zinterstore( |         destination: String, |         keys: Array<String>, |         weightsWeights!: Array<Int64> = [], |         sum!: Bool = false, |         min!: Bool = false, |         max!: Bool = false, |         count!: Bool = false |     ): Int64
 SortedSetCommand	ZLEXCOUNT	    func zlexcount(key: String, min: String, max: String): Int64
-SortedSetCommand	ZMOVE	    func zmove( |         source: String, |         destination: String, |         min!: Bool = false, |         max!: Bool = false, |         byscore!: Bool = false, |         scoreMin!: ?Float64 = None, |         scoreMax!: ?Float64 = None, |         count!: ?Int64 = None |     ): T  // 返回类型待核定
-SortedSetCommand	ZMOVEMEMBER	    func zmovemember( |         source: String, |         destination: String, |         nx!: Bool = false, |         xx!: Bool = false, |         membersMembers: Array<String> |     ): T  // 返回类型待核定
-SortedSetCommand	ZMPOP	    func zmpop( |         keys: Array<String>, |         min!: Bool = false, |         max!: Bool = false, |         count!: ?Int64 = None |     ): T  // 返回类型待核定
-SortedSetCommand	ZMSCORE	    func zmscore(key: String, members: Array<String>): T  // 返回类型待核定
-SortedSetCommand	ZPOPMAX	    func zpopmax(key: String, count!: ?Int64 = None): T  // 返回类型待核定
-SortedSetCommand	ZPOPMIN	    func zpopmin(key: String, count!: ?Int64 = None): T  // 返回类型待核定
+SortedSetCommand	ZMOVE	    func zmove( |         source: String, |         destination: String, |         min!: Bool = false, |         max!: Bool = false, |         byscore!: Bool = false, |         scoreMin!: ?Float64 = None, |         scoreMax!: ?Float64 = None, |         count!: ?Int64 = None |     ): ?String
+SortedSetCommand	ZMOVEMEMBER	    func zmovemember( |         source: String, |         destination: String, |         nx!: Bool = false, |         xx!: Bool = false, |         membersMembers: Array<String> |     ): ArrayList<?String>
+SortedSetCommand	ZMPOP	    func zmpop( |         keys: Array<String>, |         min!: Bool = false, |         max!: Bool = false, |         count!: ?Int64 = None |     ): ?(String, ArrayList<(String, Float64)>)
+SortedSetCommand	ZMSCORE	    func zmscore(key: String, members: Array<String>): ArrayList<?Float64>
+SortedSetCommand	ZPOPMAX	    func zpopmax(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)>
+SortedSetCommand	ZPOPMIN	    func zpopmin(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)>
 SortedSetCommand	ZRANDMEMBER	    func zrandmember(key: String, count!: ?Int64 = None, withscores!: Bool = false): T  // 返回类型待核定
 SortedSetCommand	ZRANGE	    func zrange( |         key: String, |         start: String, |         stop: String, |         byscore!: Bool = false, |         bylex!: Bool = false, |         rev!: Bool = false, |         limitOffset!: ?Int64 = None, |         limitCount!: ?Int64 = None, |         withscores!: Bool = false |     ): ArrayList<String>
 SortedSetCommand	ZRANGEBYLEX	    func zrangebylex( |         key: String, |         min: String, |         max: String, |         limitOffset!: ?Int64 = None, |         limitCount!: ?Int64 = None |     ): ArrayList<String>
 SortedSetCommand	ZRANGEBYSCORE	    func zrangebyscore( |         key: String, |         min: Float64, |         max: Float64, |         withscores!: Bool = false, |         limitOffset!: ?Int64 = None, |         limitCount!: ?Int64 = None |     ): ArrayList<String>
-SortedSetCommand	ZRANGESTORE	    func zrangestore( |         dst: String, |         src: String, |         min: String, |         max: String, |         byscore!: Bool = false, |         bylex!: Bool = false, |         rev!: Bool = false, |         limitOffset!: ?Int64 = None, |         limitCount!: ?Int64 = None |     ): T  // 返回类型待核定
+SortedSetCommand	ZRANGESTORE	    func zrangestore( |         dst: String, |         src: String, |         min: String, |         max: String, |         byscore!: Bool = false, |         bylex!: Bool = false, |         rev!: Bool = false, |         limitOffset!: ?Int64 = None, |         limitCount!: ?Int64 = None |     ): Int64
 SortedSetCommand	ZRANK	    func zrank(key: String, member: String, withscore!: Bool = false): Int64
 SortedSetCommand	ZREM	    func zrem(key: String, members: Array<String>): Int64
 SortedSetCommand	ZREMRANGEBYLEX	    func zremrangebylex(key: String, min: String, max: String): Int64
@@ -144,10 +144,10 @@ SortedSetCommand	ZREVRANGE	    func zrevrange( |         key: String, |         
 SortedSetCommand	ZREVRANGEBYLEX	    func zrevrangebylex( |         key: String, |         max: String, |         min: String, |         limitOffset!: ?Int64 = None, |         limitCount!: ?Int64 = None |     ): ArrayList<String>
 SortedSetCommand	ZREVRANGEBYSCORE	    func zrevrangebyscore( |         key: String, |         max: Float64, |         min: Float64, |         withscores!: Bool = false, |         limitOffset!: ?Int64 = None, |         limitCount!: ?Int64 = None |     ): ArrayList<String>
 SortedSetCommand	ZREVRANK	    func zrevrank(key: String, member: String, withscore!: Bool = false): Int64
-SortedSetCommand	ZSCAN	    func zscan( |         key: String, |         cursor: Int64, |         matchCmdPattern!: ?String = None, |         count!: ?Int64 = None |     ): T  // 返回类型待核定
+SortedSetCommand	ZSCAN	    func zscan( |         key: String, |         cursor: Int64, |         matchCmdPattern!: ?String = None, |         count!: ?Int64 = None |     ): (Int64, ArrayList<(String, Float64)>)
 SortedSetCommand	ZSCORE	    func zscore(key: String, member: String): Float64
 SortedSetCommand	ZUNION	    func zunion( |         keys: Array<String>, |         weightsWeights!: Array<Int64> = [], |         sum!: Bool = false, |         min!: Bool = false, |         max!: Bool = false, |         count!: Bool = false, |         withscores!: Bool = false |     ): ArrayList<String>
-SortedSetCommand	ZUNIONSTORE	    func zunionstore( |         destination: String, |         keys: Array<String>, |         weightsWeights!: Array<Int64> = [], |         sum!: Bool = false, |         min!: Bool = false, |         max!: Bool = false, |         count!: Bool = false |     ): T  // 返回类型待核定
+SortedSetCommand	ZUNIONSTORE	    func zunionstore( |         destination: String, |         keys: Array<String>, |         weightsWeights!: Array<Int64> = [], |         sum!: Bool = false, |         min!: Bool = false, |         max!: Bool = false, |         count!: Bool = false |     ): Int64
 StreamCommand	XACK	    func xack(key: String, group: String, ids: Array<String>): Int64
 StreamCommand	XACKDEL	    func xackdel( |         key: String, |         group: String, |         keepref!: Bool = false, |         delref!: Bool = false, |         acked!: Bool = false, |         idsIds: Array<String> |     ): T  // 返回类型待核定
 StreamCommand	XADD	    func xadd( |         key: String, |         nomkstream!: Bool = false, |         keepref!: Bool = false, |         delref!: Bool = false, |         acked!: Bool = false, |         idmpautoPid!: ?String = None, |         idmpPid!: ?String = None, |         idmpIid!: ?String = None, |         maxlen!: Bool = false, |         minid!: Bool = false, |         equal!: Bool = false, |         approximately!: Bool = false, |         threshold!: ?String = None, |         limitCount!: ?Int64 = None, |         autoId!: Bool = false, |         id!: ?String = None, |         fields: Array<(String, String)> |     ): T  // 返回类型待核定

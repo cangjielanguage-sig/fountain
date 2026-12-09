@@ -5,7 +5,12 @@
 ## 0. 开发前置
 
 - [x] T0.1 把 `gen_commands.py` 与 `commands.json` 纳入 `f_redis/scripts/`，加 `--check` 模式（离线校验签名快照，不联网）
-- [ ] T0.2 补齐 03 清单中 430 条 `T` 返回类型：按 string/hash/list/set/zset → generic/connection/server → stream/cluster/scripting → search/timeseries/vector-set → bloom 的顺序推进，每批先定类型再改生成器、重生成
+- [ ] T0.2 补齐 03 清单中 `T` 返回类型（当前剩 361 条，分五批；每批先定类型再改生成器、重生成并更新基线）
+  - [x] T0.2a 基础五类（string/hash/list/set/sorted-set）：150 条 → 142 条已定；余 8 条保留 `T`（`HIMPORT`×5 为内部命令无公开回复、`HRANDFIELD`/`LPOS`/`ZRANDMEMBER` 双形态）
+  - [ ] T0.2b generic / connection / server
+  - [ ] T0.2c stream / cluster / scripting
+  - [ ] T0.2d search / timeseries / vector-set
+  - [ ] T0.2e bloom 剩余
 - [x] T0.3 以生成器产出 607 条签名的**基线**（`f_redis/scripts/signatures.baseline.txt`），`--check-snapshot` 校验漂移；后续任何签名变化必须显式更新基线
 
 ## 1. 模块骨架

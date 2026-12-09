@@ -113,14 +113,19 @@ def short_complexity(text: str) -> str:
 
 # ---- 返回类型（对外只用仓颉侧类型；未定者写 T，计入「待核定」）----
 RET_OPT_STR = {
+    'GETEX', 'SUBSTR', 'BLMOVE', 'LMOVE', 'BRPOPLPUSH', 'RPOPLPUSH', 'BZMOVE', 'ZMOVE',
     'GET', 'GETDEL', 'GETSET', 'GETRANGE', 'HGET', 'LINDEX', 'LPOP', 'RPOP',
     'SPOP', 'SRANDMEMBER', 'LCS', 'RANDOMKEY', 'CLIENT GETNAME', 'OBJECT ENCODING',
 }
 RET_STR = {
+    'DIGEST',
     'ECHO', 'PING', 'TYPE', 'INFO', 'LOLWUT', 'SCRIPT LOAD', 'FUNCTION LOAD',
     'CLIENT ID', 'CLUSTER MYID', 'CLUSTER KEYSLOT', 'ACL WHOAMI', 'DUMP',
 }
 RET_INT = {
+    'HSET', 'HSETEX', 'SADDEX', 'SDIFFCARD', 'SDIFFSTORE', 'SINTERCARD', 'SINTERSTORE',
+    'SUNIONCARD', 'SUNIONSTORE', 'ZDIFFSTORE', 'ZINTERCARD', 'ZINTERSTORE', 'ZUNIONSTORE',
+    'ZRANGESTORE',
     'APPEND', 'STRLEN', 'SETRANGE', 'DEL', 'UNLINK', 'EXISTS', 'TOUCH',
     'INCR', 'DECR', 'INCRBY', 'DECRBY', 'LLEN', 'LPUSH', 'RPUSH', 'LPUSHX', 'RPUSHX',
     'LREM', 'LINSERT', 'SCARD', 'SADD', 'SREM', 'HDEL', 'HLEN', 'HSTRLEN', 'HINCRBY',
@@ -130,19 +135,38 @@ RET_INT = {
     'PFADD', 'PFCOUNT', 'DBSIZE', 'WAIT', 'LASTSAVE', 'MEMORY USAGE',
 }
 RET_BOOL = {
+    'DELEX', 'MSETEX', 'HEXISTS', 'HMSET', 'SISMEMBER',
     'SET', 'SETNX', 'SETEX', 'PSETEX', 'MSET', 'MSETNX', 'EXPIRE', 'PEXPIRE',
     'EXPIREAT', 'PEXPIREAT', 'PERSIST', 'RENAME', 'RENAMENX', 'MOVE', 'COPY',
     'LSET', 'LTRIM', 'SMOVE', 'HSETNX', 'FLUSHALL', 'FLUSHDB', 'SELECT', 'AUTH',
     'RESET', 'SCRIPT FLUSH', 'FUNCTION FLUSH', 'MODULE UNLOAD',
 }
-RET_FLOAT = {'INCRBYFLOAT', 'ZINCRBY', 'ZSCORE'}
+RET_FLOAT = {'INCRBYFLOAT', 'HINCRBYFLOAT', 'ZINCRBY', 'ZSCORE'}
 RET_LIST_STR = {
+    'HMGET',
     'KEYS', 'MGET', 'LRANGE', 'SINTER', 'SUNION', 'SDIFF', 'HKEYS', 'HVALS',
     'ZRANGE', 'ZREVRANGE', 'ZRANGEBYSCORE', 'ZRANGEBYLEX', 'ZREVRANGEBYSCORE',
     'ZREVRANGEBYLEX', 'ZDIFF', 'ZUNION', 'ZINTER', 'LRANGE',
 }
 RET_MAP_STR = {'HGETALL', 'CONFIG GET', 'XPENDING'}
 RET_SET_STR = {'SMEMBERS'}
+RET_OPT_INT = {'INCREX'}
+RET_INT_LIST = {
+    'HEXPIRE', 'HEXPIREAT', 'HPEXPIRE', 'HPEXPIREAT', 'HPERSIST', 'HPTTL', 'HTTL',
+    'SEXPIRE', 'SEXPIREAT', 'SPEXPIRE', 'SPEXPIREAT', 'SPERSIST', 'SPTTL', 'STTL',
+    'HEXPIRETIME', 'HPEXPIRETIME', 'SEXPIRETIME', 'SPEXPIRETIME',
+}
+RET_OPT_STR_LIST = {'HGETDEL', 'HGETEX', 'BLMOVEM', 'LMOVEM', 'ZMOVEMEMBER'}
+RET_BOOL_LIST = {'SMISMEMBER'}
+RET_OPT_PAIR = {'BLPOP', 'BRPOP'}                     # ?(key, element)
+RET_OPT_PAIR_SF = {'BZPOPMAX', 'BZPOPMIN'}            # ?(member, score)
+RET_LIST_PAIR_SF = {'ZPOPMAX', 'ZPOPMIN'}             # ArrayList<(member, score)>
+RET_SCAN_STR = {'SSCAN'}
+RET_SCAN_HASH = {'HSCAN'}
+RET_SCAN_ZSET = {'ZSCAN'}
+RET_OPT_KEY_LIST = {'LMPOP', 'BLMPOP'}                  # ?(key, elements)
+RET_OPT_KEY_PAIRS = {'ZMPOP', 'BZMPOP'}                  # ?(key, [(member, score)])
+RET_OPT_FLOAT_LIST = {'ZMSCORE'}
 
 # RedisBloom 子族：只登记回复形态确定的命令，其余走 T
 RET_BOOL |= {'BF.ADD', 'BF.EXISTS', 'BF.RESERVE', 'CF.ADD', 'CF.ADDNX', 'CF.DEL', 'CF.EXISTS',
@@ -172,6 +196,32 @@ def return_type(group, cmd):
         return 'HashMap<String, String>', False
     if cmd in RET_SET_STR:
         return 'HashSet<String>', False
+    if cmd in RET_OPT_INT:
+        return '?Int64', False
+    if cmd in RET_INT_LIST:
+        return 'ArrayList<Int64>', False
+    if cmd in RET_OPT_STR_LIST:
+        return 'ArrayList<?String>', False
+    if cmd in RET_BOOL_LIST:
+        return 'ArrayList<Bool>', False
+    if cmd in RET_OPT_PAIR:
+        return '?(String, String)', False
+    if cmd in RET_OPT_PAIR_SF:
+        return '?(String, Float64)', False
+    if cmd in RET_LIST_PAIR_SF:
+        return 'ArrayList<(String, Float64)>', False
+    if cmd in RET_SCAN_STR:
+        return '(Int64, ArrayList<String>)', False
+    if cmd in RET_SCAN_HASH:
+        return '(Int64, ArrayList<(String, String)>)', False
+    if cmd in RET_SCAN_ZSET:
+        return '(Int64, ArrayList<(String, Float64)>)', False
+    if cmd in RET_OPT_KEY_LIST:
+        return '?(String, ArrayList<String>)', False
+    if cmd in RET_OPT_KEY_PAIRS:
+        return '?(String, ArrayList<(String, Float64)>)', False
+    if cmd in RET_OPT_FLOAT_LIST:
+        return 'ArrayList<?Float64>', False
     return 'T', True
 
 
