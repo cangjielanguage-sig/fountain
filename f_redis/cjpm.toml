@@ -24,3 +24,4 @@
 [dependencies]
   "fountain::f_base" = {path = "../f_base"}
   "fountain::f_pool" = {path = "../f_pool"}
+  "fountain::f_util" = {path = "../f_util"}
