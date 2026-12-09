@@ -17,7 +17,7 @@ package fountain::f_redis.value
 
 import std.collection.ArrayList
 import fountain::f_data.json.JsonValue
-import fountain::f_redis.convert.{asFloat, asInt, asString, itemsOf}
+import fountain::f_redis.convert.{asFloat, asInt, asOptInt, asString, itemsOf}
 import fountain::f_redis.exception.RedisErrorException
 import std.convert.*
 import fountain::f_redis.resp.*
@@ -228,6 +228,15 @@ protected func asGeoResults(reply: Reply): ArrayList<GeoResult> {
             }
         }
         out.add(GeoResult(member, dist, coords, item))
+    }
+    return out
+}
+
+/** 数组 → `ArrayList<?Int64>`：`BITFIELD` 每个子指令一个结果，nil 表示该子指令无返回。 */
+protected func asOptIntList(reply: Reply): ArrayList<Option<Int64>> {
+    let out = ArrayList<Option<Int64>>()
+    for (item in itemsOf(reply)) {
+        out.add(asOptInt(item))
     }
     return out
 }

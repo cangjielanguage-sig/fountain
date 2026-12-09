@@ -1,7 +1,7 @@
 package fountain::f_redis.value
 
 import fountain::f_base.UnsafeBytes
-import fountain::f_redis.resp.{Reply, ReplyArray, ReplyBulk, ReplyDouble, ReplyInteger}
+import fountain::f_redis.resp.{Reply, ReplyArray, ReplyBulk, ReplyDouble, ReplyInteger, ReplyNull}
 import std.collection.ArrayList
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -135,5 +135,23 @@ public class Value_test {
         @Assert("b", list[1].member)
         @Assert(true, list[1].dist.isNone())
         @Assert(true, list[1].coords.isNone())
+    }
+
+    @TestCase
+    public func bitfieldOpBuildsArgs(): Unit {
+        @Assert("GET u8 0", BitfieldOp.get("u8", 0).text())
+        @Assert("SET u8 0 255", BitfieldOp.set("u8", 0, 255).text())
+        @Assert("INCRBY u8 8 3", BitfieldOp.incrBy("u8", 8, 3).text())
+        @Assert("OVERFLOW SAT", BitfieldOp.overflow("SAT").text())
+    }
+
+    @TestCase
+    public func bitfieldResultsMayContainNull(): Unit {
+        // BITFIELD 的 nil 结果用 ReplyNull 表达
+        let r = asOptIntList(arr([ReplyInteger(1), ReplyNull(), ReplyInteger(2)]))
+        @Assert(3, r.size)
+        @Assert(Some(1), r[0])
+        @Assert(true, r[1].isNone())
+        @Assert(Some(2), r[2])
     }
 }

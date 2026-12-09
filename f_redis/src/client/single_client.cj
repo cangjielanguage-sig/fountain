@@ -6181,6 +6181,14 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
+    public func bitfieldOps(key: String, ops: Array<BitfieldOp>): ArrayList<?Int64> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        for (op in ops) { op.appendTo(a) }
+        let r = this.dispatch("BITFIELD", a.toArray(), false)
+        return asOptIntList(r)
+    }
+
     public func sortStore(key: String, destination: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): Int64 {
         let a = ArrayList<String>()
         a.add(elem(key))

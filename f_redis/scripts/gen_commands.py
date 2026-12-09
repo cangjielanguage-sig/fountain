@@ -1291,6 +1291,15 @@ def client_body(method, params, ret, todo, cmd, body_lines, is_write):
 
 # 多态命令的"单值变体"：接口里那条签名的返回形状取决于参数（带 count 与否），
 # 这里按决策 1 追加不带 count 的专用方法，名称加 One 后缀（旧方法保留，承载常用变体）。
+MANUAL_METHODS = [
+    ('    public func bitfieldOps(key: String, ops: Array<BitfieldOp>): ArrayList<?Int64> {',
+     ['        let a = ArrayList<String>()',
+      '        a.add(elem(key))',
+      '        for (op in ops) { op.appendTo(a) }',
+      '        let r = this.dispatch("BITFIELD", a.toArray(), false)',
+      '        return asOptIntList(r)']),
+]
+
 VARIANT_SPECS = [
     ('sortStore', 'SORT', 'destination: String',
      ['        a.add("STORE")', '        a.add(elem(destination))'], 'Int64', 'asInt'),
@@ -1358,6 +1367,11 @@ def emit_client():
     body.append('')
     for r in rows:
         body.append(client_method(r))
+        body.append('')
+    for (sig, body_lines) in MANUAL_METHODS:
+        body.append(sig)
+        body.extend(body_lines)
+        body.append('    }')
         body.append('')
     for (name, base_cmd, extra_param, extra_lines, ret, cast) in VARIANT_SPECS:
         row = next((r for r in rows if r[0] == base_cmd), None)
