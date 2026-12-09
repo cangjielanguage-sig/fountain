@@ -610,13 +610,13 @@ def _plural(n):
     return n if n.endswith('s') else n + 's'
 
 
-def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False, emit_tok=None):
+def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False, emit_tok=None, group=None):
     """把一个命令参数展开成若干具名形参（追加到 out）。"""
     t = a.get('type', '')
     multi = a.get('multiple', False)
     optional = a.get('optional', False) or inherit_optional
 
-    def add(name, typ, opt, multi_, tok=None, kind='value'):
+    def add(name, typ, opt, multi_, tok=None, kind='value', group=None):
         no_default = globals().get('SUPPRESS_DEFAULTS', False)
         if prefix and not camel(name).lower().startswith(prefix.lower()):
             name = prefix + name[:1].upper() + name[1:]
@@ -645,7 +645,7 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
             if k == 'value':
                 if multi_:
                     k = 'pair' if typ.startswith('(') else 'list'
-            PLAN_RECORD.append((n, typ, tok, opt, multi_, k))
+            PLAN_RECORD.append((n, typ, tok, opt, multi_, k, group))
         return n
 
     if t == 'block':
@@ -655,7 +655,13 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
         # 「FIELDS numfields field ...」这类带计数的块：计数由数组长度推导，不单独做形参
         if len(kids) == 2 and kids[0].get('type') == 'integer' and kids[1].get('multiple') \
                 and kids[1].get('type') in ('key', 'string', 'pattern'):
-            _expand_arg(kids[1], out, used, prefix=pre, inherit_optional=optional)
+            # 「FIELDS numfields field ...」：计数由长度推导，但 token 必须发出去
+            gid2 = None
+            if tok and globals().get('RECORDING'):
+                globals()['GROUP_SEQ'] = globals().get('GROUP_SEQ', 0) + 1
+                gid2 = globals()['GROUP_SEQ']
+                PLAN_RECORD.append(('__group_token__', gid2, tok, False, False, 'group', gid2))
+            _expand_arg(kids[1], out, used, prefix=pre, inherit_optional=optional, group=gid2)
             return
         # 「score member ...」这类成对参数：合并为 Array<(T1, T2)>
         if len(kids) == 2 and (a.get('multiple') or kids[1].get('multiple')) and not kids[0].get('multiple'):
@@ -664,13 +670,22 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
                 pname = kids[0].get('name') or 'item'
                 add(pname, f'({t1}, {t2})', optional, True, kind='pair')
                 return
+        need_group = bool(tok) and len(kids) > 1 and any(
+            (k.get('optional') or k.get('multiple') or TYPE_MAP.get(k.get('type')) == 'Bool') for k in kids)
+        gid = group
+        if need_group:
+            globals()['GROUP_SEQ'] = globals().get('GROUP_SEQ', 0) + 1
+            gid = globals()['GROUP_SEQ']
+        if need_group and globals().get('RECORDING'):
+            PLAN_RECORD.append(('__group_token__', gid, tok, False, False, 'group', gid))
         for idx, x in enumerate(kids):
             _expand_arg(x, out, used, prefix=pre, inherit_optional=optional,
-                        emit_tok=(tok if idx == 0 else None))
+                        emit_tok=(tok if (idx == 0 and not need_group) else None),
+                        group=gid)
         return
     if t == 'oneof':
         for x in a.get('arguments', []):
-            _expand_arg(x, out, used, prefix=prefix, inherit_optional=True)
+            _expand_arg(x, out, used, prefix=prefix, inherit_optional=True, group=group)
         return
     typ = TYPE_MAP.get(t)
     raw_name = (a.get('name') or a.get('token') or 'arg').lower()
@@ -680,7 +695,7 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
         add(_join_token(a), 'String', optional, multi)
         return
     add(_join_token(a), typ, optional, multi, tok=(a.get('token') or emit_tok),
-        kind='flag' if typ == 'Bool' else 'value')
+        kind='flag' if typ == 'Bool' else 'value', group=group)
 
 
 def _drop_keynum(args):
@@ -1006,9 +1021,8 @@ def plan_args(entry):
 def has_block_token(entry):
     def bad(blk):
         kids = blk.get('arguments') or []
-        if len(kids) <= 1:
-            return False
-        return any((k.get('optional') or k.get('multiple') or k.get('type') in ('oneof', 'block')) for k in kids)
+        # 只拦「块里嵌套了另一个带 token 的块」：一层块的整块条件发射已支持
+        return any(k.get('type') == 'block' and k.get('token') for k in kids)
 
     def walk(a):
         if a.get('type') == 'block' and a.get('token') and bad(a):
@@ -1067,29 +1081,66 @@ def client_method(row):
     return client_body(m, params, ret, todo, cmd, lines, is_write=write)
 
 
-def emit_steps(plan, lines):
-    for (name, typ, tok, opt, multi, kind) in plan:
-        if kind == 'flag':
-            if not tok:
-                raise Unsupported('anonymous flag')
-            lines.append('        if (' + name + ') { a.add("' + tok + '") }')
-        elif kind == 'list':
-            lines.append('        for (x in ' + name + ') { a.add(elem(x)) }')
-        elif kind == 'pair':
-            lines.append('        for (kv in ' + name + ') {')
-            lines.append('            a.add(elem(kv[0]))')
-            lines.append('            a.add(elem(kv[1]))')
-            lines.append('        }')
-        else:
-            if opt:
-                if tok:
-                    lines.append('        if (let Some(x) <- ' + name + ') { a.add("' + tok + '"); a.add(elem(x)) }')
-                else:
-                    lines.append('        if (let Some(x) <- ' + name + ') { a.add(elem(x)) }')
+def emit_one(item, lines, indent, skip_token):
+    name, typ, tok, opt, multi, kind, group = item
+    if kind == 'flag':
+        if skip_token:
+            return
+        if not tok:
+            raise Unsupported('anonymous flag')
+        lines.append(indent + 'if (' + name + ') { a.add("' + tok + '") }')
+    elif kind == 'list':
+        lines.append(indent + 'for (x in ' + name + ') { a.add(elem(x)) }')
+    elif kind == 'pair':
+        lines.append(indent + 'for (kv in ' + name + ') {')
+        lines.append(indent + '    a.add(elem(kv[0]))')
+        lines.append(indent + '    a.add(elem(kv[1]))')
+        lines.append(indent + '}')
+    else:
+        if opt:
+            if tok and not skip_token:
+                lines.append(indent + 'if (let Some(x) <- ' + name + ') { a.add("' + tok + '"); a.add(elem(x)) }')
             else:
-                if tok:
-                    lines.append('        a.add("' + tok + '")')
-                lines.append('        a.add(elem(' + name + '))')
+                lines.append(indent + 'if (let Some(x) <- ' + name + ') { a.add(elem(x)) }')
+        else:
+            if tok and not skip_token:
+                lines.append(indent + 'a.add("' + tok + '")')
+            lines.append(indent + 'a.add(elem(' + name + '))')
+
+
+def emit_steps(plan, lines, indent='        '):
+    i = 0
+    while i < len(plan):
+        item = plan[i]
+        if item[0] == '__group_token__':
+            gid = item[1]
+            token = item[2]
+            members = []
+            j = i + 1
+            while j < len(plan) and plan[j][0] != '__group_token__' and plan[j][6] == gid:
+                members.append(plan[j])
+                j += 1
+            conds = []
+            for m in members:
+                nm, tp, tk, op, ml, kd, _g = m
+                if kd == 'flag':
+                    conds.append(nm)
+                elif ml:
+                    conds.append(nm + '.size > 0')
+                elif op:
+                    conds.append(nm + '.isSome()')
+                else:
+                    conds.append('true')
+            cond = ' || '.join(conds) if conds else 'true'
+            lines.append(indent + 'if (' + cond + ') {')
+            lines.append(indent + '    a.add("' + token + '")')
+            for m in members:
+                emit_one(m, lines, indent + '    ', True)
+            lines.append(indent + '}')
+            i = j
+            continue
+        emit_one(item, lines, indent, False)
+        i += 1
 
 
 def client_body(method, params, ret, todo, cmd, body_lines, is_write):

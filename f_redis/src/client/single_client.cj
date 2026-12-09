@@ -1226,7 +1226,15 @@ public class SingleClient <: Command {
     }
 
     public func clusterSlotStats(slotsrangeStartSlot!: ?Int64 = None, slotsrangeEndSlot!: ?Int64 = None, orderbyMetric!: ?String = None, orderbyLimit!: ?Int64 = None, orderbyAsc!: Bool = false, orderbyDesc!: Bool = false): PendingReply {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：CLUSTER SLOT-STATS")
+        let a = ArrayList<String>()
+        if (let Some(x) <- slotsrangeStartSlot) { a.add("SLOTSRANGE"); a.add(elem(x)) }
+        if (let Some(x) <- slotsrangeEndSlot) { a.add(elem(x)) }
+        if (orderbyMetric.isSome() || orderbyLimit.isSome() || orderbyAsc || orderbyDesc) {
+            a.add("ORDERBY")
+            if (let Some(x) <- orderbyMetric) { a.add(elem(x)) }
+            if (let Some(x) <- orderbyLimit) { a.add(elem(x)) }
+        }
+        throw RedisErrorException("返回类型待定型（T3.4）：CLUSTER SLOT-STATS")
     }
 
     public func clusterSlots(): PendingReply {
@@ -1235,7 +1243,24 @@ public class SingleClient <: Command {
     }
 
     public func clusterSyncslots(taskIds!: Array<(String, String)> = [], rdbchannelTaskId!: ?String = None, snapshotEof!: Bool = false, streamEof!: Bool = false, ackState!: ?String = None, ackOffset!: ?Int64 = None, failError!: ?String = None, confOptions!: Array<String> = [], confValues!: Array<String> = []): Bool {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：CLUSTER SYNCSLOTS")
+        let a = ArrayList<String>()
+        for (kv in taskIds) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        if (let Some(x) <- rdbchannelTaskId) { a.add("RDBCHANNEL"); a.add(elem(x)) }
+        if (snapshotEof) { a.add("SNAPSHOT-EOF") }
+        if (streamEof) { a.add("STREAM-EOF") }
+        if (let Some(x) <- ackState) { a.add("ACK"); a.add(elem(x)) }
+        if (let Some(x) <- ackOffset) { a.add(elem(x)) }
+        if (let Some(x) <- failError) { a.add("FAIL"); a.add(elem(x)) }
+        if (confOptions.size > 0 || confValues.size > 0) {
+            a.add("CONF")
+            for (x in confOptions) { a.add(elem(x)) }
+            for (x in confValues) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("CLUSTER SYNCSLOTS", a.toArray(), false)
+        return asBool(r)
     }
 
     public func cmsIncrby(key: String, items: Array<(String, Int64)>): Int64 {
@@ -1546,7 +1571,16 @@ public class SingleClient <: Command {
     }
 
     public func failover(toHost!: ?String = None, toPort!: ?Int64 = None, toForce!: Bool = false, abort!: Bool = false, timeoutMilliseconds!: ?Int64 = None): Bool {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：FAILOVER")
+        let a = ArrayList<String>()
+        if (toHost.isSome() || toPort.isSome() || toForce) {
+            a.add("TO")
+            if (let Some(x) <- toHost) { a.add(elem(x)) }
+            if (let Some(x) <- toPort) { a.add(elem(x)) }
+        }
+        if (abort) { a.add("ABORT") }
+        if (let Some(x) <- timeoutMilliseconds) { a.add("TIMEOUT"); a.add(elem(x)) }
+        let r = this.dispatch("FAILOVER", a.toArray(), false)
+        return asBool(r)
     }
 
     public func fcall(function: String, keys!: Array<String> = [], args!: Array<String> = []): PendingReply {
@@ -1650,7 +1684,47 @@ public class SingleClient <: Command {
     }
 
     public func ftCreate(index: String, fieldName: String, hash!: Bool = false, json!: Bool = false, enable!: Bool = false, disable!: Bool = false, prefixs!: Array<String> = [], filter!: ?String = None, languageDefaultLang!: ?String = None, languageFieldLangAttribute!: ?String = None, scoreDefaultScore!: ?Float64 = None, scoreFieldScoreAttribute!: ?String = None, payloadFieldPayloadAttribute!: ?String = None, maxtextfields!: Bool = false, temporarySeconds!: ?Float64 = None, nooffsets!: Bool = false, nohl!: Bool = false, nofields!: Bool = false, nofreqs!: Bool = false, stopwordsStopwords!: Array<String> = [], skipinitialscan!: Bool = false, schema!: Bool = false, asCmdAlias!: ?String = None, text!: Bool = false, tag!: Bool = false, numeric!: Bool = false, geo!: Bool = false, geoshape!: Bool = false, vector!: Bool = false, withsuffixtrie!: Bool = false, iNDEXEMPTY!: Bool = false, indexmissing!: Bool = false, sortable!: Bool = false, uNF!: Bool = false, noindex!: Bool = false): Bool {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：FT.CREATE")
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        if (hash) { a.add("HASH") }
+        if (json) { a.add("JSON") }
+        if (enable) { a.add("ENABLE") }
+        if (disable) { a.add("DISABLE") }
+        for (x in prefixs) { a.add(elem(x)) }
+        if (let Some(x) <- filter) { a.add("FILTER"); a.add(elem(x)) }
+        if (let Some(x) <- languageDefaultLang) { a.add("LANGUAGE"); a.add(elem(x)) }
+        if (let Some(x) <- languageFieldLangAttribute) { a.add("LANGUAGE_FIELD"); a.add(elem(x)) }
+        if (let Some(x) <- scoreDefaultScore) { a.add("SCORE"); a.add(elem(x)) }
+        if (let Some(x) <- scoreFieldScoreAttribute) { a.add("SCORE_FIELD"); a.add(elem(x)) }
+        if (let Some(x) <- payloadFieldPayloadAttribute) { a.add("PAYLOAD_FIELD"); a.add(elem(x)) }
+        if (maxtextfields) { a.add("MAXTEXTFIELDS") }
+        if (let Some(x) <- temporarySeconds) { a.add("TEMPORARY"); a.add(elem(x)) }
+        if (nooffsets) { a.add("NOOFFSETS") }
+        if (nohl) { a.add("NOHL") }
+        if (nofields) { a.add("NOFIELDS") }
+        if (nofreqs) { a.add("NOFREQS") }
+        if (stopwordsStopwords.size > 0) {
+            a.add("STOPWORDS")
+            for (x in stopwordsStopwords) { a.add(elem(x)) }
+        }
+        if (skipinitialscan) { a.add("SKIPINITIALSCAN") }
+        if (schema) { a.add("SCHEMA") }
+        a.add(elem(fieldName))
+        if (let Some(x) <- asCmdAlias) { a.add("AS"); a.add(elem(x)) }
+        if (text) { a.add("TEXT") }
+        if (tag) { a.add("TAG") }
+        if (numeric) { a.add("NUMERIC") }
+        if (geo) { a.add("GEO") }
+        if (geoshape) { a.add("GEOSHAPE") }
+        if (vector) { a.add("VECTOR") }
+        if (withsuffixtrie) { a.add("WITHSUFFIXTRIE") }
+        if (iNDEXEMPTY) { a.add("INDEXEMPTY") }
+        if (indexmissing) { a.add("INDEXMISSING") }
+        if (sortable) { a.add("SORTABLE") }
+        if (uNF) { a.add("UNF") }
+        if (noindex) { a.add("NOINDEX") }
+        let r = this.dispatch("FT.CREATE", a.toArray(), false)
+        return asBool(r)
     }
 
     public func ftCursorDel(index: String, cursorId: Int64): Int64 {
@@ -1814,7 +1888,17 @@ public class SingleClient <: Command {
     }
 
     public func ftSpellcheck(index: String, query: String, distance!: ?Int64 = None, termsInclude!: Bool = false, termsExclude!: Bool = false, termsDictionary!: ?String = None, terms!: Array<String> = [], dialect!: ?Int64 = None): PendingReply {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：FT.SPELLCHECK")
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        a.add(elem(query))
+        if (let Some(x) <- distance) { a.add("DISTANCE"); a.add(elem(x)) }
+        if (termsInclude || termsExclude || termsDictionary.isSome() || terms.size > 0) {
+            a.add("TERMS")
+            if (let Some(x) <- termsDictionary) { a.add(elem(x)) }
+            for (x in terms) { a.add(elem(x)) }
+        }
+        if (let Some(x) <- dialect) { a.add("DIALECT"); a.add(elem(x)) }
+        throw RedisErrorException("返回类型待定型（T3.4）：FT.SPELLCHECK")
     }
 
     public func ftSugadd(key: String, string: String, score: Float64, incr!: Bool = false, payload!: ?String = None): PendingReply {
@@ -1903,7 +1987,47 @@ public class SingleClient <: Command {
     }
 
     public func ftCreateifnx(index: String, fieldName: String, hash!: Bool = false, json!: Bool = false, enable!: Bool = false, disable!: Bool = false, prefixs!: Array<String> = [], filter!: ?String = None, languageDefaultLang!: ?String = None, languageFieldLangAttribute!: ?String = None, scoreDefaultScore!: ?Float64 = None, scoreFieldScoreAttribute!: ?String = None, payloadFieldPayloadAttribute!: ?String = None, maxtextfields!: Bool = false, temporarySeconds!: ?Float64 = None, nooffsets!: Bool = false, nohl!: Bool = false, nofields!: Bool = false, nofreqs!: Bool = false, stopwordsStopwords!: Array<String> = [], skipinitialscan!: Bool = false, schema!: Bool = false, asCmdAlias!: ?String = None, text!: Bool = false, tag!: Bool = false, numeric!: Bool = false, geo!: Bool = false, geoshape!: Bool = false, vector!: Bool = false, withsuffixtrie!: Bool = false, iNDEXEMPTY!: Bool = false, indexmissing!: Bool = false, sortable!: Bool = false, uNF!: Bool = false, noindex!: Bool = false): Bool {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：FT._CREATEIFNX")
+        let a = ArrayList<String>()
+        a.add(elem(index))
+        if (hash) { a.add("HASH") }
+        if (json) { a.add("JSON") }
+        if (enable) { a.add("ENABLE") }
+        if (disable) { a.add("DISABLE") }
+        for (x in prefixs) { a.add(elem(x)) }
+        if (let Some(x) <- filter) { a.add("FILTER"); a.add(elem(x)) }
+        if (let Some(x) <- languageDefaultLang) { a.add("LANGUAGE"); a.add(elem(x)) }
+        if (let Some(x) <- languageFieldLangAttribute) { a.add("LANGUAGE_FIELD"); a.add(elem(x)) }
+        if (let Some(x) <- scoreDefaultScore) { a.add("SCORE"); a.add(elem(x)) }
+        if (let Some(x) <- scoreFieldScoreAttribute) { a.add("SCORE_FIELD"); a.add(elem(x)) }
+        if (let Some(x) <- payloadFieldPayloadAttribute) { a.add("PAYLOAD_FIELD"); a.add(elem(x)) }
+        if (maxtextfields) { a.add("MAXTEXTFIELDS") }
+        if (let Some(x) <- temporarySeconds) { a.add("TEMPORARY"); a.add(elem(x)) }
+        if (nooffsets) { a.add("NOOFFSETS") }
+        if (nohl) { a.add("NOHL") }
+        if (nofields) { a.add("NOFIELDS") }
+        if (nofreqs) { a.add("NOFREQS") }
+        if (stopwordsStopwords.size > 0) {
+            a.add("STOPWORDS")
+            for (x in stopwordsStopwords) { a.add(elem(x)) }
+        }
+        if (skipinitialscan) { a.add("SKIPINITIALSCAN") }
+        if (schema) { a.add("SCHEMA") }
+        a.add(elem(fieldName))
+        if (let Some(x) <- asCmdAlias) { a.add("AS"); a.add(elem(x)) }
+        if (text) { a.add("TEXT") }
+        if (tag) { a.add("TAG") }
+        if (numeric) { a.add("NUMERIC") }
+        if (geo) { a.add("GEO") }
+        if (geoshape) { a.add("GEOSHAPE") }
+        if (vector) { a.add("VECTOR") }
+        if (withsuffixtrie) { a.add("WITHSUFFIXTRIE") }
+        if (iNDEXEMPTY) { a.add("INDEXEMPTY") }
+        if (indexmissing) { a.add("INDEXMISSING") }
+        if (sortable) { a.add("SORTABLE") }
+        if (uNF) { a.add("UNF") }
+        if (noindex) { a.add("NOINDEX") }
+        let r = this.dispatch("FT._CREATEIFNX", a.toArray(), false)
+        return asBool(r)
     }
 
     public func ftDropindexifx(index: String, ddDeleteDocs!: Bool = false): Bool {
@@ -2244,15 +2368,46 @@ public class SingleClient <: Command {
     }
 
     public func hexpire(key: String, seconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HEXPIRE")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(seconds))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        if (fieldsFields.size > 0) {
+            a.add("FIELDS")
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("HEXPIRE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HEXPIRE")
     }
 
     public func hexpireat(key: String, unixTimeSeconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HEXPIREAT")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(unixTimeSeconds))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        if (fieldsFields.size > 0) {
+            a.add("FIELDS")
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("HEXPIREAT", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HEXPIREAT")
     }
 
     public func hexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HEXPIRETIME")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (fieldsFields.size > 0) {
+            a.add("FIELDS")
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("HEXPIRETIME", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HEXPIRETIME")
     }
 
     public func hget(key: String, field: String): ?String {
@@ -2271,11 +2426,30 @@ public class SingleClient <: Command {
     }
 
     public func hgetdel(key: String, fieldsFields: Array<String>): ArrayList<?String> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HGETDEL")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (fieldsFields.size > 0) {
+            a.add("FIELDS")
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("HGETDEL", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HGETDEL")
     }
 
     public func hgetex(key: String, fieldsFields: Array<String>, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false): ArrayList<?String> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HGETEX")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- exSeconds) { a.add("EX"); a.add(elem(x)) }
+        if (let Some(x) <- pxMilliseconds) { a.add("PX"); a.add(elem(x)) }
+        if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
+        if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
+        if (persist) { a.add("PERSIST") }
+        if (fieldsFields.size > 0) {
+            a.add("FIELDS")
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("HGETEX", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HGETEX")
     }
 
     public func himport(args: Array<String>): PendingReply {
@@ -2384,7 +2558,20 @@ public class SingleClient <: Command {
     }
 
     public func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool = false, metricsNet!: Bool = false, countK!: ?Int64 = None, durationSeconds!: ?Int64 = None, sampleRatio!: ?Int64 = None, counts!: Array<(Int64, Int64)> = []): Bool {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HOTKEYS START")
+        let a = ArrayList<String>()
+        if (true || metricsCpu || metricsNet) {
+            a.add("METRICS")
+            a.add(elem(metricsCount))
+        }
+        if (let Some(x) <- countK) { a.add("COUNT"); a.add(elem(x)) }
+        if (let Some(x) <- durationSeconds) { a.add("DURATION"); a.add(elem(x)) }
+        if (let Some(x) <- sampleRatio) { a.add("SAMPLE"); a.add(elem(x)) }
+        for (kv in counts) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("HOTKEYS START", a.toArray(), false)
+        return asBool(r)
     }
 
     public func hotkeysStop(): Bool {
@@ -2394,23 +2581,68 @@ public class SingleClient <: Command {
     }
 
     public func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HPERSIST")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (fieldsFields.size > 0) {
+            a.add("FIELDS")
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("HPERSIST", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HPERSIST")
     }
 
     public func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HPEXPIRE")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(milliseconds))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        if (fieldsFields.size > 0) {
+            a.add("FIELDS")
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("HPEXPIRE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HPEXPIRE")
     }
 
     public func hpexpireat(key: String, unixTimeMilliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HPEXPIREAT")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(unixTimeMilliseconds))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        if (fieldsFields.size > 0) {
+            a.add("FIELDS")
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("HPEXPIREAT", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HPEXPIREAT")
     }
 
     public func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HPEXPIRETIME")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (fieldsFields.size > 0) {
+            a.add("FIELDS")
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("HPEXPIRETIME", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HPEXPIRETIME")
     }
 
     public func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HPTTL")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (fieldsFields.size > 0) {
+            a.add("FIELDS")
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("HPTTL", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HPTTL")
     }
 
     public func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): PendingReply {
@@ -2444,7 +2676,21 @@ public class SingleClient <: Command {
     }
 
     public func hsetex(key: String, numfields: Array<(Int64, String)>, fnx!: Bool = false, fxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HSETEX")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (fnx) { a.add("FNX") }
+        if (fxx) { a.add("FXX") }
+        if (let Some(x) <- exSeconds) { a.add("EX"); a.add(elem(x)) }
+        if (let Some(x) <- pxMilliseconds) { a.add("PX"); a.add(elem(x)) }
+        if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
+        if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
+        if (keepttl) { a.add("KEEPTTL") }
+        for (kv in numfields) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("HSETEX", a.toArray(), false)
+        return asInt(r)
     }
 
     public func hsetnx(key: String, field: String, value: String): Bool {
@@ -2465,7 +2711,14 @@ public class SingleClient <: Command {
     }
 
     public func httl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：HTTL")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (fieldsFields.size > 0) {
+            a.add("FIELDS")
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("HTTL", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：HTTL")
     }
 
     public func hvals(key: String): ArrayList<String> {
@@ -3473,7 +3726,21 @@ public class SingleClient <: Command {
     }
 
     public func saddex(key: String, membersMembers: Array<String>, mnx!: Bool = false, mxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：SADDEX")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (mnx) { a.add("MNX") }
+        if (mxx) { a.add("MXX") }
+        if (let Some(x) <- exSeconds) { a.add("EX"); a.add(elem(x)) }
+        if (let Some(x) <- pxMilliseconds) { a.add("PX"); a.add(elem(x)) }
+        if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
+        if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
+        if (keepttl) { a.add("KEEPTTL") }
+        if (membersMembers.size > 0) {
+            a.add("MEMBERS")
+            for (x in membersMembers) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("SADDEX", a.toArray(), false)
+        return asInt(r)
     }
 
     public func save(): Bool {
@@ -3633,15 +3900,46 @@ public class SingleClient <: Command {
     }
 
     public func sexpire(key: String, seconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：SEXPIRE")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(seconds))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        if (membersMembers.size > 0) {
+            a.add("MEMBERS")
+            for (x in membersMembers) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("SEXPIRE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SEXPIRE")
     }
 
     public func sexpireat(key: String, unixTimeSeconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：SEXPIREAT")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(unixTimeSeconds))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        if (membersMembers.size > 0) {
+            a.add("MEMBERS")
+            for (x in membersMembers) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("SEXPIREAT", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SEXPIREAT")
     }
 
     public func sexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：SEXPIRETIME")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (membersMembers.size > 0) {
+            a.add("MEMBERS")
+            for (x in membersMembers) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("SEXPIRETIME", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SEXPIRETIME")
     }
 
     public func shutdown(nosave!: Bool = false, save!: Bool = false, now!: Bool = false, force!: Bool = false, abort!: Bool = false): Bool {
@@ -3777,19 +4075,57 @@ public class SingleClient <: Command {
     }
 
     public func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：SPERSIST")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (membersMembers.size > 0) {
+            a.add("MEMBERS")
+            for (x in membersMembers) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("SPERSIST", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SPERSIST")
     }
 
     public func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：SPEXPIRE")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(milliseconds))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        if (membersMembers.size > 0) {
+            a.add("MEMBERS")
+            for (x in membersMembers) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("SPEXPIRE", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SPEXPIRE")
     }
 
     public func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：SPEXPIREAT")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(unixTimeMilliseconds))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (gt) { a.add("GT") }
+        if (lt) { a.add("LT") }
+        if (membersMembers.size > 0) {
+            a.add("MEMBERS")
+            for (x in membersMembers) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("SPEXPIREAT", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SPEXPIREAT")
     }
 
     public func spexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：SPEXPIRETIME")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (membersMembers.size > 0) {
+            a.add("MEMBERS")
+            for (x in membersMembers) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("SPEXPIRETIME", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SPEXPIRETIME")
     }
 
     public func spop(key: String, count!: ?Int64 = None): ?String {
@@ -3801,7 +4137,14 @@ public class SingleClient <: Command {
     }
 
     public func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：SPTTL")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (membersMembers.size > 0) {
+            a.add("MEMBERS")
+            for (x in membersMembers) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("SPTTL", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：SPTTL")
     }
 
     public func spublish(shardchannel: String, message: String): Int64 {
@@ -3852,7 +4195,14 @@ public class SingleClient <: Command {
     }
 
     public func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：STTL")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (membersMembers.size > 0) {
+            a.add("MEMBERS")
+            for (x in membersMembers) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("STTL", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：STTL")
     }
 
     public func subscribe(channels: Array<String>): Unit {
@@ -4101,7 +4451,13 @@ public class SingleClient <: Command {
     }
 
     public func trimslots(numranges: Array<(Int64, String)>): Bool {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：TRIMSLOTS")
+        let a = ArrayList<String>()
+        for (kv in numranges) {
+            a.add(elem(kv[0]))
+            a.add(elem(kv[1]))
+        }
+        let r = this.dispatch("TRIMSLOTS", a.toArray(), false)
+        return asBool(r)
     }
 
     public func tsAdd(key: String, timestamp: String, value: Float64, retentionPeriod!: ?Int64 = None, eNCODING!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, oNDUPLICATE!: Bool = false, bLOCK2!: ?Duration = None, fIRST2!: Bool = false, lAST2!: Bool = false, mIN2!: Bool = false, mAX2!: Bool = false, sUM2!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
@@ -4769,7 +5125,18 @@ public class SingleClient <: Command {
     }
 
     public func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：XACKDEL")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(group))
+        if (keepref) { a.add("KEEPREF") }
+        if (delref) { a.add("DELREF") }
+        if (acked) { a.add("ACKED") }
+        if (idsIds.size > 0) {
+            a.add("IDS")
+            for (x in idsIds) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("XACKDEL", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：XACKDEL")
     }
 
     public func xadd(key: String, fields: Array<(String, String)>, nomkstream!: Bool = false, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false, idmpautoPid!: ?String = None, idmpPid!: ?String = None, idmpIid!: ?String = None, maxlen!: Bool = false, minid!: Bool = false, equal!: Bool = false, approximately!: Bool = false, threshold!: ?String = None, limitCount!: ?Int64 = None, autoId!: Bool = false, id!: ?String = None): ?String {
@@ -4844,7 +5211,17 @@ public class SingleClient <: Command {
     }
 
     public func xdelex(key: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：XDELEX")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (keepref) { a.add("KEEPREF") }
+        if (delref) { a.add("DELREF") }
+        if (acked) { a.add("ACKED") }
+        if (idsIds.size > 0) {
+            a.add("IDS")
+            for (x in idsIds) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("XDELEX", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：XDELEX")
     }
 
     public func xgroup(args: Array<String>): PendingReply {
@@ -4957,7 +5334,20 @@ public class SingleClient <: Command {
     }
 
     public func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool = false, fail!: Bool = false, fatal!: Bool = false, retrycountCount!: ?Int64 = None, force!: Bool = false): ArrayList<Int64> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：XNACK")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(group))
+        if (silent) { a.add("SILENT") }
+        if (fail) { a.add("FAIL") }
+        if (fatal) { a.add("FATAL") }
+        if (idsIds.size > 0) {
+            a.add("IDS")
+            for (x in idsIds) { a.add(elem(x)) }
+        }
+        if (let Some(x) <- retrycountCount) { a.add("RETRYCOUNT"); a.add(elem(x)) }
+        if (force) { a.add("FORCE") }
+        let r = this.dispatch("XNACK", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：XNACK")
     }
 
     public func xpending(key: String, group: String, idleMinIdleTime!: ?Int64 = None, start!: ?String = None, end!: ?String = None, count!: ?Int64 = None, consumer!: ?String = None): HashMap<String, String> {
@@ -4983,11 +5373,36 @@ public class SingleClient <: Command {
     }
 
     public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): PendingReply {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：XREAD")
+        let a = ArrayList<String>()
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (let Some(x) <- maxcount) { a.add("MAXCOUNT"); a.add(elem(x)) }
+        if (let Some(x) <- maxsize) { a.add("MAXSIZE"); a.add(elem(x)) }
+        if (let Some(x) <- blockMilliseconds) { a.add("BLOCK"); a.add(elem(x)) }
+        if (streamsKeys.size > 0 || streamsIds.size > 0) {
+            a.add("STREAMS")
+            for (x in streamsKeys) { a.add(elem(x)) }
+            for (x in streamsIds) { a.add(elem(x)) }
+        }
+        throw RedisErrorException("返回类型待定型（T3.4）：XREAD")
     }
 
     public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): PendingReply {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：XREADGROUP")
+        let a = ArrayList<String>()
+        a.add("GROUP")
+        a.add(elem(group))
+        a.add(elem(groupConsumer))
+        if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
+        if (let Some(x) <- maxcount) { a.add("MAXCOUNT"); a.add(elem(x)) }
+        if (let Some(x) <- maxsize) { a.add("MAXSIZE"); a.add(elem(x)) }
+        if (let Some(x) <- blockMilliseconds) { a.add("BLOCK"); a.add(elem(x)) }
+        if (let Some(x) <- claimMinIdleTime) { a.add("CLAIM"); a.add(elem(x)) }
+        if (noack) { a.add("NOACK") }
+        if (streamsKeys.size > 0 || streamsIds.size > 0) {
+            a.add("STREAMS")
+            for (x in streamsKeys) { a.add(elem(x)) }
+            for (x in streamsIds) { a.add(elem(x)) }
+        }
+        throw RedisErrorException("返回类型待定型（T3.4）：XREADGROUP")
     }
 
     public func xrevrange(key: String, end: String, start: String, count!: ?Int64 = None): PendingReply {
@@ -5141,7 +5556,17 @@ public class SingleClient <: Command {
     }
 
     public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false): ArrayList<?String> {
-        throw RedisErrorException("参数拼装待完善（T5.1b）：ZMOVEMEMBER")
+        let a = ArrayList<String>()
+        a.add(elem(source))
+        a.add(elem(destination))
+        if (nx) { a.add("NX") }
+        if (xx) { a.add("XX") }
+        if (membersMembers.size > 0) {
+            a.add("MEMBERS")
+            for (x in membersMembers) { a.add(elem(x)) }
+        }
+        let r = this.dispatch("ZMOVEMEMBER", a.toArray(), false)
+        throw RedisErrorException("返回类型待定型（T3.4）：ZMOVEMEMBER")
     }
 
     public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
