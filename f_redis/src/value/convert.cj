@@ -152,14 +152,9 @@ private func lenientFloat(reply: Reply): Option<Float64> {
     match (reply) {
         case d: ReplyDouble => return Some(d.value)
         case i: ReplyInteger => return Some(Float64(i.value))
-        case b: ReplyBulk => return tryFloat(String.fromUtf8(b.bytes))
+        case b: ReplyBulk => return b.bytes |> String.fromUtf8 |> Float64.tryParse
         case _ => return None
     }
-}
-
-/** 文本转浮点；解析失败返回 `None`（分数缺失或格式异常不应让整次检索失败）。 */
-private func tryFloat(text: String): Option<Float64> {
-    return Float64.tryParse(text)
 }
 
 private func isArrayReply(reply: Reply): Bool {
@@ -209,4 +204,30 @@ protected func asSearchResult(reply: Reply): SearchResult {
         docs.add(SearchDoc(id, fields, score, payload, parts[i - 1]))
     }
     return SearchResult(total, docs, reply)
+}
+
+/** `GEOSEARCH`/`GEORADIUS` 带 `WITH*`：每项为 `[member, (dist), (coords)]`，按形状逐项识别。 */
+protected func asGeoResults(reply: Reply): ArrayList<GeoResult> {
+    let out = ArrayList<GeoResult>()
+    for (item in itemsOf(reply)) {
+        let parts = itemsOf(item)
+        if (parts.size == 0) {
+            continue
+        }
+        let member = lenientText(parts[0])
+        var dist: ?Float64 = None
+        var coords: ?(Float64, Float64) = None
+        for (i in 1..parts.size) {
+            if (isArrayReply(parts[i])) {
+                let pair = itemsOf(parts[i])
+                if (pair.size == 2) {
+                    coords = Some((lenientFloat(pair[0]) ?? 0.0, lenientFloat(pair[1]) ?? 0.0))
+                }
+            } else if (dist.isNone()) {
+                dist = lenientFloat(parts[i])
+            }
+        }
+        out.add(GeoResult(member, dist, coords, item))
+    }
+    return out
 }

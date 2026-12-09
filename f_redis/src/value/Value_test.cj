@@ -119,4 +119,21 @@ public class Value_test {
         let r = asSearchResult(arr([ReplyInteger(1), bulk("d1"), doc]))
         @Assert(Some(0.5), r.docs[0].score)
     }
+
+    @TestCase
+    public func geoResultsParseDistanceAndCoords(): Unit {
+        let detailed = arr([bulk("a"), bulk("1.5"), arr([bulk("13.36"), bulk("38.11")])])
+        let plain = arr([bulk("b")])
+        let list = asGeoResults(arr([detailed, plain]))
+        @Assert(2, list.size)
+        @Assert("a", list[0].member)
+        @Assert(Some(1.5), list[0].dist)
+        match (list[0].coords) {
+            case Some(c) => @Assert(13.36, c[0])
+            case None => @Fail("应有坐标")
+        }
+        @Assert("b", list[1].member)
+        @Assert(true, list[1].dist.isNone())
+        @Assert(true, list[1].coords.isNone())
+    }
 }

@@ -685,7 +685,7 @@ public class UnavailableNodeCommand <: Command {
     public func geopos(key: String, members!: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func georadius(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, withcoord!: Bool, withdist!: Bool, withhash!: Bool, count!: ?Int64, any!: Bool, asc!: Bool, desc!: Bool, storekey!: ?String, storedistkey!: ?String): PendingReply {
+    public func georadius(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, count!: ?Int64, any!: Bool, asc!: Bool, desc!: Bool, storekey!: ?String, storedistkey!: ?String): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
     public func georadiusbymember(key: String, member: String, radius: Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, withcoord!: Bool, withdist!: Bool, withhash!: Bool, count!: ?Int64, any!: Bool, asc!: Bool, desc!: Bool, storekey!: ?String, storedistkey!: ?String): PendingReply {
@@ -697,7 +697,7 @@ public class UnavailableNodeCommand <: Command {
     public func georadiusRo(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, withcoord!: Bool, withdist!: Bool, withhash!: Bool, count!: ?Int64, any!: Bool, asc!: Bool, desc!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func geosearch(key: String, frommemberMember!: ?String, fromlonlatLongitude!: ?Float64, fromlonlatLatitude!: ?Float64, byradiusRadius!: ?Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, byboxWidth!: ?Float64, height!: ?Float64, m2!: Bool, km2!: Bool, ft2!: Bool, mi2!: Bool, asc!: Bool, desc!: Bool, count!: ?Int64, any!: Bool, withcoord!: Bool, withdist!: Bool, withhash!: Bool): PendingReply {
+    public func geosearch(key: String, frommemberMember!: ?String, fromlonlatLongitude!: ?Float64, fromlonlatLatitude!: ?Float64, byradiusRadius!: ?Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, byboxWidth!: ?Float64, height!: ?Float64, m2!: Bool, km2!: Bool, ft2!: Bool, mi2!: Bool, asc!: Bool, desc!: Bool, count!: ?Int64, any!: Bool): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
     public func geosearchstore(destination: String, source: String, frommemberMember!: ?String, fromlonlatLongitude!: ?Float64, fromlonlatLatitude!: ?Float64, byradiusRadius!: ?Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, byboxWidth!: ?Float64, height!: ?Float64, m2!: Bool, km2!: Bool, ft2!: Bool, mi2!: Bool, asc!: Bool, desc!: Bool, count!: ?Int64, any!: Bool, storedist!: Bool): Int64 {

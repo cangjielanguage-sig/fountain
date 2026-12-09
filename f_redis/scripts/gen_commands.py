@@ -750,6 +750,8 @@ EXTRA_LOOKUP = {}
 
 EXCLUDE_PARAMS = {
     'SORT': {'storeDestination'},
+    'GEORADIUS': {'withcoord', 'withdist', 'withhash'},
+    'GEOSEARCH': {'withcoord', 'withdist', 'withhash'},
 }
 
 RETURN_OVERRIDES = {
@@ -765,6 +767,8 @@ RETURN_OVERRIDES = {
     'CLUSTER SLAVES': 'ArrayList<ClusterNode>',
     'FT.SEARCH': 'SearchResult',
     'SORT': 'ArrayList<String>',
+    'GEORADIUS': 'ArrayList<String>',
+    'GEOSEARCH': 'ArrayList<String>',
 }
 
 
@@ -1042,6 +1046,7 @@ CONV = {
     'ArrayList<ClusterSlot>': 'asClusterSlots',
     'ArrayList<ClusterNode>': 'asClusterNodes',
     'SearchResult': 'asSearchResult',
+    'ArrayList<GeoResult>': 'asGeoResults',
 }
 
 
@@ -1289,6 +1294,10 @@ def client_body(method, params, ret, todo, cmd, body_lines, is_write):
 VARIANT_SPECS = [
     ('sortStore', 'SORT', 'destination: String',
      ['        a.add("STORE")', '        a.add(elem(destination))'], 'Int64', 'asInt'),
+    ('georadiusWithDetail', 'GEORADIUS', '',
+     ['        a.add("WITHDIST")', '        a.add("WITHCOORD")'], 'ArrayList<GeoResult>', 'asGeoResults'),
+    ('geosearchWithDetail', 'GEOSEARCH', '',
+     ['        a.add("WITHDIST")', '        a.add("WITHCOORD")'], 'ArrayList<GeoResult>', 'asGeoResults'),
 ]
 
 VARIANT_METHODS = [
@@ -1362,7 +1371,7 @@ def emit_client():
         globals()['RECORDING'] = False
         pos = [d for d in params.split(', ') if '!:' not in d]
         named = [d for d in params.split(', ') if '!:' in d]
-        merged = ', '.join(pos + [extra_param] + named)
+        merged = ', '.join(pos + ([extra_param] if extra_param else []) + named)
         body.append('    public func ' + name + '(' + merged + '): ' + ret + ' {')
         body.append('        let a = ArrayList<String>()')
         emit_nodes(prune_plan(plan, EXCLUDE_PARAMS.get(base_cmd, set())), body)
