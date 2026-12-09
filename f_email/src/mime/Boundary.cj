@@ -43,17 +43,13 @@ class ByteSource <: InputStream {
         }
         if (n > buffer.size) {
             let bigger = Array<Byte>(n * 2, repeat: 0)
-            for (i in 0..(limit - pos)) {
-                bigger[i] = buffer[pos + i]
-            }
+            buffer.copyTo(bigger, pos, 0, limit - pos)
             buffer = bigger
             limit = limit - pos
             pos = 0
         } else if (pos > 0) {
             let remaining = limit - pos
-            for (i in 0..remaining) {
-                buffer[i] = buffer[pos + i]
-            }
+            buffer.copyTo(buffer, pos, 0, remaining)
             pos = 0
             limit = remaining
         }
@@ -64,9 +60,7 @@ class ByteSource <: InputStream {
                 eof = true
                 break
             }
-            for (i in 0..k) {
-                buffer[limit + i] = tmp[i]
-            }
+            tmp.copyTo(buffer, 0, limit, k)
             limit += k
         }
         limit >= n
@@ -101,9 +95,7 @@ class ByteSource <: InputStream {
         } else {
             target.size
         }
-        for (i in 0..take) {
-            target[i] = buffer[pos + i]
-        }
+        buffer.copyTo(target, pos, 0, take)
         pos += take
         take
     }
@@ -208,16 +200,7 @@ class PartStream <: InputStream {
             written += 1
             i += 1
         }
-        if (i >= pending.size) {
-            pending = ArrayList<Byte>()
-        } else {
-            let rest = ArrayList<Byte>()
-            while (i < pending.size) {
-                rest.add(pending[i])
-                i += 1
-            }
-            pending = rest
-        }
+        pending = pending[i..]
         written
     }
 

@@ -363,9 +363,7 @@ public class Base64Decoder <: InputStream {
                 eof = true
                 return None
             }
-            for (i in 0..n) {
-                inputBuffer[i] = tmp[i]
-            }
+            tmp.copyTo(inputBuffer, 0, 0, n)
             inputPos = 0
             inputLimit = n
         }

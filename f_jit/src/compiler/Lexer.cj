@@ -897,9 +897,7 @@ internal class Lexer {
             return ''
         }
         let out = Array<UInt8>(n, repeat: 0u8)
-        for (i in 0..n) {
-            out[i] = bs[from + i]
-        }
+        bs.copyTo(out, from, 0, n)
         String.fromUtf8(out)
     }
 

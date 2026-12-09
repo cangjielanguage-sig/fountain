@@ -54,11 +54,7 @@ public struct Pop3Capabilities {
                 continue
             }
             let name = tokens[0].toAsciiUpper()
-            let args = ArrayList<String>()
-            for (i in 1..tokens.size) {
-                args.add(tokens[i])
-            }
-            entries.add(Pop3Capability(name, args: args.toArray()))
+            entries.add(Pop3Capability(name, args: tokens.clone(1..tokens.size)))
         }
         Pop3Capabilities(entries: entries.toArray())
     }

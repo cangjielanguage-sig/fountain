@@ -21,6 +21,7 @@ import std.net.SocketTimeoutException
 import std.sync.Mutex
 import std.time.MonoTime
 import stdx.net.tls.TlsClientConfig
+import fountain::f_base.*
 import fountain::f_email.model.MailProtocolException
 
 /**
@@ -190,9 +191,7 @@ public class ScriptedTransport <: TransportFactory {
             target.size
         }
         synchronized(mutex) {
-            for (i in 0..take) {
-                target[i] = serverBytes[readPos + i]
-            }
+            serverBytes.unsafeData().copyTo(target, readPos, 0, take)
             readPos += take
         }
         take

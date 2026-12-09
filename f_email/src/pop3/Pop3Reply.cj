@@ -136,9 +136,7 @@ class Pop3Multiline {
             if (n <= 0) {
                 break
             }
-            for (i in 0..n) {
-                out.add(buffer[i])
-            }
+            out.add(all: buffer[0..n])
         }
         // 预读过的字节必须退回，否则紧随其后的命令会读到正文的尾巴
         channel.pushBack(reader.unread())
@@ -174,9 +172,7 @@ class Pop3Multiline {
     private static func slice(bytes: Array<Byte>, from: Int64, to: Int64): Array<Byte> {
         let n = to - from
         let out = Array<Byte>(n, repeat: 0)
-        for (i in 0..n) {
-            out[i] = bytes[from + i]
-        }
+        bytes.copyTo(out, from, 0, n)
         out
     }
 }

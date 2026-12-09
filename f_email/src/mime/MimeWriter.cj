@@ -18,6 +18,7 @@ package fountain::f_email.mime
 import std.collection.ArrayList
 import std.io.{InputStream, OutputStream}
 import cangjie_tpc::charset4cj.charset.Charsets
+import fountain::f_base.*
 import fountain::f_email.model.*
 
 /**
@@ -351,19 +352,12 @@ public class MimeWriter {
                     0
                 }
                 let before = Array<Byte>(lastBreak, repeat: 0)
-                for (k in 0..lastBreak) {
-                    before[k] = current[k]
-                }
-                let afterSize = current.size - lastBreak - separator
+                current.unsafeData().copyTo(before, 0, 0, lastBreak)
                 let after = ArrayList<Byte>()
                 after.add(b' ')
-                for (k in 0..afterSize) {
-                    after.add(current[lastBreak + separator + k])
-                }
+                after.add(all: current.unsafeData()[(lastBreak + separator)..current.size])
                 let lineBytes = Array<Byte>(lastBreak + 2, repeat: 0)
-                for (k in 0..lastBreak) {
-                    lineBytes[k] = before[k]
-                }
+                before.copyTo(lineBytes, 0, 0, lastBreak)
                 lineBytes[lastBreak] = b'\r'
                 lineBytes[lastBreak + 1] = b'\n'
                 emit(lineBytes)

@@ -147,9 +147,7 @@ public class MailAttachment {
             if (n <= 0) {
                 break
             }
-            for (i in 0..n) {
-                out.add(buffer[i])
-            }
+            out.add(all: buffer[0..n])
         }
         out.toArray()
     }
@@ -170,9 +168,7 @@ public class MailAttachment {
                     break
                 }
                 let chunk = Array<Byte>(n, repeat: 0)
-                for (i in 0..n) {
-                    chunk[i] = buffer[i]
-                }
+                buffer.copyTo(chunk, 0, 0, n)
                 file.write(chunk)
             }
         } finally {

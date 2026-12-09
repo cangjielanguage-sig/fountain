@@ -145,10 +145,9 @@ public class DotUnstuffReader <: InputStream {
         if (limit <= pos) {
             return []
         }
-        let out = Array<Byte>(limit - pos, repeat: 0)
-        for (i in 0..(limit - pos)) {
-            out[i] = buffer[pos + i]
-        }
+        let left = limit - pos
+        let out = Array<Byte>(left, repeat: 0)
+        buffer.copyTo(out, pos, 0, left)
         pos = limit
         out
     }
@@ -228,9 +227,7 @@ public class DotUnstuffReader <: InputStream {
         // 把剩余字节挪到开头
         let remaining = limit - pos
         if (pos > 0) {
-            for (i in 0..remaining) {
-                buffer[i] = buffer[pos + i]
-            }
+            buffer.copyTo(buffer, pos, 0, remaining)
             pos = 0
             limit = remaining
         }
@@ -238,9 +235,7 @@ public class DotUnstuffReader <: InputStream {
             if (limit == buffer.size) {
                 // need 大于当前缓冲（只可能是 need=3 的边界情况），扩容
                 let bigger = Array<Byte>(limit * 2, repeat: 0)
-                for (i in 0..limit) {
-                    bigger[i] = buffer[i]
-                }
+                buffer.copyTo(bigger, 0, 0, limit)
                 buffer = bigger
             }
             let want = buffer.size - limit
@@ -249,9 +244,7 @@ public class DotUnstuffReader <: InputStream {
             if (n <= 0) {
                 return false
             }
-            for (i in 0..n) {
-                buffer[limit + i] = tmp[i]
-            }
+            tmp.copyTo(buffer, 0, limit, n)
             limit += n
         }
         true

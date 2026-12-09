@@ -311,9 +311,7 @@ public class MimeParser {
                 break
             }
             let slice = Array<Byte>(n, repeat: 0)
-            for (i in 0..n) {
-                slice[i] = chunk[i]
-            }
+            chunk.copyTo(slice, 0, 0, n)
             buffer.write(slice)
             if (options.maxBodyBytes > 0 && buffer.total > options.maxBodyBytes) {
                 buffer.discard()

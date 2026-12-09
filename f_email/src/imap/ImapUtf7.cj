@@ -99,9 +99,7 @@ public class ImapUtf7 {
                 if (keep < runes.size) {
                     keep += 1
                 }
-                for (i in index..keep) {
-                    out.add(runes[i])
-                }
+                out.add(all: runes[index..keep])
             }
             index = if (end < runes.size) {
                 end + 1
