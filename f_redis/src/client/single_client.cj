@@ -2042,7 +2042,7 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func ftSearch(index: String, query: String, nocontent!: Bool = false, verbatim!: Bool = false, nostopwords!: Bool = false, withscores!: Bool = false, withpayloads!: Bool = false, withsortkeys!: Bool = false, filterNumericField!: ?String = None, min!: ?Float64 = None, max!: ?Float64 = None, geofilterGeoField!: ?String = None, lon!: ?Float64 = None, lat!: ?Float64 = None, radius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, mi!: Bool = false, ft!: Bool = false, counts!: Array<(String, String)> = [], counts2!: Array<(String, String)> = [], counts3!: Array<(String, String)> = [], summarize!: Bool = false, counts4!: Array<(String, String)> = [], fragsNum!: ?Int64 = None, lenFragsize!: ?Int64 = None, separator!: ?String = None, highlight!: Bool = false, counts5!: Array<(String, String)> = [], tags!: Bool = false, openCmd!: ?String = None, close!: ?String = None, slop!: ?Int64 = None, timeout!: ?Duration = None, inorder!: Bool = false, language!: ?String = None, expander!: ?String = None, scorer!: ?String = None, explainscore!: Bool = false, payload!: ?String = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): PendingReply {
+    public func ftSearch(index: String, query: String, nocontent!: Bool = false, verbatim!: Bool = false, nostopwords!: Bool = false, withscores!: Bool = false, withpayloads!: Bool = false, withsortkeys!: Bool = false, filterNumericField!: ?String = None, min!: ?Float64 = None, max!: ?Float64 = None, geofilterGeoField!: ?String = None, lon!: ?Float64 = None, lat!: ?Float64 = None, radius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, mi!: Bool = false, ft!: Bool = false, counts!: Array<(String, String)> = [], counts2!: Array<(String, String)> = [], counts3!: Array<(String, String)> = [], summarize!: Bool = false, counts4!: Array<(String, String)> = [], fragsNum!: ?Int64 = None, lenFragsize!: ?Int64 = None, separator!: ?String = None, highlight!: Bool = false, counts5!: Array<(String, String)> = [], tags!: Bool = false, openCmd!: ?String = None, close!: ?String = None, slop!: ?Int64 = None, timeout!: ?Duration = None, inorder!: Bool = false, language!: ?String = None, expander!: ?String = None, scorer!: ?String = None, explainscore!: Bool = false, payload!: ?String = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): SearchResult {
         let a = ArrayList<String>()
         a.add(elem(index))
         a.add(elem(query))
@@ -2113,7 +2113,7 @@ public class SingleClient <: Command {
         }
         if (let Some(x) <- dialect) { a.add("DIALECT"); a.add(elem(x)) }
         let r = this.dispatch("FT.SEARCH", a.toArray(), false)
-        return PendingReply(r)
+        return asSearchResult(r)
     }
 
     public func ftSpellcheck(index: String, query: String, distance!: ?Int64 = None, termsInclude!: Bool = false, termsExclude!: Bool = false, termsDictionary!: ?String = None, terms!: Array<String> = [], dialect!: ?Int64 = None): PendingReply {

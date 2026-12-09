@@ -19,7 +19,7 @@ import std.collection.ArrayList
 import fountain::f_data.json.JsonValue
 import fountain::f_redis.convert.{asFloat, asInt, asString, itemsOf}
 import fountain::f_redis.exception.RedisErrorException
-import fountain::f_redis.resp.Reply
+import fountain::f_redis.resp.*
 
 private func parseStreamEntry(reply: Reply): StreamEntry {
     let parts = itemsOf(reply)
@@ -133,4 +133,73 @@ protected func asClusterNodes(reply: Reply): ArrayList<ClusterNode> {
         out.add(parseClusterNode(item))
     }
     return out
+}
+
+private func lenientText(reply: Reply): String {
+    match (reply) {
+        case b: ReplyBulk => return String.fromUtf8(b.bytes)
+        case v: ReplyVerbatim => return v.text
+        case s: ReplySimple => return s.text
+        case i: ReplyInteger => return i.value.toString()
+        case d: ReplyDouble => return d.value.toString()
+        case b: ReplyBool => return if (b.value) { "1" } else { "0" }
+        case _ => return ""
+    }
+}
+
+private func lenientFloat(reply: Reply): Option<Float64> {
+    match (reply) {
+        case d: ReplyDouble => return Some(d.value)
+        case i: ReplyInteger => return Some(Float64(i.value))
+        case _ => return None
+    }
+}
+
+private func isArrayReply(reply: Reply): Bool {
+    match (reply) {
+        case _: ReplyArray => return true
+        case _: ReplySet => return true
+        case _ => return false
+    }
+}
+
+/** `FT.SEARCH`：`[总数, id1, [字段...], id2, ...]`；`NOCONTENT` 时只有 id，没有字段数组。 */
+protected func asSearchResult(reply: Reply): SearchResult {
+    let parts = itemsOf(reply)
+    if (parts.size == 0) {
+        return SearchResult(0, ArrayList<SearchDoc>(), reply)
+    }
+    let total = asInt(parts[0])
+    let docs = ArrayList<SearchDoc>()
+    var i = 1
+    while (i < parts.size) {
+        let id = asString(parts[i]) ?? ""
+        let fields = ArrayList<(String, String)>()
+        var score: ?Float64 = None
+        var payload: ?String = None
+        if (i + 1 < parts.size && isArrayReply(parts[i + 1])) {
+            let flat = itemsOf(parts[i + 1])
+            if (flat.size % 2 != 0) {
+                throw RedisErrorException("search doc fields must be pairs, got ${flat.size}")
+            }
+            var j = 0
+            while (j + 1 < flat.size) {
+                let k = lenientText(flat[j])
+                let v = lenientText(flat[j + 1])
+                fields.add((k, v))
+                if (k == "__score") {
+                    score = lenientFloat(flat[j + 1])
+                }
+                if (k == "__payload") {
+                    payload = Some(v)
+                }
+                j += 2
+            }
+            i += 2
+        } else {
+            i += 1
+        }
+        docs.add(SearchDoc(id, fields, score, payload, parts[i - 1]))
+    }
+    return SearchResult(total, docs, reply)
 }

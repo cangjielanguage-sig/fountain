@@ -94,4 +94,21 @@ public class Value_test {
         @Assert(false, parsed[0].contains(6000))
         @Assert(0, parsed[1].replicas.size)
     }
+
+    @TestCase
+    public func searchResultParsesDocsAndOptionalFields(): Unit {
+        let doc1 = arr([bulk("title"), bulk("hello"), bulk("__score"), ReplyDouble(0.75)])
+        let reply = arr([ReplyInteger(2), bulk("doc:1"), doc1, bulk("doc:2")])
+        let r = asSearchResult(reply)
+        @Assert(2, r.total)
+        @Assert(2, r.docs.size)
+        @Assert("doc:1", r.docs[0].id)
+        @Assert(Some("hello"), r.docs[0].field("title"))
+        @Assert(Some(0.75), r.docs[0].score)
+        @Assert(true, r.docs[0].payload.isNone())
+        // NOCONTENT：第二个文档没有字段数组
+        @Assert("doc:2", r.docs[1].id)
+        @Assert(0, r.docs[1].fields.size)
+        @Assert(true, r.docs[1].score.isNone())
+    }
 }

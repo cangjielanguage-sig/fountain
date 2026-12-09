@@ -759,6 +759,7 @@ RETURN_OVERRIDES = {
     'CLUSTER SLOTS': 'ArrayList<ClusterSlot>',
     'CLUSTER REPLICAS': 'ArrayList<ClusterNode>',
     'CLUSTER SLAVES': 'ArrayList<ClusterNode>',
+    'FT.SEARCH': 'SearchResult',
 }
 
 
@@ -1030,6 +1031,7 @@ CONV = {
     '?JsonValue': 'asJson',
     'ArrayList<ClusterSlot>': 'asClusterSlots',
     'ArrayList<ClusterNode>': 'asClusterNodes',
+    'SearchResult': 'asSearchResult',
 }
 
 
