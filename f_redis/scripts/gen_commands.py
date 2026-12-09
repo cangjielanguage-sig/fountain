@@ -167,6 +167,37 @@ RET_SERVER_BOOL = {'ACL LOAD', 'ACL SAVE', 'ACL SETUSER', 'BGREWRITEAOF', 'BGSAV
 RET_SERVER_INT = {'ACL DELUSER', 'COMMAND COUNT', 'LATENCY RESET', 'SLOWLOG LEN'}
 RET_SERVER_STR = {'ACL DRYRUN', 'ACL GENPASS', 'LATENCY DOCTOR', 'LATENCY GRAPH',
                   'MEMORY DOCTOR', 'MEMORY MALLOC-STATS', 'PSYNC'}
+RET_UNIT = {'SUBSCRIBE', 'PSUBSCRIBE', 'SSUBSCRIBE', 'UNSUBSCRIBE', 'PUNSUBSCRIBE',
+            'SUNSUBSCRIBE'}
+RET_ARRAY_INT = {'ARCOUNT', 'ARDEL', 'ARDELRANGE', 'ARGREP', 'ARINSERT', 'ARLEN', 'ARMSET',
+                 'ARNEXT', 'ARRING', 'ARSEEK', 'ARSET'}
+RET_ARRAY_STR = {'ARGET'}
+RET_ARRAY_STR_LIST = {'ARGETRANGE', 'ARLASTITEMS'}
+RET_ARRAY_OPT_LIST = {'ARMGET'}
+RET_ARRAY_SCAN = {'ARSCAN'}
+RET_ARRAY_MAP = {'ARINFO'}
+RET_PUBSUB_INT = {'PUBLISH', 'SPUBLISH', 'PUBSUB NUMPAT'}
+RET_PUBSUB_A = {'PUBSUB', 'PUBSUB NUMPAT'}
+RET_PUBSUB_STR_LIST = {'PUBSUB CHANNELS', 'PUBSUB SHARDCHANNELS'}
+RET_PUBSUB_PAIR_I = {'PUBSUB NUMSUB', 'PUBSUB SHARDNUMSUB'}
+RET_PUBSUB_HELP = {'PUBSUB HELP'}
+RET_TX_BOOL = {'MULTI', 'DISCARD', 'WATCH', 'UNWATCH'}
+RET_HLL_BOOL = {'PFMERGE', 'PFSELFTEST'}
+RET_BITMAP_OPT_INT_LIST = {'BITFIELD', 'BITFIELD_RO'}
+RET_BITMAP_INT = {'BITOP'}
+RET_GEO_INT = {'GEOADD', 'GEOSEARCHSTORE'}
+RET_GEO_FLOAT = {'GEODIST'}
+RET_GEO_OPT_STR_LIST = {'GEOHASH'}
+RET_BF_BOOL = {'BF.LOADCHUNK', 'CF.LOADCHUNK', 'CF.COMPACT', 'CMS.MERGE', 'TDIGEST.MERGE'}
+RET_BF_BOOL_LIST = {'BF.MADD', 'BF.MEXISTS', 'BF.INSERT', 'CF.INSERT', 'CF.INSERTNX',
+                    'CF.MEXISTS', 'TOPK.QUERY'}
+RET_BF_MAP = {'BF.INFO', 'BF.DEBUG', 'CF.INFO', 'CF.DEBUG', 'CMS.INFO', 'TOPK.INFO',
+              'TDIGEST.INFO'}
+RET_BF_SCANDUMP = {'BF.SCANDUMP', 'CF.SCANDUMP'}
+RET_BF_OPT_STR_LIST = {'TOPK.ADD', 'TOPK.INCRBY'}
+RET_BF_INT_LIST = {'TOPK.COUNT'}
+RET_BF_STR_LIST = {'TOPK.LIST'}
+RET_BF_FLOAT_LIST = {'TDIGEST.QUANTILE'}
 RET_SP_BOOL = {'FT.ALIASADD', 'FT.ALIASDEL', 'FT.ALIASUPDATE', 'FT.ALTER', 'FT.CREATE',
                'FT.DROPINDEX', 'FT.SYNUPDATE', 'FT._ALIASADDIFNX', 'FT._ALIASDELIFX',
                'FT._ALTERIFNX', 'FT._CREATEIFNX', 'FT._DROPINDEXIFX',
@@ -308,6 +339,58 @@ def return_type(group, cmd):
         return 'Int64', False
     if cmd in RET_SERVER_STR:
         return 'String', False
+    if cmd in RET_UNIT:
+        return 'Unit', False
+    if cmd in RET_ARRAY_INT:
+        return 'Int64', False
+    if cmd in RET_ARRAY_STR:
+        return '?String', False
+    if cmd in RET_ARRAY_STR_LIST:
+        return 'ArrayList<String>', False
+    if cmd in RET_ARRAY_OPT_LIST:
+        return 'ArrayList<?String>', False
+    if cmd in RET_ARRAY_SCAN:
+        return '(Int64, ArrayList<String>)', False
+    if cmd in RET_ARRAY_MAP:
+        return 'HashMap<String, String>', False
+    if cmd in RET_PUBSUB_INT:
+        return 'Int64', False
+    if cmd in RET_PUBSUB_STR_LIST:
+        return 'ArrayList<String>', False
+    if cmd in RET_PUBSUB_PAIR_I:
+        return 'ArrayList<(String, Int64)>', False
+    if cmd in RET_PUBSUB_HELP:
+        return 'ArrayList<String>', False
+    if cmd in RET_TX_BOOL:
+        return 'Bool', False
+    if cmd in RET_HLL_BOOL:
+        return 'Bool', False
+    if cmd in RET_BITMAP_OPT_INT_LIST:
+        return 'ArrayList<?Int64>', False
+    if cmd in RET_BITMAP_INT:
+        return 'Int64', False
+    if cmd in RET_GEO_INT:
+        return 'Int64', False
+    if cmd in RET_GEO_FLOAT:
+        return '?Float64', False
+    if cmd in RET_GEO_OPT_STR_LIST:
+        return 'ArrayList<?String>', False
+    if cmd in RET_BF_BOOL:
+        return 'Bool', False
+    if cmd in RET_BF_BOOL_LIST:
+        return 'ArrayList<Bool>', False
+    if cmd in RET_BF_MAP:
+        return 'HashMap<String, String>', False
+    if cmd in RET_BF_SCANDUMP:
+        return '(Int64, Array<Byte>)', False
+    if cmd in RET_BF_OPT_STR_LIST:
+        return 'ArrayList<?String>', False
+    if cmd in RET_BF_INT_LIST:
+        return 'ArrayList<Int64>', False
+    if cmd in RET_BF_STR_LIST:
+        return 'ArrayList<String>', False
+    if cmd in RET_BF_FLOAT_LIST:
+        return 'ArrayList<Float64>', False
     if cmd in RET_SP_BOOL:
         return 'Bool', False
     if cmd in RET_SP_INT:

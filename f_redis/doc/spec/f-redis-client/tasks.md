@@ -11,7 +11,7 @@
   - [x] T0.2b2 server：91 条 → 66 条已定；余 25 条保留 `T`（容器、`ACL GETUSER`/`ACL LOG`/`COMMAND DOCS`/`ROLE`/`SLOWLOG GET` 等复合回复、`SYNC` 原始复制流）
   - [x] T0.2c stream / cluster / scripting：87 条 → 58 条已定；余 29 条保留 `T`（流条目嵌套、`CLUSTER SLOTS/SHARDS/NODES` 复合结构、`EVAL` 家族任意返回值）
   - [x] T0.2d search / timeseries / vector-set：69 条 → 50 条已定；余 19 条保留 `T`（`FT.SEARCH`/`FT.AGGREGATE`/`FT.CURSOR`/`FT.INFO` 复合回复、`TS.MRANGE` 多键聚合、`VSIM`/`VEMB` 双形态）
-  - [ ] T0.2f 其余零散：bitmap/array/geo/pubsub/transactions/hyperloglog + bloom 五族（约 70 条）
+  - [x] T0.2f 其余零散：bitmap/array/geo/pubsub/transactions/hyperloglog + bloom 五族共 81 条 → 已定 78 条；全局待核定 173 → **103**（全部为「多形态/复合回复」，见 T3.4）
   - [ ] T0.2c stream / cluster / scripting
   - [ ] T0.2d search / timeseries / vector-set
   - [ ] T0.2e bloom 剩余
@@ -22,6 +22,7 @@
 - [ ] T1.1 `cjpm.toml` 校验（依赖 6 个相对路径、`output-type = "dynamic"`、`cjc-version`）与 `src/` 包目录创建
 - [ ] T1.2 `exception` 包：`RedisException <: BaseException` 及 8 个子类；用例覆盖"统一基类可捕获全部"
 - [ ] T1.3 `resp` 包的 `Reply`/`PushFrame`/`RespProtocol` 定义（`protected` 可见性编译验证：跨模块不可见）
+- [ ] T1.4 `cjpm.toml` 的 `compile-option` 与 `f_base` 一致（`--dy-std --experimental --enable-local-mode`）；按 design §12 区分 `@local!` 的内部类型与不加修饰的公开类型，构建零错误
 
 ## 2. 协议层（`resp`）
 
@@ -38,6 +39,7 @@
 
 - [ ] T3.1 22 个分类接口文件（生成器产出）+ `Command` 组合根；用例校验父接口逐项一致、方法数 607
 - [ ] T3.2 `UnavailableNodeCommand`：`protected` 构造、无 `instance`、607 个方法统一抛 `UnavailableNodeException('host:port')`；用例抽样验证消息格式
+- [ ] T3.4 为 103 条 `T` 定义专用返回结构：流条目（`XRANGE`/`XREAD`/`XCLAIM`/`XAUTOCLAIM`）、搜索结果（`FT.SEARCH`/`FT.AGGREGATE`/`FT.CURSOR`/`FT.INFO`）、地理结果（`GEORADIUS*`/`GEOPOS`/`GEOSEARCH`）、集群描述（`CLUSTER SLOTS`/`SHARDS`/`NODES`/`LINKS`/`REPLICAS`）、多形态（`HRANDFIELD`/`LPOS`/`ZRANDMEMBER`/`SORT`/`VEMB`/`VSIM`/`TS.MRANGE`）、脚本任意值（`EVAL`/`FCALL`）、管理类复合（`ACL LOG`/`COMMAND DOCS`/`ROLE`/`SLOWLOG GET`）、内部命令（`HIMPORT*`/`PFDEBUG`/`SYNC`）；定型后回填本清单与签名基线
 - [ ] T3.3 转换器：`Reply` → 对外类型（标量/集合/映射/成对序列/游标+批次/JSON）；用例覆盖空值与错误值
 
 ## 4. 路由与池（`ring`/`pool`）

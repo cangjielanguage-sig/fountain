@@ -1,6 +1,6 @@
 [package]
   cjc-version = "1.2.0"
-  compile-option = "--dy-std"
+  compile-option = "--dy-std --experimental --enable-local-mode"
   override-compile-option = "--dy-std"
   description = "Redis 客户端"
   link-option = ""

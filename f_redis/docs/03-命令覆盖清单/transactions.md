@@ -3,27 +3,27 @@
 `MULTI`/`EXEC`/`DISCARD`/`WATCH`/`UNWATCH`。事务绑定单条连接，跨节点事务在哈希环/集群下不成立，约束见 04、06 文档。
 
 - Redis 命令组：`transactions`
-- 返回类型：已定 **0** 条 / 待核定 **5** 条（`T`）
+- 返回类型：已定 **4** 条 / 待核定 **1** 条（`T`）
 - 命令数：**5**（含容器命令与子命令）
 - 数据来源：`redis/docs` 命令库（Redis 8.12），★ 标记表示 8.12 新增或变更
 
 | 命令 | 方法 | 语法 | 复杂度 | 标志·键 | 返回 | since |
 | --- | --- | --- | --- | --- | --- | --- |
-| `DISCARD` | `discard` | `DISCARD <见官方文档>` | O(N) , when N is the number of queued commands | `S · —` | `T`（待核定） | 2.0.0 |
+| `DISCARD` | `discard` | `DISCARD <见官方文档>` | O(N) , when N is the number of queued commands | `S · —` | `Bool` | 2.0.0 |
 | `EXEC` | `exec` | `EXEC <见官方文档>` | Depends on commands in the transaction | `S · —` | `T`（待核定） | 1.2.0 |
-| `MULTI` | `multi` | `MULTI <见官方文档>` | O(1) | `S · —` | `T`（待核定） | 1.2.0 |
-| `UNWATCH` | `unwatch` | `UNWATCH <见官方文档>` | O(1) | `S · —` | `T`（待核定） | 2.2.0 |
-| `WATCH` | `watch` | `WATCH key ...` | O(1) for every key | `S · 1..N` | `T`（待核定） | 2.2.0 |
+| `MULTI` | `multi` | `MULTI <见官方文档>` | O(1) | `S · —` | `Bool` | 1.2.0 |
+| `UNWATCH` | `unwatch` | `UNWATCH <见官方文档>` | O(1) | `S · —` | `Bool` | 2.2.0 |
+| `WATCH` | `watch` | `WATCH key ...` | O(1) for every key | `S · 1..N` | `Bool` | 2.2.0 |
 
 ## 接口骨架（`fountain::f_redis.command`）
 
 ```cangjie
 public interface TransactionCommand {
-    func discard(): T  // 返回类型待核定
+    func discard(): Bool
     func exec(): T  // 返回类型待核定
-    func multi(): T  // 返回类型待核定
-    func unwatch(): T  // 返回类型待核定
-    func watch(keys: Array<String>): T  // 返回类型待核定
+    func multi(): Bool
+    func unwatch(): Bool
+    func watch(keys: Array<String>): Bool
 }
 ```
 

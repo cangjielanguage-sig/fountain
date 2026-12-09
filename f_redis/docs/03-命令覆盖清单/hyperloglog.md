@@ -3,7 +3,7 @@
 基数估算命令（`PF*`），`PFDEBUG`/`PFSELFTEST` 为调试与自检入口，生产环境通常禁用。
 
 - Redis 命令组：`hyperloglog`
-- 返回类型：已定 **2** 条 / 待核定 **3** 条（`T`）
+- 返回类型：已定 **4** 条 / 待核定 **1** 条（`T`）
 - 命令数：**5**（含容器命令与子命令）
 - 数据来源：`redis/docs` 命令库（Redis 8.12），★ 标记表示 8.12 新增或变更
 
@@ -12,8 +12,8 @@
 | `PFADD` | `pfadd` | `PFADD key [element ...]` | O(1) to add every element | `W · 1` | `Int64` | 2.8.9 |
 | `PFCOUNT` | `pfcount` | `PFCOUNT key ...` | O(1) with a very small average constant time… | `R · 1..N` | `Int64` | 2.8.9 |
 | `PFDEBUG` | `pfdebug` | `PFDEBUG subcommand key` | N/A | `WA · 2` | `T`（待核定） | 2.8.9 |
-| `PFMERGE` | `pfmerge` | `PFMERGE destkey [sourcekey ...]` | O(N) to merge N HyperLogLogs, but with high… | `W · 1,2..N` | `T`（待核定） | 2.8.9 |
-| `PFSELFTEST` | `pfselftest` | `PFSELFTEST <见官方文档>` | N/A | `A · —` | `T`（待核定） | 2.8.9 |
+| `PFMERGE` | `pfmerge` | `PFMERGE destkey [sourcekey ...]` | O(N) to merge N HyperLogLogs, but with high… | `W · 1,2..N` | `Bool` | 2.8.9 |
+| `PFSELFTEST` | `pfselftest` | `PFSELFTEST <见官方文档>` | N/A | `A · —` | `Bool` | 2.8.9 |
 
 ## 接口骨架（`fountain::f_redis.command`）
 
@@ -22,8 +22,8 @@ public interface HyperLogLogCommand {
     func pfadd(key: String, elements!: Array<String> = []): Int64
     func pfcount(keys: Array<String>): Int64
     func pfdebug(subcommand: String, key: String): T  // 返回类型待核定
-    func pfmerge(destkey: String, sourcekeys!: Array<String> = []): T  // 返回类型待核定
-    func pfselftest(): T  // 返回类型待核定
+    func pfmerge(destkey: String, sourcekeys!: Array<String> = []): Bool
+    func pfselftest(): Bool
 }
 ```
 

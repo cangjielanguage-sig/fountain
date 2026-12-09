@@ -139,3 +139,21 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 | `command` | 607 条签名快照（生成器产出）、参数展开合法性、`UnavailableNodeCommand` 全量抛异常 |
 | `pool`/`client` | 借还模板、阻塞池 0/0、订阅独立连接、`switchMaster` 广播、重试矩阵 |
 | 集成 | 单节点、主从、环、Sentinel、集群、伪集群各一组冒烟命令 |
+
+## 12. local mode 要求
+
+仓库统一开启局部模式（`cjpm.toml` 的 `compile-option` 含 `--enable-local-mode`，与 `f_base` 一致），`f_redis` 必须按同一语义书写，否则会在依赖边界处出现 `@local!` 传参不兼容。
+
+| 代码范围 | 修饰 | 理由 |
+| --- | --- | --- |
+| **对外公开**的类型（`Command`、各 `*Command`、`SinglePool`、`Resp`（模块内 `protected`）、`Redis`、`MasterSlaves`、`Subscription`、异常类…） | **不加 `@local`** | 公开/跨模块可见的类型必须能被外部持有与逃逸；加 `@local!` 会让外部无法使用 |
+| **模块内部实现**、不对外暴露的类（解码器、编码器、哈希环节点、槽区间、拓扑快照、内部状态机等） | **`@local!`** | 生命周期不出模块，交给编译器做局部化优化 |
+| 仅在函数体内作为**局部变量**出现、且不逃逸的类 | **`@local!`** | 同上；这类对象禁止被存入全局/堆结构 |
+
+三条约束：
+
+1. **`@local!` 类型不得出现在任何公开签名里**（参数、返回值、字段都不行），否则使用方拿到的是不可逃逸值，编译期即失败。
+2. `@local!` 对象**不得进入**需要跨调用存活的容器（如池里的 `Command`、`AtomicReference` 里的对象）；确需跨调用存活的对象一律不加 `@local`。
+3. 模块内部若某类开始需要跨调用存活（例如从"临时解析结果"变成"缓存的槽表"），必须去掉 `@local!` 并把该变化写进本节的表格——这是签名级改动，需回评审。
+
+验证方式：`cjpm build` 必须零错误（`--enable-local-mode` 生效），且 `@local!` 相关错误在 review 时按"是否越界到公开签名"判读。
