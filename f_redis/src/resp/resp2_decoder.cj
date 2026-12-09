@@ -38,9 +38,7 @@ internal class Resp2Decoder {
 
     /** 追加字节（可多次调用以模拟分片到达）。 */
     func feed(bytes: Array<Byte>): Unit {
-        for (b in bytes) {
-            buf.add(b)
-        }
+        buf.add(all: bytes)
     }
 
     /** 取下一个完整帧；缓冲区不足时返回 None 且不消耗任何字节。 */
@@ -60,11 +58,7 @@ internal class Resp2Decoder {
         if (pos == 0) {
             return
         }
-        let rest = ArrayList<Byte>()
-        for (i in pos..buf.size) {
-            rest.add(buf[i])
-        }
-        buf = rest
+        buf = ArrayList<Byte>(buf[pos..])
         pos = 0
     }
 
@@ -106,11 +100,7 @@ internal class Resp2Decoder {
     }
 
     private func slice(start: Int64, end: Int64): Array<Byte> {
-        let out = ArrayList<Byte>()
-        for (i in start..end) {
-            out.add(buf[i])
-        }
-        return out.toArray()
+        return buf[start..end].toArray()
     }
 
     /** 十进制解析：RESP 的整数/长度都是纯十进制，手写解析避免依赖 std 的转换入口。 */

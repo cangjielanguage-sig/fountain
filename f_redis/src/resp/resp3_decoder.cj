@@ -31,9 +31,7 @@ internal class Resp3Decoder {
     init() {}
 
     func feed(bytes: Array<Byte>): Unit {
-        for (b in bytes) {
-            buf.add(b)
-        }
+        buf.add(all: bytes)
     }
 
     func next(): ?Reply {
@@ -52,11 +50,7 @@ internal class Resp3Decoder {
         if (pos == 0) {
             return
         }
-        let rest = ArrayList<Byte>()
-        for (i in pos..buf.size) {
-            rest.add(buf[i])
-        }
-        buf = rest
+        buf = ArrayList<Byte>(buf[pos..])
         pos = 0
     }
 
@@ -112,11 +106,7 @@ internal class Resp3Decoder {
     }
 
     private func slice(start: Int64, end: Int64): Array<Byte> {
-        let out = ArrayList<Byte>()
-        for (i in start..end) {
-            out.add(buf[i])
-        }
-        return out.toArray()
+        return buf[start..end].toArray()
     }
 
     private func parseInteger(text: String): Int64 {
@@ -235,11 +225,7 @@ internal class Resp3Decoder {
     }
 
     private func sliceOf(bytes: Array<Byte>, start: Int64, end: Int64): Array<Byte> {
-        let out = ArrayList<Byte>()
-        for (i in start..end) {
-            out.add(bytes[i])
-        }
-        return out.toArray()
+        return bytes[start..end]
     }
 
     private func parseAggregate(prefix: Int64): Reply {
