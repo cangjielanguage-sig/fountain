@@ -33,7 +33,8 @@ internal class SinglePool {
     private let borrowTimeout: Duration
     private let endpoint: String
 
-    init(config: EndpointConfig, maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
+    init(config: EndpointConfig, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
+         borrowTimeout!: Duration = Duration.Max,
          commandTimeout!: ?Duration = None, checkOnBorrowing!: Bool = false,
          checkOnReturning!: Bool = false) {
         this.endpoint = config.peer()
@@ -56,6 +57,8 @@ internal class SinglePool {
             .setDestroier({ c: SingleClient =>
                 c.close()
             })
+            .setInitSize(initSize)
+            .setMinSize(minSize)
             .setCheckOnCreation(false)
             .setCheckOnBorrowing(checkOnBorrowing)
             .setCheckOnReturning(checkOnReturning)
