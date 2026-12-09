@@ -596,13 +596,7 @@ public class FStoreVectorStore <: VectorStore {
     }
 
     private func persistFilterFields(fields: Array<String>): Unit {
-        var text = ''
-        for(field in fields){
-            if(!text.isEmpty()){
-                text += ','
-            }
-            text += field
-        }
+        let text = String.join(fields, delimiter: ",")
         store.add(CONFIG_KEY.toArray(), text.toArray())
         ()
     }

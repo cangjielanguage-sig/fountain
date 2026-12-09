@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_llm.dao.mysql
 
 import std.collection.*
+import fountain::f_base.StringGenerator
 
 import fountain::f_orm.*
 import fountain::f_orm.macros.*
@@ -48,12 +49,14 @@ public interface MySqlMemoryDAO <: RootDAO {
                      annPath: String, limit: Int64): ArrayList<HashMap<String, Any>> {
         var filter = 'SELECT JSON_ARRAYAGG(id) FROM llm_memory WHERE user_id = ${userId}'
         if(namespaces.size > 0){
-            var quoted = ''
+            let quoted = StringGenerator()
             for(index in 0..namespaces.size){
                 if(index > 0){
-                    quoted += ','
+                    quoted.append(r',')
                 }
-                quoted += "'" + daoEscape(namespaces[index]) + "'"
+                quoted.append("'")
+                quoted.append(daoEscape(namespaces[index]))
+                quoted.append("'")
             }
             filter += " AND namespace IN (${quoted})"
         }

@@ -132,13 +132,6 @@ public class Stores {
     }
 
     private static func namesOf(names: ArrayList<String>): String {
-        var text = ''
-        for(index in 0..names.size){
-            if(index > 0){
-                text += ', '
-            }
-            text += names[index]
-        }
-        text
+        String.join(names.toArray(), delimiter: ", ")
     }
 }

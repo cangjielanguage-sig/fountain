@@ -36,16 +36,10 @@ func splitWhitespace(line: String): Array<String> {
 
 /** 把 `tokens[start..]` 重新用单空格拼接，用于恢复带空格的挂载点。 */
 func joinFrom(tokens: Array<String>, start: Int64): String {
-    var result = ""
-    var index = start
-    while (index < tokens.size) {
-        if (!result.isEmpty()) {
-            result += " "
-        }
-        result += tokens[index]
-        index += 1
+    if (start >= tokens.size) {
+        return ""
     }
-    result
+    String.join(tokens[start..tokens.size], delimiter: " ")
 }
 
 /** 解析成功返回 Some；供各探针把「格式错误」统一收敛为 COLLECT 错误。 */

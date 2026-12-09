@@ -203,16 +203,7 @@ public class ReportBuilder {
     }
 
     private static func joinLines(lines: ArrayList<String>, separator: String): String {
-        var result = ""
-        var first = true
-        for (line in lines) {
-            if (!first) {
-                result += separator
-            }
-            result += line
-            first = false
-        }
-        result
+        String.join(lines.toArray(), delimiter: separator)
     }
 
     private static func escape(value: String): String {

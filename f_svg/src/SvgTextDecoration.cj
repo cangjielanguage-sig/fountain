@@ -56,14 +56,7 @@ public struct SvgTextDecoration <: Equatable<SvgTextDecoration> & ToString {
         if (this.lineThrough) {
             parts.add("line-through")
         }
-        var text = ""
-        for (index in 0..parts.size) {
-            if (index > 0) {
-                text += " "
-            }
-            text += parts[index]
-        }
-        text
+        String.join(parts.toArray(), delimiter: " ")
     }
 
     /** 解析关键字列表；非法 token 返回 `None`。 */

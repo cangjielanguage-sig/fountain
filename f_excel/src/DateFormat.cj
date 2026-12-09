@@ -34,14 +34,14 @@ internal func hasElapsedMarker(code: String): Bool {
     while (i < runes.size) {
         if (runes[i] == r'[') {
             var j = i + 1
-            var content = ""
+            let content = StringGenerator()
             while (j < runes.size && runes[j] != r']') {
-                content += runes[j].toString()
+                content.append(runes[j])
                 j++
             }
-            if (j < runes.size && !content.isEmpty()) {
+            if (j < runes.size && content.size > 0) {
                 var allElapsed = true
-                for (r in content.runes()) {
+                for (r in content.toString().runes()) {
                     let lower = r.toString().toAsciiLower()
                     if (lower != "h" && lower != "m" && lower != "s") {
                         allElapsed = false

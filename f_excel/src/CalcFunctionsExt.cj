@@ -641,22 +641,22 @@ internal func fnSubstitute(ev: Evaluator, args: Array<Expr>): CalcValue {
     }
     var seen: Int64 = 0
     var i: Int64 = 0
-    var out = ""
+    let out = StringGenerator()
     while (i < text.size) {
         if (i + old.size <= text.size && text[i..i + old.size] == old) {
             seen++
             if (seen == instance) {
-                out += replacement
+                out.append(replacement)
             } else {
-                out += old
+                out.append(old)
             }
             i += old.size
         } else {
-            out += text[i..i + 1]
+            out.append(text[i..i + 1])
             i++
         }
     }
-    CalcValue.Text(out)
+    CalcValue.Text(out.toString())
 }
 
 internal func fnReplace(ev: Evaluator, args: Array<Expr>): CalcValue {

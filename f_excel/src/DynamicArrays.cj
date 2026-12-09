@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_excel
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 
 /** `FILTER(array, include, [if_empty])`：按行或按列筛选。 */
 internal func fnFilter(ev: Evaluator, args: Array<Expr>): CalcValue {
@@ -136,12 +137,12 @@ internal func fnUnique(ev: Evaluator, args: Array<Expr>): CalcValue {
 }
 
 private func rowKey(row: Array<CalcValue>): String {
-    var out = ""
+    let out = StringGenerator()
     for (item in row) {
-        out += item.toString()
-        out += "\u{1F}"
+        out.append(item)
+        out.append("\u{1F}")
     }
-    out
+    out.toString()
 }
 
 /** `SEQUENCE(rows, [cols], [start], [step])`。 */

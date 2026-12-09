@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_store
 
+import fountain::f_base.StringGenerator
+
 /** 层级管理：管理 L0~Ln 各层的 SSTable 列表，提供带过期检查的 get 查询
  *
  *  无锁设计：用 AtomicReference 替代 Mutex 保护每层的 SSTable 列表。
@@ -288,17 +290,17 @@ class LevelManager {
 
     /** 调试用：返回各层 SSTable 数量摘要 */
     func levelSummary(): String {
-        var s = ""
+        let s = StringGenerator()
         for (level in 0..levelCount) {
             let sstList = levels[level].load()
             let cnt = sstList.size
             if (cnt > 0) {
                 if (s.size > 0) {
-                    s += ", "
+                    s.append(", ")
                 }
-                s += "L${level}:${cnt}"
+                s.append("L${level}:${cnt}")
             }
         }
-        s
+        s.toString()
     }
 }

@@ -18,6 +18,7 @@ package fountain::f_rule.table
 import std.collection.{ArrayList, HashMap}
 import std.convert.*
 import std.sync.Mutex
+import fountain::f_base.StringGenerator
 import fountain::f_jit.Compiler
 import fountain::f_log.LoggerFactory
 import fountain::f_rule.condition.{Constraint, JitExpression, Operand, Operator, Pattern}
@@ -439,19 +440,19 @@ public class TableCompiler {
     }
 
     private func conditionKey(row: TableRow): String {
-        var key = ""
+        let key = StringGenerator()
         var index: Int64 = 0
         for (column in table_.columns) {
             if (column.kind == ColumnKind.When || column.kind == ColumnKind.Expr) {
                 match (row.values[index]) {
                     case Some(text) =>
                         let trimmed = text.trimAscii()
-                        key += "${trimmed.size}:${trimmed};"
-                    case None => key += "-;"
+                        key.append("${trimmed.size}:${trimmed};")
+                    case None => key.append("-;")
                 }
             }
             index += 1
         }
-        key
+        key.toString()
     }
 }

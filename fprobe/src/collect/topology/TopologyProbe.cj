@@ -210,12 +210,5 @@ private func edgeKey(from: String, localPort: String, to: String, remotePort: St
 }
 
 private func joinErrors(errors: ArrayList<String>): String {
-    var result = ""
-    for (message in errors) {
-        if (!result.isEmpty()) {
-            result += "; "
-        }
-        result += message
-    }
-    result
+    String.join(errors.toArray(), delimiter: "; ")
 }

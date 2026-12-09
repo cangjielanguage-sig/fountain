@@ -15,7 +15,7 @@ limitations under the License.
 */
 package fountain::fprobe.llm
 
-import std.collection.ArrayList
+import fountain::f_base.*
 import fountain::f_data.*
 
 /**
@@ -55,22 +55,15 @@ public class AdviceParser {
             if (lines[end - 1].trimAscii().startsWith("```")) {
                 end -= 1
             }
-            let body = ArrayList<String>(lines[1..end])
-            return join(body, "\n").trimAscii()
+            let body = StringGenerator()
+            for (l in lines[1..end]) {
+                if (body.size > 0) {
+                    body.append(r'\n')
+                }
+                body.append(l)
+            }
+            return body.toString().trimAscii()
         }
         trimmed
-    }
-
-    private static func join(lines: ArrayList<String>, separator: String): String {
-        var result = ""
-        var first = true
-        for (line in lines) {
-            if (!first) {
-                result += separator
-            }
-            result += line
-            first = false
-        }
-        result
     }
 }
