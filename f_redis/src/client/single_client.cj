@@ -236,7 +236,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         if (full) { a.add("FULL") }
         let r = this.dispatch("ARINFO", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func arinsert(key: String, values: Array<String>): Int64 {
@@ -424,7 +424,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         let r = this.dispatch("BF.DEBUG", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func bfExists(key: String, item: String): Bool {
@@ -444,7 +444,7 @@ public class SingleClient <: Command {
         if (iTEMS) { a.add("ITEMS") }
         if (eXPANSION) { a.add("EXPANSION") }
         let r = this.dispatch("BF.INFO", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64 = None, error!: ?Float64 = None, expansion!: ?Int64 = None, nocreate!: Bool = false, nonscaling!: Bool = false, items!: Bool = false): ArrayList<Bool> {
@@ -794,7 +794,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         let r = this.dispatch("CF.DEBUG", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func cfDel(key: String, item: String): Bool {
@@ -817,7 +817,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         let r = this.dispatch("CF.INFO", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func cfInsert(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
@@ -1026,7 +1026,7 @@ public class SingleClient <: Command {
     public func clientTrackinginfo(): HashMap<String, String> {
         let a = Array<String>()
         let r = this.dispatch("CLIENT TRACKINGINFO", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func clientUnblock(clientId: Int64, timeout!: ?Duration = None, error!: Bool = false): Int64 {
@@ -1321,7 +1321,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         let r = this.dispatch("CMS.INFO", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func cmsInitbydim(key: String, width: Int64, depth: Int64, cellSize!: Bool = false, size!: ?Int64 = None): Bool {
@@ -1431,7 +1431,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         for (x in parameters) { a.add(elem(x)) }
         let r = this.dispatch("CONFIG GET", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func configHelp(): ArrayList<String> {
@@ -1672,7 +1672,7 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): PendingReply {
+    public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): ArrayList<HashMap<String, String>> {
         let a = ArrayList<String>()
         a.add(elem(index))
         a.add(elem(query))
@@ -1740,7 +1740,7 @@ public class SingleClient <: Command {
         }
         if (let Some(x) <- dialect) { a.add("DIALECT"); a.add(elem(x)) }
         let r = this.dispatch("FT.AGGREGATE", a.toArray(), false)
-        return PendingReply(r)
+        return asFlatMapList(r)
     }
 
     public func ftAliasadd(alias: String, index: String): Bool {
@@ -1789,14 +1789,14 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(option))
         let r = this.dispatch("FT.CONFIG GET", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func ftConfigHelp(option: String): HashMap<String, String> {
         let a = ArrayList<String>()
         a.add(elem(option))
         let r = this.dispatch("FT.CONFIG HELP", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func ftConfigSet(option: String, value: String): Bool {
@@ -2022,11 +2022,11 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func ftInfo(index: String): PendingReply {
+    public func ftInfo(index: String): HashMap<String, String> {
         let a = ArrayList<String>()
         a.add(elem(index))
         let r = this.dispatch("FT.INFO", a.toArray(), false)
-        return PendingReply(r)
+        return asFlatMap(r)
     }
 
     public func ftProfile(index: String, query: String, search!: Bool = false, aggregate!: Bool = false, hybrid!: Bool = false, limited!: Bool = false, queryword!: Bool = false): PendingReply {
@@ -2605,7 +2605,7 @@ public class SingleClient <: Command {
         }
         if (let Some(x) <- setnameClientname) { a.add("SETNAME"); a.add(elem(x)) }
         let r = this.dispatch("HELLO", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func hexists(key: String, field: String): Bool {
@@ -2671,7 +2671,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         let r = this.dispatch("HGETALL", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func hgetdel(key: String, fieldsFields: Array<String>): ArrayList<?String> {
@@ -4617,7 +4617,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         let r = this.dispatch("TDIGEST.INFO", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func tdigestMax(key: String): Int64 {
@@ -4722,7 +4722,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         let r = this.dispatch("TOPK.INFO", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func topkList(key: String, withcount!: Bool = false): ArrayList<String> {
@@ -5336,7 +5336,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         let r = this.dispatch("VINFO", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func vismember(key: String, element: String): Bool {
@@ -5690,7 +5690,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- count) { a.add(elem(x)) }
         if (let Some(x) <- consumer) { a.add(elem(x)) }
         let r = this.dispatch("XPENDING", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func xrange(key: String, start: String, end: String, count!: ?Int64 = None): ArrayList<StreamEntry> {
@@ -6163,14 +6163,14 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(option))
         let r = this.dispatch("_FT.CONFIG GET", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func ftConfigHelpLegacy(option: String): HashMap<String, String> {
         let a = ArrayList<String>()
         a.add(elem(option))
         let r = this.dispatch("_FT.CONFIG HELP", a.toArray(), false)
-        return asStringMap(r)
+        return asFlatMap(r)
     }
 
     public func ftConfigSetLegacy(option: String, value: String): Bool {

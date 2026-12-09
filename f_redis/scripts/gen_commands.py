@@ -778,6 +778,8 @@ RETURN_OVERRIDES = {
     'SLOWLOG GET': 'ArrayList<SlowlogEntry>',
     'MODULE LIST': 'ArrayList<HashMap<String, String>>',
     'REPLCONF': 'String',
+    'FT.INFO': 'HashMap<String, String>',
+    'FT.AGGREGATE': 'ArrayList<HashMap<String, String>>',
 }
 
 
@@ -1059,6 +1061,7 @@ CONV = {
     'LuaValue': 'asLuaValue',
     'ArrayList<SlowlogEntry>': 'asSlowlogEntries',
     'ArrayList<HashMap<String, String>>': 'asFlatMapList',
+    'HashMap<String, String>': 'asFlatMap',
 }
 
 
@@ -1303,6 +1306,37 @@ def client_body(method, params, ret, todo, cmd, body_lines, is_write):
 
 # 多态命令的"单值变体"：接口里那条签名的返回形状取决于参数（带 count 与否），
 # 这里按决策 1 追加不带 count 的专用方法，名称加 One 后缀（旧方法保留，承载常用变体）。
+# 子命令方法：(方法名, 基础命令, 子命令 token 列表, [(形参名, 类型)], 返回类型, 转换器)
+# 基础命令是「分派器」（ACL/COMMAND/CONFIG/MEMORY/SLOWLOG/XINFO…），返回形状随子命令变化；
+# 按决策 1 的做法，为常用子命令各生成一个类型确定的方法。
+SUBCOMMAND_METHODS = [
+    ('xinfoStream', 'XINFO', ['STREAM'], [('key', 'String')], 'HashMap<String, String>', 'asFlatMap'),
+    ('xinfoGroups', 'XINFO', ['GROUPS'], [('key', 'String')], 'ArrayList<HashMap<String, String>>', 'asFlatMapList'),
+    ('xinfoConsumers', 'XINFO', ['CONSUMERS'], [('key', 'String'), ('group', 'String')],
+     'ArrayList<HashMap<String, String>>', 'asFlatMapList'),
+    ('aclWhoami', 'ACL', ['WHOAMI'], [], 'String', 'asStringOrEmpty'),
+    ('aclList', 'ACL', ['LIST'], [], 'ArrayList<String>', 'asStringList'),
+    ('aclUsers', 'ACL', ['USERS'], [], 'ArrayList<String>', 'asStringList'),
+    ('aclCat', 'ACL', ['CAT'], [], 'ArrayList<String>', 'asStringList'),
+    ('aclGetuser', 'ACL', ['GETUSER'], [('username', 'String')], 'HashMap<String, String>', 'asFlatMap'),
+    ('aclDeluser', 'ACL', ['DELUSER'], [('usernames', 'Array<String>')], 'Int64', 'asInt'),
+    ('commandCount', 'COMMAND', ['COUNT'], [], 'Int64', 'asInt'),
+    ('commandList', 'COMMAND', ['LIST'], [], 'ArrayList<String>', 'asStringList'),
+    ('configGet', 'CONFIG', ['GET'], [('patterns', 'Array<String>')], 'HashMap<String, String>', 'asFlatMap'),
+    ('configSet', 'CONFIG', ['SET'], [('params', 'Array<String>')], 'String', 'asStringOrEmpty'),
+    ('configRewrite', 'CONFIG', ['REWRITE'], [], 'String', 'asStringOrEmpty'),
+    ('configResetstat', 'CONFIG', ['RESETSTAT'], [], 'String', 'asStringOrEmpty'),
+    ('memoryUsage', 'MEMORY', ['USAGE'], [('key', 'String')], '?Int64', 'asOptInt'),
+    ('memoryDoctor', 'MEMORY', ['DOCTOR'], [], 'String', 'asStringOrEmpty'),
+    ('memoryStats', 'MEMORY', ['STATS'], [], 'HashMap<String, String>', 'asFlatMap'),
+    ('memoryPurge', 'MEMORY', ['PURGE'], [], 'String', 'asStringOrEmpty'),
+    ('slowlogLen', 'SLOWLOG', ['LEN'], [], 'Int64', 'asInt'),
+    ('slowlogReset', 'SLOWLOG', ['RESET'], [], 'String', 'asStringOrEmpty'),
+    ('latencyReset', 'LATENCY', ['RESET'], [], 'Int64', 'asInt'),
+    ('moduleLoad', 'MODULE', ['LOAD'], [('path', 'String')], 'String', 'asStringOrEmpty'),
+    ('moduleUnload', 'MODULE', ['UNLOAD'], [('name', 'String')], 'String', 'asStringOrEmpty'),
+]
+
 MANUAL_METHODS = [
     ('    public func bitfieldOps(key: String, ops: Array<BitfieldOp>): ArrayList<?Int64> {',
      ['        let a = ArrayList<String>()',
@@ -1379,6 +1413,27 @@ def emit_client():
     body.append('')
     for r in rows:
         body.append(client_method(r))
+        body.append('')
+    _existing_methods = {r[1] for r in rows}
+    for (name, base_cmd, tokens, params, ret, cast) in SUBCOMMAND_METHODS:
+        if name in _existing_methods:
+            continue
+        sig_parts = []
+        for (pname, ptype) in params:
+            sig_parts.append(pname + ': ' + ptype)
+        body.append('    public func ' + name + '(' + ', '.join(sig_parts) + '): ' + ret + ' {')
+        body.append('        let a = ArrayList<String>()')
+        for t in tokens:
+            body.append('        a.add("' + t + '")')
+        for (pname, ptype) in params:
+            if ptype.endswith('>') and ptype.startswith('Array'):
+                body.append('        for (x in ' + pname + ') { a.add(elem(x)) }')
+            else:
+                body.append('        a.add(elem(' + pname + '))')
+        cmd_text = base_cmd + (' ' + ' '.join(tokens) if tokens else '')
+        body.append('        let r = this.dispatch("' + cmd_text + '", a.toArray(), false)')
+        body.append('        return ' + cast + '(r)')
+        body.append('    }')
         body.append('')
     for (sig, body_lines) in MANUAL_METHODS:
         body.append(sig)

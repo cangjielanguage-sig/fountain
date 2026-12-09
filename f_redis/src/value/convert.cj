@@ -277,3 +277,15 @@ protected func asFlatMapList(reply: Reply): ArrayList<HashMap<String, String>> {
     }
     return out
 }
+
+/** 扁平键值对数组 → `HashMap`（`XINFO STREAM`、`FT.INFO` 等）。 */
+protected func asFlatMap(reply: Reply): HashMap<String, String> {
+    let flat = itemsOf(reply)
+    let m = HashMap<String, String>()
+    var i = 0
+    while (i + 1 < flat.size) {
+        m[lenientText(flat[i])] = lenientText(flat[i + 1])
+        i += 2
+    }
+    return m
+}
