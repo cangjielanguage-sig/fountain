@@ -4348,7 +4348,7 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func sort(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false, storeDestination!: ?String = None): PendingReply {
+    public func sort(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): ArrayList<String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- byPattern) { a.add("BY"); a.add(elem(x)) }
@@ -4364,9 +4364,8 @@ public class SingleClient <: Command {
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
         if (alphaSorting) { a.add("ALPHA") }
-        if (let Some(x) <- storeDestination) { a.add("STORE"); a.add(elem(x)) }
         let r = this.dispatch("SORT", a.toArray(), false)
-        return PendingReply(r)
+        return asStringList(r)
     }
 
     public func sortRo(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): PendingReply {
@@ -6186,6 +6185,28 @@ public class SingleClient <: Command {
         a.add(elem(value))
         let r = this.dispatch("_FT.CONFIG SET", a.toArray(), false)
         return asBool(r)
+    }
+
+    public func sortStore(key: String, destination: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): Int64 {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        if (let Some(x) <- byPattern) { a.add("BY"); a.add(elem(x)) }
+        if ((limitOffset.isSome() || limitCount.isSome())) {
+            a.add("LIMIT")
+            if (let Some(x) <- limitOffset) { a.add(elem(x)) }
+            if (let Some(x) <- limitCount) { a.add(elem(x)) }
+        }
+        if (getPatterns.size > 0) {
+            a.add("GET")
+            for (x in getPatterns) { a.add(elem(x)) }
+        }
+        if (asc) { a.add("ASC") }
+        if (desc) { a.add("DESC") }
+        if (alphaSorting) { a.add("ALPHA") }
+        a.add("STORE")
+        a.add(elem(destination))
+        let r = this.dispatch("SORT", a.toArray(), true)
+        return asInt(r)
     }
 
     public func zrandmemberOne(key: String): ?String {

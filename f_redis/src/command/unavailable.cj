@@ -1675,7 +1675,7 @@ public class UnavailableNodeCommand <: Command {
     public func scan(cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64, typeCmd!: ?String): (Int64, ArrayList<String>) {
         throw UnavailableNodeException(peer)
     }
-    public func sort(key: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool, storeDestination!: ?String): PendingReply {
+    public func sort(key: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
     public func sortRo(key: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool): PendingReply {

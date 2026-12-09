@@ -748,6 +748,10 @@ EXTRA_LOOKUP = {}
 
 
 
+EXCLUDE_PARAMS = {
+    'SORT': {'storeDestination'},
+}
+
 RETURN_OVERRIDES = {
     'XRANGE': 'ArrayList<StreamEntry>',
     'XREVRANGE': 'ArrayList<StreamEntry>',
@@ -760,6 +764,7 @@ RETURN_OVERRIDES = {
     'CLUSTER REPLICAS': 'ArrayList<ClusterNode>',
     'CLUSTER SLAVES': 'ArrayList<ClusterNode>',
     'FT.SEARCH': 'SearchResult',
+    'SORT': 'ArrayList<String>',
 }
 
 
@@ -903,6 +908,11 @@ def params_for_cj(row, with_defaults=False):
         for a in _drop_keynum(e.get('arguments', [])):
             _expand_arg(a, out, used)
         # 仓颉要求位置参数在前、命名参数在后：按此重排（位置参数的相对顺序不变）
+        excl = EXCLUDE_PARAMS.get(cmd, set())
+        if excl:
+            def pname(d):
+                return d.split(':')[0].replace('!', '').strip()
+            out = [d for d in out if pname(d) not in excl]
         positional = [d for d in out if '!:' not in d]
         named = [d for d in out if '!:' in d]
         return ', '.join(positional + named)
@@ -1150,7 +1160,7 @@ def client_method(row):
     params = params_for_cj(row, with_defaults=True)
     lines = ['        let a = ArrayList<String>()']
     try:
-        emit_nodes(plan, lines)
+        emit_nodes(prune_plan(plan, EXCLUDE_PARAMS.get(cmd, set())), lines)
     except Unsupported:
         return ('    public func ' + m + '(' + params + '): PendingReply {\n'
                 + '        return PendingReply.error("参数拼装待完善（T5.1b3）：' + cmd + '")\n    }')
@@ -1214,6 +1224,22 @@ def emit_leaf(n, lines, indent, skip_token):
             lines.append(indent + 'a.add(elem(' + name + '))')
 
 
+def prune_plan(nodes, excl):
+    out = []
+    for n in nodes:
+        if n['kind'] == 'group':
+            kids = prune_plan(n['children'], excl)
+            if kids:
+                n = dict(n)
+                n['children'] = kids
+                out.append(n)
+            continue
+        if n.get('name') in excl:
+            continue
+        out.append(n)
+    return out
+
+
 def emit_nodes(nodes, lines, indent='        '):
     for n in nodes:
         if n['kind'] != 'group':
@@ -1260,6 +1286,11 @@ def client_body(method, params, ret, todo, cmd, body_lines, is_write):
 
 # 多态命令的"单值变体"：接口里那条签名的返回形状取决于参数（带 count 与否），
 # 这里按决策 1 追加不带 count 的专用方法，名称加 One 后缀（旧方法保留，承载常用变体）。
+VARIANT_SPECS = [
+    ('sortStore', 'SORT', 'destination: String',
+     ['        a.add("STORE")', '        a.add(elem(destination))'], 'Int64', 'asInt'),
+]
+
 VARIANT_METHODS = [
     ('zrandmemberOne', 'zrandmember', 'key: String', '?String', 'ZRANDMEMBER'),
     ('srandmemberOne', 'srandmember', 'key: String', '?String', 'SRANDMEMBER'),
@@ -1318,6 +1349,27 @@ def emit_client():
     body.append('')
     for r in rows:
         body.append(client_method(r))
+        body.append('')
+    for (name, base_cmd, extra_param, extra_lines, ret, cast) in VARIANT_SPECS:
+        row = next((r for r in rows if r[0] == base_cmd), None)
+        if row is None:
+            continue
+        globals()['RECORDING'] = True
+        globals()['PLAN_TREE'] = {'kind': 'root', 'children': []}
+        globals()['PLAN_STACK'] = [globals()['PLAN_TREE']]
+        params = params_for_cj(row, with_defaults=True)
+        plan = globals()['PLAN_TREE']['children']
+        globals()['RECORDING'] = False
+        pos = [d for d in params.split(', ') if '!:' not in d]
+        named = [d for d in params.split(', ') if '!:' in d]
+        merged = ', '.join(pos + [extra_param] + named)
+        body.append('    public func ' + name + '(' + merged + '): ' + ret + ' {')
+        body.append('        let a = ArrayList<String>()')
+        emit_nodes(prune_plan(plan, EXCLUDE_PARAMS.get(base_cmd, set())), body)
+        body.extend(extra_lines)
+        body.append('        let r = this.dispatch("' + base_cmd + '", a.toArray(), true)')
+        body.append('        return ' + cast + '(r)')
+        body.append('    }')
         body.append('')
     for (name, _base, params, ret, cmd) in VARIANT_METHODS:
         body.append('    public func ' + name + '(' + params + '): ' + ret + ' {')
