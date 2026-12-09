@@ -159,11 +159,7 @@ private func lenientFloat(reply: Reply): Option<Float64> {
 
 /** 文本转浮点；解析失败返回 `None`（分数缺失或格式异常不应让整次检索失败）。 */
 private func tryFloat(text: String): Option<Float64> {
-    try {
-        return Some(Float64.parse(text))
-    } catch (e: Exception) {
-        return None
-    }
+    return Float64.tryParse(text)
 }
 
 private func isArrayReply(reply: Reply): Bool {
