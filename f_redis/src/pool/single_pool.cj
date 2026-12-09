@@ -34,7 +34,8 @@ internal class SinglePool {
     private let endpoint: String
 
     init(config: EndpointConfig, maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
-         commandTimeout!: ?Duration = None, checkOnReturning!: Bool = false) {
+         commandTimeout!: ?Duration = None, checkOnBorrowing!: Bool = false,
+         checkOnReturning!: Bool = false) {
         this.endpoint = config.peer()
         this.borrowTimeout = borrowTimeout
         let cfg = config
@@ -43,11 +44,20 @@ internal class SinglePool {
                 SingleClient(Resp(cfg), timeout: commandTimeout)
             })
             .setChecker({ c: SingleClient =>
-                !c.isClosed()
+                if (c.isClosed()) {
+                    return false
+                }
+                try {
+                    c.ping() == "PONG"
+                } catch (e: Exception) {
+                    false
+                }
             })
             .setDestroier({ c: SingleClient =>
                 c.close()
             })
+            .setCheckOnCreation(false)
+            .setCheckOnBorrowing(checkOnBorrowing)
             .setCheckOnReturning(checkOnReturning)
             .setMaxSize(maxSize)
             .setCheckInterval(100 * Duration.millisecond)

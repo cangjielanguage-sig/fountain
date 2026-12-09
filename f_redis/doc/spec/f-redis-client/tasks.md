@@ -40,15 +40,15 @@
 
 - [x] T3.1 22 个分类接口文件 + `Command` 组合根（生成器 `--emit-cj` 产出，`--check-cj` 校验）；构建零错误
 - [x] T3.2 `UnavailableNodeCommand`：`public` 构造（`peer`）、607 个方法统一抛 `UnavailableNodeException('host:port')`、`isClosed()` 恒 false、`close()` 空操作；4 用例绿
+- [ ] T2.9 `Resp` 握手阶段超时：建连与握手当前无超时（`commandTimeout=None` 时永久阻塞），需引入 `connectTimeout`（默认 3s）覆盖 `connect` 与握手读
 - [ ] T3.4 为 103 条 `T` 定义专用返回结构：流条目（`XRANGE`/`XREAD`/`XCLAIM`/`XAUTOCLAIM`）、搜索结果（`FT.SEARCH`/`FT.AGGREGATE`/`FT.CURSOR`/`FT.INFO`）、地理结果（`GEORADIUS*`/`GEOPOS`/`GEOSEARCH`）、集群描述（`CLUSTER SLOTS`/`SHARDS`/`NODES`/`LINKS`/`REPLICAS`）、多形态（`HRANDFIELD`/`LPOS`/`ZRANDMEMBER`/`SORT`/`VEMB`/`VSIM`/`TS.MRANGE`）、脚本任意值（`EVAL`/`FCALL`）、管理类复合（`ACL LOG`/`COMMAND DOCS`/`ROLE`/`SLOWLOG GET`）、内部命令（`HIMPORT*`/`PFDEBUG`/`SYNC`）；定型后回填本清单与签名基线
 - [x] T3.3 转换器：`Reply` → 对外类型（`asString`/`asInt`/`asFloat`/`asBool`/`asStringList`/`asStringMap`/`asStringSet`/`asScoredPairs`）；空值与形状不符的拒绝语义明确（15 用例绿）
 
 ## 4. 路由与池（`ring`/`pool`）
 
 - [x] T4.1 `HashRing`：160 虚拟节点/节点、`murmurHash` 128 位、升序数组二分查找 + 回绕（改用有序 `ArrayList`，未依赖 `TreeMap` 的 floor/ceiling）；用例 7 条覆盖稳定性、分布、扩容只接管、缩容、重复删除（绿）
-- [~] T4.2 `SinglePool` 实现完成（builder + creator/checker/destroier、借出超时、关闭即拒借），**用例暂缺**：
-  关闭路径实测会长时间阻塞（首轮 13 分钟、加 `awaitTermination` 后仍 6 分钟，移除该用例后整套 30 秒跑完），
-  判定为 `f_pool.Pool.close()` 的等待语义待查；补测需先做最小复现实验（T4.2a）
+- [x] T4.2 `SinglePool`：builder（creator/checker/destroier、`checkOnBorrowing`/`checkOnReturning`、`checkOnCreation=false`）、借出超时、关闭即拒借；用例 3 条（借还复用、关闭标记、关闭后快速失败）；整套 26 秒
+- [x] T4.2a 关闭路径阻塞定位：`Pool.close()` 本身很快（空跑探针：close 109µs、awaitTermination 12µs），**真因是握手/读没有超时**——假服务端停止服务时 `Resp.readReply` 永久阻塞；给 `SinglePool` 传 `commandTimeout` 后消失 → 新增 T2.9
 - [ ] T4.3 阻塞池：`initSize = minSize = 0`、正常返回归还、超时/断连销毁、容量背压
 - [ ] T4.4 `MultiPool`/`MultiMasterSlavePool`：节点增删与三步下线顺序、无键命令广播（字典序 + 失败清单 + `allowPartial`）
 - [ ] T4.5 `KeyIterator`：`byScan`/`byKeys` 两模式、跨节点推进、去重、二进制键
