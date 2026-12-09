@@ -1199,11 +1199,11 @@ public class SingleClient <: Command {
         return asStringOrEmpty(r)
     }
 
-    public func clusterReplicas(nodeId: String): PendingReply {
+    public func clusterReplicas(nodeId: String): ArrayList<ClusterNode> {
         let a = ArrayList<String>()
         a.add(elem(nodeId))
         let r = this.dispatch("CLUSTER REPLICAS", a.toArray(), false)
-        return PendingReply(r)
+        return asClusterNodes(r)
     }
 
     public func clusterReplicate(nodeId: String): Bool {
@@ -1251,11 +1251,11 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func clusterSlaves(nodeId: String): PendingReply {
+    public func clusterSlaves(nodeId: String): ArrayList<ClusterNode> {
         let a = ArrayList<String>()
         a.add(elem(nodeId))
         let r = this.dispatch("CLUSTER SLAVES", a.toArray(), false)
-        return PendingReply(r)
+        return asClusterNodes(r)
     }
 
     public func clusterSlotStats(slotsrangeStartSlot!: ?Int64 = None, slotsrangeEndSlot!: ?Int64 = None, orderbyMetric!: ?String = None, orderbyLimit!: ?Int64 = None, orderbyAsc!: Bool = false, orderbyDesc!: Bool = false): PendingReply {
@@ -1276,10 +1276,10 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func clusterSlots(): PendingReply {
+    public func clusterSlots(): ArrayList<ClusterSlot> {
         let a = Array<String>()
         let r = this.dispatch("CLUSTER SLOTS", a.toArray(), false)
-        return PendingReply(r)
+        return asClusterSlots(r)
     }
 
     public func clusterSyncslots(taskIds!: Array<(String, String)> = [], rdbchannelTaskId!: ?String = None, snapshotEof!: Bool = false, streamEof!: Bool = false, ackState!: ?String = None, ackOffset!: ?Int64 = None, failError!: ?String = None, confOptions!: Array<String> = [], confValues!: Array<String> = []): Bool {

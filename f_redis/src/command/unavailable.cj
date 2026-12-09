@@ -1543,7 +1543,7 @@ public class UnavailableNodeCommand <: Command {
     public func clusterNodes(): String {
         throw UnavailableNodeException(peer)
     }
-    public func clusterReplicas(nodeId: String): PendingReply {
+    public func clusterReplicas(nodeId: String): ArrayList<ClusterNode> {
         throw UnavailableNodeException(peer)
     }
     public func clusterReplicate(nodeId: String): Bool {
@@ -1564,13 +1564,13 @@ public class UnavailableNodeCommand <: Command {
     public func clusterShards(): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func clusterSlaves(nodeId: String): PendingReply {
+    public func clusterSlaves(nodeId: String): ArrayList<ClusterNode> {
         throw UnavailableNodeException(peer)
     }
     public func clusterSlotStats(slotsrangeStartSlot!: ?Int64, slotsrangeEndSlot!: ?Int64, orderbyMetric!: ?String, orderbyLimit!: ?Int64, orderbyAsc!: Bool, orderbyDesc!: Bool): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func clusterSlots(): PendingReply {
+    public func clusterSlots(): ArrayList<ClusterSlot> {
         throw UnavailableNodeException(peer)
     }
     public func clusterSyncslots(taskIds!: Array<(String, String)>, rdbchannelTaskId!: ?String, snapshotEof!: Bool, streamEof!: Bool, ackState!: ?String, ackOffset!: ?Int64, failError!: ?String, confOptions!: Array<String>, confValues!: Array<String>): Bool {

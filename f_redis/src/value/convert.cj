@@ -93,3 +93,44 @@ protected func asJson(reply: Reply): Option<JsonValue> {
         case None => return None
     }
 }
+
+private func parseClusterNode(reply: Reply): ClusterNode {
+    // 节点描述： [host, port, id, ...]；老版本可能不带 id
+    let parts = itemsOf(reply)
+    if (parts.size < 2) {
+        throw RedisErrorException("cluster node must have at least host and port")
+    }
+    let host = asString(parts[0]) ?? ""
+    let port = asInt(parts[1])
+    let id = if (parts.size >= 3) { asString(parts[2]) ?? "" } else { "" }
+    return ClusterNode(id, host, port, reply)
+}
+
+/** `CLUSTER SLOTS`：槽区间列表（每个区间含主节点与从节点数组）。 */
+protected func asClusterSlots(reply: Reply): ArrayList<ClusterSlot> {
+    let out = ArrayList<ClusterSlot>()
+    for (item in itemsOf(reply)) {
+        let parts = itemsOf(item)
+        if (parts.size < 3) {
+            throw RedisErrorException("cluster slot must have start, end and master, got ${parts.size}")
+        }
+        let start = asInt(parts[0])
+        let end = asInt(parts[1])
+        let master = parseClusterNode(parts[2])
+        let replicas = ArrayList<ClusterNode>()
+        for (i in 3..parts.size) {
+            replicas.add(parseClusterNode(parts[i]))
+        }
+        out.add(ClusterSlot(start, end, master, replicas, item))
+    }
+    return out
+}
+
+/** `CLUSTER REPLICAS`/`CLUSTER SLAVES`：节点列表。 */
+protected func asClusterNodes(reply: Reply): ArrayList<ClusterNode> {
+    let out = ArrayList<ClusterNode>()
+    for (item in itemsOf(reply)) {
+        out.add(parseClusterNode(item))
+    }
+    return out
+}

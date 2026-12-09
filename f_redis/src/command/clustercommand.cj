@@ -44,16 +44,16 @@ public interface ClusterCommand {
     func clusterMyid(): String
     func clusterMyshardid(): String
     func clusterNodes(): String
-    func clusterReplicas(nodeId: String): PendingReply
+    func clusterReplicas(nodeId: String): ArrayList<ClusterNode>
     func clusterReplicate(nodeId: String): Bool
     func clusterReset(hard!: Bool, soft!: Bool): Bool
     func clusterSaveconfig(): Bool
     func clusterSetConfigEpoch(configEpoch: Int64): Bool
     func clusterSetslot(slot: Int64, importing!: ?String, migrating!: ?String, node!: ?String, stable!: Bool): Bool
     func clusterShards(): PendingReply
-    func clusterSlaves(nodeId: String): PendingReply
+    func clusterSlaves(nodeId: String): ArrayList<ClusterNode>
     func clusterSlotStats(slotsrangeStartSlot!: ?Int64, slotsrangeEndSlot!: ?Int64, orderbyMetric!: ?String, orderbyLimit!: ?Int64, orderbyAsc!: Bool, orderbyDesc!: Bool): PendingReply
-    func clusterSlots(): PendingReply
+    func clusterSlots(): ArrayList<ClusterSlot>
     func clusterSyncslots(taskIds!: Array<(String, String)>, rdbchannelTaskId!: ?String, snapshotEof!: Bool, streamEof!: Bool, ackState!: ?String, ackOffset!: ?Int64, failError!: ?String, confOptions!: Array<String>, confValues!: Array<String>): Bool
     func readonly(): Bool
     func readwrite(): Bool

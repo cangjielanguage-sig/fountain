@@ -756,6 +756,9 @@ RETURN_OVERRIDES = {
     'TS.REVRANGE': 'ArrayList<TsSample>',
     'TS.MRANGE': 'ArrayList<TsSample>',
     'TS.MREVRANGE': 'ArrayList<TsSample>',
+    'CLUSTER SLOTS': 'ArrayList<ClusterSlot>',
+    'CLUSTER REPLICAS': 'ArrayList<ClusterNode>',
+    'CLUSTER SLAVES': 'ArrayList<ClusterNode>',
 }
 
 
@@ -1025,6 +1028,8 @@ CONV = {
     'ArrayList<TsSample>': 'asTsSamples',
     '?TsSample': 'asTsSampleOpt',
     '?JsonValue': 'asJson',
+    'ArrayList<ClusterSlot>': 'asClusterSlots',
+    'ArrayList<ClusterNode>': 'asClusterNodes',
 }
 
 

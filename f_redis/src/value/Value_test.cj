@@ -71,4 +71,27 @@ public class Value_test {
             case None => @Fail("应为 JsonValue")
         }
     }
+
+    @TestCase
+    public func clusterSlotsParseMasterAndReplicas(): Unit {
+        let nodeA = arr([bulk("127.0.0.1"), ReplyInteger(7000), bulk("id-a")])
+        let nodeB = arr([bulk("127.0.0.1"), ReplyInteger(7001), bulk("id-b")])
+        let nodeC = arr([bulk("127.0.0.2"), ReplyInteger(7002), bulk("id-c")])
+        let slots = arr([
+            arr([ReplyInteger(0), ReplyInteger(5460), nodeA, nodeB]),
+            arr([ReplyInteger(5461), ReplyInteger(10922), nodeC])
+        ])
+        let parsed = asClusterSlots(slots)
+        @Assert(2, parsed.size)
+        @Assert(0, parsed[0].start)
+        @Assert(5460, parsed[0].end)
+        @Assert(7000, parsed[0].master.port)
+        @Assert("id-a", parsed[0].master.id)
+        @Assert("127.0.0.1:7000", parsed[0].master.endpoint())
+        @Assert(1, parsed[0].replicas.size)
+        @Assert(7001, parsed[0].replicas[0].port)
+        @Assert(true, parsed[0].contains(100))
+        @Assert(false, parsed[0].contains(6000))
+        @Assert(0, parsed[1].replicas.size)
+    }
 }
