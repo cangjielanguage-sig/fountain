@@ -10,7 +10,7 @@ import std.unittest.*
 import std.unittest.testmacro.*
 
 @Test
-public class SinglePool_test {
+public class ClientPoolRegular_test {
     /** 假服务端：循环 accept，每个连接先写脚本（握手 + 一条回复）再读到关闭。 */
     private func serveLoop(script: String, accepts: Int64): (TcpServerSocket, UInt16) {
         let server = TcpServerSocket(bindAt: 0)
@@ -29,9 +29,9 @@ public class SinglePool_test {
         return (server, addr)
     }
 
-    private func pool(port: UInt16): SinglePool {
+    private func pool(port: UInt16): ClientPool {
         // 关键：给命令层设超时，否则服务端不再接受连接时握手读会永久阻塞
-        return SinglePool(EndpointConfig("127.0.0.1", port), initSize: 1, minSize: 1, maxSize: 1,
+        return ClientPool.regular(EndpointConfig("127.0.0.1", port), initSize: 1, minSize: 1, maxSize: 1,
                           borrowTimeout: 500 * Duration.millisecond,
                           commandTimeout: Some(1 * Duration.second))
     }

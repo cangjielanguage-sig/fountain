@@ -9,7 +9,7 @@ import std.unittest.*
 import std.unittest.testmacro.*
 
 @Test
-public class BlockingPool_test {
+public class ClientPoolBlocking_test {
     /** 假服务端：循环 accept 并计数，每个连接写脚本后读到关闭。 */
     private func serveCounted(script: String, accepts: Int64, accepted: AtomicInt64): (TcpServerSocket, UInt16) {
         let server = TcpServerSocket(bindAt: 0)
@@ -33,7 +33,7 @@ public class BlockingPool_test {
     public func blockingPoolDoesNotPrewarm(): Unit {
         let accepted = AtomicInt64(0)
         let (server, port) = serveCounted("%1\r\n+proto\r\n:3\r\n+PONG\r\n+PONG\r\n$1\r\nv\r\n", 4, accepted)
-        let p = BlockingPool(EndpointConfig("127.0.0.1", port), borrowTimeout: 500 * Duration.millisecond,
+        let p = ClientPool.blocking(EndpointConfig("127.0.0.1", port), borrowTimeout: 500 * Duration.millisecond,
                       commandTimeout: Some(1 * Duration.second))
         // 空闲不留连接：构建后不应有任何连接建立
         sleep(200 * Duration.millisecond)
@@ -50,7 +50,7 @@ public class BlockingPool_test {
     public func blockIngPoolRejectsAfterClose(): Unit {
         let accepted = AtomicInt64(0)
         let (server, port) = serveCounted("%1\r\n+proto\r\n:3\r\n+PONG\r\n", 2, accepted)
-        let p = BlockingPool(EndpointConfig("127.0.0.1", port), borrowTimeout: 500 * Duration.millisecond,
+        let p = ClientPool.blocking(EndpointConfig("127.0.0.1", port), borrowTimeout: 500 * Duration.millisecond,
                       commandTimeout: Some(1 * Duration.second))
         p.close()
         var failed = false
