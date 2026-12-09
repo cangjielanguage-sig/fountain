@@ -167,3 +167,8 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
    ```
 
 验证方式：`cjpm build` 必须零错误（`--enable-local-mode` 生效），且 `@local!` 相关错误在 review 时按"是否越界到公开签名"判读。
+
+### 12.1 哈希环的两处实现事实（编码期验证）
+
+1. **不依赖 `TreeMap` 的 floor/ceiling**：仓库内没有使用 `TreeMap.backward`/`ceilingKey` 的先例，改用**升序 `ArrayList<UInt128>` + 二分查找**，越界回绕到下标 0；插入/删除都按下标操作。
+2. **`UInt128` 的 `==` 不可靠**：实测在 `insertSorted` 里用 `vkeys[idx] == h` 判重会误判——3 个节点 480 个虚拟节点中 29 个被当作重复丢弃（`virtualNodeCount()` 返回 451）。改为"不判重直接插入"后计数正确。`HashMap<UInt128, String>` 的查找仍正常（路由用例 1000 个键全部命中），说明哈希表内部比较与 `==` 运算符不是同一条路径。**结论：环内一切"同一性"判断改用下标/长度，不用 `UInt128 ==`。**
