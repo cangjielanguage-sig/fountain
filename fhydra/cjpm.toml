@@ -1,4 +1,5 @@
 [dependencies]
+  "fountain::f_base" = {path = "../f_base"}
   "fountain::f_config" = {path = "../f_config"}
   "fountain::f_data" = {path = "../f_data"}
   "fountain::f_hydra" = {path = "../f_hydra"}

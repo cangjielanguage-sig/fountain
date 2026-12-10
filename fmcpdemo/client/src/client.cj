@@ -19,6 +19,7 @@ import std.collection.ArrayList
 import std.env.{exit, getVariable}
 import stdx.net.http.*
 import fountain::f_app.{Initializer, InitializerCollection}
+import fountain::f_base.StringGenerator
 import fountain::f_data.*
 import fountain::f_mcp.*
 
@@ -100,14 +101,14 @@ private func verifySse(url: String, baseUrl: String): Unit {
 
     let response = future.get()
     let buffer = Array<Byte>(4096, repeat: 0)
-    var text = ''
+    let text = StringGenerator()
     let deadline = MonoTime.now() + Duration.second * 15
     while (!text.contains('notifications/tools/list_changed') && MonoTime.now() < deadline) {
         let size = response.body.read(buffer)
         if (size <= 0) {
             break
         }
-        text += String.fromUtf8(buffer[0..size])
+        text.appendFromUtf8(buffer[0..size])
     }
     response.close()
     sseClient.close()

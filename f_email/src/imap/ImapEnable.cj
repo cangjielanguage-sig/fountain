@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.imap
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_email.model.MailProtocolException
 
 /**
@@ -48,11 +49,13 @@ public class ImapEnable {
         if (capabilities.size == 0) {
             return client.enabledCapabilities
         }
-        var command = "ENABLE"
+        let command = StringGenerator()
+        command.append("ENABLE")
         for (capability in capabilities) {
-            command = command + " " + capability.toAsciiUpper()
+            command.append(r' ')
+            command.append(capability.toAsciiUpper())
         }
-        let result = client.execute(command)
+        let result = client.execute(command.toString())
         let enabled = ArrayList<String>()
         for (untagged in result.untagged) {
             if ((untagged.name ?? "") == "ENABLED") {

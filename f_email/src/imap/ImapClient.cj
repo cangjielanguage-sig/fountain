@@ -20,6 +20,7 @@ import std.io.OutputStream
 import stdx.crypto.digest.{HMAC, HashType}
 import stdx.encoding.hex.toHexString
 import stdx.net.tls.TlsClientConfig
+import fountain::f_base.StringGenerator
 import fountain::f_email.mime.{MimeParseOptions, MimeParser, MimeWriteOptions, MimeWriter}
 import fountain::f_email.model.*
 import fountain::f_email.transport.*
@@ -521,16 +522,17 @@ public class ImapClient <: Resource {
         if (wanted.size == 0) {
             wanted = ["MESSAGES", "RECENT", "UIDNEXT", "UIDVALIDITY", "UNSEEN"]
         }
-        var list = "("
+        let list = StringGenerator()
+        list.append(r'(')
         var first = true
         for (item in wanted) {
             if (!first) {
-                list = list + " "
+                list.append(r' ')
             }
-            list = list + item.toAsciiUpper()
+            list.append(item.toAsciiUpper())
             first = false
         }
-        list = list + ")"
+        list.append(r')')
         let result = execute("STATUS ${encodeMailbox(mailbox)} ${list}")
         expectOk(result, "STATUS")
         for (untagged in result.untagged) {
@@ -865,20 +867,22 @@ public class ImapClient <: Resource {
         unchangedSince!: ?Int64 = None
     ): StoreResult {
         requireSelected("STORE")
-        var command = "${operation}"
+        let command = StringGenerator()
+        command.append(operation.toString())
         if (silent) {
-            command = command + ".SILENT"
+            command.append(".SILENT")
         }
-        var args = "("
+        let args = StringGenerator()
+        args.append(r'(')
         var first = true
         for (flag in flags) {
             if (!first) {
-                args = args + " "
+                args.append(r' ')
             }
-            args = args + flag
+            args.append(flag)
             first = false
         }
-        args = args + ")"
+        args.append(r')')
         var suffix = ""
         if (let Some(modseq) <- unchangedSince) {
             requireEnabled("CONDSTORE")
@@ -984,27 +988,30 @@ public class ImapClient <: Resource {
         let counter = ByteCounter()
         MimeWriter(counter, options: options).write(message)
         let size = counter.count
-        var command = "APPEND ${encodeMailbox(mailbox)}"
+        let command = StringGenerator()
+        command.append("APPEND ")
+        command.append(encodeMailbox(mailbox))
         if (flags.size > 0) {
-            command = command + " ("
+            command.append(" (")
             var first = true
             for (flag in flags) {
                 if (!first) {
-                    command = command + " "
+                    command.append(r' ')
                 }
-                command = command + flag
+                command.append(flag)
                 first = false
             }
-            command = command + ")"
+            command.append(r')')
         }
         if (let Some(text) <- date) {
-            command = command + " " + ImapParser.quoted(text)
+            command.append(r' ')
+            command.append(ImapParser.quoted(text))
         }
         let literalPlus = capabilitiesValue.supportsLiteralPlus
-        command = command + if (literalPlus) {
-            " {${size}+}"
+        if (literalPlus) {
+            command.append(" {${size}+}")
         } else {
-            " {${size}}"
+            command.append(" {${size}}")
         }
         let tag = nextTag()
         let channel = channelRef
@@ -1030,27 +1037,30 @@ public class ImapClient <: Resource {
         date!: ?String = None
     ): AppendResult {
         requireAuth("APPEND")
-        var command = "APPEND ${encodeMailbox(mailbox)}"
+        let command = StringGenerator()
+        command.append("APPEND ")
+        command.append(encodeMailbox(mailbox))
         if (flags.size > 0) {
-            command = command + " ("
+            command.append(" (")
             var first = true
             for (flag in flags) {
                 if (!first) {
-                    command = command + " "
+                    command.append(r' ')
                 }
-                command = command + flag
+                command.append(flag)
                 first = false
             }
-            command = command + ")"
+            command.append(r')')
         }
         if (let Some(text) <- date) {
-            command = command + " " + ImapParser.quoted(text)
+            command.append(r' ')
+            command.append(ImapParser.quoted(text))
         }
         let literalPlus = capabilitiesValue.supportsLiteralPlus
-        command = command + if (literalPlus) {
-            " {${bytes.size}+}"
+        if (literalPlus) {
+            command.append(" {${bytes.size}+}")
         } else {
-            " {${bytes.size}}"
+            command.append(" {${bytes.size}}")
         }
         let tag = nextTag()
         let channel = channelRef
@@ -1331,16 +1341,18 @@ public class ImapClient <: Resource {
         if (items.size == 0) {
             return "(UID)"
         }
-        var out = "("
+        let out = StringGenerator()
+        out.append(r'(')
         var first = true
         for (item in items) {
             if (!first) {
-                out = out + " "
+                out.append(r' ')
             }
-            out = out + item.toString()
+            out.append(item)
             first = false
         }
-        out + ")"
+        out.append(r')')
+        out.toString()
     }
 
     // ---------- 响应解析 ----------

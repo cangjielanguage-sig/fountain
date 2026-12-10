@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.imap
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_email.model.{EncodedWord, MailProtocolException}
 
 /**
@@ -47,16 +48,16 @@ public struct SequenceSet <: ToString {
     }
 
     public static func of(sequences: Array<Int64>): SequenceSet {
-        var out = ""
+        let out = StringGenerator()
         var first = true
         for (sequence in sequences) {
             if (!first) {
-                out = out + ","
+                out.append(r',')
             }
-            out = out + sequence.toString()
+            out.append(sequence)
             first = false
         }
-        SequenceSet(out)
+        SequenceSet(out.toString())
     }
 
     public func toString(): String {
@@ -92,16 +93,18 @@ public struct BodySection <: ToString {
 
     /** `BODY[HEADER.FIELDS (FROM TO)]`：只要这几行头。 */
     public static func headerFields(fields: Array<String>): BodySection {
-        var out = "HEADER.FIELDS ("
+        let out = StringGenerator()
+        out.append("HEADER.FIELDS (")
         var first = true
         for (field in fields) {
             if (!first) {
-                out = out + " "
+                out.append(r' ')
             }
-            out = out + field.toAsciiUpper()
+            out.append(field.toAsciiUpper())
             first = false
         }
-        BodySection(out + ")")
+        out.append(r')')
+        BodySection(out.toString())
     }
 
     public func toString(): String {

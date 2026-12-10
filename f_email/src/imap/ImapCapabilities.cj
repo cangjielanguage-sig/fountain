@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.imap
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 
 /**
  * `CAPABILITY` 的结果。
@@ -215,15 +216,15 @@ public struct ImapCapabilities {
     }
 
     public func toString(): String {
-        var out = ""
+        let out = StringGenerator()
         var first = true
         for (entry in raw) {
             if (!first) {
-                out = out + " "
+                out.append(r' ')
             }
-            out = out + entry
+            out.append(entry)
             first = false
         }
-        out
+        out.toString()
     }
 }
