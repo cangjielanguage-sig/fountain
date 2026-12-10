@@ -290,7 +290,13 @@ public class HydraRpc {
                 text.append(r',')
             }
             let hit = hits[index]
-            text.append('{"id":${jsonQuote(hit.id)},"payload":${jsonQuote(hit.payload)},"score":${hit.score}}')
+            text.append("{\"id\":")
+                .append(jsonQuote(hit.id))
+                .append(",\"payload\":")
+                .append(jsonQuote(hit.payload))
+                .append(",\"score\":")
+                .append(hit.score)
+                .append("}")
         }
         text.append(r']')
         text.append(r'}')

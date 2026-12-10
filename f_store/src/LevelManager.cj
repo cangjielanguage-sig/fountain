@@ -298,7 +298,7 @@ class LevelManager {
                 if (s.size > 0) {
                     s.append(", ")
                 }
-                s.append("L${level}:${cnt}")
+                s.append("L").append(level).append(":").append(cnt)
             }
         }
         s.toString()

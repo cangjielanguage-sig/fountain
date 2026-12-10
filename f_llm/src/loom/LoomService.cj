@@ -167,8 +167,13 @@ public class LoomService {
                 text.append(r',')
             }
             let item = questions[index]
-            text.append('{\"id\":${FlowPlan.jsonQuote(item.id)},\"question\":')
-            text.append('${FlowPlan.jsonQuote(item.question)},\"blocking\":${item.blocking}}')
+            text.append("{\"id\":")
+                .append(FlowPlan.jsonQuote(item.id))
+                .append(",\"question\":")
+                .append(FlowPlan.jsonQuote(item.question))
+                .append(",\"blocking\":")
+                .append(item.blocking)
+                .append("}")
         }
         text.append(r']')
         text.toString()

@@ -447,7 +447,7 @@ public class TableCompiler {
                 match (row.values[index]) {
                     case Some(text) =>
                         let trimmed = text.trimAscii()
-                        key.append("${trimmed.size}:${trimmed};")
+                        key.append(trimmed.size).append(":").append(trimmed).append(";")
                     case None => key.append("-;")
                 }
             }

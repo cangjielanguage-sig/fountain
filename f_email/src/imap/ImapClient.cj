@@ -1001,9 +1001,9 @@ public class ImapClient <: Resource {
         }
         let literalPlus = capabilitiesValue.supportsLiteralPlus
         if (literalPlus) {
-            command.append(" {${size}+}")
+            command.append(" {").append(size).append("+}")
         } else {
-            command.append(" {${size}}")
+            command.append(" {").append(size).append("}")
         }
         let tag = nextTag()
         let channel = channelRef
@@ -1050,9 +1050,9 @@ public class ImapClient <: Resource {
         }
         let literalPlus = capabilitiesValue.supportsLiteralPlus
         if (literalPlus) {
-            command.append(" {${bytes.size}+}")
+            command.append(" {").append(bytes.size).append("+}")
         } else {
-            command.append(" {${bytes.size}}")
+            command.append(" {").append(bytes.size).append("}")
         }
         let tag = nextTag()
         let channel = channelRef
