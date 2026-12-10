@@ -653,7 +653,7 @@ public class FStoreVectorStore <: VectorStore {
     /** 读回元数据：`get` 必须把 `filters` 还原，否则读到记录就丢了过滤条件 */
     private func readFilters(collection: String, id: String): HashMap<String, String> {
         let filters = HashMap<String, String>()
-        match(store.get(filterMetaKey(collection, id).toArray())){
+        match(store.get(filterMetaKey(collection, id).unsafeBytes())){
             case Some(bytes) =>
                 for(pair in String.fromUtf8(bytes).split(META_ENTRY)){
                     if(pair.isEmpty()){
@@ -691,17 +691,17 @@ public class FStoreVectorStore <: VectorStore {
                 if(item.isEmpty() || item.contains(':')){
                     continue
                 }
-                store.add(filterKey(collection, field, item, record.id).toArray(), [0u8])
+                store.add(filterKey(collection, field, item, record.id).unsafeBytes(), [0u8])
             }
         }
         if(meta.size > 0){
-            store.add(filterMetaKey(collection, record.id).toArray(), meta.toString().toArray())
+            store.add(filterMetaKey(collection, record.id).unsafeBytes(), meta.toString().unsafeBytes())
         }
         ()
     }
 
     private func deleteFilterEntries(collection: String, id: String): Unit {
-        match(store.get(filterMetaKey(collection, id).toArray())){
+        match(store.get(filterMetaKey(collection, id).unsafeBytes())){
             case Some(bytes) =>
                 for(pair in String.fromUtf8(bytes).split(META_ENTRY)){
                     if(pair.isEmpty()){
@@ -716,10 +716,10 @@ public class FStoreVectorStore <: VectorStore {
                         if(item.isEmpty() || item.contains(':')){
                             continue
                         }
-                        store.remove(filterKey(collection, parts[0], item, id).toArray())
+                        store.remove(filterKey(collection, parts[0], item, id).unsafeBytes())
                     }
                 }
-                store.remove(filterMetaKey(collection, id).toArray())
+                store.remove(filterMetaKey(collection, id).unsafeBytes())
             case None => ()
         }
     }
