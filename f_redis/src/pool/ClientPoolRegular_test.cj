@@ -40,12 +40,12 @@ public class ClientPoolRegular_test {
     public func borrowAndReuseConnection(): Unit {
         let (server, port) = serveLoop("%1\r\n+proto\r\n:3\r\n+PONG\r\n+PONG\r\n$1\r\nv\r\n+PONG\r\n$1\r\nv\r\n", 8)
         let p = pool(port)
-        let c1 = p.borrow()
+        let c1 = p.borrowRaw()
         @Assert(Some("v"), c1.get("k"))
-        p.release(c1)
-        let c2 = p.borrow()
+        p.releaseClient(c1)
+        let c2 = p.borrowRaw()
         @Assert(Some("v"), c2.get("k"))
-        p.release(c2)
+        p.releaseClient(c2)
         p.close()
         server.close()
     }
@@ -67,7 +67,7 @@ public class ClientPoolRegular_test {
         p.close()
         var failed = false
         try {
-            p.borrow()
+            p.borrowRaw()
         } catch (e: PoolExhaustedException) {
             failed = true
         }

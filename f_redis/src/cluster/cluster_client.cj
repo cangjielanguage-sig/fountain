@@ -17,7 +17,7 @@ import fountain::f_redis.client.SingleClient
 import fountain::f_redis.config.{EndpointConfig, GroupOptions}
 import fountain::f_redis.value.{ClusterSlot, PendingReply, asClusterSlots}
 import fountain::f_redis.exception.RedisErrorException
-import fountain::f_redis.pool.ClientPool
+import fountain::f_redis.pool.{ClientPool, ClientSource, MasterSlavePool}
 import fountain::f_redis.resp.Reply
 
 /**
@@ -32,8 +32,9 @@ import fountain::f_redis.resp.Reply
  */
 public class ClusterClient {
     private let seeds: ArrayList<EndpointConfig>
-    private let pools: HashMap<String, ClientPool>
+    private let pools: HashMap<String, ClientSource>
     private let table: ArrayList<String>            // 16384 项，每项是 "host:port"
+    private let replicas: HashMap<String, ArrayList<EndpointConfig>>
     private let mutex = Mutex()
     private let maxRedirects: Int64
     private let commandTimeout: ?Duration
@@ -50,7 +51,8 @@ public class ClusterClient {
         for (s in seeds) {
             this.seeds.add(s)
         }
-        this.pools = HashMap<String, ClientPool>()
+        this.pools = HashMap<String, ClientSource>()
+        this.replicas = HashMap<String, ArrayList<EndpointConfig>>()
         this.table = ArrayList<String>()
         for (_ in 0..SLOT_COUNT) {
             this.table.add("")
@@ -74,7 +76,7 @@ public class ClusterClient {
         var target = nodeOf(slot)
         var asking = false
         while (true) {
-            let client = poolOf(target).borrow()
+            let (node, client) = poolOf(target).borrow()
             var reply: ?Reply = None
             var failure: ?Exception = None
             try {
@@ -87,11 +89,11 @@ public class ClusterClient {
             }
             match (failure) {
                 case None =>
-                    poolOf(target).release(client)
+                    poolOf(target).release(node, client)
                     return PendingReply(reply.getOrThrow())
                 case Some(e) =>
                     // 失败连接交给池判活：服务端错误可复用，超时/断连会被关闭
-                    poolOf(target).releaseAfterFailure(client)
+                    poolOf(target).releaseAfterFailure(node, client)
                     redirects += 1
                     if (redirects > maxRedirects) {
                         throw e
@@ -122,11 +124,11 @@ public class ClusterClient {
             for (seed in seeds) {
                 let key = seed.host + ":" + seed.port.toString()
                 try {
-                    let client = poolOf(key).borrow()
+                    let (node, client) = poolOf(key).borrow()
                     let reply = client.rawExecute("CLUSTER", ["SLOTS"])
                     let slots = asClusterSlots(reply)
                     applySlots(slots)
-                    poolOf(key).release(client)
+                    poolOf(key).release(node, client)
                     return
                 } catch (e: Exception) {
                     lastError = e
@@ -143,6 +145,11 @@ public class ClusterClient {
     private func applySlots(slots: ArrayList<ClusterSlot>): Unit {
         for (s in slots) {
             let node = s.master.endpoint()
+            let slaves = ArrayList<EndpointConfig>()
+            for (r in s.replicas) {
+                slaves.add(EndpointConfig(r.host, UInt16(r.port)))
+            }
+            replicas[node] = slaves
             var i = s.start
             while (i <= s.end && i < SLOT_COUNT) {
                 table[i] = node
@@ -164,7 +171,7 @@ public class ClusterClient {
         return node
     }
 
-    private func poolOf(node: String): ClientPool {
+    private func poolOf(node: String): ClientSource {
         match (pools.get(node)) {
             case Some(p) => return p
             case None => ()
@@ -177,11 +184,26 @@ public class ClusterClient {
             case Some(v) => UInt16(v)
             case None => throw RedisErrorException("invalid node port: " + parts[1])
         }
-        let p = ClientPool.regular(EndpointConfig(parts[0], port),
-                                   initSize: 1, minSize: 1, maxSize: 8,
-                                   commandTimeout: commandTimeout)
-        pools[node] = p
-        return p
+        // 一主无从 → ClientPool；一主多从 → MasterSlavePool（从节点由槽表给出）
+        let master = EndpointConfig(parts[0], port)
+        let slaves = replicaConfigs(node)
+        let source: ClientSource = if (slaves.size == 0) {
+            ClientPool.regular(master, initSize: 1, minSize: 1, maxSize: 8,
+                               commandTimeout: commandTimeout)
+        } else {
+            MasterSlavePool(master, slaves.toArray(), initSize: 1, minSize: 1, maxSize: 8,
+                            commandTimeout: commandTimeout)
+        }
+        pools[node] = source
+        return source
+    }
+
+    /** 槽表里登记的从节点（按主节点地址索引）。 */
+    private func replicaConfigs(master: String): ArrayList<EndpointConfig> {
+        match (replicas.get(master)) {
+            case Some(list) => return list
+            case None => return ArrayList<EndpointConfig>()
+        }
     }
 
     /** 解析 `MOVED <slot> host:port` / `ASK <slot> host:port`。 */

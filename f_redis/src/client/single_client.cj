@@ -70,7 +70,7 @@ public class SingleClient <: Command {
     private func elem(value: Duration): String { return millis(value).toString() }
 
     /** 原样执行一条命令（内部用：多键聚合、裸命令、脚本调用）。 */
-    protected func rawExecute(command: String, args: Array<String>): Reply {
+    public func rawExecute(command: String, args: Array<String>): Reply {
         return this.dispatch(command, args, false)
     }
 

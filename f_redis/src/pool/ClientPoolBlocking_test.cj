@@ -37,10 +37,10 @@ public class ClientPoolBlocking_test {
         // 空闲不留连接：构建后不应有任何连接建立
         sleep(200 * Duration.millisecond)
         @Assert(0, accepted.load())
-        let c = p.borrow()
+        let c = p.borrowRaw()
         @Assert(1, accepted.load())
         @Assert(Some("v"), c.get("k"))
-        p.release(c)
+        p.releaseClient(c)
         p.close()
         server.close()
     }
@@ -53,7 +53,7 @@ public class ClientPoolBlocking_test {
         p.close()
         var failed = false
         try {
-            p.borrow()
+            p.borrowRaw()
         } catch (e: Exception) {
             failed = true
         }

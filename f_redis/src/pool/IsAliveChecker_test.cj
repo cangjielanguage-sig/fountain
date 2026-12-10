@@ -27,7 +27,7 @@ public class IsAliveChecker_test {
         let fake = TestFakeRedis(handler)
         let pool = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 1, minSize: 1,
                                       maxSize: 1, commandTimeout: Some(1 * Duration.second))
-        let c1 = pool.borrow()
+        let c1 = pool.borrowRaw()
         @Assert(Some("ok"), c1.get("x"))
         var thrown = false
         try {
@@ -37,11 +37,11 @@ public class IsAliveChecker_test {
         }
         @Assert(true, thrown)
         @Assert(true, c1.isAlive())
-        pool.releaseAfterFailure(c1)
-        let c2 = pool.borrow()
+        pool.releaseClientAfterFailure(c1)
+        let c2 = pool.borrowRaw()
         @Assert(Some("ok"), c2.get("y"))
         @Assert(1, fake.accepted.load())
-        pool.release(c2)
+        pool.releaseClient(c2)
         pool.close()
         fake.close()
     }
@@ -51,15 +51,15 @@ public class IsAliveChecker_test {
         let fake = TestFakeRedis(handler)
         let pool = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 1, minSize: 1,
                                       maxSize: 1, commandTimeout: Some(1 * Duration.second))
-        let c1 = pool.borrow()
+        let c1 = pool.borrowRaw()
         @Assert(Some("ok"), c1.get("x"))
         c1.close()
         // 归还后借出检查（isAlive）会判死并重建
-        pool.release(c1)
-        let c2 = pool.borrow()
+        pool.releaseClient(c1)
+        let c2 = pool.borrowRaw()
         @Assert(Some("ok"), c2.get("y"))
         @Assert(true, fake.accepted.load() >= 2)
-        pool.release(c2)
+        pool.releaseClient(c2)
         pool.close()
         fake.close()
     }

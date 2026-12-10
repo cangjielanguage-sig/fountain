@@ -135,7 +135,7 @@ internal class MultiPool {
             throw PoolExhaustedException("multi pool is closed")
         }
         let peer = peerOf(key)
-        return (peer, pools[peer].borrow())
+        return (peer, pools[peer].borrowRaw())
     }
 
     /** 借一个阻塞客户端（`BLPOP` 等）。 */
@@ -144,15 +144,15 @@ internal class MultiPool {
             throw PoolExhaustedException("multi pool is closed")
         }
         let peer = peerOf(key)
-        return (peer, blockingPools[peer].borrow())
+        return (peer, blockingPools[peer].borrowRaw())
     }
 
     func release(peer: String, client: SingleClient): Unit {
-        pools[peer].release(client)
+        pools[peer].releaseClient(client)
     }
 
     func releaseBlocking(peer: String, client: SingleClient): Unit {
-        blockingPools[peer].release(client)
+        blockingPools[peer].releaseClient(client)
     }
 
     /**
@@ -171,7 +171,7 @@ internal class MultiPool {
         var failure: ?Exception = None
         try {
             for ((node, idx) in parts.groups) {
-                let client = pools[node].borrow()
+                let client = pools[node].borrowRaw()
                 held.add((node, client))
                 let subKeys = ArrayList<String>()
                 for (i in idx) {
@@ -184,9 +184,9 @@ internal class MultiPool {
         }
         for ((node, client) in held) {
             if (failure.isSome()) {
-                pools[node].releaseAfterFailure(client)
+                pools[node].releaseClientAfterFailure(client)
             } else {
-                pools[node].release(client)
+                pools[node].releaseClient(client)
             }
         }
         match (failure) {
@@ -213,16 +213,16 @@ internal class MultiPool {
         let succeeded = ArrayList<String>()
         let failed = ArrayList<(String, String)>()
         for (node in order) {
-            let client = pools[node].borrow()
+            let client = pools[node].borrowRaw()
             try {
                 client.rawExecute(command, args)
                 succeeded.add(node)
             } catch (e: Exception) {
                 failed.add((node, e.message))
-                pools[node].releaseAfterFailure(client)
+                pools[node].releaseClientAfterFailure(client)
                 continue
             }
-            pools[node].release(client)
+            pools[node].releaseClient(client)
         }
         if (!allowPartial && failed.size > 0) {
             throw RedisErrorException("broadcast ${command} failed on ${failed.size} node(s): " + failureText(failed))
@@ -249,7 +249,7 @@ internal class MultiPool {
                 var ok = true
                 var borrowed: ?SingleClient = None
                 try {
-                    borrowed = Some(pools[target].borrow())
+                    borrowed = Some(pools[target].borrowRaw())
                     borrowed.getOrThrow().rawExecute(command, args)
                 } catch (e: Exception) {
                     ok = false
@@ -263,9 +263,9 @@ internal class MultiPool {
                             synchronized(lock) {
                                 succeeded.add(target)
                             }
-                            pools[target].release(c)
+                            pools[target].releaseClient(c)
                         } else {
-                            pools[target].releaseAfterFailure(c)
+                            pools[target].releaseClientAfterFailure(c)
                         }
                     case None => ()
                 }

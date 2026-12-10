@@ -44,7 +44,7 @@ protected enum RespProtocol <: Equatable<RespProtocol> {
 /**
  * 协议无关的回复中间表示。RESP2 与 RESP3 解码器都产出它，由命令层再转成仓颉侧类型。
  */
-protected abstract class Reply {
+public abstract class Reply {
     /** 是否为服务端错误帧（`ReplyError` 覆盖）。 */
     protected open func isError(): Bool {
         return false

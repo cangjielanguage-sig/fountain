@@ -1421,7 +1421,7 @@ def emit_client():
     body.append('    private func elem(value: Duration): String { return millis(value).toString() }')
     body.append('')
     body.append('    /** 原样执行一条命令（内部用：多键聚合、裸命令、脚本调用）。 */')
-    body.append('    protected func rawExecute(command: String, args: Array<String>): Reply {')
+    body.append('    public func rawExecute(command: String, args: Array<String>): Reply {')
     body.append('        return this.dispatch(command, args, false)')
     body.append('    }')
     body.append('')

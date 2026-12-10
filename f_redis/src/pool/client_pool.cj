@@ -37,7 +37,7 @@ import fountain::f_redis.resp.Resp
  * 三个检查开关两池一致：`checkOnCreation = false`（新建即已握手）、
  * `checkOnBorrowing = true`（借出时 `PING`）、`checkOnReturning = false`（归还不再多付一次 RTT）。
  */
-public class ClientPool {
+public class ClientPool <: ClientSource {
     private let pool: Pool<SingleClient>
     private let borrowTimeout: Duration
     private let endpoint: String
@@ -85,7 +85,7 @@ public class ClientPool {
                           checkOnCreation, checkOnBorrowing, checkOnReturning)
     }
 
-    public func borrow(): SingleClient {
+    public func borrowRaw(): SingleClient {
         if (pool.isClosed()) {
             throw PoolExhaustedException(endpoint + " pool is closed")
         }
@@ -95,7 +95,28 @@ public class ClientPool {
         }
     }
 
-    public func release(client: SingleClient): Unit {
+    public func borrow(): (String, SingleClient) {
+        return (endpoint, borrowRaw())
+    }
+
+    public func release(node: String, client: SingleClient): Unit {
+        if (node != endpoint) {
+            // 节点不符：不能把别的节点的连接塞进本池
+            client.close()
+            return
+        }
+        releaseClient(client)
+    }
+
+    public func releaseAfterFailure(node: String, client: SingleClient): Unit {
+        if (node != endpoint) {
+            client.close()
+            return
+        }
+        releaseClientAfterFailure(client)
+    }
+
+    public func releaseClient(client: SingleClient): Unit {
         pool.giveBack(client)
     }
 
@@ -106,7 +127,7 @@ public class ClientPool {
      * 只有 `PING` 失败或抛异常（超时/断连/残留响应）才关闭——关闭后的连接在下次借出时
      * 会被 `checkOnBorrowing` 的 `PING` 判死并重建，不会把坏连接交给业务。
      */
-    public func releaseAfterFailure(client: SingleClient): Unit {
+    public func releaseClientAfterFailure(client: SingleClient): Unit {
         if (!client.isAlive()) {
             client.close()
         }

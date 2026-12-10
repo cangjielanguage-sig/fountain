@@ -51,7 +51,7 @@ protected class MasterSlave {
  * 切换时为目标节点按配置**新建**一个池，替换引用后关闭旧池。
  * 读写路径：现阶段 active 是唯一可用节点（读分流见 design §14.4，尚未实现）。
  */
-public class MasterSlavePool {
+public class MasterSlavePool <: ClientSource {
     private let pool: AtomicReference<ClientPool>
     private let active: AtomicReference<Box<String>>
     private let hosts: HashMap<String, MasterSlave>
@@ -168,13 +168,22 @@ public class MasterSlavePool {
             throw PoolExhaustedException("master-slave pool is closed")
         }
         let key = activeNode()
-        return (key, pool.load().borrow())
+        return (key, pool.load().borrowRaw())
+    }
+
+    /** 命令抛错后的归还：节点不符直接关闭；否则按判活决定复用或关闭。 */
+    public func releaseAfterFailure(node: String, client: SingleClient): Unit {
+        if (node != activeNode() || !client.isAlive()) {
+            client.close()
+            return
+        }
+        pool.load().releaseClient(client)
     }
 
     /** 归还到当前池；若期间发生切换（节点不符），直接关闭该连接，避免把旧主连接塞进新主的池。 */
     public func release(node: String, client: SingleClient): Unit {
         if (node == activeNode()) {
-            pool.load().release(client)
+            pool.load().releaseClient(client)
         } else {
             client.close()
         }
