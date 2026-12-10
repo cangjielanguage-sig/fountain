@@ -10,6 +10,7 @@ You may obtain a copy of the License at
 package fountain::f_redis.cluster
 
 import std.collection.ArrayList
+import fountain::f_util.Crc16
 
 /**
  * Redis Cluster 的哈希槽计算：CRC16(XMODEM) 后对 16384 取模。
@@ -20,22 +21,14 @@ import std.collection.ArrayList
  */
 public const SLOT_COUNT: Int64 = 16384
 
-/** CRC16-XMODEM（多项式 0x1021，初值 0x0000），与 Redis `crc16.c` 一致。 */
+/**
+ * Redis 用的 CRC16 = **CRC-16/XMODEM**（poly=0x1021、init=0x0000、非反射）。
+ *
+ * 复用 `f_util` 的通用实现，避免自己维护一份查表/位运算（那样只能在本模块被验证，
+ * 而 `f_util` 的实现已被其自身用例覆盖全部变体）。
+ */
 public func crc16(bytes: Array<Byte>): UInt16 {
-    var crc: UInt16 = 0
-    for (b in bytes) {
-        crc = crc ^ (UInt16(b) << 8)
-        var i = 0
-        while (i < 8) {
-            if ((crc & 0x8000) != 0) {
-                crc = (crc << 1) ^ 0x1021
-            } else {
-                crc = crc << 1
-            }
-            i += 1
-        }
-    }
-    return crc
+    return Crc16.xmodem.compute(bytes)
 }
 
 /** 取 hash tag 内的字节；无 tag 或空 tag 时返回整键。 */
