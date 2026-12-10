@@ -20,7 +20,7 @@ import std.sync.*
 import std.time.*
 import fountain::f_base.UnsafeData
 import fountain::f_redis.client.SingleClient
-import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.config.{EndpointConfig, GroupOptions}
 import fountain::f_redis.exception.PoolExhaustedException
 import fountain::f_redis.exception.RedisErrorException
 import fountain::f_redis.ring.{HashRing, MergeMode, KeyPartition, partitionByNode, mergeReplies, sameNodeOrThrow}
@@ -76,7 +76,7 @@ internal class MultiPool {
          maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
          commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
          checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false,
-         broadcastConcurrent!: Bool = false) {
+         broadcastConcurrent!: Bool = false, options!: ?GroupOptions = None) {
         this.initSize = initSize
         this.minSize = minSize
         this.maxSize = maxSize
@@ -85,7 +85,10 @@ internal class MultiPool {
         this.checkOnCreation = checkOnCreation
         this.checkOnBorrowing = checkOnBorrowing
         this.checkOnReturning = checkOnReturning
-        this.broadcastConcurrent = broadcastConcurrent
+        this.broadcastConcurrent = match (options) {
+            case Some(o) => o.broadcastConcurrent
+            case None => broadcastConcurrent
+        }
         for (cfg in configs) {
             addNode(cfg)
         }

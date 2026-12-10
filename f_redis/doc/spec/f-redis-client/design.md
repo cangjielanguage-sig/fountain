@@ -463,6 +463,15 @@ func releaseAfterFailure(client: SingleClient): Unit {
 - 并发实测 < 串行耗时的一半（≈120ms）；
 - 断言 `concurrentMs < serialMs / 2`，避免"看起来并发、实际串行"的假象。
 
-### 16.3 未覆盖
+### 16.3 参数统一：`GroupOptions`
 
-`SentinelClient` / `ClusterClient` 尚无该类，`broadcastConcurrent` 参数在它们建类时补齐（T4.4e）。
+`SentinelClient` / `ClusterClient` **尚不存在**，无法直接给它们加参数。为避免未来各客户端复制一份同名参数（默认值/生效范围漂移），把组级开关抽成值对象：
+
+```cangjie
+public class GroupOptions {
+    public let broadcastConcurrent: Bool
+    public init(broadcastConcurrent!: Bool = false)
+}
+```
+
+`MultiPool` 现在同时接受 `broadcastConcurrent!: Bool`（直接开关）与 `options!: ?GroupOptions`（优先）。**新客户端建类时只声明"接收 `GroupOptions`"**，不再重复定义参数。
