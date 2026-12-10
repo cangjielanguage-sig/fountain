@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_redis.pool
 
 import std.collection.{ArrayList, HashMap}
+import std.sync.*
 import std.time.*
 import fountain::f_base.UnsafeData
 import fountain::f_redis.client.SingleClient
@@ -68,12 +69,14 @@ internal class MultiPool {
     private let checkOnCreation: Bool
     private let checkOnBorrowing: Bool
     private let checkOnReturning: Bool
+    private let broadcastConcurrent: Bool
     private var closed = false
 
     init(configs: ArrayList<EndpointConfig>, initSize!: Int64 = 5, minSize!: Int64 = 5,
          maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
          commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
-         checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false) {
+         checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false,
+         broadcastConcurrent!: Bool = false) {
         this.initSize = initSize
         this.minSize = minSize
         this.maxSize = maxSize
@@ -82,6 +85,7 @@ internal class MultiPool {
         this.checkOnCreation = checkOnCreation
         this.checkOnBorrowing = checkOnBorrowing
         this.checkOnReturning = checkOnReturning
+        this.broadcastConcurrent = broadcastConcurrent
         for (cfg in configs) {
             addNode(cfg)
         }
@@ -200,6 +204,9 @@ internal class MultiPool {
             throw PoolExhaustedException("multi pool is closed")
         }
         let order = sortedNodes()
+        if (broadcastConcurrent && order.size > 1) {
+            return broadcastConcurrentImpl(command, args, order, allowPartial)
+        }
         let succeeded = ArrayList<String>()
         let failed = ArrayList<(String, String)>()
         for (node in order) {
@@ -213,6 +220,57 @@ internal class MultiPool {
                 continue
             }
             pools[node].release(client)
+        }
+        if (!allowPartial && failed.size > 0) {
+            throw RedisErrorException("broadcast ${command} failed on ${failed.size} node(s): " + failureText(failed))
+        }
+        return BroadcastResult(succeeded, failed)
+    }
+
+    /**
+     * 并发广播：每节点一个线程，主线程按 1 ms 轮询完成计数。
+     *
+     * 不用 `Future`：仓颉 SDK 是否提供可等待的 `spawn` 句柄未确认；
+     * 这里只用 `AtomicInt64` + `sleep`，代价是最多 1 ms 的收尾延迟。
+     */
+    private func broadcastConcurrentImpl(command: String, args: Array<String>,
+                                         order: ArrayList<String>, allowPartial: Bool): BroadcastResult {
+        let lock = Mutex()
+        let done = AtomicInt64(0)
+        let succeeded = ArrayList<String>()
+        let failed = ArrayList<(String, String)>()
+        for (node in order) {
+            let target = node
+            spawn {
+                var ok = true
+                var borrowed: ?SingleClient = None
+                try {
+                    borrowed = Some(pools[target].borrow())
+                    borrowed.getOrThrow().rawExecute(command, args)
+                } catch (e: Exception) {
+                    ok = false
+                    synchronized(lock) {
+                        failed.add((target, e.message))
+                    }
+                }
+                match (borrowed) {
+                    case Some(c) =>
+                        if (ok) {
+                            synchronized(lock) {
+                                succeeded.add(target)
+                            }
+                            pools[target].release(c)
+                        } else {
+                            pools[target].releaseAfterFailure(c)
+                        }
+                    case None => ()
+                }
+                // 无论成败都必须记完成，否则主线程永远等待
+                done.fetchAdd(1)
+            }
+        }
+        while (done.load() < order.size) {
+            sleep(1 * Duration.millisecond)
         }
         if (!allowPartial && failed.size > 0) {
             throw RedisErrorException("broadcast ${command} failed on ${failed.size} node(s): " + failureText(failed))

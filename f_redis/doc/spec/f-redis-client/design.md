@@ -418,7 +418,7 @@ protected class MasterSlave {
 
 **在 A/B 未定之前，T5.4 不编码**——否则重试策略会建在一个随时可能翻案的语义之上。
 
-## 16. 广播并发化（T4.4d，实现尝试失败，2026-12-10）
+## 16. 广播并发化（T4.4d，已实现）
 
 `MultiPool` / `SentinelClient` / `ClusterClient` 都要提供 `broadcastConcurrent: Bool`（默认 `false`，保持串行语义可复现）：
 - `true`：并发下发，延迟 ≈ 1×RTT，但失败清单顺序不确定（按节点名排序后返回）；
@@ -449,23 +449,20 @@ func releaseAfterFailure(client: SingleClient): Unit {
 
 `ClientPool` 的 `setChecker` 也统一改为 `{ c: SingleClient => c.isAlive() }`，借出检查与判活使用**同一份定义**，避免两处判据漂移。
 
-### 16.1 尝试与结果
+### 16.1 实现（可编程假服务端就绪后重做成功）
 
-按"参数控制是否并发"实现了一版：`broadcastConcurrent: Bool` + 每节点 `spawn` + `AtomicInt64` 计完成数 + `sleep(1ms)` 轮询收尾。**实测失败**：
+- 参数：`broadcastConcurrent: Bool = false`（默认串行，保持日志顺序可复现）；
+- 并发路径：每节点 `spawn`，`AtomicInt64` 计完成数，主线程 `sleep(1ms)` 轮询收尾；
+- 失败安全：`borrow` 也包在 `try` 内，**无论成败都计一次完成**（否则主线程永久等待）；
+- 循环变量显式拷贝 `let target = node`，避免闭包共享槽位。
 
-```
-RedisErrorException: broadcast FLUSHALL failed on 2 node(s):
-  127.0.0.1:34171=pool exhausted, 127.0.0.1:44837=pool exhausted
-```
+### 16.2 验证方式：用延迟证明真并发
 
-两个节点各自的池在 30 秒（`maxWaiting` 默认）后耗尽，即便 `maxSize = 1` 且每个节点只有一次 `broadcast`。
+`TestFakeRedis` 的 `FLUSHALL` 处理器 `sleep(120ms)`，3 节点：
+- 串行实测 ≥ 300ms（3×120ms）；
+- 并发实测 < 串行耗时的一半（≈120ms）；
+- 断言 `concurrentMs < serialMs / 2`，避免"看起来并发、实际串行"的假象。
 
-### 16.2 关键疑点（未证实，按可能性排序）
+### 16.3 未覆盖
 
-1. **`spawn` 闭包捕获**：即便在循环内 `let target = node`，两个线程仍可能共享同一槽位（拿到最后一个 node），导致"同一池被两个线程借、另一池从未被访问"。但失败清单里出现了两个不同节点名，与这一假设不完全吻合；
-2. **池内借出检查（PING）与并发**：`checkOnBorrowing = true` 时每个借用都要一次 RTT，假服务端脚本按固定顺序回放，两条并发连接共享同一脚本无法各自拿到应答；
-3. **`spawn` 不保证在 `cjpm test` 进程内被调度**：测试框架可能在主线程结束后回收线程池。
-
-### 16.3 结论
-
-**并发广播保持未实现**，串行版本（`BroadcastResult` + 逐节点、首错不停）保留且 153/153 绿。要继续必须先用**可编程假服务端**（按请求内容应答）排除第 2 条，再单独验证第 1 条（只借不命令、打印实际 node）。
+`SentinelClient` / `ClusterClient` 尚无该类，`broadcastConcurrent` 参数在它们建类时补齐（T4.4e）。

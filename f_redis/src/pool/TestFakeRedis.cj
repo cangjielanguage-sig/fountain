@@ -44,9 +44,13 @@ internal class TestFakeRedis {
                 if (!running) {
                     break
                 }
-                try (client = server.accept()) {
-                    accepted.fetchAdd(1)
-                    serveConnection(client)
+                let socket = server.accept()
+                accepted.fetchAdd(1)
+                // 每条连接独立线程：否则并发测试会被服务端的串行 accept 掩盖
+                spawn {
+                    try (client = socket) {
+                        serveConnection(client)
+                    }
                 }
             }
         }
