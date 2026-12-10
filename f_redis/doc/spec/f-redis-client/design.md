@@ -384,3 +384,36 @@ protected class MasterSlave {
 | 切换 | `addNode`/`removeNode` 改环 | `switchActive` 换引用 |
 
 两者**不复用同一套选池逻辑**：`MultiPool` 是"按键分散"，`MasterSlavePool` 是"主从择一"。`MultiMasterSlavePool` 才是二者的组合——按环选出一个 `MasterSlavePool`，再由它决定 active。
+
+## 15. 重试矩阵的前置约定（T5.4 受阻记录，2026-12-10）
+
+实现 T5.4 时遇到一个**基础语义未定**的问题，必须先决策再编码：
+
+### 15.1 现状：服务端错误帧是「值」不是「异常」
+
+`Resp.execute` 目前把 `-ERR ...` / `-MOVED ...` / `-TRYAGAIN ...` 解码成 `ReplyError` **作为返回值**交给上层，由 `convert.asString` 等函数在取值时抛 `RedisErrorException`。
+
+### 15.2 实测：`case e: ReplyError` 类模式未命中
+
+在 `dispatch` 与 `Resp.ensureNotError` 里用 `match (reply) { case e: ReplyError => ... }` 判别错误帧，**运行时未命中**（错误最终仍以 `RedisErrorException("MOVED ...")` 从 `asString` 冒出）。加 `isError()/errorMessage()` 虚方法后行为一致，说明问题不在模式语法本身而在类型判别路径，需要单独排查（不能凭猜）。
+
+### 15.3 尝试「错误即异常」导致既有路径回归
+
+把错误帧统一转成异常（`ensureNotError`）后，`Broadcast_test` 与池用例立即失败：广播捕获异常后继续借用/归还，池的 `ca.load()` 从 1 涨到 6，说明"异常穿透命令调用"改变了连接生命周期假设。
+
+### 15.4 结论与两个可选方向
+
+| 方向 | 做法 | 代价 |
+| --- | --- | --- |
+| A. 错误帧保持为值 | `dispatch` 只做重试，**不**转换异常；MOVED/ASK 由调用方（集群层）在取值前判别 | 需要给 `Reply` 提供可靠的 `isError/errorMessage`，并先查清 15.2 为何未命中 |
+| B. 错误帧统一转异常 | 在 `Resp` 层抛 `MovedRedirectException`/`AskRedirectException`/`RedisErrorException` | 所有命令方法不再返回错误值，广播与池的异常路径需重新设计（15.3 已暴露） |
+
+**在 A/B 未定之前，T5.4 不编码**——否则重试策略会建在一个随时可能翻案的语义之上。
+
+## 16. 广播并发化的参数（T4.4d，待实现）
+
+`MultiPool` / `SentinelClient` / `ClusterClient` 都要提供 `broadcastConcurrent: Bool`（默认 `false`，保持串行语义可复现）：
+- `true`：并发下发，延迟 ≈ 1×RTT，但失败清单顺序不确定（按节点名排序后返回）；
+- `false`：逐节点串行，延迟 ≈ N×RTT，日志顺序稳定。
+
+实现前需确认仓颉的**可等待并发原语**（`Future` 或 `SyncCounter`）可用性，避免用不可 join 的 `spawn` 裸跑。
