@@ -280,9 +280,7 @@ public class SmtpClient <: Resource {
             for (status in accepted) {
                 all.add(RecipientStatus(status.address, 0, text: "aborted by AllOrNothing"))
             }
-            for (status in rejected) {
-                all.add(status)
-            }
+            all.add(all: rejected)
             return SendReport(
                 prepared.messageId,
                 rejected: all.toArray(),

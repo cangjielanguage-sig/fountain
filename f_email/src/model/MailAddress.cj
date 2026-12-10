@@ -244,9 +244,7 @@ public class AddressList <: Iterable<EmailAddress> & ToString {
     private let items = ArrayList<EmailAddress>()
 
     public init(addresses!: Array<EmailAddress> = []) {
-        for (address in addresses) {
-            items.add(address)
-        }
+        items.add(all: addresses)
     }
 
     public static func parse(text: String): AddressList {

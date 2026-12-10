@@ -229,9 +229,7 @@ public class MimeParameter {
                 } else {
                     payload.toArray()
                 }
-                for (b in part) {
-                    bytes.add(b)
-                }
+                bytes.add(all: part)
                 first = false
                 index += 1
             } else {

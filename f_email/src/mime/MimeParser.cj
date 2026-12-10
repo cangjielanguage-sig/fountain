@@ -446,9 +446,7 @@ class LeafBuffer {
         match (file) {
             case Some(target) => target.write(bytes)
             case None =>
-                for (b in bytes) {
-                    memory.add(b)
-                }
+                memory.add(all: bytes)
         }
     }
 

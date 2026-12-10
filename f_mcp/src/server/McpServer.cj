@@ -65,9 +65,7 @@ public class McpSubscriber {
 
     private func drainLocked(): ArrayList<JsonObject> {
         let result = ArrayList<JsonObject>()
-        for (item in queue) {
-            result.add(item)
-        }
+        result.add(all: queue)
         queue.clear()
         result
     }

@@ -250,13 +250,8 @@ protected class BackupReplicator {
             if (survivors.size == 0) {
                 return
             }
-            let merged = ArrayList<BackupItem>()
-            for (item in survivors) {
-                merged.add(item)
-            }
-            for (item in pending) {
-                merged.add(item)
-            }
+            let merged = ArrayList<BackupItem>(survivors)
+            merged.add(all: pending)
             pending = merged
             if (oldestEnqueuedMs == 0) {
                 oldestEnqueuedMs = nowMs()

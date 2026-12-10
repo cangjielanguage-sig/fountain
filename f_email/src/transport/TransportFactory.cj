@@ -110,9 +110,7 @@ public class ScriptedTransport <: TransportFactory {
 
     public func pushServer(bytes: Array<Byte>): Unit {
         synchronized(mutex) {
-            for (b in bytes) {
-                serverBytes.add(b)
-            }
+            serverBytes.add(all: bytes)
         }
     }
 
@@ -199,9 +197,7 @@ public class ScriptedTransport <: TransportFactory {
 
     func writeClient(bytes: Array<Byte>): Unit {
         synchronized(mutex) {
-            for (b in bytes) {
-                clientBytes.add(b)
-            }
+            clientBytes.add(all: bytes)
         }
     }
 

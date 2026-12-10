@@ -303,9 +303,7 @@ public class McpClient {
         var rounds = 0
         while (rounds < 100 && all.size < 1000) {
             let page = listTools(cursor: cursor)
-            for (tool in page.tools) {
-                all.add(tool)
-            }
+            all.add(all: page.tools)
             cursor = page.nextCursor
             if (cursor.isNone()) {
                 break

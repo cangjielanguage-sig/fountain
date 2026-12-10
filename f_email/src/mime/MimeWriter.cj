@@ -291,10 +291,7 @@ public class MimeWriter {
 
     private func foldHeader(name: String, value: String): Unit {
         let head = "${name}: ".toArray()
-        var current = ArrayList<Byte>()
-        for (b in head) {
-            current.add(b)
-        }
+        var current = ArrayList<Byte>(head)
         var lastBreak: Int64 = -1
         var inQuote = false
         var escaped = false

@@ -147,9 +147,7 @@ public class Pop3Client <: Resource {
     public prop pendingDeletes: Array<Int64> {
         get() {
             let out = ArrayList<Int64>()
-            for (number in deleteMarks) {
-                out.add(number)
-            }
+            out.add(all: deleteMarks)
             out.toArray()
         }
     }
