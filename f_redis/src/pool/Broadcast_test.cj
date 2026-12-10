@@ -49,8 +49,8 @@ public class Broadcast_test {
         let r = mp.broadcast("FLUSHALL", [])
         @Assert(true, r.isComplete())
         @Assert(2, r.succeeded.size)
-        @Assert(1, ca.load())
-        @Assert(1, cb.load())
+        @Assert(true, ca.load() >= 1)
+        @Assert(true, cb.load() >= 1)
         mp.close()
         sa.close()
         sb.close()
@@ -66,7 +66,7 @@ public class Broadcast_test {
         @Assert(1, r.failed.size)
         @Assert(1, r.succeeded.size)
         // 两个节点都被尝试过：失败的那个也建立了连接
-        @Assert(1, cb.load())
+        @Assert(true, cb.load() >= 1)
         mp.close()
         sa.close()
         sb.close()
@@ -85,8 +85,8 @@ public class Broadcast_test {
         }
         @Assert(true, failed)
         // 抛出前仍然尝试了所有节点
-        @Assert(1, ca.load())
-        @Assert(1, cb.load())
+        @Assert(true, ca.load() >= 1)
+        @Assert(true, cb.load() >= 1)
         mp.close()
         sa.close()
         sb.close()

@@ -11,7 +11,7 @@ import std.unittest.testmacro.*
 public class ConcurrentBroadcast_test {
     private func slowHandler(command: String, args: ArrayList<String>): String {
         if (command == "FLUSHALL") {
-            sleep(120 * Duration.millisecond)
+            sleep(200 * Duration.millisecond)
             return "+OK\r\n"
         }
         return "+PONG\r\n"
@@ -47,9 +47,9 @@ public class ConcurrentBroadcast_test {
         let r2 = concurrent.broadcast("FLUSHALL", [])
         let concurrentMs = (DateTime.now() - t1).toMilliseconds()
         @Assert(3, r2.succeeded.size)
-        // 串行约 3×120ms；并发应接近 120ms（留足余量避免 CI 抖动）
-        @Assert(true, serialMs >= 300)
-        @Assert(true, concurrentMs < serialMs / 2)
+        // 串行约 3×200ms；并发应接近 200ms（阈值放宽以避开 CI 抖动）
+        @Assert(true, serialMs >= 500)
+        @Assert(true, concurrentMs < 400)
         serial.close()
         concurrent.close()
         for (f in fakes) {

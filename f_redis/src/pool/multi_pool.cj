@@ -239,7 +239,8 @@ internal class MultiPool {
     private func broadcastConcurrentImpl(command: String, args: Array<String>,
                                          order: ArrayList<String>, allowPartial: Bool): BroadcastResult {
         let lock = Mutex()
-        let done = AtomicInt64(0)
+        // 用 SyncCounter 代替 AtomicInt64 + sleep 轮询：完成即唤醒，无 1ms 收尾延迟
+        let done = SyncCounter(order.size)
         let succeeded = ArrayList<String>()
         let failed = ArrayList<(String, String)>()
         for (node in order) {
@@ -268,13 +269,11 @@ internal class MultiPool {
                         }
                     case None => ()
                 }
-                // 无论成败都必须记完成，否则主线程永远等待
-                done.fetchAdd(1)
+                // 无论成败都必须记一次完成，否则主线程永远等待
+                done.dec()
             }
         }
-        while (done.load() < order.size) {
-            sleep(1 * Duration.millisecond)
-        }
+        done.waitUntilZero()
         if (!allowPartial && failed.size > 0) {
             throw RedisErrorException("broadcast ${command} failed on ${failed.size} node(s): " + failureText(failed))
         }

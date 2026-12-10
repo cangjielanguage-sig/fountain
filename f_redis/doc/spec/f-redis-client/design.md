@@ -452,7 +452,7 @@ func releaseAfterFailure(client: SingleClient): Unit {
 ### 16.1 实现（可编程假服务端就绪后重做成功）
 
 - 参数：`broadcastConcurrent: Bool = false`（默认串行，保持日志顺序可复现）；
-- 并发路径：每节点 `spawn`，`AtomicInt64` 计完成数，主线程 `sleep(1ms)` 轮询收尾；
+- 并发路径：每节点 `spawn`，`SyncCounter` 计完成数，主线程 `waitUntilZero()` **阻塞等待**（无 1 ms 轮询开销）；
 - 失败安全：`borrow` 也包在 `try` 内，**无论成败都计一次完成**（否则主线程永久等待）；
 - 循环变量显式拷贝 `let target = node`，避免闭包共享槽位。
 
@@ -463,7 +463,11 @@ func releaseAfterFailure(client: SingleClient): Unit {
 - 并发实测 < 串行耗时的一半（≈120ms）；
 - 断言 `concurrentMs < serialMs / 2`，避免"看起来并发、实际串行"的假象。
 
-### 16.3 参数统一：`GroupOptions`
+### 16.3 `SyncCounter` 的前置验证
+
+替换前先写了高并发用例（`SyncCounterConcurrency_test`）：64 线程 × 32 轮、每轮全部 `dec()` 后 `waitUntilZero()`，另加一条"4 线程各 sleep 50 ms 后 `dec`"验证**归零即全部完成**。两条均通过，才用于广播收尾。
+
+### 16.4 参数统一：`GroupOptions`
 
 `SentinelClient` / `ClusterClient` **尚不存在**，无法直接给它们加参数。为避免未来各客户端复制一份同名参数（默认值/生效范围漂移），把组级开关抽成值对象：
 
