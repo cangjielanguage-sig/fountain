@@ -10,7 +10,7 @@
 | 命令 | 方法 | 语法 | 复杂度 | 标志·键 | 返回 | since |
 | --- | --- | --- | --- | --- | --- | --- |
 | `BZMOVE` ★ | `bzmove` | `BZMOVE source destination MIN \| MAX timeout [COUNT count]` | O(K*(log(N) +log(M))) where K is the number… | `WB · 1,2` | `?String` | 8.12.0 |
-| `BZMPOP` | `bzmpop` | `BZMPOP timeout numkeys key ... MIN \| MAX [COUNT count]` | O(K) + O(M*log(N)) where K is the number of… | `WB · num@2,key@3,+1` | `?(String, ArrayList<(String, Float64)>)` | 7.0.0 |
+| `BZMPOP` | `bzmpop` | `BZMPOP timeout numkeys key ... MIN \| MAX [COUNT count]` | O(K) + O(M*log(N)) where K is the number of… | `WB · num@2,key@3,+1` | `T` | 7.0.0 |
 | `BZPOPMAX` | `bzpopmax` | `BZPOPMAX key ... timeout` | O(log(N) ) with N being the number of elemen… | `WB · ` | `?(String, Float64)` | 5.0.0 |
 | `BZPOPMIN` | `bzpopmin` | `BZPOPMIN key ... timeout` | O(log(N) ) with N being the number of elemen… | `WB · ` | `?(String, Float64)` | 5.0.0 |
 | `ZADD` | `zadd` | `ZADD key [NX \| XX] [GT \| LT] CH INCR score member ...` | O(log(N) ) for each item added, where N is t… | `W · 1` | `Int64` | 1.2.0 |
@@ -25,8 +25,8 @@
 | `ZLEXCOUNT` | `zlexcount` | `ZLEXCOUNT key min max` | O(log(N) ) with N being the number of elemen… | `R · 1` | `Int64` | 2.8.9 |
 | `ZMOVE` ★ | `zmove` | `ZMOVE source destination MIN \| MAX \| BYSCORE score-min score-max [COUNT count]` | O(log(N) + K*(log(N)+log(M))) where N and M… | `W · 1,2` | `?String` | 8.12.0 |
 | `ZMOVEMEMBER` ★ | `zmovemember` | `ZMOVEMEMBER source destination [NX \| XX] MEMBERS num-members member ...` | O(K*(log(N) +log(M))) where K is the number… | `W · 1,2` | `ArrayList<?String>` | 8.12.0 |
-| `ZMPOP` | `zmpop` | `ZMPOP numkeys key ... MIN \| MAX [COUNT count]` | O(K) + O(M*log(N)) where K is the number of… | `W · num@1,key@2,+1` | `?(String, ArrayList<(String, Float64)>)` | 7.0.0 |
-| `ZMSCORE` | `zmscore` | `ZMSCORE key member ...` | O(N) where N is the number of members being… | `R · 1` | `ArrayList<?Float64>` | 6.2.0 |
+| `ZMPOP` | `zmpop` | `ZMPOP numkeys key ... MIN \| MAX [COUNT count]` | O(K) + O(M*log(N)) where K is the number of… | `W · num@1,key@2,+1` | `T` | 7.0.0 |
+| `ZMSCORE` | `zmscore` | `ZMSCORE key member ...` | O(N) where N is the number of members being… | `R · 1` | `T` | 6.2.0 |
 | `ZPOPMAX` | `zpopmax` | `ZPOPMAX key [count]` | O(log(N) *M) with N being the number of elem… | `W · 1` | `ArrayList<(String, Float64)>` | 5.0.0 |
 | `ZPOPMIN` | `zpopmin` | `ZPOPMIN key [count]` | O(log(N) *M) with N being the number of elem… | `W · 1` | `ArrayList<(String, Float64)>` | 5.0.0 |
 | `ZRANDMEMBER` | `zrandmember` | `ZRANDMEMBER key [count WITHSCORES]` | O(N) where N is the number of members returned | `R · 1` | `T`（待核定） | 6.2.0 |
@@ -66,7 +66,7 @@ public interface SortedSetCommand {
         min!: Bool = false,
         max!: Bool = false,
         count!: ?Int64 = None
-    ): ?(String, ArrayList<(String, Float64)>)
+    ): T
     func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64)
     func bzpopmin(keys: Array<String>, timeout: Duration): ?(String, Float64)
     func zadd(
@@ -126,8 +126,8 @@ public interface SortedSetCommand {
         min!: Bool = false,
         max!: Bool = false,
         count!: ?Int64 = None
-    ): ?(String, ArrayList<(String, Float64)>)
-    func zmscore(key: String, members: Array<String>): ArrayList<?Float64>
+    ): T
+    func zmscore(key: String, members: Array<String>): T
     func zpopmax(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)>
     func zpopmin(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)>
     func zrandmember(key: String, count!: ?Int64 = None, withscores!: Bool = false): T  // 返回类型待核定

@@ -9,22 +9,22 @@ Lua 脚本与函数（`EVAL` 家族、`SCRIPT`、`FUNCTION`、`FCALL`）。集�
 
 | 命令 | 方法 | 语法 | 复杂度 | 标志·键 | 返回 | since |
 | --- | --- | --- | --- | --- | --- | --- |
-| `EVAL` | `eval` | `EVAL script numkeys [key ...] [arg ...]` | Depends on the script that is executed. | `S · num@2,key@3,+1` | `T`（待核定） | 2.6.0 |
-| `EVALSHA` | `evalsha` | `EVALSHA sha1 numkeys [key ...] [arg ...]` | Depends on the script that is executed. | `S · num@2,key@3,+1` | `T`（待核定） | 2.6.0 |
-| `EVALSHA_RO` | `evalshaRo` | `EVALSHA_RO sha1 numkeys [key ...] [arg ...]` | Depends on the script that is executed. | `RS · num@2,key@3,+1` | `T`（待核定） | 7.0.0 |
-| `EVAL_RO` | `evalRo` | `EVAL_RO script numkeys [key ...] [arg ...]` | Depends on the script that is executed. | `RS · num@2,key@3,+1` | `T`（待核定） | 7.0.0 |
-| `FCALL` | `fcall` | `FCALL function numkeys [key ...] [arg ...]` | Depends on the function that is executed. | `S · num@2,key@3,+1` | `T`（待核定） | 7.0.0 |
-| `FCALL_RO` | `fcallRo` | `FCALL_RO function numkeys [key ...] [arg ...]` | Depends on the function that is executed. | `RS · num@2,key@3,+1` | `T`（待核定） | 7.0.0 |
+| `EVAL` | `eval` | `EVAL script numkeys [key ...] [arg ...]` | Depends on the script that is executed. | `S · num@2,key@3,+1` | `LuaValue`（待核定） | 2.6.0 |
+| `EVALSHA` | `evalsha` | `EVALSHA sha1 numkeys [key ...] [arg ...]` | Depends on the script that is executed. | `S · num@2,key@3,+1` | `LuaValue`（待核定） | 2.6.0 |
+| `EVALSHA_RO` | `evalshaRo` | `EVALSHA_RO sha1 numkeys [key ...] [arg ...]` | Depends on the script that is executed. | `RS · num@2,key@3,+1` | `LuaValue`（待核定） | 7.0.0 |
+| `EVAL_RO` | `evalRo` | `EVAL_RO script numkeys [key ...] [arg ...]` | Depends on the script that is executed. | `RS · num@2,key@3,+1` | `LuaValue`（待核定） | 7.0.0 |
+| `FCALL` | `fcall` | `FCALL function numkeys [key ...] [arg ...]` | Depends on the function that is executed. | `S · num@2,key@3,+1` | `LuaValue`（待核定） | 7.0.0 |
+| `FCALL_RO` | `fcallRo` | `FCALL_RO function numkeys [key ...] [arg ...]` | Depends on the function that is executed. | `RS · num@2,key@3,+1` | `LuaValue`（待核定） | 7.0.0 |
 | `FUNCTION` | `function` | `FUNCTION <见官方文档>` | Depends on subcommand. | `— · —` | `T`（待核定） | 7.0.0 |
 | `FUNCTION DELETE` | `functionDelete` | `FUNCTION DELETE library-name` | O(1) | `WS · —` | `Bool` | 7.0.0 |
 | `FUNCTION DUMP` | `functionDump` | `FUNCTION DUMP <见官方文档>` | O(N) where N is the number of functions | `S · —` | `Array<Byte>` | 7.0.0 |
 | `FUNCTION FLUSH` | `functionFlush` | `FUNCTION FLUSH [ASYNC \| SYNC]` | O(N) where N is the number of functions dele… | `WS · —` | `Bool` | 7.0.0 |
 | `FUNCTION HELP` | `functionHelp` | `FUNCTION HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 7.0.0 |
 | `FUNCTION KILL` | `functionKill` | `FUNCTION KILL <见官方文档>` | O(1) | `S · —` | `Bool` | 7.0.0 |
-| `FUNCTION LIST` | `functionList` | `FUNCTION LIST [LIBRARYNAME library-name-pattern] WITHCODE` | O(N) where N is the number of functions | `S · —` | `T`（待核定） | 7.0.0 |
+| `FUNCTION LIST` | `functionList` | `FUNCTION LIST [LIBRARYNAME library-name-pattern] WITHCODE` | O(N) where N is the number of functions | `S · —` | `ArrayList<HashMap<String, String>>`（待核定） | 7.0.0 |
 | `FUNCTION LOAD` | `functionLoad` | `FUNCTION LOAD REPLACE function-code` | O(1) (considering compilation time is redund… | `WS · —` | `String` | 7.0.0 |
 | `FUNCTION RESTORE` | `functionRestore` | `FUNCTION RESTORE serialized-value [FLUSH \| APPEND \| REPLACE]` | O(N) where N is the number of functions on t… | `WS · —` | `Bool` | 7.0.0 |
-| `FUNCTION STATS` | `functionStats` | `FUNCTION STATS <见官方文档>` | O(1) | `S · —` | `T`（待核定） | 7.0.0 |
+| `FUNCTION STATS` | `functionStats` | `FUNCTION STATS <见官方文档>` | O(1) | `S · —` | `HashMap<String, String>`（待核定） | 7.0.0 |
 | `SCRIPT` | `script` | `SCRIPT <见官方文档>` | Depends on subcommand. | `— · —` | `T`（待核定） | 2.6.0 |
 | `SCRIPT DEBUG` | `scriptDebug` | `SCRIPT DEBUG YES \| SYNC \| NO` | O(1) | `S · —` | `Bool` | 3.2.0 |
 | `SCRIPT EXISTS` | `scriptExists` | `SCRIPT EXISTS sha1 ...` | O(N) with N being the number of scripts to c… | `S · —` | `ArrayList<Bool>` | 2.6.0 |
@@ -37,12 +37,16 @@ Lua 脚本与函数（`EVAL` 家族、`SCRIPT`、`FUNCTION`、`FCALL`）。集�
 
 ```cangjie
 public interface ScriptingCommand {
-    func eval(script: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
-    func evalsha(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
-    func evalshaRo(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
-    func evalRo(script: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
-    func fcall(function: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
-    func fcallRo(function: String, keys!: Array<String> = [], args!: Array<String> = []): T  // 返回类型待核定
+    func eval(script: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue  // 返回类型待核定
+    func evalsha(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue  // 返回类型待核定
+    func evalshaRo(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue  // 返回类型待核定
+    func evalRo(script: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue  // 返回类型待核定
+    func fcall(function: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue  // 返回类型待核定
+    func fcallRo(
+        function: String,
+        keys!: Array<String> = [],
+        args!: Array<String> = []
+    ): LuaValue  // 返回类型待核定
     // 容器命令兜底：子命令均已具名方法
     func function(args: Array<String>): T  // 返回类型待核定
     func functionDelete(libraryName: String): Bool
@@ -50,7 +54,10 @@ public interface ScriptingCommand {
     func functionFlush(async!: Bool = false, sync!: Bool = false): Bool
     func functionHelp(): ArrayList<String>
     func functionKill(): Bool
-    func functionList(libraryNamePattern!: ?String = None, withcode!: Bool = false): T  // 返回类型待核定
+    func functionList(
+        libraryNamePattern!: ?String = None,
+        withcode!: Bool = false
+    ): ArrayList<HashMap<String, String>>  // 返回类型待核定
     func functionLoad(replace!: Bool = false, functionCode: String): String
     func functionRestore(
         serializedValue: String,
@@ -58,7 +65,7 @@ public interface ScriptingCommand {
         append!: Bool = false,
         replace!: Bool = false
     ): Bool
-    func functionStats(): T  // 返回类型待核定
+    func functionStats(): HashMap<String, String>  // 返回类型待核定
     // 容器命令兜底：子命令均已具名方法
     func script(args: Array<String>): T  // 返回类型待核定
     func scriptDebug(yes!: Bool = false, sync!: Bool = false, no!: Bool = false): Bool

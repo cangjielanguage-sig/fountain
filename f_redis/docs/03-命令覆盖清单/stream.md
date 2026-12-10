@@ -33,10 +33,10 @@
 | `XLEN` | `xlen` | `XLEN key` | O(1) | `R · 1` | `Int64` | 5.0.0 |
 | `XNACK` | `xnack` | `XNACK key group SILENT \| FAIL \| FATAL IDS numids id ... [RETRYCOUNT count] FORCE` | O(1) for each message ID processed | `W · 1` | `ArrayList<Int64>` | 8.8.0 |
 | `XPENDING` | `xpending` | `XPENDING key group [[IDLE min-idle-time] start end count [consumer]]` | O(N) with N being the number of elements ret… | `R · 1` | `HashMap<String, String>` | 5.0.0 |
-| `XRANGE` | `xrange` | `XRANGE key start end [COUNT count]` | O(N) with N being the number of elements bei… | `R · 1` | `T`（待核定） | 5.0.0 |
+| `XRANGE` | `xrange` | `XRANGE key start end [COUNT count]` | O(N) with N being the number of elements bei… | `R · 1` | `ArrayList<StreamEntry>`（待核定） | 5.0.0 |
 | `XREAD` | `xread` | `XREAD [COUNT count] [MAXCOUNT maxcount] [MAXSIZE maxsize] [BLOCK milliseconds] STREAMS key ... id ...` | — | `RB · kw:STREAMS,(incomplete)` | `T`（待核定） | 5.0.0 |
 | `XREADGROUP` | `xreadgroup` | `XREADGROUP GROUP group consumer [COUNT count] [MAXCOUNT maxcount] [MAXSIZE maxsize] [BLOCK milliseconds] [CLAIM min-idle-time] NOACK STREAMS key ... id ...` | For each stream mentioned: O(M) with M being… | `WB · kw:STREAMS,(incomplete)` | `T`（待核定） | 5.0.0 |
-| `XREVRANGE` | `xrevrange` | `XREVRANGE key end start [COUNT count]` | O(N) with N being the number of elements ret… | `R · 1` | `T`（待核定） | 5.0.0 |
+| `XREVRANGE` | `xrevrange` | `XREVRANGE key end start [COUNT count]` | O(N) with N being the number of elements ret… | `R · 1` | `ArrayList<StreamEntry>`（待核定） | 5.0.0 |
 | `XSETID` | `xsetid` | `XSETID key last-id [ENTRIESADDED entries-added] [MAXDELETEDID max-deleted-id]` | O(1) | `W · 1` | `Bool` | 5.0.0 |
 | `XTRIM` | `xtrim` | `XTRIM key MAXLEN \| MINID [= \| ~] threshold [LIMIT count] [KEEPREF \| DELREF \| ACKED]` | O(N) , with N being the number of evicted en… | `W · 1` | `Int64` | 5.0.0 |
 
@@ -161,7 +161,7 @@ public interface StreamCommand {
         start: String,
         end: String,
         count!: ?Int64 = None
-    ): T  // 返回类型待核定
+    ): ArrayList<StreamEntry>  // 返回类型待核定
     func xread(
         count!: ?Int64 = None,
         maxcount!: ?Int64 = None,
@@ -187,7 +187,7 @@ public interface StreamCommand {
         end: String,
         start: String,
         count!: ?Int64 = None
-    ): T  // 返回类型待核定
+    ): ArrayList<StreamEntry>  // 返回类型待核定
     func xsetid(
         key: String,
         lastId: String,

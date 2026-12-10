@@ -31,16 +31,16 @@
 | `CLUSTER MYID` | `clusterMyid` | `CLUSTER MYID <见官方文档>` | O(1) | `— · —` | `String` | 3.0.0 |
 | `CLUSTER MYSHARDID` | `clusterMyshardid` | `CLUSTER MYSHARDID <见官方文档>` | O(1) | `— · —` | `String` | 7.2.0 |
 | `CLUSTER NODES` | `clusterNodes` | `CLUSTER NODES <见官方文档>` | O(N) where N is the total number of Cluster… | `— · —` | `String` | 3.0.0 |
-| `CLUSTER REPLICAS` | `clusterReplicas` | `CLUSTER REPLICAS node-id` | O(N) where N is the number of replicas | `A · —` | `T`（待核定） | 5.0.0 |
+| `CLUSTER REPLICAS` | `clusterReplicas` | `CLUSTER REPLICAS node-id` | O(N) where N is the number of replicas | `A · —` | `ArrayList<ClusterNode>`（待核定） | 5.0.0 |
 | `CLUSTER REPLICATE` | `clusterReplicate` | `CLUSTER REPLICATE node-id` | O(1) | `A · —` | `Bool` | 3.0.0 |
 | `CLUSTER RESET` | `clusterReset` | `CLUSTER RESET [HARD \| SOFT]` | O(N) where N is the number of known nodes | `AS · —` | `Bool` | 3.0.0 |
 | `CLUSTER SAVECONFIG` | `clusterSaveconfig` | `CLUSTER SAVECONFIG <见官方文档>` | O(1) | `A · —` | `Bool` | 3.0.0 |
 | `CLUSTER SET-CONFIG-EPOCH` | `clusterSetConfigEpoch` | `CLUSTER SET-CONFIG-EPOCH config-epoch` | O(1) | `A · —` | `Bool` | 3.0.0 |
 | `CLUSTER SETSLOT` | `clusterSetslot` | `CLUSTER SETSLOT slot IMPORTING node-id \| MIGRATING node-id \| NODE node-id \| STABLE` | O(1) | `A · —` | `Bool` | 3.0.0 |
 | `CLUSTER SHARDS` | `clusterShards` | `CLUSTER SHARDS <见官方文档>` | O(N) where N is the total number of cluster… | `— · —` | `T`（待核定） | 7.0.0 |
-| `CLUSTER SLAVES` | `clusterSlaves` | `CLUSTER SLAVES node-id` | O(N) where N is the number of replicas | `A · —` | `T`（待核定） | 3.0.0 |
+| `CLUSTER SLAVES` | `clusterSlaves` | `CLUSTER SLAVES node-id` | O(N) where N is the number of replicas | `A · —` | `ArrayList<ClusterNode>`（待核定） | 3.0.0 |
 | `CLUSTER SLOT-STATS` | `clusterSlotStats` | `CLUSTER SLOT-STATS SLOTSRANGE start-slot end-slot \| ORDERBY metric [LIMIT limit] [ASC \| DESC]` | O(N) where N is the total number of slots ba… | `— · —` | `T`（待核定） | 8.2.0 |
-| `CLUSTER SLOTS` | `clusterSlots` | `CLUSTER SLOTS <见官方文档>` | O(N) where N is the total number of Cluster… | `— · —` | `T`（待核定） | 3.0.0 |
+| `CLUSTER SLOTS` | `clusterSlots` | `CLUSTER SLOTS <见官方文档>` | O(N) where N is the total number of Cluster… | `— · —` | `ArrayList<ClusterSlot>`（待核定） | 3.0.0 |
 | `CLUSTER SYNCSLOTS` | `clusterSyncslots` | `CLUSTER SYNCSLOTS SYNC task-id start-slot end-slot ... \| RDBCHANNEL task-id \| SNAPSHOT-EOF \| STREAM-EOF \| ACK state offset \| FAIL error \| CONF option ... value ...` | O(1) | `A · —` | `Bool` | 8.4.0 |
 | `READONLY` | `readonly` | `READONLY <见官方文档>` | O(1) | `— · —` | `Bool` | 3.0.0 |
 | `READWRITE` | `readwrite` | `READWRITE <见官方文档>` | O(1) | `— · —` | `Bool` | 3.0.0 |
@@ -78,7 +78,7 @@ public interface ClusterCommand {
     func clusterMyid(): String
     func clusterMyshardid(): String
     func clusterNodes(): String
-    func clusterReplicas(nodeId: String): T  // 返回类型待核定
+    func clusterReplicas(nodeId: String): ArrayList<ClusterNode>  // 返回类型待核定
     func clusterReplicate(nodeId: String): Bool
     func clusterReset(hard!: Bool = false, soft!: Bool = false): Bool
     func clusterSaveconfig(): Bool
@@ -91,7 +91,7 @@ public interface ClusterCommand {
         stable!: Bool = false
     ): Bool
     func clusterShards(): T  // 返回类型待核定
-    func clusterSlaves(nodeId: String): T  // 返回类型待核定
+    func clusterSlaves(nodeId: String): ArrayList<ClusterNode>  // 返回类型待核定
     func clusterSlotStats(
         slotsrangeStartSlot!: ?Int64 = None,
         slotsrangeEndSlot!: ?Int64 = None,
@@ -100,7 +100,7 @@ public interface ClusterCommand {
         orderbyAsc!: Bool = false,
         orderbyDesc!: Bool = false
     ): T  // 返回类型待核定
-    func clusterSlots(): T  // 返回类型待核定
+    func clusterSlots(): ArrayList<ClusterSlot>  // 返回类型待核定
     func clusterSyncslots(
         taskIds!: Array<(String, String)> = [],
         rdbchannelTaskId!: ?String = None,

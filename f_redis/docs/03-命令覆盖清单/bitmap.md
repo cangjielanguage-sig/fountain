@@ -11,8 +11,8 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `BITCONVERT` ★ | `bitconvert` | `key` | O(N) ，N 为字符串长度 | `W · 1` | `T`（待核定） | 8.12.0 |
 | `BITCOUNT` | `bitcount` | `BITCOUNT key [start end [BYTE \| BIT]]` | O(N) | `R · 1` | `Int64` | 2.6.0 |
-| `BITFIELD` | `bitfield` | `BITFIELD key [GET encoding offset \| [OVERFLOW WRAP \| SAT \| FAIL] SET encoding offset value \| INCRBY encoding offset increment ...]` | O(1) for each subcommand specified | `W · 1` | `ArrayList<?Int64>` | 3.2.0 |
-| `BITFIELD_RO` | `bitfieldRo` | `BITFIELD_RO key [GET encoding offset ...]` | O(1) for each subcommand specified | `R · 1` | `ArrayList<?Int64>` | 6.0.0 |
+| `BITFIELD` | `bitfield` | `BITFIELD key [GET encoding offset \| [OVERFLOW WRAP \| SAT \| FAIL] SET encoding offset value \| INCRBY encoding offset increment ...]` | O(1) for each subcommand specified | `W · 1` | `T` | 3.2.0 |
+| `BITFIELD_RO` | `bitfieldRo` | `BITFIELD_RO key [GET encoding offset ...]` | O(1) for each subcommand specified | `R · 1` | `T` | 6.0.0 |
 | `BITOP` | `bitop` | `BITOP AND \| OR \| XOR \| NOT \| DIFF \| DIFF1 \| ANDOR \| ONE destkey key ...` | O(N) | `W · 2,3..N` | `Int64` | 2.6.0 |
 | `BITPOS` | `bitpos` | `BITPOS key bit [start [end [BYTE \| BIT]]]` | O(N) | `R · 1` | `Int64` | 2.8.7 |
 | `BITRANGEINTARRAY` ★ | `bitrangeintarray` | `BITRANGEINTARRAY key start end [BYTE \| BIT] [LIMIT count] ZEROS` | O(N + M) where N is the number of bytes in t… | `R · 1` | `T`（待核定） | 8.12.0 |
@@ -45,8 +45,8 @@ public interface BitmapCommand {
         incrbyEncoding!: ?String = None,
         incrbyOffset!: ?Int64 = None,
         incrbyIncrement!: ?Int64 = None
-    ): ArrayList<?Int64>
-    func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): ArrayList<?Int64>
+    ): T
+    func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): T
     func bitop(
         and!: Bool = false,
         or!: Bool = false,

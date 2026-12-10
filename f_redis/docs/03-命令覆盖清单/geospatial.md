@@ -13,11 +13,11 @@
 | `GEODIST` | `geodist` | `GEODIST key member1 member2 [M \| KM \| FT \| MI]` | O(1) | `R · 1` | `?Float64` | 3.2.0 |
 | `GEOHASH` | `geohash` | `GEOHASH key [member ...]` | O(1) for each member requested | `R · 1` | `ArrayList<?String>` | 3.2.0 |
 | `GEOPOS` | `geopos` | `GEOPOS key [member ...]` | O(1) for each member requested | `R · 1` | `T`（待核定） | 3.2.0 |
-| `GEORADIUS` | `georadius` | `GEORADIUS key longitude latitude radius M \| KM \| FT \| MI WITHCOORD WITHDIST WITHHASH [COUNT count ANY] [ASC \| DESC] [STORE key \| STOREDIST key]` | O(N+log(M) ) where N is the number of elemen… | `W · 1,kw:STORE,kw:STOREDIST,(incomplete)` | `T`（待核定） | 3.2.0 |
+| `GEORADIUS` | `georadius` | `GEORADIUS key longitude latitude radius M \| KM \| FT \| MI WITHCOORD WITHDIST WITHHASH [COUNT count ANY] [ASC \| DESC] [STORE key \| STOREDIST key]` | O(N+log(M) ) where N is the number of elemen… | `W · 1,kw:STORE,kw:STOREDIST,(incomplete)` | `ArrayList<String>`（待核定） | 3.2.0 |
 | `GEORADIUSBYMEMBER` | `georadiusbymember` | `GEORADIUSBYMEMBER key member radius M \| KM \| FT \| MI WITHCOORD WITHDIST WITHHASH [COUNT count ANY] [ASC \| DESC] [STORE key \| STOREDIST key]` | O(N+log(M) ) where N is the number of elemen… | `W · 1,kw:STORE,kw:STOREDIST,(incomplete)` | `T`（待核定） | 3.2.0 |
 | `GEORADIUSBYMEMBER_RO` | `georadiusbymemberRo` | `GEORADIUSBYMEMBER_RO key member radius M \| KM \| FT \| MI WITHCOORD WITHDIST WITHHASH [COUNT count ANY] [ASC \| DESC]` | O(N+log(M) ) where N is the number of elemen… | `R · 1` | `T`（待核定） | 3.2.10 |
 | `GEORADIUS_RO` | `georadiusRo` | `GEORADIUS_RO key longitude latitude radius M \| KM \| FT \| MI WITHCOORD WITHDIST WITHHASH [COUNT count ANY] [ASC \| DESC]` | O(N+log(M) ) where N is the number of elemen… | `R · 1` | `T`（待核定） | 3.2.10 |
-| `GEOSEARCH` | `geosearch` | `GEOSEARCH key FROMMEMBER member \| FROMLONLAT longitude latitude BYRADIUS radius M \| KM \| FT \| MI \| BYBOX width height M \| KM \| FT \| MI [ASC \| DESC] [COUNT count ANY] WITHCOORD WITHDIST WITHHASH` | O(N+log(M) ) where N is the number of elemen… | `R · 1` | `T`（待核定） | 6.2.0 |
+| `GEOSEARCH` | `geosearch` | `GEOSEARCH key FROMMEMBER member \| FROMLONLAT longitude latitude BYRADIUS radius M \| KM \| FT \| MI \| BYBOX width height M \| KM \| FT \| MI [ASC \| DESC] [COUNT count ANY] WITHCOORD WITHDIST WITHHASH` | O(N+log(M) ) where N is the number of elemen… | `R · 1` | `ArrayList<String>`（待核定） | 6.2.0 |
 | `GEOSEARCHSTORE` | `geosearchstore` | `GEOSEARCHSTORE destination source FROMMEMBER member \| FROMLONLAT longitude latitude BYRADIUS radius M \| KM \| FT \| MI \| BYBOX width height M \| KM \| FT \| MI [ASC \| DESC] [COUNT count ANY] STOREDIST` | O(N+log(M) ) where N is the number of elemen… | `W · 1,2` | `Int64` | 6.2.0 |
 
 ## 接口骨架（`fountain::f_redis.command`）
@@ -62,7 +62,7 @@ public interface GeospatialCommand {
         desc!: Bool = false,
         storekey!: ?String = None,
         storedistkey!: ?String = None
-    ): T  // 返回类型待核定
+    ): ArrayList<String>  // 返回类型待核定
     func georadiusbymember(
         key: String,
         member: String,
@@ -137,7 +137,7 @@ public interface GeospatialCommand {
         withcoord!: Bool = false,
         withdist!: Bool = false,
         withhash!: Bool = false
-    ): T  // 返回类型待核定
+    ): ArrayList<String>  // 返回类型待核定
     func geosearchstore(
         destination: String,
         source: String,

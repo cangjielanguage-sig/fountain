@@ -65,7 +65,7 @@
 | `LATENCY GRAPH` | `latencyGraph` | `LATENCY GRAPH event` | O(1) | `AS · —` | `String` | 2.8.13 |
 | `LATENCY HELP` | `latencyHelp` | `LATENCY HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 2.8.13 |
 | `LATENCY HISTOGRAM` | `latencyHistogram` | `LATENCY HISTOGRAM [command ...]` | O(N) where N is the number of commands with… | `AS · —` | `T`（待核定） | 7.0.0 |
-| `LATENCY HISTORY` | `latencyHistory` | `LATENCY HISTORY event` | O(1) | `AS · —` | `ArrayList<(Int64, Int64)>` | 2.8.13 |
+| `LATENCY HISTORY` | `latencyHistory` | `LATENCY HISTORY event` | O(1) | `AS · —` | `T` | 2.8.13 |
 | `LATENCY LATEST` | `latencyLatest` | `LATENCY LATEST <见官方文档>` | O(1) | `AS · —` | `T`（待核定） | 2.8.13 |
 | `LATENCY RESET` | `latencyReset` | `LATENCY RESET [event ...]` | O(1) | `AS · —` | `Int64` | 2.8.13 |
 | `LOLWUT` | `lolwut` | `LOLWUT [VERSION version]` | — | `R · —` | `String` | 5.0.0 |
@@ -78,13 +78,13 @@
 | `MEMORY USAGE` | `memoryUsage` | `MEMORY USAGE key [SAMPLES count]` | O(N) where N is the number of samples | `R · 2` | `Int64` | 4.0.0 |
 | `MODULE` | `module` | `MODULE <见官方文档>` | Depends on subcommand. | `— · —` | `T`（待核定） | 4.0.0 |
 | `MODULE HELP` | `moduleHelp` | `MODULE HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 5.0.0 |
-| `MODULE LIST` | `moduleList` | `MODULE LIST <见官方文档>` | O(N) where N is the number of loaded modules | `AS · —` | `T`（待核定） | 4.0.0 |
+| `MODULE LIST` | `moduleList` | `MODULE LIST <见官方文档>` | O(N) where N is the number of loaded modules | `AS · —` | `ArrayList<HashMap<String, String>>`（待核定） | 4.0.0 |
 | `MODULE LOAD` | `moduleLoad` | `MODULE LOAD path [arg ...]` | O(1) | `AS · —` | `Bool` | 4.0.0 |
 | `MODULE LOADEX` | `moduleLoadex` | `MODULE LOADEX path [CONFIG name value ...] [ARGS args ...]` | O(1) | `AS · —` | `Bool` | 7.0.0 |
 | `MODULE UNLOAD` | `moduleUnload` | `MODULE UNLOAD name` | O(1) | `AS · —` | `Bool` | 4.0.0 |
 | `MONITOR` | `monitor` | `MONITOR <见官方文档>` | — | `AS · —` | `Bool` | 1.0.0 |
 | `PSYNC` | `psync` | `PSYNC replicationid offset` | — | `AS · —` | `String` | 2.8.0 |
-| `REPLCONF` | `replconf` | `REPLCONF <见官方文档>` | O(1) | `AS · —` | `T`（待核定） | 3.0.0 |
+| `REPLCONF` | `replconf` | `REPLCONF <见官方文档>` | O(1) | `AS · —` | `String`（待核定） | 3.0.0 |
 | `REPLICAOF` | `replicaof` | `REPLICAOF host port \| NO ONE` | O(1) | `AS · —` | `Bool` | 5.0.0 |
 | `RESTORE-ASKING` | `restoreAsking` | `RESTORE-ASKING key ttl serialized-value REPLACE ABSTTL [IDLETIME seconds] [FREQ frequency]` | O(1) to create the new key and additional O(… | `W · 1` | `Bool` | 3.0.0 |
 | `ROLE` | `role` | `ROLE <见官方文档>` | O(1) | `S · —` | `T`（待核定） | 2.8.12 |
@@ -92,7 +92,7 @@
 | `SHUTDOWN` | `shutdown` | `SHUTDOWN [NOSAVE \| SAVE] NOW FORCE ABORT` | O(N) when saving, where N is the total numbe… | `AS · —` | `Bool` | 1.0.0 |
 | `SLAVEOF` | `slaveof` | `SLAVEOF host port \| NO ONE` | O(1) | `AS · —` | `Bool` | 1.0.0 |
 | `SLOWLOG` | `slowlog` | `SLOWLOG <见官方文档>` | Depends on subcommand. | `— · —` | `T`（待核定） | 2.2.12 |
-| `SLOWLOG GET` | `slowlogGet` | `SLOWLOG GET [count]` | O(N) where N is the number of entries returned | `A · —` | `T`（待核定） | 2.2.12 |
+| `SLOWLOG GET` | `slowlogGet` | `SLOWLOG GET [count]` | O(N) where N is the number of entries returned | `A · —` | `ArrayList<SlowlogEntry>`（待核定） | 2.2.12 |
 | `SLOWLOG HELP` | `slowlogHelp` | `SLOWLOG HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 6.2.0 |
 | `SLOWLOG LEN` | `slowlogLen` | `SLOWLOG LEN <见官方文档>` | O(1) | `A · —` | `Int64` | 2.2.12 |
 | `SLOWLOG RESET` | `slowlogReset` | `SLOWLOG RESET <见官方文档>` | O(N) where N is the number of entries in the… | `A · —` | `Bool` | 2.2.12 |
@@ -186,7 +186,7 @@ public interface ServerCommand {
     func latencyGraph(event: String): String
     func latencyHelp(): ArrayList<String>
     func latencyHistogram(commands!: Array<String> = []): T  // 返回类型待核定
-    func latencyHistory(event: String): ArrayList<(Int64, Int64)>
+    func latencyHistory(event: String): T
     func latencyLatest(): T  // 返回类型待核定
     func latencyReset(events!: Array<String> = []): Int64
     func lolwut(version!: ?Int64 = None): String
@@ -201,13 +201,13 @@ public interface ServerCommand {
     // 容器命令兜底：子命令均已具名方法
     func module(args: Array<String>): T  // 返回类型待核定
     func moduleHelp(): ArrayList<String>
-    func moduleList(): T  // 返回类型待核定
+    func moduleList(): ArrayList<HashMap<String, String>>  // 返回类型待核定
     func moduleLoad(path: String, args!: Array<String> = []): Bool
     func moduleLoadex(path: String, names!: Array<(String, String)> = [], args!: Array<String> = []): Bool
     func moduleUnload(name: String): Bool
     func monitor(): Bool
     func psync(replicationid: String, offset: Int64): String
-    func replconf(): T  // 返回类型待核定
+    func replconf(): String  // 返回类型待核定
     func replicaof(
         host!: ?String = None,
         port!: ?Int64 = None,
@@ -240,7 +240,7 @@ public interface ServerCommand {
     ): Bool
     // 容器命令兜底：子命令均已具名方法
     func slowlog(args: Array<String>): T  // 返回类型待核定
-    func slowlogGet(count!: ?Int64 = None): T  // 返回类型待核定
+    func slowlogGet(count!: ?Int64 = None): ArrayList<SlowlogEntry>  // 返回类型待核定
     func slowlogHelp(): ArrayList<String>
     func slowlogLen(): Int64
     func slowlogReset(): Bool

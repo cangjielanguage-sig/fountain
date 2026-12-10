@@ -11,7 +11,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `BLMOVE` | `blmove` | `BLMOVE source destination LEFT \| RIGHT LEFT \| RIGHT timeout` | O(1) | `WB · 1,2` | `?String` | 6.2.0 |
 | `BLMOVEM` | `blmovem` | `BLMOVEM source destination LEFT \| RIGHT LEFT \| RIGHT timeout [COUNT count \| EXACTLY exactly OBO \| BULK]` | O(N) where N is the number of elements moved | `WB · 1,2` | `ArrayList<?String>` | 8.10.0 |
-| `BLMPOP` | `blmpop` | `BLMPOP timeout numkeys key ... LEFT \| RIGHT [COUNT count]` | O(N+M) where N is the number of provided key… | `WB · num@2,key@3,+1` | `?(String, ArrayList<String>)` | 7.0.0 |
+| `BLMPOP` | `blmpop` | `BLMPOP timeout numkeys key ... LEFT \| RIGHT [COUNT count]` | O(N+M) where N is the number of provided key… | `WB · num@2,key@3,+1` | `T` | 7.0.0 |
 | `BLPOP` | `blpop` | `BLPOP key ... timeout` | O(N) where N is the number of provided keys | `WB · ` | `?(String, String)` | 2.0.0 |
 | `BRPOP` | `brpop` | `BRPOP key ... timeout` | O(N) where N is the number of provided keys | `WB · ` | `?(String, String)` | 2.0.0 |
 | `BRPOPLPUSH` | `brpoplpush` | `BRPOPLPUSH source destination timeout` | O(1) | `WB · 1,2` | `?String` | 2.2.0 |
@@ -20,7 +20,7 @@
 | `LLEN` | `llen` | `LLEN key` | O(1) | `R · 1` | `Int64` | 1.0.0 |
 | `LMOVE` | `lmove` | `LMOVE source destination LEFT \| RIGHT LEFT \| RIGHT` | O(1) | `W · 1,2` | `?String` | 6.2.0 |
 | `LMOVEM` | `lmovem` | `LMOVEM source destination LEFT \| RIGHT LEFT \| RIGHT [COUNT count \| EXACTLY exactly OBO \| BULK]` | O(N) where N is the number of elements moved | `W · 1,2` | `ArrayList<?String>` | 8.10.0 |
-| `LMPOP` | `lmpop` | `LMPOP numkeys key ... LEFT \| RIGHT [COUNT count]` | O(N+M) where N is the number of provided key… | `W · num@1,key@2,+1` | `?(String, ArrayList<String>)` | 7.0.0 |
+| `LMPOP` | `lmpop` | `LMPOP numkeys key ... LEFT \| RIGHT [COUNT count]` | O(N+M) where N is the number of provided key… | `W · num@1,key@2,+1` | `T` | 7.0.0 |
 | `LPOP` | `lpop` | `LPOP key [count]` | O(N) where N is the number of elements retur… | `W · 1` | `?String` | 1.0.0 |
 | `LPOS` | `lpos` | `LPOS key element [RANK rank] [COUNT num-matches] [MAXLEN len]` | O(N) where N is the number of elements in th… | `R · 1` | `T`（待核定） | 6.0.6 |
 | `LPUSH` | `lpush` | `LPUSH key element ...` | O(1) for each element added, so O(N) to add… | `W · 1` | `Int64` | 1.0.0 |
@@ -66,7 +66,7 @@ public interface ListCommand {
         left!: Bool = false,
         right!: Bool = false,
         count!: ?Int64 = None
-    ): ?(String, ArrayList<String>)
+    ): T
     func blpop(keys: Array<String>, timeout: Duration): ?(String, String)
     func brpop(keys: Array<String>, timeout: Duration): ?(String, String)
     func brpoplpush(source: String, destination: String, timeout: Duration): ?String
@@ -104,7 +104,7 @@ public interface ListCommand {
         left!: Bool = false,
         right!: Bool = false,
         count!: ?Int64 = None
-    ): ?(String, ArrayList<String>)
+    ): T
     func lpop(key: String, count!: ?Int64 = None): ?String
     func lpos(
         key: String,

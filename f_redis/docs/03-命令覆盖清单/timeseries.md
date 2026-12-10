@@ -16,20 +16,20 @@ RedisTimeSeries 模块的 `TS.*` 命令：建规则（`TS.CREATERULE`）、`TS.M
 | `TS.DECRBY` | `tsDecrby` | `TS.DECRBY key subtrahend [TIMESTAMP timestamp] [RETENTION retentionPeriod] [ENCODING COMPRESSED \| UNCOMPRESSED] [CHUNK_SIZE size] [DUPLICATE_POLICY BLOCK \| FIRST \| LAST \| MIN \| MAX \| SUM] [IGNORE ignoreMaxTimeDiff ignoreMaxValDiff] [LABELS label value ...]` | O(M) when M is the amount of compaction rule… | `W · 1` | `Int64` | 1.0.0 |
 | `TS.DEL` | `tsDel` | `TS.DEL key fromTimestamp toTimestamp` | O(N) where N is the number of data points th… | `W · 1` | `Int64` | 1.6.0 |
 | `TS.DELETERULE` | `tsDeleterule` | `TS.DELETERULE sourceKey destKey` | O(1) | `W · 1,2` | `Bool` | 1.0.0 |
-| `TS.GET` | `tsGet` | `TS.GET key LATEST` | O(1) | `R · 1` | `?(Int64, Float64)` | 1.0.0 |
+| `TS.GET` | `tsGet` | `TS.GET key LATEST` | O(1) | `R · 1` | `?TsSample` | 1.0.0 |
 | `TS.INCRBY` | `tsIncrby` | `TS.INCRBY key addend [TIMESTAMP timestamp] [RETENTION retentionPeriod] [ENCODING COMPRESSED \| UNCOMPRESSED] [CHUNK_SIZE size] [DUPLICATE_POLICY BLOCK \| FIRST \| LAST \| MIN \| MAX \| SUM] [IGNORE ignoreMaxTimeDiff ignoreMaxValDiff] [LABELS label value ...]` | O(M) when M is the amount of compaction rule… | `W · 1` | `Int64` | 1.0.0 |
 | `TS.INFO` | `tsInfo` | `TS.INFO key DEBUG` | O(1) | `R · 1` | `T`（待核定） | 1.0.0 |
 | `TS.MADD` | `tsMadd` | `TS.MADD key timestamp value ...` | O(N*M) when N is the amount of series update… | `W · 1,4,…` | `ArrayList<Int64>` | 1.0.0 |
 | `TS.MGET` | `tsMget` | `TS.MGET LATEST [WITHLABELS \| SELECTED_LABELS label ...] FILTER filterExpr ...` | O(n) where n is the number of time-series th… | `R · —` | `T`（待核定） | 1.0.0 |
-| `TS.MRANGE` | `tsMrange` | `TS.MRANGE fromTimestamp toTimestamp LATEST [FILTER_BY_TS timestamp ... ...] [FILTER_BY_VALUE min max] [WITHLABELS \| SELECTED_LABELS label ...] [COUNT count] [[ALIGN alignment] AGGREGATION aggregators bucketDuration [BUCKETTIMESTAMP mid \| start \| end \| + \| - \| ~] EMPTY] FILTER filterExpr ... [GROUPBY label REDUCE avg \| sum \| min \| max \| range \| count \| first \| last \| std.p \| std.s \| var.p \| var.s \| twa \| countnan \| countall] EXCLUDEEMPTY` | O(n/m+k) where n = Number of data points, m… | `R · —` | `T`（待核定） | 1.0.0 |
-| `TS.MREVRANGE` | `tsMrevrange` | `TS.MREVRANGE fromTimestamp toTimestamp LATEST [FILTER_BY_TS timestamp ... ...] [FILTER_BY_VALUE min max] [WITHLABELS \| SELECTED_LABELS label ...] [COUNT count] [[ALIGN alignment] AGGREGATION aggregators bucketDuration [BUCKETTIMESTAMP mid \| start \| end \| + \| - \| ~] EMPTY] FILTER filterExpr ... [GROUPBY label REDUCE avg \| sum \| min \| max \| range \| count \| first \| last \| std.p \| std.s \| var.p \| var.s \| twa \| countnan \| countall] EXCLUDEEMPTY` | O(n/m+k) where n = Number of data points, m… | `R · —` | `T`（待核定） | 1.4.0 |
+| `TS.MRANGE` | `tsMrange` | `TS.MRANGE fromTimestamp toTimestamp LATEST [FILTER_BY_TS timestamp ... ...] [FILTER_BY_VALUE min max] [WITHLABELS \| SELECTED_LABELS label ...] [COUNT count] [[ALIGN alignment] AGGREGATION aggregators bucketDuration [BUCKETTIMESTAMP mid \| start \| end \| + \| - \| ~] EMPTY] FILTER filterExpr ... [GROUPBY label REDUCE avg \| sum \| min \| max \| range \| count \| first \| last \| std.p \| std.s \| var.p \| var.s \| twa \| countnan \| countall] EXCLUDEEMPTY` | O(n/m+k) where n = Number of data points, m… | `R · —` | `ArrayList<TsSample>`（待核定） | 1.0.0 |
+| `TS.MREVRANGE` | `tsMrevrange` | `TS.MREVRANGE fromTimestamp toTimestamp LATEST [FILTER_BY_TS timestamp ... ...] [FILTER_BY_VALUE min max] [WITHLABELS \| SELECTED_LABELS label ...] [COUNT count] [[ALIGN alignment] AGGREGATION aggregators bucketDuration [BUCKETTIMESTAMP mid \| start \| end \| + \| - \| ~] EMPTY] FILTER filterExpr ... [GROUPBY label REDUCE avg \| sum \| min \| max \| range \| count \| first \| last \| std.p \| std.s \| var.p \| var.s \| twa \| countnan \| countall] EXCLUDEEMPTY` | O(n/m+k) where n = Number of data points, m… | `R · —` | `ArrayList<TsSample>`（待核定） | 1.4.0 |
 | `TS.NRANGE` | `tsNrange` | `TS.NRANGE numkeys key ... fromTimestamp toTimestamp LATEST [FILTER_BY_TS ts ...] [FILTER_BY_VALUE min max] [COUNT count] [[ALIGN align] AGGREGATION aggregators bucketDuration [BUCKETTIMESTAMP start \| - \| end \| + \| mid \| ~] EMPTY]` | O(numkeys*(n/m+k) ) where n = Number of samp… | `R · num@1,key@2,+1` | `T`（待核定） | 8.10.0 |
 | `TS.NREVRANGE` | `tsNrevrange` | `TS.NREVRANGE numkeys key ... fromTimestamp toTimestamp LATEST [FILTER_BY_TS ts ...] [FILTER_BY_VALUE min max] [COUNT count] [[ALIGN align] AGGREGATION aggregators bucketDuration [BUCKETTIMESTAMP start \| - \| end \| + \| mid \| ~] EMPTY]` | O(numkeys*(n/m+k) ) where n = Number of samp… | `R · num@1,key@2,+1` | `T`（待核定） | 8.10.0 |
 | `TS.QUERYINDEX` | `tsQueryindex` | `TS.QUERYINDEX filterExpr ...` | O(n) where n is the number of time-series th… | `R · —` | `ArrayList<String>` | 1.0.0 |
 | `TS.QUERYLABELS` | `tsQuerylabels` | `TS.QUERYLABELS LABELS \| VALUES label [FILTER filterExpr ...]` | O(n) where n is the number of time-series th… | `R · —` | `ArrayList<String>` | 8.10.0 |
-| `TS.RANGE` | `tsRange` | `TS.RANGE key fromTimestamp toTimestamp LATEST [FILTER_BY_TS ts ...] [FILTER_BY_VALUE min max] [COUNT count] [[ALIGN align] AGGREGATION aggregators bucketDuration [BUCKETTIMESTAMP start \| - \| end \| + \| mid \| ~] EMPTY]` | O(n/m+k) where n = Number of data points, m… | `R · 1` | `ArrayList<(Int64, Float64)>` | 1.0.0 |
+| `TS.RANGE` | `tsRange` | `TS.RANGE key fromTimestamp toTimestamp LATEST [FILTER_BY_TS ts ...] [FILTER_BY_VALUE min max] [COUNT count] [[ALIGN align] AGGREGATION aggregators bucketDuration [BUCKETTIMESTAMP start \| - \| end \| + \| mid \| ~] EMPTY]` | O(n/m+k) where n = Number of data points, m… | `R · 1` | `ArrayList<TsSample>` | 1.0.0 |
 | `TS.READ` | `tsRead` | `TS.READ key timestamp [BLOCK milliseconds min_count] [MAX_COUNT max_count]` | O(log(n) +k) where n is the number of sample… | `R · 1` | `T`（待核定） | 8.10.0 |
-| `TS.REVRANGE` | `tsRevrange` | `TS.REVRANGE key fromTimestamp toTimestamp LATEST [FILTER_BY_TS ts ...] [FILTER_BY_VALUE min max] [COUNT count] [[ALIGN align] AGGREGATION aggregators bucketDuration [BUCKETTIMESTAMP start \| - \| end \| + \| mid \| ~] EMPTY]` | O(n/m+k) where n = Number of data points, m… | `R · 1` | `ArrayList<(Int64, Float64)>` | 1.4.0 |
+| `TS.REVRANGE` | `tsRevrange` | `TS.REVRANGE key fromTimestamp toTimestamp LATEST [FILTER_BY_TS ts ...] [FILTER_BY_VALUE min max] [COUNT count] [[ALIGN align] AGGREGATION aggregators bucketDuration [BUCKETTIMESTAMP start \| - \| end \| + \| mid \| ~] EMPTY]` | O(n/m+k) where n = Number of data points, m… | `R · 1` | `ArrayList<TsSample>` | 1.4.0 |
 
 ## 接口骨架（`fountain::f_redis.command`）
 
@@ -150,7 +150,7 @@ public interface TimeSeriesCommand {
     ): Int64
     func tsDel(key: String, fromTimestamp: Int64, toTimestamp: Int64): Int64
     func tsDeleterule(sourceKey: String, destKey: String): Bool
-    func tsGet(key: String, latest!: Bool = false): ?(Int64, Float64)
+    func tsGet(key: String, latest!: Bool = false): ?TsSample
     func tsIncrby(
         key: String,
         addend: Float64,
@@ -231,7 +231,7 @@ public interface TimeSeriesCommand {
         countnan!: Bool = false,
         countall!: Bool = false,
         eXCLUDEEMPTY!: Bool = false
-    ): T  // 返回类型待核定
+    ): ArrayList<TsSample>  // 返回类型待核定
     func tsMrevrange(
         fromTimestamp: String,
         toTimestamp: String,
@@ -277,7 +277,7 @@ public interface TimeSeriesCommand {
         countnan!: Bool = false,
         countall!: Bool = false,
         eXCLUDEEMPTY!: Bool = false
-    ): T  // 返回类型待核定
+    ): ArrayList<TsSample>  // 返回类型待核定
     func tsNrange(
         keys: Array<String>,
         fromTimestamp: String,
@@ -363,7 +363,7 @@ public interface TimeSeriesCommand {
         mid!: Bool = false,
         mid2!: Bool = false,
         emptyToken!: Bool = false
-    ): ArrayList<(Int64, Float64)>
+    ): ArrayList<TsSample>
     func tsRead(
         key: String,
         timestamp: String,
@@ -396,7 +396,7 @@ public interface TimeSeriesCommand {
         mid!: Bool = false,
         mid2!: Bool = false,
         emptyToken!: Bool = false
-    ): ArrayList<(Int64, Float64)>
+    ): ArrayList<TsSample>
 }
 ```
 

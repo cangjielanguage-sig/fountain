@@ -35,7 +35,7 @@
 | `HPEXPIRETIME` | `hpexpiretime` | `HPEXPIRETIME key FIELDS numfields field ...` | O(N) where N is the number of specified fields | `R · 1` | `ArrayList<Int64>` | 7.4.0 |
 | `HPTTL` | `hpttl` | `HPTTL key FIELDS numfields field ...` | O(N) where N is the number of specified fields | `R · 1` | `ArrayList<Int64>` | 7.4.0 |
 | `HRANDFIELD` | `hrandfield` | `HRANDFIELD key [count WITHVALUES]` | O(N) where N is the number of fields returned | `R · 1` | `T`（待核定） | 6.2.0 |
-| `HSCAN` | `hscan` | `HSCAN key cursor [MATCH pattern] [COUNT count] NOVALUES` | O(1) for every call | `R · 1` | `(Int64, ArrayList<(String, String)>)` | 2.8.0 |
+| `HSCAN` | `hscan` | `HSCAN key cursor [MATCH pattern] [COUNT count] NOVALUES` | O(1) for every call | `R · 1` | `T` | 2.8.0 |
 | `HSET` | `hset` | `HSET key field value ...` | O(1) for each field/value pair added, so O(N… | `W · 1` | `Int64` | 2.0.0 |
 | `HSETEX` | `hsetex` | `HSETEX key [FNX \| FXX] [EX seconds \| PX milliseconds \| EXAT unix-time-seconds \| PXAT unix-time-milliseconds \| KEEPTTL] FIELDS numfields field value ...` | O(N) where N is the number of fields being set | `W · 1` | `Int64` | 8.0.0 |
 | `HSETNX` | `hsetnx` | `HSETNX key field value` | O(1) | `W · 1` | `Bool` | 2.0.0 |
@@ -120,7 +120,7 @@ public interface HashCommand {
         matchCmdPattern!: ?String = None,
         count!: ?Int64 = None,
         novalues!: Bool = false
-    ): (Int64, ArrayList<(String, String)>)
+    ): T
     func hset(key: String, fields: Array<(String, String)>): Int64
     func hsetex(
         key: String,

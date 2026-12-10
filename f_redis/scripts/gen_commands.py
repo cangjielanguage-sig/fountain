@@ -1365,6 +1365,81 @@ VARIANT_METHODS = [
 ]
 
 
+def split_params(params):
+    """按顶层逗号切分形参：`Array<Int64>`、`(String, Int64)` 内部的逗号不切。"""
+    out, depth, cur = [], 0, ''
+    for ch in params:
+        if ch in '<([':
+            depth += 1
+        elif ch in '>)]':
+            depth -= 1
+        if ch == ',' and depth == 0:
+            out.append(cur)
+            cur = ''
+        else:
+            cur += ch
+    if cur.strip():
+        out.append(cur)
+    return [x.strip() for x in out if x.strip()]
+
+
+def delegate_method(r, kind):
+    """把一条命令生成为"借连接 → 调同名方法 → 归还"的委派实现。"""
+    cmd, _, sig, _, _, rt = r[0], r[1], r[2], r[3], r[4], r[6]
+    params = params_for_cj(r, with_defaults=True)
+    ret = effective_ret(r[6], r[7])
+    # 转发实参：位置参数原样，命名参数用 `name: name`
+    args = []
+    for d in split_params(params) if params else []:
+        if not d:
+            continue
+        name = d.split(':')[0].replace('!', '').strip()
+        args.append(name if '!:' not in d else name + ': ' + name)
+    call = r[1] + '(' + ', '.join(args) + ')'
+    out = []
+    out.append('    public func ' + r[1] + '(' + params + '): ' + ret + ' {')
+    if kind == 'single':
+        out.append('        let __client = borrowRaw()')
+        out.append('        try {')
+        out.append('            let r = __client.' + call)
+        out.append('            releaseClient(__client)')
+        out.append('            return r')
+        out.append('        } catch (e: Exception) {')
+        out.append('            releaseClientAfterFailure(__client)')
+        out.append('            throw e')
+        out.append('        }')
+    else:
+        out.append('        let (__node, __client) = borrow()')
+        out.append('        try {')
+        out.append('            let r = __client.' + call)
+        out.append('            release(__node, __client)')
+        out.append('            return r')
+        out.append('        } catch (e: Exception) {')
+        out.append('            releaseAfterFailure(__node, __client)')
+        out.append('            throw e')
+        out.append('        }')
+    out.append('    }')
+    return out
+
+
+def emit_delegate_class(cls, kind, filename, header_imports):
+    rows = []
+    for group, fn, iface, title, blurb in GROUPS:
+        rows.extend(rows_of(group))
+    rows.sort(key=lambda r: r[0])
+    body = [CJ_HEADER.replace('package fountain::f_redis.command', 'package fountain::f_redis.pool'), '']
+    body.extend(header_imports)
+    body.append('')
+    body.append('extend ' + cls + ' <: Command {')
+    for r in rows:
+        body.extend(delegate_method(r, kind))
+        body.append('')
+    body.append('}')
+    with open(os.path.join(OUT, filename), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(body) + '\n')
+    print('emitted', cls, len(rows))
+
+
 def emit_client():
     os.makedirs(CLIENT_SRC, exist_ok=True)
     rows = []

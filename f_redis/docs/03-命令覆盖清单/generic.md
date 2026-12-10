@@ -40,7 +40,7 @@
 | `RENAMENX` | `renamenx` | `RENAMENX key newkey` | O(1) | `W · 1,2` | `Bool` | 1.0.0 |
 | `RESTORE` | `restore` | `RESTORE key ttl serialized-value REPLACE ABSTTL [IDLETIME seconds] [FREQ frequency]` | O(1) to create the new key and additional O(… | `W · 1` | `Bool` | 2.6.0 |
 | `SCAN` | `scan` | `SCAN cursor [MATCH pattern] [COUNT count] [TYPE type]` | O(1) for every call | `R · —` | `(Int64, ArrayList<String>)` | 2.8.0 |
-| `SORT` | `sort` | `SORT key [BY pattern] [LIMIT offset count] [GET pattern ...] [ASC \| DESC] ALPHA [STORE destination]` | O(N+M*log(M) ) where N is the number of elem… | `W · 1,?` | `T`（待核定） | 1.0.0 |
+| `SORT` | `sort` | `SORT key [BY pattern] [LIMIT offset count] [GET pattern ...] [ASC \| DESC] ALPHA [STORE destination]` | O(N+M*log(M) ) where N is the number of elem… | `W · 1,?` | `ArrayList<String>`（待核定） | 1.0.0 |
 | `SORT_RO` | `sortRo` | `SORT_RO key [BY pattern] [LIMIT offset count] [GET pattern ...] [ASC \| DESC] ALPHA` | O(N+M*log(M) ) where N is the number of elem… | `R · 1,?` | `T`（待核定） | 7.0.0 |
 | `TOUCH` | `touch` | `TOUCH key ...` | O(N) where N is the number of keys that will… | `R · 1..N` | `Int64` | 3.2.1 |
 | `TTL` | `ttl` | `TTL key` | O(1) | `R · 1` | `Int64` | 1.0.0 |
@@ -155,7 +155,7 @@ public interface GenericCommand {
         desc!: Bool = false,
         alphaSorting!: Bool = false,
         storeDestination!: ?String = None
-    ): T  // 返回类型待核定
+    ): ArrayList<String>  // 返回类型待核定
     func sortRo(
         key: String,
         byPattern!: ?String = None,
