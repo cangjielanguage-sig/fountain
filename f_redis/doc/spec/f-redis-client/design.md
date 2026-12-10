@@ -479,3 +479,39 @@ public class GroupOptions {
 ```
 
 `MultiPool` 现在同时接受 `broadcastConcurrent!: Bool`（直接开关）与 `options!: ?GroupOptions`（优先）。**新客户端建类时只声明"接收 `GroupOptions`"**，不再重复定义参数。
+
+## 17. 池与客户端统一实现 `Command`（2026-12-10 决定）
+
+### 17.1 委派模式
+
+所有池/客户端都实现 `Command`，每条命令都收敛到一个**通用私有函数**（`ClientPool.doExecute<T>` / `MasterSlavePool.doExecuteMaster<T>`）：
+
+```cangjie
+public func get(key: String): ?String {
+    return doExecute({ c: SingleClient => c.get(key) })
+}
+```
+
+借还、判活、异常传播只存在一处；607 条命令本身没有各自逻辑。
+
+### 17.2 路由规则
+
+| 类型 | 有键命令 | 无键命令 |
+| --- | --- | --- |
+| `ClientPool` | 本节点 | 本节点 |
+| `MasterSlavePool` | active 节点 | active 节点 |
+| `MultiPool` / `MultiMasterSlavePool` | 一致性哈希定位子池 | **不实现**（见 17.3） |
+| `ClusterClient` | 槽定位到分片 | **不实现** |
+| `SentinelClient` | 内部持池，直接转交 | 同左 |
+
+### 17.3 无键命令：不实现，而不是降级
+
+`DBSIZE` / `FLUSHALL` 这类命令在多节点池上**无法用单值返回表达全局语义**（`Command` 的签名是单返回值）。曾经考虑"返回首个节点"，但那会让调用方误以为拿到的是全局结果——**错误比缺失更糟**。
+
+因此多节点池对这些命令的实现是**显式不支持**（抛 `RedisErrorException("<cmd> is not supported on a multi-node pool")`）；需要全局操作时走独立的 `broadcast(...)`（`BroadcastResult` 带每节点成功/失败清单）。
+
+`PING` 只在**单节点池**实现：它服务于连接判活，而多节点池的判活由内部各单节点池的 `isAlive()` 完成，外层不需要再做一次。
+
+### 17.4 `ClientSource` 的去向
+
+`ClientSource` 是"能借还连接"的临时抽象，只在 `ClusterClient` 使用。一旦 `ClusterClient` 改为实现 `Command`（槽定位到分片、分片本身可能是 `ClientPool` 或 `MasterSlavePool`，两者都是 `Command`），这层抽象就不再需要，届时删除。
