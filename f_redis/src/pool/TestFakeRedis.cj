@@ -25,7 +25,7 @@ import fountain::f_base.UnsafeBytes
  *
  * 回复必须自带 CRLF（如 `+PONG\r\n`）。handler 返回空串表示**不回包**（用于造超时）。
  */
-internal class TestFakeRedis {
+public class TestFakeRedis {
     private let server: TcpServerSocket
     public let port: UInt16
     private let handler: (String, ArrayList<String>) -> String
