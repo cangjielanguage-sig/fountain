@@ -1093,7 +1093,7 @@ public class UnavailableNodeCommand <: Command {
     public func functionKill(): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func functionList(libraryNamePattern!: ?String, withcode!: Bool): PendingReply {
+    public func functionList(libraryNamePattern!: ?String, withcode!: Bool): ArrayList<HashMap<String, String>> {
         throw UnavailableNodeException(peer)
     }
     public func functionLoad(functionCode: String, replace!: Bool): String {
@@ -1102,7 +1102,7 @@ public class UnavailableNodeCommand <: Command {
     public func functionRestore(serializedValue: String, flush!: Bool, append!: Bool, replace!: Bool): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func functionStats(): PendingReply {
+    public func functionStats(): HashMap<String, String> {
         throw UnavailableNodeException(peer)
     }
     public func script(args: Array<String>): PendingReply {

@@ -34,10 +34,10 @@ public interface ScriptingCommand {
     func functionFlush(async!: Bool, sync!: Bool): Bool
     func functionHelp(): ArrayList<String>
     func functionKill(): Bool
-    func functionList(libraryNamePattern!: ?String, withcode!: Bool): PendingReply
+    func functionList(libraryNamePattern!: ?String, withcode!: Bool): ArrayList<HashMap<String, String>>
     func functionLoad(functionCode: String, replace!: Bool): String
     func functionRestore(serializedValue: String, flush!: Bool, append!: Bool, replace!: Bool): Bool
-    func functionStats(): PendingReply
+    func functionStats(): HashMap<String, String>
     func script(args: Array<String>): PendingReply
     func scriptDebug(yes!: Bool, sync!: Bool, no!: Bool): Bool
     func scriptExists(sha1s: Array<String>): ArrayList<Bool>

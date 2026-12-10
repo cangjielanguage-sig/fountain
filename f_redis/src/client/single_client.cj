@@ -2321,12 +2321,12 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func functionList(libraryNamePattern!: ?String = None, withcode!: Bool = false): PendingReply {
+    public func functionList(libraryNamePattern!: ?String = None, withcode!: Bool = false): ArrayList<HashMap<String, String>> {
         let a = ArrayList<String>()
         if (let Some(x) <- libraryNamePattern) { a.add("LIBRARYNAME"); a.add(elem(x)) }
         if (withcode) { a.add("WITHCODE") }
         let r = this.dispatch("FUNCTION LIST", a.toArray(), false)
-        return PendingReply(r)
+        return asFlatMapList(r)
     }
 
     public func functionLoad(functionCode: String, replace!: Bool = false): String {
@@ -2347,10 +2347,10 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func functionStats(): PendingReply {
+    public func functionStats(): HashMap<String, String> {
         let a = Array<String>()
         let r = this.dispatch("FUNCTION STATS", a.toArray(), false)
-        return PendingReply(r)
+        return asFlatMap(r)
     }
 
     public func geoadd(key: String, longitude: Float64, latitude: Float64, member: String, nx!: Bool = false, xx!: Bool = false, change!: Bool = false): Int64 {

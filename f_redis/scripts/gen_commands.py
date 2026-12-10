@@ -778,6 +778,8 @@ RETURN_OVERRIDES = {
     'SLOWLOG GET': 'ArrayList<SlowlogEntry>',
     'MODULE LIST': 'ArrayList<HashMap<String, String>>',
     'REPLCONF': 'String',
+    'FUNCTION LIST': 'ArrayList<HashMap<String, String>>',
+    'FUNCTION STATS': 'HashMap<String, String>',
     'FT.INFO': 'HashMap<String, String>',
     'FT.AGGREGATE': 'ArrayList<HashMap<String, String>>',
 }
