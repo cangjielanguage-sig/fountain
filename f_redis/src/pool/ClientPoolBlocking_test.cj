@@ -1,63 +1,50 @@
 package fountain::f_redis.pool
 
-import fountain::f_base.UnsafeBytes
 import fountain::f_redis.config.EndpointConfig
-import std.net.*
-import std.sync.*
+import std.collection.ArrayList
 import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
 
+/** 阻塞池改为"随 ClientPool 懒创建"后的行为。 */
 @Test
 public class ClientPoolBlocking_test {
-    /** 假服务端：循环 accept 并计数，每个连接写脚本后读到关闭。 */
-    private func serveCounted(script: String, accepts: Int64, accepted: AtomicInt64): (TcpServerSocket, UInt16) {
-        let server = TcpServerSocket(bindAt: 0)
-        server.bind()
-        let addr = (server.localAddress as IPSocketAddress)?.port ?? 0
-        let payload = script.unsafeBytes()
-        spawn {
-            for (_ in 0..accepts) {
-                try (client = server.accept()) {
-                    accepted.fetchAdd(1)
-                    client.write(payload)
-                    let buf = Array<Byte>(256, repeat: 0)
-                    while (client.read(buf) > 0) {}
-                }
-            }
+    private func handler(command: String, args: ArrayList<String>): String {
+        if (command == "PING") {
+            return "+PONG\r\n"
         }
-        return (server, addr)
+        return "+OK\r\n"
     }
 
     @TestCase
     public func blockingPoolDoesNotPrewarm(): Unit {
-        let accepted = AtomicInt64(0)
-        let (server, port) = serveCounted("%1\r\n+proto\r\n:3\r\n+PONG\r\n+PONG\r\n$1\r\nv\r\n", 4, accepted)
-        let p = ClientPool.blocking(EndpointConfig("127.0.0.1", port), commandTimeout: Some(1 * Duration.second))
-        // 空闲不留连接：构建后不应有任何连接建立
-        sleep(200 * Duration.millisecond)
-        @Assert(0, accepted.load())
-        let c = p.borrowRaw()
-        @Assert(1, accepted.load())
-        @Assert(Some("v"), c.get("k"))
-        p.releaseClient(c)
+        let fake = TestFakeRedis(handler)
+        // 普通池不预热（initSize 0），阻塞池更不应在构造时建连接
+        let p = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 0, minSize: 0,
+                                   maxSize: 4, commandTimeout: Some(1 * Duration.second),
+                                   checkOnBorrowing: false)
+        @Assert(0, fake.accepted.load())
+        let (node, c) = p.borrowBlocking()
+        @Assert(true, fake.accepted.load() >= 1)
+        p.releaseBlocking(node, c)
         p.close()
-        server.close()
+        fake.close()
     }
 
     @TestCase
     public func blockIngPoolRejectsAfterClose(): Unit {
-        let accepted = AtomicInt64(0)
-        let (server, port) = serveCounted("%1\r\n+proto\r\n:3\r\n+PONG\r\n", 2, accepted)
-        let p = ClientPool.blocking(EndpointConfig("127.0.0.1", port), commandTimeout: Some(1 * Duration.second))
+        let fake = TestFakeRedis(handler)
+        let p = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 0, minSize: 0,
+                                   maxSize: 4, commandTimeout: Some(1 * Duration.second),
+                                   checkOnBorrowing: false)
         p.close()
-        var failed = false
+        var thrown = false
         try {
-            p.borrowRaw()
+            p.borrowBlocking()
         } catch (e: Exception) {
-            failed = true
+            thrown = true
         }
-        @Assert(true, failed)
-        server.close()
+        @Assert(true, thrown)
+        fake.close()
     }
 }

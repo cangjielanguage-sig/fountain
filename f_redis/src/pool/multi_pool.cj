@@ -60,7 +60,6 @@ public class BroadcastResult {
 internal class MultiPool {
     private let ring = HashRing()
     private let pools = HashMap<String, ClientPool>()
-    private let blockingPools = HashMap<String, ClientPool>()
     private let initSize: Int64
     private let minSize: Int64
     private let maxSize: Int64
@@ -104,7 +103,6 @@ internal class MultiPool {
                                         borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
                                         checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
                                         checkOnReturning: checkOnReturning)
-        blockingPools[peer] = ClientPool.blocking(config, maxSize: 4, commandTimeout: commandTimeout)
     }
 
     func removeNode(peer: String): Unit {
@@ -112,12 +110,7 @@ internal class MultiPool {
             case Some(p) => p.close()
             case None => ()
         }
-        match (blockingPools.get(peer)) {
-            case Some(p) => p.close()
-            case None => ()
-        }
         pools.remove(peer)
-        blockingPools.remove(peer)
         ring.removeNode(peer)
     }
 
@@ -144,7 +137,7 @@ internal class MultiPool {
             throw PoolExhaustedException("multi pool is closed")
         }
         let peer = peerOf(key)
-        return (peer, blockingPools[peer].borrowRaw())
+        return pools[peer].borrowBlocking()
     }
 
     func release(peer: String, client: SingleClient): Unit {
@@ -152,7 +145,7 @@ internal class MultiPool {
     }
 
     func releaseBlocking(peer: String, client: SingleClient): Unit {
-        blockingPools[peer].releaseClient(client)
+        pools[peer].releaseBlocking(peer, client)
     }
 
     /**
@@ -333,10 +326,5 @@ internal class MultiPool {
         for (k in pools.keys()) {
             pools[k].close()
         }
-        for (k in blockingPools.keys()) {
-            blockingPools[k].close()
-        }
-        pools.clear()
-        blockingPools.clear()
     }
 }

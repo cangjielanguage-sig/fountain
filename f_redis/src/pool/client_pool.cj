@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_redis.pool
 
 import std.time.*
+import std.sync.*
 import fountain::f_pool.Pool
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.config.EndpointConfig
@@ -41,12 +42,20 @@ public class ClientPool <: ClientSource {
     private let pool: Pool<SingleClient>
     private let borrowTimeout: Duration
     private let endpoint: String
+    private let config: EndpointConfig
+    private let commandTimeout: ?Duration
+    /** 阻塞池**懒创建**：只有真的调用阻塞命令时才建，避免每个节点常驻一个空池。 */
+    private var blocking: ?Pool<SingleClient> = None
+    private let blockingMutex = Mutex()
+    private let blockingReady = AtomicBool(false)
 
     private init(config: EndpointConfig, initSize: Int64, minSize: Int64, maxSize: Int64,
                  borrowTimeout: Duration, commandTimeout: ?Duration,
                  checkOnCreation: Bool, checkOnBorrowing: Bool, checkOnReturning: Bool) {
         this.endpoint = config.peer()
         this.borrowTimeout = borrowTimeout
+        this.config = config
+        this.commandTimeout = commandTimeout
         let cfg = config
         this.pool = Pool<SingleClient>.builder()
             .setInitSize(initSize)
@@ -75,14 +84,59 @@ public class ClientPool <: ClientSource {
                           checkOnCreation, checkOnBorrowing, checkOnReturning)
     }
 
-    /** 阻塞池：不预热、空闲不留连接、借不到立即失败。 */
-    public static func blocking(config: EndpointConfig, maxSize!: Int64 = 4,
-                         borrowTimeout!: Duration = 100 * Duration.millisecond,
-                         commandTimeout!: ?Duration = None,
-                         checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
-                         checkOnReturning!: Bool = false): ClientPool {
-        return ClientPool(config, 0, 0, maxSize, borrowTimeout, commandTimeout,
-                          checkOnCreation, checkOnBorrowing, checkOnReturning)
+    /**
+     * 取阻塞池（双重检查锁）：先原子读标志快路径，未就绪时进锁再建一次。
+     *
+     * 为什么懒创建：阻塞命令是少数派（`BLPOP`/`BRPOP`/`BZPOPMIN`…），
+     * 给每个节点常驻一个空池只是管理成本；首次真正用到时才建。
+     */
+    private func blockingPool(): Pool<SingleClient> {
+        if (blockingReady.load()) {
+            return blocking.getOrThrow()
+        }
+        synchronized(blockingMutex) {
+            if (blocking.isNone()) {
+                let cfg = config
+                blocking = Some(Pool<SingleClient>.builder()
+                    .setInitSize(0)
+                    .setMinSize(0)
+                    .setMaxSize(4)
+                    .setCheckOnCreation(false)
+                    .setCheckOnBorrowing(true)
+                    .setCheckOnReturning(false)
+                    .setChecker({ c: SingleClient => c.isAlive() })
+                    .setCreator({ =>
+                        SingleClient(Resp(cfg), timeout: commandTimeout)
+                    })
+                    .setDestroier({ c: SingleClient =>
+                        c.close()
+                    })
+                    .setCheckInterval(100 * Duration.millisecond)
+                    .build())
+                blockingReady.store(true)
+            }
+        }
+        return blocking.getOrThrow()
+    }
+
+    /** 借一条**阻塞专用**连接：池不预热、借不到 100ms 内快速失败。 */
+    public func borrowBlocking(): (String, SingleClient) {
+        if (pool.isClosed()) {
+            throw PoolExhaustedException(endpoint + " pool is closed")
+        }
+        match (blockingPool().get(timeout: 100 * Duration.millisecond)) {
+            case Some(c) => return (endpoint, c)
+            case None => throw PoolExhaustedException(
+                endpoint + " blocking pool exhausted (max 4, waited 100ms)")
+        }
+    }
+
+    public func releaseBlocking(node: String, client: SingleClient): Unit {
+        if (node != endpoint) {
+            client.close()
+            return
+        }
+        blockingPool().giveBack(client)
     }
 
     public func borrowRaw(): SingleClient {
@@ -141,5 +195,13 @@ public class ClientPool <: ClientSource {
     public func close(): Unit {
         pool.close()
         pool.awaitTermination(timeout: 2 * Duration.second)
+        if (blockingReady.load()) {
+            match (blocking) {
+                case Some(b) =>
+                    b.close()
+                    b.awaitTermination(timeout: 2 * Duration.second)
+                case None => ()
+            }
+        }
     }
 }
