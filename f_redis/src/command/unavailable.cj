@@ -1318,16 +1318,10 @@ public class UnavailableNodeCommand <: Command {
     public func configSet(parameters: Array<(String, String)>): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func dbsize(): Int64 {
-        throw UnavailableNodeException(peer)
-    }
     public func debug(args: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
     public func failover(toHost!: ?String, toPort!: ?Int64, toForce!: Bool, abort!: Bool, timeoutMilliseconds!: ?Int64): Bool {
-        throw UnavailableNodeException(peer)
-    }
-    public func flushall(async!: Bool, sync!: Bool): Bool {
         throw UnavailableNodeException(peer)
     }
     public func flushdb(async!: Bool, sync!: Bool): Bool {

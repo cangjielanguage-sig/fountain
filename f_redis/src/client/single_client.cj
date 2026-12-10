@@ -1487,12 +1487,6 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func dbsize(): Int64 {
-        let a = Array<String>()
-        let r = this.dispatch("DBSIZE", a.toArray(), false)
-        return asInt(r)
-    }
-
     public func debug(args: Array<String>): PendingReply {
         let a = args
         let r = this.dispatch("DEBUG", a.toArray(), false)
@@ -1669,14 +1663,6 @@ public class SingleClient <: Command {
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("FCALL_RO", a.toArray(), false)
         return asLuaValue(r)
-    }
-
-    public func flushall(async!: Bool = false, sync!: Bool = false): Bool {
-        let a = ArrayList<String>()
-        if (async) { a.add("ASYNC") }
-        if (sync) { a.add("SYNC") }
-        let r = this.dispatch("FLUSHALL", a.toArray(), false)
-        return asBool(r)
     }
 
     public func flushdb(async!: Bool = false, sync!: Bool = false): Bool {

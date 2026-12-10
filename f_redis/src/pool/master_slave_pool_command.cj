@@ -700,10 +700,6 @@ extend MasterSlavePool <: Command {
         return doExecuteMaster({ c: SingleClient => c.copy(source, destination, dbDestinationDb: dbDestinationDb, replace: replace) })
     }
 
-    public func dbsize(): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.dbsize() })
-    }
-
     public func debug(args: Array<String>): PendingReply {
         return doExecuteMaster({ c: SingleClient => c.debug(args) })
     }
@@ -786,10 +782,6 @@ extend MasterSlavePool <: Command {
 
     public func fcallRo(function: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         return doExecuteMaster({ c: SingleClient => c.fcallRo(function, keys: keys, args: args) })
-    }
-
-    public func flushall(async!: Bool = false, sync!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.flushall(async: async, sync: sync) })
     }
 
     public func flushdb(async!: Bool = false, sync!: Bool = false): Bool {

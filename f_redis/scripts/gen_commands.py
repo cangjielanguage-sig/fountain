@@ -754,6 +754,9 @@ EXCLUDE_PARAMS = {
     'GEOSEARCH': {'withcoord', 'withdist', 'withhash'},
 }
 
+# 不进入 Command 接口的命令：多节点池无法用单值表达，单节点池也不需要它们
+EXCLUDED_COMMANDS = {'DBSIZE', 'FLUSHALL'}
+
 RETURN_OVERRIDES = {
     'XRANGE': 'ArrayList<StreamEntry>',
     'XREVRANGE': 'ArrayList<StreamEntry>',
@@ -869,6 +872,13 @@ IMPORT_BLOCK = """import std.collection.{ArrayList, HashMap, HashSet}
 import fountain::f_data.json.JsonValue
 import fountain::f_redis.exception.UnavailableNodeException
 import fountain::f_redis.value.*"""
+
+
+_rows_of_raw = rows_of
+
+
+def rows_of(group):
+    return [r for r in _rows_of_raw(group) if r[0].upper() not in EXCLUDED_COMMANDS]
 
 
 def cj_type(ret):

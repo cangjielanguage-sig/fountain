@@ -60,10 +60,8 @@ public interface ServerCommand {
     func configResetstat(): Bool
     func configRewrite(): Bool
     func configSet(parameters: Array<(String, String)>): Bool
-    func dbsize(): Int64
     func debug(args: Array<String>): PendingReply
     func failover(toHost!: ?String, toPort!: ?Int64, toForce!: Bool, abort!: Bool, timeoutMilliseconds!: ?Int64): Bool
-    func flushall(async!: Bool, sync!: Bool): Bool
     func flushdb(async!: Bool, sync!: Bool): Bool
     func hotkeys(args: Array<String>): PendingReply
     func hotkeysGet(): ArrayList<(String, Int64)>
