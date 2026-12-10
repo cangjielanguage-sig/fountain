@@ -1384,42 +1384,48 @@ def split_params(params):
 
 
 def delegate_method(r, kind):
-    """把一条命令生成为"借连接 → 调同名方法 → 归还"的委派实现。"""
-    cmd, _, sig, _, _, rt = r[0], r[1], r[2], r[3], r[4], r[6]
+    """把一条命令生成为「调用统一私有的 doExecute 泛型」的薄壳。"""
     params = params_for_cj(r, with_defaults=True)
     ret = effective_ret(r[6], r[7])
-    # 转发实参：位置参数原样，命名参数用 `name: name`
     args = []
     for d in split_params(params) if params else []:
-        if not d:
-            continue
         name = d.split(':')[0].replace('!', '').strip()
         args.append(name if '!:' not in d else name + ': ' + name)
     call = r[1] + '(' + ', '.join(args) + ')'
+    helper = 'doExecute' if kind == 'single' else 'doExecuteMaster'
     out = []
     out.append('    public func ' + r[1] + '(' + params + '): ' + ret + ' {')
-    if kind == 'single':
-        out.append('        let __client = borrowRaw()')
-        out.append('        try {')
-        out.append('            let r = __client.' + call)
-        out.append('            releaseClient(__client)')
-        out.append('            return r')
-        out.append('        } catch (e: Exception) {')
-        out.append('            releaseClientAfterFailure(__client)')
-        out.append('            throw e')
-        out.append('        }')
-    else:
-        out.append('        let (__node, __client) = borrow()')
-        out.append('        try {')
-        out.append('            let r = __client.' + call)
-        out.append('            release(__node, __client)')
-        out.append('            return r')
-        out.append('        } catch (e: Exception) {')
-        out.append('            releaseAfterFailure(__node, __client)')
-        out.append('            throw e')
-        out.append('        }')
+    out.append('        return ' + helper + '({ c: SingleClient => c.' + call + ' })')
     out.append('    }')
     return out
+
+
+def delegate_helpers(kind):
+    if kind == 'single':
+        return ['    /** 借连接执行；成功归还、失败按判活归还（关闭坏连接）。 */',
+                '    private func doExecute<T>(body: (SingleClient) -> T): T {',
+                '        let client = borrowRaw()',
+                '        try {',
+                '            let r = body(client)',
+                '            releaseClient(client)',
+                '            return r',
+                '        } catch (e: Exception) {',
+                '            releaseClientAfterFailure(client)',
+                '            throw e',
+                '        }',
+                '    }']
+    return ['    /** 借 active 节点执行；成功归还、失败按判活归还。 */',
+            '    private func doExecuteMaster<T>(body: (SingleClient) -> T): T {',
+            '        let (node, client) = borrow()',
+            '        try {',
+            '            let r = body(client)',
+            '            release(node, client)',
+            '            return r',
+            '        } catch (e: Exception) {',
+            '            releaseAfterFailure(node, client)',
+            '            throw e',
+            '        }',
+            '    }']
 
 
 def emit_delegate_class(cls, kind, filename, header_imports):
@@ -1431,6 +1437,8 @@ def emit_delegate_class(cls, kind, filename, header_imports):
     body.extend(header_imports)
     body.append('')
     body.append('extend ' + cls + ' <: Command {')
+    body.extend(delegate_helpers(kind))
+    body.append('')
     for r in rows:
         body.extend(delegate_method(r, kind))
         body.append('')

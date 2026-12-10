@@ -22,7292 +22,2450 @@ import fountain::f_redis.value.*
 
 
 import fountain::f_redis.command.*
+import fountain::f_redis.client.SingleClient
 import fountain::f_data.json.JsonValue
 import fountain::f_redis.value.*
 
 extend MasterSlavePool <: Command {
-    public func acl(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
+    /** 借 active 节点执行；成功归还、失败按判活归还。 */
+    private func doExecuteMaster<T>(body: (SingleClient) -> T): T {
+        let (node, client) = borrow()
         try {
-            let r = __client.acl(args)
-            release(__node, __client)
+            let r = body(client)
+            release(node, client)
             return r
         } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
+            releaseAfterFailure(node, client)
             throw e
         }
+    }
+
+    public func acl(args: Array<String>): PendingReply {
+        return doExecuteMaster({ c: SingleClient => c.acl(args) })
     }
 
     public func aclCat(category!: ?String = None): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclCat(category: category)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclCat(category: category) })
     }
 
     public func aclDeluser(usernames: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclDeluser(usernames)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclDeluser(usernames) })
     }
 
     public func aclDryrun(username: String, command: String, args!: Array<String> = []): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclDryrun(username, command, args: args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclDryrun(username, command, args: args) })
     }
 
     public func aclGenpass(bits!: ?Int64 = None): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclGenpass(bits: bits)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclGenpass(bits: bits) })
     }
 
     public func aclGetuser(username: String): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclGetuser(username)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclGetuser(username) })
     }
 
     public func aclHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclHelp() })
     }
 
     public func aclList(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclList()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclList() })
     }
 
     public func aclLoad(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclLoad()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclLoad() })
     }
 
     public func aclLog(count!: ?Int64 = None, reset!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclLog(count: count, reset: reset)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclLog(count: count, reset: reset) })
     }
 
     public func aclSave(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclSave()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclSave() })
     }
 
     public func aclSetuser(username: String, rules!: Array<String> = []): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclSetuser(username, rules: rules)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclSetuser(username, rules: rules) })
     }
 
     public func aclUsers(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclUsers()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclUsers() })
     }
 
     public func aclWhoami(): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.aclWhoami()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.aclWhoami() })
     }
 
     public func append(key: String, value: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.append(key, value)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.append(key, value) })
     }
 
     public func arcount(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.arcount(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.arcount(key) })
     }
 
     public func ardel(key: String, indexs: Array<Int64>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ardel(key, indexs)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ardel(key, indexs) })
     }
 
     public func ardelrange(key: String, starts: Array<(Int64, Int64)>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ardelrange(key, starts)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ardelrange(key, starts) })
     }
 
     public func arget(key: String, index: Int64): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.arget(key, index)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.arget(key, index) })
     }
 
     public func argetrange(key: String, start: Int64, end: Int64): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.argetrange(key, start, end)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.argetrange(key, start, end) })
     }
 
     public func argrep(key: String, start: String, end: String, exact!: Bool = false, string!: ?String = None, matchCmd!: Bool = false, string2!: ?String = None, glob!: Bool = false, pattern!: ?String = None, re!: Bool = false, pattern2!: ?String = None, and!: Bool = false, or!: Bool = false, limit!: ?Int64 = None, withvalues!: Bool = false, nocase!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.argrep(key, start, end, exact: exact, string: string, matchCmd: matchCmd, string2: string2, glob: glob, pattern: pattern, re: re, pattern2: pattern2, and: and, or: or, limit: limit, withvalues: withvalues, nocase: nocase)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.argrep(key, start, end, exact: exact, string: string, matchCmd: matchCmd, string2: string2, glob: glob, pattern: pattern, re: re, pattern2: pattern2, and: and, or: or, limit: limit, withvalues: withvalues, nocase: nocase) })
     }
 
     public func arinfo(key: String, full!: Bool = false): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.arinfo(key, full: full)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.arinfo(key, full: full) })
     }
 
     public func arinsert(key: String, values: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.arinsert(key, values)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.arinsert(key, values) })
     }
 
     public func arlastitems(key: String, count: Int64, rev!: Bool = false): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.arlastitems(key, count, rev: rev)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.arlastitems(key, count, rev: rev) })
     }
 
     public func arlen(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.arlen(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.arlen(key) })
     }
 
     public func armget(key: String, indexs: Array<Int64>): ArrayList<?String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.armget(key, indexs)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.armget(key, indexs) })
     }
 
     public func armset(key: String, indexs: Array<(Int64, String)>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.armset(key, indexs)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.armset(key, indexs) })
     }
 
     public func arnext(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.arnext(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.arnext(key) })
     }
 
     public func arop(key: String, start: Int64, end: Int64, sum!: Bool = false, min!: Bool = false, max!: Bool = false, and!: Bool = false, or!: Bool = false, xor!: Bool = false, matchCmd!: Bool = false, value!: ?String = None, used!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.arop(key, start, end, sum: sum, min: min, max: max, and: and, or: or, xor: xor, matchCmd: matchCmd, value: value, used: used)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.arop(key, start, end, sum: sum, min: min, max: max, and: and, or: or, xor: xor, matchCmd: matchCmd, value: value, used: used) })
     }
 
     public func arring(key: String, size: Int64, values: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.arring(key, size, values)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.arring(key, size, values) })
     }
 
     public func arscan(key: String, start: Int64, end: Int64, limit!: ?Int64 = None): (Int64, ArrayList<String>) {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.arscan(key, start, end, limit: limit)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.arscan(key, start, end, limit: limit) })
     }
 
     public func arseek(key: String, index: Int64): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.arseek(key, index)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.arseek(key, index) })
     }
 
     public func arset(key: String, index: Int64, values: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.arset(key, index, values)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.arset(key, index, values) })
     }
 
     public func asking(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.asking()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.asking() })
     }
 
     public func auth(password: String, username!: ?String = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.auth(password, username: username)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.auth(password, username: username) })
     }
 
     public func backup(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.backup(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.backup(args) })
     }
 
     public func backupAbort(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.backupAbort()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.backupAbort() })
     }
 
     public func backupCleanup(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.backupCleanup()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.backupCleanup() })
     }
 
     public func backupHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.backupHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.backupHelp() })
     }
 
     public func backupList(): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.backupList()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.backupList() })
     }
 
     public func backupSeal(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.backupSeal()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.backupSeal() })
     }
 
     public func backupStart(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.backupStart()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.backupStart() })
     }
 
     public func backupStatus(): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.backupStatus()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.backupStatus() })
     }
 
     public func bfAdd(key: String, item: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bfAdd(key, item)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bfAdd(key, item) })
     }
 
     public func bfCard(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bfCard(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bfCard(key) })
     }
 
     public func bfDebug(key: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bfDebug(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bfDebug(key) })
     }
 
     public func bfExists(key: String, item: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bfExists(key, item)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bfExists(key, item) })
     }
 
     public func bfInfo(key: String, capacityCapcaity!: Bool = false, sIZE!: Bool = false, fILTERS!: Bool = false, iTEMS!: Bool = false, eXPANSION!: Bool = false): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bfInfo(key, capacityCapcaity: capacityCapcaity, sIZE: sIZE, fILTERS: fILTERS, iTEMS: iTEMS, eXPANSION: eXPANSION)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bfInfo(key, capacityCapcaity: capacityCapcaity, sIZE: sIZE, fILTERS: fILTERS, iTEMS: iTEMS, eXPANSION: eXPANSION) })
     }
 
     public func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64 = None, error!: ?Float64 = None, expansion!: ?Int64 = None, nocreate!: Bool = false, nonscaling!: Bool = false, items!: Bool = false): ArrayList<Bool> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bfInsert(key, items2, capacity: capacity, error: error, expansion: expansion, nocreate: nocreate, nonscaling: nonscaling, items: items)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bfInsert(key, items2, capacity: capacity, error: error, expansion: expansion, nocreate: nocreate, nonscaling: nonscaling, items: items) })
     }
 
     public func bfLoadchunk(key: String, iterator: Int64, data: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bfLoadchunk(key, iterator, data)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bfLoadchunk(key, iterator, data) })
     }
 
     public func bfMadd(key: String, items: Array<String>): ArrayList<Bool> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bfMadd(key, items)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bfMadd(key, items) })
     }
 
     public func bfMexists(key: String, items: Array<String>): ArrayList<Bool> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bfMexists(key, items)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bfMexists(key, items) })
     }
 
     public func bfReserve(key: String, errorRate: Float64, capacity: Int64, expansion!: ?Int64 = None, nonscaling!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bfReserve(key, errorRate, capacity, expansion: expansion, nonscaling: nonscaling)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bfReserve(key, errorRate, capacity, expansion: expansion, nonscaling: nonscaling) })
     }
 
     public func bfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bfScandump(key, iterator)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bfScandump(key, iterator) })
     }
 
     public func bgrewriteaof(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bgrewriteaof()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bgrewriteaof() })
     }
 
     public func bgsave(schedule!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bgsave(schedule: schedule)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bgsave(schedule: schedule) })
     }
 
     public func bitconvert(key: String): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bitconvert(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bitconvert(key) })
     }
 
     public func bitcount(key: String, start!: ?Int64 = None, end!: ?Int64 = None, byte!: Bool = false, bit!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bitcount(key, start: start, end: end, byte: byte, bit: bit)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bitcount(key, start: start, end: end, byte: byte, bit: bit) })
     }
 
     public func bitfield(key: String, getEncoding!: ?String = None, getOffset!: ?Int64 = None, wrap!: Bool = false, sat!: Bool = false, fail!: Bool = false, setEncoding!: ?String = None, setOffset!: ?Int64 = None, setValue!: ?Int64 = None, incrbyEncoding!: ?String = None, incrbyOffset!: ?Int64 = None, incrbyIncrement!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bitfield(key, getEncoding: getEncoding, getOffset: getOffset, wrap: wrap, sat: sat, fail: fail, setEncoding: setEncoding, setOffset: setOffset, setValue: setValue, incrbyEncoding: incrbyEncoding, incrbyOffset: incrbyOffset, incrbyIncrement: incrbyIncrement)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bitfield(key, getEncoding: getEncoding, getOffset: getOffset, wrap: wrap, sat: sat, fail: fail, setEncoding: setEncoding, setOffset: setOffset, setValue: setValue, incrbyEncoding: incrbyEncoding, incrbyOffset: incrbyOffset, incrbyIncrement: incrbyIncrement) })
     }
 
     public func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bitfieldRo(key, encodings: encodings)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bitfieldRo(key, encodings: encodings) })
     }
 
     public func bitop(destkey: String, keys: Array<String>, and!: Bool = false, or!: Bool = false, xor!: Bool = false, not!: Bool = false, diff!: Bool = false, diff1!: Bool = false, andor!: Bool = false, one!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bitop(destkey, keys, and: and, or: or, xor: xor, not: not, diff: diff, diff1: diff1, andor: andor, one: one)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bitop(destkey, keys, and: and, or: or, xor: xor, not: not, diff: diff, diff1: diff1, andor: andor, one: one) })
     }
 
     public func bitpos(key: String, bit: Int64, start!: ?Int64 = None, end!: ?Int64 = None, byte!: Bool = false, bit2!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bitpos(key, bit, start: start, end: end, byte: byte, bit2: bit2)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bitpos(key, bit, start: start, end: end, byte: byte, bit2: bit2) })
     }
 
     public func bitrangeintarray(key: String, start: Int64, end: Int64, byte!: Bool = false, bit!: Bool = false, limitCount!: ?Int64 = None, zeros!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bitrangeintarray(key, start, end, byte: byte, bit: bit, limitCount: limitCount, zeros: zeros)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bitrangeintarray(key, start, end, byte: byte, bit: bit, limitCount: limitCount, zeros: zeros) })
     }
 
     public func bitroarop(op: String, destkey: String, keys: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bitroarop(op, destkey, keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bitroarop(op, destkey, keys) })
     }
 
     public func bless(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bless(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bless(args) })
     }
 
     public func blessClear(key: String, noEvict!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.blessClear(key, noEvict: noEvict)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.blessClear(key, noEvict: noEvict) })
     }
 
     public func blessGet(key: String): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.blessGet(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.blessGet(key) })
     }
 
     public func blessScan(cursor: Int64, noEvict!: Bool = false, count!: ?Int64 = None): (Int64, ArrayList<String>) {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.blessScan(cursor, noEvict: noEvict, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.blessScan(cursor, noEvict: noEvict, count: count) })
     }
 
     public func blessSet(key: String, noEvict!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.blessSet(key, noEvict: noEvict)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.blessSet(key, noEvict: noEvict) })
     }
 
     public func blmove(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.blmove(source, destination, timeout, left: left, right: right, left2: left2, right2: right2)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.blmove(source, destination, timeout, left: left, right: right, left2: left2, right2: right2) })
     }
 
     public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
     }
 
     public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.blmpop(timeout, keys, left: left, right: right, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.blmpop(timeout, keys, left: left, right: right, count: count) })
     }
 
     public func blpop(keys: Array<String>, timeout: Duration): ?(String, String) {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.blpop(keys, timeout)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.blpop(keys, timeout) })
     }
 
     public func brpop(keys: Array<String>, timeout: Duration): ?(String, String) {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.brpop(keys, timeout)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.brpop(keys, timeout) })
     }
 
     public func brpoplpush(source: String, destination: String, timeout: Duration): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.brpoplpush(source, destination, timeout)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.brpoplpush(source, destination, timeout) })
     }
 
     public func bzmove(source: String, destination: String, timeout: Duration, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bzmove(source, destination, timeout, min: min, max: max, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bzmove(source, destination, timeout, min: min, max: max, count: count) })
     }
 
     public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bzmpop(timeout, keys, min: min, max: max, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bzmpop(timeout, keys, min: min, max: max, count: count) })
     }
 
     public func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64) {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bzpopmax(keys, timeout)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bzpopmax(keys, timeout) })
     }
 
     public func bzpopmin(keys: Array<String>, timeout: Duration): ?(String, Float64) {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.bzpopmin(keys, timeout)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.bzpopmin(keys, timeout) })
     }
 
     public func cfAdd(key: String, item: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfAdd(key, item)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfAdd(key, item) })
     }
 
     public func cfAddnx(key: String, item: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfAddnx(key, item)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfAddnx(key, item) })
     }
 
     public func cfCompact(key: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfCompact(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfCompact(key) })
     }
 
     public func cfCount(key: String, item: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfCount(key, item)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfCount(key, item) })
     }
 
     public func cfDebug(key: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfDebug(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfDebug(key) })
     }
 
     public func cfDel(key: String, item: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfDel(key, item)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfDel(key, item) })
     }
 
     public func cfExists(key: String, item: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfExists(key, item)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfExists(key, item) })
     }
 
     public func cfInfo(key: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfInfo(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfInfo(key) })
     }
 
     public func cfInsert(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfInsert(key, items2, capacity: capacity, capacity2: capacity2, nocreate: nocreate, items: items)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfInsert(key, items2, capacity: capacity, capacity2: capacity2, nocreate: nocreate, items: items) })
     }
 
     public func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfInsertnx(key, items2, capacity: capacity, capacity2: capacity2, nocreate: nocreate, items: items)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfInsertnx(key, items2, capacity: capacity, capacity2: capacity2, nocreate: nocreate, items: items) })
     }
 
     public func cfLoadchunk(key: String, iterator: Int64, data: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfLoadchunk(key, iterator, data)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfLoadchunk(key, iterator, data) })
     }
 
     public func cfMexists(key: String, items: Array<String>): ArrayList<Bool> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfMexists(key, items)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfMexists(key, items) })
     }
 
     public func cfReserve(key: String, capacity: Int64, bucketsize!: ?Int64 = None, maxiterations!: ?Int64 = None, expansion!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfReserve(key, capacity, bucketsize: bucketsize, maxiterations: maxiterations, expansion: expansion)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfReserve(key, capacity, bucketsize: bucketsize, maxiterations: maxiterations, expansion: expansion) })
     }
 
     public func cfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cfScandump(key, iterator)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cfScandump(key, iterator) })
     }
 
     public func client(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.client(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.client(args) })
     }
 
     public func clientCaching(yes!: Bool = false, no!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientCaching(yes: yes, no: no)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientCaching(yes: yes, no: no) })
     }
 
     public func clientGetname(): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientGetname()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientGetname() })
     }
 
     public func clientGetredir(): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientGetredir()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientGetredir() })
     }
 
     public func clientHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientHelp() })
     }
 
     public func clientId(): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientId()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientId() })
     }
 
     public func clientInfo(): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientInfo()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientInfo() })
     }
 
     public func clientKill(oldFormat!: ?String = None, idClientId!: ?Int64 = None, normal!: Bool = false, master!: Bool = false, slave!: Bool = false, replica!: Bool = false, pubsub!: Bool = false, username!: ?String = None, addr!: ?String = None, laddr!: ?String = None, yes!: Bool = false, no!: Bool = false, maxage!: ?Int64 = None): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientKill(oldFormat: oldFormat, idClientId: idClientId, normal: normal, master: master, slave: slave, replica: replica, pubsub: pubsub, username: username, addr: addr, laddr: laddr, yes: yes, no: no, maxage: maxage)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientKill(oldFormat: oldFormat, idClientId: idClientId, normal: normal, master: master, slave: slave, replica: replica, pubsub: pubsub, username: username, addr: addr, laddr: laddr, yes: yes, no: no, maxage: maxage) })
     }
 
     public func clientList(normal!: Bool = false, master!: Bool = false, replica!: Bool = false, pubsub!: Bool = false, idClientIds!: Array<Int64> = []): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientList(normal: normal, master: master, replica: replica, pubsub: pubsub, idClientIds: idClientIds)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientList(normal: normal, master: master, replica: replica, pubsub: pubsub, idClientIds: idClientIds) })
     }
 
     public func clientNoEvict(on!: Bool = false, off!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientNoEvict(on: on, off: off)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientNoEvict(on: on, off: off) })
     }
 
     public func clientNoTouch(on!: Bool = false, off!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientNoTouch(on: on, off: off)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientNoTouch(on: on, off: off) })
     }
 
     public func clientPause(timeout: Duration, write!: Bool = false, all!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientPause(timeout, write: write, all: all)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientPause(timeout, write: write, all: all) })
     }
 
     public func clientReply(on!: Bool = false, off!: Bool = false, skip!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientReply(on: on, off: off, skip: skip)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientReply(on: on, off: off, skip: skip) })
     }
 
     public func clientSetinfo(libname!: ?String = None, libver!: ?String = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientSetinfo(libname: libname, libver: libver)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientSetinfo(libname: libname, libver: libver) })
     }
 
     public func clientSetname(connectionName: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientSetname(connectionName)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientSetname(connectionName) })
     }
 
     public func clientTracking(on!: Bool = false, off!: Bool = false, redirectClientId!: ?Int64 = None, prefixs!: Array<String> = [], bcast!: Bool = false, optin!: Bool = false, optout!: Bool = false, noloop!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientTracking(on: on, off: off, redirectClientId: redirectClientId, prefixs: prefixs, bcast: bcast, optin: optin, optout: optout, noloop: noloop)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientTracking(on: on, off: off, redirectClientId: redirectClientId, prefixs: prefixs, bcast: bcast, optin: optin, optout: optout, noloop: noloop) })
     }
 
     public func clientTrackinginfo(): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientTrackinginfo()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientTrackinginfo() })
     }
 
     public func clientUnblock(clientId: Int64, timeout!: ?Duration = None, error!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientUnblock(clientId, timeout: timeout, error: error)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientUnblock(clientId, timeout: timeout, error: error) })
     }
 
     public func clientUnpause(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clientUnpause()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clientUnpause() })
     }
 
     public func cluster(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cluster(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cluster(args) })
     }
 
     public func clusterAddslots(slots: Array<Int64>): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterAddslots(slots)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterAddslots(slots) })
     }
 
     public func clusterAddslotsrange(startSlots: Array<(Int64, Int64)>): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterAddslotsrange(startSlots)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterAddslotsrange(startSlots) })
     }
 
     public func clusterBumpepoch(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterBumpepoch()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterBumpepoch() })
     }
 
     public func clusterCountFailureReports(nodeId: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterCountFailureReports(nodeId)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterCountFailureReports(nodeId) })
     }
 
     public func clusterCountkeysinslot(slot: Int64): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterCountkeysinslot(slot)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterCountkeysinslot(slot) })
     }
 
     public func clusterDelslots(slots: Array<Int64>): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterDelslots(slots)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterDelslots(slots) })
     }
 
     public func clusterDelslotsrange(startSlots: Array<(Int64, Int64)>): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterDelslotsrange(startSlots)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterDelslotsrange(startSlots) })
     }
 
     public func clusterFailover(force!: Bool = false, takeover!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterFailover(force: force, takeover: takeover)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterFailover(force: force, takeover: takeover) })
     }
 
     public func clusterFlushslots(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterFlushslots()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterFlushslots() })
     }
 
     public func clusterForget(nodeId: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterForget(nodeId)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterForget(nodeId) })
     }
 
     public func clusterGetkeysinslot(slot: Int64, count: Int64): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterGetkeysinslot(slot, count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterGetkeysinslot(slot, count) })
     }
 
     public func clusterHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterHelp() })
     }
 
     public func clusterInfo(): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterInfo()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterInfo() })
     }
 
     public func clusterKeyslot(key: String): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterKeyslot(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterKeyslot(key) })
     }
 
     public func clusterLinks(): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterLinks()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterLinks() })
     }
 
     public func clusterMeet(ip: String, port: Int64, clusterBusPort!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterMeet(ip, port, clusterBusPort: clusterBusPort)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterMeet(ip, port, clusterBusPort: clusterBusPort) })
     }
 
     public func clusterMigration(startSlots!: Array<(Int64, Int64)> = [], idTaskId!: ?String = None, all!: Bool = false, idTaskId2!: ?String = None, all2!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterMigration(startSlots: startSlots, idTaskId: idTaskId, all: all, idTaskId2: idTaskId2, all2: all2)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterMigration(startSlots: startSlots, idTaskId: idTaskId, all: all, idTaskId2: idTaskId2, all2: all2) })
     }
 
     public func clusterMyid(): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterMyid()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterMyid() })
     }
 
     public func clusterMyshardid(): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterMyshardid()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterMyshardid() })
     }
 
     public func clusterNodes(): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterNodes()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterNodes() })
     }
 
     public func clusterReplicas(nodeId: String): ArrayList<ClusterNode> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterReplicas(nodeId)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterReplicas(nodeId) })
     }
 
     public func clusterReplicate(nodeId: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterReplicate(nodeId)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterReplicate(nodeId) })
     }
 
     public func clusterReset(hard!: Bool = false, soft!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterReset(hard: hard, soft: soft)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterReset(hard: hard, soft: soft) })
     }
 
     public func clusterSaveconfig(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterSaveconfig()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterSaveconfig() })
     }
 
     public func clusterSetConfigEpoch(configEpoch: Int64): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterSetConfigEpoch(configEpoch)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterSetConfigEpoch(configEpoch) })
     }
 
     public func clusterSetslot(slot: Int64, importing!: ?String = None, migrating!: ?String = None, node!: ?String = None, stable!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterSetslot(slot, importing: importing, migrating: migrating, node: node, stable: stable)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterSetslot(slot, importing: importing, migrating: migrating, node: node, stable: stable) })
     }
 
     public func clusterShards(): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterShards()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterShards() })
     }
 
     public func clusterSlaves(nodeId: String): ArrayList<ClusterNode> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterSlaves(nodeId)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterSlaves(nodeId) })
     }
 
     public func clusterSlotStats(slotsrangeStartSlot!: ?Int64 = None, slotsrangeEndSlot!: ?Int64 = None, orderbyMetric!: ?String = None, orderbyLimit!: ?Int64 = None, orderbyAsc!: Bool = false, orderbyDesc!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterSlotStats(slotsrangeStartSlot: slotsrangeStartSlot, slotsrangeEndSlot: slotsrangeEndSlot, orderbyMetric: orderbyMetric, orderbyLimit: orderbyLimit, orderbyAsc: orderbyAsc, orderbyDesc: orderbyDesc)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterSlotStats(slotsrangeStartSlot: slotsrangeStartSlot, slotsrangeEndSlot: slotsrangeEndSlot, orderbyMetric: orderbyMetric, orderbyLimit: orderbyLimit, orderbyAsc: orderbyAsc, orderbyDesc: orderbyDesc) })
     }
 
     public func clusterSlots(): ArrayList<ClusterSlot> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterSlots()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterSlots() })
     }
 
     public func clusterSyncslots(taskIds!: Array<(String, String)> = [], rdbchannelTaskId!: ?String = None, snapshotEof!: Bool = false, streamEof!: Bool = false, ackState!: ?String = None, ackOffset!: ?Int64 = None, failError!: ?String = None, confOptions!: Array<String> = [], confValues!: Array<String> = []): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.clusterSyncslots(taskIds: taskIds, rdbchannelTaskId: rdbchannelTaskId, snapshotEof: snapshotEof, streamEof: streamEof, ackState: ackState, ackOffset: ackOffset, failError: failError, confOptions: confOptions, confValues: confValues)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.clusterSyncslots(taskIds: taskIds, rdbchannelTaskId: rdbchannelTaskId, snapshotEof: snapshotEof, streamEof: streamEof, ackState: ackState, ackOffset: ackOffset, failError: failError, confOptions: confOptions, confValues: confValues) })
     }
 
     public func cmsIncrby(key: String, items: Array<(String, Int64)>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cmsIncrby(key, items)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cmsIncrby(key, items) })
     }
 
     public func cmsInfo(key: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cmsInfo(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cmsInfo(key) })
     }
 
     public func cmsInitbydim(key: String, width: Int64, depth: Int64, cellSize!: Bool = false, size!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cmsInitbydim(key, width, depth, cellSize: cellSize, size: size)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cmsInitbydim(key, width, depth, cellSize: cellSize, size: size) })
     }
 
     public func cmsInitbyprob(key: String, error: Float64, probability: Float64, cellSize!: Bool = false, size!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cmsInitbyprob(key, error, probability, cellSize: cellSize, size: size)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cmsInitbyprob(key, error, probability, cellSize: cellSize, size: size) })
     }
 
     public func cmsMerge(key: String, sources: Array<String>, weights!: Bool = false, weights2!: Array<Float64> = []): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cmsMerge(key, sources, weights: weights, weights2: weights2)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cmsMerge(key, sources, weights: weights, weights2: weights2) })
     }
 
     public func cmsQuery(key: String, items: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.cmsQuery(key, items)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.cmsQuery(key, items) })
     }
 
     public func command(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.command(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.command(args) })
     }
 
     public func commandCount(): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.commandCount()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.commandCount() })
     }
 
     public func commandDocs(commandNames!: Array<String> = []): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.commandDocs(commandNames: commandNames)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.commandDocs(commandNames: commandNames) })
     }
 
     public func commandGetkeys(command: String, args!: Array<String> = []): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.commandGetkeys(command, args: args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.commandGetkeys(command, args: args) })
     }
 
     public func commandGetkeysandflags(command: String, args!: Array<String> = []): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.commandGetkeysandflags(command, args: args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.commandGetkeysandflags(command, args: args) })
     }
 
     public func commandHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.commandHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.commandHelp() })
     }
 
     public func commandInfo(commandNames!: Array<String> = []): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.commandInfo(commandNames: commandNames)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.commandInfo(commandNames: commandNames) })
     }
 
     public func commandList(moduleName!: ?String = None, aclcatCategory!: ?String = None, pattern!: ?String = None): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.commandList(moduleName: moduleName, aclcatCategory: aclcatCategory, pattern: pattern)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.commandList(moduleName: moduleName, aclcatCategory: aclcatCategory, pattern: pattern) })
     }
 
     public func config(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.config(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.config(args) })
     }
 
     public func configGet(parameters: Array<String>): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.configGet(parameters)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.configGet(parameters) })
     }
 
     public func configHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.configHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.configHelp() })
     }
 
     public func configResetstat(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.configResetstat()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.configResetstat() })
     }
 
     public func configRewrite(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.configRewrite()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.configRewrite() })
     }
 
     public func configSet(parameters: Array<(String, String)>): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.configSet(parameters)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.configSet(parameters) })
     }
 
     public func copy(source: String, destination: String, dbDestinationDb!: ?Int64 = None, replace!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.copy(source, destination, dbDestinationDb: dbDestinationDb, replace: replace)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.copy(source, destination, dbDestinationDb: dbDestinationDb, replace: replace) })
     }
 
     public func dbsize(): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.dbsize()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.dbsize() })
     }
 
     public func debug(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.debug(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.debug(args) })
     }
 
     public func decr(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.decr(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.decr(key) })
     }
 
     public func decrby(key: String, decrement: Int64): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.decrby(key, decrement)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.decrby(key, decrement) })
     }
 
     public func del(keys: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.del(keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.del(keys) })
     }
 
     public func delex(key: String, ifeqValue!: ?String = None, ifneValue!: ?String = None, ifdeqDigest!: ?String = None, ifdneDigest!: ?String = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.delex(key, ifeqValue: ifeqValue, ifneValue: ifneValue, ifdeqDigest: ifdeqDigest, ifdneDigest: ifdneDigest)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.delex(key, ifeqValue: ifeqValue, ifneValue: ifneValue, ifdeqDigest: ifdeqDigest, ifdneDigest: ifdneDigest) })
     }
 
     public func digest(key: String): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.digest(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.digest(key) })
     }
 
     public func discard(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.discard()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.discard() })
     }
 
     public func dump(key: String): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.dump(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.dump(key) })
     }
 
     public func echo(message: String): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.echo(message)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.echo(message) })
     }
 
     public func eval(script: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.eval(script, keys: keys, args: args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.eval(script, keys: keys, args: args) })
     }
 
     public func evalsha(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.evalsha(sha1, keys: keys, args: args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.evalsha(sha1, keys: keys, args: args) })
     }
 
     public func evalshaRo(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.evalshaRo(sha1, keys: keys, args: args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.evalshaRo(sha1, keys: keys, args: args) })
     }
 
     public func evalRo(script: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.evalRo(script, keys: keys, args: args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.evalRo(script, keys: keys, args: args) })
     }
 
     public func exec(): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.exec()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.exec() })
     }
 
     public func exists(keys: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.exists(keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.exists(keys) })
     }
 
     public func expire(key: String, seconds: Int64, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.expire(key, seconds, nx: nx, xx: xx, gt: gt, lt: lt)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.expire(key, seconds, nx: nx, xx: xx, gt: gt, lt: lt) })
     }
 
     public func expireat(key: String, unixTimeSeconds: Int64, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.expireat(key, unixTimeSeconds, nx: nx, xx: xx, gt: gt, lt: lt)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.expireat(key, unixTimeSeconds, nx: nx, xx: xx, gt: gt, lt: lt) })
     }
 
     public func expiretime(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.expiretime(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.expiretime(key) })
     }
 
     public func failover(toHost!: ?String = None, toPort!: ?Int64 = None, toForce!: Bool = false, abort!: Bool = false, timeoutMilliseconds!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.failover(toHost: toHost, toPort: toPort, toForce: toForce, abort: abort, timeoutMilliseconds: timeoutMilliseconds)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.failover(toHost: toHost, toPort: toPort, toForce: toForce, abort: abort, timeoutMilliseconds: timeoutMilliseconds) })
     }
 
     public func fcall(function: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.fcall(function, keys: keys, args: args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.fcall(function, keys: keys, args: args) })
     }
 
     public func fcallRo(function: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.fcallRo(function, keys: keys, args: args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.fcallRo(function, keys: keys, args: args) })
     }
 
     public func flushall(async!: Bool = false, sync!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.flushall(async: async, sync: sync)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.flushall(async: async, sync: sync) })
     }
 
     public func flushdb(async!: Bool = false, sync!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.flushdb(async: async, sync: sync)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.flushdb(async: async, sync: sync) })
     }
 
     public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): ArrayList<HashMap<String, String>> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftAggregate(index, query, verbatim: verbatim, counts: counts, timeout: timeout, loadall: loadall, groupbyNargs: groupbyNargs, propertys: propertys, reduceToken: reduceToken, count: count, countDistinct: countDistinct, countDistinctish: countDistinctish, sum: sum, min: min, max: max, avg: avg, stddev: stddev, quantile: quantile, tolist: tolist, firstValue: firstValue, randomSample: randomSample, nargs: nargs, args: args, collectToken: collectToken, nargs2: nargs2, fields: fields, fieldsall: fieldsall, sortbyToken: sortbyToken, nargs3: nargs3, fields2: fields2, limitToken: limitToken, offset: offset, count2: count2, distinct: distinct, asCmdName: asCmdName, sortbyNargs: sortbyNargs, propertys2: propertys2, maxNum: maxNum, expressions: expressions, limit: limit, offset2: offset2, num: num, filter: filter, withcursor: withcursor, countReadSize: countReadSize, maxidleIdleTime: maxidleIdleTime, params: params, nargs4: nargs4, names: names, dialect: dialect)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftAggregate(index, query, verbatim: verbatim, counts: counts, timeout: timeout, loadall: loadall, groupbyNargs: groupbyNargs, propertys: propertys, reduceToken: reduceToken, count: count, countDistinct: countDistinct, countDistinctish: countDistinctish, sum: sum, min: min, max: max, avg: avg, stddev: stddev, quantile: quantile, tolist: tolist, firstValue: firstValue, randomSample: randomSample, nargs: nargs, args: args, collectToken: collectToken, nargs2: nargs2, fields: fields, fieldsall: fieldsall, sortbyToken: sortbyToken, nargs3: nargs3, fields2: fields2, limitToken: limitToken, offset: offset, count2: count2, distinct: distinct, asCmdName: asCmdName, sortbyNargs: sortbyNargs, propertys2: propertys2, maxNum: maxNum, expressions: expressions, limit: limit, offset2: offset2, num: num, filter: filter, withcursor: withcursor, countReadSize: countReadSize, maxidleIdleTime: maxidleIdleTime, params: params, nargs4: nargs4, names: names, dialect: dialect) })
     }
 
     public func ftAliasadd(alias: String, index: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftAliasadd(alias, index)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftAliasadd(alias, index) })
     }
 
     public func ftAliasdel(alias: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftAliasdel(alias)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftAliasdel(alias) })
     }
 
     public func ftAliaslist(index: String): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftAliaslist(index)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftAliaslist(index) })
     }
 
     public func ftAliasupdate(alias: String, index: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftAliasupdate(alias, index)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftAliasupdate(alias, index) })
     }
 
     public func ftAlter(index: String, field: String, options: String, skipinitialscan!: Bool = false, schema!: Bool = false, add!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftAlter(index, field, options, skipinitialscan: skipinitialscan, schema: schema, add: add)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftAlter(index, field, options, skipinitialscan: skipinitialscan, schema: schema, add: add) })
     }
 
     public func ftConfigGet(option: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftConfigGet(option)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftConfigGet(option) })
     }
 
     public func ftConfigHelp(option: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftConfigHelp(option)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftConfigHelp(option) })
     }
 
     public func ftConfigSet(option: String, value: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftConfigSet(option, value)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftConfigSet(option, value) })
     }
 
     public func ftCreate(index: String, fieldName: String, hash!: Bool = false, json!: Bool = false, enable!: Bool = false, disable!: Bool = false, prefixs!: Array<String> = [], filter!: ?String = None, languageDefaultLang!: ?String = None, languageFieldLangAttribute!: ?String = None, scoreDefaultScore!: ?Float64 = None, scoreFieldScoreAttribute!: ?String = None, payloadFieldPayloadAttribute!: ?String = None, maxtextfields!: Bool = false, temporarySeconds!: ?Float64 = None, nooffsets!: Bool = false, nohl!: Bool = false, nofields!: Bool = false, nofreqs!: Bool = false, stopwordsStopwords!: Array<String> = [], skipinitialscan!: Bool = false, schema!: Bool = false, asCmdAlias!: ?String = None, text!: Bool = false, tag!: Bool = false, numeric!: Bool = false, geo!: Bool = false, geoshape!: Bool = false, vector!: Bool = false, withsuffixtrie!: Bool = false, iNDEXEMPTY!: Bool = false, indexmissing!: Bool = false, sortable!: Bool = false, uNF!: Bool = false, noindex!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftCreate(index, fieldName, hash: hash, json: json, enable: enable, disable: disable, prefixs: prefixs, filter: filter, languageDefaultLang: languageDefaultLang, languageFieldLangAttribute: languageFieldLangAttribute, scoreDefaultScore: scoreDefaultScore, scoreFieldScoreAttribute: scoreFieldScoreAttribute, payloadFieldPayloadAttribute: payloadFieldPayloadAttribute, maxtextfields: maxtextfields, temporarySeconds: temporarySeconds, nooffsets: nooffsets, nohl: nohl, nofields: nofields, nofreqs: nofreqs, stopwordsStopwords: stopwordsStopwords, skipinitialscan: skipinitialscan, schema: schema, asCmdAlias: asCmdAlias, text: text, tag: tag, numeric: numeric, geo: geo, geoshape: geoshape, vector: vector, withsuffixtrie: withsuffixtrie, iNDEXEMPTY: iNDEXEMPTY, indexmissing: indexmissing, sortable: sortable, uNF: uNF, noindex: noindex)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftCreate(index, fieldName, hash: hash, json: json, enable: enable, disable: disable, prefixs: prefixs, filter: filter, languageDefaultLang: languageDefaultLang, languageFieldLangAttribute: languageFieldLangAttribute, scoreDefaultScore: scoreDefaultScore, scoreFieldScoreAttribute: scoreFieldScoreAttribute, payloadFieldPayloadAttribute: payloadFieldPayloadAttribute, maxtextfields: maxtextfields, temporarySeconds: temporarySeconds, nooffsets: nooffsets, nohl: nohl, nofields: nofields, nofreqs: nofreqs, stopwordsStopwords: stopwordsStopwords, skipinitialscan: skipinitialscan, schema: schema, asCmdAlias: asCmdAlias, text: text, tag: tag, numeric: numeric, geo: geo, geoshape: geoshape, vector: vector, withsuffixtrie: withsuffixtrie, iNDEXEMPTY: iNDEXEMPTY, indexmissing: indexmissing, sortable: sortable, uNF: uNF, noindex: noindex) })
     }
 
     public func ftCursorDel(index: String, cursorId: Int64): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftCursorDel(index, cursorId)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftCursorDel(index, cursorId) })
     }
 
     public func ftCursorRead(index: String, cursorId: Int64, countReadSize!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftCursorRead(index, cursorId, countReadSize: countReadSize)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftCursorRead(index, cursorId, countReadSize: countReadSize) })
     }
 
     public func ftDictadd(dict: String, terms: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftDictadd(dict, terms)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftDictadd(dict, terms) })
     }
 
     public func ftDictdel(dict: String, terms: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftDictdel(dict, terms)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftDictdel(dict, terms) })
     }
 
     public func ftDictdump(dict: String): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftDictdump(dict)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftDictdump(dict) })
     }
 
     public func ftDropindex(index: String, ddDeleteDocs!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftDropindex(index, ddDeleteDocs: ddDeleteDocs)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftDropindex(index, ddDeleteDocs: ddDeleteDocs) })
     }
 
     public func ftExplain(index: String, query: String, dialect!: ?Int64 = None): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftExplain(index, query, dialect: dialect)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftExplain(index, query, dialect: dialect) })
     }
 
     public func ftExplaincli(index: String, query: String, dialect!: ?Int64 = None): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftExplaincli(index, query, dialect: dialect)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftExplaincli(index, query, dialect: dialect) })
     }
 
     public func ftHybrid(index: String, query: String, field: String, vector: String, search!: Bool = false, scorer!: ?String = None, yieldScoreAs!: ?String = None, vsim!: Bool = false, knn!: Bool = false, count!: ?Int64 = None, k!: ?Int64 = None, efRuntime!: ?Int64 = None, rerank!: ?String = None, shardKRatio!: ?Float64 = None, yieldScoreAs2!: ?String = None, range!: Bool = false, count2!: ?Int64 = None, radius!: ?Float64 = None, epsilon!: ?Float64 = None, rerank2!: ?String = None, yieldScoreAs3!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batches!: Bool = false, batchSizeValue!: ?Int64 = None, combine!: Bool = false, rrf!: Bool = false, count3!: ?Int64 = None, constant!: ?Float64 = None, window!: ?Int64 = None, linear!: Bool = false, count4!: ?Int64 = None, alpha!: ?Float64 = None, beta!: ?Float64 = None, window2!: ?Int64 = None, yieldScoreAs4!: ?String = None, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupby!: Bool = false, nproperties!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count5!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs2!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs3!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs4!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset2!: ?Int64 = None, count6!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, expressions!: Array<(String, String)> = [], filter!: ?String = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftHybrid(index, query, field, vector, search: search, scorer: scorer, yieldScoreAs: yieldScoreAs, vsim: vsim, knn: knn, count: count, k: k, efRuntime: efRuntime, rerank: rerank, shardKRatio: shardKRatio, yieldScoreAs2: yieldScoreAs2, range: range, count2: count2, radius: radius, epsilon: epsilon, rerank2: rerank2, yieldScoreAs3: yieldScoreAs3, filterCount: filterCount, filterExpression: filterExpression, filterAdhoc: filterAdhoc, batches: batches, batchSizeValue: batchSizeValue, combine: combine, rrf: rrf, count3: count3, constant: constant, window: window, linear: linear, count4: count4, alpha: alpha, beta: beta, window2: window2, yieldScoreAs4: yieldScoreAs4, limit: limit, offset: offset, num: num, sortby: sortby, asc: asc, desc: desc, nosort: nosort, explainscore: explainscore, params: params, nargs: nargs, names: names, timeout: timeout, format: format, counts: counts, loadall: loadall, groupby: groupby, nproperties: nproperties, propertys: propertys, reduceToken: reduceToken, count5: count5, countDistinct: countDistinct, countDistinctish: countDistinctish, sum: sum, min: min, max: max, avg: avg, stddev: stddev, quantile: quantile, tolist: tolist, firstValue: firstValue, randomSample: randomSample, nargs2: nargs2, args: args, collectToken: collectToken, nargs3: nargs3, fields: fields, fieldsall: fieldsall, sortbyToken: sortbyToken, nargs4: nargs4, fields2: fields2, limitToken: limitToken, offset2: offset2, count6: count6, distinct: distinct, asCmdName: asCmdName, expressions: expressions, filter: filter)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftHybrid(index, query, field, vector, search: search, scorer: scorer, yieldScoreAs: yieldScoreAs, vsim: vsim, knn: knn, count: count, k: k, efRuntime: efRuntime, rerank: rerank, shardKRatio: shardKRatio, yieldScoreAs2: yieldScoreAs2, range: range, count2: count2, radius: radius, epsilon: epsilon, rerank2: rerank2, yieldScoreAs3: yieldScoreAs3, filterCount: filterCount, filterExpression: filterExpression, filterAdhoc: filterAdhoc, batches: batches, batchSizeValue: batchSizeValue, combine: combine, rrf: rrf, count3: count3, constant: constant, window: window, linear: linear, count4: count4, alpha: alpha, beta: beta, window2: window2, yieldScoreAs4: yieldScoreAs4, limit: limit, offset: offset, num: num, sortby: sortby, asc: asc, desc: desc, nosort: nosort, explainscore: explainscore, params: params, nargs: nargs, names: names, timeout: timeout, format: format, counts: counts, loadall: loadall, groupby: groupby, nproperties: nproperties, propertys: propertys, reduceToken: reduceToken, count5: count5, countDistinct: countDistinct, countDistinctish: countDistinctish, sum: sum, min: min, max: max, avg: avg, stddev: stddev, quantile: quantile, tolist: tolist, firstValue: firstValue, randomSample: randomSample, nargs2: nargs2, args: args, collectToken: collectToken, nargs3: nargs3, fields: fields, fieldsall: fieldsall, sortbyToken: sortbyToken, nargs4: nargs4, fields2: fields2, limitToken: limitToken, offset2: offset2, count6: count6, distinct: distinct, asCmdName: asCmdName, expressions: expressions, filter: filter) })
     }
 
     public func ftInfo(index: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftInfo(index)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftInfo(index) })
     }
 
     public func ftProfile(index: String, query: String, search!: Bool = false, aggregate!: Bool = false, hybrid!: Bool = false, limited!: Bool = false, queryword!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftProfile(index, query, search: search, aggregate: aggregate, hybrid: hybrid, limited: limited, queryword: queryword)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftProfile(index, query, search: search, aggregate: aggregate, hybrid: hybrid, limited: limited, queryword: queryword) })
     }
 
     public func ftSearch(index: String, query: String, nocontent!: Bool = false, verbatim!: Bool = false, nostopwords!: Bool = false, withscores!: Bool = false, withpayloads!: Bool = false, withsortkeys!: Bool = false, filterNumericField!: ?String = None, min!: ?Float64 = None, max!: ?Float64 = None, geofilterGeoField!: ?String = None, lon!: ?Float64 = None, lat!: ?Float64 = None, radius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, mi!: Bool = false, ft!: Bool = false, counts!: Array<(String, String)> = [], counts2!: Array<(String, String)> = [], counts3!: Array<(String, String)> = [], summarize!: Bool = false, counts4!: Array<(String, String)> = [], fragsNum!: ?Int64 = None, lenFragsize!: ?Int64 = None, separator!: ?String = None, highlight!: Bool = false, counts5!: Array<(String, String)> = [], tags!: Bool = false, openCmd!: ?String = None, close!: ?String = None, slop!: ?Int64 = None, timeout!: ?Duration = None, inorder!: Bool = false, language!: ?String = None, expander!: ?String = None, scorer!: ?String = None, explainscore!: Bool = false, payload!: ?String = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): SearchResult {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftSearch(index, query, nocontent: nocontent, verbatim: verbatim, nostopwords: nostopwords, withscores: withscores, withpayloads: withpayloads, withsortkeys: withsortkeys, filterNumericField: filterNumericField, min: min, max: max, geofilterGeoField: geofilterGeoField, lon: lon, lat: lat, radius: radius, m: m, km: km, mi: mi, ft: ft, counts: counts, counts2: counts2, counts3: counts3, summarize: summarize, counts4: counts4, fragsNum: fragsNum, lenFragsize: lenFragsize, separator: separator, highlight: highlight, counts5: counts5, tags: tags, openCmd: openCmd, close: close, slop: slop, timeout: timeout, inorder: inorder, language: language, expander: expander, scorer: scorer, explainscore: explainscore, payload: payload, sortby: sortby, asc: asc, desc: desc, limit: limit, offset: offset, num: num, params: params, nargs: nargs, names: names, dialect: dialect)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftSearch(index, query, nocontent: nocontent, verbatim: verbatim, nostopwords: nostopwords, withscores: withscores, withpayloads: withpayloads, withsortkeys: withsortkeys, filterNumericField: filterNumericField, min: min, max: max, geofilterGeoField: geofilterGeoField, lon: lon, lat: lat, radius: radius, m: m, km: km, mi: mi, ft: ft, counts: counts, counts2: counts2, counts3: counts3, summarize: summarize, counts4: counts4, fragsNum: fragsNum, lenFragsize: lenFragsize, separator: separator, highlight: highlight, counts5: counts5, tags: tags, openCmd: openCmd, close: close, slop: slop, timeout: timeout, inorder: inorder, language: language, expander: expander, scorer: scorer, explainscore: explainscore, payload: payload, sortby: sortby, asc: asc, desc: desc, limit: limit, offset: offset, num: num, params: params, nargs: nargs, names: names, dialect: dialect) })
     }
 
     public func ftSpellcheck(index: String, query: String, distance!: ?Int64 = None, termsInclude!: Bool = false, termsExclude!: Bool = false, termsDictionary!: ?String = None, terms!: Array<String> = [], dialect!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftSpellcheck(index, query, distance: distance, termsInclude: termsInclude, termsExclude: termsExclude, termsDictionary: termsDictionary, terms: terms, dialect: dialect)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftSpellcheck(index, query, distance: distance, termsInclude: termsInclude, termsExclude: termsExclude, termsDictionary: termsDictionary, terms: terms, dialect: dialect) })
     }
 
     public func ftSugadd(key: String, string: String, score: Float64, incr!: Bool = false, payload!: ?String = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftSugadd(key, string, score, incr: incr, payload: payload)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftSugadd(key, string, score, incr: incr, payload: payload) })
     }
 
     public func ftSugdel(key: String, string: String): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftSugdel(key, string)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftSugdel(key, string) })
     }
 
     public func ftSugget(key: String, prefix: String, fuzzy!: Bool = false, withscores!: Bool = false, withpayloads!: Bool = false, max!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftSugget(key, prefix, fuzzy: fuzzy, withscores: withscores, withpayloads: withpayloads, max: max)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftSugget(key, prefix, fuzzy: fuzzy, withscores: withscores, withpayloads: withpayloads, max: max) })
     }
 
     public func ftSuglen(key: String): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftSuglen(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftSuglen(key) })
     }
 
     public func ftSyndump(index: String): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftSyndump(index)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftSyndump(index) })
     }
 
     public func ftSynupdate(index: String, synonymGroupId: String, terms: Array<String>, skipinitialscan!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftSynupdate(index, synonymGroupId, terms, skipinitialscan: skipinitialscan)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftSynupdate(index, synonymGroupId, terms, skipinitialscan: skipinitialscan) })
     }
 
     public func ftTagvals(index: String, fieldName: String): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftTagvals(index, fieldName)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftTagvals(index, fieldName) })
     }
 
     public func ftAliasaddifnx(alias: String, index: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftAliasaddifnx(alias, index)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftAliasaddifnx(alias, index) })
     }
 
     public func ftAliasdelifx(alias: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftAliasdelifx(alias)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftAliasdelifx(alias) })
     }
 
     public func ftAlterifnx(index: String, field: String, options: String, skipinitialscan!: Bool = false, schema!: Bool = false, add!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftAlterifnx(index, field, options, skipinitialscan: skipinitialscan, schema: schema, add: add)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftAlterifnx(index, field, options, skipinitialscan: skipinitialscan, schema: schema, add: add) })
     }
 
     public func ftCreateifnx(index: String, fieldName: String, hash!: Bool = false, json!: Bool = false, enable!: Bool = false, disable!: Bool = false, prefixs!: Array<String> = [], filter!: ?String = None, languageDefaultLang!: ?String = None, languageFieldLangAttribute!: ?String = None, scoreDefaultScore!: ?Float64 = None, scoreFieldScoreAttribute!: ?String = None, payloadFieldPayloadAttribute!: ?String = None, maxtextfields!: Bool = false, temporarySeconds!: ?Float64 = None, nooffsets!: Bool = false, nohl!: Bool = false, nofields!: Bool = false, nofreqs!: Bool = false, stopwordsStopwords!: Array<String> = [], skipinitialscan!: Bool = false, schema!: Bool = false, asCmdAlias!: ?String = None, text!: Bool = false, tag!: Bool = false, numeric!: Bool = false, geo!: Bool = false, geoshape!: Bool = false, vector!: Bool = false, withsuffixtrie!: Bool = false, iNDEXEMPTY!: Bool = false, indexmissing!: Bool = false, sortable!: Bool = false, uNF!: Bool = false, noindex!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftCreateifnx(index, fieldName, hash: hash, json: json, enable: enable, disable: disable, prefixs: prefixs, filter: filter, languageDefaultLang: languageDefaultLang, languageFieldLangAttribute: languageFieldLangAttribute, scoreDefaultScore: scoreDefaultScore, scoreFieldScoreAttribute: scoreFieldScoreAttribute, payloadFieldPayloadAttribute: payloadFieldPayloadAttribute, maxtextfields: maxtextfields, temporarySeconds: temporarySeconds, nooffsets: nooffsets, nohl: nohl, nofields: nofields, nofreqs: nofreqs, stopwordsStopwords: stopwordsStopwords, skipinitialscan: skipinitialscan, schema: schema, asCmdAlias: asCmdAlias, text: text, tag: tag, numeric: numeric, geo: geo, geoshape: geoshape, vector: vector, withsuffixtrie: withsuffixtrie, iNDEXEMPTY: iNDEXEMPTY, indexmissing: indexmissing, sortable: sortable, uNF: uNF, noindex: noindex)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftCreateifnx(index, fieldName, hash: hash, json: json, enable: enable, disable: disable, prefixs: prefixs, filter: filter, languageDefaultLang: languageDefaultLang, languageFieldLangAttribute: languageFieldLangAttribute, scoreDefaultScore: scoreDefaultScore, scoreFieldScoreAttribute: scoreFieldScoreAttribute, payloadFieldPayloadAttribute: payloadFieldPayloadAttribute, maxtextfields: maxtextfields, temporarySeconds: temporarySeconds, nooffsets: nooffsets, nohl: nohl, nofields: nofields, nofreqs: nofreqs, stopwordsStopwords: stopwordsStopwords, skipinitialscan: skipinitialscan, schema: schema, asCmdAlias: asCmdAlias, text: text, tag: tag, numeric: numeric, geo: geo, geoshape: geoshape, vector: vector, withsuffixtrie: withsuffixtrie, iNDEXEMPTY: iNDEXEMPTY, indexmissing: indexmissing, sortable: sortable, uNF: uNF, noindex: noindex) })
     }
 
     public func ftDropindexifx(index: String, ddDeleteDocs!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftDropindexifx(index, ddDeleteDocs: ddDeleteDocs)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftDropindexifx(index, ddDeleteDocs: ddDeleteDocs) })
     }
 
     public func ftList(withclusterstate!: Bool = false): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftList(withclusterstate: withclusterstate)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftList(withclusterstate: withclusterstate) })
     }
 
     public func function(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.function(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.function(args) })
     }
 
     public func functionDelete(libraryName: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.functionDelete(libraryName)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.functionDelete(libraryName) })
     }
 
     public func functionDump(): Array<Byte> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.functionDump()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.functionDump() })
     }
 
     public func functionFlush(async!: Bool = false, sync!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.functionFlush(async: async, sync: sync)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.functionFlush(async: async, sync: sync) })
     }
 
     public func functionHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.functionHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.functionHelp() })
     }
 
     public func functionKill(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.functionKill()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.functionKill() })
     }
 
     public func functionList(libraryNamePattern!: ?String = None, withcode!: Bool = false): ArrayList<HashMap<String, String>> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.functionList(libraryNamePattern: libraryNamePattern, withcode: withcode)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.functionList(libraryNamePattern: libraryNamePattern, withcode: withcode) })
     }
 
     public func functionLoad(functionCode: String, replace!: Bool = false): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.functionLoad(functionCode, replace: replace)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.functionLoad(functionCode, replace: replace) })
     }
 
     public func functionRestore(serializedValue: String, flush!: Bool = false, append!: Bool = false, replace!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.functionRestore(serializedValue, flush: flush, append: append, replace: replace)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.functionRestore(serializedValue, flush: flush, append: append, replace: replace) })
     }
 
     public func functionStats(): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.functionStats()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.functionStats() })
     }
 
     public func geoadd(key: String, longitude: Float64, latitude: Float64, member: String, nx!: Bool = false, xx!: Bool = false, change!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.geoadd(key, longitude, latitude, member, nx: nx, xx: xx, change: change)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.geoadd(key, longitude, latitude, member, nx: nx, xx: xx, change: change) })
     }
 
     public func geodist(key: String, member1: String, member2: String, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false): ?Float64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.geodist(key, member1, member2, m: m, km: km, ft: ft, mi: mi)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.geodist(key, member1, member2, m: m, km: km, ft: ft, mi: mi) })
     }
 
     public func geohash(key: String, members!: Array<String> = []): ArrayList<?String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.geohash(key, members: members)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.geohash(key, members: members) })
     }
 
     public func geopos(key: String, members!: Array<String> = []): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.geopos(key, members: members)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.geopos(key, members: members) })
     }
 
     public func georadius(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false, storekey!: ?String = None, storedistkey!: ?String = None): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.georadius(key, longitude, latitude, radius, m: m, km: km, ft: ft, mi: mi, count: count, any: any, asc: asc, desc: desc, storekey: storekey, storedistkey: storedistkey)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.georadius(key, longitude, latitude, radius, m: m, km: km, ft: ft, mi: mi, count: count, any: any, asc: asc, desc: desc, storekey: storekey, storedistkey: storedistkey) })
     }
 
     public func georadiusbymember(key: String, member: String, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false, storekey!: ?String = None, storedistkey!: ?String = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.georadiusbymember(key, member, radius, m: m, km: km, ft: ft, mi: mi, withcoord: withcoord, withdist: withdist, withhash: withhash, count: count, any: any, asc: asc, desc: desc, storekey: storekey, storedistkey: storedistkey)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.georadiusbymember(key, member, radius, m: m, km: km, ft: ft, mi: mi, withcoord: withcoord, withdist: withdist, withhash: withhash, count: count, any: any, asc: asc, desc: desc, storekey: storekey, storedistkey: storedistkey) })
     }
 
     public func georadiusbymemberRo(key: String, member: String, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.georadiusbymemberRo(key, member, radius, m: m, km: km, ft: ft, mi: mi, withcoord: withcoord, withdist: withdist, withhash: withhash, count: count, any: any, asc: asc, desc: desc)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.georadiusbymemberRo(key, member, radius, m: m, km: km, ft: ft, mi: mi, withcoord: withcoord, withdist: withdist, withhash: withhash, count: count, any: any, asc: asc, desc: desc) })
     }
 
     public func georadiusRo(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.georadiusRo(key, longitude, latitude, radius, m: m, km: km, ft: ft, mi: mi, withcoord: withcoord, withdist: withdist, withhash: withhash, count: count, any: any, asc: asc, desc: desc)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.georadiusRo(key, longitude, latitude, radius, m: m, km: km, ft: ft, mi: mi, withcoord: withcoord, withdist: withdist, withhash: withhash, count: count, any: any, asc: asc, desc: desc) })
     }
 
     public func geosearch(key: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.geosearch(key, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.geosearch(key, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any) })
     }
 
     public func geosearchstore(destination: String, source: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false, storedist!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.geosearchstore(destination, source, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any, storedist: storedist)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.geosearchstore(destination, source, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any, storedist: storedist) })
     }
 
     public func get(key: String): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.get(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.get(key) })
     }
 
     public func getbit(key: String, offset: Int64): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.getbit(key, offset)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.getbit(key, offset) })
     }
 
     public func getdel(key: String): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.getdel(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.getdel(key) })
     }
 
     public func getex(key: String, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.getex(key, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, persist: persist)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.getex(key, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, persist: persist) })
     }
 
     public func getrange(key: String, start: Int64, end: Int64): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.getrange(key, start, end)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.getrange(key, start, end) })
     }
 
     public func getset(key: String, value: String): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.getset(key, value)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.getset(key, value) })
     }
 
     public func hdel(key: String, fields: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hdel(key, fields)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hdel(key, fields) })
     }
 
     public func hello(protover!: ?Int64 = None, authUsername!: ?String = None, authPassword!: ?String = None, setnameClientname!: ?String = None): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hello(protover: protover, authUsername: authUsername, authPassword: authPassword, setnameClientname: setnameClientname)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hello(protover: protover, authUsername: authUsername, authPassword: authPassword, setnameClientname: setnameClientname) })
     }
 
     public func hexists(key: String, field: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hexists(key, field)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hexists(key, field) })
     }
 
     public func hexpire(key: String, seconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hexpire(key, seconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hexpire(key, seconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt) })
     }
 
     public func hexpireat(key: String, unixTimeSeconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hexpireat(key, unixTimeSeconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hexpireat(key, unixTimeSeconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt) })
     }
 
     public func hexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hexpiretime(key, fieldsFields)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hexpiretime(key, fieldsFields) })
     }
 
     public func hget(key: String, field: String): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hget(key, field)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hget(key, field) })
     }
 
     public func hgetall(key: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hgetall(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hgetall(key) })
     }
 
     public func hgetdel(key: String, fieldsFields: Array<String>): ArrayList<?String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hgetdel(key, fieldsFields)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hgetdel(key, fieldsFields) })
     }
 
     public func hgetex(key: String, fieldsFields: Array<String>, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false): ArrayList<?String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hgetex(key, fieldsFields, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, persist: persist)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hgetex(key, fieldsFields, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, persist: persist) })
     }
 
     public func himport(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.himport(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.himport(args) })
     }
 
     public func himportDiscard(fieldsetName: String): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.himportDiscard(fieldsetName)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.himportDiscard(fieldsetName) })
     }
 
     public func himportDiscardall(): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.himportDiscardall()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.himportDiscardall() })
     }
 
     public func himportPrepare(fieldsetName: String, fields: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.himportPrepare(fieldsetName, fields)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.himportPrepare(fieldsetName, fields) })
     }
 
     public func himportSet(key: String, fieldsetName: String, values: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.himportSet(key, fieldsetName, values)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.himportSet(key, fieldsetName, values) })
     }
 
     public func hincrby(key: String, field: String, increment: Int64): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hincrby(key, field, increment)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hincrby(key, field, increment) })
     }
 
     public func hincrbyfloat(key: String, field: String, increment: Float64): Float64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hincrbyfloat(key, field, increment)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hincrbyfloat(key, field, increment) })
     }
 
     public func hkeys(key: String): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hkeys(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hkeys(key) })
     }
 
     public func hlen(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hlen(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hlen(key) })
     }
 
     public func hmget(key: String, fields: Array<String>): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hmget(key, fields)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hmget(key, fields) })
     }
 
     public func hmset(key: String, fields: Array<(String, String)>): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hmset(key, fields)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hmset(key, fields) })
     }
 
     public func hotkeys(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hotkeys(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hotkeys(args) })
     }
 
     public func hotkeysGet(): ArrayList<(String, Int64)> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hotkeysGet()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hotkeysGet() })
     }
 
     public func hotkeysHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hotkeysHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hotkeysHelp() })
     }
 
     public func hotkeysReset(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hotkeysReset()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hotkeysReset() })
     }
 
     public func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool = false, metricsNet!: Bool = false, countK!: ?Int64 = None, durationSeconds!: ?Int64 = None, sampleRatio!: ?Int64 = None, counts!: Array<(Int64, Int64)> = []): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hotkeysStart(metricsCount, metricsCpu: metricsCpu, metricsNet: metricsNet, countK: countK, durationSeconds: durationSeconds, sampleRatio: sampleRatio, counts: counts)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hotkeysStart(metricsCount, metricsCpu: metricsCpu, metricsNet: metricsNet, countK: countK, durationSeconds: durationSeconds, sampleRatio: sampleRatio, counts: counts) })
     }
 
     public func hotkeysStop(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hotkeysStop()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hotkeysStop() })
     }
 
     public func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hpersist(key, fieldsFields)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hpersist(key, fieldsFields) })
     }
 
     public func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hpexpire(key, milliseconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hpexpire(key, milliseconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt) })
     }
 
     public func hpexpireat(key: String, unixTimeMilliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hpexpireat(key, unixTimeMilliseconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hpexpireat(key, unixTimeMilliseconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt) })
     }
 
     public func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hpexpiretime(key, fieldsFields)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hpexpiretime(key, fieldsFields) })
     }
 
     public func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hpttl(key, fieldsFields)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hpttl(key, fieldsFields) })
     }
 
     public func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hrandfield(key, count: count, withvalues: withvalues)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hrandfield(key, count: count, withvalues: withvalues) })
     }
 
     public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, novalues!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count, novalues: novalues)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count, novalues: novalues) })
     }
 
     public func hset(key: String, fields: Array<(String, String)>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hset(key, fields)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hset(key, fields) })
     }
 
     public func hsetex(key: String, numfields: Array<(Int64, String)>, fnx!: Bool = false, fxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hsetex(key, numfields, fnx: fnx, fxx: fxx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hsetex(key, numfields, fnx: fnx, fxx: fxx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
     }
 
     public func hsetnx(key: String, field: String, value: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hsetnx(key, field, value)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hsetnx(key, field, value) })
     }
 
     public func hstrlen(key: String, field: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hstrlen(key, field)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hstrlen(key, field) })
     }
 
     public func httl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.httl(key, fieldsFields)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.httl(key, fieldsFields) })
     }
 
     public func hvals(key: String): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.hvals(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.hvals(key) })
     }
 
     public func incr(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.incr(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.incr(key) })
     }
 
     public func incrby(key: String, increment: Int64): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.incrby(key, increment)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.incrby(key, increment) })
     }
 
     public func incrbyfloat(key: String, increment: Float64): Float64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.incrbyfloat(key, increment)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.incrbyfloat(key, increment) })
     }
 
     public func increx(key: String, byfloatFloat!: ?Float64 = None, byintInteger!: ?Int64 = None, saturate!: Bool = false, lboundLowerbound!: ?String = None, uboundUpperbound!: ?String = None, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false, enx!: Bool = false): ?Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.increx(key, byfloatFloat: byfloatFloat, byintInteger: byintInteger, saturate: saturate, lboundLowerbound: lboundLowerbound, uboundUpperbound: uboundUpperbound, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, persist: persist, enx: enx)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.increx(key, byfloatFloat: byfloatFloat, byintInteger: byintInteger, saturate: saturate, lboundLowerbound: lboundLowerbound, uboundUpperbound: uboundUpperbound, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, persist: persist, enx: enx) })
     }
 
     public func info(sections!: Array<String> = []): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.info(sections: sections)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.info(sections: sections) })
     }
 
     public func jsonArrappend(key: String, path: String, jsons: Array<String>): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonArrappend(key, path, jsons)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonArrappend(key, path, jsons) })
     }
 
     public func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64 = None, stop!: ?Int64 = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonArrindex(key, path, jsonValue, start: start, stop: stop)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonArrindex(key, path, jsonValue, start: start, stop: stop) })
     }
 
     public func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonArrinsert(key, path, index, jsons)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonArrinsert(key, path, index, jsons) })
     }
 
     public func jsonArrlen(key: String, path!: ?String = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonArrlen(key, path: path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonArrlen(key, path: path) })
     }
 
     public func jsonArrpop(key: String, formatSTRINGS!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, path!: ?String = None, index!: ?Int64 = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonArrpop(key, formatSTRINGS: formatSTRINGS, formatEXPAND1: formatEXPAND1, formatEXPAND: formatEXPAND, path: path, index: index)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonArrpop(key, formatSTRINGS: formatSTRINGS, formatEXPAND1: formatEXPAND1, formatEXPAND: formatEXPAND, path: path, index: index) })
     }
 
     public func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonArrtrim(key, path, start, stop)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonArrtrim(key, path, start, stop) })
     }
 
     public func jsonClear(key: String, path!: ?String = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonClear(key, path: path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonClear(key, path: path) })
     }
 
     public func jsonDebug(memory!: Bool = false, help!: Bool = false, key!: ?String = None, path!: ?String = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonDebug(memory: memory, help: help, key: key, path: path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonDebug(memory: memory, help: help, key: key, path: path) })
     }
 
     public func jsonDel(key: String, path!: ?String = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonDel(key, path: path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonDel(key, path: path) })
     }
 
     public func jsonForget(key: String, path!: ?String = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonForget(key, path: path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonForget(key, path: path) })
     }
 
     public func jsonGet(key: String, indent!: ?String = None, newline!: ?String = None, space!: ?String = None, formatSTRING!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, paths!: Array<String> = []): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonGet(key, indent: indent, newline: newline, space: space, formatSTRING: formatSTRING, formatEXPAND1: formatEXPAND1, formatEXPAND: formatEXPAND, paths: paths)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonGet(key, indent: indent, newline: newline, space: space, formatSTRING: formatSTRING, formatEXPAND1: formatEXPAND1, formatEXPAND: formatEXPAND, paths: paths) })
     }
 
     public func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonMerge(key, path, json, formatSTRING: formatSTRING, formatJSON: formatJSON, formatBSON: formatBSON)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonMerge(key, path, json, formatSTRING: formatSTRING, formatJSON: formatJSON, formatBSON: formatBSON) })
     }
 
     public func jsonMget(keys: Array<String>, path: String): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonMget(keys, path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonMget(keys, path) })
     }
 
     public func jsonMset(key: String, path: String, json: String): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonMset(key, path, json)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonMset(key, path, json) })
     }
 
     public func jsonNumincrby(key: String, path: String, number: Float64): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonNumincrby(key, path, number)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonNumincrby(key, path, number) })
     }
 
     public func jsonNummultby(key: String, path: String, number: Float64): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonNummultby(key, path, number)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonNummultby(key, path, number) })
     }
 
     public func jsonNumpowby(key: String, path: String, number: Float64): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonNumpowby(key, path, number)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonNumpowby(key, path, number) })
     }
 
     public func jsonObjkeys(key: String, path!: ?String = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonObjkeys(key, path: path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonObjkeys(key, path: path) })
     }
 
     public func jsonObjlen(key: String, path!: ?String = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonObjlen(key, path: path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonObjlen(key, path: path) })
     }
 
     public func jsonResp(key: String, path!: ?String = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonResp(key, path: path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonResp(key, path: path) })
     }
 
     public func jsonSet(key: String, path: String, json: String, nx!: Bool = false, xx!: Bool = false, fphaBF16!: Bool = false, fphaFP16!: Bool = false, fphaFP32!: Bool = false, fphaFP64!: Bool = false, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonSet(key, path, json, nx: nx, xx: xx, fphaBF16: fphaBF16, fphaFP16: fphaFP16, fphaFP32: fphaFP32, fphaFP64: fphaFP64, formatSTRING: formatSTRING, formatJSON: formatJSON, formatBSON: formatBSON)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonSet(key, path, json, nx: nx, xx: xx, fphaBF16: fphaBF16, fphaFP16: fphaFP16, fphaFP32: fphaFP32, fphaFP64: fphaFP64, formatSTRING: formatSTRING, formatJSON: formatJSON, formatBSON: formatBSON) })
     }
 
     public func jsonStrappend(key: String, jsonString: String, path!: ?String = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonStrappend(key, jsonString, path: path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonStrappend(key, jsonString, path: path) })
     }
 
     public func jsonStrlen(key: String, path!: ?String = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonStrlen(key, path: path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonStrlen(key, path: path) })
     }
 
     public func jsonToggle(key: String, path: String): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonToggle(key, path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonToggle(key, path) })
     }
 
     public func jsonType(key: String, path!: ?String = None): ?JsonValue {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.jsonType(key, path: path)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.jsonType(key, path: path) })
     }
 
     public func keys(pattern: String): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.keys(pattern)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.keys(pattern) })
     }
 
     public func lastsave(): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lastsave()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lastsave() })
     }
 
     public func latency(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.latency(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.latency(args) })
     }
 
     public func latencyDoctor(): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.latencyDoctor()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.latencyDoctor() })
     }
 
     public func latencyGraph(event: String): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.latencyGraph(event)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.latencyGraph(event) })
     }
 
     public func latencyHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.latencyHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.latencyHelp() })
     }
 
     public func latencyHistogram(commands!: Array<String> = []): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.latencyHistogram(commands: commands)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.latencyHistogram(commands: commands) })
     }
 
     public func latencyHistory(event: String): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.latencyHistory(event)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.latencyHistory(event) })
     }
 
     public func latencyLatest(): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.latencyLatest()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.latencyLatest() })
     }
 
     public func latencyReset(events!: Array<String> = []): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.latencyReset(events: events)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.latencyReset(events: events) })
     }
 
     public func lcs(key1: String, key2: String, len!: Bool = false, idx!: Bool = false, minMatchLen!: ?Int64 = None, withmatchlen!: Bool = false): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lcs(key1, key2, len: len, idx: idx, minMatchLen: minMatchLen, withmatchlen: withmatchlen)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lcs(key1, key2, len: len, idx: idx, minMatchLen: minMatchLen, withmatchlen: withmatchlen) })
     }
 
     public func lindex(key: String, index: Int64): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lindex(key, index)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lindex(key, index) })
     }
 
     public func linsert(key: String, pivot: String, element: String, before!: Bool = false, after!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.linsert(key, pivot, element, before: before, after: after)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.linsert(key, pivot, element, before: before, after: after) })
     }
 
     public func llen(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.llen(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.llen(key) })
     }
 
     public func lmove(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lmove(source, destination, left: left, right: right, left2: left2, right2: right2)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lmove(source, destination, left: left, right: right, left2: left2, right2: right2) })
     }
 
     public func lmovem(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lmovem(source, destination, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lmovem(source, destination, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
     }
 
     public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lmpop(keys, left: left, right: right, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lmpop(keys, left: left, right: right, count: count) })
     }
 
     public func lolwut(version!: ?Int64 = None): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lolwut(version: version)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lolwut(version: version) })
     }
 
     public func lpop(key: String, count!: ?Int64 = None): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lpop(key, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lpop(key, count: count) })
     }
 
     public func lpos(key: String, element: String, rank!: ?Int64 = None, countNumMatches!: ?Int64 = None, maxlenLen!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lpos(key, element, rank: rank, countNumMatches: countNumMatches, maxlenLen: maxlenLen)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lpos(key, element, rank: rank, countNumMatches: countNumMatches, maxlenLen: maxlenLen) })
     }
 
     public func lpush(key: String, elements: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lpush(key, elements)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lpush(key, elements) })
     }
 
     public func lpushx(key: String, elements: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lpushx(key, elements)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lpushx(key, elements) })
     }
 
     public func lrange(key: String, start: Int64, stop: Int64): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lrange(key, start, stop)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lrange(key, start, stop) })
     }
 
     public func lrem(key: String, count: Int64, element: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lrem(key, count, element)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lrem(key, count, element) })
     }
 
     public func lset(key: String, index: Int64, element: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.lset(key, index, element)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.lset(key, index, element) })
     }
 
     public func ltrim(key: String, start: Int64, stop: Int64): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ltrim(key, start, stop)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ltrim(key, start, stop) })
     }
 
     public func memory(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.memory(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.memory(args) })
     }
 
     public func memoryDoctor(): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.memoryDoctor()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.memoryDoctor() })
     }
 
     public func memoryHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.memoryHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.memoryHelp() })
     }
 
     public func memoryMallocStats(): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.memoryMallocStats()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.memoryMallocStats() })
     }
 
     public func memoryPurge(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.memoryPurge()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.memoryPurge() })
     }
 
     public func memoryStats(): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.memoryStats()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.memoryStats() })
     }
 
     public func memoryUsage(key: String, samplesCount!: ?Int64 = None): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.memoryUsage(key, samplesCount: samplesCount)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.memoryUsage(key, samplesCount: samplesCount) })
     }
 
     public func mget(keys: Array<String>): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.mget(keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.mget(keys) })
     }
 
     public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String = None, emptyString!: Bool = false, copy!: Bool = false, replace!: Bool = false, auth!: ?String = None, auth2Username!: ?String = None, auth2Password!: ?String = None, keys!: Array<String> = []): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.migrate(host, port, destinationDb, timeout, key: key, emptyString: emptyString, copy: copy, replace: replace, auth: auth, auth2Username: auth2Username, auth2Password: auth2Password, keys: keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.migrate(host, port, destinationDb, timeout, key: key, emptyString: emptyString, copy: copy, replace: replace, auth: auth, auth2Username: auth2Username, auth2Password: auth2Password, keys: keys) })
     }
 
     public func module(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.module(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.module(args) })
     }
 
     public func moduleHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.moduleHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.moduleHelp() })
     }
 
     public func moduleList(): ArrayList<HashMap<String, String>> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.moduleList()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.moduleList() })
     }
 
     public func moduleLoad(path: String, args!: Array<String> = []): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.moduleLoad(path, args: args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.moduleLoad(path, args: args) })
     }
 
     public func moduleLoadex(path: String, names!: Array<(String, String)> = [], args!: Array<String> = []): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.moduleLoadex(path, names: names, args: args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.moduleLoadex(path, names: names, args: args) })
     }
 
     public func moduleUnload(name: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.moduleUnload(name)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.moduleUnload(name) })
     }
 
     public func monitor(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.monitor()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.monitor() })
     }
 
     public func move(key: String, db: Int64): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.move(key, db)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.move(key, db) })
     }
 
     public func mset(keys: Array<(String, String)>): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.mset(keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.mset(keys) })
     }
 
     public func msetex(numkeys: Int64, keys: Array<(String, String)>, nx!: Bool = false, xx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.msetex(numkeys, keys, nx: nx, xx: xx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.msetex(numkeys, keys, nx: nx, xx: xx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
     }
 
     public func msetnx(keys: Array<(String, String)>): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.msetnx(keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.msetnx(keys) })
     }
 
     public func multi(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.multi()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.multi() })
     }
 
     public func object(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.object(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.object(args) })
     }
 
     public func objectEncoding(key: String): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.objectEncoding(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.objectEncoding(key) })
     }
 
     public func objectFreq(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.objectFreq(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.objectFreq(key) })
     }
 
     public func objectHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.objectHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.objectHelp() })
     }
 
     public func objectIdletime(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.objectIdletime(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.objectIdletime(key) })
     }
 
     public func objectRefcount(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.objectRefcount(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.objectRefcount(key) })
     }
 
     public func persist(key: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.persist(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.persist(key) })
     }
 
     public func pexpire(key: String, milliseconds: Int64, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pexpire(key, milliseconds, nx: nx, xx: xx, gt: gt, lt: lt)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pexpire(key, milliseconds, nx: nx, xx: xx, gt: gt, lt: lt) })
     }
 
     public func pexpireat(key: String, unixTimeMilliseconds: Int64, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pexpireat(key, unixTimeMilliseconds, nx: nx, xx: xx, gt: gt, lt: lt)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pexpireat(key, unixTimeMilliseconds, nx: nx, xx: xx, gt: gt, lt: lt) })
     }
 
     public func pexpiretime(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pexpiretime(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pexpiretime(key) })
     }
 
     public func pfadd(key: String, elements!: Array<String> = []): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pfadd(key, elements: elements)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pfadd(key, elements: elements) })
     }
 
     public func pfcount(keys: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pfcount(keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pfcount(keys) })
     }
 
     public func pfdebug(subcommand: String, key: String): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pfdebug(subcommand, key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pfdebug(subcommand, key) })
     }
 
     public func pfmerge(destkey: String, sourcekeys!: Array<String> = []): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pfmerge(destkey, sourcekeys: sourcekeys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pfmerge(destkey, sourcekeys: sourcekeys) })
     }
 
     public func pfselftest(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pfselftest()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pfselftest() })
     }
 
     public func ping(message!: ?String = None): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ping(message: message)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ping(message: message) })
     }
 
     public func psetex(key: String, milliseconds: Int64, value: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.psetex(key, milliseconds, value)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.psetex(key, milliseconds, value) })
     }
 
     public func psubscribe(patterns: Array<String>): Unit {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.psubscribe(patterns)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.psubscribe(patterns) })
     }
 
     public func psync(replicationid: String, offset: Int64): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.psync(replicationid, offset)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.psync(replicationid, offset) })
     }
 
     public func pttl(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pttl(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pttl(key) })
     }
 
     public func publish(channel: String, message: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.publish(channel, message)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.publish(channel, message) })
     }
 
     public func pubsub(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pubsub(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pubsub(args) })
     }
 
     public func pubsubChannels(pattern!: ?String = None): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pubsubChannels(pattern: pattern)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pubsubChannels(pattern: pattern) })
     }
 
     public func pubsubHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pubsubHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pubsubHelp() })
     }
 
     public func pubsubNumpat(): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pubsubNumpat()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pubsubNumpat() })
     }
 
     public func pubsubNumsub(channels!: Array<String> = []): ArrayList<(String, Int64)> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pubsubNumsub(channels: channels)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pubsubNumsub(channels: channels) })
     }
 
     public func pubsubShardchannels(pattern!: ?String = None): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pubsubShardchannels(pattern: pattern)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pubsubShardchannels(pattern: pattern) })
     }
 
     public func pubsubShardnumsub(shardchannels!: Array<String> = []): ArrayList<(String, Int64)> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.pubsubShardnumsub(shardchannels: shardchannels)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.pubsubShardnumsub(shardchannels: shardchannels) })
     }
 
     public func punsubscribe(patterns!: Array<String> = []): Unit {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.punsubscribe(patterns: patterns)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.punsubscribe(patterns: patterns) })
     }
 
     public func quit(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.quit()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.quit() })
     }
 
     public func randomkey(): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.randomkey()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.randomkey() })
     }
 
     public func readonly(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.readonly()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.readonly() })
     }
 
     public func readwrite(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.readwrite()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.readwrite() })
     }
 
     public func rename(key: String, newkey: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.rename(key, newkey)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.rename(key, newkey) })
     }
 
     public func renamenx(key: String, newkey: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.renamenx(key, newkey)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.renamenx(key, newkey) })
     }
 
     public func replconf(): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.replconf()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.replconf() })
     }
 
     public func replicaof(host!: ?String = None, port!: ?Int64 = None, no!: Bool = false, one!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.replicaof(host: host, port: port, no: no, one: one)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.replicaof(host: host, port: port, no: no, one: one) })
     }
 
     public func reset(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.reset()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.reset() })
     }
 
     public func restore(key: String, ttl: Int64, serializedValue: String, replace!: Bool = false, absttl!: Bool = false, idletimeSeconds!: ?Int64 = None, frequency!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.restore(key, ttl, serializedValue, replace: replace, absttl: absttl, idletimeSeconds: idletimeSeconds, frequency: frequency)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.restore(key, ttl, serializedValue, replace: replace, absttl: absttl, idletimeSeconds: idletimeSeconds, frequency: frequency) })
     }
 
     public func restoreAsking(key: String, ttl: Int64, serializedValue: String, replace!: Bool = false, absttl!: Bool = false, idletimeSeconds!: ?Int64 = None, frequency!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.restoreAsking(key, ttl, serializedValue, replace: replace, absttl: absttl, idletimeSeconds: idletimeSeconds, frequency: frequency)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.restoreAsking(key, ttl, serializedValue, replace: replace, absttl: absttl, idletimeSeconds: idletimeSeconds, frequency: frequency) })
     }
 
     public func role(): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.role()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.role() })
     }
 
     public func rpop(key: String, count!: ?Int64 = None): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.rpop(key, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.rpop(key, count: count) })
     }
 
     public func rpoplpush(source: String, destination: String): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.rpoplpush(source, destination)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.rpoplpush(source, destination) })
     }
 
     public func rpush(key: String, elements: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.rpush(key, elements)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.rpush(key, elements) })
     }
 
     public func rpushx(key: String, elements: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.rpushx(key, elements)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.rpushx(key, elements) })
     }
 
     public func sadd(key: String, members: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sadd(key, members)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sadd(key, members) })
     }
 
     public func saddex(key: String, membersMembers: Array<String>, mnx!: Bool = false, mxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.saddex(key, membersMembers, mnx: mnx, mxx: mxx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.saddex(key, membersMembers, mnx: mnx, mxx: mxx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
     }
 
     public func save(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.save()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.save() })
     }
 
     public func scan(cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, typeCmd!: ?String = None): (Int64, ArrayList<String>) {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.scan(cursor, matchCmdPattern: matchCmdPattern, count: count, typeCmd: typeCmd)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.scan(cursor, matchCmdPattern: matchCmdPattern, count: count, typeCmd: typeCmd) })
     }
 
     public func scard(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.scard(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.scard(key) })
     }
 
     public func script(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.script(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.script(args) })
     }
 
     public func scriptDebug(yes!: Bool = false, sync!: Bool = false, no!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.scriptDebug(yes: yes, sync: sync, no: no)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.scriptDebug(yes: yes, sync: sync, no: no) })
     }
 
     public func scriptExists(sha1s: Array<String>): ArrayList<Bool> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.scriptExists(sha1s)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.scriptExists(sha1s) })
     }
 
     public func scriptFlush(async!: Bool = false, sync!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.scriptFlush(async: async, sync: sync)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.scriptFlush(async: async, sync: sync) })
     }
 
     public func scriptHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.scriptHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.scriptHelp() })
     }
 
     public func scriptKill(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.scriptKill()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.scriptKill() })
     }
 
     public func scriptLoad(script: String): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.scriptLoad(script)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.scriptLoad(script) })
     }
 
     public func sdiff(keys: Array<String>): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sdiff(keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sdiff(keys) })
     }
 
     public func sdiffcard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sdiffcard(keys, limit: limit)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sdiffcard(keys, limit: limit) })
     }
 
     public func sdiffstore(destination: String, keys: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sdiffstore(destination, keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sdiffstore(destination, keys) })
     }
 
     public func select(index: Int64): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.select(index)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.select(index) })
     }
 
     public func set(key: String, value: String, nx!: Bool = false, xx!: Bool = false, ifeqValue!: ?String = None, ifneValue!: ?String = None, ifdeqDigest!: ?String = None, ifdneDigest!: ?String = None, get!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.set(key, value, nx: nx, xx: xx, ifeqValue: ifeqValue, ifneValue: ifneValue, ifdeqDigest: ifdeqDigest, ifdneDigest: ifdneDigest, get: get, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.set(key, value, nx: nx, xx: xx, ifeqValue: ifeqValue, ifneValue: ifneValue, ifdeqDigest: ifdeqDigest, ifdneDigest: ifdneDigest, get: get, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
     }
 
     public func setbit(key: String, offset: Int64, value: Int64): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.setbit(key, offset, value)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.setbit(key, offset, value) })
     }
 
     public func setex(key: String, seconds: Int64, value: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.setex(key, seconds, value)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.setex(key, seconds, value) })
     }
 
     public func setnx(key: String, value: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.setnx(key, value)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.setnx(key, value) })
     }
 
     public func setrange(key: String, offset: Int64, value: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.setrange(key, offset, value)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.setrange(key, offset, value) })
     }
 
     public func sexpire(key: String, seconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sexpire(key, seconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sexpire(key, seconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt) })
     }
 
     public func sexpireat(key: String, unixTimeSeconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sexpireat(key, unixTimeSeconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sexpireat(key, unixTimeSeconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt) })
     }
 
     public func sexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sexpiretime(key, membersMembers)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sexpiretime(key, membersMembers) })
     }
 
     public func shutdown(nosave!: Bool = false, save!: Bool = false, now!: Bool = false, force!: Bool = false, abort!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.shutdown(nosave: nosave, save: save, now: now, force: force, abort: abort)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.shutdown(nosave: nosave, save: save, now: now, force: force, abort: abort) })
     }
 
     public func sinter(keys: Array<String>): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sinter(keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sinter(keys) })
     }
 
     public func sintercard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sintercard(keys, limit: limit)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sintercard(keys, limit: limit) })
     }
 
     public func sinterstore(destination: String, keys: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sinterstore(destination, keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sinterstore(destination, keys) })
     }
 
     public func sismember(key: String, member: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sismember(key, member)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sismember(key, member) })
     }
 
     public func slaveof(host!: ?String = None, port!: ?Int64 = None, no!: Bool = false, one!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.slaveof(host: host, port: port, no: no, one: one)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.slaveof(host: host, port: port, no: no, one: one) })
     }
 
     public func slowlog(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.slowlog(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.slowlog(args) })
     }
 
     public func slowlogGet(count!: ?Int64 = None): ArrayList<SlowlogEntry> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.slowlogGet(count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.slowlogGet(count: count) })
     }
 
     public func slowlogHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.slowlogHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.slowlogHelp() })
     }
 
     public func slowlogLen(): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.slowlogLen()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.slowlogLen() })
     }
 
     public func slowlogReset(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.slowlogReset()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.slowlogReset() })
     }
 
     public func smembers(key: String): HashSet<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.smembers(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.smembers(key) })
     }
 
     public func smismember(key: String, members: Array<String>): ArrayList<Bool> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.smismember(key, members)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.smismember(key, members) })
     }
 
     public func smove(source: String, destination: String, member: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.smove(source, destination, member)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.smove(source, destination, member) })
     }
 
     public func sort(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sort(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sort(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
     }
 
     public func sortRo(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sortRo(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sortRo(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
     }
 
     public func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.spersist(key, membersMembers)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.spersist(key, membersMembers) })
     }
 
     public func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.spexpire(key, milliseconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.spexpire(key, milliseconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt) })
     }
 
     public func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.spexpireat(key, unixTimeMilliseconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.spexpireat(key, unixTimeMilliseconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt) })
     }
 
     public func spexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.spexpiretime(key, membersMembers)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.spexpiretime(key, membersMembers) })
     }
 
     public func spop(key: String, count!: ?Int64 = None): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.spop(key, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.spop(key, count: count) })
     }
 
     public func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.spttl(key, membersMembers)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.spttl(key, membersMembers) })
     }
 
     public func spublish(shardchannel: String, message: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.spublish(shardchannel, message)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.spublish(shardchannel, message) })
     }
 
     public func srandmember(key: String, count!: ?Int64 = None): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.srandmember(key, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.srandmember(key, count: count) })
     }
 
     public func srem(key: String, members: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.srem(key, members)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.srem(key, members) })
     }
 
     public func sscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<String>) {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count) })
     }
 
     public func ssubscribe(shardchannels: Array<String>): Unit {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ssubscribe(shardchannels)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ssubscribe(shardchannels) })
     }
 
     public func strlen(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.strlen(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.strlen(key) })
     }
 
     public func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sttl(key, membersMembers)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sttl(key, membersMembers) })
     }
 
     public func subscribe(channels: Array<String>): Unit {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.subscribe(channels)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.subscribe(channels) })
     }
 
     public func substr(key: String, start: Int64, end: Int64): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.substr(key, start, end)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.substr(key, start, end) })
     }
 
     public func sunion(keys: Array<String>): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sunion(keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sunion(keys) })
     }
 
     public func sunioncard(keys: Array<String>, approx!: Bool = false, limit!: ?Int64 = None): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sunioncard(keys, approx: approx, limit: limit)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sunioncard(keys, approx: approx, limit: limit) })
     }
 
     public func sunionstore(destination: String, keys: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sunionstore(destination, keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sunionstore(destination, keys) })
     }
 
     public func sunsubscribe(shardchannels!: Array<String> = []): Unit {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sunsubscribe(shardchannels: shardchannels)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sunsubscribe(shardchannels: shardchannels) })
     }
 
     public func swapdb(index1: Int64, index2: Int64): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.swapdb(index1, index2)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.swapdb(index1, index2) })
     }
 
     public func sync(): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.sync()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.sync() })
     }
 
     public func tdigestAdd(key: String, values: Array<Float64>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestAdd(key, values)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestAdd(key, values) })
     }
 
     public func tdigestByrank(key: String, ranks: Array<Float64>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestByrank(key, ranks)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestByrank(key, ranks) })
     }
 
     public func tdigestByrevrank(key: String, reverseRanks: Array<Float64>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestByrevrank(key, reverseRanks)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestByrevrank(key, reverseRanks) })
     }
 
     public func tdigestCdf(key: String, values: Array<Float64>): Float64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestCdf(key, values)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestCdf(key, values) })
     }
 
     public func tdigestCreate(key: String, compressionToken!: Bool = false, compression!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestCreate(key, compressionToken: compressionToken, compression: compression)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestCreate(key, compressionToken: compressionToken, compression: compression) })
     }
 
     public func tdigestInfo(key: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestInfo(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestInfo(key) })
     }
 
     public func tdigestMax(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestMax(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestMax(key) })
     }
 
     public func tdigestMerge(destinationKey: String, sourceKeys: Array<String>, compressionToken!: Bool = false, compression!: ?Int64 = None, overrideCmd!: Bool = false): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestMerge(destinationKey, sourceKeys, compressionToken: compressionToken, compression: compression, overrideCmd: overrideCmd)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestMerge(destinationKey, sourceKeys, compressionToken: compressionToken, compression: compression, overrideCmd: overrideCmd) })
     }
 
     public func tdigestMin(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestMin(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestMin(key) })
     }
 
     public func tdigestQuantile(key: String, quantiles: Array<Float64>): ArrayList<Float64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestQuantile(key, quantiles)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestQuantile(key, quantiles) })
     }
 
     public func tdigestRank(key: String, values: Array<Float64>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestRank(key, values)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestRank(key, values) })
     }
 
     public func tdigestReset(key: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestReset(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestReset(key) })
     }
 
     public func tdigestRevrank(key: String, values: Array<Float64>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestRevrank(key, values)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestRevrank(key, values) })
     }
 
     public func tdigestTrimmedMean(key: String, lowCutQuantile: Float64, highCutQuantile: Float64): Float64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tdigestTrimmedMean(key, lowCutQuantile, highCutQuantile)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tdigestTrimmedMean(key, lowCutQuantile, highCutQuantile) })
     }
 
     public func time(): (Int64, Int64) {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.time()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.time() })
     }
 
     public func topkAdd(key: String, items: Array<String>): ArrayList<?String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.topkAdd(key, items)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.topkAdd(key, items) })
     }
 
     public func topkCount(key: String, items: Array<String>): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.topkCount(key, items)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.topkCount(key, items) })
     }
 
     public func topkIncrby(key: String, items: Array<(String, Int64)>): ArrayList<?String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.topkIncrby(key, items)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.topkIncrby(key, items) })
     }
 
     public func topkInfo(key: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.topkInfo(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.topkInfo(key) })
     }
 
     public func topkList(key: String, withcount!: Bool = false): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.topkList(key, withcount: withcount)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.topkList(key, withcount: withcount) })
     }
 
     public func topkQuery(key: String, items: Array<String>): ArrayList<Bool> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.topkQuery(key, items)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.topkQuery(key, items) })
     }
 
     public func topkReserve(key: String, topk: Int64, width!: ?Int64 = None, depth!: ?Int64 = None, decay!: ?Float64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.topkReserve(key, topk, width: width, depth: depth, decay: decay)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.topkReserve(key, topk, width: width, depth: depth, decay: decay) })
     }
 
     public func touch(keys: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.touch(keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.touch(keys) })
     }
 
     public func trimslots(numranges: Array<(Int64, String)>): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.trimslots(numranges)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.trimslots(numranges) })
     }
 
     public func tsAdd(key: String, timestamp: String, value: Float64, retentionPeriod!: ?Int64 = None, eNCODING!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, oNDUPLICATE!: Bool = false, bLOCK2!: ?Duration = None, fIRST2!: Bool = false, lAST2!: Bool = false, mIN2!: Bool = false, mAX2!: Bool = false, sUM2!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsAdd(key, timestamp, value, retentionPeriod: retentionPeriod, eNCODING: eNCODING, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, oNDUPLICATE: oNDUPLICATE, bLOCK2: bLOCK2, fIRST2: fIRST2, lAST2: lAST2, mIN2: mIN2, mAX2: mAX2, sUM2: sUM2, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsAdd(key, timestamp, value, retentionPeriod: retentionPeriod, eNCODING: eNCODING, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, oNDUPLICATE: oNDUPLICATE, bLOCK2: bLOCK2, fIRST2: fIRST2, lAST2: lAST2, mIN2: mIN2, mAX2: mAX2, sUM2: sUM2, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels) })
     }
 
     public func tsAlter(key: String, retentionPeriod!: ?Int64 = None, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsAlter(key, retentionPeriod: retentionPeriod, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsAlter(key, retentionPeriod: retentionPeriod, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels) })
     }
 
     public func tsCreate(key: String, retentionPeriod!: ?Int64 = None, eNCODING!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsCreate(key, retentionPeriod: retentionPeriod, eNCODING: eNCODING, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsCreate(key, retentionPeriod: retentionPeriod, eNCODING: eNCODING, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels) })
     }
 
     public func tsCreaterule(sourceKey: String, destKey: String, bucketDuration: Int64, aGGREGATION!: Bool = false, avg!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, range!: Bool = false, count!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, alignTimestamp!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsCreaterule(sourceKey, destKey, bucketDuration, aGGREGATION: aGGREGATION, avg: avg, sum: sum, min: min, max: max, range: range, count: count, first: first, last: last, stdP: stdP, stdS: stdS, varP: varP, varS: varS, twa: twa, countnan: countnan, countall: countall, alignTimestamp: alignTimestamp)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsCreaterule(sourceKey, destKey, bucketDuration, aGGREGATION: aGGREGATION, avg: avg, sum: sum, min: min, max: max, range: range, count: count, first: first, last: last, stdP: stdP, stdS: stdS, varP: varP, varS: varS, twa: twa, countnan: countnan, countall: countall, alignTimestamp: alignTimestamp) })
     }
 
     public func tsDecrby(key: String, subtrahend: Float64, timestampToken!: Bool = false, timestamp!: ?String = None, retentionToken!: Bool = false, retentionPeriod!: ?Int64 = None, encodingToken!: Bool = false, compressed!: Bool = false, uncompressed!: Bool = false, chunkSizeToken!: Bool = false, size!: ?Int64 = None, duplicatePolicyToken!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, ignoreToken!: Bool = false, ignoreMaxTimeDiff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsToken!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsDecrby(key, subtrahend, timestampToken: timestampToken, timestamp: timestamp, retentionToken: retentionToken, retentionPeriod: retentionPeriod, encodingToken: encodingToken, compressed: compressed, uncompressed: uncompressed, chunkSizeToken: chunkSizeToken, size: size, duplicatePolicyToken: duplicatePolicyToken, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, ignoreToken: ignoreToken, ignoreMaxTimeDiff: ignoreMaxTimeDiff, ignoreMaxValDiff: ignoreMaxValDiff, labelsToken: labelsToken, labels: labels)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsDecrby(key, subtrahend, timestampToken: timestampToken, timestamp: timestamp, retentionToken: retentionToken, retentionPeriod: retentionPeriod, encodingToken: encodingToken, compressed: compressed, uncompressed: uncompressed, chunkSizeToken: chunkSizeToken, size: size, duplicatePolicyToken: duplicatePolicyToken, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, ignoreToken: ignoreToken, ignoreMaxTimeDiff: ignoreMaxTimeDiff, ignoreMaxValDiff: ignoreMaxValDiff, labelsToken: labelsToken, labels: labels) })
     }
 
     public func tsDel(key: String, fromTimestamp: Int64, toTimestamp: Int64): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsDel(key, fromTimestamp, toTimestamp)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsDel(key, fromTimestamp, toTimestamp) })
     }
 
     public func tsDeleterule(sourceKey: String, destKey: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsDeleterule(sourceKey, destKey)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsDeleterule(sourceKey, destKey) })
     }
 
     public func tsGet(key: String, latest!: Bool = false): ?TsSample {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsGet(key, latest: latest)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsGet(key, latest: latest) })
     }
 
     public func tsIncrby(key: String, addend: Float64, timestampToken!: Bool = false, timestamp!: ?String = None, retentionToken!: Bool = false, retentionPeriod!: ?Int64 = None, encodingToken!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeToken!: Bool = false, size!: ?Int64 = None, duplicatePolicyToken!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, ignoreToken!: Bool = false, ignoreMaxTimeDiff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsToken!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsIncrby(key, addend, timestampToken: timestampToken, timestamp: timestamp, retentionToken: retentionToken, retentionPeriod: retentionPeriod, encodingToken: encodingToken, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeToken: chunkSizeToken, size: size, duplicatePolicyToken: duplicatePolicyToken, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, ignoreToken: ignoreToken, ignoreMaxTimeDiff: ignoreMaxTimeDiff, ignoreMaxValDiff: ignoreMaxValDiff, labelsToken: labelsToken, labels: labels)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsIncrby(key, addend, timestampToken: timestampToken, timestamp: timestamp, retentionToken: retentionToken, retentionPeriod: retentionPeriod, encodingToken: encodingToken, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeToken: chunkSizeToken, size: size, duplicatePolicyToken: duplicatePolicyToken, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, ignoreToken: ignoreToken, ignoreMaxTimeDiff: ignoreMaxTimeDiff, ignoreMaxValDiff: ignoreMaxValDiff, labelsToken: labelsToken, labels: labels) })
     }
 
     public func tsInfo(key: String, dEBUG!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsInfo(key, dEBUG: dEBUG)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsInfo(key, dEBUG: dEBUG) })
     }
 
     public func tsMadd(key: String, timestamp: String, value: Float64): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsMadd(key, timestamp, value)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsMadd(key, timestamp, value) })
     }
 
     public func tsMget(filterExprs: Array<String>, latest!: Bool = false, withlabels!: Bool = false, selectedLabelsToken!: Bool = false, labels!: Array<String> = [], filterToken!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsMget(filterExprs, latest: latest, withlabels: withlabels, selectedLabelsToken: selectedLabelsToken, labels: labels, filterToken: filterToken)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsMget(filterExprs, latest: latest, withlabels: withlabels, selectedLabelsToken: selectedLabelsToken, labels: labels, filterToken: filterToken) })
     }
 
     public func tsMrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): ArrayList<TsSample> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsMrange(fromTimestamp, toTimestamp, filterExprs, lATEST: lATEST, fILTERBYTS: fILTERBYTS, timestamps: timestamps, fILTERBYVALUE: fILTERBYVALUE, min: min, max: max, wITHLABELS: wITHLABELS, sELECTEDLABELS: sELECTEDLABELS, labels: labels, count: count, alignment: alignment, aGGREGATION: aGGREGATION, aggregators: aggregators, bucketDuration: bucketDuration, mid: mid, start: start, end: end, arg: arg, arg2: arg2, arg3: arg3, eMPTY: eMPTY, fILTER: fILTER, gROUPBY: gROUPBY, label: label, rEDUCE: rEDUCE, avg: avg, sum: sum, min2: min2, max2: max2, range: range, count2: count2, first: first, last: last, stdP: stdP, stdS: stdS, varP: varP, varS: varS, twa: twa, countnan: countnan, countall: countall, eXCLUDEEMPTY: eXCLUDEEMPTY)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsMrange(fromTimestamp, toTimestamp, filterExprs, lATEST: lATEST, fILTERBYTS: fILTERBYTS, timestamps: timestamps, fILTERBYVALUE: fILTERBYVALUE, min: min, max: max, wITHLABELS: wITHLABELS, sELECTEDLABELS: sELECTEDLABELS, labels: labels, count: count, alignment: alignment, aGGREGATION: aGGREGATION, aggregators: aggregators, bucketDuration: bucketDuration, mid: mid, start: start, end: end, arg: arg, arg2: arg2, arg3: arg3, eMPTY: eMPTY, fILTER: fILTER, gROUPBY: gROUPBY, label: label, rEDUCE: rEDUCE, avg: avg, sum: sum, min2: min2, max2: max2, range: range, count2: count2, first: first, last: last, stdP: stdP, stdS: stdS, varP: varP, varS: varS, twa: twa, countnan: countnan, countall: countall, eXCLUDEEMPTY: eXCLUDEEMPTY) })
     }
 
     public func tsMrevrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): ArrayList<TsSample> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsMrevrange(fromTimestamp, toTimestamp, filterExprs, lATEST: lATEST, fILTERBYTS: fILTERBYTS, timestamps: timestamps, fILTERBYVALUE: fILTERBYVALUE, min: min, max: max, wITHLABELS: wITHLABELS, sELECTEDLABELS: sELECTEDLABELS, labels: labels, count: count, alignment: alignment, aGGREGATION: aGGREGATION, aggregators: aggregators, bucketDuration: bucketDuration, mid: mid, start: start, end: end, arg: arg, arg2: arg2, arg3: arg3, eMPTY: eMPTY, fILTER: fILTER, gROUPBY: gROUPBY, label: label, rEDUCE: rEDUCE, avg: avg, sum: sum, min2: min2, max2: max2, range: range, count2: count2, first: first, last: last, stdP: stdP, stdS: stdS, varP: varP, varS: varS, twa: twa, countnan: countnan, countall: countall, eXCLUDEEMPTY: eXCLUDEEMPTY)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsMrevrange(fromTimestamp, toTimestamp, filterExprs, lATEST: lATEST, fILTERBYTS: fILTERBYTS, timestamps: timestamps, fILTERBYVALUE: fILTERBYVALUE, min: min, max: max, wITHLABELS: wITHLABELS, sELECTEDLABELS: sELECTEDLABELS, labels: labels, count: count, alignment: alignment, aGGREGATION: aGGREGATION, aggregators: aggregators, bucketDuration: bucketDuration, mid: mid, start: start, end: end, arg: arg, arg2: arg2, arg3: arg3, eMPTY: eMPTY, fILTER: fILTER, gROUPBY: gROUPBY, label: label, rEDUCE: rEDUCE, avg: avg, sum: sum, min2: min2, max2: max2, range: range, count2: count2, first: first, last: last, stdP: stdP, stdS: stdS, varP: varP, varS: varS, twa: twa, countnan: countnan, countall: countall, eXCLUDEEMPTY: eXCLUDEEMPTY) })
     }
 
     public func tsNrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsNrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsNrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
     }
 
     public func tsNrevrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsNrevrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsNrevrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
     }
 
     public func tsQueryindex(filterExprs: Array<String>): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsQueryindex(filterExprs)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsQueryindex(filterExprs) })
     }
 
     public func tsQuerylabels(lABELS!: Bool = false, vALUES!: Bool = false, label!: ?String = None, fILTER!: Bool = false, filterExprs!: Array<String> = []): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsQuerylabels(lABELS: lABELS, vALUES: vALUES, label: label, fILTER: fILTER, filterExprs: filterExprs)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsQuerylabels(lABELS: lABELS, vALUES: vALUES, label: label, fILTER: fILTER, filterExprs: filterExprs) })
     }
 
     public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<TsSample> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsRange(key, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsRange(key, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
     }
 
     public func tsRead(key: String, timestamp: String, blockMilliseconds!: ?Int64 = None, minCount!: ?Int64 = None, maxCount!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsRead(key, timestamp, blockMilliseconds: blockMilliseconds, minCount: minCount, maxCount: maxCount)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsRead(key, timestamp, blockMilliseconds: blockMilliseconds, minCount: minCount, maxCount: maxCount) })
     }
 
     public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<TsSample> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.tsRevrange(key, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.tsRevrange(key, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
     }
 
     public func ttl(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ttl(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ttl(key) })
     }
 
     public func typeCmd(key: String): String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.typeCmd(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.typeCmd(key) })
     }
 
     public func unlink(keys: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.unlink(keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.unlink(keys) })
     }
 
     public func unsubscribe(channels!: Array<String> = []): Unit {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.unsubscribe(channels: channels)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.unsubscribe(channels: channels) })
     }
 
     public func unwatch(): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.unwatch()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.unwatch() })
     }
 
     public func vadd(key: String, vector: String, element: String, reduceDim!: ?Int64 = None, fp32!: Bool = false, values!: Bool = false, cas!: Bool = false, noquant!: Bool = false, bin!: Bool = false, q8!: Bool = false, efBuildExplorationFactor!: ?Int64 = None, setattrAttributes!: ?String = None, numlinks!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vadd(key, vector, element, reduceDim: reduceDim, fp32: fp32, values: values, cas: cas, noquant: noquant, bin: bin, q8: q8, efBuildExplorationFactor: efBuildExplorationFactor, setattrAttributes: setattrAttributes, numlinks: numlinks)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vadd(key, vector, element, reduceDim: reduceDim, fp32: fp32, values: values, cas: cas, noquant: noquant, bin: bin, q8: q8, efBuildExplorationFactor: efBuildExplorationFactor, setattrAttributes: setattrAttributes, numlinks: numlinks) })
     }
 
     public func vcard(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vcard(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vcard(key) })
     }
 
     public func vdim(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vdim(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vdim(key) })
     }
 
     public func vemb(key: String, element: String, raw!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vemb(key, element, raw: raw)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vemb(key, element, raw: raw) })
     }
 
     public func vgetattr(key: String, element: String): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vgetattr(key, element)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vgetattr(key, element) })
     }
 
     public func vinfo(key: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vinfo(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vinfo(key) })
     }
 
     public func vismember(key: String, element: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vismember(key, element)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vismember(key, element) })
     }
 
     public func vlinks(key: String, element: String, withscores!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vlinks(key, element, withscores: withscores)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vlinks(key, element, withscores: withscores) })
     }
 
     public func vrandmember(key: String, count!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vrandmember(key, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vrandmember(key, count: count) })
     }
 
     public func vrange(key: String, start: String, end: String, count!: ?Int64 = None): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vrange(key, start, end, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vrange(key, start, end, count: count) })
     }
 
     public func vrem(key: String, element: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vrem(key, element)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vrem(key, element) })
     }
 
     public func vsetattr(key: String, element: String, json: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vsetattr(key, element, json)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vsetattr(key, element, json) })
     }
 
     public func vsim(key: String, vectorOrElement: String, ele!: Bool = false, fp32!: Bool = false, values!: Bool = false, withscores!: Bool = false, withattribs!: Bool = false, count!: ?Int64 = None, epsilonMaxDistance!: ?Float64 = None, efSearchExplorationFactor!: ?Int64 = None, filterExpression!: ?String = None, maxFilteringEffort!: ?Int64 = None, truth!: Bool = false, nothread!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.vsim(key, vectorOrElement, ele: ele, fp32: fp32, values: values, withscores: withscores, withattribs: withattribs, count: count, epsilonMaxDistance: epsilonMaxDistance, efSearchExplorationFactor: efSearchExplorationFactor, filterExpression: filterExpression, maxFilteringEffort: maxFilteringEffort, truth: truth, nothread: nothread)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.vsim(key, vectorOrElement, ele: ele, fp32: fp32, values: values, withscores: withscores, withattribs: withattribs, count: count, epsilonMaxDistance: epsilonMaxDistance, efSearchExplorationFactor: efSearchExplorationFactor, filterExpression: filterExpression, maxFilteringEffort: maxFilteringEffort, truth: truth, nothread: nothread) })
     }
 
     public func wait(numreplicas: Int64, timeout: Duration): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.wait(numreplicas, timeout)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.wait(numreplicas, timeout) })
     }
 
     public func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.waitaof(numlocal, numreplicas, timeout)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.waitaof(numlocal, numreplicas, timeout) })
     }
 
     public func watch(keys: Array<String>): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.watch(keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.watch(keys) })
     }
 
     public func xack(key: String, group: String, ids: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xack(key, group, ids)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xack(key, group, ids) })
     }
 
     public func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xackdel(key, group, idsIds, keepref: keepref, delref: delref, acked: acked)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xackdel(key, group, idsIds, keepref: keepref, delref: delref, acked: acked) })
     }
 
     public func xadd(key: String, fields: Array<(String, String)>, nomkstream!: Bool = false, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false, idmpautoPid!: ?String = None, idmpPid!: ?String = None, idmpIid!: ?String = None, maxlen!: Bool = false, minid!: Bool = false, equal!: Bool = false, approximately!: Bool = false, threshold!: ?String = None, limitCount!: ?Int64 = None, autoId!: Bool = false, id!: ?String = None): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xadd(key, fields, nomkstream: nomkstream, keepref: keepref, delref: delref, acked: acked, idmpautoPid: idmpautoPid, idmpPid: idmpPid, idmpIid: idmpIid, maxlen: maxlen, minid: minid, equal: equal, approximately: approximately, threshold: threshold, limitCount: limitCount, autoId: autoId, id: id)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xadd(key, fields, nomkstream: nomkstream, keepref: keepref, delref: delref, acked: acked, idmpautoPid: idmpautoPid, idmpPid: idmpPid, idmpIid: idmpIid, maxlen: maxlen, minid: minid, equal: equal, approximately: approximately, threshold: threshold, limitCount: limitCount, autoId: autoId, id: id) })
     }
 
     public func xautoclaim(key: String, group: String, consumer: String, minIdleTime: Int64, start: String, count!: ?Int64 = None, justid!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xautoclaim(key, group, consumer, minIdleTime, start, count: count, justid: justid)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xautoclaim(key, group, consumer, minIdleTime, start, count: count, justid: justid) })
     }
 
     public func xcfgset(key: String, idmpDuration!: ?Int64 = None, idmpMaxsize!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xcfgset(key, idmpDuration: idmpDuration, idmpMaxsize: idmpMaxsize)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xcfgset(key, idmpDuration: idmpDuration, idmpMaxsize: idmpMaxsize) })
     }
 
     public func xclaim(key: String, group: String, consumer: String, minIdleTime: Int64, ids: Array<String>, idleMs!: ?Int64 = None, timeUnixTimeMilliseconds!: ?Int64 = None, retrycountCount!: ?Int64 = None, force!: Bool = false, justid!: Bool = false, lastid!: ?String = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xclaim(key, group, consumer, minIdleTime, ids, idleMs: idleMs, timeUnixTimeMilliseconds: timeUnixTimeMilliseconds, retrycountCount: retrycountCount, force: force, justid: justid, lastid: lastid)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xclaim(key, group, consumer, minIdleTime, ids, idleMs: idleMs, timeUnixTimeMilliseconds: timeUnixTimeMilliseconds, retrycountCount: retrycountCount, force: force, justid: justid, lastid: lastid) })
     }
 
     public func xdel(key: String, ids: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xdel(key, ids)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xdel(key, ids) })
     }
 
     public func xdelex(key: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xdelex(key, idsIds, keepref: keepref, delref: delref, acked: acked)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xdelex(key, idsIds, keepref: keepref, delref: delref, acked: acked) })
     }
 
     public func xgroup(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xgroup(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xgroup(args) })
     }
 
     public func xgroupCreate(key: String, group: String, id!: ?String = None, newId!: Bool = false, mkstream!: Bool = false, entriesread!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xgroupCreate(key, group, id: id, newId: newId, mkstream: mkstream, entriesread: entriesread)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xgroupCreate(key, group, id: id, newId: newId, mkstream: mkstream, entriesread: entriesread) })
     }
 
     public func xgroupCreateconsumer(key: String, group: String, consumer: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xgroupCreateconsumer(key, group, consumer)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xgroupCreateconsumer(key, group, consumer) })
     }
 
     public func xgroupDelconsumer(key: String, group: String, consumer: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xgroupDelconsumer(key, group, consumer)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xgroupDelconsumer(key, group, consumer) })
     }
 
     public func xgroupDestroy(key: String, group: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xgroupDestroy(key, group)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xgroupDestroy(key, group) })
     }
 
     public func xgroupHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xgroupHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xgroupHelp() })
     }
 
     public func xgroupSetid(key: String, group: String, id!: ?String = None, newId!: Bool = false, entriesread!: ?Int64 = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xgroupSetid(key, group, id: id, newId: newId, entriesread: entriesread)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xgroupSetid(key, group, id: id, newId: newId, entriesread: entriesread) })
     }
 
     public func xidmprecord(key: String, pid: String, iid: String, streamId: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xidmprecord(key, pid, iid, streamId)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xidmprecord(key, pid, iid, streamId) })
     }
 
     public func xinfo(args: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xinfo(args)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xinfo(args) })
     }
 
     public func xinfoConsumers(key: String, group: String): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xinfoConsumers(key, group)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xinfoConsumers(key, group) })
     }
 
     public func xinfoGroups(key: String): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xinfoGroups(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xinfoGroups(key) })
     }
 
     public func xinfoHelp(): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xinfoHelp()
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xinfoHelp() })
     }
 
     public func xinfoStream(key: String, full!: Bool = false, count!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xinfoStream(key, full: full, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xinfoStream(key, full: full, count: count) })
     }
 
     public func xlen(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xlen(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xlen(key) })
     }
 
     public func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool = false, fail!: Bool = false, fatal!: Bool = false, retrycountCount!: ?Int64 = None, force!: Bool = false): ArrayList<Int64> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xnack(key, group, idsIds, silent: silent, fail: fail, fatal: fatal, retrycountCount: retrycountCount, force: force)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xnack(key, group, idsIds, silent: silent, fail: fail, fatal: fatal, retrycountCount: retrycountCount, force: force) })
     }
 
     public func xpending(key: String, group: String, idleMinIdleTime!: ?Int64 = None, start!: ?String = None, end!: ?String = None, count!: ?Int64 = None, consumer!: ?String = None): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xpending(key, group, idleMinIdleTime: idleMinIdleTime, start: start, end: end, count: count, consumer: consumer)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xpending(key, group, idleMinIdleTime: idleMinIdleTime, start: start, end: end, count: count, consumer: consumer) })
     }
 
     public func xrange(key: String, start: String, end: String, count!: ?Int64 = None): ArrayList<StreamEntry> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xrange(key, start, end, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xrange(key, start, end, count: count) })
     }
 
     public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xread(streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xread(streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds) })
     }
 
     public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xreadgroup(group, groupConsumer, streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds, claimMinIdleTime: claimMinIdleTime, noack: noack)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xreadgroup(group, groupConsumer, streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds, claimMinIdleTime: claimMinIdleTime, noack: noack) })
     }
 
     public func xrevrange(key: String, end: String, start: String, count!: ?Int64 = None): ArrayList<StreamEntry> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xrevrange(key, end, start, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xrevrange(key, end, start, count: count) })
     }
 
     public func xsetid(key: String, lastId: String, entriesAdded!: ?Int64 = None, maxDeletedId!: ?String = None): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xsetid(key, lastId, entriesAdded: entriesAdded, maxDeletedId: maxDeletedId)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xsetid(key, lastId, entriesAdded: entriesAdded, maxDeletedId: maxDeletedId) })
     }
 
     public func xtrim(key: String, threshold: String, maxlen!: Bool = false, minid!: Bool = false, equal!: Bool = false, approximately!: Bool = false, limitCount!: ?Int64 = None, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.xtrim(key, threshold, maxlen: maxlen, minid: minid, equal: equal, approximately: approximately, limitCount: limitCount, keepref: keepref, delref: delref, acked: acked)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.xtrim(key, threshold, maxlen: maxlen, minid: minid, equal: equal, approximately: approximately, limitCount: limitCount, keepref: keepref, delref: delref, acked: acked) })
     }
 
     public func zadd(key: String, scores: Array<(Float64, String)>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false, change!: Bool = false, increment!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zadd(key, scores, nx: nx, xx: xx, gt: gt, lt: lt, change: change, increment: increment)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zadd(key, scores, nx: nx, xx: xx, gt: gt, lt: lt, change: change, increment: increment) })
     }
 
     public func zcard(key: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zcard(key)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zcard(key) })
     }
 
     public func zcount(key: String, min: Float64, max: Float64): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zcount(key, min, max)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zcount(key, min, max) })
     }
 
     public func zdiff(keys: Array<String>, withscores!: Bool = false): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zdiff(keys, withscores: withscores)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zdiff(keys, withscores: withscores) })
     }
 
     public func zdiffstore(destination: String, keys: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zdiffstore(destination, keys)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zdiffstore(destination, keys) })
     }
 
     public func zincrby(key: String, increment: Int64, member: String): Float64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zincrby(key, increment, member)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zincrby(key, increment, member) })
     }
 
     public func zinter(keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false, withscores!: Bool = false): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zinter(keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count, withscores: withscores)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zinter(keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count, withscores: withscores) })
     }
 
     public func zintercard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zintercard(keys, limit: limit)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zintercard(keys, limit: limit) })
     }
 
     public func zinterstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zinterstore(destination, keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zinterstore(destination, keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count) })
     }
 
     public func zlexcount(key: String, min: String, max: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zlexcount(key, min, max)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zlexcount(key, min, max) })
     }
 
     public func zmove(source: String, destination: String, min!: Bool = false, max!: Bool = false, byscore!: Bool = false, scoreMin!: ?Float64 = None, scoreMax!: ?Float64 = None, count!: ?Int64 = None): ?String {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zmove(source, destination, min: min, max: max, byscore: byscore, scoreMin: scoreMin, scoreMax: scoreMax, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zmove(source, destination, min: min, max: max, byscore: byscore, scoreMin: scoreMin, scoreMax: scoreMax, count: count) })
     }
 
     public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false): ArrayList<?String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zmovemember(source, destination, membersMembers, nx: nx, xx: xx)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zmovemember(source, destination, membersMembers, nx: nx, xx: xx) })
     }
 
     public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zmpop(keys, min: min, max: max, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zmpop(keys, min: min, max: max, count: count) })
     }
 
     public func zmscore(key: String, members: Array<String>): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zmscore(key, members)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zmscore(key, members) })
     }
 
     public func zpopmax(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zpopmax(key, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zpopmax(key, count: count) })
     }
 
     public func zpopmin(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zpopmin(key, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zpopmin(key, count: count) })
     }
 
     public func zrandmember(key: String, count!: ?Int64 = None, withscores!: Bool = false): PendingReply {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zrandmember(key, count: count, withscores: withscores)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zrandmember(key, count: count, withscores: withscores) })
     }
 
     public func zrange(key: String, start: String, stop: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, withscores!: Bool = false): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zrange(key, start, stop, byscore: byscore, bylex: bylex, rev: rev, limitOffset: limitOffset, limitCount: limitCount, withscores: withscores)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zrange(key, start, stop, byscore: byscore, bylex: bylex, rev: rev, limitOffset: limitOffset, limitCount: limitCount, withscores: withscores) })
     }
 
     public func zrangebylex(key: String, min: String, max: String, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zrangebylex(key, min, max, limitOffset: limitOffset, limitCount: limitCount)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zrangebylex(key, min, max, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
     public func zrangebyscore(key: String, min: Float64, max: Float64, withscores!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zrangebyscore(key, min, max, withscores: withscores, limitOffset: limitOffset, limitCount: limitCount)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zrangebyscore(key, min, max, withscores: withscores, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
     public func zrangestore(dst: String, src: String, min: String, max: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zrangestore(dst, src, min, max, byscore: byscore, bylex: bylex, rev: rev, limitOffset: limitOffset, limitCount: limitCount)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zrangestore(dst, src, min, max, byscore: byscore, bylex: bylex, rev: rev, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
     public func zrank(key: String, member: String, withscore!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zrank(key, member, withscore: withscore)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zrank(key, member, withscore: withscore) })
     }
 
     public func zrem(key: String, members: Array<String>): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zrem(key, members)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zrem(key, members) })
     }
 
     public func zremrangebylex(key: String, min: String, max: String): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zremrangebylex(key, min, max)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zremrangebylex(key, min, max) })
     }
 
     public func zremrangebyrank(key: String, start: Int64, stop: Int64): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zremrangebyrank(key, start, stop)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zremrangebyrank(key, start, stop) })
     }
 
     public func zremrangebyscore(key: String, min: Float64, max: Float64): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zremrangebyscore(key, min, max)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zremrangebyscore(key, min, max) })
     }
 
     public func zrevrange(key: String, start: Int64, stop: Int64, withscores!: Bool = false): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zrevrange(key, start, stop, withscores: withscores)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zrevrange(key, start, stop, withscores: withscores) })
     }
 
     public func zrevrangebylex(key: String, max: String, min: String, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zrevrangebylex(key, max, min, limitOffset: limitOffset, limitCount: limitCount)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zrevrangebylex(key, max, min, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
     public func zrevrangebyscore(key: String, max: Float64, min: Float64, withscores!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zrevrangebyscore(key, max, min, withscores: withscores, limitOffset: limitOffset, limitCount: limitCount)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zrevrangebyscore(key, max, min, withscores: withscores, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
     public func zrevrank(key: String, member: String, withscore!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zrevrank(key, member, withscore: withscore)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zrevrank(key, member, withscore: withscore) })
     }
 
     public func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<(String, Float64)>) {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count) })
     }
 
     public func zscore(key: String, member: String): Float64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zscore(key, member)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zscore(key, member) })
     }
 
     public func zunion(keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false, withscores!: Bool = false): ArrayList<String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zunion(keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count, withscores: withscores)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zunion(keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count, withscores: withscores) })
     }
 
     public func zunionstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false): Int64 {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.zunionstore(destination, keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.zunionstore(destination, keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count) })
     }
 
     public func ftConfigGetLegacy(option: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftConfigGetLegacy(option)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftConfigGetLegacy(option) })
     }
 
     public func ftConfigHelpLegacy(option: String): HashMap<String, String> {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftConfigHelpLegacy(option)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftConfigHelpLegacy(option) })
     }
 
     public func ftConfigSetLegacy(option: String, value: String): Bool {
-        let (__node, __client) = borrow()
-        try {
-            let r = __client.ftConfigSetLegacy(option, value)
-            release(__node, __client)
-            return r
-        } catch (e: Exception) {
-            releaseAfterFailure(__node, __client)
-            throw e
-        }
+        return doExecuteMaster({ c: SingleClient => c.ftConfigSetLegacy(option, value) })
     }
 
 }
