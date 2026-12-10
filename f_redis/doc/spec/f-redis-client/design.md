@@ -418,7 +418,7 @@ protected class MasterSlave {
 
 **在 A/B 未定之前，T5.4 不编码**——否则重试策略会建在一个随时可能翻案的语义之上。
 
-## 16. 广播并发化的参数（T4.4d，待实现）
+## 16. 广播并发化（T4.4d，实现尝试失败，2026-12-10）
 
 `MultiPool` / `SentinelClient` / `ClusterClient` 都要提供 `broadcastConcurrent: Bool`（默认 `false`，保持串行语义可复现）：
 - `true`：并发下发，延迟 ≈ 1×RTT，但失败清单顺序不确定（按节点名排序后返回）；
@@ -444,3 +444,24 @@ func releaseAfterFailure(client: SingleClient): Unit {
 - 已接入 `MultiPool.executeMultiKey` 与 `broadcast` 的失败路径。
 
 **已知缺口**：该路径尚**无自动化用例**——测试里假的回复序列要与池内部的 `PING`（创建/借出检查）逐条对齐，写了两次都被池内部检查多消耗一帧导致 `PoolExhaustedException`。实现按上述规则落地，但"复用同一连接"这条断言需用可编程假服务端（按请求内容应答，而非固定脚本）才能稳定验证。
+
+### 16.1 尝试与结果
+
+按"参数控制是否并发"实现了一版：`broadcastConcurrent: Bool` + 每节点 `spawn` + `AtomicInt64` 计完成数 + `sleep(1ms)` 轮询收尾。**实测失败**：
+
+```
+RedisErrorException: broadcast FLUSHALL failed on 2 node(s):
+  127.0.0.1:34171=pool exhausted, 127.0.0.1:44837=pool exhausted
+```
+
+两个节点各自的池在 30 秒（`maxWaiting` 默认）后耗尽，即便 `maxSize = 1` 且每个节点只有一次 `broadcast`。
+
+### 16.2 关键疑点（未证实，按可能性排序）
+
+1. **`spawn` 闭包捕获**：即便在循环内 `let target = node`，两个线程仍可能共享同一槽位（拿到最后一个 node），导致"同一池被两个线程借、另一池从未被访问"。但失败清单里出现了两个不同节点名，与这一假设不完全吻合；
+2. **池内借出检查（PING）与并发**：`checkOnBorrowing = true` 时每个借用都要一次 RTT，假服务端脚本按固定顺序回放，两条并发连接共享同一脚本无法各自拿到应答；
+3. **`spawn` 不保证在 `cjpm test` 进程内被调度**：测试框架可能在主线程结束后回收线程池。
+
+### 16.3 结论
+
+**并发广播保持未实现**，串行版本（`BroadcastResult` + 逐节点、首错不停）保留且 153/153 绿。要继续必须先用**可编程假服务端**（按请求内容应答）排除第 2 条，再单独验证第 1 条（只借不命令、打印实际 node）。
