@@ -18,6 +18,7 @@ package fountain::f_email.mime
 import std.collection.ArrayList
 import std.fs.{File, OpenMode, Path, removeIfExists}
 import std.io.InputStream
+import fountain::f_base.StringGenerator
 import fountain::f_email.model.*
 
 /** `walk` 在回调里表达的意图。 */
@@ -339,7 +340,7 @@ public class MimeParser {
         let headers = HeaderMap()
         var total: Int64 = 0
         var name = ""
-        var value = ""
+        let value = StringGenerator()
         var hasPending = false
         while (true) {
             let line = source.readLine(options.maxHeaderLine)
@@ -358,11 +359,11 @@ public class MimeParser {
                 if (!hasPending) {
                     throw MimeException("头部以空白开头（缺少字段名）")
                 }
-                value = " " + bytesToString(bytes).trimAscii()
+                value.append(' ').append(bytesToString(bytes).trimAscii())
                 continue
             }
             if (hasPending) {
-                headers.add(name, value)
+                headers.add(name, value.toString())
             }
             let text = bytesToString(bytes)
             let colon = text.indexOf(":") ?? -1
@@ -370,11 +371,11 @@ public class MimeParser {
                 throw MimeException("头部缺少冒号：${text}")
             }
             name = text[0..colon].trimAscii()
-            value = text[(colon + 1)..].trimAscii()
+            value.clear().append(text[(colon + 1)..].trimAscii())
             hasPending = true
         }
         if (hasPending) {
-            headers.add(name, value)
+            headers.add(name, value.toString())
         }
         headers
     }
