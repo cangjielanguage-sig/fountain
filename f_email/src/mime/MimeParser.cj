@@ -358,7 +358,7 @@ public class MimeParser {
                 if (!hasPending) {
                     throw MimeException("头部以空白开头（缺少字段名）")
                 }
-                value = value + " " + bytesToString(bytes).trimAscii()
+                value = " " + bytesToString(bytes).trimAscii()
                 continue
             }
             if (hasPending) {
