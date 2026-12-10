@@ -108,6 +108,20 @@ internal class ClientPool {
         pool.giveBack(client)
     }
 
+    /**
+     * 命令抛错后的归还：先判活再决定去留。
+     *
+     * 服务端错误（`WRONGTYPE` 等）不影响连接可用性，直接归还即可复用；
+     * 只有 `PING` 失败或抛异常（超时/断连/残留响应）才关闭——关闭后的连接在下次借出时
+     * 会被 `checkOnBorrowing` 的 `PING` 判死并重建，不会把坏连接交给业务。
+     */
+    func releaseAfterFailure(client: SingleClient): Unit {
+        if (!client.isAlive()) {
+            client.close()
+        }
+        pool.giveBack(client)
+    }
+
     func isClosed(): Bool {
         return pool.isClosed()
     }

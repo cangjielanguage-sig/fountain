@@ -425,3 +425,22 @@ protected class MasterSlave {
 - `false`：逐节点串行，延迟 ≈ N×RTT，日志顺序稳定。
 
 实现前需确认仓颉的**可等待并发原语**（`Future` 或 `SyncCounter`）可用性，避免用不可 join 的 `spawn` 裸跑。
+
+### 15.6 抛错后的连接处置：判活再决定去留
+
+命令抛异常后**不能默认连接已坏**——`WRONGTYPE` 这类服务端错误不影响连接可用性，一律关闭会让池频繁重建、白白多付握手成本。规则：
+
+```cangjie
+func releaseAfterFailure(client: SingleClient): Unit {
+    if (!client.isAlive()) {   // PING，异常或错误帧都算不可用
+        client.close()
+    }
+    pool.giveBack(client)
+}
+```
+
+- `isAlive()` 由 `SingleClient` 提供：发 `PING`，正常回复为真，抛异常为假；
+- 判活通过 → 归还复用；判活失败 → 关闭后再归还（关闭项在下次借出时被 `checkOnBorrowing` 的 `PING` 判死并重建）；
+- 已接入 `MultiPool.executeMultiKey` 与 `broadcast` 的失败路径。
+
+**已知缺口**：该路径尚**无自动化用例**——测试里假的回复序列要与池内部的 `PING`（创建/借出检查）逐条对齐，写了两次都被池内部检查多消耗一帧导致 `PoolExhaustedException`。实现按上述规则落地，但"复用同一连接"这条断言需用可编程假服务端（按请求内容应答，而非固定脚本）才能稳定验证。

@@ -176,7 +176,11 @@ internal class MultiPool {
             failure = e
         }
         for ((node, client) in held) {
-            pools[node].release(client)
+            if (failure.isSome()) {
+                pools[node].releaseAfterFailure(client)
+            } else {
+                pools[node].release(client)
+            }
         }
         match (failure) {
             case Some(e) => throw e
@@ -205,6 +209,8 @@ internal class MultiPool {
                 succeeded.add(node)
             } catch (e: Exception) {
                 failed.add((node, e.message))
+                pools[node].releaseAfterFailure(client)
+                continue
             }
             pools[node].release(client)
         }

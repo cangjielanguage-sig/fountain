@@ -46,6 +46,21 @@ public class SingleClient <: Command {
         resp.close()
     }
 
+    /**
+     * 连接是否仍可复用：发一次 `PING` 判活，任何异常都视为不可用。
+     *
+     * 用于"命令抛错之后"的归还路径：服务端错误不代表连接坏了（可继续用），
+     * 但超时/断连/残留响应会让连接不可复用。
+     */
+    public func isAlive(): Bool {
+        try {
+            let r = resp.execute("PING", [], timeout: timeout)
+            return !r.isError()
+        } catch (e: Exception) {
+            return false
+        }
+    }
+
     private func elem(value: String): String { return value }
 
     private func elem(value: Int64): String { return value.toString() }
