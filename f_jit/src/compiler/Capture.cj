@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_jit.compiler
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_jit.base.LocalType
 import fountain::f_jit.base.SourcePos
 
@@ -112,14 +113,14 @@ protected class CaptureDescriptor {
     }
 
     public func describe(): String {
-        var s = ''
+        let s = StringGenerator()
         for (i in 0..this.entries.size) {
-            if (i > 0) {
-                s = s + ', '
+            if (s.size > 0) {
+                s.append(", ")
             }
             let e = this.entries[i]
-            s = s + '${e.name}:${CaptureOrigin.name(e.origin)}'
+            s.append(e.name).append(r':').append(CaptureOrigin.name(e.origin))
         }
-        s
+        s.toString()
     }
 }

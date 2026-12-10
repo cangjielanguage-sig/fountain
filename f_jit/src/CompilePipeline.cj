@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_jit
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_jit.base.DummyDiagnosticsSink
 import fountain::f_jit.base.ErrCode
 import fountain::f_jit.base.JitException
@@ -174,16 +175,16 @@ protected class CompilePipeline {
     /** 支持的主版本清单（错误消息用）。 */
     private static func majorsText(): String {
         let ms = Version.supportedMajors()
-        var out = ''
+        let out = StringGenerator()
         var i = 0
         while (i < ms.size) {
-            if (i > 0) {
-                out = out + '/'
+            if (out.size > 0) {
+                out.append(r'/')
             }
-            out = out + '${ms[i]}'
+            out.append(ms[i])
             i = i + 1
         }
-        out
+        out.toString()
     }
 
     private static func modeKey(m: JitMode): String {

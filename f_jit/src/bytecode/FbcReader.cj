@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_jit.bytecode
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_jit.base.Version
 import fountain::f_util.Crc32
 
@@ -434,9 +435,9 @@ internal func sliceOf(raw: Array<UInt8>, off: Int64, len: Int64): Array<UInt8> {
 
 /** 32 位十六进制（诊断文本用）。 */
 internal func hexOf32(v: UInt32): String {
-    var out = ''
+    let out = StringGenerator()
     for (i in 0..4) {
-        out = out + hex2(UInt8((v >> (8 * (3 - i))) & 0xFFu32))
+        out.append(hex2(UInt8((v >> (8 * (3 - i))) & 0xFFu32)))
     }
-    out
+    out.toString()
 }

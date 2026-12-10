@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_jit.compiler
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_jit.base.SourcePos
 import fountain::f_jit.bytecode.ConstRegistry
 import fountain::f_jit.bytecode.FuncFlags
@@ -409,9 +410,9 @@ internal class BytecodeBuilder {
             this.placeBail()
         }
         if (this.fixups.size > 0) {
-            var names = ''
+            let names = StringGenerator()
             for (fx in this.fixups) {
-                names = names + ' @${fx[0]}→L${fx[1]}'
+                names.append(" @").append(fx[0]).append("→L").append(fx[1])
             }
             codeFail('存在未回填的跳转目标:${names}（§10.2 rel32 必须全部解析）')
         }
