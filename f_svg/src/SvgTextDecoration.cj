@@ -56,7 +56,7 @@ public struct SvgTextDecoration <: Equatable<SvgTextDecoration> & ToString {
         if (this.lineThrough) {
             parts.add("line-through")
         }
-        String.join(parts.toArray(), delimiter: " ")
+        String.join(parts.unsafeData(), delimiter: ' ')
     }
 
     /** 解析关键字列表；非法 token 返回 `None`。 */

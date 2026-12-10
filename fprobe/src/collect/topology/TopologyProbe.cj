@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::fprobe.collect.topology
 
 import std.collection.{ArrayList, HashMap, HashSet}
+import fountain::f_base.*
 import fountain::f_data.*
 import fountain::f_data.macros.*
 import fountain::f_probe.ProbeAgent
@@ -210,5 +211,5 @@ private func edgeKey(from: String, localPort: String, to: String, remotePort: St
 }
 
 private func joinErrors(errors: ArrayList<String>): String {
-    String.join(errors.toArray(), delimiter: "; ")
+    String.join(errors.unsafeData(), delimiter: '; ')
 }

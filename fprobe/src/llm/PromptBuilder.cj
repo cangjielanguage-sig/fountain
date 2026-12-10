@@ -16,7 +16,7 @@ limitations under the License.
 package fountain::fprobe.llm
 
 import std.collection.ArrayList
-import fountain::f_base.StringGenerator
+import fountain::f_base.*
 import fountain::fprobe.alarm.AlarmEvent
 import fountain::fprobe.supervisor.{NodeState, NodeStatus}
 import fountain::fprobe.tui.{HistorySource, ProjectionCatalog}
@@ -129,6 +129,6 @@ public class PromptBuilder {
     }
 
     private static func joinLines(lines: ArrayList<String>, separator: String): String {
-        String.join(lines.toArray(), delimiter: separator)
+        String.join(lines.unsafeData(), delimiter: separator)
     }
 }

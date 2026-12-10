@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_llm.store
 
 import std.collection.*
+import fountain::f_base.*
 
 import fountain::f_config.*
 
@@ -132,6 +133,6 @@ public class Stores {
     }
 
     private static func namesOf(names: ArrayList<String>): String {
-        String.join(names.toArray(), delimiter: ", ")
+        String.join(names.unsafeData(), delimiter: ', ')
     }
 }

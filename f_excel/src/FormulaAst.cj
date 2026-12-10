@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_excel
 
 import std.collection.ArrayList
+import fountain::f_base.*
 
 internal enum BinaryOp <: Equatable<BinaryOp> & ToString {
     | Add
@@ -137,7 +138,7 @@ internal enum Expr <: ToString {
 internal let MAX_DEPENDENCY_CELLS: Int64 = 65_536
 
 internal func joinText(parts: ArrayList<String>, separator: String): String {
-    String.join(parts.toArray(), delimiter: separator)
+    String.join(parts.unsafeData(), delimiter: separator)
 }
 
 internal func collectRefs(expr: Expr, defaultSheet: String, out: ArrayList<(String, Int64, Int64)>): Unit {

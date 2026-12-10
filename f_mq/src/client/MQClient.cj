@@ -19,6 +19,7 @@ import std.collection.ArrayList
 import std.collection.concurrent.ConcurrentHashMap
 import std.sync.{AtomicBool, Mutex}
 import std.time.DateTime
+import fountain::f_base.*
 import fountain::f_data.*
 import fountain::f_log.*
 import fountain::f_mq.base.*
@@ -203,7 +204,7 @@ public class MQClient <: Resource {
         }
         if (failed.size > 0) {
             log.error("rollback of subscription '${subscribedId}' (topic '${topic}') failed on nodes: " +
-                "${String.join(failed.toArray(), delimiter: ",")}")
+                "${String.join(failed.unsafeData(), delimiter: ",")}")
         }
         failed.toArray()
     }
@@ -409,10 +410,10 @@ public class MQClient <: Resource {
         if (failed.size > 0) {
             // 本地订阅保留，调用方可重试（A14）
             log.error("unsubscribe '${subscribedId}' (topic '${sub.topic}', group '${groupOf(sub)}') " +
-                "failed on nodes: ${String.join(failed.toArray(), delimiter: ",")}")
+                "failed on nodes: ${String.join(failed.unsafeData(), delimiter: ",")}")
             throw MQConnectionException(
                 "unsubscribe '${subscribedId}' (topic '${sub.topic}') failed on nodes: " +
-                "${String.join(failed.toArray(), delimiter: ",")}")
+                "${String.join(failed.unsafeData(), delimiter: ",")}")
         }
         subscriptions.remove(subscribedId)
         retired.add(subscribedId)

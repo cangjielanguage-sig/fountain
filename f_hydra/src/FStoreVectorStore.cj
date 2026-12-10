@@ -20,6 +20,7 @@ import std.convert.*
 import std.time.DateTime
 
 import fountain::f_store.Store
+import fountain::f_base.*
 
 /**
  * 基于 `f_store` 的向量实现（v0.5）。
@@ -561,7 +562,7 @@ public class FStoreVectorStore <: VectorStore {
     /** 上次持久化的白名单（空数组表示还没记录过） */
     public func storedFilterFields(): Array<String> {
         let result = ArrayList<String>()
-        match(store.get(CONFIG_KEY.toArray())){
+        match(store.get(CONFIG_KEY.unsafeBytes())){
             case Some(bytes) =>
                 for(item in String.fromUtf8(bytes).split(',')){
                     let field = item.trimAscii()
@@ -597,7 +598,7 @@ public class FStoreVectorStore <: VectorStore {
 
     private func persistFilterFields(fields: Array<String>): Unit {
         let text = String.join(fields, delimiter: ",")
-        store.add(CONFIG_KEY.toArray(), text.toArray())
+        store.add(CONFIG_KEY.unsafeBytes(), text.toArray())
         ()
     }
 

@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::fprobe.report
 
 import std.collection.ArrayList
+import fountain::f_base.*
 import fountain::fprobe.alarm.{AlarmEvent, AlarmEventType}
 import fountain::fprobe.collect.Clock
 import fountain::fprobe.collect.topology.TopologySample
@@ -203,7 +204,7 @@ public class ReportBuilder {
     }
 
     private static func joinLines(lines: ArrayList<String>, separator: String): String {
-        String.join(lines.toArray(), delimiter: separator)
+        String.join(lines.unsafeData(), delimiter: separator)
     }
 
     private static func escape(value: String): String {
