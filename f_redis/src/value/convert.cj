@@ -289,3 +289,15 @@ protected func asFlatMap(reply: Reply): HashMap<String, String> {
     }
     return m
 }
+
+/** 扁平 `[名字, 计数, ...]` → `HashMap<String, Int64>`（`PUBSUB NUMSUB`）。 */
+protected func asStringIntMap(reply: Reply): HashMap<String, Int64> {
+    let flat = itemsOf(reply)
+    let m = HashMap<String, Int64>()
+    var i = 0
+    while (i + 1 < flat.size) {
+        m[lenientText(flat[i])] = asInt(flat[i + 1])
+        i += 2
+    }
+    return m
+}

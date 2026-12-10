@@ -1062,6 +1062,7 @@ CONV = {
     'ArrayList<SlowlogEntry>': 'asSlowlogEntries',
     'ArrayList<HashMap<String, String>>': 'asFlatMapList',
     'HashMap<String, String>': 'asFlatMap',
+    'HashMap<String, Int64>': 'asStringIntMap',
 }
 
 

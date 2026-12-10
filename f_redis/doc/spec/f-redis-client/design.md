@@ -289,3 +289,15 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 - 发射：`emit_nodes` 递归，组节点条件 = 子节点存在性之或，`true` 时直接发 token 不发 `if`；
 - 收益：`FT.AGGREGATE`/`FT.HYBRID`/`MIGRATE` 不再需要兜底；`has_block_token` 兜底删除；
 - 顺带修掉两个隐性 bug：空字符串 token 被 `or` 误判成 `None`（`MIGRATE` 的 `empty-string`）、带 token 的多值参数丢掉 token（`MIGRATE KEYS`）。
+
+### 13.12 定型范围：只做数据面命令（2026-12-10 决定）
+
+| 类别 | 处理 | 例 |
+| --- | --- | --- |
+| 数据面命令 | **定型**（结构体 / Option / 转换器） | `XRANGE`、`TS.RANGE`、`JSON.*`、`FT.SEARCH`、`GEOSEARCH`、`BITFIELD` |
+| 消息与函数 | **定型**（用户明确要求） | `PUBSUB CHANNELS/NUMSUB`、`SCRIPT LOAD/EXISTS`、`FUNCTION LIST/STATS` |
+| 管理 / 运维 / 不承载数据 | **保持 `PendingReply`**，不再投入 | `ACL`、`COMMAND`、`CONFIG`、`DEBUG`、`MEMORY`、`MODULE`、`SLOWLOG`、`LATENCY`、`BACKUP`、`SYNC`、`ROLE`、`CLUSTER`、`CLIENT`、`HOTKEYS` |
+| 命令行更合适 | 保持 `PendingReply` | `XGROUP`、`XINFO`、`OBJECT` |
+| 非标准扩展（元数据不全） | 保持 `PendingReply` | `BITCONVERT`、`BITROAROP`、`HIMPORT*`、`AROP`、`BLESS` |
+
+判据：**返回值形状是否由单一命令语义唯一确定**。分派器类命令（一个入口对应多种返回形状）强行定型只能造假，弱类型兜底才是诚实的表达。
