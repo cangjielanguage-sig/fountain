@@ -49,13 +49,11 @@ public struct SequenceSet <: ToString {
 
     public static func of(sequences: Array<Int64>): SequenceSet {
         let out = StringGenerator()
-        var first = true
         for (sequence in sequences) {
-            if (!first) {
+            if (out.size > 0) {
                 out.append(r',')
             }
             out.append(sequence)
-            first = false
         }
         SequenceSet(out.toString())
     }
@@ -94,17 +92,13 @@ public struct BodySection <: ToString {
     /** `BODY[HEADER.FIELDS (FROM TO)]`：只要这几行头。 */
     public static func headerFields(fields: Array<String>): BodySection {
         let out = StringGenerator()
-        out.append("HEADER.FIELDS (")
-        var first = true
         for (field in fields) {
-            if (!first) {
+            if (out.size > 0) {
                 out.append(r' ')
             }
             out.append(field.toAsciiUpper())
-            first = false
         }
-        out.append(r')')
-        BodySection(out.toString())
+        BodySection("HEADER.FIELDS (${out})")
     }
 
     public func toString(): String {

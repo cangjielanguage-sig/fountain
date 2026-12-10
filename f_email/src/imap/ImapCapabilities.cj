@@ -217,13 +217,11 @@ public struct ImapCapabilities {
 
     public func toString(): String {
         let out = StringGenerator()
-        var first = true
         for (entry in raw) {
-            if (!first) {
+            if (out.size > 0) {
                 out.append(r' ')
             }
             out.append(entry)
-            first = false
         }
         out.toString()
     }

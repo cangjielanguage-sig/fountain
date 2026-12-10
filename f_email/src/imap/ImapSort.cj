@@ -269,15 +269,13 @@ public class ImapSort {
             throw MailProtocolException("SORT 至少需要一个排序键")
         }
         let out = StringGenerator()
-        var first = true
         for (key in keys) {
-            if (!first) {
+            if (out.size > 0) {
                 out.append(r' ')
             }
             // SORT=DISPLAY 的 DISPLAY FROM / DISPLAY TO 通过 SortCriterion 之外的调用方拼装；
             // 这里只保证基础键与 REVERSE 前缀
             out.append(key.toString())
-            first = false
         }
         out.toString()
     }

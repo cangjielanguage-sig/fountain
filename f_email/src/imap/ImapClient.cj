@@ -523,17 +523,13 @@ public class ImapClient <: Resource {
             wanted = ["MESSAGES", "RECENT", "UIDNEXT", "UIDVALIDITY", "UNSEEN"]
         }
         let list = StringGenerator()
-        list.append(r'(')
-        var first = true
         for (item in wanted) {
-            if (!first) {
+            if (list.size > 0) {
                 list.append(r' ')
             }
             list.append(item.toAsciiUpper())
-            first = false
         }
-        list.append(r')')
-        let result = execute("STATUS ${encodeMailbox(mailbox)} ${list}")
+        let result = execute("STATUS ${encodeMailbox(mailbox)} (${list})")
         expectOk(result, "STATUS")
         for (untagged in result.untagged) {
             if ((untagged.name ?? "") == "STATUS") {
@@ -873,22 +869,18 @@ public class ImapClient <: Resource {
             command.append(".SILENT")
         }
         let args = StringGenerator()
-        args.append(r'(')
-        var first = true
         for (flag in flags) {
-            if (!first) {
+            if (args.size > 0) {
                 args.append(r' ')
             }
             args.append(flag)
-            first = false
         }
-        args.append(r')')
         var suffix = ""
         if (let Some(modseq) <- unchangedSince) {
             requireEnabled("CONDSTORE")
             suffix = " (UNCHANGEDSINCE ${modseq})"
         }
-        let result = execute("STORE ${set} ${command}${suffix} ${args}")
+        let result = execute("STORE ${set} ${command}${suffix} (${args})")
         if (!result.isOk() && (result.code() ?? "") != "MODIFIED") {
             expectOk(result, "STORE")
         }
@@ -992,15 +984,15 @@ public class ImapClient <: Resource {
         command.append("APPEND ")
         command.append(encodeMailbox(mailbox))
         if (flags.size > 0) {
-            command.append(" (")
-            var first = true
+            let flagText = StringGenerator()
             for (flag in flags) {
-                if (!first) {
-                    command.append(r' ')
+                if (flagText.size > 0) {
+                    flagText.append(r' ')
                 }
-                command.append(flag)
-                first = false
+                flagText.append(flag)
             }
+            command.append(" (")
+            command.append(flagText)
             command.append(r')')
         }
         if (let Some(text) <- date) {
@@ -1041,15 +1033,15 @@ public class ImapClient <: Resource {
         command.append("APPEND ")
         command.append(encodeMailbox(mailbox))
         if (flags.size > 0) {
-            command.append(" (")
-            var first = true
+            let flagText = StringGenerator()
             for (flag in flags) {
-                if (!first) {
-                    command.append(r' ')
+                if (flagText.size > 0) {
+                    flagText.append(r' ')
                 }
-                command.append(flag)
-                first = false
+                flagText.append(flag)
             }
+            command.append(" (")
+            command.append(flagText)
             command.append(r')')
         }
         if (let Some(text) <- date) {
@@ -1342,17 +1334,13 @@ public class ImapClient <: Resource {
             return "(UID)"
         }
         let out = StringGenerator()
-        out.append(r'(')
-        var first = true
         for (item in items) {
-            if (!first) {
+            if (out.size > 0) {
                 out.append(r' ')
             }
             out.append(item)
-            first = false
         }
-        out.append(r')')
-        out.toString()
+        "(${out})"
     }
 
     // ---------- 响应解析 ----------
