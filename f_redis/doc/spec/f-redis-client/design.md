@@ -301,3 +301,83 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 | 非标准扩展（元数据不全） | 保持 `PendingReply` | `BITCONVERT`、`BITROAROP`、`HIMPORT*`、`AROP`、`BLESS` |
 
 判据：**返回值形状是否由单一命令语义唯一确定**。分派器类命令（一个入口对应多种返回形状）强行定型只能造假，弱类型兜底才是诚实的表达。
+
+## 14. 主从模型（T5.2 修订，2026-12-10）
+
+### 14.1 删除 `MasterSlaveClient`
+
+原方案让一个对象持有"1 主 + N 从"的整套连接，再把它当作池项放进 `Pool<MasterSlaveClient>`。这样做有四个问题：
+
+1. **池项粒度错误**：池的价值是"按需借一条可用连接"，而 `MasterSlaveClient` 一次占住 1+N 条连接，借一个池项等于独占整个主从组；
+2. **健康检查失真**：`checker` 只能给整个池项一个布尔值，主可用/某从不可用无法分别表达；
+3. **与 `MultiPool` 重复**：多节点路由已经由 `MultiPool` + `HashRing` 承担，主从再包一层会出现两套"选节点"逻辑；
+4. **切换成本高**：`switchMaster` 要广播给所有池项（含空闲项），连接状态与池状态两处要对齐。
+
+结论：**删除 `MasterSlaveClient`**，主从关系改为"池的编排"，而不是"客户端的聚合"。
+
+### 14.2 `MasterSlavePool` 结构
+
+```cangjie
+public class MasterSlavePool {
+    // 当前 active 节点的连接池（写与默认读都走它）；切换时整体替换
+    private let pool: AtomicReference<ClientPool>
+
+    // 当前 active 节点标识，形如 "host:port"；用 Box 包装以获得可替换的引用
+    private let active: AtomicReference<Box<String>>
+
+    // 全部节点：key = "host:port"，含主与从；整表同一时刻只有一个 active
+    private let hosts: HashMap<String, MasterSlave>
+
+    // 切换 active（主失效时调用）
+    public func switchActive(host: String, port: UInt16): Unit
+}
+
+protected class MasterSlave {
+    private let active: AtomicBool
+
+    public MasterSlave(active: Bool, public let host: String, public let port: UInt16)
+
+    public mut prop isActive: Bool {
+        get() { active.load() }
+        set(value) { active.store(value) }
+    }
+}
+```
+
+要点：
+
+- **每个节点各有一个 `ClientPool`**，`pool` 只是"指向当前 active 那一个"的原子引用——切换是**换引用**，不是迁移连接；
+- `active` 与 `pool` 必须**同时**更新，否则会出现"active 指向 A、实际写 B"的错配；
+- 从节点池切换后**不销毁**：它仍是可读的副本池，销毁会丢掉已建连接、且下次切回要重连；
+- `MasterSlave.isActive` 是**派生观测值**，真源是 `active` 引用；两者一致性由 `switchActive` 在锁内一起改。
+
+### 14.3 并发与一致性约束
+
+| 约束 | 做法 |
+| --- | --- |
+| `hosts` 是普通 `HashMap`，非线程安全 | 读写 `hosts` 一律在同一把锁内：`synchronized(mutex) { ... }`（本仓库规范，禁止 `lock()/unlock()`） |
+| `active` 与 `pool` 双写 | 同一 `synchronized(mutex)` 块内先改 `pool` 再改 `active`（或反之），中途不释放锁 |
+| 初始化必须恰有一个 active | 构造时校验：`hosts` 中 `isActive == true` 的节点数必须为 1，否则抛 `RedisErrorException`（配置错误应当在构造期暴露） |
+| `switchActive` 目标必须存在 | `host:port` 不在 `hosts` 内直接抛错，不做隐式建池 |
+| 重复切换到当前 active | 幂等：直接返回，不做无用替换（避免无谓的引用抖动） |
+
+### 14.4 读写路径（待定，需后续确认）
+
+本次只定义"active 决定写目标"。**读是否走从节点**仍未定，涉及：
+
+1. 从节点可能有复制延迟，读到旧值；
+2. 读降级需要"从不可用则回主"的判定链；
+3. 事务/`MULTI`、阻塞命令、`SCAN` 都必须固定在同一节点，不能按读写分流。
+
+因此 `MasterSlavePool` 先把 `active` 当作**唯一可用节点**（读写都走它），读分流留到后续任务（T5.3b），避免现在就把错误语义固化进 API。
+
+### 14.5 与 `MultiPool` 的关系
+
+| | `MultiPool` | `MasterSlavePool` |
+| --- | --- | --- |
+| 节点关系 | 互不相关，按键分片 | 主从复制，数据相同 |
+| 选池依据 | `HashRing.route(key)` | `active`（主失效后切换） |
+| 节点数 | 任意 | 1 主 + N 从 |
+| 切换 | `addNode`/`removeNode` 改环 | `switchActive` 换引用 |
+
+两者**不复用同一套选池逻辑**：`MultiPool` 是"按键分散"，`MasterSlavePool` 是"主从择一"。`MultiMasterSlavePool` 才是二者的组合——按环选出一个 `MasterSlavePool`，再由它决定 active。
