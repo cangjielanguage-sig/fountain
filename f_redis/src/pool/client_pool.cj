@@ -37,7 +37,7 @@ import fountain::f_redis.resp.Resp
  * 三个检查开关两池一致：`checkOnCreation = false`（新建即已握手）、
  * `checkOnBorrowing = true`（借出时 `PING`）、`checkOnReturning = false`（归还不再多付一次 RTT）。
  */
-internal class ClientPool {
+public class ClientPool {
     private let pool: Pool<SingleClient>
     private let borrowTimeout: Duration
     private let endpoint: String
@@ -67,7 +67,7 @@ internal class ClientPool {
     }
 
     /** 普通池：预热 5 条、允许排队等待。 */
-    static func regular(config: EndpointConfig, initSize!: Int64 = 5, minSize!: Int64 = 5,
+    public static func regular(config: EndpointConfig, initSize!: Int64 = 5, minSize!: Int64 = 5,
                        maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
                        commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
                        checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false): ClientPool {
@@ -76,7 +76,7 @@ internal class ClientPool {
     }
 
     /** 阻塞池：不预热、空闲不留连接、借不到立即失败。 */
-    static func blocking(config: EndpointConfig, maxSize!: Int64 = 4,
+    public static func blocking(config: EndpointConfig, maxSize!: Int64 = 4,
                          borrowTimeout!: Duration = 100 * Duration.millisecond,
                          commandTimeout!: ?Duration = None,
                          checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
@@ -85,7 +85,7 @@ internal class ClientPool {
                           checkOnCreation, checkOnBorrowing, checkOnReturning)
     }
 
-    func borrow(): SingleClient {
+    public func borrow(): SingleClient {
         if (pool.isClosed()) {
             throw PoolExhaustedException(endpoint + " pool is closed")
         }
@@ -95,7 +95,7 @@ internal class ClientPool {
         }
     }
 
-    func release(client: SingleClient): Unit {
+    public func release(client: SingleClient): Unit {
         pool.giveBack(client)
     }
 
@@ -106,18 +106,18 @@ internal class ClientPool {
      * 只有 `PING` 失败或抛异常（超时/断连/残留响应）才关闭——关闭后的连接在下次借出时
      * 会被 `checkOnBorrowing` 的 `PING` 判死并重建，不会把坏连接交给业务。
      */
-    func releaseAfterFailure(client: SingleClient): Unit {
+    public func releaseAfterFailure(client: SingleClient): Unit {
         if (!client.isAlive()) {
             client.close()
         }
         pool.giveBack(client)
     }
 
-    func isClosed(): Bool {
+    public func isClosed(): Bool {
         return pool.isClosed()
     }
 
-    func close(): Unit {
+    public func close(): Unit {
         pool.close()
         pool.awaitTermination(timeout: 2 * Duration.second)
     }
