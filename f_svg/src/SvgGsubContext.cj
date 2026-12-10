@@ -518,8 +518,8 @@ internal class SvgGsubContextTable {
         warnings: ArrayList<String>
     ): SvgGsubShapeResult {
         let state = SvgGsubApplyState(warnings)
+        state.glyphs.add(all: glyphs)
         for (index in 0..glyphs.size) {
-            state.glyphs.add(glyphs[index])
             state.origins.add(index)
         }
         for (tag in GSUB_CONTEXT_FEATURES) {

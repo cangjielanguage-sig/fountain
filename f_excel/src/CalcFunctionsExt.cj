@@ -261,10 +261,8 @@ internal func pairedLists(ev: Evaluator, args: Array<Expr>): (ArrayList<Float64>
     if (xNums.size != yNums.size || xNums.size == 0) {
         return (xs, ys, Some(CalcError.NotAvailable))
     }
-    for (i in 0..xNums.size) {
-        xs.add(xNums[i])
-        ys.add(yNums[i])
-    }
+    xs.add(all: xNums)
+    ys.add(all: yNums)
     (xs, ys, None<CalcError>)
 }
 
