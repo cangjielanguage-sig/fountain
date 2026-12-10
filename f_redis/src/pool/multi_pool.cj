@@ -31,6 +31,31 @@ import fountain::f_redis.resp.Reply
  * 与 `ClientPool` 的分工：`ClientPool` 管一条节点连接的生命周期，`MultiPool` 管"哪个键去哪个节点"，
  * 以及多键命令的分片（可拆分命令聚合、不可拆分命令拒绝，见 13.8）。
  */
+
+/** 无键命令广播的结果：成功节点与失败明细（节点, 错误信息），按节点字典序排列。 */
+public class BroadcastResult {
+    public let succeeded: ArrayList<String>
+    public let failed: ArrayList<(String, String)>
+
+    protected init(succeeded: ArrayList<String>, failed: ArrayList<(String, String)>) {
+        this.succeeded = succeeded
+        this.failed = failed
+    }
+
+    public func isComplete(): Bool {
+        return failed.size == 0
+    }
+
+    /** 失败节点的简要描述，便于日志。 */
+    public func failureSummary(): String {
+        let parts = ArrayList<String>()
+        for ((node, msg) in failed) {
+            parts.add(node + ": " + msg)
+        }
+        return String.join(parts.toArray(), delimiter: "; ")
+    }
+}
+
 internal class MultiPool {
     private let ring = HashRing()
     private let pools = HashMap<String, ClientPool>()
@@ -157,6 +182,64 @@ internal class MultiPool {
             case Some(e) => throw e
             case None => return mergeReplies(mode, parts, results)
         }
+    }
+
+    /**
+     * 无键命令广播（`FLUSHALL`/`SCRIPT LOAD`/`CONFIG SET` 等）：依次发给**每个节点**。
+     *
+     * 顺序固定为节点字典序，便于复现与对比日志；单节点失败不影响其他节点。
+     * `allowPartial = false`（默认）时，只要有节点失败就抛 `RedisErrorException`，
+     * 但**抛出前已保证所有节点都被尝试过**——不会因为首个失败就停下，避免"半个集群生效"。
+     */
+    func broadcast(command: String, args: Array<String>, allowPartial!: Bool = false): BroadcastResult {
+        if (closed) {
+            throw PoolExhaustedException("multi pool is closed")
+        }
+        let order = sortedNodes()
+        let succeeded = ArrayList<String>()
+        let failed = ArrayList<(String, String)>()
+        for (node in order) {
+            let client = pools[node].borrow()
+            try {
+                client.rawExecute(command, args)
+                succeeded.add(node)
+            } catch (e: Exception) {
+                failed.add((node, e.message))
+            }
+            pools[node].release(client)
+        }
+        if (!allowPartial && failed.size > 0) {
+            throw RedisErrorException("broadcast ${command} failed on ${failed.size} node(s): " + failureText(failed))
+        }
+        return BroadcastResult(succeeded, failed)
+    }
+
+    private func failureText(failed: ArrayList<(String, String)>): String {
+        let parts = ArrayList<String>()
+        for ((node, msg) in failed) {
+            parts.add(node + "=" + msg)
+        }
+        return String.join(parts.toArray(), delimiter: ", ")
+    }
+
+    /** 节点名的字典序快照：广播顺序必须确定，不能依赖 HashMap 迭代顺序。 */
+    private func sortedNodes(): ArrayList<String> {
+        let out = ArrayList<String>()
+        for ((k, _) in pools) {
+            out.add(k)
+        }
+        var i = 1
+        while (i < out.size) {
+            let v = out[i]
+            var j = i - 1
+            while (j >= 0 && out[j] > v) {
+                out[j + 1] = out[j]
+                j -= 1
+            }
+            out[j + 1] = v
+            i += 1
+        }
+        return out
     }
 
     /** 不可拆分的多键命令（`RENAME`/`SMOVE`/`BLPOP`）在发送前校验同节点。 */
