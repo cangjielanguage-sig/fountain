@@ -53,20 +53,23 @@ public class Pipeline_test {
     }
 
     @TestCase
-    public func errorInMiddleDoesNotStop(): Unit {
+    public func errorInMiddleThrows(): Unit {
+        // 方向 B：错误帧即异常。管道遇到错误立即抛出，后续回复不再读取。
         let (server, port) = serve("%1\r\n+proto\r\n:3\r\n+PONG\r\n-ERR bad\r\n+OK\r\n")
         let r = Resp(EndpointConfig("127.0.0.1", port))
         let cmds: Array<(String, Array<String>)> = [
             pair("BAD", ["x"]), pair("SET", ["k", "v"])
         ]
-        let replies = r.pipeline(cmds)
-        @Assert(2, replies.size)
-        if (let e: ReplyError <- replies[0]) {
-            @Assert("ERR bad", e.message)
-        } else {
-            @Fail("第 1 条应为错误")
+        var thrown = false
+        var message = ""
+        try {
+            r.pipeline(cmds)
+        } catch (e: Exception) {
+            thrown = true
+            message = e.message
         }
-        if (let _: ReplySimple <- replies[1]) {} else { @Fail("第 2 条应为简单串") }
+        @Assert(true, thrown)
+        @Assert("ERR bad", message)
         r.close()
         server.close()
     }

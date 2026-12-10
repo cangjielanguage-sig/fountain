@@ -89,7 +89,7 @@ protected class Resp <: Resource {
         }
         this.socket.write(encodeCommand(command, args))
         let reply = readWithTimeout(timeout)
-        return normalizeReply(command, args, reply)
+        return ensureNotError(normalizeReply(command, args, reply))
     }
 
     /**
@@ -143,7 +143,7 @@ protected class Resp <: Resource {
         this.socket.write(out.toArray())
         let replies = ArrayList<Reply>()
         for (c in commands) {
-            replies.add(normalizeReply(c[0], c[1], readReply()))
+            replies.add(ensureNotError(normalizeReply(c[0], c[1], readReply())))
         }
         return replies.toArray()
     }
@@ -205,4 +205,17 @@ protected class Resp <: Resource {
             case None => droppedPush += 1
         }
     }
+}
+
+
+/** 前缀比较：逐字节对比，避免依赖 String 的高层 API。 */
+/**
+ * 错误帧统一转异常（design §15 方向 B）：失败即抛，不做任何重试或分流。
+ * `MOVED`/`ASK` 也走 `RedisErrorException`，需要时由上层按消息前缀处理。
+ */
+private func ensureNotError(reply: Reply): Reply {
+    if (!reply.isError()) {
+        return reply
+    }
+    throw RedisErrorException(reply.errorMessage() ?? "")
 }

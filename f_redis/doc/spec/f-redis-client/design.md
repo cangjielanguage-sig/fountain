@@ -401,7 +401,15 @@ protected class MasterSlave {
 
 把错误帧统一转成异常（`ensureNotError`）后，`Broadcast_test` 与池用例立即失败：广播捕获异常后继续借用/归还，池的 `ca.load()` 从 1 涨到 6，说明"异常穿透命令调用"改变了连接生命周期假设。
 
-### 15.4 结论与两个可选方向
+### 15.4 决定（2026-12-10）：方向 B，且**不做任何重试**
+
+用户拍板：**失败即抛 `RedisErrorException`，不做重试**。
+
+- `Resp.execute`/`pipeline` 在 `ensureNotError` 中把错误帧统一转成 `RedisErrorException(msg)`（`MOVED`/`ASK` 也不例外，message 保留原文前缀，需要时由上层按前缀判断）；
+- `SingleClient.dispatch` **不实现重试循环**，失败直接向上抛；`maxRetries`/`retryOnServerBusy` 等重试参数不再存在（避免留死旋钮）；
+- 管道语义随之变化：遇到错误**立即抛出**，不再"带着错误值继续读后续回复"（`Pipeline_test` 已按此改写）。
+
+### 15.5 历史方向（已弃）
 
 | 方向 | 做法 | 代价 |
 | --- | --- | --- |

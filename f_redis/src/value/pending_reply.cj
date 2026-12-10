@@ -47,17 +47,11 @@ public class PendingReply {
     }
 
     public func isError(): Bool {
-        match (this.reply) {
-            case e: ReplyError => return true
-            case _ => return false
-        }
+        return this.reply.isError()
     }
 
     public func errorMessage(): ?String {
-        match (this.reply) {
-            case e: ReplyError => return Some(e.message)
-            case _ => return None
-        }
+        return this.reply.errorMessage()
     }
 
     public func isNull(): Bool {
