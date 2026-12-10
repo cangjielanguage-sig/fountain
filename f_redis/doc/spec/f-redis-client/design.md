@@ -344,12 +344,15 @@ protected class MasterSlave {
 }
 ```
 
-要点：
+要点（**只为 active 建池**，2026-12-10 修订）：
 
-- **每个节点各有一个 `ClientPool`**，`pool` 只是"指向当前 active 那一个"的原子引用——切换是**换引用**，不是迁移连接；
+- **只有当前 active 节点有 `ClientPool`**，其余节点只保留 `EndpointConfig`，不建连接——业务只访问主节点，替从节点预建池等于常驻一批永远用不上的连接；
+- `switchActive` 时按目标节点的配置**新建**一个池，替换引用后关闭旧池（旧池已无访问者）；
 - `active` 与 `pool` 必须**同时**更新，否则会出现"active 指向 A、实际写 B"的错配；
-- 从节点池切换后**不销毁**：它仍是可读的副本池，销毁会丢掉已建连接、且下次切回要重连；
-- `MasterSlave.isActive` 是**派生观测值**，真源是 `active` 引用；两者一致性由 `switchActive` 在锁内一起改。
+- `MasterSlave.isActive` 是**派生观测值**（setter 已收为 `protected`，只允许池内部改），真源是 `active` 引用；
+- 归还时必须核对节点：切换期间借出的连接若发现 `node != active`，直接 `close()` 而不是塞进新池。
+
+触发方（2026-12-10 明确）：**`SentinelClient` 与 `ClusterClient`** 探测到节点状态变化时调用 `switchActive`，`MasterSlavePool` 自身不做探测、不择主。
 
 ### 14.3 并发与一致性约束
 

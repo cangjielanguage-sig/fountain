@@ -44,15 +44,17 @@ public class MasterSlavePool_test {
         @Assert(pool.activeNode(), node1)
         @Assert(Some("v"), c1.get("k"))
         pool.release(node1, c1)
+        // 只为 active 建池：从节点此刻不应被连过
+        @Assert(0, s.load())
         // 切到从：active 变化，借用打到从节点
         pool.switchActive("127.0.0.1", sp)
         @Assert("127.0.0.1:" + sp.toString(), pool.activeNode())
-        let before = s.load()
         let (node2, c2) = pool.borrow()
         @Assert("127.0.0.1:" + sp.toString(), node2)
         @Assert(Some("v"), c2.get("k"))
         pool.release(node2, c2)
-        @Assert(true, s.load() >= before)
+        // 切换后才为目标节点建池
+        @Assert(true, s.load() > 0)
         pool.close()
         ms.close()
         ss.close()

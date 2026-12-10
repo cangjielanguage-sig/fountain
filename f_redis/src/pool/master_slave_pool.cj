@@ -30,7 +30,7 @@ protected class MasterSlave {
         this.active = AtomicBool(active)
     }
 
-    public mut prop isActive: Bool {
+    protected mut prop isActive: Bool {
         get() {
             active.load()
         }
@@ -45,27 +45,45 @@ protected class MasterSlave {
 }
 
 /**
- * 主从池：每个节点一个 `ClientPool`，`pool` 只是"指向当前 active 那一个"的原子引用。
+ * 主从池：**只为当前 active 节点建池**，其余节点只记配置不建连接。
  *
- * 切换是**换引用**，不是迁移连接；从节点池不销毁（切回时无需重连）。
+ * 理由：业务只访问主节点，替每个从节点预先建池等于常驻一批永远用不上的连接。
+ * 切换时为目标节点按配置**新建**一个池，替换引用后关闭旧池。
  * 读写路径：现阶段 active 是唯一可用节点（读分流见 design §14.4，尚未实现）。
  */
 public class MasterSlavePool {
     private let pool: AtomicReference<ClientPool>
     private let active: AtomicReference<Box<String>>
     private let hosts: HashMap<String, MasterSlave>
-    private let pools: HashMap<String, ClientPool>
+    private let configs: HashMap<String, EndpointConfig>
     private let mutex = Mutex()
     private var closed = false
+    private let initSize: Int64
+    private let minSize: Int64
+    private let maxSize: Int64
+    private let borrowTimeout: Duration
+    private let commandTimeout: ?Duration
+    private let checkOnCreation: Bool
+    private let checkOnBorrowing: Bool
+    private let checkOnReturning: Bool
 
-    /** 第一个配置是主，其余为从。 */
+    /** 第一个配置是主，其余为从；构造时只为主动节点建池。 */
     public init(master: EndpointConfig, slaves: Array<EndpointConfig>,
                 initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
                 borrowTimeout!: Duration = Duration.Max, commandTimeout!: ?Duration = None,
                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
                 checkOnReturning!: Bool = false) {
+        this.initSize = initSize
+        this.minSize = minSize
+        this.maxSize = maxSize
+        this.borrowTimeout = borrowTimeout
+        this.commandTimeout = commandTimeout
+        this.checkOnCreation = checkOnCreation
+        this.checkOnBorrowing = checkOnBorrowing
+        this.checkOnReturning = checkOnReturning
+
         let hosts = HashMap<String, MasterSlave>()
-        let pools = HashMap<String, ClientPool>()
+        let configs = HashMap<String, EndpointConfig>()
         let all = ArrayList<EndpointConfig>()
         all.add(master)
         for (s in slaves) {
@@ -75,15 +93,9 @@ public class MasterSlavePool {
         for (cfg in all) {
             let node = MasterSlave(index == 0, cfg.host, cfg.port)
             hosts[node.key()] = node
-            pools[node.key()] = ClientPool.regular(cfg, initSize: initSize, minSize: minSize,
-                                                  maxSize: maxSize, borrowTimeout: borrowTimeout,
-                                                  commandTimeout: commandTimeout,
-                                                  checkOnCreation: checkOnCreation,
-                                                  checkOnBorrowing: checkOnBorrowing,
-                                                  checkOnReturning: checkOnReturning)
+            configs[node.key()] = cfg
             index += 1
         }
-        // 构造期校验：有且只有一个 active（配置错误应尽早暴露）
         var actives = 0
         for ((_, node) in hosts) {
             if (node.isActive) {
@@ -95,9 +107,21 @@ public class MasterSlavePool {
         }
         let firstKey = master.host + ":" + master.port.toString()
         this.hosts = hosts
-        this.pools = pools
-        this.pool = AtomicReference<ClientPool>(pools[firstKey])
+        this.configs = configs
+        this.pool = AtomicReference<ClientPool>(
+            ClientPool.regular(master, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                               borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
+                               checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                               checkOnReturning: checkOnReturning))
         this.active = AtomicReference<Box<String>>(Box<String>(firstKey))
+    }
+
+    private func buildPool(cfg: EndpointConfig): ClientPool {
+        return ClientPool.regular(cfg, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                  borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
+                                  checkOnCreation: checkOnCreation,
+                                  checkOnBorrowing: checkOnBorrowing,
+                                  checkOnReturning: checkOnReturning)
     }
 
     /** 当前 active 节点（"host:port"）。 */
@@ -119,33 +143,40 @@ public class MasterSlavePool {
             if (activeNode() == key) {
                 return
             }
-            match (hosts.get(key)) {
+            let cfg = match (configs.get(key)) {
+                case Some(c) => c
                 case None => throw RedisErrorException("unknown node in master-slave group: " + key)
-                case Some(target) =>
-                    match (hosts.get(activeNode())) {
-                        case Some(old) => old.isActive = false
-                        case None => ()
-                    }
-                    target.isActive = true
-                    pool.store(pools[key])
-                    active.store(Box<String>(key))
             }
+            match (hosts.get(activeNode())) {
+                case Some(old) => old.isActive = false
+                case None => ()
+            }
+            let target = hosts.get(key).getOrThrow()
+            let next = buildPool(cfg)
+            let previous = pool.load()
+            target.isActive = true
+            pool.store(next)
+            active.store(Box<String>(key))
+            // 旧池已无用（业务只访问 active），关闭以释放连接；放在锁外避免阻塞后续切换
+            previous.close()
         }
     }
 
-    /** 借一个客户端，返回 `(节点, 客户端)`：节点用于正确归还（切换期间借出的连接必须还回原池）。 */
+    /** 借一个 active 节点的客户端，返回 `(节点, 客户端)`：切换期间借出的连接凭节点归还。 */
     public func borrow(): (String, SingleClient) {
         if (closed) {
             throw PoolExhaustedException("master-slave pool is closed")
         }
         let key = activeNode()
-        return (key, pools[key].borrow())
+        return (key, pool.load().borrow())
     }
 
+    /** 归还到当前池；若期间发生切换（节点不符），直接关闭该连接，避免把旧主连接塞进新主的池。 */
     public func release(node: String, client: SingleClient): Unit {
-        match (pools.get(node)) {
-            case Some(p) => p.release(client)
-            case None => client.close()
+        if (node == activeNode()) {
+            pool.load().release(client)
+        } else {
+            client.close()
         }
     }
 
@@ -160,8 +191,6 @@ public class MasterSlavePool {
             }
             closed = true
         }
-        for ((_, p) in pools) {
-            p.close()
-        }
+        pool.load().close()
     }
 }
