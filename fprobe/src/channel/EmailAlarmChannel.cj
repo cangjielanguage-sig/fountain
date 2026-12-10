@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::fprobe.channel
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import fountain::f_data.*
 import fountain::f_probe.{AlarmMessageChannel, ProbeErrorCode, ProbeException}
@@ -145,23 +146,22 @@ public class EmailAlarmChannel <: AlarmMessageChannel {
             index += 1
         }
 
-        var html = "<html><body style=\"font-family:Arial,sans-serif;color:#222\">"
-        html += "<div style=\"background:${banner};color:#ffffff;padding:16px;font-size:18px;font-weight:bold\">" +
-            escapeHtml(title) + "</div>"
+        let html = StringGenerator()
+        html.append("<html><body style=\"font-family:Arial,sans-serif;color:#222\">")
+        html.append("<div style=\"background:").append(banner).append(";color:#ffffff;padding:16px;font-size:18px;font-weight:bold\">")
+            .append(escapeHtml(title)).append("</div>")
         if (rows.isEmpty()) {
-            html += "<pre>" + escapeHtml(message) + "</pre>"
+            html.append("<pre>").append(escapeHtml(message)).append("</pre>")
         } else {
-            html += "<table border=\"0\" cellpadding=\"6\" cellspacing=\"0\" " +
-                "style=\"border-collapse:collapse;margin-top:12px\">"
+            html.append("<table border=\"0\" cellpadding=\"6\" cellspacing=\"0\" ").append("style=\"border-collapse:collapse;margin-top:12px\">")
             for ((key, value) in rows) {
-                html += "<tr><td style=\"border:1px solid #dddddd;background:#f5f5f5;" +
-                    "font-weight:bold\">" + escapeHtml(key) + "</td>"
-                html += "<td style=\"border:1px solid #dddddd\">" + escapeHtml(value) + "</td></tr>"
+                html.append("<tr><td style=\"border:1px solid #dddddd;background:#f5f5f5;").append("font-weight:bold\">").append(escapeHtml(key)).append("</td>")
+                html.append("<td style=\"border:1px solid #dddddd\">").append(escapeHtml(value)).append("</td></tr>")
             }
-            html += "</table>"
+            html.append("</table>")
         }
-        html += "</body></html>"
-        html
+        html.append("</body></html>")
+        html.toString()
     }
 
     private func fileName(path: String): String {

@@ -72,10 +72,7 @@ public class TopologyRenderer {
     }
 
     private static func sortedDevices(devices: Array<TopologyDevice>): Array<TopologyDevice> {
-        let values = ArrayList<TopologyDevice>()
-        for (device in devices) {
-            values.add(device)
-        }
+        let values = ArrayList<TopologyDevice>(devices)
         let result = values.toArray()
         var i = 1
         while (i < result.size) {

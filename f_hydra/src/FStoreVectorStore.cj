@@ -66,17 +66,17 @@ public class FStoreVectorStore <: VectorStore {
         store.add(payloadKey(collection, record.id).toArray(), record.payload.toArray())
         store.add(denseKey(collection, record.id).toArray(), VectorCodec.encodeDense(record.dense))
         // 方案 C：命名 dense 字段（title/content…）各自独立存储与检索
-        var names = ''
+        let names = StringGenerator()
         for((name, vector) in record.vectors){
             store.add(fieldKey(collection, name, record.id).toArray(),
                       VectorCodec.encodeDense(vector))
-            if(!names.isEmpty()){
-                names += ','
+            if(names.size > 0){
+                names.append(r',')
             }
-            names += name
+            names.append(name)
         }
-        if(!names.isEmpty()){
-            store.add(fieldMetaKey(collection, record.id).toArray(), names.toArray())
+        if(names.size > 0){
+            store.add(fieldMetaKey(collection, record.id).toArray(), names.toString().toArray())
         }
         store.add(timeKey(collection, record.id).toArray(), record.saveTime.toString().toArray())
         store.add(sparseKey(collection, record.id).toArray(), encodeSparse(record.sparse).toArray())
@@ -677,12 +677,12 @@ public class FStoreVectorStore <: VectorStore {
      * 早期版本只把白名单字段写进 meta，导致换了白名单后旧记录无从重建——这是必须修掉的。
      */
     private func writeFilterEntries(collection: String, record: VectorRecord): Unit {
-        var meta = ''
+        let meta = StringGenerator()
         for((field, value) in record.filters){
-            if(!meta.isEmpty()){
-                meta += META_ENTRY
+            if(meta.size > 0){
+                meta.append(META_ENTRY)
             }
-            meta += '${field}${META_PAIR}${value}'
+            meta.append(field).append(META_PAIR).append(value)
             if(!filterable(field)){
                 continue
             }
@@ -694,8 +694,8 @@ public class FStoreVectorStore <: VectorStore {
                 store.add(filterKey(collection, field, item, record.id).toArray(), [0u8])
             }
         }
-        if(!meta.isEmpty()){
-            store.add(filterMetaKey(collection, record.id).toArray(), meta.toArray())
+        if(meta.size > 0){
+            store.add(filterMetaKey(collection, record.id).toArray(), meta.toString().toArray())
         }
         ()
     }
@@ -1008,14 +1008,14 @@ public class FStoreVectorStore <: VectorStore {
     // ---- codec（dense/colbert 走 VectorCodec 的 f32 二进制；sparse 保持文本） ----
 
     static func encodeSparse(tokens: HashMap<Int64, Float64>): String {
-        var text = ''
+        let text = StringGenerator()
         for((token, weight) in tokens){
-            if(!text.isEmpty()){
-                text += ','
+            if(text.size > 0){
+                text.append(r',')
             }
-            text += '${token}:${weight}'
+            text.append(token).append(r':').append(weight)
         }
-        text
+        text.toString()
     }
 
     static func decodeSparse(text: String): HashMap<Int64, Float64> {
