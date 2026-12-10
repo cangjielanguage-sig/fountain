@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.mime
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import std.io.InputStream
 import fountain::f_email.model.{LimitKind, MailLimitException}
 
@@ -320,9 +321,9 @@ class MultipartScanner {
 }
 
 func joinLines(lines: Array<String>): String {
-    var out = ""
+    let out = StringGenerator()
     for (item in lines) {
-        out = out + item + "\n"
+        out.append(item).append(r'\n')
     }
-    out
+    out.toString()
 }

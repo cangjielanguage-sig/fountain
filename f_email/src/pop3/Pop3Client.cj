@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.pop3
 
 import std.collection.{ArrayList, HashSet}
+import fountain::f_base.StringGenerator
 import std.io.OutputStream
 import stdx.crypto.digest.MD5
 import stdx.encoding.hex.toHexString
@@ -472,16 +473,14 @@ public class Pop3Client <: Resource {
         }
         channel.withDeadline(timeouts.data)
         let lines = Pop3Multiline.readLines(channel)
-        var text = ""
-        var first = true
+        let text = StringGenerator()
         for (line in lines) {
-            if (!first) {
-                text = text + "\r\n"
+            if (text.size > 0) {
+                text.append("\r\n")
             }
-            text = text + line
-            first = false
+            text.append(line)
         }
-        Pop3Reply(true, text)
+        Pop3Reply(true, text.toString())
     }
 
     private func copyBody(channel: LineChannel, sink: OutputStream): Int64 {

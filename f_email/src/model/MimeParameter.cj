@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.model
 
 import std.collection.{ArrayList, HashMap}
+import fountain::f_base.StringGenerator
 
 /**
  * 头参数集合（`Content-Type` / `Content-Disposition` 的分号参数）。
@@ -244,24 +245,24 @@ public class MimeParameter {
 
     private static func splitSegments(text: String): Array<String> {
         let out = ArrayList<String>()
-        var current = ""
+        let current = StringGenerator()
         var inQuote = false
         var inComment = false
         var escaped = false
         for (ch in text.toRuneArray()) {
             if (escaped) {
-                current = current + String([ch])
+                current.append(ch)
                 escaped = false
                 continue
             }
             if (ch == r'\\' && inQuote) {
-                current = current + String([ch])
+                current.append(ch)
                 escaped = true
                 continue
             }
             if (ch == r'"') {
                 inQuote = !inQuote
-                current = current + String([ch])
+                current.append(ch)
                 continue
             }
             if (!inQuote) {
@@ -280,16 +281,16 @@ public class MimeParameter {
                 continue
             }
             if (ch == r';' && !inQuote) {
-                let segment = current
+                let segment = current.toString()
                 if (segment.trimAscii().size > 0) {
                     out.add(segment)
                 }
-                current = ""
+                current.reset()
                 continue
             }
-            current = current + String([ch])
+            current.append(ch)
         }
-        let tail = current
+        let tail = current.toString()
         if (tail.trimAscii().size > 0) {
             out.add(tail)
         }

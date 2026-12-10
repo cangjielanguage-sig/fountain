@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.model
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import cangjie_tpc::charset4cj.charset.Charsets
 import cangjie_tpc::charset4cj.charset.encoding.Charset
 
@@ -35,7 +36,7 @@ public class EncodedWord {
     public static func decode(text: String, strict!: Bool = false): String {
         let runes = text.toRuneArray()
         let out = StringBuilder()
-        var pending = ""
+        let pending = StringGenerator()
         var lastEncoded = false
         var i = 0
         var failed = false
@@ -44,9 +45,9 @@ public class EncodedWord {
                 let parsed = parseAt(runes, i, strict)
                 if (let Some((decoded, next)) <- parsed) {
                     if (!lastEncoded) {
-                        out.append(pending)
+                        out.append(pending.toString())
                     }
-                    pending = ""
+                    pending.reset()
                     out.append(decoded)
                     lastEncoded = true
                     i = next
@@ -56,10 +57,10 @@ public class EncodedWord {
             }
             let ch = runes[i]
             if (isWhitespace(ch)) {
-                pending = pending + String([ch])
+                pending.append(ch)
             } else {
-                out.append(pending)
-                pending = ""
+                out.append(pending.toString())
+                pending.reset()
                 out.append(ch)
                 lastEncoded = false
             }
@@ -68,7 +69,7 @@ public class EncodedWord {
         if (failed && strict) {
             throw MimeException("非法的 encoded-word：${text}")
         }
-        out.append(pending)
+        out.append(pending.toString())
         out.toString()
     }
 

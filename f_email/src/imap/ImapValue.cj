@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+import fountain::f_base.StringGenerator
 /**
  * IMAP 的一个 token。
  *
@@ -76,31 +77,27 @@ public enum ImapValue <: ToString {
             case Literal(length) => "{${length}}"
             case LiteralPlus(length) => "{${length}+}"
             case List(values) =>
-                var out = "("
-                var first = true
+                let out = StringGenerator()
                 for (value in values) {
-                    if (!first) {
-                        out = out + " "
+                    if (out.size > 0) {
+                        out.append(r' ')
                     }
-                    out = out + value.toString()
-                    first = false
+                    out.append(value.toString())
                 }
-                out + ")"
+                "(${out})"
         }
     }
 }
 
 /** 把 `Array<ImapValue>` 拼成空格分隔的文本，供日志与断言使用。 */
 public func joinValues(values: Array<ImapValue>): String {
-    var out = ""
-    var first = true
+    let out = StringGenerator()
     for (value in values) {
-        if (!first) {
-            out = out + " "
+        if (out.size > 0) {
+            out.append(r' ')
         }
-        out = out + value.toString()
-        first = false
+        out.append(value.toString())
     }
-    out
+    out.toString()
 }
 

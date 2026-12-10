@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.smtp
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import std.io.OutputStream
 import std.random.Random
 import fountain::f_email.mime.{MimeWriter, MimeWriteOptions}
@@ -453,43 +454,43 @@ public class SmtpClient <: Resource {
     // ---------- 命令拼装 ----------
 
     private func buildMailFrom(from: String, sizeArg: String, smtpUtf8: Bool): String {
-        var command = "MAIL FROM:<${from}>"
+        let command = StringGenerator()
+        command.append("MAIL FROM:<").append(from).append(r'>')
         if (let Some(ret) <- dsnReturn) {
             if (capabilitiesValue.supportsDsn) {
-                command = command + " RET=${ret.toString()}"
+                command.append(" RET=").append(ret.toString())
             }
         }
         if (sizeArg.size > 0) {
-            command = command + sizeArg
+            command.append(sizeArg)
         }
         if (capabilitiesValue.supports8BitMime) {
-            command = command + " BODY=8BITMIME"
+            command.append(" BODY=8BITMIME")
         }
         if (smtpUtf8) {
-            command = command + " SMTPUTF8"
+            command.append(" SMTPUTF8")
         }
-        command
+        command.toString()
     }
 
     private func buildRcpt(address: String): String {
-        var command = "RCPT TO:<${address}>"
+        let command = StringGenerator()
+        command.append("RCPT TO:<").append(address).append(r'>')
         if (dsnNotify.size > 0 && capabilitiesValue.supportsDsn) {
-            command = command + " NOTIFY=${notifyList()}"
+            command.append(" NOTIFY=").append(notifyList())
         }
-        command
+        command.toString()
     }
 
     private func notifyList(): String {
-        var out = ""
-        var first = true
+        let out = StringGenerator()
         for (item in dsnNotify) {
-            if (!first) {
-                out = out + ","
+            if (out.size > 0) {
+                out.append(r',')
             }
-            out = out + item.toString()
-            first = false
+            out.append(item.toString())
         }
-        out
+        out.toString()
     }
 
     private func lastLine(reply: SmtpReply): String {

@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.pop3
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 
 /** `CAPA` 的一行：能力名 + 参数。 */
 public struct Pop3Capability {
@@ -155,14 +156,14 @@ public struct Pop3Capabilities {
             if (values.size == 0) {
                 return None
             }
-            var text = ""
+            let text = StringGenerator()
             for (part in values) {
                 if (text.size > 0) {
-                    text = text + " "
+                    text.append(r' ')
                 }
-                text = text + part
+                text.append(part)
             }
-            Some(text)
+            Some(text.toString())
         }
     }
 

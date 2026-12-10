@@ -153,15 +153,16 @@ public struct FetchItem <: ToString {
         peek!: Bool = true,
         partial!: ?(Int64, Int64) = None
     ): FetchItem {
-        var text = if (peek) {
+        let text = StringGenerator()
+        text.append(if (peek) {
             "BODY.PEEK[${section}]"
         } else {
             "BODY[${section}]"
-        }
+        })
         if (let Some((origin, length)) <- partial) {
-            text = text + "<${origin}.${length}>"
+            text.append(r'<').append(origin).append(r'.').append(length).append(r'>')
         }
-        FetchItem(text)
+        FetchItem(text.toString())
     }
 
     public func toString(): String {
