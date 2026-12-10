@@ -201,7 +201,11 @@ class PartStream <: InputStream {
             written += 1
             i += 1
         }
-        pending = pending[i..]
+        if (i >= pending.size) {
+            pending.clear()
+        } else {
+            pending = pending[i..]
+        }
         written
     }
 
