@@ -409,8 +409,8 @@ public class MQClient <: Resource {
         }
         if (failed.size > 0) {
             // 本地订阅保留，调用方可重试（A14）
-            let message = "unsubscribe '${subscribedId}' (topic '${sub.topic}') failed on nodes: " +
-                "${String.join(failed.unsafeData(), delimiter: ",")}"
+            let message = "unsubscribe '${subscribedId}' (topic '${sub.topic}', group '${groupOf(sub)}') " +
+                "failed on nodes: ${String.join(failed.unsafeData(), delimiter: ",")}"
             log.error(message)
             throw MQConnectionException(message)
         }
