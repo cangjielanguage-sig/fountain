@@ -443,7 +443,11 @@ func releaseAfterFailure(client: SingleClient): Unit {
 - 判活通过 → 归还复用；判活失败 → 关闭后再归还（关闭项在下次借出时被 `checkOnBorrowing` 的 `PING` 判死并重建）；
 - 已接入 `MultiPool.executeMultiKey` 与 `broadcast` 的失败路径。
 
-**已知缺口**：该路径尚**无自动化用例**——测试里假的回复序列要与池内部的 `PING`（创建/借出检查）逐条对齐，写了两次都被池内部检查多消耗一帧导致 `PoolExhaustedException`。实现按上述规则落地，但"复用同一连接"这条断言需用可编程假服务端（按请求内容应答，而非固定脚本）才能稳定验证。
+**用例已补齐**：改为"按请求内容应答"的 `TestFakeRedis`（`PING→+PONG`、`GET→-ERR`/`$2 ok`）后，两条断言稳定通过：
+- 服务端错误后判活成功 → **复用同一连接**（accept 计数保持 1）；
+- 连接被外部关闭 → 归还后借出检查判死 → **重建连接**（accept ≥ 2）。
+
+`ClientPool` 的 `setChecker` 也统一改为 `{ c: SingleClient => c.isAlive() }`，借出检查与判活使用**同一份定义**，避免两处判据漂移。
 
 ### 16.1 尝试与结果
 

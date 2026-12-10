@@ -55,16 +55,7 @@ internal class ClientPool {
             .setCheckOnCreation(checkOnCreation)
             .setCheckOnBorrowing(checkOnBorrowing)
             .setCheckOnReturning(checkOnReturning)
-            .setChecker({ c: SingleClient =>
-                if (c.isClosed()) {
-                    return false
-                }
-                try {
-                    c.ping() == "PONG"
-                } catch (e: Exception) {
-                    false
-                }
-            })
+            .setChecker({ c: SingleClient => c.isAlive() })
             .setCreator({ =>
                 SingleClient(Resp(cfg), timeout: commandTimeout)
             })
