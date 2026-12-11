@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.loom
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 
 import fountain::f_llm.tool.*
@@ -48,19 +49,20 @@ public class PromptCapabilities {
                 picked
             case None => registered
         }
-        var text = '可用能力（运行期按需调用，禁止虚构不存在的工具名）：\n'
-        text += '- loomCallTool(name, argsJson)：调用已注册的 tool_call 或 MCP 工具\n'
-        text += '- loomCallLlm(model, system, input)：调用大模型\n'
-        text += '- loomStore(kind, op, payload)：'
-        text += 'kind = memory | knowledge | skill | experience | prompt | character | evolution；'
-        text += 'op = search | get | list | load | add | upsert | remove | docIds | count | latest | put | set | reset | by_skill\n'
-        text += '- 计划的 persona 可写提示词名（取 prompt.latest 正文）或字面文本，执行时会拼在每次模型调用的 system 前\n'
+        let text = StringGenerator()
+        text.append("可用能力（运行期按需调用，禁止虚构不存在的工具名）：\n")
+        text.append("- loomCallTool(name, argsJson)：调用已注册的 tool_call 或 MCP 工具\n")
+        text.append("- loomCallLlm(model, system, input)：调用大模型\n")
+        text.append("- loomStore(kind, op, payload)：")
+        text.append("kind = memory | knowledge | skill | experience | prompt | character | evolution；")
+        text.append("op = search | get | list | load | add | upsert | remove | docIds | count | latest | put | set | reset | by_skill\n")
+        text.append("- 计划的 persona 可写提示词名（取 prompt.latest 正文）或字面文本，执行时会拼在每次模型调用的 system 前\n")
         if(tools.isEmpty()){
-            text += '已注册工具：（当前没有）\n'
+            text.append("已注册工具：（当前没有）\n")
         }else{
-            text += '已注册工具：${tools.toString()}\n'
+            text.append("已注册工具：").append(tools.toString()).append(r'\n')
         }
-        text += '步骤需要事实时，优先排一个调用上述能力的步骤去查，不要先问用户。'
-        text
+        text.append("步骤需要事实时，优先排一个调用上述能力的步骤去查，不要先问用户。")
+        text.toString()
     }
 }
