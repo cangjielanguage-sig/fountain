@@ -15,6 +15,7 @@ limitations under the License.
  */
 package fountain::f_llm.channel
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import fountain::f_bean.*
 import fountain::f_bean.macros.*
@@ -131,27 +132,29 @@ public class ChannelInboxFunction <: FunctionCalling<ChannelInboxParam> {
     }
 
     private static func render(messages: ArrayList<InboundMessage>): String {
-        var text = '['
+        let text = StringGenerator()
+        text.append(r'[')
         for (index in 0..messages.size) {
             if (index > 0) {
-                text += ','
+                text.append(r',')
             }
             let message = messages[index]
-            text += '{\"id\":${JsonString(message.id)},\"from\":${JsonString(message.from)},'
-            text += '\"subject\":${JsonString(message.subject)},\"text\":${JsonString(message.text)},'
-            text += '\"receivedAt\":${JsonString(message.receivedAt)},\"unread\":${message.unread},'
-            text += '"attachments":['
+            text.append("{\"id\":").append(JsonString(message.id)).append(",\"from\":").append(JsonString(message.from)).append(",")
+            text.append("\"subject\":").append(JsonString(message.subject)).append(",\"text\":").append(JsonString(message.text)).append(",")
+            text.append("\"receivedAt\":").append(JsonString(message.receivedAt)).append(",\"unread\":").append(message.unread).append(",")
+            text.append("\"attachments\":[")
             for (position in 0..message.attachments.size) {
                 if (position > 0) {
-                    text += ','
+                    text.append(r',')
                 }
                 let item = message.attachments[position]
-                text += '{\"filename\":${JsonString(item.filename)},\"size\":${item.size},'
-                text += '\"path\":${JsonString(item.path)},\"saved\":${item.saved},'
-                text += '\"error\":${JsonString(item.error)}}'
+                text.append("{\"filename\":").append(JsonString(item.filename)).append(",\"size\":").append(item.size).append(",")
+                text.append("\"path\":").append(JsonString(item.path)).append(",\"saved\":").append(item.saved).append(",")
+                text.append("\"error\":").append(JsonString(item.error)).append(r'}')
             }
-            text += ']}'
+            text.append("]}")
         }
-        text + ']'
+        text.append(r']')
+        text.toString()
     }
 }
