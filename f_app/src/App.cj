@@ -517,6 +517,7 @@ private let _ = AppVersion.set(#'${banner()}'#, '${name}', '${version}')
                 }
                 count(fi.path, counter, ext, ignoreBrackets, ignoreComments, ignoreTests, ignoreDemos)
             } else if (fi.path.extensionName == ext && !((ignoreTests && (fi.path.toString().endsWith('_test.cj') || fi.path.toString().endsWith('_bench.cj'))) || (ignoreDemos && fi.path.toString().contains('demo')))){
+                println('reading: ${fi.path}')
                 counter.files++
                 try(input = File(fi.path, Read)){
                     let r = StringReader(input)
