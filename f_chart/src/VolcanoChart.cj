@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -236,12 +237,13 @@ internal func volcanoNumber(json: ChartJson, field: String, itemPath: String): F
 /** 按字符数截断标签，超出部分以省略号结尾。 */
 internal func volcanoLabelText(text: String, limit: Int64): String {
     var count: Int64 = 0
-    var result = ""
+    let result = StringGenerator()
     for (rune in text.runes()) {
         if (count >= limit) {
-            return result + "…"
+            result.append("…")
+            return result.toString()
         }
-        result += rune.toString()
+        result.append(rune)
         count++
     }
     text

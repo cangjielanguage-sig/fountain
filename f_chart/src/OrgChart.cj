@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import fountain::f_data.json.*
 import fountain::f_svg.{SvgBuilder, SvgViewBox, formatSvgNumber}
@@ -268,7 +269,7 @@ internal func orgFitLabel(text: String, maxWidth: Float64, fontSize: Float64): S
         return text
     }
     let ellipsisWidth = chartTextWidth("…", fontSize)
-    var result = ""
+    let result = StringGenerator()
     var width = 0.0
     for (rune in text.runes()) {
         let charWidth = if (rune.position() >= 0x2E80) {
@@ -279,8 +280,9 @@ internal func orgFitLabel(text: String, maxWidth: Float64, fontSize: Float64): S
         if (width + charWidth + ellipsisWidth > maxWidth) {
             break
         }
-        result += rune.toString()
+        result.append(rune)
         width += charWidth
     }
-    result + "…"
+    result.append("…")
+    result.toString()
 }
