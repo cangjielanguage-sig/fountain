@@ -510,7 +510,7 @@ private let _ = AppVersion.set(#'${banner()}'#, '${name}', '${version}')
         Directory.walk(dir){fi =>
             if (fi.isDirectory()) {
                 let path = fi.path.toString()
-                if(path.contains('/.worktrees/')){
+                if(path.contains('/.worktrees/') || path.contains('/.autocode/')){
                     return true
                 }else if(path.contains('/src/') && !(ignoreDemos && path.contains('demo'))){
                     counter.packages++
