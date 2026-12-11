@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.store.hydra
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.convert.*
 import std.env.*
@@ -69,20 +70,22 @@ class HttpTransport <: HydraTransport {
         }
         // 元数据记录（seq / map）没有向量：给一个占位 dense，fhydra 要求至少一路非空
         let dense = if(record.dense.isEmpty()){ [0.0f64] }else{ record.dense }
-        var ids = ''
-        var weights = ''
+        let ids = StringGenerator()
+        let weights = StringGenerator()
         for((token, weight) in record.sparse){
-            if(!ids.isEmpty()){
-                ids += ','
-                weights += ','
+            if(ids.size > 0){
+                ids.append(r',')
+                weights.append(r',')
             }
-            ids += token.toString()
-            weights += weight.toString()
+            ids.append(token)
+            weights.append(weight)
         }
-        let param = '{"collection":"${esc(collection)}","id":"${esc(record.id)}",'
-            + '"payload":"${esc(record.payload)}","denseB64":"${toBase64String(VectorCodecLike.encode(dense))}",'
-            + '"saveTime":${record.saveTime}${title}${content},'
-            + '"tokenIds":[${ids}],"weights":[${weights}]}'
+        let param = StringGenerator()
+        param.append("{\"collection\":\"").append(esc(collection)).append("\",\"id\":\"").append(esc(record.id)).append("\",")
+        param.append("\"payload\":\"").append(esc(record.payload)).append("\",\"denseB64\":\"")
+            .append(toBase64String(VectorCodecLike.encode(dense))).append("\",")
+        param.append("\"saveTime\":").append(record.saveTime).append(title).append(content).append(r',')
+        param.append("\"tokenIds\":[").append(ids).append("],\"weights\":[").append(weights).append("]}")
         let body = call('hydra.upsert', '{"param":${param}}')
         let response = parse<BoolEnvelope>(body)
         if(!response.result){
@@ -125,25 +128,28 @@ class HttpTransport <: HydraTransport {
 
     public func searchDenseField(collection: String, field: String,
                                  dense: Array<Float64>, limit: Int64): ArrayList<VectorHit> {
-        let param = '{"collection":"${esc(collection)}","field":"${esc(field)}",'
-            + '"denseB64":"${toBase64String(VectorCodecLike.encode(dense))}","limit":${limit}}'
+        let param = StringGenerator()
+        param.append("{\"collection\":\"").append(esc(collection)).append("\",\"field\":\"").append(esc(field)).append("\",")
+        param.append("\"denseB64\":\"").append(toBase64String(VectorCodecLike.encode(dense))).append("\",\"limit\":")
+            .append(limit).append(r'}')
         hits(call('hydra.searchDense', '{"param":${param}}'))
     }
 
     public func searchSparse(collection: String, tokens: HashMap<Int64, Float64>,
                              limit: Int64): ArrayList<VectorHit> {
-        var ids = ''
-        var weights = ''
+        let ids = StringGenerator()
+        let weights = StringGenerator()
         for((token, weight) in tokens){
-            if(!ids.isEmpty()){
-                ids += ','
-                weights += ','
+            if(ids.size > 0){
+                ids.append(r',')
+                weights.append(r',')
             }
-            ids += token.toString()
-            weights += weight.toString()
+            ids.append(token)
+            weights.append(weight)
         }
-        let param = '{"collection":"${esc(collection)}","tokenIds":[${ids}],'
-            + '"weights":[${weights}],"limit":${limit}}'
+        let param = StringGenerator()
+        param.append("{\"collection\":\"").append(esc(collection)).append("\",\"tokenIds\":[").append(ids)
+        param.append("],\"weights\":[").append(weights).append("],\"limit\":").append(limit).append(r'}')
         hits(call('hydra.searchSparse', '{"param":${param}}'))
     }
 
@@ -159,18 +165,18 @@ class HttpTransport <: HydraTransport {
 
     public func idsFiltered(collection: String, filters: HashMap<String, String>,
                             offset: Int64, limit: Int64): ArrayList<String> {
-        var body = '{'
-        var first = true
+        let body = StringGenerator()
+        body.append(r'{')
         for((field, value) in filters){
-            if(!first){
-                body += ','
+            if(body.size > 1){
+                body.append(r',')
             }
-            first = false
-            body += '"${esc(field)}":"${esc(value)}"'
+            body.append(r'"').append(esc(field)).append("\":\"").append(esc(value)).append(r'"')
         }
-        body += '}'
-        let param = '{"collection":"${esc(collection)}","offset":${offset},'
-            + '"limit":${limit},"filters":${body}}'
+        body.append(r'}')
+        let param = StringGenerator()
+        param.append("{\"collection\":\"").append(esc(collection)).append("\",\"offset\":").append(offset)
+        param.append(",\"limit\":").append(limit).append(",\"filters\":").append(body).append(r'}')
         let response = parse<IdsEnvelope>(call('hydra.ids', '{"param":${param}}'))
         let result = ArrayList<String>()
         for(id in response.result.ids){
