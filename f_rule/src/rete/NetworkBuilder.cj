@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
+import fountain::f_base.StringGenerator
 import std.collection.{ArrayList, HashMap, HashSet}
 import std.sync.Mutex
 import fountain::f_log.LoggerFactory
@@ -132,14 +133,12 @@ public class NetworkBuilder {
 
     private static func warnCoverage(space: String, stats: IndexCoverage,
         threshold: Float64): Unit {
-        var fields = ""
-        var index = 0
+        let fields = StringGenerator()
         for ((typeTag, field) in stats.suggestions) {
-            if (index > 0) {
-                fields += ", "
+            if (fields.size > 0) {
+                fields.append(", ")
             }
-            fields += "${typeTag}.${field}"
-            index += 1
+            fields.append(typeTag).append(r'.').append(field)
         }
         NetworkBuilder.log.warn(
             "Rete 网络（空间 ${space}）索引覆盖率 ${stats.coverage} 低于阈值 ${threshold}" +

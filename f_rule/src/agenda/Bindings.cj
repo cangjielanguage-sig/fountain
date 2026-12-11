@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.agenda
 
+import fountain::f_base.StringGenerator
 import std.collection.{ArrayList, HashMap}
 import fountain::f_rule.fact.{Fact, FactHandle, IdentifiedFact}
 
@@ -130,20 +131,20 @@ public class Bindings {
      * 事实实例有进程内身份（`IdentifiedFact`）时用身份，否则退化为句柄。
      */
     public func sortKey(): String {
-        var out = ""
+        let out = StringGenerator()
         for (name in names()) {
-            out = out + "${name}="
+            out.append(name).append(r'=')
             match (facts_.get(name)) {
                 case Some(fact) =>
                     match (fact as IdentifiedFact) {
-                        case Some(identified) => out = out + "${identified.identity}"
-                        case None => out = out + Bindings.handleKey(handles_.get(name))
+                        case Some(identified) => out.append(identified.identity.toString())
+                        case None => out.append(Bindings.handleKey(handles_.get(name)))
                     }
-                case None => out = out + Bindings.handleKey(handles_.get(name))
+                case None => out.append(Bindings.handleKey(handles_.get(name)))
             }
-            out = out + ";"
+            out.append(r';')
         }
-        out
+        out.toString()
     }
 
     private static func handleKey(handle: ?FactHandle): String {

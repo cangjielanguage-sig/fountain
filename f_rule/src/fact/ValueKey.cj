@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.fact
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.numeric.BigInt
 import std.math.numeric.Decimal
@@ -312,11 +313,13 @@ public class ValueKey <: Hashable & Comparable<ValueKey> {
             case BoolValue(v) => "b:${v}"
             case TimeValue(v) => "t:${v}"
             case ListValue(v) =>
-                var out = "l:["
+                let out = StringGenerator()
+                out.append("l:[")
                 for (item in v) {
-                    out = out + item.encode() + ","
+                    out.append(item.encode()).append(r',')
                 }
-                out + "]"
+                out.append(r']')
+                out.toString()
         }
     }
 

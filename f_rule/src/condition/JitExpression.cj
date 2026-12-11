@@ -397,16 +397,6 @@ public class JitExpression {
     }
 
     private static func join(items: Array<String>, separator: String): String {
-        var out = ""
-        var first = true
-        for (item in items) {
-            if (first) {
-                out = item
-                first = false
-            } else {
-                out = out + separator + item
-            }
-        }
-        out
+        String.join(items, delimiter: separator)
     }
 }

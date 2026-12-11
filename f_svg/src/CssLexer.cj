@@ -415,14 +415,14 @@ internal func decodeCssIdent(raw: String): String {
             let end = consumeCssEscape(bytes, i)
             let content = raw[i + 1..end]
             if (content.size > 0 && isCssHexDigit(content.unsafeBytes()[0])) {
-                var hexText = ""
+                let hexText = StringGenerator()
                 var k = 0
                 let contentBytes = content.unsafeBytes()
                 while (k < contentBytes.size && isCssHexDigit(contentBytes[k])) {
-                    hexText = hexText + content[k..k + 1]
+                    hexText.append(Rune(UInt32(contentBytes[k])))
                     k++
                 }
-                match (parseCssHexCodePoint(hexText)) {
+                match (parseCssHexCodePoint(hexText.toString())) {
                     case Some(rune) => out.append(rune)
                     case None => out.append("\u{FFFD}")
                 }
