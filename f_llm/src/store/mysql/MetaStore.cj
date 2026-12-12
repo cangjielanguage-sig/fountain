@@ -212,8 +212,47 @@ private func boolOf(value: ?Any): Bool {
             match(raw){
                 case flag: Bool => flag
                 case number: Int64 => number != 0
+                case number: Int32 => number != 0
+                case number: Int16 => number != 0
+                case number: Int8 => number != 0
+                case number: UInt8 => number != 0
+                case number: UInt16 => number != 0
+                case number: UInt32 => number != 0
+                case number: UInt64 => number != 0
                 case option: Option<Bool> => match(option){
                     case Some(flag) => flag
+                    case None => false
+                }
+                case option: Option<Int64> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<Int32> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<Int16> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<Int8> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<UInt8> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<UInt16> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<UInt32> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<UInt64> => match(option){
+                    case Some(number) => number != 0
                     case None => false
                 }
                 case _ => false
