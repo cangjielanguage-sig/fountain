@@ -203,6 +203,10 @@ private func floatOf(value: ?Any): Float64 {
                 case number: Float64 => number
                 case number: Float32 => Float64(number)
                 case number: Int64 => Float64(number)
+                case option: Option<Float64> => match(option){
+                    case Some(number) => number
+                    case None => -1.0f64
+                }
                 case _ => -1.0f64
             }
         case None => -1.0f64
@@ -215,6 +219,10 @@ private func boolOf(value: ?Any): Bool {
             match(raw){
                 case flag: Bool => flag
                 case number: Int64 => number != 0
+                case option: Option<Bool> => match(option){
+                    case Some(flag) => flag
+                    case None => false
+                }
                 case _ => false
             }
         case None => false
