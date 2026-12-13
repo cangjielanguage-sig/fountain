@@ -145,9 +145,7 @@ private func cssVarVisited(visited: Array<String>, name: String): Bool {
 
 private func cssVarPush(visited: Array<String>, name: String): Array<String> {
     let next = ArrayList<String>()
-    for (item in visited) {
-        next.add(item)
-    }
+        next.add(all: visited)
     next.add(name)
     next.toArray()
 }

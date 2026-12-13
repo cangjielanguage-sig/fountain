@@ -158,9 +158,7 @@ internal func stemLeafRows(
         throw chartInvalidValue("leafDigits", "叶位数必须为 0 到 6 的整数")
     }
     let sorted = ArrayList<Float64>()
-    for (value in values) {
-        sorted.add(value)
-    }
+        sorted.add(all: values)
     for (i in 1..sorted.size) {
         var j = i
         while (j > 0 && sorted[j] < sorted[j - 1]) {

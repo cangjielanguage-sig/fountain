@@ -695,9 +695,7 @@ public class MockDBCoreTest {
         MOCKDB.clear()
         let capturedArgs = ArrayList<Any>()
         MOCKDB.execution = {_: String, args: ArrayList<Any> =>
-            for (a in args) {
-                capturedArgs.add(a)
-            }
+                capturedArgs.add(all: args)
         }
         let conn = MockConnection()
         let stmt = conn.prepareStatement('INSERT INTO t(a, b, c) VALUES(?, ?, ?)')

@@ -173,9 +173,7 @@ public class TreemapChart <: Chart {
 
     private func sortChildren(node: TreemapNode): Array<TreemapNode> {
         let sorted = ArrayList<TreemapNode>()
-        for (child in node.children) {
-            sorted.add(child)
-        }
+            sorted.add(all: node.children)
         for (i in 1..sorted.size) {
             var j = i
             while (j > 0 && nodeValue(sorted[j]) > nodeValue(sorted[j - 1])) {

@@ -137,9 +137,7 @@ public class NameTable {
             rejectFormat('名字表键未严格升序或重复: fnId=${fnId}, slot=${slot}（§11.6）')
         }
         this.entries.add(e)
-        for (b in bs) {
-            this.strBytes.add(b)
-        }
+            this.strBytes.add(all: bs)
     }
 
     public func freeze(): Unit {

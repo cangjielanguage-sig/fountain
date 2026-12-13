@@ -93,9 +93,7 @@ internal class BackendX86_64 <: Backend {
             let fn = unit.dir.at(i)
             match (X86Compiler.compileFunction(unit, fn)) {
                 case Some(b) =>
-                    for (x in b) {
-                        out.add(x)
-                    }
+                        out.add(all: b)
                 case None => return false
             }
             i = i + 1
@@ -359,9 +357,7 @@ internal class BackendX86_64 <: Backend {
         for (b in [0x48u8, 0x8Bu8, 0x44u8, 0x24u8, 0x08u8]) {
             out.add(b) // mov rax,[rsp+8]
         }
-        for (b in opBytes) {
-            out.add(b)
-        }
+            out.add(all: opBytes)
         for (b in [0x48u8, 0x89u8, 0x44u8, 0x24u8, 0x08u8]) {
             out.add(b) // mov [rsp+8],rax
         }
@@ -377,9 +373,7 @@ internal class BackendX86_64 <: Backend {
         for (b in [0x48u8, 0x8Bu8, 0x44u8, 0x24u8, 0x08u8]) {
             out.add(b) // mov rax,[rsp+8]
         }
-        for (b in opBytes) {
-            out.add(b)
-        }
+            out.add(all: opBytes)
         for (b in [0x0Fu8, 0x80u8, 0x00u8, 0x00u8, 0x00u8, 0x00u8]) {
             out.add(b) // jo <bail:3>
         }
@@ -421,9 +415,7 @@ internal class BackendX86_64 <: Backend {
         for (x in [0x48u8, 0x8Bu8, 0x44u8, 0x24u8, 0x08u8, 0x48u8, 0x3Bu8, 0x04u8, 0x24u8]) {
             out.add(x)
         }
-        for (x in setcc) {
-            out.add(x)
-        }
+            out.add(all: setcc)
         for (x in [0x0Fu8, 0xB6u8, 0xC0u8, 0x48u8, 0x89u8, 0x44u8, 0x24u8, 0x08u8,
             0x48u8, 0x83u8, 0xC4u8, 0x08u8]) {
             out.add(x)
@@ -1030,9 +1022,7 @@ internal class BackendX86_64 <: Backend {
         for (x in [0x66u8, 0x48u8, 0x0Fu8, 0x6Eu8, 0xC8u8]) {
             out.add(x) // movq xmm1,rax
         }
-        for (x in opBytes) {
-            out.add(x)
-        }
+            out.add(all: opBytes)
         BackendX86_64.appendNanTail(out)
         for (x in [0xF2u8, 0x0Fu8, 0x11u8, 0x04u8, 0x24u8]) {
             out.add(x)
@@ -1320,9 +1310,7 @@ internal class BackendX86_64 <: Backend {
         for (x in [0x48u8, 0x8Bu8, 0x04u8, 0x24u8]) {
             out.add(x) // mov rax,[rsp]
         }
-        for (x in opBytes) {
-            out.add(x)
-        }
+            out.add(all: opBytes)
         for (x in [0x48u8, 0x89u8, 0x04u8, 0x24u8]) {
             out.add(x) // mov [rsp],rax
         }
@@ -1355,9 +1343,7 @@ internal class BackendX86_64 <: Backend {
             0x48u8, 0x83u8, 0xC4u8, 0x08u8, 0x48u8, 0x3Bu8, 0xC1u8]) {
             out.add(x)
         }
-        for (x in cmov) {
-            out.add(x)
-        }
+            out.add(all: cmov)
         for (x in [0x48u8, 0x89u8, 0x04u8, 0x24u8]) {
             out.add(x)
         }
@@ -1489,9 +1475,7 @@ internal class BackendX86_64 <: Backend {
         for (x in [0x48u8, 0x8Bu8, 0x44u8, 0x24u8, 0x08u8, 0x48u8, 0x8Bu8, 0x0Cu8, 0x24u8]) {
             out.add(x)
         }
-        for (x in shiftBytes) {
-            out.add(x)
-        }
+            out.add(all: shiftBytes)
         for (x in [0x48u8, 0x89u8, 0x44u8, 0x24u8, 0x08u8, 0x48u8, 0x83u8, 0xC4u8, 0x08u8]) {
             out.add(x)
         }

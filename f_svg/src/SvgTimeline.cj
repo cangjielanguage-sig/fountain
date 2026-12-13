@@ -1272,9 +1272,7 @@ private func cloneSvgDocument(source: SvgDocument): SvgDocument {
     for (node in source.epilog) {
         document.epilog.add(cloneSvgNode(node))
     }
-    for (warning in source.warnings) {
-        document.warnings.add(warning)
-    }
+        document.warnings.add(all: source.warnings)
     document
 }
 

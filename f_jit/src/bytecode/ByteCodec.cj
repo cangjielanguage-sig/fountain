@@ -245,9 +245,7 @@ public class ByteWriter {
 
     /** 追加一段原始字节（段拼接、字符串载荷）。 */
     public func wBytes(bs: Array<UInt8>): Unit {
-        for (b in bs) {
-            this.buf.add(b)
-        }
+            this.buf.add(all: bs)
     }
 
     /** 已写出字节数（段长 / 偏移计算用）。 */

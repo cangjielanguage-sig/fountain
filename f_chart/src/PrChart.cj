@@ -196,9 +196,7 @@ public class PrChart <: Chart {
 
     private func sortPoints(points: ArrayList<PrPoint>): Array<PrPoint> {
         let sorted = ArrayList<PrPoint>()
-        for (point in points) {
-            sorted.add(point)
-        }
+            sorted.add(all: points)
         for (i in 1..sorted.size) {
             var j = i
             while (j > 0 && sorted[j].x < sorted[j - 1].x) {

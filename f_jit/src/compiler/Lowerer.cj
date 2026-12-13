@@ -186,9 +186,7 @@ internal class Lowerer {
     /** 按 `(fnId, slot)` 升序写入名字表（§11.6 稀疏名字段的顺序约束）。 */
     private func flushNames(): Unit {
         var arr = ArrayList<(UInt32, Int64, String)>()
-        for (x in this.pendingNames) {
-            arr.add(x)
-        }
+            arr.add(all: this.pendingNames)
         var i = 1
         while (i < arr.size) {
             let cur = arr[i]
@@ -3743,9 +3741,7 @@ internal class Lowerer {
                 }
             case AstExpr.Closure(l, _) =>
                 let inner = ArrayList<String>()
-                for (x in locals) {
-                    inner.add(x)
-                }
+                    inner.add(all: locals)
                 for (p in l.params) {
                     if (!inner.contains(p.name)) {
                         inner.add(p.name)
@@ -3862,12 +3858,8 @@ internal class Lowerer {
             exp = if (eneg) { 0 - ev } else { ev }
         }
         var digits = ArrayList<UInt8>()
-        for (b in intDigits) {
-            digits.add(b)
-        }
-        for (b in fracDigits) {
-            digits.add(b)
-        }
+            digits.add(all: intDigits)
+            digits.add(all: fracDigits)
         var j = 0
         while (j + 1 < digits.size && digits[j] == 0x30u8) {
             j = j + 1

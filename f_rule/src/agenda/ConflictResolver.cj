@@ -83,9 +83,7 @@ public class CompositeResolver <: ConflictResolver {
 
     public init(resolvers: Array<ConflictResolver>) {
         let copy = ArrayList<ConflictResolver>()
-        for (resolver in resolvers) {
-            copy.add(resolver)
-        }
+            copy.add(all: resolvers)
         this.resolvers_ = copy.toArray()
     }
 

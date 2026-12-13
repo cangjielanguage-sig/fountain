@@ -239,9 +239,7 @@ public class BetaNode <: ReteNode & TokenSink & RightSink {
     /** 范围探测返回数组，统一成列表以便与索引直读路径共用调用点。 */
     private static func asList(items: Array<FactHandle>): ArrayList<FactHandle> {
         let out = ArrayList<FactHandle>()
-        for (item in items) {
-            out.add(item)
-        }
+            out.add(all: items)
         out
     }
 

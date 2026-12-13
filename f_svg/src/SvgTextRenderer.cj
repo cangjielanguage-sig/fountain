@@ -326,9 +326,7 @@ public class SvgTextRenderer {
                 let key = "${text.identity}|${styleTree.version}|${rootIdentity}"
                 match (cache.get(key)) {
                     case Some(entry) =>
-                        for (warning in entry.warnings) {
-                            this.warnings.add(warning)
-                        }
+                            this.warnings.add(all: entry.warnings)
                         return entry.layout
                     case None =>
                         let start = this.warnings.size
@@ -597,9 +595,7 @@ public class SvgTextRenderer {
             }
             let sortedColumns = ArrayList<Float64>()
             let remaining = ArrayList<Float64>()
-            for (column in logicalColumns) {
-                remaining.add(column)
-            }
+                remaining.add(all: logicalColumns)
             while (remaining.size > 0) {
                 var minimum = 0
                 for (position in 1..remaining.size) {
@@ -815,9 +811,7 @@ public class SvgTextRenderer {
         }
         let commands = ArrayList<SvgPathCommand>()
         for (run in runs) {
-            for (command in run.path.commands) {
-                commands.add(command)
-            }
+                commands.add(all: run.path.commands)
         }
         Some(SvgPathData(commands.toArray()))
     }

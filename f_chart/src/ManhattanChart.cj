@@ -247,9 +247,7 @@ internal func manhattanPositions(
         }
     }
     let positions = ArrayList<Float64>()
-    for (value in xs) {
-        positions.add(value)
-    }
+        positions.add(all: xs)
     var offset = 0.0
     var previousMax = 0.0
     var firstGroup = true

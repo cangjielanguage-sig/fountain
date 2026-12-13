@@ -94,9 +94,7 @@ public class StreamgraphChart <: Chart {
             if (config.xAxis.labels.size != columns) {
                 throw chartInvalidValue("xAxis.labels", "标签数量与数据长度不一致")
             }
-            for (label in config.xAxis.labels) {
-                labels.add(label)
-            }
+                labels.add(all: config.xAxis.labels)
         } else {
             for (index in 0..columns) {
                 labels.add((index + 1).toString())

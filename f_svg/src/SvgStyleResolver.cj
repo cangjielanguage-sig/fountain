@@ -105,9 +105,7 @@ public class SvgStyleResolver <: ToString {
         this.warnings.clear()
         this.prepare(Some(root))
         this.fontFaces.clear()
-        for (face in this.mergedFontFaces) {
-            this.fontFaces.add(face)
-        }
+            this.fontFaces.add(all: this.mergedFontFaces)
         let tree = SvgComputedStyleTree()
         this.computeSubtree(root, Option<SvgComputedStyle>.None, tree)
         tree
@@ -172,9 +170,7 @@ public class SvgStyleResolver <: ToString {
         for (rule in this.sheet.rules) {
             rules.add(CssRule(rule.selectors, rule.declarations, rule.order, media: rule.media))
         }
-        for (face in this.sheet.fontFaces) {
-            faces.add(face)
-        }
+            faces.add(all: this.sheet.fontFaces)
         match (root) {
             case Some(element) =>
                 let texts = ArrayList<String>()
@@ -182,9 +178,7 @@ public class SvgStyleResolver <: ToString {
                 var styleIndex = 1
                 for (text in texts) {
                     let parsed = this.parseStyleText(text)
-                    for (face in parsed.fontFaces) {
-                        faces.add(face)
-                    }
+                        faces.add(all: parsed.fontFaces)
                     for (profile in parsed.colorProfiles) {
                         this.declaredColorProfiles[profile.name] = true
                     }

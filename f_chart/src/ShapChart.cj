@@ -173,9 +173,7 @@ public class ShapChart <: Chart {
 /** 按贡献绝对值降序稳定排序。 */
 internal func shapOrder(items: ArrayList<ShapContribution>): Array<ShapContribution> {
     let sorted = ArrayList<ShapContribution>()
-    for (item in items) {
-        sorted.add(item)
-    }
+        sorted.add(all: items)
     for (i in 1..sorted.size) {
         var j = i
         while (j > 0 && abs(sorted[j].value) > abs(sorted[j - 1].value)) {

@@ -105,9 +105,7 @@ public class ExcelDocument {
             case Some(v) => v
             case None => info.date1904
         }
-        for (warning in info.warnings) {
-            warnings_.add(warning)
-        }
+            warnings_.add(all: info.warnings)
         var sst = SharedStringTable.empty()
         if (options.loadSharedStrings) {
             match (zip.read("xl/sharedStrings.xml")) {
@@ -397,9 +395,7 @@ private func parseAndFill(
             )
         }
     }
-    for (warning in parsed.warnings) {
-        warnings.add(warning)
-    }
+        warnings.add(all: parsed.warnings)
 }
 
 /** 懒加载源：第一次访问某个 sheet 时重新打开 ZIP 并只解析该部件。 */

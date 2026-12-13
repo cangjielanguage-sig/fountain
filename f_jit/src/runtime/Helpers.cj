@@ -983,9 +983,7 @@ internal func replaceSpans(re: Regex, input: String, repl: String, from: Int64, 
         }
         let inRange = i >= from && (count < 0 || i < from + count)
         if (inRange) {
-            for (b in rbs) {
-                out.add(b)
-            }
+                out.add(all: rbs)
         } else {
             var k2 = s
             while (k2 < e) {

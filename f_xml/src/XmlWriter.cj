@@ -340,9 +340,7 @@ public class XmlWriter {
             let encoded = this.encoder.encode(piece)
             let decoded = this.decoder.decode(encoded)
             if (decoded == piece) {
-                for (b in encoded) {
-                    out.add(b)
-                }
+                    out.add(all: encoded)
             } else {
                 if (this.options.onInvalidChar == InvalidCharMode.Throw) {
                     throw XmlException(

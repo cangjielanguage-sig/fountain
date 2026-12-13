@@ -57,9 +57,7 @@ internal func m6GsubContextSubtable(
         w.u16(sequence).u16(lookup)
     }
     for (bytes in coverages) {
-        for (byte in bytes) {
-            w.data.add(byte)
-        }
+            w.data.add(all: bytes)
     }
     w.toArray()
 }
@@ -103,9 +101,7 @@ internal func m6GsubChainContextSubtable(
         w.u16(sequence).u16(lookup)
     }
     for (bytes in coverages) {
-        for (byte in bytes) {
-            w.data.add(byte)
-        }
+            w.data.add(all: bytes)
     }
     w.toArray()
 }
@@ -144,9 +140,7 @@ internal func m6GsubTable(
             subOffset += Int64(subtable.size)
         }
         for (subtable in subtables) {
-            for (byte in subtable) {
-                w.data.add(byte)
-            }
+                w.data.add(all: subtable)
         }
         let body = w.toArray()
         lookupBodies.add(body)
@@ -174,9 +168,7 @@ internal func m6GsubTable(
         w.u16(offset)
     }
     for (body in lookupBodies) {
-        for (byte in body) {
-            w.data.add(byte)
-        }
+            w.data.add(all: body)
     }
     w.toArray()
 }

@@ -29,9 +29,7 @@ internal func sortedNumbers(ev: Evaluator, args: Array<Expr>): (ArrayList<Float6
             case Some(e) => return (values, Some(e))
             case None => ()
         }
-        for (v in nums) {
-            values.add(v)
-        }
+            values.add(all: nums)
     }
     for (i in 1..values.size) {
         let key = values[i]
@@ -75,9 +73,7 @@ internal func fnStdev(ev: Evaluator, args: Array<Expr>, sample: Bool): CalcValue
             case Some(e) => return CalcValue.Error(e)
             case None => ()
         }
-        for (v in nums) {
-            values.add(v)
-        }
+            values.add(all: nums)
     }
     match (stdevOf(values, sample)) {
         case Some(v) => CalcValue.Number(v)
@@ -93,9 +89,7 @@ internal func fnVariance(ev: Evaluator, args: Array<Expr>, sample: Bool): CalcVa
             case Some(e) => return CalcValue.Error(e)
             case None => ()
         }
-        for (v in nums) {
-            values.add(v)
-        }
+            values.add(all: nums)
     }
     match (stdevOf(values, sample)) {
         case Some(v) => CalcValue.Number(v * v)
@@ -123,9 +117,7 @@ internal func fnLargeSmall(ev: Evaluator, args: Array<Expr>, largest: Bool): Cal
             case Some(e) => return CalcValue.Error(e)
             case None => ()
         }
-        for (v in nums) {
-            real.add(v)
-        }
+            real.add(all: nums)
     }
     for (i in 1..real.size) {
         let key = real[i]
@@ -471,15 +463,11 @@ internal func fnXLookup(ev: Evaluator, args: Array<Expr>): CalcValue {
     let lookup = scalarize(ev.arg(args, 0))
     let lookupValues = ArrayList<CalcValue>()
     for (row in gridOf(ev.arg(args, 1))) {
-        for (item in row) {
-            lookupValues.add(item)
-        }
+            lookupValues.add(all: row)
     }
     let results = ArrayList<CalcValue>()
     for (row in gridOf(ev.arg(args, 2))) {
-        for (item in row) {
-            results.add(item)
-        }
+            results.add(all: row)
     }
     var notFound: ?CalcValue = None
     if (args.size > 3) {

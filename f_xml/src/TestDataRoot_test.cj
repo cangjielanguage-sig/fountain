@@ -209,9 +209,7 @@ internal class FlatJson {
                 if (n <= 0) {
                     reading = false
                 } else {
-                    for (i in 0..n) {
-                        bytes.add(buffer[i])
-                    }
+                        bytes.add(all: buffer[0..n])
                 }
             }
             String.fromUtf8(bytes.toArray())

@@ -96,9 +96,7 @@ internal func fnSort(ev: Evaluator, args: Array<Expr>): CalcValue {
         return CalcValue.Error(CalcError.Value)
     }
     let rows = ArrayList<Array<CalcValue>>()
-    for (row in grid) {
-        rows.add(row)
-    }
+        rows.add(all: grid)
     for (i in 1..rows.size) {
         let key = rows[i]
         let keyValue = key[sortIndex - 1]

@@ -55,9 +55,7 @@ class FlowInitializer_test {
 
     private static func scriptsOf(values: Array<String>): ArrayList<String> {
         let out = ArrayList<String>()
-        for (v in values) {
-            out.add(v)
-        }
+            out.add(all: values)
         out
     }
 

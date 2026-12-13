@@ -61,12 +61,8 @@ public class X86Compiler {
             case None => return None
         }
         let out = ArrayList<UInt8>()
-        for (b in pre) {
-            out.add(b)
-        }
-        for (b in body) {
-            out.add(b)
-        }
+            out.add(all: pre)
+            out.add(all: body)
         out.toArray()
     }
 }

@@ -428,9 +428,7 @@ internal func fnMedian(ev: Evaluator, args: Array<Expr>): CalcValue {
             case Some(e) => return CalcValue.Error(e)
             case None => ()
         }
-        for (v in nums) {
-            values.add(v)
-        }
+            values.add(all: nums)
     }
     if (values.size == 0) {
         return CalcValue.Error(CalcError.Num)

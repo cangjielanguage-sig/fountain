@@ -108,9 +108,7 @@ public class RuleSetFlow {
     public func join(branches: Array<String>, output: String): RuleSetFlow {
         ensureStarted()
         let groups = ArrayList<Array<String>>()
-        for (group in joinGroups_) {
-            groups.add(group)
-        }
+            groups.add(all: joinGroups_)
         groups.add(branches)
         Reachability.validateJoinBranches(groups.toArray())
         joinGroups_.add(branches)

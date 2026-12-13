@@ -27,12 +27,8 @@ public class ByteSniffer_test {
 
     private func concat(a: Array<Byte>, b: Array<Byte>): Array<Byte> {
         let out = ArrayList<Byte>()
-        for (x in a) {
-            out.add(x)
-        }
-        for (x in b) {
-            out.add(x)
-        }
+            out.add(all: a)
+            out.add(all: b)
         out.toArray()
     }
 

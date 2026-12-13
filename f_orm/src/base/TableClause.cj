@@ -454,13 +454,9 @@ public class IntoClause<T> <: TableClause<T> where T <: QueryMappersInit<T> {
             throw ORMException("ignores and includes can't be used together")
         }
         let ignoresSet = HashSet<Column>()
-        for(ignore in ignores){
-            ignoresSet.add(ignore)
-        }
+            ignoresSet.add(all: ignores)
         let includesSet = HashSet<Column>()
-        for(include in includes){
-            includesSet.add(include)
-        }
+            includesSet.add(all: includes)
         var i = 0
         for (mapper in T.queryMappers().mappers) {
             let column = Column(mapper.dataType.columnName)

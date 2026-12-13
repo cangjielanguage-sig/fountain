@@ -91,9 +91,7 @@ public class CandlestickChart <: Chart {
             if (config.xAxis.labels.size != candleArray.size) {
                 throw chartInvalidValue("xAxis.labels", "标签数量与数据长度不一致")
             }
-            for (label in config.xAxis.labels) {
-                labels.add(label)
-            }
+                labels.add(all: config.xAxis.labels)
         } else {
             for (candle in candleArray) {
                 labels.add(candle.date)

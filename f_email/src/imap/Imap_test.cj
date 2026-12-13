@@ -63,9 +63,7 @@ class CollectingSink <: FetchSink {
     var meta: ?FetchMeta = None
 
     public func onBodyChunk(chunk: Array<Byte>): Unit {
-        for (b in chunk) {
-            chunks.add(b)
-        }
+            chunks.add(all: chunk)
     }
 
     public func onComplete(completedMeta: FetchMeta): Unit {

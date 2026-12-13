@@ -194,9 +194,7 @@ public class PerfSupport {
     /** 字符串排序（差分比对用，稳定升序）。 */
     public static func sortedKeys(values: ArrayList<String>): Array<String> {
         let items = ArrayList<String>()
-        for (value in values) {
-            items.add(value)
-        }
+            items.add(all: values)
         var i = 1
         while (i < items.size) {
             let current = items[i]
@@ -213,9 +211,7 @@ public class PerfSupport {
 
     static func sorted(values: Array<Int64>): Array<Int64> {
         let items = ArrayList<Int64>()
-        for (value in values) {
-            items.add(value)
-        }
+            items.add(all: values)
         var i = 1
         while (i < items.size) {
             let current = items[i]

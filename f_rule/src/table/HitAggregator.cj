@@ -186,9 +186,7 @@ public class HitAggregator {
     /** 稳定插入排序：同键保持输入顺序（行序）。 */
     private func sorted(hits: Array<TableHit>, less: (TableHit, TableHit) -> Bool): Array<TableHit> {
         let items = ArrayList<TableHit>(hits.size)
-        for (hit in hits) {
-            items.add(hit)
-        }
+            items.add(all: hits)
         var i = 1
         while (i < items.size) {
             let current = items[i]

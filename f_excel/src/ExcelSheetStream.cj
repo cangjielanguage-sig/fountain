@@ -144,9 +144,7 @@ public class ExcelSheetStream {
         this.sst = sst
         this.spoolFile = spoolFile
         this.spoolDir = spoolDir
-        for (warning in info.warnings) {
-            warnings_.add(warning)
-        }
+            warnings_.add(all: info.warnings)
     }
 
     public static func open(
@@ -326,9 +324,7 @@ public class ExcelSheetStream {
     }
 
     internal func absorb(parsed: ParsedSheet): Unit {
-        for (warning in parsed.warnings) {
-            warnings_.add(warning)
-        }
+            warnings_.add(all: parsed.warnings)
         lastMerges = parsed.merges
     }
 

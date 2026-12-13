@@ -233,9 +233,7 @@ public class FlowMapChart <: Chart {
 
     private func sortFlows(flows: ArrayList<FlowMapFlow>): Array<FlowMapFlow> {
         let sorted = ArrayList<FlowMapFlow>()
-        for (flow in flows) {
-            sorted.add(flow)
-        }
+            sorted.add(all: flows)
         for (i in 1..sorted.size) {
             var j = i
             while (j > 0 && sorted[j].value < sorted[j - 1].value) {

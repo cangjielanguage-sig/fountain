@@ -131,9 +131,7 @@ public class BetaMemory <: ReteNode {
         let out = ArrayList<Token>()
         match (eqIndex_[fieldKey].get(key)) {
             case Some(found) =>
-                for (token in found) {
-                    out.add(token)
-                }
+                    out.add(all: found)
             case None => ()
         }
         out.toArray()

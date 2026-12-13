@@ -319,9 +319,7 @@ public class RaincloudChart <: Chart {
 /** 插入排序，保证确定性。 */
 internal func sortRaincloud(values: Array<Float64>): Array<Float64> {
     let sorted = ArrayList<Float64>()
-    for (value in values) {
-        sorted.add(value)
-    }
+        sorted.add(all: values)
     for (i in 1..sorted.size) {
         var j = i
         while (j > 0 && sorted[j] < sorted[j - 1]) {

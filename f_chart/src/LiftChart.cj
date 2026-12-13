@@ -202,9 +202,7 @@ public class LiftChart <: Chart {
 /** 按 x 升序插入排序 `[x, y]` 点对。 */
 internal func sortLiftPoints(points: Array<Array<Float64>>): Array<Array<Float64>> {
     let sorted = ArrayList<Array<Float64>>()
-    for (point in points) {
-        sorted.add(point)
-    }
+        sorted.add(all: points)
     for (i in 1..sorted.size) {
         var j = i
         while (j > 0 && sorted[j][0] < sorted[j - 1][0]) {

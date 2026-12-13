@@ -235,9 +235,7 @@ public class FactBase {
             i += 1
         }
         handles.clear()
-        for (item in kept) {
-            handles.add(item)
-        }
+            handles.add(all: kept)
         dead.clear()
     }
 

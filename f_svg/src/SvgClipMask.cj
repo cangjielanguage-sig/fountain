@@ -760,9 +760,7 @@ private func rootOfSvgElement(element: SvgElement): SvgElement {
 
 private func appendSvgStackId(stack: Array<String>, id: String): Array<String> {
     let result = ArrayList<String>()
-    for (value in stack) {
-        result.add(value)
-    }
+        result.add(all: stack)
     result.add(id)
     result.toArray()
 }

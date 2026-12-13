@@ -80,9 +80,7 @@ internal func tuiStripAnsi(text: String): String {
 internal func tuiPlainLines(svg: String): Array<String> {
     let lines = tuiStripAnsi(svg).split("\n")
     let result = ArrayList<String>()
-    for (line in lines) {
-        result.add(line)
-    }
+        result.add(all: lines)
     if (!result.isEmpty() && result[result.size - 1].isEmpty()) {
         result.remove(at: result.size - 1)
     }

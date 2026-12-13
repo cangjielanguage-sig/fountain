@@ -62,9 +62,7 @@ class CollectOutput <: OutputStream {
     private let buffer = ArrayList<Byte>()
 
     public func write(bytes: Array<Byte>): Unit {
-        for (b in bytes) {
-            buffer.add(b)
-        }
+            buffer.add(all: bytes)
     }
 
     func bytes(): Array<Byte> {

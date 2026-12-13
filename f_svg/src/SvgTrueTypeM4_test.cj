@@ -189,12 +189,8 @@ internal func m4BuildTtf(
         m4TtfCompositeGlyph(1, 50)
     }
     let glyf = M4ByteWriter()
-    for (byte in simple) {
-        glyf.data.add(byte)
-    }
-    for (byte in composite) {
-        glyf.data.add(byte)
-    }
+        glyf.data.add(all: simple)
+        glyf.data.add(all: composite)
     let glyfBytes = glyf.toArray()
     let simpleLength = Int64(simple.size)
     let compositeLength = Int64(composite.size)
@@ -238,9 +234,7 @@ internal func m4BuildTtf(
     for (tag in M4_TTF_TABLES) {
         writer.padding(4)
         let data = tables.get(tag).getOrThrow()
-        for (byte in data) {
-            writer.data.add(byte)
-        }
+            writer.data.add(all: data)
     }
     writer.toArray()
 }

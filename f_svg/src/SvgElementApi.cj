@@ -96,9 +96,7 @@ internal class SvgBBoxRequest {
 
     func withUse(id: String): SvgBBoxRequest {
         let stack = ArrayList<String>()
-        for (value in this.useStack) {
-            stack.add(value)
-        }
+            stack.add(all: this.useStack)
         stack.add(id)
         SvgBBoxRequest(
             this.options,

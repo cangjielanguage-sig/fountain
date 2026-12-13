@@ -251,9 +251,7 @@ public class NetworkBuilder {
     /** 约束规范排序：算子 → 字段 → 右操作数 → 否定标志。 */
     static func sortedConstraints(constraints: Array<Constraint>): Array<Constraint> {
         let items = ArrayList<Constraint>()
-        for (constraint in constraints) {
-            items.add(constraint)
-        }
+            items.add(all: constraints)
         let keys = ArrayList<String>()
         for (constraint in items) {
             keys.add(constraintKey(constraint))

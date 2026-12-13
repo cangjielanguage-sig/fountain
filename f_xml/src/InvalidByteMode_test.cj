@@ -28,9 +28,7 @@ public class InvalidByteMode_test {
     private func concat(parts: Array<Array<Byte>>): Array<Byte> {
         let out = ArrayList<Byte>()
         for (part in parts) {
-            for (b in part) {
-                out.add(b)
-            }
+                out.add(all: part)
         }
         out.toArray()
     }

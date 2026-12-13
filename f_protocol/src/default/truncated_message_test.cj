@@ -57,9 +57,7 @@ private class DribbleInputStream <: InputStream {
 private class CollectOutputStream <: OutputStream {
     private let list = ArrayList<Byte>()
     public func write(bytes: Array<Byte>): Unit {
-        for (b in bytes) {
-            list.add(b)
-        }
+            list.add(all: bytes)
     }
     public func bytes(): Array<Byte> {
         list.toArray()

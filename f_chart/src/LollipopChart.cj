@@ -88,9 +88,7 @@ public class LollipopChart <: Chart {
 
         let labels = ArrayList<String>()
         if (!config.xAxis.labels.isEmpty()) {
-            for (label in config.xAxis.labels) {
-                labels.add(label)
-            }
+                labels.add(all: config.xAxis.labels)
         } else {
             var longest = 0
             for (item in series) {

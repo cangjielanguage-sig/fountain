@@ -44,9 +44,7 @@ class ResolveTask_test {
         let out = ArrayList<Event>()
         if (let multi: MultiEvent <- result) {
             if (let events: Iterable<Event> <- multi.data) {
-                for (event in events) {
-                    out.add(event)
-                }
+                    out.add(all: events)
             }
         }
         out

@@ -28,9 +28,7 @@ import fountain::f_mvc.MVCConfig
 class JsonRpcServer_test {
     static func arr(values: Array<JsonValue>): JsonArray {
         let list = ArrayList<JsonValue>()
-        for (v in values) {
-            list.add(v)
-        }
+            list.add(all: values)
         JsonArray(list: list)
     }
 

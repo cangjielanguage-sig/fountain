@@ -106,9 +106,7 @@ internal func m5BuildLayoutTtf(
 ): Array<Byte> {
     let tables = HashMap<String, Array<Byte>>()
     let order = ArrayList<String>()
-    for (tag in M5_TTF_BASE_TABLES) {
-        order.add(tag)
-    }
+        order.add(all: M5_TTF_BASE_TABLES)
     tables["head"] = m5TtfHead()
     tables["hhea"] = m5TtfHhea(advances.size)
     tables["maxp"] = m5TtfMaxp(advances.size)

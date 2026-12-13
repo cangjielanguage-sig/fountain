@@ -183,9 +183,7 @@ class TestSet <: ReadOnlySet<Any> {
 
     init(values: Array<Any>) {
         this.items = ArrayList<Any>()
-        for (value in values) {
-            this.items.add(value)
-        }
+            this.items.add(all: values)
     }
 
     public prop size: Int64 {

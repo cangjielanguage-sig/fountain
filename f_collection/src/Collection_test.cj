@@ -139,9 +139,7 @@ public class Collection_test {
         let array = createArray(16)
         let shuffled = shuffleArray(array)
         let queue = PriorityQueue<Int64>.create<Int64>()
-        for (v in shuffled) {
-            queue.add(v)
-        }
+            queue.add(all: shuffled)
         @Assert(array.size, queue.size)
         println(queue.toArray())
         var i = 0
@@ -156,9 +154,7 @@ public class Collection_test {
         let array = createArray(32)
         let shuffled = shuffleArray(array)
         let queue = PriorityQueue<Int64>.create<Int64>(growOnFull: false)
-        for (v in shuffled) {
-            queue.add(v)
-        }
+            queue.add(all: shuffled)
         @Assert(16, queue.size)
         println(queue.toArray())
     }
@@ -167,9 +163,7 @@ public class Collection_test {
         let array = createArray(32)
         let shuffled = shuffleArray(array)
         let queue = PriorityQueue<Int64>.create<Int64>()
-        for (v in shuffled) {
-            queue.add(v)
-        }
+            queue.add(all: shuffled)
         @Assert(array.size, queue.size)
         println(queue.toArray())
         var i = 0
@@ -188,9 +182,7 @@ public class Collection_test {
             capacity: 3,
             overSizePolicy: GrowSizePolicy<Int64, PriorityQueue<Int64>>()
         )
-        for (v in shuffled) {
-            queue.add(v)
-        }
+            queue.add(all: shuffled)
         @Assert(array.size, queue.size)
         var i = 0
         while (!queue.isEmpty()) {
@@ -203,9 +195,7 @@ public class Collection_test {
         let array = createArray(10)
         let shuffled = shuffleArray(array)
         let queue = PriorityQueue<Int64>.create<Int64>()
-        for (v in shuffled) {
-            queue.add(v)
-        }
+            queue.add(all: shuffled)
         queue.removeIf {v => v % 2 == 0}
         @Assert(queue.size, 5)
         var i = 0

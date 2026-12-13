@@ -210,9 +210,7 @@ class LevelManager {
             return result
         }
         let sstList = levels[level].load()
-        for (sst in sstList) {
-            result.add(sst)
-        }
+            result.add(all: sstList)
         result
     }
 

@@ -746,9 +746,7 @@ private func collectMiterPolylines(element: SvgElement): Array<SvgPolylinePath> 
             match (polyline.points) {
                 case Some(list) =>
                     let path = SvgPolylinePath()
-                    for (point in list.points) {
-                        path.points.add(point)
-                    }
+                        path.points.add(all: list.points)
                     result.add(path)
                 case None => ()
             }
@@ -756,9 +754,7 @@ private func collectMiterPolylines(element: SvgElement): Array<SvgPolylinePath> 
             match (polygon.points) {
                 case Some(list) =>
                     let path = SvgPolylinePath()
-                    for (point in list.points) {
-                        path.points.add(point)
-                    }
+                        path.points.add(all: list.points)
                     path.closed = true
                     result.add(path)
                 case None => ()

@@ -274,9 +274,7 @@ public class SurvivalChart <: Chart {
 
     private func sortPoints(points: ArrayList<SurvivalPoint>): Array<SurvivalPoint> {
         let sorted = ArrayList<SurvivalPoint>()
-        for (point in points) {
-            sorted.add(point)
-        }
+            sorted.add(all: points)
         for (i in 1..sorted.size) {
             var j = i
             while (j > 0 && sorted[j].time < sorted[j - 1].time) {

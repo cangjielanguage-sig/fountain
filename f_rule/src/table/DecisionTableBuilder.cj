@@ -89,9 +89,7 @@ public class DecisionTableBuilder {
 
     /** `Priority` 策略的输出比较顺序。 */
     public func outputOrder(names: Array<String>): DecisionTableBuilder {
-        for (name in names) {
-            outputOrder_.add(name)
-        }
+            outputOrder_.add(all: names)
         this
     }
 

@@ -740,17 +740,13 @@ protected class ReflectRegistrar {
     }
 
     private static func copyMethods(xs: Array<PublicMethod>): Array<PublicMethod> {        let list = ArrayList<PublicMethod>()
-        for (x in xs) {
-            list.add(x)
-        }
+            list.add(all: xs)
         list.toArray()
     }
 
     private static func copyFunctions(xs: Array<PredefinedFunction>): Array<PredefinedFunction> {
         let list = ArrayList<PredefinedFunction>()
-        for (x in xs) {
-            list.add(x)
-        }
+            list.add(all: xs)
         list.toArray()
     }
 

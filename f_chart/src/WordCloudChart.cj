@@ -196,9 +196,7 @@ internal func wordCloudFontSize(
 /** 按权重降序稳定排序。 */
 internal func wordCloudOrder(words: ArrayList<WordCloudWord>): Array<WordCloudWord> {
     let sorted = ArrayList<WordCloudWord>()
-    for (word in words) {
-        sorted.add(word)
-    }
+        sorted.add(all: words)
     for (i in 1..sorted.size) {
         var j = i
         while (j > 0 && sorted[j].weight > sorted[j - 1].weight) {

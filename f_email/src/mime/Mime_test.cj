@@ -370,9 +370,7 @@ func readAllBytes(input: InputStream): Array<Byte> {
         if (n <= 0) {
             break
         }
-        for (i in 0..n) {
-            out.add(buffer[i])
-        }
+            out.add(all: buffer[0..n])
     }
     out.toArray()
 }
@@ -423,9 +421,7 @@ class BufferOutput <: OutputStream {
     private let data = ArrayList<Byte>()
 
     public func write(buffer: Array<Byte>): Unit {
-        for (b in buffer) {
-            data.add(b)
-        }
+            data.add(all: buffer)
     }
 
     func bytes(): Array<Byte> {

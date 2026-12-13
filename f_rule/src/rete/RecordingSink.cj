@@ -97,9 +97,7 @@ public class RecordingSink <: ActivationSink {
             i += 1
         }
         items.clear()
-        for (item in kept) {
-            items.add(item)
-        }
+            items.add(all: kept)
         dead.clear()
     }
 }

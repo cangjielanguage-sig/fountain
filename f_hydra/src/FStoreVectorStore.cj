@@ -506,9 +506,7 @@ public class FStoreVectorStore <: VectorStore {
 
     public func filterFields(): Array<String> {
         let result = ArrayList<String>()
-        for(field in indexedFields){
-            result.add(field)
-        }
+            result.add(all: indexedFields)
         result.toArray()
     }
 
