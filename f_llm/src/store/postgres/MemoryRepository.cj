@@ -141,6 +141,11 @@ public class PostgresMemoryRepository <: MemoryRepository & RootService {
             case Some(raw) =>
                 match(raw){
                     case bytes: Array<Byte> => bytes
+                    // 可空列经 toMap 返回 Option<Array<Byte>>
+                    case option: Option<Array<Byte>> => match(option){
+                        case Some(bytes) => bytes
+                        case None => Array<Byte>()
+                    }
                     case _ => Array<Byte>()
                 }
             case None => Array<Byte>()
