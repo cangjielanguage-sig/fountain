@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.runtime
 
+import fountain::f_base.StringGenerator
 import std.sync.Mutex
 import fountain::f_jit.Compiler
 import fountain::f_log.LoggerFactory
@@ -61,8 +62,9 @@ public class RuleRuntime {
                         lazyWarned = true
                         lazyWarnings += 1
                         log.warn(
-                            "f_rule 未注入共享 Compiler（RuleRuntime.initCompiler），已惰性创建默认实例；" +
-                            "应用注册的类型可能不可见，脚本条件将在构建期报 SCRIPT_COMPILE"
+                            StringGenerator("f_rule 未注入共享 Compiler（RuleRuntime.initCompiler），已惰性创建默认实例；")
+                                .append("应用注册的类型可能不可见，脚本条件将在构建期报 SCRIPT_COMPILE")
+                                .toString()
                         )
                     }
                     created

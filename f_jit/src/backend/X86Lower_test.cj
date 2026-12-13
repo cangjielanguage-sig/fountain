@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.backend
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -138,8 +139,15 @@ public class X86Lower_test {
         // IMOD：÷0→2；除数 -1 直达零分支
         @Assert(X86Lower_test.hex(BackendX86_64.emitIMod()),
             head + '0F8400000000' +
-            '4899' + '48F7F9' + '4889542408' + '4883C408' + 'E900000000' +
-            '31D2' + '4889542408' + '4883C408')
+            StringGenerator('4899')
+                .append('48F7F9')
+                .append('4889542408')
+                .append('4883C408')
+                .append('E900000000')
+                .append('31D2')
+                .append('4889542408')
+                .append('4883C408')
+                .toString())
     }
 
     @TestCase
@@ -224,8 +232,12 @@ public class X86Lower_test {
         @Assert(X86Lower_test.hex(BackendX86_64.emitFMax()), mmHead + 'F20F5FC1' + mmTail)
         // FDIV_CHK
         @Assert(X86Lower_test.hex(BackendX86_64.emitFDivChk()),
-            '660F57C9' + '660F2E0C24' + '0F8A00000000' + '0F8400000000' +
-            X86Lower_test.hex(BackendX86_64.emitFDiv()))
+            StringGenerator('660F57C9')
+                .append('660F2E0C24')
+                .append('0F8A00000000')
+                .append('0F8400000000')
+                .append(X86Lower_test.hex(BackendX86_64.emitFDiv()))
+                .toString())
     }
 
     @TestCase
@@ -261,8 +273,15 @@ public class X86Lower_test {
     @TestCase
     public func toI64RangeGuard(): Unit {
         let head = 'F20F100424' + '660F2EC0' + '0F8A00000000' +
-            '48B8000000000000E043' + '66480F6EC8' + '660F2EC1' + '0F8300000000' +
-            '48B8000000000000E0C3' + '66480F6EC8' + '660F2EC1' + '0F8200000000'
+            StringGenerator('48B8000000000000E043')
+                .append('66480F6EC8')
+                .append('660F2EC1')
+                .append('0F8300000000')
+                .append('48B8000000000000E0C3')
+                .append('66480F6EC8')
+                .append('660F2EC1')
+                .append('0F8200000000')
+                .toString()
         @Assert(X86Lower_test.hex(BackendX86_64.emitToI64RangeGuarded()),
             head + 'F2480F2CC0' + '48890424')
     }
@@ -271,9 +290,12 @@ public class X86Lower_test {
     public func callHelperTemplateA(): Unit {
         let got = BackendX86_64.emitCallHelper(0x1000, 2)
         let expected = '4C89FF' + '488D742408' + 'BA02000000' +
-            '48B80010000000000000' + 'FFD0' +
-            '4889842408000000' + '4883C408' +
-            '49833F000F8500000000'
+            StringGenerator('48B80010000000000000')
+                .append('FFD0')
+                .append('4889842408000000')
+                .append('4883C408')
+                .append('49833F000F8500000000')
+                .toString()
         @Assert(X86Lower_test.hex(got), expected)
     }
 
@@ -281,9 +303,13 @@ public class X86Lower_test {
     public func callFuncTemplateB(): Unit {
         let got = BackendX86_64.emitCallFunc(0x2000, 1u32, 0u32, 2)
         let expected = '4C89FF' + '488D742408' + 'BA02000000' +
-            '48B80020000000000000' + 'FF9008000000' +
-            '49833F000F8500000000' + '49C7472800000000' +
-            '4889842408000000' + '4883C408'
+            StringGenerator('48B80020000000000000')
+                .append('FF9008000000')
+                .append('49833F000F8500000000')
+                .append('49C7472800000000')
+                .append('4889842408000000')
+                .append('4883C408')
+                .toString()
         @Assert(X86Lower_test.hex(got), expected)
     }
 
@@ -336,8 +362,14 @@ public class X86Lower_test {
     @TestCase
     public func isType(): Unit {
         @Assert(X86Lower_test.hex(BackendX86_64.emitIsType(4)),
-            '488B0424' + '4889C1' + '48C1E930' + '4881F904000000' +
-            '0F94C0' + '0FB6C0' + '48890424')
+            StringGenerator('488B0424')
+                .append('4889C1')
+                .append('48C1E930')
+                .append('4881F904000000')
+                .append('0F94C0')
+                .append('0FB6C0')
+                .append('48890424')
+                .toString())
     }
 
     @TestCase
@@ -384,8 +416,14 @@ public class X86Lower_test {
     @TestCase
     public func assertOp(): Unit {
         @Assert(X86Lower_test.hex(BackendX86_64.emitAssert(7)),
-            '488B0424' + '4883C408' + '4885C0' + '0F8500000000' +
-            '49C70707000000' + '31C0' + 'E900000000')
+            StringGenerator('488B0424')
+                .append('4883C408')
+                .append('4885C0')
+                .append('0F8500000000')
+                .append('49C70707000000')
+                .append('31C0')
+                .append('E900000000')
+                .toString())
     }
 
     @TestCase
@@ -451,8 +489,14 @@ public class X86Lower_test {
     @TestCase
     public func zeroArgHelper(): Unit {
         @Assert(X86Lower_test.hex(BackendX86_64.emitCallHelper0(0x8500)),
-            '4C89FF' + '31F6' + '31D2' + '48B80085000000000000' + 'FFD0' + '50' +
-            '49833F000F8500000000')
+            StringGenerator('4C89FF')
+                .append('31F6')
+                .append('31D2')
+                .append('48B80085000000000000')
+                .append('FFD0')
+                .append('50')
+                .append('49833F000F8500000000')
+                .toString())
     }
 
     @TestCase
@@ -486,9 +530,17 @@ public class X86Lower_test {
     @TestCase
     public func castThroughH17(): Unit {
         let head = 'FF3424' + '48B80400000000000000' + '50' + '4C89FF' + '488D742408' +
-            'BA02000000' + '48B80090000000000000' + 'FFD0' +
-            '4889842408000000' + '4883C408' + '85C0' + '0F8400000000' +
-            '58' + 'E900000000' + '58'
+            StringGenerator('BA02000000')
+                .append('48B80090000000000000')
+                .append('FFD0')
+                .append('4889842408000000')
+                .append('4883C408')
+                .append('85C0')
+                .append('0F8400000000')
+                .append('58')
+                .append('E900000000')
+                .append('58')
+                .toString()
         @Assert(X86Lower_test.hex(BackendX86_64.emitCast(0x9000, 4, 0)),
             head + '49C70707000000' + '31C0' + 'E900000000')
         @Assert(X86Lower_test.hex(BackendX86_64.emitCast(0x9000, 4, 1)),
@@ -504,14 +556,37 @@ public class X86Lower_test {
         @Assert(X86Lower_test.hex(BackendX86_64.emitIMax()),
             '488B0C24' + '488B442408' + '4883C408' + '483BC1' + '480F4CC1' + '48890424')
         @Assert(X86Lower_test.hex(BackendX86_64.emitIClz()),
-            '488B0C24' + '48C7C040000000' + '4885C9' + '0F8400000000' +
-            '480FBDC1' + '48353F000000' + '48890424')
+            StringGenerator('488B0C24')
+                .append('48C7C040000000')
+                .append('4885C9')
+                .append('0F8400000000')
+                .append('480FBDC1')
+                .append('48353F000000')
+                .append('48890424')
+                .toString())
         @Assert(X86Lower_test.hex(BackendX86_64.emitIPopcnt()),
-            '488B0424' + '4889C1' + '48D1E9' + '48BA5555555555555555' +
-            '4821D1' + '4829C8' + '4889C1' + '48BA3333333333333333' +
-            '4821D0' + '4821D1' + '48C1E902' + '4801C8' +
-            '4889C1' + '48C1E904' + '4801C8' + '48BA0F0F0F0F0F0F0F0F' +
-            '4821D0' + '48BA0101010101010101' + '480FAFC2' + '48C1E838' + '48890424')
+            StringGenerator('488B0424')
+                .append('4889C1')
+                .append('48D1E9')
+                .append('48BA5555555555555555')
+                .append('4821D1')
+                .append('4829C8')
+                .append('4889C1')
+                .append('48BA3333333333333333')
+                .append('4821D0')
+                .append('4821D1')
+                .append('48C1E902')
+                .append('4801C8')
+                .append('4889C1')
+                .append('48C1E904')
+                .append('4801C8')
+                .append('48BA0F0F0F0F0F0F0F0F')
+                .append('4821D0')
+                .append('48BA0101010101010101')
+                .append('480FAFC2')
+                .append('48C1E838')
+                .append('48890424')
+                .toString())
     }
 
     @TestCase
@@ -522,8 +597,18 @@ public class X86Lower_test {
         @Assert(X86Lower_test.hex(BackendX86_64.emitOrB()), '488B442408' + '480B0424' + binTail)
         @Assert(X86Lower_test.hex(BackendX86_64.emitXorB()), '488B442408' + '48330424' + binTail)
         @Assert(X86Lower_test.hex(BackendX86_64.emitCmpI()),
-            '488B442408' + '488B0C24' + '4883C408' + '483BC1' +
-            '0F9FC2' + '0F9CC0' + '0FB6C0' + '0FB6D2' + '29D0' + '4898' + '48890424')
+            StringGenerator('488B442408')
+                .append('488B0C24')
+                .append('4883C408')
+                .append('483BC1')
+                .append('0F9FC2')
+                .append('0F9CC0')
+                .append('0FB6C0')
+                .append('0FB6D2')
+                .append('29D0')
+                .append('4898')
+                .append('48890424')
+                .toString())
         @Assert(X86Lower_test.hex(BackendX86_64.emitCmpStr(0x9100)),
             X86Lower_test.hex(BackendX86_64.emitCallHelper(0x9100, 2)))
         @Assert(X86Lower_test.hex(BackendX86_64.emitCmpDec(0x9101)),
@@ -541,23 +626,48 @@ public class X86Lower_test {
         @Assert(nc.size, full.size - 10)
         // CALL_HELPER_V：不压结果，收全部实参
         @Assert(X86Lower_test.hex(BackendX86_64.emitCallHelperV(0x9201, 2)),
-            '4C89FF' + '488D742408' + 'BA02000000' + '48B80192000000000000' +
-            'FFD0' + '4883C410' + '49833F000F8500000000')
+            StringGenerator('4C89FF')
+                .append('488D742408')
+                .append('BA02000000')
+                .append('48B80192000000000000')
+                .append('FFD0')
+                .append('4883C410')
+                .append('49833F000F8500000000')
+                .toString())
         // LOOP_BACK：STACK_GUARD + H22 零参 + jmp
         @Assert(X86Lower_test.hex(BackendX86_64.emitLoopBack(0x9202, 64, 128)),
             X86Lower_test.hex(BackendX86_64.emitStackGuard(64, 128)) +
-            '4C89FF' + '31F6' + '31D2' + '48B80292000000000000' + 'FFD0' +
-            '49833F000F8500000000' + 'E900000000')
+            StringGenerator('4C89FF')
+                .append('31F6')
+                .append('31D2')
+                .append('48B80292000000000000')
+                .append('FFD0')
+                .append('49833F000F8500000000')
+                .append('E900000000')
+                .toString())
         // GUARD_TYPE mode0：压 tok + H19 双参
         @Assert(X86Lower_test.hex(BackendX86_64.emitGuardType(0x9203, 0x9204, 4, 0)),
-            '48B80400000000000000' + '50' +
-            X86Lower_test.hex(BackendX86_64.emitCallHelper(0x9204, 2)))
+            StringGenerator('48B80400000000000000')
+                .append('50')
+                .append(X86Lower_test.hex(BackendX86_64.emitCallHelper(0x9204, 2)))
+                .toString())
         // GUARD_TYPE mode1：H17 判定 + deopt(-1)
         let gt = X86Lower_test.hex(BackendX86_64.emitGuardType(0x9203, 0x9204, 4, 1))
         @Assert(gt, 'FF3424' + '48B80400000000000000' + '50' + '4C89FF' + '488D742408' +
-            'BA02000000' + '48B80392000000000000' + 'FFD0' +
-            '4889842408000000' + '4883C408' + '85C0' + '0F8400000000' +
-            '58' + 'E900000000' + '58' + '49C707FFFFFFFF' + '31C0' + 'E900000000')
+            StringGenerator('BA02000000')
+                .append('48B80392000000000000')
+                .append('FFD0')
+                .append('4889842408000000')
+                .append('4883C408')
+                .append('85C0')
+                .append('0F8400000000')
+                .append('58')
+                .append('E900000000')
+                .append('58')
+                .append('49C707FFFFFFFF')
+                .append('31C0')
+                .append('E900000000')
+                .toString())
         // TYPE_OF：H18 单参
         @Assert(X86Lower_test.hex(BackendX86_64.emitTypeOf(0x9205)),
             X86Lower_test.hex(BackendX86_64.emitCallHelper(0x9205, 1)))
@@ -566,9 +676,17 @@ public class X86Lower_test {
     @TestCase
     public func roundingFamily(): Unit {
         let head = '660F2EC0' + '0F8A00000000' +
-            '48B8000000000000E043' + '66480F6EC8' + '660F2EC1' + '0F8300000000' +
-            '48B8000000000000E0C3' + '66480F6EC8' + '660F2EC1' + '0F8200000000' +
-            'F2480F2CC0' + 'F2480F2AC8'
+            StringGenerator('48B8000000000000E043')
+                .append('66480F6EC8')
+                .append('660F2EC1')
+                .append('0F8300000000')
+                .append('48B8000000000000E0C3')
+                .append('66480F6EC8')
+                .append('660F2EC1')
+                .append('0F8200000000')
+                .append('F2480F2CC0')
+                .append('F2480F2AC8')
+                .toString()
         let store = 'F20F110C24' + 'E900000000'
         let pass = 'F20F110424' + 'E900000000'
         let canon = '48B8000000000000F87F' + '66480F6EC0' + 'F20F110424'
@@ -585,13 +703,31 @@ public class X86Lower_test {
         // FROUND：round-half-even（含奇偶判定）
         @Assert(X86Lower_test.hex(BackendX86_64.emitFRound()),
             head + 'F20F10D0' + 'F20F5CD1' +
-            '48B9000000000000E03F' + '66480F6ED9' + '660F2ED3' + '0F8700000000' +
-            '48B9000000000000E0BF' + '66480F6ED9' + '660F2ED3' + '0F8200000000' +
-            '48A901000000' + '0F8400000000' +
-            '660F57DB' + '660F2ED3' + '0F8700000000' + 'E900000000' +
-            '48B8000000000000F03F' + '66480F6ED8' + 'F20F58CB' + 'E900000000' +
-            '48B8000000000000F03F' + '66480F6ED8' + 'F20F5CCB' +
-            store + pass + canon)
+            StringGenerator('48B9000000000000E03F')
+                .append('66480F6ED9')
+                .append('660F2ED3')
+                .append('0F8700000000')
+                .append('48B9000000000000E0BF')
+                .append('66480F6ED9')
+                .append('660F2ED3')
+                .append('0F8200000000')
+                .append('48A901000000')
+                .append('0F8400000000')
+                .append('660F57DB')
+                .append('660F2ED3')
+                .append('0F8700000000')
+                .append('E900000000')
+                .append('48B8000000000000F03F')
+                .append('66480F6ED8')
+                .append('F20F58CB')
+                .append('E900000000')
+                .append('48B8000000000000F03F')
+                .append('66480F6ED8')
+                .append('F20F5CCB')
+                .append(store)
+                .append(pass)
+                .append(canon)
+                .toString())
     }
 
     private static func hex(bs: Array<UInt8>): String {

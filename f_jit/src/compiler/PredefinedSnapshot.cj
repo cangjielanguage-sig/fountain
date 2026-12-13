@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.StringGenerator
 import fountain::f_jit.base.LocalType
 import fountain::f_jit.base.SourcePos
 
@@ -150,8 +151,9 @@ internal class NameResolver {
         if (slot >= 0) {
             if (isHostClosure) {
                 diagFail(DiagKind.SYNTAX_ERROR, this.src, 0, pos.line, pos.column,
-                    '名字冲突：「${name}」既是 HostClosure 形参/局部，又是已注册的 user helper' +
-                    '（m2 §3：禁止静默择一，请改名）')
+                    StringGenerator('名字冲突：「${name}」既是 HostClosure 形参/局部，又是已注册的 user helper')
+                        .append('（m2 §3：禁止静默择一，请改名）')
+                        .toString())
             }
             return ResolvedCall.UserHelper(UInt16(slot))
         }
@@ -159,8 +161,9 @@ internal class NameResolver {
             return ResolvedCall.HostClosureCall
         }
         diagFail(DiagKind.UNREGISTERED_FUNCTION, this.src, 0, pos.line, pos.column,
-            '调用了未注册的预定义函数「${name}」。已注册：${this.snapshot.registeredList()}。' +
-            '请先经 Compiler.registerFunction 注册，或改用已注册的名字')
+            StringGenerator('调用了未注册的预定义函数「${name}」。已注册：${this.snapshot.registeredList()}。')
+                .append('请先经 Compiler.registerFunction 注册，或改用已注册的名字')
+                .toString())
     }
 
     /**
@@ -177,8 +180,9 @@ internal class NameResolver {
             return
         }
         diagFail(DiagKind.UNDEFINED_IDENTIFIER, this.src, 0, pos.line, pos.column,
-            '未定义的标识符「${name}」（既不是局部/参数，也不是已注册的预定义函数）。' +
-            '已注册：${this.snapshot.registeredList()}')
+            StringGenerator('未定义的标识符「${name}」（既不是局部/参数，也不是已注册的预定义函数）。')
+                .append('已注册：${this.snapshot.registeredList()}')
+                .toString())
     }
 
     /** 注册表快照（降低阶段取签名用）。 */

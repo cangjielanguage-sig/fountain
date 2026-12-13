@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_excel
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.io.ByteBuffer
 import std.unittest.*
@@ -74,9 +75,10 @@ public class M2d_test {
     @TestCase
     public func richTextRunsAreParsed(): Unit {
         let sharedStrings = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
-            "<sst xmlns=\"${NS_MAIN}\" count=\"1\" uniqueCount=\"1\">" +
-            "<si><r><rPr><b/><sz val=\"14\"/><color rgb=\"FFFF0000\"/><rFont val=\"Arial\"/></rPr><t>粗</t></r>" +
-            "<r><t>细</t></r></si></sst>"
+            StringGenerator("<sst xmlns=\"${NS_MAIN}\" count=\"1\" uniqueCount=\"1\">")
+                .append("<si><r><rPr><b/><sz val=\"14\"/><color rgb=\"FFFF0000\"/><rFont val=\"Arial\"/></rPr><t>粗</t></r>")
+                .append("<r><t>细</t></r></si></sst>")
+                .toString()
         let sheetXml = worksheetXml("<row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c></row>")
         let doc = ExcelDocument(
             ByteBuffer(

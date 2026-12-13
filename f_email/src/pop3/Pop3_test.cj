@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.pop3
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.io.OutputStream
 import std.unittest.*
@@ -203,11 +204,12 @@ public class Pop3Client_test {
     public func statAndList(): Unit {
         let (client, _) = openClient(
             pop3Prefix() + loginReplies() +
-                "+OK 2 messages (320 octets)\r\n" +
-                "+OK 2 messages (320 octets)\r\n1 120\r\n2 200\r\n.\r\n" +
-                "+OK 1 120\r\n" +
-                "+OK 2 messages (320 octets)\r\n1 whqtswO00WBw418f9t5JxYwZ\r\n2 QhdPYR:00WBw1Ph7x7\r\n.\r\n" +
-                "+OK 2 QhdPYR:00WBw1Ph7x7\r\n"
+                StringGenerator("+OK 2 messages (320 octets)\r\n")
+                    .append("+OK 2 messages (320 octets)\r\n1 120\r\n2 200\r\n.\r\n")
+                    .append("+OK 1 120\r\n")
+                    .append("+OK 2 messages (320 octets)\r\n1 whqtswO00WBw418f9t5JxYwZ\r\n2 QhdPYR:00WBw1Ph7x7\r\n.\r\n")
+                    .append("+OK 2 QhdPYR:00WBw1Ph7x7\r\n")
+                    .toString()
         )
         client.login("u", Secret.of("p"))
         let stat = client.stat()
@@ -370,9 +372,11 @@ public class Pop3Client_test {
         let body = "Subject: hi\r\n\r\n..dotted\r\n.\r\n"
         let (client, _) = openClient(
             pop3Prefix() + loginReplies() +
-                "+OK 2 messages (320 octets)\r\n" +
-                "+OK 2 messages (320 octets)\r\n1 10\r\n2 20\r\n.\r\n" +
-                "+OK 120 octets\r\n" + body,
+                StringGenerator("+OK 2 messages (320 octets)\r\n")
+                    .append("+OK 2 messages (320 octets)\r\n1 10\r\n2 20\r\n.\r\n")
+                    .append("+OK 120 octets\r\n")
+                    .append(body)
+                    .toString(),
             chunkSize: 1
         )
         client.login("u", Secret.of("p"))

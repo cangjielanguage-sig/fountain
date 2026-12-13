@@ -133,8 +133,9 @@ protected class CompilePipeline {
             case None =>
                 if (CompileCache.isCompiling(key)) {
                     ('CompileTimeout',
-                        '编译等待超时（${CompileCache.awaitTimeoutNs / 1000000000} s）：' +
-                        '同键编译未在期限内完成')
+                        StringGenerator('编译等待超时（${CompileCache.awaitTimeoutNs / 1000000000} s）：')
+                            .append('同键编译未在期限内完成')
+                            .toString())
                 } else {
                     ('CompileFailed', fallback)
                 }

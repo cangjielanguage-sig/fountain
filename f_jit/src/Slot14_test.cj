@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_jit.base.ClassDescriptor
@@ -53,11 +54,12 @@ public class Slot14_test {
     public func chainDepthThreeKeeps14(): Unit {
         let c = Slot14_test.compiler()
         let f = c.compile(
-            '{ u: ManualUser =>' +
-            ' let a = { x: ManualUser => x }\n' +
-            ' let b = { x: ManualUser => a(x) }\n' +
-            ' let cc = { x: ManualUser => b(x) }\n' +
-            ' cc(u) }')
+            StringGenerator('{ u: ManualUser =>')
+                .append(' let a = { x: ManualUser => x }\n')
+                .append(' let b = { x: ManualUser => a(x) }\n')
+                .append(' let cc = { x: ManualUser => b(x) }\n')
+                .append(' cc(u) }')
+                .toString())
         let u = ManualUser('deep', 3)
         let r = f.call<ManualUser>([u])
         @Assert(refEq(r, u), true)

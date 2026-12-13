@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.runtime
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_jit.base.LocalType
@@ -201,8 +202,9 @@ public class DbgDump_test {
             ts.set(2, UInt8(LocalType.I64))
             let text = DbgDump.report(5, 12, 7, ts, site, name, p)
             @Assert(text,
-                '（code=5，site=12）\n  源码行 3:7 · fnId=7\n  变量: [0] a: Int64 = 42; ' +
-                '[1] s: String#${HandleTable.idxOf(s)}; [2] Int64 = 3')
+                StringGenerator('（code=5，site=12）\n  源码行 3:7 · fnId=7\n  变量: [0] a: Int64 = 42; ')
+                    .append('[1] s: String#${HandleTable.idxOf(s)}; [2] Int64 = 3')
+                    .toString())
             // 首段（`L:C · fnId=F`）逐字节可断言
             @Assert(text.contains('源码行 3:7 · fnId=7'), true)
         } finally {

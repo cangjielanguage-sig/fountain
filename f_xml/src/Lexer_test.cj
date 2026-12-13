@@ -99,9 +99,10 @@ public class Lexer_test {
     @TestCase
     public func fullTokenStreamGolden(): Unit {
         let doc = "<?xml version=\"1.0\"?>" +
-            "<!DOCTYPE root [<!ENTITY greet \"hello\">]>" +
-            "<root id=\"1\"><!--c--><?pi d?><child a=\"v\">t&amp;x</child>" +
-            "<![CDATA[raw]]>&greet;</root>"
+            StringGenerator("<!DOCTYPE root [<!ENTITY greet \"hello\">]>")
+                .append("<root id=\"1\"><!--c--><?pi d?><child a=\"v\">t&amp;x</child>")
+                .append("<![CDATA[raw]]>&greet;</root>")
+                .toString()
         let expected = [
             "START document",
             "DECL 1.0 encoding=- standalone=-",

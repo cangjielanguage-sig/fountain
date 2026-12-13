@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_excel
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 
 /** 下划线样式。 */
@@ -243,8 +244,9 @@ public struct Font <: ToString {
             case Some(value) => value.toString()
             case None => ""
         }
-        "Font(${this.name ?? "-"}, ${this.size}, b=${this.bold}, i=${this.italic}, u=${this.underline}, " +
-            "s=${this.strike}, c=${color}, f=${this.family}, cs=${this.charset}, ${this.scheme ?? "-"})"
+        StringGenerator("Font(${this.name ?? "-"}, ${this.size}, b=${this.bold}, i=${this.italic}, u=${this.underline}, ")
+            .append("s=${this.strike}, c=${color}, f=${this.family}, cs=${this.charset}, ${this.scheme ?? "-"})")
+            .toString()
     }
 }
 

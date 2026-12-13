@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_excel
 
+import fountain::f_base.StringGenerator
 import std.io.ByteBuffer
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -49,12 +50,14 @@ public class PackageReader_test {
     @TestCase
     public func handlesNamespacePrefix(): Unit {
         let prefixedWorkbook =
-            "<?xml version=\"1.0\"?><x:workbook xmlns:x=\"${NS_MAIN}\" xmlns:r=\"${NS_REL}\">" +
-                "<x:sheets><x:sheet name=\"数据\" sheetId=\"1\" r:id=\"rId1\"/></x:sheets></x:workbook>"
+            StringGenerator("<?xml version=\"1.0\"?><x:workbook xmlns:x=\"${NS_MAIN}\" xmlns:r=\"${NS_REL}\">")
+                .append("<x:sheets><x:sheet name=\"数据\" sheetId=\"1\" r:id=\"rId1\"/></x:sheets></x:workbook>")
+                .toString()
         let prefixedRels =
-            "<?xml version=\"1.0\"?><p:Relationships xmlns:p=\"${NS_PKG_REL}\">" +
-                "<p:Relationship Id=\"rId1\" Type=\"${NS_REL}/worksheet\" Target=\"worksheets/sheet1.xml\"/>" +
-                "</p:Relationships>"
+            StringGenerator("<?xml version=\"1.0\"?><p:Relationships xmlns:p=\"${NS_PKG_REL}\">")
+                .append("<p:Relationship Id=\"rId1\" Type=\"${NS_REL}/worksheet\" Target=\"worksheets/sheet1.xml\"/>")
+                .append("</p:Relationships>")
+                .toString()
         let bytes = buildXlsx(
             [worksheetXml("")],
             names: ["数据"],

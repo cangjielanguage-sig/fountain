@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.runtime
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_jit.base.LocalType
@@ -79,8 +80,9 @@ public class DbgDumpM2_test {
             ts.set(2, UInt8(LocalType.HOST_OBJECT))
             let text = DbgDump.report(21, 3, 7, ts, site, name, p)
             @Assert(text,
-                '（code=21，site=3）\n  源码行 12:4 · fnId=7\n  变量: ' +
-                '[0] cb: <HostClosure>#9999; [1] Int64 = 5; [2] obj: <HostObject>#8888')
+                StringGenerator('（code=21，site=3）\n  源码行 12:4 · fnId=7\n  变量: ')
+                    .append('[0] cb: <HostClosure>#9999; [1] Int64 = 5; [2] obj: <HostObject>#8888')
+                    .toString())
         } finally {
             JitContext.free(ctx)
             DbgDump.freeDump(p)
