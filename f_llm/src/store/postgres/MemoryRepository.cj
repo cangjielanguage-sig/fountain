@@ -165,6 +165,11 @@ public class PostgresMemoryRepository <: MemoryRepository & RootService {
             case number: Int32 => Int64(number)
             case number: Int16 => Int64(number)
             case number: Int8 => Int64(number)
+            case option: Option<Int64> => option ?? 0
+            case option: Option<Int32> => match(option){
+                case Some(number) => Int64(number)
+                case None => 0
+            }
             case _ => 0
         }
     }
@@ -174,6 +179,7 @@ public class PostgresMemoryRepository <: MemoryRepository & RootService {
             case number: Float64 => number
             case number: Float32 => Float64(number)
             case number: Int64 => Float64(number)
+            case option: Option<Float64> => option ?? 0.0f64
             case _ => 0.0f64
         }
     }
@@ -181,6 +187,7 @@ public class PostgresMemoryRepository <: MemoryRepository & RootService {
     private static func textOf(value: Any): String {
         match(value){
             case text: String => text
+            case option: Option<String> => option ?? ''
             case _ => ''
         }
     }
