@@ -280,6 +280,8 @@ private func chunkFloatOf(value: ?Any): Float64 {
             case number: Float64 => number
             case number: Float32 => Float64(number)
             case number: Int64 => Float64(number)
+            // 相似度列经 toMap 可能是 Option<Float64>
+            case option: Option<Float64> => option ?? 0.0f64
             case _ => 0.0f64
         }
         case None => 0.0f64
