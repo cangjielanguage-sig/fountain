@@ -111,9 +111,7 @@ public class Truncated_message_test {
     /** 重新拼一帧：用 declaredLen 覆盖 len，并重算 CRC（使“len 不符”能单独被测）。 */
     private func reframe(frame: Array<Byte>, declaredLen: Int64): Array<Byte> {
         let body = Array<Byte>(frame.size, repeat: 0u8)
-        for (i in 0..frame.size) {
-            body[i] = frame[i]
-        }
+            frame.copyTo(body, 0, 0, frame.size)
         body[2] = UInt8((declaredLen >> 24) & 0xff)
         body[3] = UInt8((declaredLen >> 16) & 0xff)
         body[4] = UInt8((declaredLen >> 8) & 0xff)
@@ -187,9 +185,7 @@ public class Truncated_message_test {
         let all = wireOf(Message(Command.REGISTER, payload(16)))
         for (v in [0u8, 2u8, 0xffu8]) {
             let body = Array<Byte>(all.size, repeat: 0u8)
-            for (i in 0..all.size) {
-                body[i] = all[i]
-            }
+                all.copyTo(body, 0, 0, all.size)
             body[0] = v
             // 版本位变了 ⇒ CRC 也失配，但首当其冲的判据是版本；无论哪条，都必须抛
             @Assert(decodeThrows(body, body.size))
@@ -250,9 +246,7 @@ public class Truncated_message_test {
     public func crcMismatchMustThrow(): Unit {
         let frame = wireOf(Message(Command.REGISTER, payload(1000)))
         let body = Array<Byte>(frame.size, repeat: 0u8)
-        for (i in 0..frame.size) {
-            body[i] = frame[i]
-        }
+            frame.copyTo(body, 0, 0, frame.size)
         body[100] = body[100] ^ 0x01                              // 污染载荷，CRC 失配
         @Assert(decodeThrows(body, body.size))
     }
@@ -336,9 +330,7 @@ public class Truncated_message_test {
         @Assert(dataSize > 0)
         let prefix = legit[6..legit.size - 4 - dataSize]         // id 字段部分（帧头 6B、CRC 4B）
         let payload = Array<Byte>(prefix.size + dataField.size, repeat: 0u8)
-        for (i in 0..prefix.size) {
-            payload[i] = prefix[i]
-        }
+            prefix.copyTo(payload, 0, 0, prefix.size)
         for (i in 0..dataField.size) {
             payload[prefix.size + i] = dataField[i]
         }

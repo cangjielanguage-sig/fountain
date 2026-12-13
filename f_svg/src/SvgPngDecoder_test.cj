@@ -208,9 +208,7 @@ public class SvgPngDecoder_test {
         let bytes = buildPng(1, 1, 8, 6, 0, [0, 255, 0, 0, 255])
 
         let badSignature = Array<Byte>(bytes.size, repeat: 0)
-        for (index in 0..bytes.size) {
-            badSignature[index] = bytes[index]
-        }
+            bytes.copyTo(badSignature, 0, 0, bytes.size)
         badSignature[0] = 0x00
         @Assert(expectSvgException({=> SvgPngDecoder.decode(badSignature)}).kind == SvgErrorKind.Syntax)
 
@@ -374,9 +372,7 @@ public class SvgPngDecoder_test {
         let valid = buildPng(1, 1, 8, 6, 0, [0, 255, 0, 0, 255])
 
         let badCrc = Array<Byte>(valid.size, repeat: 0)
-        for (index in 0..valid.size) {
-            badCrc[index] = valid[index]
-        }
+            valid.copyTo(badCrc, 0, 0, valid.size)
         badCrc[badCrc.size - 16] = UInt8(Int64(badCrc[badCrc.size - 16]) ^ 0xFF)
         @Assert(expectSvgException({=> SvgPngDecoder.decode(badCrc)}).kind == SvgErrorKind.Syntax)
 
@@ -474,9 +470,7 @@ public class SvgPngDecoder_test {
     public func inputImmutable(): Unit {
         let bytes = buildPng(2, 1, 8, 6, 0, [0, 1, 2, 3, 4, 5, 6, 7, 8])
         let copy = Array<Byte>(bytes.size, repeat: 0)
-        for (index in 0..bytes.size) {
-            copy[index] = bytes[index]
-        }
+            bytes.copyTo(copy, 0, 0, bytes.size)
         let first = SvgPngDecoder.decode(bytes)
         let second = SvgPngDecoder.decode(bytes)
         @Assert(first.pixels == second.pixels)

@@ -220,9 +220,7 @@ public class SvgSceneByteBaseline_test {
     public func exactMismatchDetected(): Unit {
         let rendered = SvgRenderer().render(loadScene("m3-filter"))
         let mutated = SvgBitmap(rendered.width, rendered.height)
-        for (index in 0..rendered.pixels.size) {
-            mutated.pixels[index] = rendered.pixels[index]
-        }
+            rendered.pixels.copyTo(mutated.pixels, 0, 0, rendered.pixels.size)
         let target = mutated.pixels.size / 2
         mutated.pixels[target] = UInt8((Int64(mutated.pixels[target]) + 1) % 256)
         @Assert(sceneExactMismatch(mutated, "m3-filter").isSome())
