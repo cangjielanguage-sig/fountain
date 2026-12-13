@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.StringGenerator
+
 import std.collection.ArrayList
 import fountain::f_data.json.*
 import fountain::f_svg.{SvgBuilder, SvgViewBox, formatSvgNumber}
@@ -462,9 +464,9 @@ public class AreaChart <: Chart {
                 index++
             }
             let linePath = builder.toString()
-            let areaPath = linePath +
-                " L ${formatSvgNumber(segment[segment.size - 1].x)} ${formatSvgNumber(baselineY)}" +
-                " L ${formatSvgNumber(segment[0].x)} ${formatSvgNumber(baselineY)} Z"
+            let areaPath = linePath + StringGenerator(" L ${formatSvgNumber(segment[segment.size - 1].x)} ${formatSvgNumber(baselineY)}")
+                .append(" L ${formatSvgNumber(segment[0].x)} ${formatSvgNumber(baselineY)} Z")
+                .toString()
             kit.path(
                 areaPath, fill: color, className: "area", fillOpacity: series.opacity
             )

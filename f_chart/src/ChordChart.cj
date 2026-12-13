@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.StringGenerator
+
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -173,9 +175,10 @@ public class ChordChart <: Chart {
             let sourceY = centerY + radius * sin(source.midAngle)
             let targetX = centerX + radius * cos(target.midAngle)
             let targetY = centerY + radius * sin(target.midAngle)
-            let path = "M ${formatSvgNumber(sourceX)} ${formatSvgNumber(sourceY)}" +
-                " Q ${formatSvgNumber(centerX)} ${formatSvgNumber(centerY)}" +
-                " ${formatSvgNumber(targetX)} ${formatSvgNumber(targetY)}"
+            let path = StringGenerator("M ${formatSvgNumber(sourceX)} ${formatSvgNumber(sourceY)}")
+                .append(" Q ${formatSvgNumber(centerX)} ${formatSvgNumber(centerY)}")
+                .append(" ${formatSvgNumber(targetX)} ${formatSvgNumber(targetY)}")
+                .toString()
             builder.group()
             builder.path(d: path)
             builder.className("chord-ribbon")

@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.StringGenerator
+
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -233,10 +235,11 @@ public class SankeyChart <: Chart {
             outOffsets[sourceIndex] = outOffsets[sourceIndex] + strokeWidth + 1.0
             inOffsets[targetIndex] = inOffsets[targetIndex] + strokeWidth + 1.0
             let middleX = (startX + endX) / 2.0
-            let path = "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
-                " C ${formatSvgNumber(middleX)} ${formatSvgNumber(startY)}" +
-                " ${formatSvgNumber(middleX)} ${formatSvgNumber(endY)}" +
-                " ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}"
+            let path = StringGenerator("M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}")
+                .append(" C ${formatSvgNumber(middleX)} ${formatSvgNumber(startY)}")
+                .append(" ${formatSvgNumber(middleX)} ${formatSvgNumber(endY)}")
+                .append(" ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}")
+                .toString()
             kit.path(
                 path, fill: "none", stroke: config.theme.colorAt(sourceIndex),
                 strokeWidth: strokeWidth, className: "sankey-link"
