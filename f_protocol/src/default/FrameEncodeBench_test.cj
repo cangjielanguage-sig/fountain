@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_protocol.default
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.env.getVariable
 import std.io.{BufferedInputStream, ByteBuffer, OutputStream}
@@ -471,11 +472,12 @@ public class FrameEncodeBench_test {
         let allocLowerBound = if (allocSamples < 5) { 1 } else { 0 }
 
         println(
-            'BENCH stage=${stage} payloadBytes=${payloadBytes} frameBytes=${frameBytes} frameCrc32=${frameCrc} ' +
-            'n=${n} warmup=${warmup} nsPerFrameWithGc=${nsWithGcTotal / n} nsPerFrame=${totalNs / n} ' +
-            'batchP50=${p50} batchP99=${p99} allocBytesPerFrame=${allocPerFrame} allocN=${allocN} ' +
-            'allocSamples=${allocSamples} allocAttempts=${allocAttempts} allocLowerBound=${allocLowerBound} ' +
-            'gcCount=${gcTotal} gcPer10k=${gcPer10k} gcTimeUs=${gcTimeUs} localCache=${localCache}')
+            StringGenerator('BENCH stage=${stage} payloadBytes=${payloadBytes} frameBytes=${frameBytes} frameCrc32=${frameCrc} ')
+                .append('n=${n} warmup=${warmup} nsPerFrameWithGc=${nsWithGcTotal / n} nsPerFrame=${totalNs / n} ')
+                .append('batchP50=${p50} batchP99=${p99} allocBytesPerFrame=${allocPerFrame} allocN=${allocN} ')
+                .append('allocSamples=${allocSamples} allocAttempts=${allocAttempts} allocLowerBound=${allocLowerBound} ')
+                .append('gcCount=${gcTotal} gcPer10k=${gcPer10k} gcTimeUs=${gcTimeUs} localCache=${localCache}')
+                .toString())
     }
 
     /** 归因基准 1：4KB `copyTo` + `crc32` + 空 sink，测不可约成本。 */
@@ -529,8 +531,9 @@ public class FrameEncodeBench_test {
         batchNs.sort()
         let (alloc, allocSamples, _) = measureAllocPerFrameWith(allocN, { => encodeNoCrcInto(msg, sink) })
         println('NOCRC frameBytes=${frameBytes} n=${n} nsPerFrame=${totalNs / n} ' +
-            'batchP50=${batchNs[batchNs.size / 2]} batchP99=${batchNs[batchNs.size - 1]} ' +
-            'allocBytesPerFrame=${alloc} allocSamples=${allocSamples} totalBytes=${sink.total} localCache=${localCache}')
+            StringGenerator('batchP50=${batchNs[batchNs.size / 2]} batchP99=${batchNs[batchNs.size - 1]} ')
+                .append('allocBytesPerFrame=${alloc} allocSamples=${allocSamples} totalBytes=${sink.total} localCache=${localCache}')
+                .toString())
     }
 
     /** 归因基准 3：1/4/8/16 线程吞吐与扩展比；`F_PROTOCOL_BENCH_THREADS` 可只跑单档。 */
@@ -562,8 +565,9 @@ public class FrameEncodeBench_test {
                 first = false
             }
             println('MT threads=${t} framesPerThread=${n} totalFrames=${n * t} elapsedMs=${elapsed / 1_000_000} ' +
-                'throughputFps=${Int64(fps)} nsPerFramePerThread=${Int64(Float64(elapsed) / Float64(n))} ' +
-                'scaling=${fps / baseFps} localCache=${localCache}')
+                StringGenerator('throughputFps=${Int64(fps)} nsPerFramePerThread=${Int64(Float64(elapsed) / Float64(n))} ')
+                    .append('scaling=${fps / baseFps} localCache=${localCache}')
+                    .toString())
         }
     }
 }
