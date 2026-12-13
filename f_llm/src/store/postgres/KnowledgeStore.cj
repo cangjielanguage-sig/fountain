@@ -244,6 +244,11 @@ private func textOf(value: ?Any): String {
     match (value) {
         case Some(raw) => match (raw) {
             case text: String => text
+            // 可空列经 toMap 返回 Option<String>，需要剥一层
+            case option: Option<String> => match (option) {
+                case Some(text) => text
+                case None => ''
+            }
             case _ => ''
         }
         case None => ''
@@ -255,6 +260,14 @@ private func chunkIntOf(value: ?Any): Int64 {
         case Some(raw) => match (raw) {
             case number: Int64 => number
             case number: Int32 => Int64(number)
+            case option: Option<Int64> => match (option) {
+                case Some(number) => number
+                case None => 0
+            }
+            case option: Option<Int32> => match (option) {
+                case Some(number) => Int64(number)
+                case None => 0
+            }
             case _ => 0
         }
         case None => 0
