@@ -146,6 +146,8 @@ func evoTextOf(value: Any): String {
     match(value){
         case text: String => text
         case number: Int64 => number.toString()
+        // 可空列经 toMap 返回 Option<String>
+        case option: Option<String> => option ?? ''
         case _ => ''
     }
 }
