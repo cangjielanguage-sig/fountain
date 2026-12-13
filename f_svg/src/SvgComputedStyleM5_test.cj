@@ -72,9 +72,8 @@ public class SvgComputedStyleM5_test {
     @TestCase
     public func inheritance(): Unit {
         let (parent, child) = parentStyleOf(
-            StringGenerator("paint-order=\"stroke fill\" mix-blend-mode=\"multiply\" isolation=\"isolate\" ")
-                .append("direction=\"rtl\" font-kerning=\"none\"")
-                .toString()
+                "paint-order=\"stroke fill\" mix-blend-mode=\"multiply\" isolation=\"isolate\" " +
+                "direction=\"rtl\" font-kerning=\"none\""
         )
         @Assert(parent.get("paint-order") == Some("stroke fill markers"))
         @Assert(child.get("paint-order") == Some("stroke fill markers"))
@@ -93,11 +92,10 @@ public class SvgComputedStyleM5_test {
         @Assert(inherited.get("paint-order") == Some("stroke fill markers"))
 
         let (document, tree, _) = m5ComputeStyles(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><g paint-order=\"stroke fill\">")
-                .append("<rect id=\"a\" style=\"paint-order: initial\"/>")
-                .append("<rect id=\"b\" style=\"paint-order: unset\"/>")
-                .append("<rect id=\"c\" mix-blend-mode=\"multiply\" style=\"mix-blend-mode: initial\"/></g></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><g paint-order=\"stroke fill\">" +
+                "<rect id=\"a\" style=\"paint-order: initial\"/>" +
+                "<rect id=\"b\" style=\"paint-order: unset\"/>" +
+                "<rect id=\"c\" mix-blend-mode=\"multiply\" style=\"mix-blend-mode: initial\"/></g></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("a")).get("paint-order") == Some("fill stroke markers"))
         @Assert(m5StyleOf(tree, document.elementById("b")).get("paint-order") == Some("stroke fill markers"))

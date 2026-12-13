@@ -15,33 +15,31 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
 private let M4_FILTER_ROUND_TRIP =
-    StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
-        .append("<filter id=\"f\">")
-        .append("<feComponentTransfer><feFuncR type=\"gamma\" amplitude=\"2\" exponent=\"0.5\"/>")
-        .append("<feFuncG type=\"table\" tableValues=\"0 0.5 1\"/></feComponentTransfer>")
-        .append("<feMorphology operator=\"dilate\" radius=\"1 2\"/>")
-        .append("<feConvolveMatrix order=\"3\" kernelMatrix=\"0 -1 0 -1 5 -1 0 -1 0\" divisor=\"1\" ")
-        .append("edgeMode=\"wrap\" preserveAlpha=\"true\"/>")
-        .append("<feTurbulence type=\"fractalNoise\" baseFrequency=\"0.05 0.1\" numOctaves=\"3\" ")
-        .append("seed=\"7\" stitchTiles=\"stitch\"/>")
-        .append("<feDisplacementMap in2=\"noise\" scale=\"4\" xChannelSelector=\"R\" ")
-        .append("yChannelSelector=\"G\"/>")
-        .append("<feImage href=\"#tex\" preserveAspectRatio=\"xMidYMid slice\"/>")
-        .append("<feDiffuseLighting surfaceScale=\"2\" diffuseConstant=\"0.8\" lighting-color=\"#ff0000\">")
-        .append("<feSpotLight x=\"1\" y=\"2\" z=\"3\" pointsAtX=\"4\" pointsAtY=\"5\" pointsAtZ=\"6\" ")
-        .append("specularExponent=\"8\" limitingConeAngle=\"20\"/></feDiffuseLighting>")
-        .append("<feSpecularLighting surfaceScale=\"1\" specularConstant=\"0.5\" ")
-        .append("specularExponent=\"20\" lighting-color=\"#00ff00\">")
-        .append("<feDistantLight azimuth=\"45\" elevation=\"60\"/></feSpecularLighting>")
-        .append("</filter>")
-        .append("<rect width=\"40\" height=\"40\" filter=\"url(#f)\"/>")
-        .append("</svg>")
-        .toString()
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
+        "<filter id=\"f\">" +
+        "<feComponentTransfer><feFuncR type=\"gamma\" amplitude=\"2\" exponent=\"0.5\"/>" +
+        "<feFuncG type=\"table\" tableValues=\"0 0.5 1\"/></feComponentTransfer>" +
+        "<feMorphology operator=\"dilate\" radius=\"1 2\"/>" +
+        "<feConvolveMatrix order=\"3\" kernelMatrix=\"0 -1 0 -1 5 -1 0 -1 0\" divisor=\"1\" " +
+        "edgeMode=\"wrap\" preserveAlpha=\"true\"/>" +
+        "<feTurbulence type=\"fractalNoise\" baseFrequency=\"0.05 0.1\" numOctaves=\"3\" " +
+        "seed=\"7\" stitchTiles=\"stitch\"/>" +
+        "<feDisplacementMap in2=\"noise\" scale=\"4\" xChannelSelector=\"R\" " +
+        "yChannelSelector=\"G\"/>" +
+        "<feImage href=\"#tex\" preserveAspectRatio=\"xMidYMid slice\"/>" +
+        "<feDiffuseLighting surfaceScale=\"2\" diffuseConstant=\"0.8\" lighting-color=\"#ff0000\">" +
+        "<feSpotLight x=\"1\" y=\"2\" z=\"3\" pointsAtX=\"4\" pointsAtY=\"5\" pointsAtZ=\"6\" " +
+        "specularExponent=\"8\" limitingConeAngle=\"20\"/></feDiffuseLighting>" +
+        "<feSpecularLighting surfaceScale=\"1\" specularConstant=\"0.5\" " +
+        "specularExponent=\"20\" lighting-color=\"#00ff00\">" +
+        "<feDistantLight azimuth=\"45\" elevation=\"60\"/></feSpecularLighting>" +
+        "</filter>" +
+        "<rect width=\"40\" height=\"40\" filter=\"url(#f)\"/>" +
+        "</svg>"
 
 @Test
 public class SvgRoundTripM4_test {
@@ -114,12 +112,11 @@ public class SvgRoundTripM4_test {
     @TestCase
     public func invalidStructures(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg><filter id=\"f\">")
-                .append("<feDiffuseLighting><feDistantLight/><fePointLight/></feDiffuseLighting>")
-                .append("<feComponentTransfer><feFuncR/><feGaussianBlur/></feComponentTransfer>")
-                .append("<feImage/>")
-                .append("</filter></svg>")
-                .toString()
+                "<svg><filter id=\"f\">" +
+                "<feDiffuseLighting><feDistantLight/><fePointLight/></feDiffuseLighting>" +
+                "<feComponentTransfer><feFuncR/><feGaussianBlur/></feComponentTransfer>" +
+                "<feImage/>" +
+                "</filter></svg>"
         )
         let filter = (document.root.child("filter").getOrThrow() as SvgFilter).getOrThrow()
         let diffuse = (filter.primitives[0] as SvgFeDiffuseLighting).getOrThrow()

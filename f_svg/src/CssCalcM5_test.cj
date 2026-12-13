@@ -72,9 +72,8 @@ public class CssCalcM5_test {
     @TestCase
     public func mixedUnitsAreInvalid(): Unit {
         let (document, tree, resolver) = m5ComputeStyles(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
-                .append("rect { stroke-width: calc(50% + 10px) }</style><rect id=\"r\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect { stroke-width: calc(50% + 10px) }</style><rect id=\"r\"/></svg>"
         )
         let style = m5StyleOf(tree, document.elementById("r"))
         @Assert(style.strokeWidth().value == 1.0)
@@ -123,9 +122,8 @@ public class CssCalcM5_test {
     @TestCase
     public func calcNotAllowedOnColors(): Unit {
         let (document, tree, resolver) = m5ComputeStyles(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
-                .append("rect { fill: calc(1px) }</style><rect id=\"r\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect { fill: calc(1px) }</style><rect id=\"r\"/></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#000000")
         @Assert(resolver.warnings.size >= 1)

@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -59,10 +58,9 @@ public class SvgRenderTree_test {
     @TestCase
     public func displayNoneAndOrder(): Unit {
         let document = svgDoc(
-            StringGenerator('<rect id="hidden" width="10" height="10" display="none"/>')
-                .append('<circle id="first" cx="5" cy="5" r="3"/>')
-                .append('<g><rect id="second" width="4" height="4"/></g>')
-                .toString()
+                '<rect id="hidden" width="10" height="10" display="none"/>' +
+                '<circle id="first" cx="5" cy="5" r="3"/>' +
+                '<g><rect id="second" width="4" height="4"/></g>'
         )
         let before = document.toString()
         let list = SvgRenderTreeBuilder().build(document)
@@ -87,9 +85,8 @@ public class SvgRenderTree_test {
         @Assert(pointNear(fills[0].matrix.apply(SvgPoint(10.0, 10.0)), SvgPoint(20.0, 30.0)))
 
         let symbolDocument = svgDoc(
-            StringGenerator('<defs><symbol id="s" viewBox="0 0 10 10"><rect width="10" height="10"/></symbol></defs>')
-                .append('<use href="#s" width="20" height="20"/>')
-                .toString()
+                '<defs><symbol id="s" viewBox="0 0 10 10"><rect width="10" height="10"/></symbol></defs>' +
+                '<use href="#s" width="20" height="20"/>'
         )
         let symbolList = SvgRenderTreeBuilder().build(symbolDocument)
         let symbolFills = fillCommands(symbolList)
@@ -103,9 +100,8 @@ public class SvgRenderTree_test {
         @Assert(missingBuilder.warnings.size >= 1)
 
         let cycle = svgDoc(
-            StringGenerator('<defs><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></defs>')
-                .append('<use href="#a"/>')
-                .toString()
+                '<defs><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></defs>' +
+                '<use href="#a"/>'
         )
         let cycleBuilder = SvgRenderTreeBuilder()
         cycleBuilder.build(cycle)
@@ -171,9 +167,8 @@ public class SvgRenderTree_test {
     @TestCase
     public func useCycleWarnsInsteadOfFailing(): Unit {
         let document = svgDoc(
-            StringGenerator('<defs><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></defs>')
-                .append('<use href="#a"/>')
-                .toString()
+                '<defs><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></defs>' +
+                '<use href="#a"/>'
         )
         let builder = SvgRenderTreeBuilder()
         let list = builder.build(document)
@@ -191,9 +186,8 @@ public class SvgRenderTree_test {
     @TestCase
     public func nestedSvg(): Unit {
         let document = svgDoc(
-            StringGenerator('<svg x="10" y="10" width="50" height="50" viewBox="0 0 25 25">')
-                .append('<rect width="25" height="25"/></svg>')
-                .toString()
+                '<svg x="10" y="10" width="50" height="50" viewBox="0 0 25 25">' +
+                '<rect width="25" height="25"/></svg>'
         )
         let list = SvgRenderTreeBuilder().build(document)
         let fills = fillCommands(list)

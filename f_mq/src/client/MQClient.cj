@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_mq.client
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.collection.concurrent.ConcurrentHashMap
 import std.sync.{AtomicBool, Mutex}
@@ -259,23 +258,20 @@ public class MQClient <: Resource {
                                     case None =>
                                         // 非空记录解不出来：不能当成「没有消息」继续轮询（A16）
                                         log.error("cannot decode record of subscription ${subscribedId} " +
-                                            StringGenerator("(topic ${sub.topic}, group ${groupOf(sub)}) at ")
-                                                .append("${result.queueIndex}:${result.segmentedIndex}:${result.segmentedOffset} ")
-                                                .append("(${result.record.size()} bytes)")
-                                                .toString())
+                                                "(topic ${sub.topic}, group ${groupOf(sub)}) at " +
+                                                "${result.queueIndex}:${result.segmentedIndex}:${result.segmentedOffset} " +
+                                                "(${result.record.size()} bytes)")
                                         throw MQServiceException(MQErrorCode.INTERNAL,
-                                            StringGenerator("cannot decode consume result of subscription ${subscribedId} ")
-                                                .append("(topic ${sub.topic}) at ${result.queueIndex}:")
-                                                .append("${result.segmentedIndex}:${result.segmentedOffset}")
-                                                .toString())
+                                                "cannot decode consume result of subscription ${subscribedId} " +
+                                                "(topic ${sub.topic}) at ${result.queueIndex}:" +
+                                                "${result.segmentedIndex}:${result.segmentedOffset}")
                                 }
                             case None =>
                                 log.error("consume response of ${subscribedId} (topic ${sub.topic}) " +
                                     "is not MQConsumeResult")
                                 throw MQServiceException(MQErrorCode.INTERNAL,
-                                    StringGenerator("consume response of subscription ${subscribedId} (topic ${sub.topic}) ")
-                                        .append("is not MQConsumeResult")
-                                        .toString())
+                                        "consume response of subscription ${subscribedId} (topic ${sub.topic}) " +
+                                        "is not MQConsumeResult")
                         }
                     case TransferOutcome.Timeout =>
                         lastConnectionError = MQConnectionException("consume on node ${node} timed out")
@@ -296,9 +292,8 @@ public class MQClient <: Resource {
                             "are unreachable (tried nodes ${tried})", e)
                     case None =>
                         throw MQConnectionException(
-                            StringGenerator("all owner nodes of subscription '${subscribedId}' (topic '${sub.topic}') ")
-                                .append("are unreachable (tried nodes ${tried})")
-                                .toString())
+                                "all owner nodes of subscription '${subscribedId}' (topic '${sub.topic}') " +
+                                "are unreachable (tried nodes ${tried})")
                 }
             }
             sleep(CONSUME_POLL_INTERVAL)

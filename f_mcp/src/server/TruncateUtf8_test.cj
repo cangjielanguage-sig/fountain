@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_mcp.server
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.env.getVariable
 import std.runtime.{gc, getAllocatedHeapSize, getGCCount, getGCFreedSize}
@@ -289,9 +288,8 @@ class TruncateUtf8_test {
             let (refAlloc, refNs, refSamples) = measureCall({ => referenceTruncate(text, limit) })
             @Assert(newSamples > 0 && refSamples > 0)
             println('TRUNCATE_BENCH case=${label} bytes=${text.size} limit=${limit} ' +
-                StringGenerator('newAlloc=${newAlloc} refAlloc=${refAlloc} newNs=${newNs} refNs=${refNs} ')
-                    .append('samples=${newSamples}/${refSamples}')
-                    .toString())
+                    'newAlloc=${newAlloc} refAlloc=${refAlloc} newNs=${newNs} refNs=${refNs} ' +
+                    'samples=${newSamples}/${refSamples}')
             @Assert(newAlloc >= 0 && newAlloc <= 2 * limit)
             if (label == 'ascii') {
                 @Assert(refAlloc > 0 && newAlloc * 2 < refAlloc)

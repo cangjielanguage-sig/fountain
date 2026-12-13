@@ -200,9 +200,8 @@ public class TableCompiler {
                         case Some(field) =>
                             if (TableCompiler.conflicts(declared, field)) {
                                 let message = "决策表 ${table_.id} 的列 ${column.name}：" +
-                                    StringGenerator("载体类型 ${declared} 与字段声明 ${factType_}.${column.field}（${field}）")
-                                        .append("冲突，以字段声明为准")
-                                        .toString()
+                                        "载体类型 ${declared} 与字段声明 ${factType_}.${column.field}（${field}）" +
+                                        "冲突，以字段声明为准"
                                 warnings_.add(message)
                                 TableCompiler.log.warn(message)
                             }
@@ -326,9 +325,8 @@ public class TableCompiler {
             case _ => return
         }
         TableCompiler.log.warn(
-            StringGenerator("决策表 ${table_.id} 的 HitPolicy ${table_.hitPolicy} 在议程路径降级：${detail}；")
-                .append("需要完整语义请使用 RuleEngine.executeTable")
-                .toString()
+                "决策表 ${table_.id} 的 HitPolicy ${table_.hitPolicy} 在议程路径降级：${detail}；" +
+                "需要完整语义请使用 RuleEngine.executeTable"
         )
     }
 
@@ -345,9 +343,8 @@ public class TableCompiler {
                                 if (!fieldNames.contains(field)) {
                                     throw RuleException(
                                         RuleErrorCode.UNKNOWN_FIELD,
-                                        StringGenerator("决策表 ${table_.id} 第 ${row.line} 行的输出引用了未声明字段 ")
-                                            .append("${factType_}.${field}")
-                                            .toString()
+                                            "决策表 ${table_.id} 第 ${row.line} 行的输出引用了未声明字段 " +
+                                            "${factType_}.${field}"
                                     )
                                 }
                             case _ => ()
@@ -434,9 +431,8 @@ public class TableCompiler {
                 case Some(existing) =>
                     throw RuleException(
                         RuleErrorCode.TABLE_INVALID,
-                        StringGenerator("决策表 ${table_.id} 在 Unique 策略下存在条件相同的行: ")
-                            .append("第 ${existing.line} 行与第 ${row.line} 行")
-                            .toString()
+                            "决策表 ${table_.id} 在 Unique 策略下存在条件相同的行: " +
+                            "第 ${existing.line} 行与第 ${row.line} 行"
                     )
                 case None => seen[key] = row
             }

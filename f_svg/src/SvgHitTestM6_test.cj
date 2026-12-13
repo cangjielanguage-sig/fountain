@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -355,9 +354,8 @@ public class SvgHitTestM6_test {
         let hovered = SvgRenderer(options: SvgRenderOptions(hoveredIds: ["missing"])).render(document)
         @Assert(baseline.pixels == hovered.pixels)
         let rectId = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
-                .append("<style>rect:hover { fill: red }</style><rect id=\"r\" x=\"0\" y=\"0\" width=\"20\" height=\"20\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
+                "<style>rect:hover { fill: red }</style><rect id=\"r\" x=\"0\" y=\"0\" width=\"20\" height=\"20\"/></svg>"
         )
         let painted = SvgRenderer(options: SvgRenderOptions(hoveredIds: ["r"])).render(rectId)
         @Assert(painted.pixel(10, 10).toString() == "#ff0000")

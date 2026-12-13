@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_email.smtp
 
-import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_email.model.*
@@ -123,9 +122,8 @@ public class SmtpClient_test {
     public func ehloFallbackWithoutTlsWorks(): Unit {
         let transport = ScriptedTransport(
             server: "220 ready\r\n" +
-                StringGenerator("502 command not implemented\r\n")
-                    .append("250 hello\r\n")
-                    .toString()
+                    "502 command not implemented\r\n" +
+                    "250 hello\r\n"
         )
         let client = SmtpClient.builder("localhost", port: 25)
             .requireEncryption(false)
@@ -140,12 +138,11 @@ public class SmtpClient_test {
     public func sendsMessageWithDotStuffing(): Unit {
         let transport = ScriptedTransport(
             server: "220 ready\r\n" +
-                StringGenerator("250 smtp.example.com\r\n")
-                    .append("250 sender ok\r\n")
-                    .append("250 recipient ok\r\n")
-                    .append("354 go ahead\r\n")
-                    .append("250 queued\r\n")
-                    .toString()
+                    "250 smtp.example.com\r\n" +
+                    "250 sender ok\r\n" +
+                    "250 recipient ok\r\n" +
+                    "354 go ahead\r\n" +
+                    "250 queued\r\n"
         )
         let client = SmtpClient.builder("localhost", port: 25)
             .requireEncryption(false)
@@ -171,13 +168,12 @@ public class SmtpClient_test {
     public func stripsBccButKeepsRecipient(): Unit {
         let transport = ScriptedTransport(
             server: "220 ready\r\n" +
-                StringGenerator("250 smtp.example.com\r\n")
-                    .append("250 ok\r\n")
-                    .append("250 ok\r\n")
-                    .append("250 ok\r\n")
-                    .append("354 go\r\n")
-                    .append("250 queued\r\n")
-                    .toString()
+                    "250 smtp.example.com\r\n" +
+                    "250 ok\r\n" +
+                    "250 ok\r\n" +
+                    "250 ok\r\n" +
+                    "354 go\r\n" +
+                    "250 queued\r\n"
         )
         let client = SmtpClient.builder("localhost", port: 25)
             .requireEncryption(false)
@@ -200,13 +196,12 @@ public class SmtpClient_test {
     public func partialRejectionInBestEffort(): Unit {
         let transport = ScriptedTransport(
             server: "220 ready\r\n" +
-                StringGenerator("250 smtp.example.com\r\n")
-                    .append("250 sender ok\r\n")
-                    .append("250 first ok\r\n")
-                    .append("550 no such user\r\n")
-                    .append("354 go\r\n")
-                    .append("250 queued\r\n")
-                    .toString()
+                    "250 smtp.example.com\r\n" +
+                    "250 sender ok\r\n" +
+                    "250 first ok\r\n" +
+                    "550 no such user\r\n" +
+                    "354 go\r\n" +
+                    "250 queued\r\n"
         )
         let client = SmtpClient.builder("localhost", port: 25)
             .requireEncryption(false)
@@ -230,12 +225,11 @@ public class SmtpClient_test {
     public func allOrNothingAbortsWithoutData(): Unit {
         let transport = ScriptedTransport(
             server: "220 ready\r\n" +
-                StringGenerator("250 smtp.example.com\r\n")
-                    .append("250 sender ok\r\n")
-                    .append("250 first ok\r\n")
-                    .append("550 no such user\r\n")
-                    .append("250 reset ok\r\n")
-                    .toString()
+                    "250 smtp.example.com\r\n" +
+                    "250 sender ok\r\n" +
+                    "250 first ok\r\n" +
+                    "550 no such user\r\n" +
+                    "250 reset ok\r\n"
         )
         let client = SmtpClient.builder("localhost", port: 25)
             .requireEncryption(false)
@@ -288,9 +282,8 @@ public class SmtpClient_test {
     public func authPlainIsWrittenAfterTlsOrExplicitAllow(): Unit {
         let transport = ScriptedTransport(
             server: "220 ready\r\n" +
-                StringGenerator("250-smtp.example.com\r\n250 AUTH PLAIN LOGIN\r\n")
-                    .append("235 authenticated\r\n")
-                    .toString()
+                    "250-smtp.example.com\r\n250 AUTH PLAIN LOGIN\r\n" +
+                    "235 authenticated\r\n"
         )
         let client = SmtpClient.builder("localhost", port: 25)
             .requireEncryption(false)
@@ -309,9 +302,8 @@ public class SmtpClient_test {
         try {
             let transport = ScriptedTransport(
                 server: "220 ready\r\n" +
-                    StringGenerator("250-smtp.example.com\r\n250 AUTH LOGIN\r\n")
-                        .append("535 authentication failed\r\n")
-                        .toString()
+                        "250-smtp.example.com\r\n250 AUTH LOGIN\r\n" +
+                        "535 authentication failed\r\n"
             )
             SmtpClient.builder("localhost", port: 25)
                 .requireEncryption(false)
@@ -329,13 +321,12 @@ public class SmtpClient_test {
     public func pipelinedRepliesConsumedInOrder(): Unit {
         let transport = ScriptedTransport(
             server: "220 ready\r\n" +
-                StringGenerator("250-smtp.example.com\r\n250 PIPELINING\r\n")
-                    .append("250 sender ok\r\n")
-                    .append("250 first ok\r\n")
-                    .append("550 rejected\r\n")
-                    .append("354 go\r\n")
-                    .append("250 queued\r\n")
-                    .toString()
+                    "250-smtp.example.com\r\n250 PIPELINING\r\n" +
+                    "250 sender ok\r\n" +
+                    "250 first ok\r\n" +
+                    "550 rejected\r\n" +
+                    "354 go\r\n" +
+                    "250 queued\r\n"
         )
         let client = SmtpClient.builder("localhost", port: 25)
             .requireEncryption(false)
@@ -367,11 +358,10 @@ public class SmtpAuthDialogue_test {
     public func loginWritesUserThenPassword(): Unit {
         let transport = ScriptedTransport(
             server: "220 ready\r\n" +
-                StringGenerator("250-smtp.example.com\r\n250 AUTH LOGIN\r\n")
-                    .append("334 VXNlcm5hbWU6\r\n")
-                    .append("334 UGFzc3dvcmQ6\r\n")
-                    .append("235 authenticated\r\n")
-                    .toString()
+                    "250-smtp.example.com\r\n250 AUTH LOGIN\r\n" +
+                    "334 VXNlcm5hbWU6\r\n" +
+                    "334 UGFzc3dvcmQ6\r\n" +
+                    "235 authenticated\r\n"
         )
         let client = SmtpClient.builder("localhost", port: 25)
             .requireEncryption(false)
@@ -394,10 +384,9 @@ public class SmtpAuthDialogue_test {
         let encoded = Base64Codec.encodeUnwrapped(challenge.toArray())
         let transport = ScriptedTransport(
             server: "220 ready\r\n" +
-                StringGenerator("250-smtp.example.com\r\n250 AUTH CRAM-MD5\r\n")
-                    .append("334 ${encoded}\r\n")
-                    .append("235 authenticated\r\n")
-                    .toString()
+                    "250-smtp.example.com\r\n250 AUTH CRAM-MD5\r\n" +
+                    "334 ${encoded}\r\n" +
+                    "235 authenticated\r\n"
         )
         let client = SmtpClient.builder("localhost", port: 25)
             .requireEncryption(false)
@@ -416,10 +405,9 @@ public class SmtpAuthDialogue_test {
     public func xoauth2FailureSendsEmptyLine(): Unit {
         let transport = ScriptedTransport(
             server: "220 ready\r\n" +
-                StringGenerator("250-smtp.example.com\r\n250 AUTH XOAUTH2\r\n")
-                    .append("334 eyJzdGF0dXMiOiI0MDEifQ==\r\n")
-                    .append("535 authentication failed\r\n")
-                    .toString()
+                    "250-smtp.example.com\r\n250 AUTH XOAUTH2\r\n" +
+                    "334 eyJzdGF0dXMiOiI0MDEifQ==\r\n" +
+                    "535 authentication failed\r\n"
         )
         var caught = false
         try {

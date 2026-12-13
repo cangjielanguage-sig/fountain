@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_rule.table
 
-import fountain::f_base.StringGenerator
 import std.collection.{ArrayList, HashMap}
 import std.convert.*
 import std.fs.Path
@@ -590,9 +589,8 @@ public class XlsxTableParser {
                     case None =>
                         throw RuleException(
                             RuleErrorCode.TABLE_INVALID,
-                            StringGenerator("单元格 ${at} 是公式 =${source} 且没有缓存值；")
-                                .append("请先在 Excel 中重算并保存")
-                                .toString()
+                                "单元格 ${at} 是公式 =${source} 且没有缓存值；" +
+                                "请先在 Excel 中重算并保存"
                         )
                 }
         }
@@ -864,9 +862,8 @@ class XlsxRowIterator <: Iterator<TableRow> {
         let merges = reader.mergedRanges()
         if (!merges.isEmpty()) {
             XlsxTableParser.log.warn(
-                StringGenerator("sheet ${sheet} 有 ${merges.size} 处合并单元格，流式路径不展开合并区域")
-                    .append("（只用左上角单元格自身的值）；需要展开请用 XlsxTableParser.parse")
-                    .toString()
+                    "sheet ${sheet} 有 ${merges.size} 处合并单元格，流式路径不展开合并区域" +
+                    "（只用左上角单元格自身的值）；需要展开请用 XlsxTableParser.parse"
             )
         }
         reader.close()

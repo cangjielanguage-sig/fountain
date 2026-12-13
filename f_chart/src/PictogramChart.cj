@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_chart
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -157,17 +156,15 @@ internal func pictogramIconPath(icon: String, x: Float64, y: Float64, size: Floa
             let centerX = x + size / 2.0
             let centerY = y + size / 2.0
             let radius = size / 2.0
-            StringGenerator("M ${formatSvgNumber(centerX - radius)} ${formatSvgNumber(centerY)}")
-                .append(" A ${formatSvgNumber(radius)} ${formatSvgNumber(radius)} 0 1 0 ")
-                .append("${formatSvgNumber(centerX + radius)} ${formatSvgNumber(centerY)}")
-                .append(" A ${formatSvgNumber(radius)} ${formatSvgNumber(radius)} 0 1 0 ")
-                .append("${formatSvgNumber(centerX - radius)} ${formatSvgNumber(centerY)} Z")
-                .toString()
+                "M ${formatSvgNumber(centerX - radius)} ${formatSvgNumber(centerY)}" +
+                " A ${formatSvgNumber(radius)} ${formatSvgNumber(radius)} 0 1 0 " +
+                "${formatSvgNumber(centerX + radius)} ${formatSvgNumber(centerY)}" +
+                " A ${formatSvgNumber(radius)} ${formatSvgNumber(radius)} 0 1 0 " +
+                "${formatSvgNumber(centerX - radius)} ${formatSvgNumber(centerY)} Z"
         case "square" =>
-            StringGenerator("M ${formatSvgNumber(x)} ${formatSvgNumber(y)}")
-                .append(" H ${formatSvgNumber(x + size)} V ${formatSvgNumber(y + size)}")
-                .append(" H ${formatSvgNumber(x)} Z")
-                .toString()
+                "M ${formatSvgNumber(x)} ${formatSvgNumber(y)}" +
+                " H ${formatSvgNumber(x + size)} V ${formatSvgNumber(y + size)}" +
+                " H ${formatSvgNumber(x)} Z"
         case "person" =>
             let headX = x + size * 0.5
             let headTop = y + size * 0.06
@@ -177,19 +174,18 @@ internal func pictogramIconPath(icon: String, x: Float64, y: Float64, size: Floa
             let shoulderRight = x + size * 0.88
             let bodyBottom = y + size
             let bodyTop = y + size * 0.52
-            StringGenerator("M ${formatSvgNumber(headX)} ${formatSvgNumber(headTop)}")
-                .append(" A ${formatSvgNumber(headRadius)} ${formatSvgNumber(headRadius)} 0 1 0 ")
-                .append("${formatSvgNumber(headX)} ${formatSvgNumber(headBottom)}")
-                .append(" A ${formatSvgNumber(headRadius)} ${formatSvgNumber(headRadius)} 0 1 0 ")
-                .append("${formatSvgNumber(headX)} ${formatSvgNumber(headTop)} Z")
-                .append(" M ${formatSvgNumber(shoulderLeft)} ${formatSvgNumber(bodyBottom)}")
-                .append(" C ${formatSvgNumber(shoulderLeft)} ${formatSvgNumber(y + size * 0.64)}")
-                .append(" ${formatSvgNumber(x + size * 0.3)} ${formatSvgNumber(bodyTop)}")
-                .append(" ${formatSvgNumber(headX)} ${formatSvgNumber(bodyTop)}")
-                .append(" C ${formatSvgNumber(x + size * 0.7)} ${formatSvgNumber(bodyTop)}")
-                .append(" ${formatSvgNumber(shoulderRight)} ${formatSvgNumber(y + size * 0.64)}")
-                .append(" ${formatSvgNumber(shoulderRight)} ${formatSvgNumber(bodyBottom)} Z")
-                .toString()
+                "M ${formatSvgNumber(headX)} ${formatSvgNumber(headTop)}" +
+                " A ${formatSvgNumber(headRadius)} ${formatSvgNumber(headRadius)} 0 1 0 " +
+                "${formatSvgNumber(headX)} ${formatSvgNumber(headBottom)}" +
+                " A ${formatSvgNumber(headRadius)} ${formatSvgNumber(headRadius)} 0 1 0 " +
+                "${formatSvgNumber(headX)} ${formatSvgNumber(headTop)} Z" +
+                " M ${formatSvgNumber(shoulderLeft)} ${formatSvgNumber(bodyBottom)}" +
+                " C ${formatSvgNumber(shoulderLeft)} ${formatSvgNumber(y + size * 0.64)}" +
+                " ${formatSvgNumber(x + size * 0.3)} ${formatSvgNumber(bodyTop)}" +
+                " ${formatSvgNumber(headX)} ${formatSvgNumber(bodyTop)}" +
+                " C ${formatSvgNumber(x + size * 0.7)} ${formatSvgNumber(bodyTop)}" +
+                " ${formatSvgNumber(shoulderRight)} ${formatSvgNumber(y + size * 0.64)}" +
+                " ${formatSvgNumber(shoulderRight)} ${formatSvgNumber(bodyBottom)} Z"
         case _ => icon
     }
 }

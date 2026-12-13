@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -235,10 +234,9 @@ public class SvgFilterNoiseM4_test {
             m4SamplePng(2, 2, SvgColor.fromRgb(255, 0, 0))
         )
         let document = svgDoc(
-            StringGenerator('<image x="0" y="0" width="4" height="4" href="${firstData}"/>')
-                .append('<filter id="f"><feImage href="${secondData}"/></filter>')
-                .append('<rect x="0" y="0" width="4" height="4" fill="red" filter="url(#f)"/>')
-                .toString(),
+                '<image x="0" y="0" width="4" height="4" href="${firstData}"/>' +
+                '<filter id="f"><feImage href="${secondData}"/></filter>' +
+                '<rect x="0" y="0" width="4" height="4" fill="red" filter="url(#f)"/>',
             width: 8,
             height: 8
         )

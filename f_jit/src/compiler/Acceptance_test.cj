@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
-import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.time.*
@@ -95,9 +94,8 @@ public class Acceptance_test {
         Acceptance_test.diffCode('T6/regex-invalid',
             '{ => let b = "(".regex() ~ "a"\n 0 }', Array<Any>(), 14)
         Acceptance_test.diffCode('T6/concurrent-mod',
-            StringGenerator('{ => let m: Map<Int64, Int64> = {}\n m[1] = 1\n m[2] = 2\n')
-                .append(' for ((k, v) in m) { m[3] = 3 }\n 0 }', Array<Any>(), 23)
-                .toString())
+                '{ => let m: Map<Int64, Int64> = {}\n m[1] = 1\n m[2] = 2\n' +
+                ' for ((k, v) in m) { m[3] = 3 }\n 0 }', Array<Any>(), 23)
         // 6 / 8 / 18 / 20：源码类型系统不可达，按 helper 入口直接构造（三引擎共用同一实现）。
         let ctx = JitContext.create(hwBase: 0, hwCap: 0, fnId: 0, dbgBase: 0)
         @Assert(Acceptance_test.callHelper(1, [0], ctx), 0)

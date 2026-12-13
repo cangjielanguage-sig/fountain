@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_chart
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -172,9 +171,8 @@ public class EcdfChart <: Chart {
             let path = StringBuilder()
             let firstY = yScale.scale(points[0][1])
             path.append(
-                StringGenerator("M ${formatSvgNumber(xScale.scale(points[0][0]))} ")
-                    .append("${formatSvgNumber(yScale.scale(yMin))}")
-                    .toString()
+                    "M ${formatSvgNumber(xScale.scale(points[0][0]))} " +
+                    "${formatSvgNumber(yScale.scale(yMin))}"
             )
             path.append(" V ${formatSvgNumber(firstY)}")
             for (position in 0..points.size) {

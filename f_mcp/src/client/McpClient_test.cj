@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_mcp.client
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.net.{IPSocketAddress, TcpServerSocket, TcpSocket}
 import std.sync.{AtomicInt64, Mutex}
@@ -141,9 +140,8 @@ private func writeText(sock: TcpSocket, text: String): Bool {
 
 /** 始终 `Connection: close`：每个请求一条连接，便于统计。 */
 private func jsonRpcReply(body: String): String {
-    StringGenerator('HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n')
-        .append('Content-Length: ${body.unsafeBytes().size}\r\nConnection: close\r\n\r\n${body}')
-        .toString()
+        'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n' +
+        'Content-Length: ${body.unsafeBytes().size}\r\nConnection: close\r\n\r\n${body}'
 }
 
 private func emptyToolsReply(): String {

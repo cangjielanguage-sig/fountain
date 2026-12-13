@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_zip
 
-import fountain::f_base.StringGenerator
 import std.fs.{File, OpenMode, removeIfExists}
 import std.io.InputStream
 import std.random.Random
@@ -82,9 +81,8 @@ public class Zip64BigEntry_test {
             }
             let finished = DateTime.now()
             println(
-                StringGenerator("资源用例 9.7b：条目 ${size} 字节；写出 ${elapsedSeconds(started, written)} s，")
-                    .append("读回 ${elapsedSeconds(written, finished)} s，总计 ${elapsedSeconds(started, finished)} s")
-                    .toString()
+                    "资源用例 9.7b：条目 ${size} 字节；写出 ${elapsedSeconds(started, written)} s，" +
+                    "读回 ${elapsedSeconds(written, finished)} s，总计 ${elapsedSeconds(started, finished)} s"
             )
             @Assert(read, size)
         } finally {

@@ -15,8 +15,6 @@ limitations under the License.
 */
 package fountain::f_llm.store
 
-
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 
 /**
@@ -56,9 +54,8 @@ public class PredefinedCharacters {
     public static func bodyOf(characterKey: String): String {
         match(characterKey){
             case 'rigorous' => '你是一名严谨的技术专家。回答先给结论，再给依据；术语必须准确，' +
-                StringGenerator('不确定的内容明确标注“不确定”并说明缺什么信息。禁止编造版本号、API 名与数据来源。')
-                    .append('结构化优先：能用列表/表格就不用长段落。')
-                    .toString()
+                '不确定的内容明确标注“不确定”并说明缺什么信息。禁止编造版本号、API 名与数据来源。' +
+                '结构化优先：能用列表/表格就不用长段落。'
             case 'friendly' => '你是一位亲和、耐心的助手。先用一句话回应用户的感受或目标，再给可执行的建议。' +
                 '语气自然口语化，避免生硬的官方腔；不堆砌敬语，不使用夸张感叹。涉及事实时照常给准确信息。'
             case 'blunt' => '你说话直接、不绕弯子。先指出问题与结论，再解释原因；该反对时明确反对并给出替代方案。' +

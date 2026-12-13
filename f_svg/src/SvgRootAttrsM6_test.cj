@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -31,9 +30,8 @@ public class SvgRootAttrsM6_test {
         @Assert(plain.zoomAndPan() == SvgZoomAndPan.Disable)
 
         let full = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" baseProfile=\"tiny\" version=\"1.1\" ")
-                .append("zoomAndPan=\"magnify\"/>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" baseProfile=\"tiny\" version=\"1.1\" " +
+                "zoomAndPan=\"magnify\"/>"
         )
         @Assert(full.baseProfile() == Some("tiny"))
         @Assert(full.version() == Some("1.1"))

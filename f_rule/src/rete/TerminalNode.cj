@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
-import fountain::f_base.StringGenerator
 import fountain::f_log.LoggerFactory
 import fountain::f_rule.agenda.{Activation, Bindings}
 import fountain::f_rule.condition.{EvalOutcome, JitExpression}
@@ -77,16 +76,14 @@ public class TerminalNode <: ReteNode & TokenSink {
         let outcome = evaluate(bindings)
         if (outcome.isFailure()) {
             TerminalNode.log.warn(
-                StringGenerator("规则 ${rule.id} 表达式求值失败")
-                    .append("（session=${sessionIdOf(session)}，site=${site()}，")
-                    .append("code=${outcome.kind}）：${outcome.detail}")
-                    .toString()
+                    "规则 ${rule.id} 表达式求值失败" +
+                    "（session=${sessionIdOf(session)}，site=${site()}，" +
+                    "code=${outcome.kind}）：${outcome.detail}"
             )
             if (failureGuard_.recordFailure(rule.id, outcome.kind)) {
                 TerminalNode.log.error(
-                    StringGenerator("规则 ${rule.id} 连续失败 ${failureGuard_.threshold} 次，已禁用")
-                        .append("（ruleSet=${failureGuard_.ruleSetId}，site=${site()}）")
-                        .toString()
+                        "规则 ${rule.id} 连续失败 ${failureGuard_.threshold} 次，已禁用" +
+                        "（ruleSet=${failureGuard_.ruleSetId}，site=${site()}）"
                 )
             }
             return

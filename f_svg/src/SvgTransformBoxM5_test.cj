@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -36,18 +35,16 @@ public class SvgTransformBoxM5_test {
     @TestCase
     public func computedStyleUsesEnum(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\">")
-                .append("<rect id=\"a\" transform-box=\"fill-box\"/>")
-                .append("<rect id=\"b\" transform-box=\"view-box\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
+                "<rect id=\"a\" transform-box=\"fill-box\"/>" +
+                "<rect id=\"b\" transform-box=\"view-box\"/></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("a")).transformBox() == SvgTransformBox.FillBox)
         @Assert(m5StyleOf(tree, document.elementById("b")).transformBox() == SvgTransformBox.ViewBox)
 
         let (invalidDocument, invalidTree, resolver) = m5ComputeStyles(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\">")
-                .append("<rect id=\"r\" transform-box=\"content-box\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
+                "<rect id=\"r\" transform-box=\"content-box\"/></svg>"
         )
         let style = m5StyleOf(invalidTree, invalidDocument.elementById("r"))
         @Assert(style.transformBox() == SvgTransformBox.ViewBox)

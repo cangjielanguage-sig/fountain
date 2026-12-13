@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.math.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -116,9 +115,8 @@ public class SvgGeometryApiM4_test {
     @TestCase
     public func ctm(): Unit {
         let document = svgDoc(
-            StringGenerator('<g transform="translate(10,0)"><g transform="scale(2)">')
-                .append('<rect width="1" height="1"/></g></g>')
-                .toString()
+                '<g transform="translate(10,0)"><g transform="scale(2)">' +
+                '<rect width="1" height="1"/></g></g>'
         )
         let rect = document.elementsByTag("rect")[0]
         let matrix = SvgGeometry.ctm(rect)
@@ -128,9 +126,8 @@ public class SvgGeometryApiM4_test {
         @Assert(near(unit.x, 12.0) && near(unit.y, 2.0))
 
         let nested = svgDoc(
-            StringGenerator('<svg x="10" y="20" width="20" height="20" viewBox="0 0 10 10">')
-                .append('<rect width="10" height="10"/></svg>')
-                .toString(),
+                '<svg x="10" y="20" width="20" height="20" viewBox="0 0 10 10">' +
+                '<rect width="10" height="10"/></svg>',
             width: 100,
             height: 100
         )
@@ -152,10 +149,9 @@ public class SvgGeometryApiM4_test {
     @TestCase
     public func screenCtmWithTransform(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" ")
-                .append("viewBox=\"0 0 50 50\"><g transform=\"translate(10,10)\">")
-                .append("<rect width=\"10\" height=\"10\"/></g></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" " +
+                "viewBox=\"0 0 50 50\"><g transform=\"translate(10,10)\">" +
+                "<rect width=\"10\" height=\"10\"/></g></svg>"
         )
         let rect = document.elementsByTag("rect")[0]
         let options = SvgRenderOptions(devicePixelRatio: 2.0)
@@ -180,9 +176,8 @@ public class SvgGeometryApiM4_test {
     @TestCase
     public func screenCtm(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" ")
-                .append("viewBox=\"0 0 50 50\"><rect width=\"10\" height=\"10\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" " +
+                "viewBox=\"0 0 50 50\"><rect width=\"10\" height=\"10\"/></svg>"
         )
         let rect = document.elementsByTag("rect")[0]
         let options = SvgRenderOptions(devicePixelRatio: 2.0)
@@ -200,9 +195,8 @@ public class SvgGeometryApiM4_test {
         }
 
         let noBox = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">")
-                .append("<rect width=\"1\" height=\"1\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
+                "<rect width=\"1\" height=\"1\"/></svg>"
         )
         let plainViewport = SvgViewportTransform.from(
             noBox.root,

@@ -16,7 +16,6 @@ limitations under the License.
 package fountain::f_llm.channel
 
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -27,9 +26,8 @@ import fountain::f_llm.config.LLMConfig
 @Test
 class ChannelBootstrap_test {
     private static let oneAccount = '[{"platform":"email","account":"work","from":"bot@example.com",' +
-        StringGenerator('"user":"bot@example.com","password":"p","smtpHost":"smtp.example.com","smtpPort":465,')
-            .append('"imapHost":"imap.example.com","imapPort":993}]')
-            .toString()
+            '"user":"bot@example.com","password":"p","smtpHost":"smtp.example.com","smtpPort":465,' +
+            '"imapHost":"imap.example.com","imapPort":993}]'
 
     @TestCase
     func testInstallOneAccount(): Unit {

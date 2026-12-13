@@ -85,9 +85,8 @@ public class SemanticPerf_test {
         }
         let elapsed = (MonoTime.now() - start) / Duration.millisecond
         println(
-            StringGenerator("semantic-perf: tokens=${tokens} ms=${elapsed} mb_s=${Float64(doc.size) / elapsed / 1024.0} ")
-                .append("names_hits=${lexer.names.hits} names_misses=${lexer.names.misses} peek_calls=${lexer.peekCalls}")
-                .toString()
+                "semantic-perf: tokens=${tokens} ms=${elapsed} mb_s=${Float64(doc.size) / elapsed / 1024.0} " +
+                "names_hits=${lexer.names.hits} names_misses=${lexer.names.misses} peek_calls=${lexer.peekCalls}"
         )
     }
 

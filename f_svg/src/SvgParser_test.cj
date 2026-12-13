@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.fs.{File, OpenMode, Path}
@@ -54,11 +53,10 @@ private let SVG_SAMPLE = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\
 
 /** 含声明、DOCTYPE、注释、PI 与实体的样本，用于完整快照比较。 */
 private let SVG_PROLOG_SAMPLE = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
-    StringGenerator("<!DOCTYPE svg [<!ENTITY greet \"hi\">]>")
-        .append("<!--before--><?pi target?>")
-        .append("<svg xmlns=\"http://www.w3.org/2000/svg\"><text>&greet;</text><!--inside--></svg>")
-        .append("<!--after-->")
-        .toString()
+        "<!DOCTYPE svg [<!ENTITY greet \"hi\">]>" +
+        "<!--before--><?pi target?>" +
+        "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>&greet;</text><!--inside--></svg>" +
+        "<!--after-->"
 
 private func parserSnapshot(document: SvgDocument): String {
     let declaration = match (document.declaration) {
@@ -303,13 +301,12 @@ public class SvgParser_test {
     @TestCase
     public func tagTableCoverage(): Unit {
         let text = "<svg>" +
-            StringGenerator("<g/><defs/><symbol/><marker/><pattern/><clipPath/><mask/><switch/><a/><foreignObject/>")
-                .append("<rect width=\"1\" height=\"1\"/><circle r=\"1\"/><ellipse rx=\"1\" ry=\"1\"/>")
-                .append("<line/><polyline points=\"0,0 1,1\"/><polygon points=\"0,0 1,1\"/><path d=\"M0 0\"/>")
-                .append("<text/><tspan/><textPath/>")
-                .append("<linearGradient/><radialGradient/><stop/>")
-                .append("<use/><image/></svg>")
-                .toString()
+                "<g/><defs/><symbol/><marker/><pattern/><clipPath/><mask/><switch/><a/><foreignObject/>" +
+                "<rect width=\"1\" height=\"1\"/><circle r=\"1\"/><ellipse rx=\"1\" ry=\"1\"/>" +
+                "<line/><polyline points=\"0,0 1,1\"/><polygon points=\"0,0 1,1\"/><path d=\"M0 0\"/>" +
+                "<text/><tspan/><textPath/>" +
+                "<linearGradient/><radialGradient/><stop/>" +
+                "<use/><image/></svg>"
         let document = SvgParser.parse(text)
         @Assert(document.root is SvgRoot)
         @Assert(document.root.child("g").getOrThrow() is SvgContainer)

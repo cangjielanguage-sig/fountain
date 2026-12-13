@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -26,9 +25,8 @@ public class SvgFilterTileChainM3_test {
     @TestCase
     public func tileRepeatsAcrossRegion(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" ")
-                .append("x=\"0\" y=\"0\" width=\"6\" height=\"6\"><feTile/></filter></defs></svg>")
-                .toString()
+                "<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" " +
+                "x=\"0\" y=\"0\" width=\"6\" height=\"6\"><feTile/></filter></defs></svg>"
         )
         let filter = filterOf(document)
         let source = SvgBitmap(6, 6)
@@ -73,9 +71,8 @@ public class SvgFilterTileChainM3_test {
     @TestCase
     public func emptyTileWarns(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" ")
-                .append("x=\"0\" y=\"0\" width=\"4\" height=\"4\"><feTile/></filter></defs></svg>")
-                .toString()
+                "<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" " +
+                "x=\"0\" y=\"0\" width=\"4\" height=\"4\"><feTile/></filter></defs></svg>"
         )
         let filter = filterOf(document)
         let renderer = SvgFilterRenderer()

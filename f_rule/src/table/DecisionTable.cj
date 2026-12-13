@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_rule.table
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.sync.Mutex
 import fountain::f_jit.Compiler
@@ -104,9 +103,8 @@ public class DecisionTable <: TableSource {
                 case Executed =>
                     throw RuleException(
                         RuleErrorCode.TABLE_MODE_CONFLICT,
-                        StringGenerator("决策表 ${id} 已用于聚合路径（TableExecutor），不能再装配进规则集；")
-                            .append("两条路径互斥，请新建表实例")
-                            .toString()
+                            "决策表 ${id} 已用于聚合路径（TableExecutor），不能再装配进规则集；" +
+                            "两条路径互斥，请新建表实例"
                     )
                 case _ => mode_ = TableMode.Assembled
             }
@@ -120,9 +118,8 @@ public class DecisionTable <: TableSource {
                 case Assembled =>
                     throw RuleException(
                         RuleErrorCode.TABLE_MODE_CONFLICT,
-                        StringGenerator("决策表 ${id} 已装配进规则集，不能再用于 TableExecutor；")
-                            .append("两条路径互斥，请新建表实例")
-                            .toString()
+                            "决策表 ${id} 已装配进规则集，不能再用于 TableExecutor；" +
+                            "两条路径互斥，请新建表实例"
                     )
                 case _ => mode_ = TableMode.Executed
             }

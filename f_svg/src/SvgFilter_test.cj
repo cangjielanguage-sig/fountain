@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -26,10 +25,9 @@ public class SvgFilter_test {
     @TestCase
     public func typeAndPrimitiveOrder(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg><defs><filter id=\"f\">")
-                .append("<feGaussianBlur stdDeviation=\"2\"/><feOffset dx=\"1\" dy=\"2\"/>")
-                .append("</filter></defs></svg>")
-                .toString()
+                "<svg><defs><filter id=\"f\">" +
+                "<feGaussianBlur stdDeviation=\"2\"/><feOffset dx=\"1\" dy=\"2\"/>" +
+                "</filter></defs></svg>"
         )
         let element = document.root.child("defs").getOrThrow().child("filter").getOrThrow()
         @Assert(element is SvgFilter)
@@ -67,17 +65,16 @@ public class SvgFilter_test {
     @TestCase
     public func primitiveProperties(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg><filter id=\"all\">")
-                .append("<feGaussianBlur stdDeviation=\"2 3\"/>")
-                .append("<feOffset dx=\"4\" dy=\"5\"/>")
-                .append("<feFlood flood-color=\"#00FF00\" flood-opacity=\"0.5\"/>")
-                .append("<feBlend in2=\"a\" mode=\"multiply\"/>")
-                .append("<feComposite in2=\"b\" operator=\"arithmetic\" k1=\"0.1\" k2=\"0.2\" k3=\"0.3\" k4=\"0.4\"/>")
-                .append("<feMerge><feMergeNode in=\"a\"/><feMergeNode in=\"b\"/></feMerge>")
-                .append("<feColorMatrix type=\"saturate\" values=\"0.5\"/>")
-                .append("<feTile/>")
-                .append("</filter></svg>")
-                .toString()
+                "<svg><filter id=\"all\">" +
+                "<feGaussianBlur stdDeviation=\"2 3\"/>" +
+                "<feOffset dx=\"4\" dy=\"5\"/>" +
+                "<feFlood flood-color=\"#00FF00\" flood-opacity=\"0.5\"/>" +
+                "<feBlend in2=\"a\" mode=\"multiply\"/>" +
+                "<feComposite in2=\"b\" operator=\"arithmetic\" k1=\"0.1\" k2=\"0.2\" k3=\"0.3\" k4=\"0.4\"/>" +
+                "<feMerge><feMergeNode in=\"a\"/><feMergeNode in=\"b\"/></feMerge>" +
+                "<feColorMatrix type=\"saturate\" values=\"0.5\"/>" +
+                "<feTile/>" +
+                "</filter></svg>"
         )
         let filter = (document.root.child("filter").getOrThrow() as SvgFilter).getOrThrow()
         @Assert(filter.primitives.size == 8)
@@ -160,9 +157,8 @@ public class SvgFilter_test {
     @TestCase
     public func nonPrimitiveChildWarns(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg><filter id=\"f\"><rect width=\"1\" height=\"1\"/>")
-                .append("<feGaussianBlur stdDeviation=\"1\"/></filter></svg>")
-                .toString()
+                "<svg><filter id=\"f\"><rect width=\"1\" height=\"1\"/>" +
+                "<feGaussianBlur stdDeviation=\"1\"/></filter></svg>"
         )
         let filter = (document.root.child("filter").getOrThrow() as SvgFilter).getOrThrow()
         @Assert(filter.primitives.size == 1)

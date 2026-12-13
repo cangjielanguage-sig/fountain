@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_chart
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -232,17 +231,15 @@ public class AlluvialChart <: Chart {
             let path = StringBuilder()
             path.append("M ${formatSvgNumber(sourceX)} ${formatSvgNumber(sourceTop)}")
             path.append(
-                StringGenerator(" C ${formatSvgNumber(midX)} ${formatSvgNumber(sourceTop)}")
-                    .append(" ${formatSvgNumber(midX)} ${formatSvgNumber(targetTop)}")
-                    .append(" ${formatSvgNumber(targetX)} ${formatSvgNumber(targetTop)}")
-                    .toString()
+                    " C ${formatSvgNumber(midX)} ${formatSvgNumber(sourceTop)}" +
+                    " ${formatSvgNumber(midX)} ${formatSvgNumber(targetTop)}" +
+                    " ${formatSvgNumber(targetX)} ${formatSvgNumber(targetTop)}"
             )
             path.append(" L ${formatSvgNumber(targetX)} ${formatSvgNumber(targetBottom)}")
             path.append(
-                StringGenerator(" C ${formatSvgNumber(midX)} ${formatSvgNumber(targetBottom)}")
-                    .append(" ${formatSvgNumber(midX)} ${formatSvgNumber(sourceBottom)}")
-                    .append(" ${formatSvgNumber(sourceX)} ${formatSvgNumber(sourceBottom)}")
-                    .toString()
+                    " C ${formatSvgNumber(midX)} ${formatSvgNumber(targetBottom)}" +
+                    " ${formatSvgNumber(midX)} ${formatSvgNumber(sourceBottom)}" +
+                    " ${formatSvgNumber(sourceX)} ${formatSvgNumber(sourceBottom)}"
             )
             path.append(" Z")
             builder.group()

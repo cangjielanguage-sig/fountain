@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_jit
 
-import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_jit.base.ClassDescriptor
@@ -75,10 +74,9 @@ public class JitFunctionClosure_test {
     @TestCase
     public func nestedClosureDepthThree(): Unit {
         let unit = JitFunctionClosure_test.compiler().compile(
-            StringGenerator('{ => let a = { x: Int64 => x + 1 }\n')
-                .append(' let b = { x: Int64 => a(x) + 1 }\n')
-                .append(' let c = { x: Int64 => b(x) + 1 }\n c }')
-                .toString())
+                '{ => let a = { x: Int64 => x + 1 }\n' +
+                ' let b = { x: Int64 => a(x) + 1 }\n' +
+                ' let c = { x: Int64 => b(x) + 1 }\n c }')
         let w = unit.callForFn<(Int64) -> Int64>([])
         @Assert(w.call<Int64>([39]), 42)
         @Assert(TCase.hit('T49/wrapper-depth3', w.call<Int64>([39]) == 42), true)

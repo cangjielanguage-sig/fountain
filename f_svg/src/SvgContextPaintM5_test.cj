@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -48,9 +47,8 @@ public class SvgContextPaintM5_test {
     @TestCase
     public func computedStyleKeepsContextPaint(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" ")
-                .append("fill=\"context-fill\" stroke=\"context-stroke\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" " +
+                "fill=\"context-fill\" stroke=\"context-stroke\"/></svg>"
         )
         let style = m5StyleOf(tree, document.elementById("r"))
         @Assert(style.fill().kind == SvgPaintKind.ContextFill)

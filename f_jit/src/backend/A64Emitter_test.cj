@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_jit.backend
 
-import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -32,23 +31,22 @@ public class A64Emitter_test {
         e.epilogue()
         // 序言尾 4 条 = FPCR 保存/置 DN；出口头 2 条 = 恢复
         @Assert(A64Emitter_test.hex(e.finish()),
-            StringGenerator('5F2403D5')
-                .append('FD7BBFA9')
-                .append('FD030091')
-                .append('B3831FF8')
-                .append('B4031FF8')
-                .append('09443BD5')
-                .append('A9831EF8')
-                .append('290167B2')
-                .append('09441BD5')
-                .append('A9835EF8')
-                .append('09441BD5')
-                .append('B4035FF8')
-                .append('B3835FF8')
-                .append('BF030091')
-                .append('FD7BC1A8')
-                .append('C0035FD6')
-                .toString())
+                '5F2403D5' +
+                'FD7BBFA9' +
+                'FD030091' +
+                'B3831FF8' +
+                'B4031FF8' +
+                '09443BD5' +
+                'A9831EF8' +
+                '290167B2' +
+                '09441BD5' +
+                'A9835EF8' +
+                '09441BD5' +
+                'B4035FF8' +
+                'B3835FF8' +
+                'BF030091' +
+                'FD7BC1A8' +
+                'C0035FD6')
     }
 
     @TestCase
@@ -134,19 +132,18 @@ public class A64Emitter_test {
         e.msub(0, 1, 2, 3)
         e.clz(0, 1)
         @Assert(A64Emitter_test.hex(e.finish()),
-            StringGenerator('E00300F9')
-                .append('E10740F9')
-                .append('A0031EF8')
-                .append('A1035EF8')
-                .append('2000028B')
-                .append('200002CB')
-                .append('200002AB')
-                .append('200002EB')
-                .append('207C029B')
-                .append('200CC29A')
-                .append('208C029B')
-                .append('2010C0DA')
-                .toString())
+                'E00300F9' +
+                'E10740F9' +
+                'A0031EF8' +
+                'A1035EF8' +
+                '2000028B' +
+                '200002CB' +
+                '200002AB' +
+                '200002EB' +
+                '207C029B' +
+                '200CC29A' +
+                '208C029B' +
+                '2010C0DA')
     }
 
     @TestCase
@@ -185,21 +182,20 @@ public class A64Emitter_test {
         e.fmax(0, 1, 2)
         e.fcmp(1, 2)
         @Assert(A64Emitter_test.hex(e.finish()),
-            StringGenerator('0000679E')
-                .append('0000669E')
-                .append('E00340FD')
-                .append('E00300FD')
-                .append('2028621E')
-                .append('2038621E')
-                .append('2008621E')
-                .append('2018621E')
-                .append('2040611E')
-                .append('20C0601E')
-                .append('20C0611E')
-                .append('2058621E')
-                .append('2048621E')
-                .append('2020621E')
-                .toString())
+                '0000679E' +
+                '0000669E' +
+                'E00340FD' +
+                'E00300FD' +
+                '2028621E' +
+                '2038621E' +
+                '2008621E' +
+                '2018621E' +
+                '2040611E' +
+                '20C0601E' +
+                '20C0611E' +
+                '2058621E' +
+                '2048621E' +
+                '2020621E')
     }
 
     @TestCase

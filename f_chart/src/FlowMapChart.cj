@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_chart
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -206,9 +205,8 @@ public class FlowMapChart <: Chart {
                 for (pointIndex in 0..flow.points.size) {
                     let prefix = if (pointIndex == 0) { "M" } else { "L" }
                     path.append(
-                        StringGenerator(" ${prefix} ${formatSvgNumber(flow.points[pointIndex][0])} ")
-                            .append("${formatSvgNumber(flow.points[pointIndex][1])}")
-                            .toString()
+                            " ${prefix} ${formatSvgNumber(flow.points[pointIndex][0])} " +
+                            "${formatSvgNumber(flow.points[pointIndex][1])}"
                     )
                 }
             }

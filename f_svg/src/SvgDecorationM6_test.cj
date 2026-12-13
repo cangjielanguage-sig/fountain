@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.*
 import std.unittest.*
@@ -53,23 +52,20 @@ public class SvgDecorationM6_test {
     @TestCase
     public func styleAndThicknessRender(): Unit {
         let solid = runsOf(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration-line="underline" text-decoration-thickness="3">A</text>')
-                .toString()
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration-line="underline" text-decoration-thickness="3">A</text>'
         )
         let dashed = runsOf(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration-line="underline" text-decoration-style="dashed" ')
-                .append('text-decoration-thickness="3">A</text>')
-                .toString()
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration-line="underline" text-decoration-style="dashed" ' +
+                'text-decoration-thickness="3">A</text>'
         )
         @Assert(solid.size == 1 && dashed.size == 1)
         @Assert(dashed[0].path.commands.size > solid[0].path.commands.size)
         @Assert(abs(dashed[0].thickness - 3.0) < 1e-9)
         let bitmap = bitmapOf(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration-line="underline" text-decoration-thickness="3">A</text>')
-                .toString()
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration-line="underline" text-decoration-thickness="3">A</text>'
         )
         // 基线 30，auto 偏移 2，厚度 3：32..34 三行。
         @Assert(inkAt(bitmap, 5, 32))
@@ -81,15 +77,13 @@ public class SvgDecorationM6_test {
     @TestCase
     public func doubleLine(): Unit {
         let solid = runsOf(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration-line="underline" text-decoration-thickness="3">A</text>')
-                .toString()
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration-line="underline" text-decoration-thickness="3">A</text>'
         )
         let double = runsOf(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration-line="underline" text-decoration-style="double" ')
-                .append('text-decoration-thickness="3">A</text>')
-                .toString()
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration-line="underline" text-decoration-style="double" ' +
+                'text-decoration-thickness="3">A</text>'
         )
         @Assert(double[0].path.commands.size > solid[0].path.commands.size)
         let bounds = pathDataBounds(double[0].path) ?? throw invalidValue("缺少包围盒")
@@ -100,9 +94,8 @@ public class SvgDecorationM6_test {
     @TestCase
     public func independentColor(): Unit {
         let document = svgDoc(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration-line="underline" text-decoration-color="blue">A</text>')
-                .toString(),
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration-line="underline" text-decoration-color="blue">A</text>',
             width: 30,
             height: 40
         )
@@ -119,9 +112,8 @@ public class SvgDecorationM6_test {
     @TestCase
     public func childNoneOverridesParent(): Unit {
         let document = svgDoc(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration="underline"><tspan text-decoration-line="none">A</tspan></text>')
-                .toString(),
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration="underline"><tspan text-decoration-line="none">A</tspan></text>',
             width: 30,
             height: 40
         )
@@ -145,9 +137,8 @@ public class SvgDecorationM6_test {
     @TestCase
     public func shorthandColor(): Unit {
         let document = svgDoc(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="black" ')
-                .append('text-decoration="underline dotted red">A</text>')
-                .toString(),
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="black" ' +
+                'text-decoration="underline dotted red">A</text>',
             width: 30,
             height: 40
         )
@@ -171,9 +162,8 @@ public class SvgDecorationM6_test {
     @TestCase
     public func percentThickness(): Unit {
         let runs = runsOf(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration-line="underline" text-decoration-thickness="10%">A</text>')
-                .toString()
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration-line="underline" text-decoration-thickness="10%">A</text>'
         )
         @Assert(abs(runs[0].thickness - 2.0) < 1e-9)
     }
@@ -182,9 +172,8 @@ public class SvgDecorationM6_test {
     @TestCase
     public func wavyLine(): Unit {
         let runs = runsOf(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration-line="underline" text-decoration-style="wavy">A</text>')
-                .toString()
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration-line="underline" text-decoration-style="wavy">A</text>'
         )
         let bounds = pathDataBounds(runs[0].path) ?? throw invalidValue("缺少包围盒")
         @Assert(bounds.height > runs[0].thickness)
@@ -196,10 +185,9 @@ public class SvgDecorationM6_test {
         // 基线 30、auto 偏移 2、厚度 4：波谷中心 y = 36，描边覆盖 34..38；
         // 填充带止于波谷 36，第 37 行只可能来自描边。
         let bitmap = bitmapOf(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration-line="underline" text-decoration-style="wavy" ')
-                .append('text-decoration-thickness="4">T</text>')
-                .toString()
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration-line="underline" text-decoration-style="wavy" ' +
+                'text-decoration-thickness="4">T</text>'
         )
         var belowWave = false
         for (x in 0..7) {
@@ -214,19 +202,16 @@ public class SvgDecorationM6_test {
     @TestCase
     public func underlinePositionModes(): Unit {
         let auto = runsOf(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration-line="underline">A</text>')
-                .toString()
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration-line="underline">A</text>'
         )
         let under = runsOf(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration-line="underline" text-underline-position="under">A</text>')
-                .toString()
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration-line="underline" text-underline-position="under">A</text>'
         )
         let above = runsOf(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration-line="underline" text-underline-position="above">A</text>')
-                .toString()
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration-line="underline" text-underline-position="above">A</text>'
         )
         let autoY = (pathDataBounds(auto[0].path) ?? throw invalidValue("缺少包围盒")).y
         let underY = (pathDataBounds(under[0].path) ?? throw invalidValue("缺少包围盒")).y

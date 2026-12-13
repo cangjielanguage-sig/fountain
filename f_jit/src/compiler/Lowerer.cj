@@ -944,9 +944,8 @@ internal class Lowerer {
             actual >= LocalType.JSON_VALUE && actual <= LocalType.JSON_NULL &&
             expected != LocalType.JSON_VALUE) {
             diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, e.pos().line, e.pos().column,
-                StringGenerator('JSON 谱系类型不匹配：期望 ${LocalType.name(expected)}，实际 ${LocalType.name(actual)}')
-                    .append('（只有 `JsonValue` 能收全部节点，m3 §11）')
-                    .toString())
+                    'JSON 谱系类型不匹配：期望 ${LocalType.name(expected)}，实际 ${LocalType.name(actual)}' +
+                    '（只有 `JsonValue` 能收全部节点，m3 §11）')
         }
         if (expected == LocalType.F64 && actual == LocalType.I64) {
             let ctx = this.requireCtx()
@@ -958,9 +957,8 @@ internal class Lowerer {
         // （A4/P1-8）。容器元素类型不在码上，元素级不匹配由装箱/元素写入点各自校验。
         if (actual != expected) {
             diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, e.pos().line, e.pos().column,
-                StringGenerator('类型不匹配：期望 ${LocalType.name(expected)}，实际 ${LocalType.name(actual)}')
-                    .append('（隐式转换只允许 Int64→Float64 与 JSON 谱系内的收窄/上行）')
-                    .toString())
+                    '类型不匹配：期望 ${LocalType.name(expected)}，实际 ${LocalType.name(actual)}' +
+                    '（隐式转换只允许 Int64→Float64 与 JSON 谱系内的收窄/上行）')
         }
         actual
     }
@@ -1160,9 +1158,8 @@ internal class Lowerer {
                     let owner = this.jsonMemberOwner(method)
                     if (owner == LocalType.NONE) {
                         diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, pos.line, pos.column,
-                            StringGenerator('JSON 上没有成员「${method}」：成员表为空或无此类；')
-                                .append("键访问请写 ['${method}']（m3 §11 成员优先 → 键兜底）")
-                                .toString())
+                                'JSON 上没有成员「${method}」：成员表为空或无此类；' +
+                                "键访问请写 ['${method}']（m3 §11 成员优先 → 键兜底）")
                     }
                     return this.lowerJsonMemberCall(method, owner, tg, args, pos)
                 }
@@ -1843,9 +1840,8 @@ internal class Lowerer {
             return LocalType.JSON_OBJECT
         }
         diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, pos.line, pos.column,
-            StringGenerator('JSON 下标的静态类型是 ${LocalType.name(ic)}，判不出目标：JsonArray 收 Int64、')
-                .append('JsonObject 收 String（m3 §11 自动收窄）')
-                .toString())
+                'JSON 下标的静态类型是 ${LocalType.name(ic)}，判不出目标：JsonArray 收 Int64、' +
+                'JsonObject 收 String（m3 §11 自动收窄）')
     }
 
     /**
@@ -1866,9 +1862,8 @@ internal class Lowerer {
         }
         if (actual != LocalType.ANY && actual != LocalType.JSON_VALUE) {
             diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, pos.line, pos.column,
-                StringGenerator('接收者静态类型是 ${LocalType.name(actual)}，不能当 ${LocalType.name(target)} 用')
-                    .append('（m3 §11：静态已知具体类上取键 / 下标是编译错误）')
-                    .toString())
+                    '接收者静态类型是 ${LocalType.name(actual)}，不能当 ${LocalType.name(target)} 用' +
+                    '（m3 §11：静态已知具体类上取键 / 下标是编译错误）')
         }
         if (actual == LocalType.JSON_VALUE) {
             let tmp = ctx.builder.allocSlot(LocalType.JSON_VALUE)
@@ -2012,9 +2007,8 @@ internal class Lowerer {
     private func lowerJsonDotRead(name: String, tg: AstExpr, pos: SourcePos): UInt16 {
         if (this.jsonMemberOwner(name) != LocalType.NONE) {
             diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, pos.line, pos.column,
-                StringGenerator('「.${name}」是 JSON 成员（函数），裸成员名不给值：调用写 `${name}(…)`，')
-                    .append("取键写 ['${name}']（m3 §11 成员优先）")
-                    .toString())
+                    '「.${name}」是 JSON 成员（函数），裸成员名不给值：调用写 `${name}(…)`，' +
+                    "取键写 ['${name}']（m3 §11 成员优先）")
         }
         this.lowerJsonKeyRead(tg, name, pos)
     }
@@ -2024,9 +2018,8 @@ internal class Lowerer {
         pos: SourcePos): Unit {
         if (this.jsonMemberOwner(name) != LocalType.NONE) {
             diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, pos.line, pos.column,
-                StringGenerator('「.${name}」是 JSON 成员（方法），不可作字段写：取键写请用 ')
-                    .append("['${name}']（m3 §11 成员优先）")
-                    .toString())
+                    '「.${name}」是 JSON 成员（方法），不可作字段写：取键写请用 ' +
+                    "['${name}']（m3 §11 成员优先）")
         }
         this.lowerJsonKeyWrite(tg, name, rhs, pos)
     }
@@ -2155,9 +2148,8 @@ internal class Lowerer {
         }
         if (sameArity.size == 0) {
             diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, pos.line, pos.column,
-                StringGenerator('方法「${className}.${methodName}」实参个数不符：实际 ${args.size}；')
-                    .append('候选：${Lowerer.methodCandidates(all)}（m2 §12.4 静态签名）')
-                    .toString())
+                    '方法「${className}.${methodName}」实参个数不符：实际 ${args.size}；' +
+                    '候选：${Lowerer.methodCandidates(all)}（m2 §12.4 静态签名）')
         }
         var typed = ArrayList<PublicMethod>()
         for (m in sameArity) {
@@ -2180,14 +2172,12 @@ internal class Lowerer {
         }
         if (typed.size == 0) {
             diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, pos.line, pos.column,
-                StringGenerator('方法「${className}.${methodName}」没有与实参类型匹配的重载；')
-                    .append('候选：${Lowerer.methodCandidates(sameArity.toArray())}')
-                    .toString())
+                    '方法「${className}.${methodName}」没有与实参类型匹配的重载；' +
+                    '候选：${Lowerer.methodCandidates(sameArity.toArray())}')
         }
         diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, pos.line, pos.column,
-            StringGenerator('方法「${className}.${methodName}」的调用有歧义（多个重载同样匹配）；')
-                .append('候选：${Lowerer.methodCandidates(typed.toArray())}')
-                .toString())
+                '方法「${className}.${methodName}」的调用有歧义（多个重载同样匹配）；' +
+                '候选：${Lowerer.methodCandidates(typed.toArray())}')
     }
 
     /** 候选签名文本（诊断用）：`f(Int64,String)` 形态。 */
@@ -2223,16 +2213,14 @@ internal class Lowerer {
         let slot = this.sess.registry.slotOf(m.bind.name)
         if (slot < 0) {
             diagFail(DiagKind.UNREGISTERED_FUNCTION, this.src, 0, pos.line, pos.column,
-                StringGenerator('方法「${className}.${methodName}」的绑定「${m.bind.name}」未注册为预定义函数')
-                    .append('（m2 §12.4：方法表 bind 是包装调用的 hid 来源）')
-                    .toString())
+                    '方法「${className}.${methodName}」的绑定「${m.bind.name}」未注册为预定义函数' +
+                    '（m2 §12.4：方法表 bind 是包装调用的 hid 来源）')
         }
         let want = m.bind.paramTypes.size - 1
         if (Int64(args.size) != want) {
             diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, pos.line, pos.column,
-                StringGenerator('方法「${className}.${methodName}」实参个数不符：需要 ${want}，实际 ${args.size}')
-                    .append('（m2 §12.4 静态签名）')
-                    .toString())
+                    '方法「${className}.${methodName}」实参个数不符：需要 ${want}，实际 ${args.size}' +
+                    '（m2 §12.4 静态签名）')
         }
         let rt = this.lowerExpr(tg)
         if (rt != LocalType.HOST_OBJECT) {
@@ -2245,9 +2233,8 @@ internal class Lowerer {
             let actual = this.lowerExprAs(args[i], expected)
             if (expected != LocalType.NONE && actual != LocalType.NONE && actual != expected) {
                 diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, pos.line, pos.column,
-                    StringGenerator('方法「${className}.${methodName}」第 ${i + 1} 个实参类型不符：')
-                        .append('需要 ${LocalType.name(expected)}，实际 ${LocalType.name(actual)}（m2 §12.4）')
-                        .toString())
+                        '方法「${className}.${methodName}」第 ${i + 1} 个实参类型不符：' +
+                        '需要 ${LocalType.name(expected)}，实际 ${LocalType.name(actual)}（m2 §12.4）')
             }
             i = i + 1
         }
@@ -2541,9 +2528,8 @@ internal class Lowerer {
                             // m2 §3：HostClosure 分支按声明类型静态判定，发射期间零运行期查找。
                             if (this.sess.registry.has(name)) {
                                 diagFail(DiagKind.SYNTAX_ERROR, this.src, 0, vpos.line, vpos.column,
-                                    StringGenerator('名字冲突：「${name}」既是 HostClosure 形参/局部，又是已注册的 user helper')
-                                        .append('（m2 §3：禁止静默择一，请改名）')
-                                        .toString())
+                                        '名字冲突：「${name}」既是 HostClosure 形参/局部，又是已注册的 user helper' +
+                                        '（m2 §3：禁止静默择一，请改名）')
                             }
                             // m2 §2/§5：`[h_fn, a1..an]` —— 句柄先入栈（栈底），实参左→右。
                             ctx.builder.emitU16(Op.LOADL, UInt16(sym.slot))
@@ -2664,9 +2650,8 @@ internal class Lowerer {
             code != LocalType.CLOSURE && code != LocalType.HOST_CLOSURE
         if (!ok) {
             diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, pos.line, pos.column,
-                StringGenerator('`${opName} ${AstShape.builtinName(t)}` 的目标类型不可转换（m3 §1 可转集：')
-                    .append('0–2、4–11、14、16–19；12/13/15 与高阶均拒绝）')
-                    .toString())
+                    '`${opName} ${AstShape.builtinName(t)}` 的目标类型不可转换（m3 §1 可转集：' +
+                    '0–2、4–11、14、16–19；12/13/15 与高阶均拒绝）')
         }
         code
     }
@@ -2697,9 +2682,8 @@ internal class Lowerer {
                 let slot = this.sess.registry.slotOf('$as$' + tName)
                 if (slot < 0) {
                     diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, pos.line, pos.column,
-                        StringGenerator('`${opName} ${tName}` 需要类「${tName}」的转型判定函数（`$as$` 系列），')
-                            .append('但注册表里没有该槽——请在宿主侧注册该类')
-                            .toString())
+                            '`${opName} ${tName}` 需要类「${tName}」的转型判定函数（`$as$` 系列），' +
+                            '但注册表里没有该槽——请在宿主侧注册该类')
                 }
                 HelperCodec.hidOfSlot(UInt16(slot))
         }
@@ -3271,9 +3255,8 @@ internal class Lowerer {
             if (bad.size > 0) {
                 let b = bad[0]
                 diagFail(DiagKind.TYPE_MISMATCH, this.src, 0, lambda.pos.line, lambda.pos.column,
-                    StringGenerator('逃逸闭包捕获了「${b.name}」（来源：${CaptureOrigin.name(b.origin)}）；')
-                        .append('第 0 步白名单只允许值型 / 路径 A 常量捕获（m2 §14.7）')
-                        .toString())
+                        '逃逸闭包捕获了「${b.name}」（来源：${CaptureOrigin.name(b.origin)}）；' +
+                        '第 0 步白名单只允许值型 / 路径 A 常量捕获（m2 §14.7）')
             }
         }
         this.captureDescs.add(desc)

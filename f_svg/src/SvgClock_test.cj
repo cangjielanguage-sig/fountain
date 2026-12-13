@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -30,10 +29,9 @@ public class SvgClock_test {
         @Assert(near(clock.now(), 2.5))
 
         let document = SvgParser.parse(
-            StringGenerator('<svg xmlns="http://www.w3.org/2000/svg"><rect id="r" width="10" height="10">')
-                .append('<animate attributeName="x" from="0" to="10" dur="2s"/>')
-                .append('</rect></svg>')
-                .toString()
+                '<svg xmlns="http://www.w3.org/2000/svg"><rect id="r" width="10" height="10">' +
+                '<animate attributeName="x" from="0" to="10" dur="2s"/>' +
+                '</rect></svg>'
         )
         clock.time = 1.25
         let timeline = SvgTimeline(document, clock: clock)

@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_rpc.client
 
-import fountain::f_base.StringGenerator
 import std.convert.*
 import fountain::f_concurrent.exception.LoadBalanceException
 
@@ -257,9 +256,8 @@ public class ClientConfig {
         let addresses = serverAddresses
         if (addresses.isEmpty()) {
             rpclog.error('未配置 ${RPC_SERVER_ADDRESS}：RPC 客户端不知道要连接哪个服务节点，无法完成服务发现。' +
-                StringGenerator('请设置该配置项，格式为“权重,主机:端口”，多个地址用 | 分隔，')
-                    .append('例如 ${RPC_SERVER_ADDRESS}=1.0,127.0.0.1:1203。进程将退出。')
-                    .toString())
+                    '请设置该配置项，格式为“权重,主机:端口”，多个地址用 | 分隔，' +
+                    '例如 ${RPC_SERVER_ADDRESS}=1.0,127.0.0.1:1203。进程将退出。')
             // 异步日志由后台线程落盘，立刻 exit 会丢掉这条 ERROR，先给它一点时间
             sleep(Duration.millisecond * 200)
             exit(1)

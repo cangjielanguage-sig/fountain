@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -45,12 +44,11 @@ public class SvgBenchmark_test {
         println("512×512 / 50 形状: ${basicElapsed.toNanoseconds() / 1000000} ms")
 
         let gradientDocument = SvgParser.parse(
-            StringGenerator('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">')
-                .append('<defs><linearGradient id="g" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="1">')
-                .append('<stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/>')
-                .append('</linearGradient><clipPath id="c"><circle cx="512" cy="512" r="400"/></clipPath></defs>')
-                .append('<rect width="1024" height="1024" fill="url(#g)" clip-path="url(#c)"/></svg>')
-                .toString()
+                '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">' +
+                '<defs><linearGradient id="g" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="1">' +
+                '<stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/>' +
+                '</linearGradient><clipPath id="c"><circle cx="512" cy="512" r="400"/></clipPath></defs>' +
+                '<rect width="1024" height="1024" fill="url(#g)" clip-path="url(#c)"/></svg>'
         )
         let gradientStart = MonoTime.now()
         let gradientBitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(gradientDocument)
@@ -91,10 +89,9 @@ public class SvgBenchmarkM3Blur_test {
     @TestCase
     public func blur(): Unit {
         let document = SvgParser.parse(
-            StringGenerator('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">')
-                .append('<defs><filter id="f"><feGaussianBlur stdDeviation="8"/></filter></defs>')
-                .append('<rect width="512" height="512" fill="#3366cc" filter="url(#f)"/></svg>')
-                .toString()
+                '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">' +
+                '<defs><filter id="f"><feGaussianBlur stdDeviation="8"/></filter></defs>' +
+                '<rect width="512" height="512" fill="#3366cc" filter="url(#f)"/></svg>'
         )
         let start = MonoTime.now()
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
@@ -109,12 +106,11 @@ public class SvgBenchmarkM3Pattern_test {
     @TestCase
     public func pattern(): Unit {
         let document = SvgParser.parse(
-            StringGenerator('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">')
-                .append('<defs><pattern id="p" width="32" height="32" patternUnits="userSpaceOnUse">')
-                .append('<rect width="32" height="32" fill="#f2e6c8"/>')
-                .append('<rect width="12" height="12" fill="#c84b31"/></pattern></defs>')
-                .append('<rect width="512" height="512" fill="url(#p)"/></svg>')
-                .toString()
+                '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">' +
+                '<defs><pattern id="p" width="32" height="32" patternUnits="userSpaceOnUse">' +
+                '<rect width="32" height="32" fill="#f2e6c8"/>' +
+                '<rect width="12" height="12" fill="#c84b31"/></pattern></defs>' +
+                '<rect width="512" height="512" fill="url(#p)"/></svg>'
         )
         let start = MonoTime.now()
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
@@ -129,9 +125,8 @@ public class SvgBenchmarkM3Analytic_test {
     @TestCase
     public func analyticCircle(): Unit {
         let document = SvgParser.parse(
-            StringGenerator('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">')
-                .append('<circle cx="512" cy="512" r="480" fill="#2d6a4f"/></svg>')
-                .toString()
+                '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">' +
+                '<circle cx="512" cy="512" r="480" fill="#2d6a4f"/></svg>'
         )
         let start = MonoTime.now()
         let bitmap = SvgRenderer(

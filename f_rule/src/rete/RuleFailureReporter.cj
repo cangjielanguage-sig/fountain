@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
-import fountain::f_base.StringGenerator
 import fountain::f_log.LoggerFactory
 import fountain::f_rule.condition.EvalFailureKind
 import fountain::f_rule.exception.{RuleErrorCode, RuleException}
@@ -41,15 +40,13 @@ class RuleFailureReporter {
                 continue
             }
             RuleFailureReporter.log.warn(
-                StringGenerator("规则 ${ruleId} 表达式求值失败")
-                    .append("（session=${network.session}，site=${site}，code=${kind}）：${error.message}")
-                    .toString()
+                    "规则 ${ruleId} 表达式求值失败" +
+                    "（session=${network.session}，site=${site}，code=${kind}）：${error.message}"
             )
             if (network.failureGuard.recordFailure(ruleId, kind)) {
                 RuleFailureReporter.log.error(
-                    StringGenerator("规则 ${ruleId} 连续失败 ${network.failureGuard.threshold} 次，已禁用")
-                        .append("（ruleSet=${network.failureGuard.ruleSetId}，site=${site}）")
-                        .toString()
+                        "规则 ${ruleId} 连续失败 ${network.failureGuard.threshold} 次，已禁用" +
+                        "（ruleSet=${network.failureGuard.ruleSetId}，site=${site}）"
                 )
             }
         }

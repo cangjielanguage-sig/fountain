@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_excel
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -71,14 +70,13 @@ public class WorksheetParser_test {
     @TestCase
     public func inlineAndScalarTypes(): Unit {
         let parsed = parse(
-            StringGenerator("<row r=\"1\">")
-                .append("<c r=\"A1\" t=\"inlineStr\"><is><t>文本</t></is></c>")
-                .append("<c r=\"B1\" t=\"b\"><v>1</v></c>")
-                .append("<c r=\"C1\" t=\"e\"><v>#DIV/0!</v></c>")
-                .append("<c r=\"D1\" t=\"str\"><v>公式结果</v></c>")
-                .append("<c r=\"E1\"><v>42</v></c>")
-                .append("</row>")
-                .toString()
+                "<row r=\"1\">" +
+                "<c r=\"A1\" t=\"inlineStr\"><is><t>文本</t></is></c>" +
+                "<c r=\"B1\" t=\"b\"><v>1</v></c>" +
+                "<c r=\"C1\" t=\"e\"><v>#DIV/0!</v></c>" +
+                "<c r=\"D1\" t=\"str\"><v>公式结果</v></c>" +
+                "<c r=\"E1\"><v>42</v></c>" +
+                "</row>"
         )
         @Assert(parsed.rows.size, 1)
         let cells = parsed.rows[0].cells
@@ -184,10 +182,9 @@ public class WorksheetParser_test {
     @TestCase
     public func mergesAndDimension(): Unit {
         let xml =
-            StringGenerator("<?xml version=\"1.0\"?><worksheet xmlns=\"${NS_MAIN}\">")
-                .append("<dimension ref=\"A1:B2\"/><sheetData><row r=\"1\"><c r=\"A1\"><v>1</v></c></row></sheetData>")
-                .append("<mergeCells count=\"1\"><mergeCell ref=\"A1:B2\"/></mergeCells></worksheet>")
-                .toString()
+                "<?xml version=\"1.0\"?><worksheet xmlns=\"${NS_MAIN}\">" +
+                "<dimension ref=\"A1:B2\"/><sheetData><row r=\"1\"><c r=\"A1\"><v>1</v></c></row></sheetData>" +
+                "<mergeCells count=\"1\"><mergeCell ref=\"A1:B2\"/></mergeCells></worksheet>"
         let parsed = WorksheetParser.parseSheet(xml.toArray(), ExcelReadOptions(), SharedStringTable.empty(), "S")
         @Assert(parsed.dimension.getOrThrow(), "A1:B2")
         @Assert(parsed.merges.size, 1)

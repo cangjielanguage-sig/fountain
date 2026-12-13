@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -27,10 +26,9 @@ public class CssStyleSheet_test {
     public func basicRulesAndOrder(): Unit {
         let warnings = ArrayList<String>()
         let sheet = CssStyleSheet.parse(
-            StringGenerator("rect { fill: red; stroke: blue }\n")
-                .append("circle.a, #b { font-family: \"A B\", serif }\n")
-                .append(".c { opacity: 0.5 }")
-                .toString(),
+                "rect { fill: red; stroke: blue }\n" +
+                "circle.a, #b { font-family: \"A B\", serif }\n" +
+                ".c { opacity: 0.5 }",
             warnings
         )
         @Assert(sheet.rules.size == 3)
@@ -65,11 +63,10 @@ public class CssStyleSheet_test {
     public func atRulesAreSkipped(): Unit {
         let warnings = ArrayList<String>()
         let sheet = CssStyleSheet.parse(
-            StringGenerator("@import url(\"a.css\");\n")
-                .append("@media screen { rect { fill: red } }\n")
-                .append("@font-face { font-family: X }\n")
-                .append("circle { fill: blue }")
-                .toString(),
+                "@import url(\"a.css\");\n" +
+                "@media screen { rect { fill: red } }\n" +
+                "@font-face { font-family: X }\n" +
+                "circle { fill: blue }",
             warnings
         )
         @Assert(sheet.rules.size == 2)
@@ -87,10 +84,9 @@ public class CssStyleSheet_test {
     public func unsupportedSelectorsAreSkipped(): Unit {
         let warnings = ArrayList<String>()
         let sheet = CssStyleSheet.parse(
-            StringGenerator("rect:active { fill: red }\n")
-                .append("rect[width] { fill: green }\n")
-                .append("g > circle { fill: blue }")
-                .toString(),
+                "rect:active { fill: red }\n" +
+                "rect[width] { fill: green }\n" +
+                "g > circle { fill: blue }",
             warnings
         )
         @Assert(sheet.rules.size == 2)

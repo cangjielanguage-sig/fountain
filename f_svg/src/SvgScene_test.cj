@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.fs.{File, Path, exists}
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -45,9 +44,8 @@ internal func compareScene(bitmap: SvgBitmap, name: String): Unit {
                 if (difference > 1) {
                     let pixel = bitmap.pixel(x, y)
                     @Fail(
-                        StringGenerator("场景 ${name} 首个差异 (${x},${y}) 通道 ${channel}：")
-                            .append("实际 ${actual}，期望 ${wanted}；像素 ${pixel.toString()}")
-                            .toString()
+                            "场景 ${name} 首个差异 (${x},${y}) 通道 ${channel}：" +
+                            "实际 ${actual}，期望 ${wanted}；像素 ${pixel.toString()}"
                     )
                 }
             }
@@ -138,9 +136,8 @@ internal func sceneExactMismatch(bitmap: SvgBitmap, name: String): ?String {
             let x = pixelIndex % bitmap.width
             let y = pixelIndex / bitmap.width
             return Some(
-                StringGenerator("场景 ${name} 字节漂移在 (${x},${y}) 偏移 ${index}：")
-                    .append("实际 ${bitmap.pixels[index]}，期望 ${expected[index]}")
-                    .toString()
+                    "场景 ${name} 字节漂移在 (${x},${y}) 偏移 ${index}：" +
+                    "实际 ${bitmap.pixels[index]}，期望 ${expected[index]}"
             )
         }
     }

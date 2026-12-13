@@ -39,10 +39,9 @@ public class SvgDropShadowM5_test {
     @TestCase
     public func typedParsing(): Unit {
         let primitive = m5FirstPrimitive(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">")
-                .append("<feDropShadow dx=\"4\" dy=\"5\" stdDeviation=\"3 1\" flood-color=\"blue\" ")
-                .append("flood-opacity=\"0.5\"/></filter></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">" +
+                "<feDropShadow dx=\"4\" dy=\"5\" stdDeviation=\"3 1\" flood-color=\"blue\" " +
+                "flood-opacity=\"0.5\"/></filter></svg>"
         )
         match (primitive) {
             case shadow: SvgFeDropShadow =>
@@ -59,9 +58,8 @@ public class SvgDropShadowM5_test {
     @TestCase
     public func defaults(): Unit {
         let primitive = m5FirstPrimitive(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">")
-                .append("<feDropShadow/></filter></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">" +
+                "<feDropShadow/></filter></svg>"
         )
         match (primitive) {
             case shadow: SvgFeDropShadow =>
@@ -78,9 +76,8 @@ public class SvgDropShadowM5_test {
     @TestCase
     public func singleDeviation(): Unit {
         let primitive = m5FirstPrimitive(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">")
-                .append("<feDropShadow stdDeviation=\"1.5\"/></filter></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">" +
+                "<feDropShadow stdDeviation=\"1.5\"/></filter></svg>"
         )
         match (primitive) {
             case shadow: SvgFeDropShadow =>

@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -27,9 +26,8 @@ public class CssFontFaceM5_test {
     public func parseFullRule(): Unit {
         let warnings = ArrayList<String>()
         let sheet = CssStyleSheet.parse(
-            StringGenerator("@font-face { font-family: Body; font-weight: bold; font-style: italic; ")
-                .append("src: url(x.ttf) format(\"truetype\") }")
-                .toString(),
+                "@font-face { font-family: Body; font-weight: bold; font-style: italic; " +
+                "src: url(x.ttf) format(\"truetype\") }",
             warnings
         )
         @Assert(sheet.rules.size == 0)
@@ -81,10 +79,9 @@ public class CssFontFaceM5_test {
     public func multipleRulesAndOtherAtRules(): Unit {
         let warnings = ArrayList<String>()
         let sheet = CssStyleSheet.parse(
-            StringGenerator("@font-face { font-family: A }\n")
-                .append("@import url(a.css);\n")
-                .append("@font-face { font-family: B; src: url(b.ttf) }")
-                .toString(),
+                "@font-face { font-family: A }\n" +
+                "@import url(a.css);\n" +
+                "@font-face { font-family: B; src: url(b.ttf) }",
             warnings
         )
         @Assert(sheet.fontFaces.size == 2)
@@ -98,10 +95,9 @@ public class CssFontFaceM5_test {
     public func mixedWithRules(): Unit {
         let warnings = ArrayList<String>()
         let sheet = CssStyleSheet.parse(
-            StringGenerator("rect { fill: red }\n")
-                .append("@font-face { font-family: Body; src: url(x.ttf) }\n")
-                .append("@media screen { circle { fill: blue } }")
-                .toString(),
+                "rect { fill: red }\n" +
+                "@font-face { font-family: Body; src: url(x.ttf) }\n" +
+                "@media screen { circle { fill: blue } }",
             warnings
         )
         @Assert(sheet.rules.size == 2)

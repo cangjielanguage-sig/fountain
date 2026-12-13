@@ -80,9 +80,8 @@ public class SvgTextPathLengthM6_test {
         @Assert(calibrated.glyphs.size == 10)
         @Assert(abs(calibrated.glyphs[0].x - 10.0) < 1e-9)
         let plain = layout(
-            StringGenerator("<text font-family=\"Adv\" font-size=\"10\">")
-                .append("<textPath href=\"#p\" startOffset=\"20\">AAAAAAAAAA</textPath></text>")
-                .toString()
+                "<text font-family=\"Adv\" font-size=\"10\">" +
+                "<textPath href=\"#p\" startOffset=\"20\">AAAAAAAAAA</textPath></text>"
         )
         @Assert(plain.glyphs.size == 8)
         @Assert(abs(plain.glyphs[0].x - 20.0) < 1e-9)

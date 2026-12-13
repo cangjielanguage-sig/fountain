@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_zip
 
-import fountain::f_base.StringGenerator
 import std.env
 import std.fs.{Directory, File, Path, removeIfExists}
 import std.io.ByteBuffer
@@ -250,12 +249,11 @@ public class ExternalCompat_test {
         try {
             let archive = work.join("python.zip")
             let script = "import sys, zipfile\n" +
-                StringGenerator("z = zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED)\n")
-                    .append("z.writestr('a.txt', 'alpha')\n")
-                    .append("z.writestr('sub/b.txt', 'bravo' * 50)\n")
-                    .append("z.writestr('sub/', b'')\n")
-                    .append("z.close()\n")
-                    .toString()
+                    "z = zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED)\n" +
+                    "z.writestr('a.txt', 'alpha')\n" +
+                    "z.writestr('sub/b.txt', 'bravo' * 50)\n" +
+                    "z.writestr('sub/', b'')\n" +
+                    "z.close()\n"
             let (code, _, err) = try {
                 executeWithOutput("python3", ["-c", script, archive.toString()])
             } catch (_: ProcessException) {

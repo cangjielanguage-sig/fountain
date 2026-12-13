@@ -173,10 +173,9 @@ private func pingTool(): McpTool {
 }
 
 private func toolCallBody(name: String, version!: String = McpProtocol.VERSION): String {
-    StringGenerator('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"${McpProtocol.META}":')
-        .append('{"${McpProtocol.KEY_PROTOCOL_VERSION}":"${version}"},')
-        .append('"name":"${name}","arguments":{}}}')
-        .toString()
+        '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"${McpProtocol.META}":' +
+        '{"${McpProtocol.KEY_PROTOCOL_VERSION}":"${version}"},' +
+        '"name":"${name}","arguments":{}}}'
 }
 
 private func errorOf(response: String): JsonObject {

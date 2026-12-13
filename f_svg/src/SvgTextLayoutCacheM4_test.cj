@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -69,9 +68,8 @@ public class SvgTextLayoutCacheM4_test {
 
         font.advanceCalls = 0
         let decorated = svgDoc(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration="underline">A</text>')
-                .toString(),
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration="underline">A</text>',
             width: 30,
             height: 40
         )
@@ -95,9 +93,8 @@ public class SvgTextLayoutCacheM4_test {
 
         font.advanceCalls = 0
         let decorated = svgDoc(
-            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
-                .append('text-decoration="underline">A</text>')
-                .toString(),
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration="underline">A</text>',
             width: 30,
             height: 40
         )

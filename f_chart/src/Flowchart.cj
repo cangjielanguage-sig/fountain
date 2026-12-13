@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_chart
 
-import fountain::f_base.StringGenerator
 
 import std.collection.{ArrayList, HashMap}
 import std.math.*
@@ -291,10 +290,9 @@ public class Flowchart <: Chart {
         let x2 = tx - ux * endOffset
         let y2 = ty - uy * endOffset
         kit.line(x1, y1, x2, y2, stroke: config.theme.axisColor, strokeWidth: 1.2, className: "edge")
-        let arrow = StringGenerator("M ${formatSvgNumber(x2)} ${formatSvgNumber(y2)} ")
-            .append("L ${formatSvgNumber(x2 - ux * 9.0 - uy * 4.0)} ${formatSvgNumber(y2 - uy * 9.0 + ux * 4.0)} ")
-            .append("L ${formatSvgNumber(x2 - ux * 9.0 + uy * 4.0)} ${formatSvgNumber(y2 - uy * 9.0 - ux * 4.0)} Z")
-            .toString()
+        let arrow ="M ${formatSvgNumber(x2)} ${formatSvgNumber(y2)} " +
+            "L ${formatSvgNumber(x2 - ux * 9.0 - uy * 4.0)} ${formatSvgNumber(y2 - uy * 9.0 + ux * 4.0)} " +
+            "L ${formatSvgNumber(x2 - ux * 9.0 + uy * 4.0)} ${formatSvgNumber(y2 - uy * 9.0 - ux * 4.0)} Z"
         kit.path(arrow, fill: config.theme.axisColor, className: "edge-arrow")
         if (!edge.label.isEmpty()) {
             kit.text(
@@ -322,11 +320,10 @@ public class Flowchart <: Chart {
         let y = cy - height / 2.0
         match (node.shape) {
             case "diamond" =>
-                let d = StringGenerator("M ${formatSvgNumber(cx)} ${formatSvgNumber(y)} ")
-                    .append("L ${formatSvgNumber(x + width)} ${formatSvgNumber(cy)} ")
-                    .append("L ${formatSvgNumber(cx)} ${formatSvgNumber(y + height)} ")
-                    .append("L ${formatSvgNumber(x)} ${formatSvgNumber(cy)} Z")
-                    .toString()
+                let d ="M ${formatSvgNumber(cx)} ${formatSvgNumber(y)} " +
+                    "L ${formatSvgNumber(x + width)} ${formatSvgNumber(cy)} " +
+                    "L ${formatSvgNumber(cx)} ${formatSvgNumber(y + height)} " +
+                    "L ${formatSvgNumber(x)} ${formatSvgNumber(cy)} Z"
                 kit.path(d, fill: fill, stroke: stroke, className: "node node-diamond")
             case "ellipse" =>
                 kit.ellipse(cx, cy, width / 2.0, height / 2.0, fill: fill, stroke: stroke, className: "node")
@@ -334,19 +331,17 @@ public class Flowchart <: Chart {
                 kit.rect(x, y, width, height, fill: fill, stroke: stroke, className: "node", radius: Some(height / 2.0))
             case "parallelogram" =>
                 let offset = 14.0
-                let d = StringGenerator("M ${formatSvgNumber(x + offset)} ${formatSvgNumber(y)} ")
-                    .append("L ${formatSvgNumber(x + width)} ${formatSvgNumber(y)} ")
-                    .append("L ${formatSvgNumber(x + width - offset)} ${formatSvgNumber(y + height)} ")
-                    .append("L ${formatSvgNumber(x)} ${formatSvgNumber(y + height)} Z")
-                    .toString()
+                let d ="M ${formatSvgNumber(x + offset)} ${formatSvgNumber(y)} " +
+                    "L ${formatSvgNumber(x + width)} ${formatSvgNumber(y)} " +
+                    "L ${formatSvgNumber(x + width - offset)} ${formatSvgNumber(y + height)} " +
+                    "L ${formatSvgNumber(x)} ${formatSvgNumber(y + height)} Z"
                 kit.path(d, fill: fill, stroke: stroke, className: "node")
             case "document" =>
-                let d = StringGenerator("M ${formatSvgNumber(x)} ${formatSvgNumber(y)} ")
-                    .append("L ${formatSvgNumber(x + width)} ${formatSvgNumber(y)} ")
-                    .append("L ${formatSvgNumber(x + width)} ${formatSvgNumber(y + height - 8.0)} ")
-                    .append("Q ${formatSvgNumber(x + width / 2.0)} ${formatSvgNumber(y + height + 4.0)} ")
-                    .append("${formatSvgNumber(x)} ${formatSvgNumber(y + height - 8.0)} Z")
-                    .toString()
+                let d ="M ${formatSvgNumber(x)} ${formatSvgNumber(y)} " +
+                    "L ${formatSvgNumber(x + width)} ${formatSvgNumber(y)} " +
+                    "L ${formatSvgNumber(x + width)} ${formatSvgNumber(y + height - 8.0)} " +
+                    "Q ${formatSvgNumber(x + width / 2.0)} ${formatSvgNumber(y + height + 4.0)} " +
+                    "${formatSvgNumber(x)} ${formatSvgNumber(y + height - 8.0)} Z"
                 kit.path(d, fill: fill, stroke: stroke, className: "node")
             case _ =>
                 kit.rect(x, y, width, height, fill: fill, stroke: stroke, className: "node")

@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.time.*
 import std.unittest.*
@@ -90,10 +89,9 @@ public class SvgBenchmarkM4_test {
             let x = column * 50 + 5
             let y = row * 50 + 5
             body.append(
-                StringGenerator('<svg x="${x}" y="${y}" width="40" height="40" ')
-                    .append('transform="rotate(20 ${x + 20} ${y + 20})" viewBox="0 0 40 40">')
-                    .append('<rect x="-20" y="-20" width="80" height="80" fill="red"/></svg>')
-                    .toString()
+                    '<svg x="${x}" y="${y}" width="40" height="40" ' +
+                    'transform="rotate(20 ${x + 20} ${y + 20})" viewBox="0 0 40 40">' +
+                    '<rect x="-20" y="-20" width="80" height="80" fill="red"/></svg>'
             )
         }
         let document = svgDoc(body.toString(), width: 512, height: 512)

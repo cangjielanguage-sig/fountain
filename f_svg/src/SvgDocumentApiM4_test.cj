@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -25,10 +24,9 @@ public class SvgViewM4_test {
     @TestCase
     public func model(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\">")
-                .append("<view id=\"v\" viewBox=\"0 0 10 20\" preserveAspectRatio=\"xMinYMax slice\" ")
-                .append("viewTarget=\"a b\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
+                "<view id=\"v\" viewBox=\"0 0 10 20\" preserveAspectRatio=\"xMinYMax slice\" " +
+                "viewTarget=\"a b\"/></svg>"
         )
         let views = document.views()
         @Assert(views.size == 1)
@@ -75,9 +73,8 @@ public class SvgViewM4_test {
     @TestCase
     public func documentQueries(): Unit {
         let document = svgDoc(
-            StringGenerator('<view id="a" viewBox="0 0 1 1"/><rect width="1" height="1"/>')
-                .append('<view id="b" viewBox="0 0 2 2"/>')
-                .toString()
+                '<view id="a" viewBox="0 0 1 1"/><rect width="1" height="1"/>' +
+                '<view id="b" viewBox="0 0 2 2"/>'
         )
         let views = document.views()
         @Assert(views.size == 2)
@@ -150,9 +147,8 @@ public class SvgSwitchM4_test {
     @TestCase
     public func languageMatching(): Unit {
         let document = svgDoc(
-            StringGenerator('<switch><rect systemLanguage="fr" width="10" height="10" fill="red"/>')
-                .append('<rect systemLanguage="zh" width="10" height="10" fill="blue"/></switch>')
-                .toString(),
+                '<switch><rect systemLanguage="fr" width="10" height="10" fill="red"/>' +
+                '<rect systemLanguage="zh" width="10" height="10" fill="blue"/></switch>',
             width: 10,
             height: 10
         )
@@ -162,9 +158,8 @@ public class SvgSwitchM4_test {
         @Assert(bitmap.pixel(5, 5).blue > 200 && bitmap.pixel(5, 5).red < 60)
 
         let defaulted = svgDoc(
-            StringGenerator('<switch><rect systemLanguage="en-US" width="10" height="10" fill="red"/>')
-                .append('<rect systemLanguage="zh" width="10" height="10" fill="blue"/></switch>')
-                .toString(),
+                '<switch><rect systemLanguage="en-US" width="10" height="10" fill="red"/>' +
+                '<rect systemLanguage="zh" width="10" height="10" fill="blue"/></switch>',
             width: 10,
             height: 10
         )
@@ -177,9 +172,8 @@ public class SvgSwitchM4_test {
     @TestCase
     public func multiLanguagePriority(): Unit {
         let document = svgDoc(
-            StringGenerator('<switch><rect systemLanguage="zh" width="10" height="10" fill="blue"/>')
-                .append('<rect systemLanguage="en" width="10" height="10" fill="red"/></switch>')
-                .toString(),
+                '<switch><rect systemLanguage="zh" width="10" height="10" fill="blue"/>' +
+                '<rect systemLanguage="en" width="10" height="10" fill="red"/></switch>',
             width: 10,
             height: 10
         )
@@ -229,9 +223,8 @@ public class SvgSwitchM4_test {
     @TestCase
     public func conditions(): Unit {
         let features = svgDoc(
-            StringGenerator('<switch><rect requiredFeatures="http://www.w3.org/TR/SVG11/feature#Shape" ')
-                .append('width="10" height="10" fill="red"/></switch>')
-                .toString(),
+                '<switch><rect requiredFeatures="http://www.w3.org/TR/SVG11/feature#Shape" ' +
+                'width="10" height="10" fill="red"/></switch>',
             width: 10,
             height: 10
         )
@@ -239,9 +232,8 @@ public class SvgSwitchM4_test {
             .render(features).pixel(5, 5).red > 200)
 
         let unknownFeature = svgDoc(
-            StringGenerator('<switch><rect requiredFeatures="http://example.com/feature#Unknown" ')
-                .append('width="10" height="10" fill="red"/></switch>')
-                .toString(),
+                '<switch><rect requiredFeatures="http://example.com/feature#Unknown" ' +
+                'width="10" height="10" fill="red"/></switch>',
             width: 10,
             height: 10
         )
@@ -249,10 +241,9 @@ public class SvgSwitchM4_test {
             .render(unknownFeature).pixel(5, 5).alpha == 0.0)
 
         let extension = svgDoc(
-            StringGenerator('<switch><rect requiredExtensions="http://example.com/ext" ')
-                .append('width="10" height="10" fill="red"/>')
-                .append('<rect width="10" height="10" fill="blue"/></switch>')
-                .toString(),
+                '<switch><rect requiredExtensions="http://example.com/ext" ' +
+                'width="10" height="10" fill="red"/>' +
+                '<rect width="10" height="10" fill="blue"/></switch>',
             width: 10,
             height: 10
         )
@@ -269,9 +260,8 @@ public class SvgSwitchM4_test {
             .render(unsatisfied).pixel(5, 5).alpha == 0.0)
 
         let displayNone = svgDoc(
-            StringGenerator('<switch><rect systemLanguage="en" display="none" width="10" height="10" ')
-                .append('fill="red"/><rect systemLanguage="en" width="10" height="10" fill="blue"/></switch>')
-                .toString(),
+                '<switch><rect systemLanguage="en" display="none" width="10" height="10" ' +
+                'fill="red"/><rect systemLanguage="en" width="10" height="10" fill="blue"/></switch>',
             width: 10,
             height: 10
         )
@@ -287,10 +277,9 @@ public class SvgAnchorM4_test {
     @TestCase
     public func anchors(): Unit {
         let document = svgDoc(
-            StringGenerator('<a href="#x"><rect width="2" height="2"/>')
-                .append('<a href="#y" target="_blank"><rect width="2" height="2"/></a></a>')
-                .append('<a href="#z"><rect width="2" height="2"/></a>')
-                .toString()
+                '<a href="#x"><rect width="2" height="2"/>' +
+                '<a href="#y" target="_blank"><rect width="2" height="2"/></a></a>' +
+                '<a href="#z"><rect width="2" height="2"/></a>'
         )
         let anchors = document.anchors()
         @Assert(anchors.size == 3)

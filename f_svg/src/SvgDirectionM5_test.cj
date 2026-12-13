@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.*
 import std.unittest.*
@@ -34,9 +33,8 @@ public class SvgDirectionM5_test {
     @TestCase
     public func inheritance(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><g direction=\"rtl\" unicode-bidi=\"embed\">")
-                .append("<text id=\"t\">abc</text></g></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><g direction=\"rtl\" unicode-bidi=\"embed\">" +
+                "<text id=\"t\">abc</text></g></svg>"
         )
         let style = m5StyleOf(tree, document.elementById("t"))
         @Assert(style.direction() == SvgDirection.Rtl)
@@ -61,9 +59,8 @@ public class SvgDirectionM5_test {
     public func visualReversal(): Unit {
         let registry = SvgFontRegistry.defaultRegistry()
         let layout = m5LayoutOf(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"rtl\" ")
-                .append("unicode-bidi=\"bidi-override\" font-family=\"Hershey\" font-size=\"10\">abc</text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"rtl\" " +
+                "unicode-bidi=\"bidi-override\" font-family=\"Hershey\" font-size=\"10\">abc</text></svg>",
             registry
         )
         @Assert(layout.glyphs.size == 3)
@@ -77,9 +74,8 @@ public class SvgDirectionM5_test {
     public func bracketMirroring(): Unit {
         let registry = SvgFontRegistry.defaultRegistry()
         let layout = m5LayoutOf(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"rtl\" ")
-                .append("font-family=\"Hershey\" font-size=\"10\">(a)</text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"rtl\" " +
+                "font-family=\"Hershey\" font-size=\"10\">(a)</text></svg>",
             registry
         )
         @Assert(layout.glyphs.size == 3)
@@ -92,9 +88,8 @@ public class SvgDirectionM5_test {
     public func ltrUnchanged(): Unit {
         let registry = SvgFontRegistry.defaultRegistry()
         let layout = m5LayoutOf(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"ltr\" ")
-                .append("font-family=\"Hershey\" font-size=\"10\">abc</text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"ltr\" " +
+                "font-family=\"Hershey\" font-size=\"10\">abc</text></svg>",
             registry
         )
         @Assert(layout.glyphs[0].codePoint == 97)
@@ -107,9 +102,8 @@ public class SvgDirectionM5_test {
     public func verticalSkipsBidi(): Unit {
         let registry = SvgFontRegistry.defaultRegistry()
         let layout = m5LayoutOf(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"rtl\" ")
-                .append("writing-mode=\"tb-rl\" font-family=\"Hershey\" font-size=\"10\">abc</text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"rtl\" " +
+                "writing-mode=\"tb-rl\" font-family=\"Hershey\" font-size=\"10\">abc</text></svg>",
             registry
         )
         @Assert(layout.glyphs.size == 3)
@@ -122,9 +116,8 @@ public class SvgDirectionM5_test {
     public func tspanDirectionRtl(): Unit {
         let registry = SvgFontRegistry.defaultRegistry()
         let layout = m5LayoutOf(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"ltr\" ")
-                .append("font-family=\"Hershey\" font-size=\"10\">ab<tspan direction=\"rtl\">cd</tspan></text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"ltr\" " +
+                "font-family=\"Hershey\" font-size=\"10\">ab<tspan direction=\"rtl\">cd</tspan></text></svg>",
             registry
         )
         @Assert(layout.glyphs.size == 4)
@@ -139,10 +132,9 @@ public class SvgDirectionM5_test {
     public func embedCreatesLayer(): Unit {
         let registry = SvgFontRegistry.defaultRegistry()
         let layout = m5LayoutOf(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"ltr\" ")
-                .append("font-family=\"Hershey\" font-size=\"10\">ab")
-                .append("<tspan direction=\"rtl\" unicode-bidi=\"embed\">cd</tspan></text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"ltr\" " +
+                "font-family=\"Hershey\" font-size=\"10\">ab" +
+                "<tspan direction=\"rtl\" unicode-bidi=\"embed\">cd</tspan></text></svg>",
             registry
         )
         @Assert(layout.glyphs.size == 4)
@@ -155,10 +147,9 @@ public class SvgDirectionM5_test {
     public func paragraphBreakSegmentsBidi(): Unit {
         let registry = SvgFontRegistry.defaultRegistry()
         let layout = m5LayoutOf(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"rtl\" ")
-                .append("unicode-bidi=\"bidi-override\" ")
-                .append("font-family=\"Hershey\" font-size=\"10\">ab\ncd</text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"rtl\" " +
+                "unicode-bidi=\"bidi-override\" " +
+                "font-family=\"Hershey\" font-size=\"10\">ab\ncd</text></svg>",
             registry
         )
         @Assert(layout.glyphs.size == 5)
@@ -174,19 +165,17 @@ public class SvgDirectionM5_test {
     public func verticalColumnOrderFollowsDirection(): Unit {
         let registry = SvgFontRegistry.defaultRegistry()
         let ltr = m5LayoutOf(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"ltr\" ")
-                .append("writing-mode=\"tb-rl\" x=\"10 10 20 20\" font-family=\"Hershey\" ")
-                .append("font-size=\"10\">ABCD</text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"ltr\" " +
+                "writing-mode=\"tb-rl\" x=\"10 10 20 20\" font-family=\"Hershey\" " +
+                "font-size=\"10\">ABCD</text></svg>",
             registry
         )
         @Assert(abs(ltr.glyphs[0].x - 10.0) < 0.001)
         @Assert(abs(ltr.glyphs[2].x - 20.0) < 0.001)
         let rtl = m5LayoutOf(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"rtl\" ")
-                .append("writing-mode=\"tb-rl\" x=\"10 10 20 20\" font-family=\"Hershey\" ")
-                .append("font-size=\"10\">ABCD</text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"rtl\" " +
+                "writing-mode=\"tb-rl\" x=\"10 10 20 20\" font-family=\"Hershey\" " +
+                "font-size=\"10\">ABCD</text></svg>",
             registry
         )
         @Assert(abs(rtl.glyphs[0].x - 20.0) < 0.001)
@@ -198,10 +187,9 @@ public class SvgDirectionM5_test {
     public func rotateFollowsLogicalCharacters(): Unit {
         let registry = SvgFontRegistry.defaultRegistry()
         let layout = m5LayoutOf(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"rtl\" ")
-                .append("rotate=\"10 20 30\" unicode-bidi=\"bidi-override\" ")
-                .append("font-family=\"Hershey\" font-size=\"10\">abc</text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text direction=\"rtl\" " +
+                "rotate=\"10 20 30\" unicode-bidi=\"bidi-override\" " +
+                "font-family=\"Hershey\" font-size=\"10\">abc</text></svg>",
             registry
         )
         @Assert(layout.glyphs.size == 3)
@@ -214,15 +202,13 @@ public class SvgDirectionM5_test {
     @TestCase
     public func directionDoesNotChangeGeometry(): Unit {
         let ltr = m5ParsedElement(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text id=\"t\" direction=\"ltr\" ")
-                .append("font-family=\"Hershey\" font-size=\"10\">abc</text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text id=\"t\" direction=\"ltr\" " +
+                "font-family=\"Hershey\" font-size=\"10\">abc</text></svg>",
             "t"
         )
         let rtl = m5ParsedElement(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text id=\"t\" direction=\"rtl\" ")
-                .append("font-family=\"Hershey\" font-size=\"10\">abc</text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text id=\"t\" direction=\"rtl\" " +
+                "font-family=\"Hershey\" font-size=\"10\">abc</text></svg>",
             "t"
         )
         let left = ltr.getBBox() ?? throw invalidValue("缺少 ltr 包围盒")

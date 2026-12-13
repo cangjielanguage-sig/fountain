@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_rule.test
 
-import fountain::f_base.StringGenerator
 import std.collection.{ArrayList, HashMap}
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -124,9 +123,8 @@ class Differential_test {
         let right = naiveKeys(expected)
         if (left.size != right.size) {
             throw Exception(
-                StringGenerator("组 ${group} ${phase} 激活数不一致: rete=${left.size} naive=${right.size}\n")
-                    .append("rete:\n${joinKeys(left)}\nnaive:\n${joinKeys(right)}")
-                    .toString()
+                    "组 ${group} ${phase} 激活数不一致: rete=${left.size} naive=${right.size}\n" +
+                    "rete:\n${joinKeys(left)}\nnaive:\n${joinKeys(right)}"
             )
         }
         let equal = joinKeys(left) == joinKeys(right)

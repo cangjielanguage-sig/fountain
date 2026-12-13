@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_chart
 
-import fountain::f_base.StringGenerator
 
 import std.collection.ArrayList
 import fountain::f_data.json.*
@@ -453,9 +452,8 @@ public class AreaChart <: Chart {
                 if (series.smooth) {
                     let control = segment[index - 1]
                     builder.append(
-                        StringGenerator(" Q ${formatSvgNumber(control.x)} ${formatSvgNumber(control.y)} ")
-                            .append("${formatSvgNumber(current.x)} ${formatSvgNumber(current.y)}")
-                            .toString()
+                            " Q ${formatSvgNumber(control.x)} ${formatSvgNumber(control.y)} " +
+                            "${formatSvgNumber(current.x)} ${formatSvgNumber(current.y)}"
                     )
                 } else {
                     builder.append(
@@ -465,9 +463,8 @@ public class AreaChart <: Chart {
                 index++
             }
             let linePath = builder.toString()
-            let areaPath = linePath + StringGenerator(" L ${formatSvgNumber(segment[segment.size - 1].x)} ${formatSvgNumber(baselineY)}")
-                .append(" L ${formatSvgNumber(segment[0].x)} ${formatSvgNumber(baselineY)} Z")
-                .toString()
+            let areaPath = linePath +" L ${formatSvgNumber(segment[segment.size - 1].x)} ${formatSvgNumber(baselineY)}" +
+                " L ${formatSvgNumber(segment[0].x)} ${formatSvgNumber(baselineY)} Z"
             kit.path(
                 areaPath, fill: color, className: "area", fillOpacity: series.opacity
             )

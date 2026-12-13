@@ -167,22 +167,21 @@ public class MimeParser_test {
     @TestCase
     public func parsesNestedMultipart(): Unit {
         let raw = "From: a@x.com\r\n" +
-            StringGenerator("Content-Type: multipart/mixed; boundary=outer\r\n")
-                .append("\r\n")
-                .append("--outer\r\n")
-                .append("Content-Type: multipart/alternative; boundary=inner\r\n")
-                .append("\r\n")
-                .append("--inner\r\n")
-                .append("Content-Type: text/plain; charset=utf-8\r\n")
-                .append("\r\n")
-                .append("plain body\r\n")
-                .append("--inner\r\n")
-                .append("Content-Type: text/html; charset=utf-8\r\n")
-                .append("\r\n")
-                .append("<p>html body</p>\r\n")
-                .append("--inner--\r\n")
-                .append("--outer--\r\n")
-                .toString()
+                "Content-Type: multipart/mixed; boundary=outer\r\n" +
+                "\r\n" +
+                "--outer\r\n" +
+                "Content-Type: multipart/alternative; boundary=inner\r\n" +
+                "\r\n" +
+                "--inner\r\n" +
+                "Content-Type: text/plain; charset=utf-8\r\n" +
+                "\r\n" +
+                "plain body\r\n" +
+                "--inner\r\n" +
+                "Content-Type: text/html; charset=utf-8\r\n" +
+                "\r\n" +
+                "<p>html body</p>\r\n" +
+                "--inner--\r\n" +
+                "--outer--\r\n"
         let message = MimeParser.parse(BufferInput(raw.toArray()))
         @Assert(message.text() ?? "", "plain body")
         @Assert(message.html() ?? "", "<p>html body</p>")
@@ -191,15 +190,14 @@ public class MimeParser_test {
     @TestCase
     public func keepsPreambleAndEpilogue(): Unit {
         let raw = "Content-Type: multipart/mixed; boundary=b\r\n" +
-            StringGenerator("\r\n")
-                .append("preamble text\r\n")
-                .append("--b\r\n")
-                .append("Content-Type: text/plain; charset=utf-8\r\n")
-                .append("\r\n")
-                .append("body\r\n")
-                .append("--b--\r\n")
-                .append("epilogue text\r\n")
-                .toString()
+                "\r\n" +
+                "preamble text\r\n" +
+                "--b\r\n" +
+                "Content-Type: text/plain; charset=utf-8\r\n" +
+                "\r\n" +
+                "body\r\n" +
+                "--b--\r\n" +
+                "epilogue text\r\n"
         let message = MimeParser.parse(BufferInput(raw.toArray()))
         match (message.root.body) {
             case Parts(multipart) =>
@@ -299,10 +297,9 @@ public class MimeParser_test {
     @TestCase
     public func winmailDatIsKeptAsAttachment(): Unit {
         let raw = "Content-Type: multipart/mixed; boundary=b\r\n\r\n" +
-            StringGenerator("--b\r\nContent-Type: application/ms-tnef; name=winmail.dat\r\n")
-                .append("Content-Disposition: attachment; filename=winmail.dat\r\n\r\n")
-                .append("TNEf\r\n--b--\r\n")
-                .toString()
+                "--b\r\nContent-Type: application/ms-tnef; name=winmail.dat\r\n" +
+                "Content-Disposition: attachment; filename=winmail.dat\r\n\r\n" +
+                "TNEf\r\n--b--\r\n"
         let message = MimeParser.parse(BufferInput(raw.toArray()))
         @Assert(message.attachments().size, 1)
         @Assert(message.attachments()[0].contentType.mediaType, "application/ms-tnef")
@@ -355,9 +352,8 @@ public class MimeParser_test {
     @TestCase
     public func walkSkipsPartButStillEnds(): Unit {
         let raw = "Content-Type: multipart/mixed; boundary=b\r\n\r\n" +
-            StringGenerator("--b\r\nContent-Type: text/plain\r\n\r\nfirst\r\n")
-                .append("--b\r\nContent-Type: text/plain\r\n\r\nsecond\r\n--b--\r\n")
-                .toString()
+                "--b\r\nContent-Type: text/plain\r\n\r\nfirst\r\n" +
+                "--b\r\nContent-Type: text/plain\r\n\r\nsecond\r\n--b--\r\n"
         let visitor = RecordingVisitor()
         MimeParser.walk(BufferInput(raw.toArray()), visitor)
         @Assert(visitor.events[0], "start:")

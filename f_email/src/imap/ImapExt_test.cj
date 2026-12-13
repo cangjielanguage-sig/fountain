@@ -114,10 +114,9 @@ public class ImapSpecialUse_test {
     @TestCase
     public func mapsKnownAttributesAndKeepsUnknown(): Unit {
         let (client, transport) = openSelected(
-            StringGenerator("* LIST (\\HasNoChildren \\Sent) \"/\" \"Sent\"\r\n")
-                .append("* LIST (\\HasNoChildren \\Foo) \"/\" \"Custom\"\r\n")
-                .append("A0003 OK LIST completed\r\n")
-                .toString()
+                "* LIST (\\HasNoChildren \\Sent) \"/\" \"Sent\"\r\n" +
+                "* LIST (\\HasNoChildren \\Foo) \"/\" \"Custom\"\r\n" +
+                "A0003 OK LIST completed\r\n"
         )
         let boxes = ImapSpecialUse(client).listSpecialUse()
         @Assert(boxes.size, 2)
@@ -186,10 +185,9 @@ public class ImapCondStore_test {
     @TestCase
     public func modifiedSequencesAreNotSuccesses(): Unit {
         let (client, transport) = openSelected(
-            StringGenerator("* ENABLED CONDSTORE\r\nA0003 OK ENABLE completed\r\n")
-                .append("* 1 FETCH (UID 9 FLAGS (\\Seen) MODSEQ (5))\r\n")
-                .append("A0004 OK [MODIFIED 3] Store completed\r\n")
-                .toString()
+                "* ENABLED CONDSTORE\r\nA0003 OK ENABLE completed\r\n" +
+                "* 1 FETCH (UID 9 FLAGS (\\Seen) MODSEQ (5))\r\n" +
+                "A0004 OK [MODIFIED 3] Store completed\r\n"
         )
         ImapEnable(client).enableCondStore()
         let result = ImapCondStore(client).storeUnchangedSince(
@@ -224,9 +222,8 @@ public class ImapCondStore_test {
     @TestCase
     public func fetchChangedSinceAppendsModifier(): Unit {
         let (client, transport) = openSelected(
-            StringGenerator("* ENABLED CONDSTORE\r\nA0003 OK ENABLE completed\r\n")
-                .append("* 2 FETCH (UID 20 MODSEQ (9))\r\nA0004 OK FETCH completed\r\n")
-                .toString()
+                "* ENABLED CONDSTORE\r\nA0003 OK ENABLE completed\r\n" +
+                "* 2 FETCH (UID 20 MODSEQ (9))\r\nA0004 OK FETCH completed\r\n"
         )
         ImapEnable(client).enableCondStore()
         let results = ImapCondStore(client).fetchChangedSince(
@@ -244,11 +241,10 @@ public class ImapCondStore_test {
     @TestCase
     public func qresyncSelectCarriesParameters(): Unit {
         let (client, transport) = openSelected(
-            StringGenerator("* ENABLED QRESYNC\r\nA0003 OK ENABLE completed\r\n")
-                .append("* VANISHED (EARLIER) 4:6\r\n")
-                .append("* OK [HIGHESTMODSEQ 100] ok\r\n")
-                .append("A0004 OK [READ-WRITE] SELECT completed\r\n")
-                .toString()
+                "* ENABLED QRESYNC\r\nA0003 OK ENABLE completed\r\n" +
+                "* VANISHED (EARLIER) 4:6\r\n" +
+                "* OK [HIGHESTMODSEQ 100] ok\r\n" +
+                "A0004 OK [READ-WRITE] SELECT completed\r\n"
         )
         ImapEnable(client).enableQResync()
         let status = ImapCondStore(client).select(
@@ -405,9 +401,8 @@ public class ImapMove_test {
     @TestCase
     public func atomicMoveParsesCopyUidAndVanished(): Unit {
         let (client, _) = openSelected(
-            StringGenerator("* VANISHED 1:2\r\n")
-                .append("A0003 OK [COPYUID 1 1:2 11:12] MOVE completed\r\n")
-                .toString()
+                "* VANISHED 1:2\r\n" +
+                "A0003 OK [COPYUID 1 1:2 11:12] MOVE completed\r\n"
         )
         let result = ImapMove(client).uidMove(SequenceSet.range(1, 2), "Archive")
         @Assert(result.atomic, true)
@@ -435,11 +430,10 @@ public class ImapMove_test {
     @TestCase
     public func nonAtomicFallbackRunsThreeStepsInOrder(): Unit {
         let (client, transport) = openBasicSelected(
-            StringGenerator("A0003 OK [COPYUID 1 1:2 11:12] copied\r\n")
-                .append("A0004 OK STORE completed\r\n")
-                .append("* 1 EXPUNGE\r\n* 1 EXPUNGE\r\n")
-                .append("A0005 OK UID EXPUNGE completed\r\n")
-                .toString()
+                "A0003 OK [COPYUID 1 1:2 11:12] copied\r\n" +
+                "A0004 OK STORE completed\r\n" +
+                "* 1 EXPUNGE\r\n* 1 EXPUNGE\r\n" +
+                "A0005 OK UID EXPUNGE completed\r\n"
         )
         let result = ImapMove(client).uidMove(SequenceSet.range(1, 2), "Archive", allowNonAtomic: true)
         @Assert(result.atomic, false)
@@ -461,9 +455,8 @@ public class ImapUtf8Accept_test {
     @TestCase
     public func mailboxIsSentRawAfterEnable(): Unit {
         let (client, transport) = openSelected(
-            StringGenerator("* ENABLED UTF8=ACCEPT\r\nA0003 OK ENABLE completed\r\n")
-                .append("* 1 EXISTS\r\nA0004 OK [READ-WRITE] SELECT completed\r\n")
-                .toString()
+                "* ENABLED UTF8=ACCEPT\r\nA0003 OK ENABLE completed\r\n" +
+                "* 1 EXISTS\r\nA0004 OK [READ-WRITE] SELECT completed\r\n"
         )
         ImapEnable(client).enableUtf8Accept()
         client.select("收件箱")
@@ -476,9 +469,8 @@ public class ImapUtf8Accept_test {
     @TestCase
     public func searchOmitsCharsetAfterEnable(): Unit {
         let (client, transport) = openSelected(
-            StringGenerator("* ENABLED UTF8=ACCEPT\r\nA0003 OK ENABLE completed\r\n")
-                .append("* SEARCH 1\r\nA0004 OK SEARCH completed\r\n")
-                .toString()
+                "* ENABLED UTF8=ACCEPT\r\nA0003 OK ENABLE completed\r\n" +
+                "* SEARCH 1\r\nA0004 OK SEARCH completed\r\n"
         )
         ImapEnable(client).enableUtf8Accept()
         client.search(SearchCriteria.subject("你好"))
@@ -557,9 +549,8 @@ public class ImapIdle_test {
     public func rebuildsIdleAfterSilence(): Unit {
         let transport = ScriptedTransport(
             server: greeting() + CAPABILITY_LINE +
-                StringGenerator("A0001 OK LOGIN completed\r\n* 1 EXISTS\r\nA0002 OK [READ-WRITE] SELECT completed\r\n")
-                    .append("+ idling\r\n")
-                    .toString(),
+                    "A0001 OK LOGIN completed\r\n* 1 EXISTS\r\nA0002 OK [READ-WRITE] SELECT completed\r\n" +
+                    "+ idling\r\n",
             blockAtEnd: true
         )
         let client = ImapClient.builder("localhost", port: 143)
@@ -632,9 +623,8 @@ public class ImapIdle_test {
     public func crossThreadCloseEndsIdle(): Unit {
         let transport = ScriptedTransport(
             server: greeting() + CAPABILITY_LINE +
-                StringGenerator("A0001 OK LOGIN completed\r\n* 1 EXISTS\r\nA0002 OK [READ-WRITE] SELECT completed\r\n")
-                    .append("+ idling\r\n")
-                    .toString(),
+                    "A0001 OK LOGIN completed\r\n* 1 EXISTS\r\nA0002 OK [READ-WRITE] SELECT completed\r\n" +
+                    "+ idling\r\n",
             blockAtEnd: true
         )
         let client = ImapClient.builder("localhost", port: 143)
@@ -673,9 +663,8 @@ public class ImapIdle_test {
         let trace = IdleTrace()
         let transport = ScriptedTransport(
             server: greeting() + CAPABILITY_LINE +
-                StringGenerator("A0001 OK LOGIN completed\r\n* 1 EXISTS\r\nA0002 OK [READ-WRITE] SELECT completed\r\n")
-                    .append("+ idling\r\n* 5 EXISTS\r\nA0003 OK IDLE terminated\r\n")
-                    .toString(),
+                    "A0001 OK LOGIN completed\r\n* 1 EXISTS\r\nA0002 OK [READ-WRITE] SELECT completed\r\n" +
+                    "+ idling\r\n* 5 EXISTS\r\nA0003 OK IDLE terminated\r\n",
             trace: trace
         )
         let client = ImapClient.builder("localhost", port: 143)

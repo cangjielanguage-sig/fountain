@@ -135,19 +135,18 @@ public class SvgAnalyticRasterizer_test {
     @TestCase
     public func combinedDeterminism(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
-                .append("<defs><pattern id=\"p\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\">")
-                .append("<rect width=\"6\" height=\"6\" fill=\"red\"/></pattern>")
-                .append("<filter id=\"f\"><feOffset dx=\"1\" dy=\"1\"/></filter>")
-                .append("<clipPath id=\"c\"><circle cx=\"20\" cy=\"20\" r=\"15\"/></clipPath>")
-                .append("<marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">")
-                .append("<rect width=\"4\" height=\"4\" fill=\"blue\"/></marker></defs>")
-                .append("<g clip-path=\"url(#c)\" filter=\"url(#f)\">")
-                .append("<circle cx=\"20\" cy=\"20\" r=\"15\" fill=\"url(#p)\"/>")
-                .append("<path d=\"M 10 20 L 28 20\" fill=\"none\" stroke=\"black\" ")
-                .append("marker-end=\"url(#m)\"/>")
-                .append("</g></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
+                "<defs><pattern id=\"p\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\">" +
+                "<rect width=\"6\" height=\"6\" fill=\"red\"/></pattern>" +
+                "<filter id=\"f\"><feOffset dx=\"1\" dy=\"1\"/></filter>" +
+                "<clipPath id=\"c\"><circle cx=\"20\" cy=\"20\" r=\"15\"/></clipPath>" +
+                "<marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">" +
+                "<rect width=\"4\" height=\"4\" fill=\"blue\"/></marker></defs>" +
+                "<g clip-path=\"url(#c)\" filter=\"url(#f)\">" +
+                "<circle cx=\"20\" cy=\"20\" r=\"15\" fill=\"url(#p)\"/>" +
+                "<path d=\"M 10 20 L 28 20\" fill=\"none\" stroke=\"black\" " +
+                "marker-end=\"url(#m)\"/>" +
+                "</g></svg>"
         )
         let options = SvgRenderOptions(samplesPerPixel: 4, antiAlias: SvgAntiAliasMode.Analytic)
         let first = SvgRenderer(options: options).render(document)

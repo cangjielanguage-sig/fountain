@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.*
 import std.unittest.*
@@ -411,9 +410,8 @@ public class SvgGsubContextM6_test {
         )
         @Assert(on.advance > 10.0)
         let off = m5LayoutOf(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Ctx\" font-size=\"10\" ")
-                .append("font-variant-ligatures=\"none\">fi</text></svg>")
-                .toString(),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Ctx\" font-size=\"10\" " +
+                "font-variant-ligatures=\"none\">fi</text></svg>",
             registry
         )
         @Assert(abs(off.advance - 10.0) < 1e-9)

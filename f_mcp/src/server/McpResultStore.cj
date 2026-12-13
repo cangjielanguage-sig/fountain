@@ -15,7 +15,6 @@ limitations under the License.
  */
 package fountain::f_mcp.server
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.collection.concurrent.ConcurrentHashMap
 import std.random.Random
@@ -319,9 +318,8 @@ public class ToolResultStore {
                 }
             }
             snapshot = 'puts=${dPuts} rej_count=${dCount} rej_bytes=${dBytes} ' +
-                StringGenerator('reject_rate=${rejectRate} occupancy=${occupancy} max_entries=${current} ')
-                    .append('decision=${decision} reason=${reason}')
-                    .toString()
+                    'reject_rate=${rejectRate} occupancy=${occupancy} max_entries=${current} ' +
+                    'decision=${decision} reason=${reason}'
             if (target != current) {
                 maxEntries.store(target)
                 resizedFrom = current

@@ -25,11 +25,10 @@ public class SvgContentCycleM3_test {
     @TestCase
     public func patternContentCycle(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
-                .append("<defs><pattern id=\"p\" width=\"10\" height=\"10\" patternUnits=\"userSpaceOnUse\">")
-                .append("<rect width=\"10\" height=\"10\" fill=\"url(#p)\"/></pattern></defs>")
-                .append("<rect width=\"20\" height=\"20\" fill=\"url(#p)\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
+                "<defs><pattern id=\"p\" width=\"10\" height=\"10\" patternUnits=\"userSpaceOnUse\">" +
+                "<rect width=\"10\" height=\"10\" fill=\"url(#p)\"/></pattern></defs>" +
+                "<rect width=\"20\" height=\"20\" fill=\"url(#p)\"/></svg>"
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let bitmap = renderer.render(document)
@@ -47,13 +46,12 @@ public class SvgContentCycleM3_test {
     @TestCase
     public func markerContentCycle(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">")
-                .append("<defs><marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">")
-                .append("<line x1=\"0\" y1=\"0\" x2=\"4\" y2=\"0\" stroke=\"red\" marker-end=\"url(#m)\"/>")
-                .append("</marker></defs>")
-                .append("<line x1=\"5\" y1=\"5\" x2=\"25\" y2=\"5\" stroke=\"black\" marker-end=\"url(#m)\"/>")
-                .append("</svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">" +
+                "<defs><marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">" +
+                "<line x1=\"0\" y1=\"0\" x2=\"4\" y2=\"0\" stroke=\"red\" marker-end=\"url(#m)\"/>" +
+                "</marker></defs>" +
+                "<line x1=\"5\" y1=\"5\" x2=\"25\" y2=\"5\" stroke=\"black\" marker-end=\"url(#m)\"/>" +
+                "</svg>"
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let bitmap = renderer.render(document)
@@ -71,11 +69,10 @@ public class SvgContentCycleM3_test {
     @TestCase
     public func publicSamplerContentCycle(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
-                .append("<defs><pattern id=\"p\" width=\"10\" height=\"10\" patternUnits=\"userSpaceOnUse\">")
-                .append("<rect width=\"10\" height=\"10\" fill=\"url(#p)\"/></pattern></defs>")
-                .append("<rect width=\"20\" height=\"20\" fill=\"url(#p)\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
+                "<defs><pattern id=\"p\" width=\"10\" height=\"10\" patternUnits=\"userSpaceOnUse\">" +
+                "<rect width=\"10\" height=\"10\" fill=\"url(#p)\"/></pattern></defs>" +
+                "<rect width=\"20\" height=\"20\" fill=\"url(#p)\"/></svg>"
         )
         let pattern = (document.root.child("defs").getOrThrow().child("pattern").getOrThrow() as
             SvgPattern).getOrThrow()
@@ -120,13 +117,12 @@ public class SvgContentCycleM3_test {
     @TestCase
     public func publicBuilderContentCycle(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">")
-                .append("<defs><marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">")
-                .append("<line x1=\"0\" y1=\"0\" x2=\"4\" y2=\"0\" stroke=\"red\" marker-end=\"url(#m)\"/>")
-                .append("</marker></defs>")
-                .append("<line x1=\"5\" y1=\"5\" x2=\"25\" y2=\"5\" stroke=\"black\" marker-end=\"url(#m)\"/>")
-                .append("</svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">" +
+                "<defs><marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">" +
+                "<line x1=\"0\" y1=\"0\" x2=\"4\" y2=\"0\" stroke=\"red\" marker-end=\"url(#m)\"/>" +
+                "</marker></defs>" +
+                "<line x1=\"5\" y1=\"5\" x2=\"25\" y2=\"5\" stroke=\"black\" marker-end=\"url(#m)\"/>" +
+                "</svg>"
         )
         let builder = SvgRenderTreeBuilder()
         let list = builder.build(document)
@@ -144,11 +140,10 @@ public class SvgContentCycleM3_test {
     @TestCase
     public func patternCycleWarningHasElementLocation(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
-                .append("<defs><pattern id=\"p\" width=\"10\" height=\"10\" patternUnits=\"userSpaceOnUse\">")
-                .append("<rect width=\"10\" height=\"10\" fill=\"url(#p)\"/></pattern></defs>")
-                .append("<rect width=\"20\" height=\"20\" fill=\"url(#p)\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
+                "<defs><pattern id=\"p\" width=\"10\" height=\"10\" patternUnits=\"userSpaceOnUse\">" +
+                "<rect width=\"10\" height=\"10\" fill=\"url(#p)\"/></pattern></defs>" +
+                "<rect width=\"20\" height=\"20\" fill=\"url(#p)\"/></svg>"
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         renderer.render(document)
@@ -166,13 +161,12 @@ public class SvgContentCycleM3_test {
     @TestCase
     public func markerCycleWarningHasElementLocation(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">")
-                .append("<defs><marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">")
-                .append("<line x1=\"0\" y1=\"0\" x2=\"4\" y2=\"0\" stroke=\"red\" marker-end=\"url(#m)\"/>")
-                .append("</marker></defs>")
-                .append("<line x1=\"5\" y1=\"5\" x2=\"25\" y2=\"5\" stroke=\"black\" marker-end=\"url(#m)\"/>")
-                .append("</svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">" +
+                "<defs><marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">" +
+                "<line x1=\"0\" y1=\"0\" x2=\"4\" y2=\"0\" stroke=\"red\" marker-end=\"url(#m)\"/>" +
+                "</marker></defs>" +
+                "<line x1=\"5\" y1=\"5\" x2=\"25\" y2=\"5\" stroke=\"black\" marker-end=\"url(#m)\"/>" +
+                "</svg>"
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         renderer.render(document)
@@ -225,11 +219,10 @@ public class SvgContentCycleM3_test {
         @Assert(error.kind == SvgErrorKind.Limit)
 
         let normal = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
-                .append("<defs><pattern id=\"p\" width=\"5\" height=\"5\" patternUnits=\"userSpaceOnUse\">")
-                .append("<rect width=\"5\" height=\"5\" fill=\"red\"/></pattern></defs>")
-                .append("<rect width=\"20\" height=\"20\" fill=\"url(#p)\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
+                "<defs><pattern id=\"p\" width=\"5\" height=\"5\" patternUnits=\"userSpaceOnUse\">" +
+                "<rect width=\"5\" height=\"5\" fill=\"red\"/></pattern></defs>" +
+                "<rect width=\"20\" height=\"20\" fill=\"url(#p)\"/></svg>"
         )
         let bitmap = renderer.render(normal)
         @Assert(bitmap.width == 20 && bitmap.height == 20)
@@ -249,16 +242,14 @@ public class SvgContentCycleM3_test {
         let defs = StringBuilder("<defs>")
         for (index in 0..70) {
             defs.append(
-                StringGenerator("<pattern id=\"p${index}\" width=\"4\" height=\"4\" ")
-                    .append("patternUnits=\"userSpaceOnUse\"><rect width=\"4\" height=\"4\" ")
-                    .append("fill=\"url(#p${index + 1})\"/></pattern>")
-                    .toString()
+                    "<pattern id=\"p${index}\" width=\"4\" height=\"4\" " +
+                    "patternUnits=\"userSpaceOnUse\"><rect width=\"4\" height=\"4\" " +
+                    "fill=\"url(#p${index + 1})\"/></pattern>"
             )
         }
         defs.append(
-            StringGenerator("<pattern id=\"p70\" width=\"4\" height=\"4\" patternUnits=\"userSpaceOnUse\">")
-                .append("<rect width=\"4\" height=\"4\" fill=\"red\"/></pattern></defs>")
-                .toString()
+                "<pattern id=\"p70\" width=\"4\" height=\"4\" patternUnits=\"userSpaceOnUse\">" +
+                "<rect width=\"4\" height=\"4\" fill=\"red\"/></pattern></defs>"
         )
         let document = SvgParser.parse(
             StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
@@ -278,17 +269,15 @@ private func patternChainSvg(depth: Int64): String {
     let defs = StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><defs>")
     for (index in 0..depth) {
         defs.append(
-            StringGenerator("<pattern id=\"p${index}\" width=\"4\" height=\"4\" ")
-                .append("patternUnits=\"userSpaceOnUse\"><rect width=\"4\" height=\"4\" ")
-                .append("fill=\"url(#p${index + 1})\"/></pattern>")
-                .toString()
+                "<pattern id=\"p${index}\" width=\"4\" height=\"4\" " +
+                "patternUnits=\"userSpaceOnUse\"><rect width=\"4\" height=\"4\" " +
+                "fill=\"url(#p${index + 1})\"/></pattern>"
         )
     }
     defs.append(
-        StringGenerator("<pattern id=\"p${depth}\" width=\"4\" height=\"4\" patternUnits=\"userSpaceOnUse\">")
-            .append("<rect width=\"4\" height=\"4\" fill=\"red\"/></pattern></defs>")
-            .append("<rect width=\"20\" height=\"20\" fill=\"url(#p0)\"/></svg>")
-            .toString()
+            "<pattern id=\"p${depth}\" width=\"4\" height=\"4\" patternUnits=\"userSpaceOnUse\">" +
+            "<rect width=\"4\" height=\"4\" fill=\"red\"/></pattern></defs>" +
+            "<rect width=\"20\" height=\"20\" fill=\"url(#p0)\"/></svg>"
     )
     defs.toString()
 }
@@ -298,18 +287,16 @@ private func markerChainSvg(depth: Int64): String {
     let defs = StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\"><defs>")
     for (index in 0..depth) {
         defs.append(
-            StringGenerator("<marker id=\"m${index}\" markerWidth=\"4\" markerHeight=\"4\">")
-                .append("<line x1=\"0\" y1=\"0\" x2=\"4\" y2=\"0\" stroke=\"red\" ")
-                .append("marker-end=\"url(#m${index + 1})\"/></marker>")
-                .toString()
+                "<marker id=\"m${index}\" markerWidth=\"4\" markerHeight=\"4\">" +
+                "<line x1=\"0\" y1=\"0\" x2=\"4\" y2=\"0\" stroke=\"red\" " +
+                "marker-end=\"url(#m${index + 1})\"/></marker>"
         )
     }
     defs.append(
-        StringGenerator("<marker id=\"m${depth}\" markerWidth=\"4\" markerHeight=\"4\">")
-            .append("<line x1=\"0\" y1=\"0\" x2=\"4\" y2=\"0\" stroke=\"red\"/></marker></defs>")
-            .append("<line x1=\"5\" y1=\"5\" x2=\"25\" y2=\"5\" stroke=\"black\" ")
-            .append("marker-end=\"url(#m0)\"/></svg>")
-            .toString()
+            "<marker id=\"m${depth}\" markerWidth=\"4\" markerHeight=\"4\">" +
+            "<line x1=\"0\" y1=\"0\" x2=\"4\" y2=\"0\" stroke=\"red\"/></marker></defs>" +
+            "<line x1=\"5\" y1=\"5\" x2=\"25\" y2=\"5\" stroke=\"black\" " +
+            "marker-end=\"url(#m0)\"/></svg>"
     )
     defs.toString()
 }

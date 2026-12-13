@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_chart
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -268,11 +267,10 @@ internal func sunburstArcPath(
     let innerEndY = centerY + innerRadius * sin(endAngle)
     let innerStartX = centerX + innerRadius * cos(startAngle)
     let innerStartY = centerY + innerRadius * sin(startAngle)
-    StringGenerator("M ${formatSvgNumber(outerStartX)} ${formatSvgNumber(outerStartY)}")
-        .append(" A ${formatSvgNumber(outerRadius)} ${formatSvgNumber(outerRadius)} 0 ${largeArc} 1")
-        .append(" ${formatSvgNumber(outerEndX)} ${formatSvgNumber(outerEndY)}")
-        .append(" L ${formatSvgNumber(innerEndX)} ${formatSvgNumber(innerEndY)}")
-        .append(" A ${formatSvgNumber(innerRadius)} ${formatSvgNumber(innerRadius)} 0 ${largeArc} 0")
-        .append(" ${formatSvgNumber(innerStartX)} ${formatSvgNumber(innerStartY)} Z")
-        .toString()
+        "M ${formatSvgNumber(outerStartX)} ${formatSvgNumber(outerStartY)}" +
+        " A ${formatSvgNumber(outerRadius)} ${formatSvgNumber(outerRadius)} 0 ${largeArc} 1" +
+        " ${formatSvgNumber(outerEndX)} ${formatSvgNumber(outerEndY)}" +
+        " L ${formatSvgNumber(innerEndX)} ${formatSvgNumber(innerEndY)}" +
+        " A ${formatSvgNumber(innerRadius)} ${formatSvgNumber(innerRadius)} 0 ${largeArc} 0" +
+        " ${formatSvgNumber(innerStartX)} ${formatSvgNumber(innerStartY)} Z"
 }

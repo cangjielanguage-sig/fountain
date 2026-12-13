@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_rule.table
 
-import fountain::f_base.StringGenerator
 import std.collection.{ArrayList, HashMap}
 import std.convert.*
 import std.fs.{File, Path}
@@ -266,9 +265,8 @@ public class CsvTableParser {
             if (record.cells.size != headerRecord.cells.size) {
                 throw RuleException(
                     RuleErrorCode.TABLE_INVALID,
-                    StringGenerator("决策表 ${id} 第 ${record.line} 行列数不一致: 期望 ${headerRecord.cells.size}，")
-                        .append("实际 ${record.cells.size}（line=${record.line}）")
-                        .toString()
+                        "决策表 ${id} 第 ${record.line} 行列数不一致: 期望 ${headerRecord.cells.size}，" +
+                        "实际 ${record.cells.size}（line=${record.line}）"
                 )
             }
             let values = ArrayList<?String>()

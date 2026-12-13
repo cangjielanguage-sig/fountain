@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_chart
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -177,9 +176,8 @@ public class RidgeChart <: Chart {
                     )
                 }
                 path.append(
-                    StringGenerator(" L ${formatSvgNumber(xScale.scale(points[points.size - 1]))} ")
-                        .append("${formatSvgNumber(baseline)} Z")
-                        .toString()
+                        " L ${formatSvgNumber(xScale.scale(points[points.size - 1]))} " +
+                        "${formatSvgNumber(baseline)} Z"
                 )
                 kit.path(
                     path.toString(), fill: color, stroke: color, strokeWidth: 1.5,

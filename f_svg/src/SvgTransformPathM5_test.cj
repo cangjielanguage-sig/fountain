@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -26,18 +25,16 @@ public class SvgTransformPathM5_test {
     @TestCase
     public func clipChildTransformOriginMatchesDirect(): Unit {
         let clipped = m5RenderSvg(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">")
-                .append("<defs><clipPath id=\"c\"><rect x=\"8\" y=\"8\" width=\"40\" height=\"16\" ")
-                .append("transform=\"rotate(90)\" transform-origin=\"28 16\" transform-box=\"fill-box\"/>")
-                .append("</clipPath></defs>")
-                .append("<rect width=\"64\" height=\"64\" fill=\"red\" clip-path=\"url(#c)\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">" +
+                "<defs><clipPath id=\"c\"><rect x=\"8\" y=\"8\" width=\"40\" height=\"16\" " +
+                "transform=\"rotate(90)\" transform-origin=\"28 16\" transform-box=\"fill-box\"/>" +
+                "</clipPath></defs>" +
+                "<rect width=\"64\" height=\"64\" fill=\"red\" clip-path=\"url(#c)\"/></svg>"
         )
         let direct = m5RenderSvg(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">")
-                .append("<rect x=\"8\" y=\"8\" width=\"40\" height=\"16\" fill=\"red\" ")
-                .append("transform=\"rotate(90)\" transform-origin=\"28 16\" transform-box=\"fill-box\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">" +
+                "<rect x=\"8\" y=\"8\" width=\"40\" height=\"16\" fill=\"red\" " +
+                "transform=\"rotate(90)\" transform-origin=\"28 16\" transform-box=\"fill-box\"/></svg>"
         )
         @Assert(clipped.pixels == direct.pixels)
     }
@@ -46,18 +43,16 @@ public class SvgTransformPathM5_test {
     @TestCase
     public func maskChildTransformOriginMatchesDirect(): Unit {
         let masked = m5RenderSvg(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">")
-                .append("<defs><mask id=\"m\"><rect x=\"8\" y=\"8\" width=\"40\" height=\"16\" fill=\"white\" ")
-                .append("transform=\"rotate(90)\" transform-origin=\"28 16\" transform-box=\"fill-box\"/>")
-                .append("</mask></defs>")
-                .append("<rect width=\"64\" height=\"64\" fill=\"red\" mask=\"url(#m)\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">" +
+                "<defs><mask id=\"m\"><rect x=\"8\" y=\"8\" width=\"40\" height=\"16\" fill=\"white\" " +
+                "transform=\"rotate(90)\" transform-origin=\"28 16\" transform-box=\"fill-box\"/>" +
+                "</mask></defs>" +
+                "<rect width=\"64\" height=\"64\" fill=\"red\" mask=\"url(#m)\"/></svg>"
         )
         let direct = m5RenderSvg(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">")
-                .append("<rect x=\"8\" y=\"8\" width=\"40\" height=\"16\" fill=\"red\" ")
-                .append("transform=\"rotate(90)\" transform-origin=\"28 16\" transform-box=\"fill-box\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">" +
+                "<rect x=\"8\" y=\"8\" width=\"40\" height=\"16\" fill=\"red\" " +
+                "transform=\"rotate(90)\" transform-origin=\"28 16\" transform-box=\"fill-box\"/></svg>"
         )
         @Assert(masked.pixels == direct.pixels)
     }
@@ -66,16 +61,14 @@ public class SvgTransformPathM5_test {
     @TestCase
     public func groupFillBoxOrigin(): Unit {
         let grouped = m5RenderSvg(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">")
-                .append("<g transform=\"rotate(90)\" transform-origin=\"50% 50%\" transform-box=\"fill-box\">")
-                .append("<rect x=\"10\" y=\"20\" width=\"20\" height=\"10\" fill=\"red\"/></g></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">" +
+                "<g transform=\"rotate(90)\" transform-origin=\"50% 50%\" transform-box=\"fill-box\">" +
+                "<rect x=\"10\" y=\"20\" width=\"20\" height=\"10\" fill=\"red\"/></g></svg>"
         )
         let direct = m5RenderSvg(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">")
-                .append("<rect x=\"10\" y=\"20\" width=\"20\" height=\"10\" fill=\"red\" ")
-                .append("transform=\"rotate(90)\" transform-origin=\"50% 50%\" transform-box=\"fill-box\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">" +
+                "<rect x=\"10\" y=\"20\" width=\"20\" height=\"10\" fill=\"red\" " +
+                "transform=\"rotate(90)\" transform-origin=\"50% 50%\" transform-box=\"fill-box\"/></svg>"
         )
         @Assert(grouped.pixels == direct.pixels)
     }
@@ -84,11 +77,10 @@ public class SvgTransformPathM5_test {
     @TestCase
     public func ctmMatchesRenderMatrix(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">")
-                .append("<g transform=\"translate(3,4)\">")
-                .append("<rect id=\"r\" x=\"10\" y=\"20\" width=\"20\" height=\"10\" transform=\"rotate(30)\" ")
-                .append("transform-origin=\"50% 50%\" transform-box=\"fill-box\"/></g></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">" +
+                "<g transform=\"translate(3,4)\">" +
+                "<rect id=\"r\" x=\"10\" y=\"20\" width=\"20\" height=\"10\" transform=\"rotate(30)\" " +
+                "transform-origin=\"50% 50%\" transform-box=\"fill-box\"/></g></svg>"
         )
         let element = document.elementById("r") ?? throw invalidValue("缺少矩形")
         let list = SvgRenderTreeBuilder().build(document)
@@ -112,13 +104,12 @@ public class SvgTransformPathM5_test {
     @TestCase
     public func markerTransformOriginKeepsClip(): Unit {
         let bitmap = m5RenderSvg(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
-                .append("<defs><marker id=\"m\" markerWidth=\"10\" markerHeight=\"10\" refX=\"0\" refY=\"0\" ")
-                .append("markerUnits=\"userSpaceOnUse\" viewBox=\"0 0 10 10\">")
-                .append("<rect width=\"2\" height=\"2\" fill=\"red\" transform=\"scale(2)\" ")
-                .append("transform-origin=\"50% 50%\" transform-box=\"fill-box\"/></marker></defs>")
-                .append("<path d=\"M20 20 L30 20\" stroke=\"none\" fill=\"none\" marker-start=\"url(#m)\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
+                "<defs><marker id=\"m\" markerWidth=\"10\" markerHeight=\"10\" refX=\"0\" refY=\"0\" " +
+                "markerUnits=\"userSpaceOnUse\" viewBox=\"0 0 10 10\">" +
+                "<rect width=\"2\" height=\"2\" fill=\"red\" transform=\"scale(2)\" " +
+                "transform-origin=\"50% 50%\" transform-box=\"fill-box\"/></marker></defs>" +
+                "<path d=\"M20 20 L30 20\" stroke=\"none\" fill=\"none\" marker-start=\"url(#m)\"/></svg>"
         )
         @Assert(bitmap.pixel(21, 21).alpha > 0.5)
         @Assert(bitmap.pixel(19, 21).alpha == 0.0)
@@ -128,11 +119,10 @@ public class SvgTransformPathM5_test {
     @TestCase
     public func ctmContainerFillBoxMatchesRender(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">")
-                .append("<g id=\"g\" opacity=\"0.5\" transform=\"rotate(30)\" ")
-                .append("transform-origin=\"50% 50%\" transform-box=\"fill-box\">")
-                .append("<rect x=\"10\" y=\"20\" width=\"20\" height=\"10\" fill=\"red\"/></g></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">" +
+                "<g id=\"g\" opacity=\"0.5\" transform=\"rotate(30)\" " +
+                "transform-origin=\"50% 50%\" transform-box=\"fill-box\">" +
+                "<rect x=\"10\" y=\"20\" width=\"20\" height=\"10\" fill=\"red\"/></g></svg>"
         )
         let group = document.elementById("g") ?? throw invalidValue("缺少组")
         let list = SvgRenderTreeBuilder().build(document)
@@ -156,10 +146,9 @@ public class SvgTransformPathM5_test {
     @TestCase
     public func screenCtmAcceptsStyles(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">")
-                .append("<rect id=\"r\" x=\"10\" y=\"20\" width=\"20\" height=\"10\" ")
-                .append("transform=\"rotate(30)\" transform-origin=\"50% 50%\" transform-box=\"fill-box\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">" +
+                "<rect id=\"r\" x=\"10\" y=\"20\" width=\"20\" height=\"10\" " +
+                "transform=\"rotate(30)\" transform-origin=\"50% 50%\" transform-box=\"fill-box\"/></svg>"
         )
         let element = document.elementById("r") ?? throw invalidValue("缺少矩形")
         let tree = SvgStyleResolver().compute(document.root, mediaWidth: 64.0, mediaHeight: 64.0)
@@ -180,10 +169,9 @@ public class SvgTransformPathM5_test {
     @TestCase
     public func screenCtmViewBoxOriginUsesViewport(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\">")
-                .append("<rect id=\"r\" x=\"10\" y=\"20\" width=\"20\" height=\"10\" ")
-                .append("transform=\"rotate(30)\" transform-origin=\"50% 50%\" transform-box=\"view-box\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
+                "<rect id=\"r\" x=\"10\" y=\"20\" width=\"20\" height=\"10\" " +
+                "transform=\"rotate(30)\" transform-origin=\"50% 50%\" transform-box=\"view-box\"/></svg>"
         )
         let element = document.elementById("r") ?? throw invalidValue("缺少矩形")
         let tree = SvgStyleResolver().compute(document.root, mediaWidth: 200.0, mediaHeight: 100.0)

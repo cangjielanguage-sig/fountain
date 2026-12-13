@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_chart
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -250,20 +249,18 @@ public class SwimlaneChart <: Chart {
                 let endY = target.y + nodeHeight / 2.0
                 let midX = (startX + endX) / 2.0
                 kit.path(
-                    StringGenerator("M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}")
-                        .append(" H ${formatSvgNumber(midX)} V ${formatSvgNumber(endY)}")
-                        .append(" H ${formatSvgNumber(endX)}")
-                        .toString(),
+                        "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
+                        " H ${formatSvgNumber(midX)} V ${formatSvgNumber(endY)}" +
+                        " H ${formatSvgNumber(endX)}",
                     fill: "none",
                     stroke: "#78909c",
                     strokeWidth: 1.5,
                     className: "swimlane-edge"
                 )
                 kit.path(
-                    StringGenerator("M ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}")
-                        .append(" L ${formatSvgNumber(endX - 8.0)} ${formatSvgNumber(endY - 4.0)}")
-                        .append(" L ${formatSvgNumber(endX - 8.0)} ${formatSvgNumber(endY + 4.0)} Z")
-                        .toString(),
+                        "M ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}" +
+                        " L ${formatSvgNumber(endX - 8.0)} ${formatSvgNumber(endY - 4.0)}" +
+                        " L ${formatSvgNumber(endX - 8.0)} ${formatSvgNumber(endY + 4.0)} Z",
                     fill: "#78909c",
                     className: "swimlane-arrow"
                 )
@@ -282,20 +279,18 @@ public class SwimlaneChart <: Chart {
                 let endY = target.y
                 let midY = (startY + endY) / 2.0
                 kit.path(
-                    StringGenerator("M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}")
-                        .append(" V ${formatSvgNumber(midY)} H ${formatSvgNumber(endX)}")
-                        .append(" V ${formatSvgNumber(endY)}")
-                        .toString(),
+                        "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
+                        " V ${formatSvgNumber(midY)} H ${formatSvgNumber(endX)}" +
+                        " V ${formatSvgNumber(endY)}",
                     fill: "none",
                     stroke: "#78909c",
                     strokeWidth: 1.5,
                     className: "swimlane-edge"
                 )
                 kit.path(
-                    StringGenerator("M ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}")
-                        .append(" L ${formatSvgNumber(endX - 4.0)} ${formatSvgNumber(endY - 8.0)}")
-                        .append(" L ${formatSvgNumber(endX + 4.0)} ${formatSvgNumber(endY - 8.0)} Z")
-                        .toString(),
+                        "M ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}" +
+                        " L ${formatSvgNumber(endX - 4.0)} ${formatSvgNumber(endY - 8.0)}" +
+                        " L ${formatSvgNumber(endX + 4.0)} ${formatSvgNumber(endY - 8.0)} Z",
                     fill: "#78909c",
                     className: "swimlane-arrow"
                 )

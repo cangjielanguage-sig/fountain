@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -23,11 +22,10 @@ import std.unittest.testmacro.*
 @Test
 public class SvgStyleResolverM6_test {
     private let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-        StringGenerator("rect { fill: blue }")
-            .append("rect:hover { fill: red }")
-            .append("rect:focus { stroke: green }")
-            .append("</style><rect id=\"r\"/></svg>")
-            .toString()
+            "rect { fill: blue }" +
+            "rect:hover { fill: red }" +
+            "rect:focus { stroke: green }" +
+            "</style><rect id=\"r\"/></svg>"
 
     /** 交互规则在 compute 重载中参与级联。 */
     @TestCase
@@ -59,11 +57,10 @@ public class SvgStyleResolverM6_test {
     @TestCase
     public func sameSpecificityLaterWins(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
-                .append("*:hover { fill: red }")
-                .append("rect { fill: blue }")
-                .append("</style><rect id=\"r\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "*:hover { fill: red }" +
+                "rect { fill: blue }" +
+                "</style><rect id=\"r\"/></svg>"
         )
         let state = SvgInteractionState(hoveredIds: ["r"], root: document.root)
         let tree = SvgStyleResolver().compute(
@@ -102,10 +99,9 @@ public class SvgStyleResolverM6_test {
     @TestCase
     public func plainRulesUnaffected(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
-                .append("rect { fill: blue; stroke-width: 3 }")
-                .append("</style><rect id=\"r\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect { fill: blue; stroke-width: 3 }" +
+                "</style><rect id=\"r\"/></svg>"
         )
         let state = SvgInteractionState(hoveredIds: ["r"], focusedIds: ["r"], root: document.root)
         let tree = SvgStyleResolver().compute(

@@ -158,20 +158,18 @@ public class OrgChart <: Chart {
                     let endX = child.x
                     let endY = child.y + nodeHeight / 2.0
                     let midX = (startX + endX) / 2.0
-                    StringGenerator("M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}")
-                        .append(" H ${formatSvgNumber(midX)} V ${formatSvgNumber(endY)}")
-                        .append(" H ${formatSvgNumber(endX)}")
-                        .toString()
+                        "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
+                        " H ${formatSvgNumber(midX)} V ${formatSvgNumber(endY)}" +
+                        " H ${formatSvgNumber(endX)}"
                 } else {
                     let startX = node.x + nodeWidth / 2.0
                     let startY = node.y + nodeHeight
                     let endX = child.x + nodeWidth / 2.0
                     let endY = child.y
                     let midY = (startY + endY) / 2.0
-                    StringGenerator("M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}")
-                        .append(" V ${formatSvgNumber(midY)} H ${formatSvgNumber(endX)}")
-                        .append(" V ${formatSvgNumber(endY)}")
-                        .toString()
+                        "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
+                        " V ${formatSvgNumber(midY)} H ${formatSvgNumber(endX)}" +
+                        " V ${formatSvgNumber(endY)}"
                 }
                 kit.path(
                     path,

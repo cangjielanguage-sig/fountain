@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_excel
 
-import fountain::f_base.StringGenerator
 import std.collection.{ArrayList, HashMap}
 import std.io.ByteBuffer
 import fountain::f_xml.{QName, XmlAttribute, XmlWriter}
@@ -109,10 +108,9 @@ internal class StylePool {
         }
         if (Int64(styles.size) >= maxCellStyles) {
             throw ExcelException(
-                StringGenerator("样式种类超过 ${maxCellStyles}（当前 ${styles.size} 种）。")
-                    .append("可提高 SheetWriteOptions.maxCellStyles，或合并相同样式；")
-                    .append("Linux 上限 64000，其他平台 8192")
-                    .toString()
+                    "样式种类超过 ${maxCellStyles}（当前 ${styles.size} 种）。" +
+                    "可提高 SheetWriteOptions.maxCellStyles，或合并相同样式；" +
+                    "Linux 上限 64000，其他平台 8192"
             )
         }
         styles.add(style)

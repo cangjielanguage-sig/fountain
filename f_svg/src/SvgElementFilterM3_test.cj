@@ -46,14 +46,12 @@ public class SvgElementFilterM3_test {
     @TestCase
     public func groupFilterApplies(): Unit {
         let grouped = renderSvg(
-            StringGenerator("<g filter=\"url(#shift)\"><rect x=\"10\" y=\"10\" width=\"10\" height=\"10\" ")
-                .append("fill=\"red\"/></g>")
-                .toString()
+                "<g filter=\"url(#shift)\"><rect x=\"10\" y=\"10\" width=\"10\" height=\"10\" " +
+                "fill=\"red\"/></g>"
         )
         let element = renderSvg(
-            StringGenerator("<rect x=\"10\" y=\"10\" width=\"10\" height=\"10\" fill=\"red\" ")
-                .append("filter=\"url(#shift)\"/>")
-                .toString()
+                "<rect x=\"10\" y=\"10\" width=\"10\" height=\"10\" fill=\"red\" " +
+                "filter=\"url(#shift)\"/>"
         )
         @Assert(grouped.pixels == element.pixels)
         @Assert(colorNear(grouped.pixel(20, 15), SvgColor.fromRgb(255, 0, 0)))
@@ -64,14 +62,12 @@ public class SvgElementFilterM3_test {
     @TestCase
     public func fillAndStrokeFilteredOnce(): Unit {
         let body =
-            StringGenerator("<rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"red\" ")
-                .append("stroke=\"blue\" stroke-width=\"6\" filter=\"url(#blur)\"/>")
-                .toString()
+                "<rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"red\" " +
+                "stroke=\"blue\" stroke-width=\"6\" filter=\"url(#blur)\"/>"
         let actual = renderSvg(body)
         let plainDocument = elementFilterDoc(
-            StringGenerator("<rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"red\" ")
-                .append("stroke=\"blue\" stroke-width=\"6\"/>")
-                .toString()
+                "<rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"red\" " +
+                "stroke=\"blue\" stroke-width=\"6\"/>"
         )
         let plain = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(plainDocument)
         let filter = (findSvgElementById(Some(plainDocument.root), "blur").getOrThrow() as SvgFilter)
@@ -90,11 +86,10 @@ public class SvgElementFilterM3_test {
     @TestCase
     public func markerParticipatesInFilter(): Unit {
         let bitmap = renderSvg(
-            StringGenerator("<defs><marker id=\"m\" markerWidth=\"6\" markerHeight=\"6\">")
-                .append("<rect width=\"6\" height=\"6\" fill=\"red\"/></marker></defs>")
-                .append("<path d=\"M 10 10 L 30 10\" stroke=\"black\" marker-end=\"url(#m)\" ")
-                .append("filter=\"url(#shift)\"/>")
-                .toString()
+                "<defs><marker id=\"m\" markerWidth=\"6\" markerHeight=\"6\">" +
+                "<rect width=\"6\" height=\"6\" fill=\"red\"/></marker></defs>" +
+                "<path d=\"M 10 10 L 30 10\" stroke=\"black\" marker-end=\"url(#m)\" " +
+                "filter=\"url(#shift)\"/>"
         )
         @Assert(colorNear(bitmap.pixel(38, 10), SvgColor.fromRgb(255, 0, 0)))
         @Assert(bitmap.pixel(31, 10).alpha == 0.0)
@@ -104,9 +99,8 @@ public class SvgElementFilterM3_test {
     @TestCase
     public func groupAndChildFiltersStack(): Unit {
         let bitmap = renderSvg(
-            StringGenerator("<g filter=\"url(#shift)\"><rect x=\"10\" y=\"10\" width=\"10\" height=\"10\" ")
-                .append("fill=\"red\" filter=\"url(#shift3)\"/></g>")
-                .toString()
+                "<g filter=\"url(#shift)\"><rect x=\"10\" y=\"10\" width=\"10\" height=\"10\" " +
+                "fill=\"red\" filter=\"url(#shift3)\"/></g>"
         )
         @Assert(colorNear(bitmap.pixel(23, 15), SvgColor.fromRgb(255, 0, 0)))
         @Assert(bitmap.pixel(14, 15).alpha == 0.0)
@@ -122,11 +116,10 @@ public class SvgElementFilterM3_test {
         )
         let bitmap = renderer.render(
             SvgParser.parse(
-                StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\">")
-                    .append("<defs><filter id=\"f\"><feOffset dx=\"2\" dy=\"0\"/></filter></defs>")
-                    .append("<text x=\"5\" y=\"20\" font-family=\"Single\" font-size=\"12\" ")
-                    .append("fill=\"black\" filter=\"url(#f)\">AB</text></svg>")
-                    .toString()
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\">" +
+                    "<defs><filter id=\"f\"><feOffset dx=\"2\" dy=\"0\"/></filter></defs>" +
+                    "<text x=\"5\" y=\"20\" font-family=\"Single\" font-size=\"12\" " +
+                    "fill=\"black\" filter=\"url(#f)\">AB</text></svg>"
             )
         )
         var visible = false

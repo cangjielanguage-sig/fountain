@@ -16,7 +16,6 @@ limitations under the License.
 package fountain::f_jsonrpc.server
 
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.time.MonoTime
 import std.sync.AtomicBool
@@ -143,9 +142,8 @@ class JsonRpcServer_test {
     @TestCase
     public func testBatchMixedNotifications(): Unit {
         let body = '[{"jsonrpc":"2.0","id":1,"method":"ping"},' +
-            StringGenerator('{"jsonrpc":"2.0","method":"ping"},')
-                .append('{"jsonrpc":"2.0","id":3,"method":"ping"}]')
-                .toString()
+                '{"jsonrpc":"2.0","method":"ping"},' +
+                '{"jsonrpc":"2.0","id":3,"method":"ping"}]'
         let result = pingServer().handle(text(body), ctx: JsonRpcContext())
         let arr = parse(result.getOrThrow()).asArray()
         @Assert(2, arr.size)
@@ -174,9 +172,8 @@ class JsonRpcServer_test {
             .addMethod(JsonRpcMethodMeta(name: 'ping', handler: {_, _ => JsonString('pong')}))
             .build()
         let body = '[{"jsonrpc":"2.0","id":1,"method":"ping"},' +
-            StringGenerator('{"jsonrpc":"2.0","id":2,"method":"ping"},')
-                .append('{"jsonrpc":"2.0","id":3,"method":"ping"}]')
-                .toString()
+                '{"jsonrpc":"2.0","id":2,"method":"ping"},' +
+                '{"jsonrpc":"2.0","id":3,"method":"ping"}]'
         let value = parse(server.handle(text(body), ctx: JsonRpcContext()).getOrThrow())
         @Assert(-32003, value.asObject()['error'].asObject()['code'].asInt().toInt64())
     }

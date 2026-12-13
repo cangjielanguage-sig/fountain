@@ -98,10 +98,9 @@ public class SvgTransformOriginRenderM5_test {
     @TestCase
     public func fillBoxRender(): Unit {
         let list = m5DisplayList(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\">")
-                .append("<rect x=\"30\" y=\"30\" width=\"20\" height=\"20\" fill=\"red\" ")
-                .append("transform=\"rotate(90)\" transform-origin=\"50% 50%\" transform-box=\"fill-box\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\">" +
+                "<rect x=\"30\" y=\"30\" width=\"20\" height=\"20\" fill=\"red\" " +
+                "transform=\"rotate(90)\" transform-origin=\"50% 50%\" transform-box=\"fill-box\"/></svg>"
         )
         let matrix = m5CommandMatrix(list, "rect", SvgDisplayCommandKind.FillPath)
         @Assert(m5PointNear(matrix.apply(SvgPoint(40.0, 40.0)), 40.0, 40.0))
@@ -130,10 +129,9 @@ public class SvgTransformOriginRenderM5_test {
     @TestCase
     public func absoluteBoundsWithStyles(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\">")
-                .append("<rect id=\"r\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" ")
-                .append("transform=\"rotate(90)\" transform-origin=\"5 5\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\">" +
+                "<rect id=\"r\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" " +
+                "transform=\"rotate(90)\" transform-origin=\"5 5\"/></svg>"
         )
         let tree = SvgStyleResolver().compute(document.root)
         let rect = document.elementById("r") ?? throw invalidValue("缺少矩形")

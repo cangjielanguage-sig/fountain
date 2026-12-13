@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_rule.test
 
-import fountain::f_base.StringGenerator
 import std.collection.{ArrayList, HashSet}
 import std.fs.{File, Path}
 import std.time.MonoTime
@@ -170,9 +169,8 @@ public class PerfSupport {
     /** 打印一行实测值，供 `doc/perf.md` 引用。 */
     public static func report(name: String, stats: PerfStats, detail!: String = ""): Unit {
         println("[BENCH] ${name} warmup=${stats.warmups()} samples=${stats.count()} " +
-            StringGenerator("min=${millis(stats.min())}ms p50=${millis(stats.p50())}ms ")
-                .append("p95=${millis(stats.p95())}ms max=${millis(stats.max())}ms ${detail}")
-                .toString())
+                "min=${millis(stats.min())}ms p50=${millis(stats.p50())}ms " +
+                "p95=${millis(stats.p95())}ms max=${millis(stats.max())}ms ${detail}")
     }
 
     public static func millis(nanos: Int64): String {

@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_chart
 
-import fountain::f_base.StringGenerator
 
 import std.collection.ArrayList
 import std.math.*
@@ -175,10 +174,9 @@ public class ChordChart <: Chart {
             let sourceY = centerY + radius * sin(source.midAngle)
             let targetX = centerX + radius * cos(target.midAngle)
             let targetY = centerY + radius * sin(target.midAngle)
-            let path = StringGenerator("M ${formatSvgNumber(sourceX)} ${formatSvgNumber(sourceY)}")
-                .append(" Q ${formatSvgNumber(centerX)} ${formatSvgNumber(centerY)}")
-                .append(" ${formatSvgNumber(targetX)} ${formatSvgNumber(targetY)}")
-                .toString()
+            let path ="M ${formatSvgNumber(sourceX)} ${formatSvgNumber(sourceY)}" +
+                " Q ${formatSvgNumber(centerX)} ${formatSvgNumber(centerY)}" +
+                " ${formatSvgNumber(targetX)} ${formatSvgNumber(targetY)}"
             builder.group()
             builder.path(d: path)
             builder.className("chord-ribbon")
@@ -227,10 +225,9 @@ internal func chordArcPath(
     let endX = centerX + radius * cos(endAngle)
     let endY = centerY + radius * sin(endAngle)
     let largeArc = if (endAngle - startAngle > 3.141592653589793) { 1 } else { 0 }
-    StringGenerator("M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}")
-        .append(" A ${formatSvgNumber(radius)} ${formatSvgNumber(radius)} 0 ${largeArc} 1")
-        .append(" ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}")
-        .toString()
+        "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
+        " A ${formatSvgNumber(radius)} ${formatSvgNumber(radius)} 0 ${largeArc} 1" +
+        " ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}"
 }
 
 /** 链接值 → 带状线宽：1px 到 7px。 */

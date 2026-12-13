@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_rule.test
 
-import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -86,9 +85,8 @@ class PerfInsert_test {
         let naiveText = joinKeys(right)
         if (reteText != naiveText) {
             throw Exception(
-                StringGenerator("B-02 激活集合与朴素匹配不一致：rete=${left.size} naive=${right.size} ")
-                    .append("首个差异 ${firstDiff(left, right)}")
-                    .toString()
+                    "B-02 激活集合与朴素匹配不一致：rete=${left.size} naive=${right.size} " +
+                    "首个差异 ${firstDiff(left, right)}"
             )
         }
         println("[BENCH] B-02 激活数=${actual.size}（朴素匹配 ${naive.size}）")

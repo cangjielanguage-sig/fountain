@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_chart
 
-import fountain::f_base.StringGenerator
 
 import std.collection.ArrayList
 import std.math.*
@@ -160,10 +159,9 @@ public class ArcChart <: Chart {
             let midY = (source.y + target.y) / 2.0
             let controlX = midX + (centerX - midX) * arcHeight
             let controlY = midY + (centerY - midY) * arcHeight
-            let path = StringGenerator("M ${formatSvgNumber(source.x)} ${formatSvgNumber(source.y)}")
-                .append(" Q ${formatSvgNumber(controlX)} ${formatSvgNumber(controlY)}")
-                .append(" ${formatSvgNumber(target.x)} ${formatSvgNumber(target.y)}")
-                .toString()
+            let path ="M ${formatSvgNumber(source.x)} ${formatSvgNumber(source.y)}" +
+                " Q ${formatSvgNumber(controlX)} ${formatSvgNumber(controlY)}" +
+                " ${formatSvgNumber(target.x)} ${formatSvgNumber(target.y)}"
             kit.path(
                 path, fill: "none", stroke: config.theme.colorAt(0), strokeWidth: 1.5,
                 className: "arc-line"

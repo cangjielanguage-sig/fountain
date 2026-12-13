@@ -141,9 +141,8 @@ public class NetworkBuilder {
             fields.append(typeTag).append(r'.').append(field)
         }
         NetworkBuilder.log.warn(
-            StringGenerator("Rete 网络（空间 ${space}）索引覆盖率 ${stats.coverage} 低于阈值 ${threshold}")
-                .append("（${stats.indexed}/${stats.total}）；建议为字段加索引: ${fields}")
-                .toString()
+                "Rete 网络（空间 ${space}）索引覆盖率 ${stats.coverage} 低于阈值 ${threshold}" +
+                "（${stats.indexed}/${stats.total}）；建议为字段加索引: ${fields}"
         )
         synchronized(warnMtx) {
             warnCount += 1

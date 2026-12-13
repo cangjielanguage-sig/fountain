@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_excel
 
-import fountain::f_base.StringGenerator
 import std.io.ByteBuffer
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -29,9 +28,8 @@ public class StreamRead_test {
     @TestCase
     public func readsRowsAndNames(): Unit {
         let data = bytes(
-            StringGenerator("<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"B1\" t=\"inlineStr\"><is><t>x</t></is></c></row>")
-                .append("<row r=\"3\"><c r=\"C3\"><v>3</v></c></row>")
-                .toString()
+                "<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"B1\" t=\"inlineStr\"><is><t>x</t></is></c></row>" +
+                "<row r=\"3\"><c r=\"C3\"><v>3</v></c></row>"
         )
         let stream = ExcelSheetStream.open(ByteBuffer(data))
         try {
@@ -65,9 +63,8 @@ public class StreamRead_test {
     @TestCase
     public func channelParityWithDocument(): Unit {
         let rows =
-            StringGenerator("<row r=\"1\"><c r=\"A1\"><v>42</v></c></row>")
-                .append("<row r=\"2\"><c r=\"B2\" t=\"inlineStr\"><is><t>文本</t></is></c></row>")
-                .toString()
+                "<row r=\"1\"><c r=\"A1\"><v>42</v></c></row>" +
+                "<row r=\"2\"><c r=\"B2\" t=\"inlineStr\"><is><t>文本</t></is></c></row>"
         let data = bytes(rows)
         let doc = ExcelDocument(ByteBuffer(data))
         let stream = ExcelSheetStream.open(ByteBuffer(data))
@@ -91,10 +88,9 @@ public class StreamRead_test {
     @TestCase
     public func mergedRangesTiming(): Unit {
         let xml =
-            StringGenerator("<?xml version=\"1.0\"?><worksheet xmlns=\"${NS_MAIN}\"><sheetData>")
-                .append("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>")
-                .append("</sheetData><mergeCells count=\"1\"><mergeCell ref=\"A1:B1\"/></mergeCells></worksheet>")
-                .toString()
+                "<?xml version=\"1.0\"?><worksheet xmlns=\"${NS_MAIN}\"><sheetData>" +
+                "<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>" +
+                "</sheetData><mergeCells count=\"1\"><mergeCell ref=\"A1:B1\"/></mergeCells></worksheet>"
         let stream = ExcelSheetStream.open(ByteBuffer(buildXlsx([xml])))
         try {
             let reader = stream.rows("Sheet1").getOrThrow()
@@ -155,9 +151,8 @@ public class StreamRead_test {
         let stream = ExcelSheetStream.open(
             ByteBuffer(
                 bytes(
-                    StringGenerator("<row r=\"9\"><c r=\"A9\"><v>9</v></c></row>")
-                        .append("<row r=\"3\"><c r=\"A3\"><v>3</v></c></row>")
-                        .toString()
+                        "<row r=\"9\"><c r=\"A9\"><v>9</v></c></row>" +
+                        "<row r=\"3\"><c r=\"A3\"><v>3</v></c></row>"
                 )
             )
         )

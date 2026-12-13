@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_chart
 
-import fountain::f_base.StringGenerator
 
 import fountain::f_svg.{SvgBuilder, formatSvgNumber}
 
@@ -186,11 +185,10 @@ internal class ChartSvgKit {
         className!: String = ""
     ): Unit {
         let half = size / 2.0
-        let d = StringGenerator("M ${formatSvgNumber(cx)} ${formatSvgNumber(cy - half)} ")
-            .append("L ${formatSvgNumber(cx + half)} ${formatSvgNumber(cy)} ")
-            .append("L ${formatSvgNumber(cx)} ${formatSvgNumber(cy + half)} ")
-            .append("L ${formatSvgNumber(cx - half)} ${formatSvgNumber(cy)} Z")
-            .toString()
+        let d ="M ${formatSvgNumber(cx)} ${formatSvgNumber(cy - half)} " +
+            "L ${formatSvgNumber(cx + half)} ${formatSvgNumber(cy)} " +
+            "L ${formatSvgNumber(cx)} ${formatSvgNumber(cy + half)} " +
+            "L ${formatSvgNumber(cx - half)} ${formatSvgNumber(cy)} Z"
         this.path(d, fill: fill, className: className)
     }
 

@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_xml
 
-import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -95,10 +94,9 @@ public class AttrNormalize_test {
     @TestCase
     public func validityNotChecked(): Unit {
         let doc = parseText(
-            StringGenerator("<!DOCTYPE r [<!ELEMENT r (i,i)><!ELEMENT i EMPTY>")
-                .append("<!ATTLIST i id ID #REQUIRED ref IDREF #IMPLIED kind (a|b) #IMPLIED fixed CDATA #FIXED \"v\">")
-                .append("]><r><i id=\"x\" ref=\"nowhere\" kind=\"zzz\"/><i id=\"x\"/></r>")
-                .toString()
+                "<!DOCTYPE r [<!ELEMENT r (i,i)><!ELEMENT i EMPTY>" +
+                "<!ATTLIST i id ID #REQUIRED ref IDREF #IMPLIED kind (a|b) #IMPLIED fixed CDATA #FIXED \"v\">" +
+                "]><r><i id=\"x\" ref=\"nowhere\" kind=\"zzz\"/><i id=\"x\"/></r>"
         )
         let items = doc.root.getOrThrow().childrenOf("i")
         @Assert(items.size == 2)
@@ -115,14 +113,13 @@ public class AttrNormalize_test {
     public func normalizedNamespaceBindingCollides(): Unit {
         let error = assertXmlError({
             => parseText(
-                StringGenerator("<?xml version=\"1.0\"?><!DOCTYPE foo [")
-                    .append("<!ELEMENT foo ANY>")
-                    .append("<!ATTLIST foo xmlns:a CDATA #IMPLIED xmlns:b NMTOKEN #IMPLIED xmlns:c CDATA #IMPLIED>")
-                    .append("<!ELEMENT bar ANY>")
-                    .append("<!ATTLIST bar a:attr CDATA #IMPLIED b:attr CDATA #IMPLIED c:attr CDATA #IMPLIED>")
-                    .append("]><foo xmlns:a=\"urn:xyzzy\" xmlns:b=\" urn:xyzzy \">")
-                    .append("<bar a:attr=\"1\" b:attr=\"2\"/></foo>")
-                    .toString()
+                    "<?xml version=\"1.0\"?><!DOCTYPE foo [" +
+                    "<!ELEMENT foo ANY>" +
+                    "<!ATTLIST foo xmlns:a CDATA #IMPLIED xmlns:b NMTOKEN #IMPLIED xmlns:c CDATA #IMPLIED>" +
+                    "<!ELEMENT bar ANY>" +
+                    "<!ATTLIST bar a:attr CDATA #IMPLIED b:attr CDATA #IMPLIED c:attr CDATA #IMPLIED>" +
+                    "]><foo xmlns:a=\"urn:xyzzy\" xmlns:b=\" urn:xyzzy \">" +
+                    "<bar a:attr=\"1\" b:attr=\"2\"/></foo>"
             )
         }, "重复的属性")
         @Assert(error.line > 0)

@@ -204,12 +204,11 @@ public class Pop3Client_test {
     public func statAndList(): Unit {
         let (client, _) = openClient(
             pop3Prefix() + loginReplies() +
-                StringGenerator("+OK 2 messages (320 octets)\r\n")
-                    .append("+OK 2 messages (320 octets)\r\n1 120\r\n2 200\r\n.\r\n")
-                    .append("+OK 1 120\r\n")
-                    .append("+OK 2 messages (320 octets)\r\n1 whqtswO00WBw418f9t5JxYwZ\r\n2 QhdPYR:00WBw1Ph7x7\r\n.\r\n")
-                    .append("+OK 2 QhdPYR:00WBw1Ph7x7\r\n")
-                    .toString()
+                    "+OK 2 messages (320 octets)\r\n" +
+                    "+OK 2 messages (320 octets)\r\n1 120\r\n2 200\r\n.\r\n" +
+                    "+OK 1 120\r\n" +
+                    "+OK 2 messages (320 octets)\r\n1 whqtswO00WBw418f9t5JxYwZ\r\n2 QhdPYR:00WBw1Ph7x7\r\n.\r\n" +
+                    "+OK 2 QhdPYR:00WBw1Ph7x7\r\n"
         )
         client.login("u", Secret.of("p"))
         let stat = client.stat()

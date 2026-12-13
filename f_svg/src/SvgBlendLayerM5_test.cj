@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_svg
 
-import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -35,9 +34,8 @@ public class SvgBlendLayerM5_test {
     @TestCase
     public func commandsCarryBlendMode(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
-                .append("<rect width=\"20\" height=\"20\" fill=\"red\" style=\"mix-blend-mode: multiply\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
+                "<rect width=\"20\" height=\"20\" fill=\"red\" style=\"mix-blend-mode: multiply\"/></svg>"
         )
         let list = SvgRenderTreeBuilder().build(document)
         @Assert(list.commands.size == 3)
@@ -48,9 +46,8 @@ public class SvgBlendLayerM5_test {
         @Assert(list.commands[2].kind == SvgDisplayCommandKind.GroupEnd)
         let plain = SvgRenderTreeBuilder().build(
             SvgParser.parse(
-                StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
-                    .append("<rect width=\"20\" height=\"20\" fill=\"red\"/></svg>")
-                    .toString()
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
+                    "<rect width=\"20\" height=\"20\" fill=\"red\"/></svg>"
             )
         )
         @Assert(plain.commands.size == 1)
@@ -61,11 +58,10 @@ public class SvgBlendLayerM5_test {
     @TestCase
     public func multiplyAppliesOnce(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
-                .append("<rect width=\"40\" height=\"40\" fill=\"#c86432\"/>")
-                .append("<rect width=\"40\" height=\"40\" fill=\"#808080\" style=\"mix-blend-mode: multiply\"/>")
-                .append("</svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
+                "<rect width=\"40\" height=\"40\" fill=\"#c86432\"/>" +
+                "<rect width=\"40\" height=\"40\" fill=\"#808080\" style=\"mix-blend-mode: multiply\"/>" +
+                "</svg>"
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         @Assert(m5ColorNear(bitmap.pixel(20, 20), 100, 50, 25))
@@ -82,11 +78,10 @@ public class SvgBlendLayerM5_test {
     @TestCase
     public func isolationKeepsChildInsideGroup(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
-                .append("<rect width=\"40\" height=\"40\" fill=\"white\"/>")
-                .append("<g style=\"isolation: isolate\">")
-                .append("<rect width=\"40\" height=\"40\" fill=\"red\" style=\"mix-blend-mode: screen\"/></g></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
+                "<rect width=\"40\" height=\"40\" fill=\"white\"/>" +
+                "<g style=\"isolation: isolate\">" +
+                "<rect width=\"40\" height=\"40\" fill=\"red\" style=\"mix-blend-mode: screen\"/></g></svg>"
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         @Assert(m5ColorNear(bitmap.pixel(20, 20), 255, 0, 0))
@@ -96,10 +91,9 @@ public class SvgBlendLayerM5_test {
     @TestCase
     public func withoutIsolationChildBlendsOutside(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
-                .append("<rect width=\"40\" height=\"40\" fill=\"white\"/>")
-                .append("<g><rect width=\"40\" height=\"40\" fill=\"red\" style=\"mix-blend-mode: screen\"/></g></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
+                "<rect width=\"40\" height=\"40\" fill=\"white\"/>" +
+                "<g><rect width=\"40\" height=\"40\" fill=\"red\" style=\"mix-blend-mode: screen\"/></g></svg>"
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         @Assert(m5ColorNear(bitmap.pixel(20, 20), 255, 255, 255))
@@ -109,13 +103,12 @@ public class SvgBlendLayerM5_test {
     @TestCase
     public func filterClipBlendOrderIsStable(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
-                .append("<defs><filter id=\"f\"><feGaussianBlur stdDeviation=\"1\"/></filter>")
-                .append("<clipPath id=\"c\"><rect width=\"20\" height=\"40\"/></clipPath></defs>")
-                .append("<rect width=\"40\" height=\"40\" fill=\"#336699\"/>")
-                .append("<rect width=\"40\" height=\"40\" fill=\"#ff6600\" filter=\"url(#f)\" ")
-                .append("clip-path=\"url(#c)\" style=\"mix-blend-mode: multiply\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
+                "<defs><filter id=\"f\"><feGaussianBlur stdDeviation=\"1\"/></filter>" +
+                "<clipPath id=\"c\"><rect width=\"20\" height=\"40\"/></clipPath></defs>" +
+                "<rect width=\"40\" height=\"40\" fill=\"#336699\"/>" +
+                "<rect width=\"40\" height=\"40\" fill=\"#ff6600\" filter=\"url(#f)\" " +
+                "clip-path=\"url(#c)\" style=\"mix-blend-mode: multiply\"/></svg>"
         )
         let first = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         let second = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
@@ -128,10 +121,9 @@ public class SvgBlendLayerM5_test {
     @TestCase
     public func repeatedRenderIsIdentical(): Unit {
         let document = SvgParser.parse(
-            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">")
-                .append("<rect width=\"30\" height=\"30\" fill=\"#336699\"/>")
-                .append("<rect width=\"30\" height=\"30\" fill=\"#99ccff\" style=\"mix-blend-mode: overlay\"/></svg>")
-                .toString()
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">" +
+                "<rect width=\"30\" height=\"30\" fill=\"#336699\"/>" +
+                "<rect width=\"30\" height=\"30\" fill=\"#99ccff\" style=\"mix-blend-mode: overlay\"/></svg>"
         )
         let first = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         let second = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)

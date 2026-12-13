@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_zip
 
-import fountain::f_base.StringGenerator
 import std.env
 import std.fs.{Directory, File, OpenMode, Path, exists, removeIfExists}
 import std.io.InputStream
@@ -61,9 +60,8 @@ public class ResourceWriter_test {
         let writerMb = Float64(after - afterData) / 1024.0
         let totalMb = Float64(after - before) / 1024.0
         println(
-            StringGenerator("资源用例 11.13：VmHWM ${before} kB → 备好数据 ${afterData} kB → 写完 ${after} kB；")
-                .append("writer 增量 ${writerMb} MB，总增量 ${totalMb} MB")
-                .toString()
+                "资源用例 11.13：VmHWM ${before} kB → 备好数据 ${afterData} kB → 写完 ${after} kB；" +
+                "writer 增量 ${writerMb} MB，总增量 ${totalMb} MB"
         )
         // 断言的是「`add` 不产生第二份数据」：越过 64 MB 阈值后落临时文件走流式，
         // 内存里只剩调用方手上那份 `data`。不做落盘时这里是 原始 + 压缩后 ≈ 2 × 条目大小，
@@ -158,9 +156,8 @@ public class ResourceUnzip_test {
             let restoredSize = restored.length
             restored.close()
             println(
-                StringGenerator("资源用例 12.3：VmHWM ${before} kB → ${after} kB，增量 ${deltaMb} MB")
-                    .append("（包内条目 1024 MB，解压出 ${restoredSize} 字节）")
-                    .toString()
+                    "资源用例 12.3：VmHWM ${before} kB → ${after} kB，增量 ${deltaMb} MB" +
+                    "（包内条目 1024 MB，解压出 ${restoredSize} 字节）"
             )
             @Assert(count, 1)
             @Assert(restoredSize, size)
@@ -225,9 +222,8 @@ public class ResourceZipTree_test {
             let archiveSize = archiveFile.length
             archiveFile.close()
             println(
-                StringGenerator("资源用例 12.1：VmHWM ${before} kB → ${after} kB，增量 ${deltaMb} MB")
-                    .append("（目录总量 ${total} 字节，压缩后 ${archiveSize} 字节）")
-                    .toString()
+                    "资源用例 12.1：VmHWM ${before} kB → ${after} kB，增量 ${deltaMb} MB" +
+                    "（目录总量 ${total} 字节，压缩后 ${archiveSize} 字节）"
             )
             @Assert(count, files)
             @Assert(declared, total)
