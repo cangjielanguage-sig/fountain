@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -58,9 +59,10 @@ public class SvgTextBaselineM4_test {
     @TestCase
     public func renderBoundsUsesComputedStyles(): Unit {
         let document = SvgParser.parse(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">' +
-            '<text x="0" y="30" font-family="Hershey" font-size="20">' +
-            '<tspan style="baseline-shift:super">A</tspan></text></svg>'
+            StringGenerator('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">')
+                .append('<text x="0" y="30" font-family="Hershey" font-size="20">')
+                .append('<tspan style="baseline-shift:super">A</tspan></text></svg>')
+                .toString()
         )
         let root = document.root
         let styles = SvgStyleResolver().compute(root)

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.fs.Path
 import std.unittest.*
@@ -391,8 +392,9 @@ public class SvgTrueTypeFontM4_test {
         let registry = SvgFontRegistry()
         registry.register("Ttf", SvgTrueTypeFont.parse(m4BuildTtf()))
         let document = SvgParser.parse(
-            "<svg width=\"40\" height=\"40\"><text x=\"5\" y=\"30\" font-family=\"Ttf\" " +
-            "font-size=\"20\" fill=\"red\">A</text></svg>"
+            StringGenerator("<svg width=\"40\" height=\"40\"><text x=\"5\" y=\"30\" font-family=\"Ttf\" ")
+                .append("font-size=\"20\" fill=\"red\">A</text></svg>")
+                .toString()
         )
         let renderer = SvgRenderer(
             options: SvgRenderOptions(fonts: registry, samplesPerPixel: 1)

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import stdx.encoding.base64.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -63,8 +64,9 @@ public class SvgClipRenderM4_test {
     @TestCase
     public func rotatedClip(): Unit {
         let document = svgDoc(
-            '<rect width="20" height="20" fill="red" clip="rect(0, 10, 10, 0)" ' +
-            'transform="rotate(45)"/>',
+            StringGenerator('<rect width="20" height="20" fill="red" clip="rect(0, 10, 10, 0)" ')
+                .append('transform="rotate(45)"/>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -77,9 +79,10 @@ public class SvgClipRenderM4_test {
     @TestCase
     public func clipAndClipPath(): Unit {
         let document = svgDoc(
-            '<clipPath id="c"><rect x="2" y="2" width="6" height="6"/></clipPath>' +
-            '<rect width="20" height="20" fill="red" clip="rect(0, 5, 5, 0)" ' +
-            'clip-path="url(#c)"/>',
+            StringGenerator('<clipPath id="c"><rect x="2" y="2" width="6" height="6"/></clipPath>')
+                .append('<rect width="20" height="20" fill="red" clip="rect(0, 5, 5, 0)" ')
+                .append('clip-path="url(#c)"/>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -94,8 +97,9 @@ public class SvgClipRenderM4_test {
     @TestCase
     public func filterBeforeClip(): Unit {
         let document = svgDoc(
-            '<filter id="f"><feFlood flood-color="red"/></filter>' +
-            '<rect width="20" height="20" filter="url(#f)" clip="rect(0, 5, 5, 0)"/>',
+            StringGenerator('<filter id="f"><feFlood flood-color="red"/></filter>')
+                .append('<rect width="20" height="20" filter="url(#f)" clip="rect(0, 5, 5, 0)"/>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -111,8 +115,9 @@ public class SvgClipRenderM4_test {
     @TestCase
     public func textClip(): Unit {
         let document = svgDoc(
-            '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
-            'clip="rect(0, 5, 40, 0)">A</text>',
+            StringGenerator('<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ')
+                .append('clip="rect(0, 5, 40, 0)">A</text>')
+                .toString(),
             width: 30,
             height: 40
         )
@@ -153,9 +158,10 @@ public class SvgClipRenderM4_test {
     @TestCase
     public func groupClip(): Unit {
         let document = svgDoc(
-            '<g clip="rect(0, 5, 5, 0)">' +
-            '<rect width="20" height="20" fill="red"/>' +
-            '</g>',
+            StringGenerator('<g clip="rect(0, 5, 5, 0)">')
+                .append('<rect width="20" height="20" fill="red"/>')
+                .append('</g>')
+                .toString(),
             width: 20,
             height: 20
         )

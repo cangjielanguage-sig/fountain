@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -40,9 +41,10 @@ public class SvgContextPaintRenderM5_test {
     @TestCase
     public func contextFillUsesReferencedPaint(): Unit {
         let (bitmap, warnings) = m5RenderWithWarnings(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
-            "<defs><g id=\"g\" fill=\"red\"><rect width=\"20\" height=\"20\" fill=\"context-fill\"/></g></defs>" +
-            "<use href=\"#g\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
+                .append("<defs><g id=\"g\" fill=\"red\"><rect width=\"20\" height=\"20\" fill=\"context-fill\"/></g></defs>")
+                .append("<use href=\"#g\"/></svg>")
+                .toString()
         )
                 @Assert(m5ColorNear(bitmap.pixel(10, 10), 255, 0, 0))
         @Assert(!m5HasWarning(warnings, "context-fill"))
@@ -52,10 +54,11 @@ public class SvgContextPaintRenderM5_test {
     @TestCase
     public func contextStrokeUsesReferencedPaint(): Unit {
         let (bitmap, warnings) = m5RenderWithWarnings(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
-            "<defs><g id=\"g\" stroke=\"blue\" stroke-width=\"4\">" +
-            "<rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"context-stroke\"/>" +
-            "</g></defs><use href=\"#g\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
+                .append("<defs><g id=\"g\" stroke=\"blue\" stroke-width=\"4\">")
+                .append("<rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"context-stroke\"/>")
+                .append("</g></defs><use href=\"#g\"/></svg>")
+                .toString()
         )
         @Assert(m5ColorNear(bitmap.pixel(10, 5), 0, 0, 255))
         @Assert(!m5HasWarning(warnings, "context-stroke"))
@@ -65,10 +68,11 @@ public class SvgContextPaintRenderM5_test {
     @TestCase
     public func nestedUseUsesNearestFrame(): Unit {
         let (bitmap, _) = m5RenderWithWarnings(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
-            "<defs><g id=\"outer\" fill=\"red\"><use href=\"#inner\"/></g>" +
-            "<g id=\"inner\" fill=\"black\"><rect width=\"20\" height=\"20\" fill=\"context-fill\"/></g>" +
-            "</defs><use href=\"#outer\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
+                .append("<defs><g id=\"outer\" fill=\"red\"><use href=\"#inner\"/></g>")
+                .append("<g id=\"inner\" fill=\"black\"><rect width=\"20\" height=\"20\" fill=\"context-fill\"/></g>")
+                .append("</defs><use href=\"#outer\"/></svg>")
+                .toString()
         )
         @Assert(m5ColorNear(bitmap.pixel(10, 10), 0, 0, 0))
     }
@@ -77,8 +81,9 @@ public class SvgContextPaintRenderM5_test {
     @TestCase
     public func withoutUseFallsBack(): Unit {
         let (bitmap, warnings) = m5RenderWithWarnings(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
-            "<rect width=\"20\" height=\"20\" fill=\"context-fill\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
+                .append("<rect width=\"20\" height=\"20\" fill=\"context-fill\"/></svg>")
+                .toString()
         )
         @Assert(bitmap.pixel(10, 10).alpha == 0.0)
         @Assert(m5HasWarning(warnings, "context-fill"))
@@ -88,9 +93,10 @@ public class SvgContextPaintRenderM5_test {
     @TestCase
     public func selfReferenceFallsBack(): Unit {
         let (bitmap, warnings) = m5RenderWithWarnings(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
-            "<defs><rect id=\"r\" width=\"20\" height=\"20\" fill=\"context-fill\"/></defs>" +
-            "<use href=\"#r\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
+                .append("<defs><rect id=\"r\" width=\"20\" height=\"20\" fill=\"context-fill\"/></defs>")
+                .append("<use href=\"#r\"/></svg>")
+                .toString()
         )
         @Assert(bitmap.pixel(10, 10).alpha == 0.0)
         @Assert(m5HasWarning(warnings, "context-fill"))
@@ -100,10 +106,11 @@ public class SvgContextPaintRenderM5_test {
     @TestCase
     public func contextPaintBeatsCurrentColor(): Unit {
         let (bitmap, _) = m5RenderWithWarnings(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
-            "<defs><g id=\"g\" fill=\"red\">" +
-            "<rect width=\"20\" height=\"20\" fill=\"context-fill\" color=\"green\"/></g></defs>" +
-            "<use href=\"#g\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
+                .append("<defs><g id=\"g\" fill=\"red\">")
+                .append("<rect width=\"20\" height=\"20\" fill=\"context-fill\" color=\"green\"/></g></defs>")
+                .append("<use href=\"#g\"/></svg>")
+                .toString()
         )
         @Assert(m5ColorNear(bitmap.pixel(10, 10), 255, 0, 0))
     }

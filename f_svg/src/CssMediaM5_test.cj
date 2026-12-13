@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -112,9 +113,10 @@ public class CssMediaM5_test {
     public func invalidQuery(): Unit {
         let warnings = ArrayList<String>()
         let sheet = CssStyleSheet.parse(
-            "@media screen and (min-width: abc) { rect { fill: red } }\n" +
-            "@media screen and (min-width: 100px) { circle { fill: green } }\n" +
-            "g { fill: blue }",
+            StringGenerator("@media screen and (min-width: abc) { rect { fill: red } }\n")
+                .append("@media screen and (min-width: 100px) { circle { fill: green } }\n")
+                .append("g { fill: blue }")
+                .toString(),
             warnings
         )
         @Assert(sheet.rules.size == 2)

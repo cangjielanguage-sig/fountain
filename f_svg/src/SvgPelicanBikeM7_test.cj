@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.fs.{File, Path}
 import std.math.*
@@ -541,8 +542,9 @@ public class SvgPelicanBikeM7_test {
             let dy = 6.0 + Float64(index % 5) * 2.0
             builder.path(
                 d: "M${formatSvgNumber(x)},${formatSvgNumber(y)} " +
-                    "q${formatSvgNumber(dx)},${formatSvgNumber(-dy * 0.7)} " +
-                    "${formatSvgNumber(dx * 1.6)},${formatSvgNumber(-dy)}"
+                    StringGenerator("q${formatSvgNumber(dx)},${formatSvgNumber(-dy * 0.7)} ")
+                        .append("${formatSvgNumber(dx * 1.6)},${formatSvgNumber(-dy)}")
+                        .toString()
             )
                 .stroke("#3f8f3c")
                 .strokeWidth(2.2)
@@ -620,8 +622,9 @@ public class SvgPelicanBikeM7_test {
             let width = 55.0 + Float64(index % 4) * 22.0
             builder.path(
                 d: "M${formatSvgNumber(x)},${formatSvgNumber(y)} " +
-                    "q${formatSvgNumber(width / 2.0)},-4 ${formatSvgNumber(width)},0 " +
-                    "t${formatSvgNumber(width)},0"
+                    StringGenerator("q${formatSvgNumber(width / 2.0)},-4 ${formatSvgNumber(width)},0 ")
+                        .append("t${formatSvgNumber(width)},0")
+                        .toString()
             )
                 .stroke("#ffffff")
                 .strokeWidth(widths[index])
@@ -995,12 +998,14 @@ public class SvgPelicanBikeM7_test {
                 firstKneeY = kneeY
             }
             thigh.add(
-                "M${formatSvgNumber(hipX)},${formatSvgNumber(hipY)} " +
-                    "L${formatSvgNumber(kneeX)},${formatSvgNumber(kneeY)}"
+                StringGenerator("M${formatSvgNumber(hipX)},${formatSvgNumber(hipY)} ")
+                    .append("L${formatSvgNumber(kneeX)},${formatSvgNumber(kneeY)}")
+                    .toString()
             )
             shin.add(
-                "M${formatSvgNumber(kneeX)},${formatSvgNumber(kneeY)} " +
-                    "L${formatSvgNumber(footX)},${formatSvgNumber(footY)}"
+                StringGenerator("M${formatSvgNumber(kneeX)},${formatSvgNumber(kneeY)} ")
+                    .append("L${formatSvgNumber(footX)},${formatSvgNumber(footY)}")
+                    .toString()
             )
             kneeXs.add(formatSvgNumber(kneeX))
             kneeYs.add(formatSvgNumber(kneeY))
@@ -1075,8 +1080,9 @@ public class SvgPelicanBikeM7_test {
         builder.group()
             .id(id)
             .transform(
-                "translate(${formatSvgNumber(x)} ${formatSvgNumber(y)}) " +
-                    "scale(${formatSvgNumber(scale)} ${formatSvgNumber(mirror)})"
+                StringGenerator("translate(${formatSvgNumber(x)} ${formatSvgNumber(y)}) ")
+                    .append("scale(${formatSvgNumber(scale)} ${formatSvgNumber(mirror)})")
+                    .toString()
             )
 
         let legOffsets = [-15.0, -7.0, 7.0, 15.0]

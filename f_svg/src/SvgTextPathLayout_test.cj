@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -167,9 +168,10 @@ public class SvgTextPathRender_test {
     @TestCase
     public func textPathAndDegrade(): Unit {
         let alongPath = svgDoc(
-            "<defs><path id=\"p\" d=\"M 5 60 L 55 60\"/></defs>" +
-            "<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">" +
-            "<textPath href=\"#p\">AB</textPath></text>",
+            StringGenerator("<defs><path id=\"p\" d=\"M 5 60 L 55 60\"/></defs>")
+                .append("<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">")
+                .append("<textPath href=\"#p\">AB</textPath></text>")
+                .toString(),
             width: 60,
             height: 70
         )
@@ -186,8 +188,9 @@ public class SvgTextPathRender_test {
         @Assert(inkBelow > 5)
 
         let missing = svgDoc(
-            "<text x=\"5\" y=\"30\" font-family=\"Hershey\" font-size=\"10\" fill=\"black\">" +
-            "<textPath href=\"#missing\">AB</textPath></text>",
+            StringGenerator("<text x=\"5\" y=\"30\" font-family=\"Hershey\" font-size=\"10\" fill=\"black\">")
+                .append("<textPath href=\"#missing\">AB</textPath></text>")
+                .toString(),
             width: 40,
             height: 40
         )
@@ -219,18 +222,20 @@ public class SvgTextPathInteraction_test {
     public func rotateStacksOnTangent(): Unit {
         let plain = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(
             svgDoc(
-                "<defs><path id=\"p\" d=\"M 5 60 L 55 60\"/></defs>" +
-                "<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">" +
-                "<textPath href=\"#p\" rotate=\"0\">AB</textPath></text>",
+                StringGenerator("<defs><path id=\"p\" d=\"M 5 60 L 55 60\"/></defs>")
+                    .append("<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">")
+                    .append("<textPath href=\"#p\" rotate=\"0\">AB</textPath></text>")
+                    .toString(),
                 width: 60,
                 height: 70
             )
         )
         let rotated = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(
             svgDoc(
-                "<defs><path id=\"p\" d=\"M 5 60 L 55 60\"/></defs>" +
-                "<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">" +
-                "<textPath href=\"#p\" rotate=\"30\">AB</textPath></text>",
+                StringGenerator("<defs><path id=\"p\" d=\"M 5 60 L 55 60\"/></defs>")
+                    .append("<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">")
+                    .append("<textPath href=\"#p\" rotate=\"30\">AB</textPath></text>")
+                    .toString(),
                 width: 60,
                 height: 70
             )
@@ -242,9 +247,10 @@ public class SvgTextPathInteraction_test {
     @TestCase
     public func degradeDoesNotAffectOthers(): Unit {
         let document = svgDoc(
-            "<text x=\"5\" y=\"30\" font-family=\"Hershey\" font-size=\"10\" fill=\"black\">" +
-            "<textPath href=\"#missing\">AB</textPath></text>" +
-            "<text x=\"5\" y=\"60\" font-family=\"Hershey\" font-size=\"10\" fill=\"black\">CD</text>",
+            StringGenerator("<text x=\"5\" y=\"30\" font-family=\"Hershey\" font-size=\"10\" fill=\"black\">")
+                .append("<textPath href=\"#missing\">AB</textPath></text>")
+                .append("<text x=\"5\" y=\"60\" font-family=\"Hershey\" font-size=\"10\" fill=\"black\">CD</text>")
+                .toString(),
             width: 60,
             height: 70
         )
@@ -295,8 +301,9 @@ public class SvgTextPathEmptyM3_test {    /** 空 path 属性降级为普通水�
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let degraded = renderer.render(
             svgDoc(
-                "<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">" +
-                "<textPath path=\"\">AB</textPath></text>",
+                StringGenerator("<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">")
+                    .append("<textPath path=\"\">AB</textPath></text>")
+                    .toString(),
                 width: 40,
                 height: 40
             )
@@ -317,8 +324,9 @@ public class SvgTextPathEmptyM3_test {    /** 空 path 属性降级为普通水�
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let bitmap = renderer.render(
             svgDoc(
-                "<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">" +
-                "<textPath path=\"M 5 20 L 6 20\">AB</textPath></text>",
+                StringGenerator("<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">")
+                    .append("<textPath path=\"M 5 20 L 6 20\">AB</textPath></text>")
+                    .toString(),
                 width: 40,
                 height: 40
             )
@@ -344,8 +352,9 @@ public class SvgTextPathEmptyM3_test {    /** 空 path 属性降级为普通水�
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let bitmap = renderer.render(
             svgDoc(
-                "<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">" +
-                "<textPath path=\"M 5 20 L 25 20\" startOffset=\"200%\">AB</textPath></text>",
+                StringGenerator("<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">")
+                    .append("<textPath path=\"M 5 20 L 25 20\" startOffset=\"200%\">AB</textPath></text>")
+                    .toString(),
                 width: 40,
                 height: 40
             )
@@ -373,9 +382,10 @@ public class SvgTextPathEmptyM3_test {    /** 空 path 属性降级为普通水�
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let degraded = renderer.render(
             svgDoc(
-                "<defs><path id=\"z\" d=\"M 10 10 L 10 10\"/></defs>" +
-                "<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">" +
-                "<textPath href=\"#z\">AB</textPath></text>",
+                StringGenerator("<defs><path id=\"z\" d=\"M 10 10 L 10 10\"/></defs>")
+                    .append("<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">")
+                    .append("<textPath href=\"#z\">AB</textPath></text>")
+                    .toString(),
                 width: 40,
                 height: 40
             )
@@ -414,8 +424,9 @@ public class SvgTextWarningLocationM3_test {
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         renderer.render(
             svgDoc(
-                "<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\" rotate=\"abc\">" +
-                "<textPath path=\"\">AB</textPath></text>",
+                StringGenerator("<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\" rotate=\"abc\">")
+                    .append("<textPath path=\"\">AB</textPath></text>")
+                    .toString(),
                 width: 40,
                 height: 40
             )
@@ -435,8 +446,9 @@ public class SvgTextWarningLocationM3_test {
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         renderer.render(
             svgDoc(
-                "<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">" +
-                "<textPath href=\"#missing\">AB</textPath></text>",
+                StringGenerator("<text font-family=\"Hershey\" font-size=\"10\" fill=\"black\">")
+                    .append("<textPath href=\"#missing\">AB</textPath></text>")
+                    .toString(),
                 width: 40,
                 height: 40
             )

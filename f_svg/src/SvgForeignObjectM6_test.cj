@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -52,8 +53,11 @@ public class SvgForeignObjectM6_test {
 
     private func documentOf(inner: String): SvgDocument {
         SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
-            "<foreignObject x=\"0\" y=\"0\" width=\"10\" height=\"10\">" + inner + "</foreignObject></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
+                .append("<foreignObject x=\"0\" y=\"0\" width=\"10\" height=\"10\">")
+                .append(inner)
+                .append("</foreignObject></svg>")
+                .toString()
         )
     }
 
@@ -113,8 +117,9 @@ public class SvgForeignObjectM6_test {
     public func missingSizeIsTransparent(): Unit {
         let renderer = M6ForeignSolidRenderer(bitmap: Some(solid(1, 1, SvgColor(255, 0, 0))))
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
-            "<foreignObject x=\"0\" y=\"0\" width=\"0\" height=\"10\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
+                .append("<foreignObject x=\"0\" y=\"0\" width=\"0\" height=\"10\"/></svg>")
+                .toString()
         )
         let rendered = SvgRenderer(
             options: SvgRenderOptions(width: 20, height: 20, foreignObjectRenderer: renderer)
@@ -136,8 +141,9 @@ public class SvgForeignObjectM6_test {
     public func pixelBudgetCheckedBeforeRenderer(): Unit {
         let renderer = M6ForeignSolidRenderer(bitmap: Some(solid(1, 1, SvgColor(255, 0, 0))))
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
-            "<foreignObject x=\"0\" y=\"0\" width=\"2000\" height=\"2000\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
+                .append("<foreignObject x=\"0\" y=\"0\" width=\"2000\" height=\"2000\"/></svg>")
+                .toString()
         )
         var limited = false
         try {

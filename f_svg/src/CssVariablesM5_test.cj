@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -25,8 +26,9 @@ public class CssVariablesM5_test {
     @TestCase
     public func basicSubstitution(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            ":root { --brand: red } rect { fill: var(--brand) }</style><rect id=\"r\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
+                .append(":root { --brand: red } rect { fill: var(--brand) }</style><rect id=\"r\"/></svg>")
+                .toString()
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#ff0000")
     }
@@ -35,8 +37,9 @@ public class CssVariablesM5_test {
     @TestCase
     public func inheritanceAndOverride(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><g style=\"--c: red; fill: var(--c)\">" +
-            "<rect id=\"r\" style=\"--c: blue\"/><circle id=\"c\"/></g></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><g style=\"--c: red; fill: var(--c)\">")
+                .append("<rect id=\"r\" style=\"--c: blue\"/><circle id=\"c\"/></g></svg>")
+                .toString()
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#0000ff")
         @Assert(m5StyleOf(tree, document.elementById("c")).fill().toString() == "#ff0000")
@@ -46,8 +49,9 @@ public class CssVariablesM5_test {
     @TestCase
     public func fallbackValue(): Unit {
         let (document, tree, resolver) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { fill: var(--missing, green) }</style><rect id=\"r\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
+                .append("rect { fill: var(--missing, green) }</style><rect id=\"r\"/></svg>")
+                .toString()
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#008000")
         @Assert(resolver.warnings.size == 0)
@@ -57,10 +61,11 @@ public class CssVariablesM5_test {
     @TestCase
     public func variablesForLengthsAndKeywords(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            ":root { --w: 4; --cap: round }" +
-            "rect { stroke-width: var(--w); stroke-linecap: var(--cap) }</style>" +
-            "<rect id=\"r\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
+                .append(":root { --w: 4; --cap: round }")
+                .append("rect { stroke-width: var(--w); stroke-linecap: var(--cap) }</style>")
+                .append("<rect id=\"r\"/></svg>")
+                .toString()
         )
         let style = m5StyleOf(tree, document.elementById("r"))
         @Assert(style.strokeWidth().value == 4.0)

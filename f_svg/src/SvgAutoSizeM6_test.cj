@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.*
 import std.unittest.*
@@ -33,8 +34,9 @@ public class SvgAutoSizeM6_test {
     public func singleAxisUsesViewBoxRatio(): Unit {
         let warnings = ArrayList<String>()
         let size = sizeOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"auto\" height=\"100\" " +
-            "viewBox=\"0 0 200 100\"><rect x=\"0\" y=\"0\" width=\"50\" height=\"20\"/></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"auto\" height=\"100\" ")
+                .append("viewBox=\"0 0 200 100\"><rect x=\"0\" y=\"0\" width=\"50\" height=\"20\"/></svg>")
+                .toString(),
             warnings
         )
         @Assert(abs(size.width - 200.0) < 1e-9)
@@ -43,8 +45,9 @@ public class SvgAutoSizeM6_test {
 
         let heightWarnings = ArrayList<String>()
         let other = sizeOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"auto\" " +
-            "viewBox=\"0 0 200 100\"><rect x=\"0\" y=\"0\" width=\"50\" height=\"20\"/></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"auto\" ")
+                .append("viewBox=\"0 0 200 100\"><rect x=\"0\" y=\"0\" width=\"50\" height=\"20\"/></svg>")
+                .toString(),
             heightWarnings
         )
         @Assert(abs(other.width - 200.0) < 1e-9)
@@ -56,8 +59,9 @@ public class SvgAutoSizeM6_test {
     public func bothAxesUseContent(): Unit {
         let warnings = ArrayList<String>()
         let size = sizeOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"auto\" height=\"auto\">" +
-            "<rect x=\"0\" y=\"0\" width=\"40\" height=\"20\"/></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"auto\" height=\"auto\">")
+                .append("<rect x=\"0\" y=\"0\" width=\"40\" height=\"20\"/></svg>")
+                .toString(),
             warnings
         )
         @Assert(abs(size.width - 40.0) < 1e-9)

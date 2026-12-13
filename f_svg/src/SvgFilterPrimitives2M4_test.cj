@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -332,14 +333,15 @@ public class SvgFilterPrimitives2M4_test {
     @TestCase
     public func chainDeterminism(): Unit {
         let document = SvgParser.parse(
-            "<svg width=\"20\" height=\"20\"><filter id=\"f\">" +
-            "<feComponentTransfer result=\"a\"><feFuncR type=\"linear\" slope=\"0.5\"/>" +
-            "</feComponentTransfer>" +
-            "<feMorphology in=\"a\" result=\"b\" operator=\"dilate\" radius=\"1\"/>" +
-            "<feConvolveMatrix in=\"b\" order=\"3\" " +
-            "kernelMatrix=\"0 0 0 0 1 0 0 0 0\" divisor=\"1\"/>" +
-            "</filter>" +
-            "<rect width=\"10\" height=\"10\" fill=\"red\" filter=\"url(#f)\"/></svg>"
+            StringGenerator("<svg width=\"20\" height=\"20\"><filter id=\"f\">")
+                .append("<feComponentTransfer result=\"a\"><feFuncR type=\"linear\" slope=\"0.5\"/>")
+                .append("</feComponentTransfer>")
+                .append("<feMorphology in=\"a\" result=\"b\" operator=\"dilate\" radius=\"1\"/>")
+                .append("<feConvolveMatrix in=\"b\" order=\"3\" ")
+                .append("kernelMatrix=\"0 0 0 0 1 0 0 0 0\" divisor=\"1\"/>")
+                .append("</filter>")
+                .append("<rect width=\"10\" height=\"10\" fill=\"red\" filter=\"url(#f)\"/></svg>")
+                .toString()
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let first = renderer.render(document)

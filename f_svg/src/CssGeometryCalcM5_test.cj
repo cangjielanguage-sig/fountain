@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -25,9 +26,10 @@ public class CssGeometryCalcM5_test {
     @TestCase
     public func widthCalcAffectsGeometry(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { width: calc((10px + 5px) * 2); height: 10px }</style>" +
-            "<rect id=\"r\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
+                .append("rect { width: calc((10px + 5px) * 2); height: 10px }</style>")
+                .append("<rect id=\"r\"/></svg>")
+                .toString()
         )
         let element = document.elementById("r") ?? throw invalidValue("缺少矩形")
         let style = m5StyleOf(tree, Some(element))
@@ -51,9 +53,10 @@ public class CssGeometryCalcM5_test {
     @TestCase
     public func percentageCalcUsesViewportWidth(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { x: calc(10% + 5px); width: 10px; height: 10px }</style>" +
-            "<rect id=\"r\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
+                .append("rect { x: calc(10% + 5px); width: 10px; height: 10px }</style>")
+                .append("<rect id=\"r\"/></svg>")
+                .toString()
         )
         let resolver = SvgStyleResolver()
         let tree = resolver.compute(document.root, mediaWidth: 200.0)
@@ -66,10 +69,11 @@ public class CssGeometryCalcM5_test {
     @TestCase
     public func mixedUnitsUseViewportAxes(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { x: calc(10% + 5px); y: calc(20% + 5px); " +
-            "width: calc(50% + 10px); height: calc(10% + 2px) }</style>" +
-            "<rect id=\"r\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
+                .append("rect { x: calc(10% + 5px); y: calc(20% + 5px); ")
+                .append("width: calc(50% + 10px); height: calc(10% + 2px) }</style>")
+                .append("<rect id=\"r\"/></svg>")
+                .toString()
         )
         let tree = SvgStyleResolver().compute(
             document.root,
@@ -85,8 +89,9 @@ public class CssGeometryCalcM5_test {
     @TestCase
     public func invalidGeometryCalcFallsBack(): Unit {
         let (document, tree, resolver) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { width: calc(10px * 2px) }</style><rect id=\"r\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
+                .append("rect { width: calc(10px * 2px) }</style><rect id=\"r\"/></svg>")
+                .toString()
         )
         let element = document.elementById("r") ?? throw invalidValue("缺少矩形")
         let style = m5StyleOf(tree, Some(element))
@@ -105,9 +110,10 @@ public class CssGeometryCalcM5_test {
     @TestCase
     public func renderUsesComputedWidth(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\"><style>" +
-            "rect { width: calc(20px + 5px); height: 10px; fill: red }</style>" +
-            "<rect x=\"2\" y=\"3\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\"><style>")
+                .append("rect { width: calc(20px + 5px); height: 10px; fill: red }</style>")
+                .append("<rect x=\"2\" y=\"3\"/></svg>")
+                .toString()
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         @Assert(bitmap.pixel(20, 8).alpha > 0.9)

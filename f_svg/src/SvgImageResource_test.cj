@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -118,10 +119,11 @@ public class SvgNestedDecodeBudgetM3_test {
         let redUri = m3PngDataUri(red.toPngBytes())
         let blueUri = m3PngDataUri(blue.toPngBytes())
         let document = m3KeepDoc(
-            "<defs><pattern id=\"p\" width=\"4\" height=\"4\" patternUnits=\"userSpaceOnUse\">" +
-            "<image href=\"${redUri}\" width=\"4\" height=\"4\"/></pattern></defs>" +
-            "<rect width=\"20\" height=\"20\" fill=\"url(#p)\"/>" +
-            "<image href=\"${blueUri}\" width=\"4\" height=\"4\"/>",
+            StringGenerator("<defs><pattern id=\"p\" width=\"4\" height=\"4\" patternUnits=\"userSpaceOnUse\">")
+                .append("<image href=\"${redUri}\" width=\"4\" height=\"4\"/></pattern></defs>")
+                .append("<rect width=\"20\" height=\"20\" fill=\"url(#p)\"/>")
+                .append("<image href=\"${blueUri}\" width=\"4\" height=\"4\"/>")
+                .toString(),
             width: 20,
             height: 20
         )

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -51,8 +52,9 @@ public class SvgRenderer_test {
     @TestCase
     public func deterministicRendering(): Unit {
         let document = svgDoc(
-            '<rect width="8" height="8" fill="#123456"/>' +
-            '<circle cx="6" cy="6" r="2" fill="red" opacity="0.5"/>',
+            StringGenerator('<rect width="8" height="8" fill="#123456"/>')
+                .append('<circle cx="6" cy="6" r="2" fill="red" opacity="0.5"/>')
+                .toString(),
             width: 10,
             height: 10
         )
@@ -133,9 +135,10 @@ public class SvgRenderer_test {
         @Assert(imageWarning)
 
         let defsOnly = svgDoc(
-            '<defs><linearGradient id="g"><stop offset="0" stop-color="red"/></linearGradient>' +
-            '<clipPath id="c"><rect width="10" height="10"/></clipPath>' +
-            '<symbol id="s"><rect width="10" height="10"/></symbol></defs>',
+            StringGenerator('<defs><linearGradient id="g"><stop offset="0" stop-color="red"/></linearGradient>')
+                .append('<clipPath id="c"><rect width="10" height="10"/></clipPath>')
+                .append('<symbol id="s"><rect width="10" height="10"/></symbol></defs>')
+                .toString(),
             width: 10,
             height: 10
         )
@@ -151,8 +154,9 @@ public class SvgRenderer_test {
     @TestCase
     public func renderElementDoesNotInheritAncestors(): Unit {
         let document = SvgParser.parse(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">' +
-            '<g fill="red"><rect id="r" width="10" height="10"/></g></svg>'
+            StringGenerator('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">')
+                .append('<g fill="red"><rect id="r" width="10" height="10"/></g></svg>')
+                .toString()
         )
         let rect = document.elementsByTag("rect")[0]
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(
@@ -167,8 +171,9 @@ public class SvgRenderer_test {
     @TestCase
     public func sampleCountDeterminism(): Unit {
         let document = svgDoc(
-            '<rect width="8" height="8" fill="#123456"/>' +
-            '<circle cx="6" cy="6" r="2" fill="red" opacity="0.5"/>',
+            StringGenerator('<rect width="8" height="8" fill="#123456"/>')
+                .append('<circle cx="6" cy="6" r="2" fill="red" opacity="0.5"/>')
+                .toString(),
             width: 10,
             height: 10
         )
@@ -187,11 +192,12 @@ public class SvgRenderer_test {
     @TestCase
     public func paintAndClipPipeline(): Unit {
         let gradientDoc = SvgParser.parse(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">' +
-            '<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="10" y2="0">' +
-            '<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>' +
-            '</linearGradient></defs>' +
-            '<rect width="10" height="10" fill="url(#g)"/></svg>'
+            StringGenerator('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">')
+                .append('<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="10" y2="0">')
+                .append('<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>')
+                .append('</linearGradient></defs>')
+                .append('<rect width="10" height="10" fill="url(#g)"/></svg>')
+                .toString()
         )
         let gradientBitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(gradientDoc)
         let left = gradientBitmap.pixel(0, 5)
@@ -200,8 +206,9 @@ public class SvgRenderer_test {
         @Assert(right.blue > 240 && right.red < 20)
 
         let clipDoc = svgDoc(
-            '<defs><clipPath id="c"><rect x="5" y="5" width="5" height="5"/></clipPath></defs>' +
-            '<rect width="10" height="10" fill="red" clip-path="url(#c)"/>',
+            StringGenerator('<defs><clipPath id="c"><rect x="5" y="5" width="5" height="5"/></clipPath></defs>')
+                .append('<rect width="10" height="10" fill="red" clip-path="url(#c)"/>')
+                .toString(),
             width: 10,
             height: 10
         )
@@ -210,8 +217,9 @@ public class SvgRenderer_test {
         @Assert(colorNear(clipBitmap.pixel(7, 7), SvgColor.fromRgb(255, 0, 0)))
 
         let styledClipDoc = svgDoc(
-            '<defs><clipPath id="c"><rect x="5" y="5" width="5" height="5"/></clipPath></defs>' +
-            '<rect width="10" height="10" fill="red" style="clip-path: url(#c)"/>',
+            StringGenerator('<defs><clipPath id="c"><rect x="5" y="5" width="5" height="5"/></clipPath></defs>')
+                .append('<rect width="10" height="10" fill="red" style="clip-path: url(#c)"/>')
+                .toString(),
             width: 10,
             height: 10
         )
@@ -261,8 +269,9 @@ public class SvgImageRenderM3_test {
     public func providerDrawnAndCached(): Unit {
         let provider = M3CountingProvider(m3RedPng(4, 4))
         let document = m3KeepDoc(
-            "<image href=\"mem://red\" x=\"0\" y=\"0\" width=\"5\" height=\"5\"/>" +
-            "<image href=\"mem://red\" x=\"5\" y=\"0\" width=\"5\" height=\"5\"/>",
+            StringGenerator("<image href=\"mem://red\" x=\"0\" y=\"0\" width=\"5\" height=\"5\"/>")
+                .append("<image href=\"mem://red\" x=\"5\" y=\"0\" width=\"5\" height=\"5\"/>")
+                .toString(),
             width: 10,
             height: 5
         )
@@ -301,8 +310,9 @@ public class SvgImageRenderM3_test {
         let uri = m3PngDataUri(m3RedPng(100, 50))
 
         let meet = svgDoc(
-            "<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"50\" height=\"50\" " +
-            "preserveAspectRatio=\"xMidYMid meet\"/>",
+            StringGenerator("<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"50\" height=\"50\" ")
+                .append("preserveAspectRatio=\"xMidYMid meet\"/>")
+                .toString(),
             width: 50,
             height: 50
         )
@@ -312,8 +322,9 @@ public class SvgImageRenderM3_test {
         @Assert(meetBitmap.pixel(25, 49).alpha == 0.0)
 
         let slice = svgDoc(
-            "<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"50\" height=\"50\" " +
-            "preserveAspectRatio=\"xMidYMid slice\"/>",
+            StringGenerator("<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"50\" height=\"50\" ")
+                .append("preserveAspectRatio=\"xMidYMid slice\"/>")
+                .toString(),
             width: 50,
             height: 50
         )
@@ -332,8 +343,9 @@ public class SvgImageRenderM3_test {
         let uri = m3PngDataUri(bitmap.toPngBytes())
 
         let nearest = svgDoc(
-            "<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"40\" height=\"10\" " +
-            "preserveAspectRatio=\"none\" image-rendering=\"pixelated\"/>",
+            StringGenerator("<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"40\" height=\"10\" ")
+                .append("preserveAspectRatio=\"none\" image-rendering=\"pixelated\"/>")
+                .toString(),
             width: 40,
             height: 10
         )
@@ -342,8 +354,9 @@ public class SvgImageRenderM3_test {
         @Assert(colorNear(nearestBitmap.pixel(35, 5), SvgColor.fromRgb(0, 0, 255)))
 
         let smooth = svgDoc(
-            "<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"40\" height=\"10\" " +
-            "preserveAspectRatio=\"none\"/>",
+            StringGenerator("<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"40\" height=\"10\" ")
+                .append("preserveAspectRatio=\"none\"/>")
+                .toString(),
             width: 40,
             height: 10
         )
@@ -366,8 +379,9 @@ public class SvgImageRenderM3_test {
         @Assert(pixel.alpha > 0.4 && pixel.alpha < 0.6)
 
         let clipped = svgDoc(
-            "<defs><clipPath id=\"c\"><rect x=\"0\" y=\"0\" width=\"5\" height=\"10\"/></clipPath></defs>" +
-            "<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" clip-path=\"url(#c)\"/>",
+            StringGenerator("<defs><clipPath id=\"c\"><rect x=\"0\" y=\"0\" width=\"5\" height=\"10\"/></clipPath></defs>")
+                .append("<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" clip-path=\"url(#c)\"/>")
+                .toString(),
             width: 10,
             height: 10
         )
@@ -407,8 +421,9 @@ public class SvgFilterRenderM3_test {
         )
         let filtered = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(
             svgDoc(
-                "<defs><filter id=\"f\"/></defs>" +
-                "<rect width=\"10\" height=\"10\" fill=\"red\" filter=\"url(#f)\"/>",
+                StringGenerator("<defs><filter id=\"f\"/></defs>")
+                    .append("<rect width=\"10\" height=\"10\" fill=\"red\" filter=\"url(#f)\"/>")
+                    .toString(),
                 width: 10,
                 height: 10
             )
@@ -424,14 +439,15 @@ public class SvgRenderReadOnlyM3_test {
     @TestCase
     public func documentReadOnly(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">" +
-            "<defs><pattern id=\"p\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\">" +
-            "<rect width=\"6\" height=\"6\" fill=\"red\"/></pattern>" +
-            "<filter id=\"f\"><feOffset dx=\"1\" dy=\"1\"/></filter>" +
-            "<marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">" +
-            "<rect width=\"4\" height=\"4\" fill=\"blue\"/></marker></defs>" +
-            "<line x1=\"2\" y1=\"2\" x2=\"20\" y2=\"2\" stroke=\"url(#p)\" " +
-            "marker-end=\"url(#m)\" filter=\"url(#f)\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">")
+                .append("<defs><pattern id=\"p\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\">")
+                .append("<rect width=\"6\" height=\"6\" fill=\"red\"/></pattern>")
+                .append("<filter id=\"f\"><feOffset dx=\"1\" dy=\"1\"/></filter>")
+                .append("<marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">")
+                .append("<rect width=\"4\" height=\"4\" fill=\"blue\"/></marker></defs>")
+                .append("<line x1=\"2\" y1=\"2\" x2=\"20\" y2=\"2\" stroke=\"url(#p)\" ")
+                .append("marker-end=\"url(#m)\" filter=\"url(#f)\"/></svg>")
+                .toString()
         )
         let before = documentSnapshot(document)
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
@@ -448,9 +464,10 @@ public class SvgImageEffectsM3_test {
     public func imageMaskAndFilter(): Unit {
         let uri = m3PngDataUri(m3RedPng(4, 4))
         let filtered = svgDoc(
-            "<defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" " +
-            "width=\"10\" height=\"10\"><feOffset dx=\"3\" dy=\"0\"/></filter></defs>" +
-            "<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" filter=\"url(#f)\"/>",
+            StringGenerator("<defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" ")
+                .append("width=\"10\" height=\"10\"><feOffset dx=\"3\" dy=\"0\"/></filter></defs>")
+                .append("<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" filter=\"url(#f)\"/>")
+                .toString(),
             width: 10,
             height: 10
         )
@@ -460,8 +477,9 @@ public class SvgImageEffectsM3_test {
         @Assert(filteredBitmap.pixel(1, 5).alpha == 0.0)
 
         let masked = svgDoc(
-            "<defs><mask id=\"m\"><rect x=\"0\" y=\"0\" width=\"5\" height=\"10\" fill=\"white\"/></mask></defs>" +
-            "<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" mask=\"url(#m)\"/>",
+            StringGenerator("<defs><mask id=\"m\"><rect x=\"0\" y=\"0\" width=\"5\" height=\"10\" fill=\"white\"/></mask></defs>")
+                .append("<image href=\"${uri}\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" mask=\"url(#m)\"/>")
+                .toString(),
             width: 10,
             height: 10
         )

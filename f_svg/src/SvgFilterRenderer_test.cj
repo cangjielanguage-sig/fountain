@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -85,8 +86,9 @@ public class SvgFilterRenderer_test {
     @TestCase
     public func userSpaceRegion(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" " +
-            "x=\"0\" y=\"0\" width=\"50\" height=\"50\"/></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" ")
+                .append("x=\"0\" y=\"0\" width=\"50\" height=\"50\"/></defs></svg>")
+                .toString()
         )
         let filter = filterOf(document)
         let renderer = SvgFilterRenderer()
@@ -104,8 +106,9 @@ public class SvgFilterRenderer_test {
     @TestCase
     public func regionClippedToCanvas(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" " +
-            "x=\"-20\" y=\"-20\" width=\"100\" height=\"100\"/></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" ")
+                .append("x=\"-20\" y=\"-20\" width=\"100\" height=\"100\"/></defs></svg>")
+                .toString()
         )
         let filter = filterOf(document)
         let region = SvgFilterRenderer().region(
@@ -122,9 +125,10 @@ public class SvgFilterRenderer_test {
     @TestCase
     public func regionLimit(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" " +
-            "x=\"0\" y=\"0\" width=\"100\" height=\"100\">" +
-            "<feOffset dx=\"0\" dy=\"0\"/></filter></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" ")
+                .append("x=\"0\" y=\"0\" width=\"100\" height=\"100\">")
+                .append("<feOffset dx=\"0\" dy=\"0\"/></filter></defs></svg>")
+                .toString()
         )
         let filter = filterOf(document)
         let error = expectSvgException(
@@ -164,8 +168,9 @@ public class SvgFilterRenderer_test {
     @TestCase
     public func undefinedReference(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" x=\"0\" y=\"0\" width=\"8\" height=\"8\" " +
-            "filterUnits=\"userSpaceOnUse\"><feOffset in=\"missing\" dx=\"1\"/></filter></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" x=\"0\" y=\"0\" width=\"8\" height=\"8\" ")
+                .append("filterUnits=\"userSpaceOnUse\"><feOffset in=\"missing\" dx=\"1\"/></filter></defs></svg>")
+                .toString()
         )
         let filter = filterOf(document)
         let renderer = SvgFilterRenderer()
@@ -190,8 +195,9 @@ public class SvgFilterRenderer_test {
     @TestCase
     public func deterministic(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\"><feFlood flood-color=\"red\" result=\"a\"/>" +
-            "<feOffset in=\"a\" dx=\"1\"/></filter></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\"><feFlood flood-color=\"red\" result=\"a\"/>")
+                .append("<feOffset in=\"a\" dx=\"1\"/></filter></defs></svg>")
+                .toString()
         )
         let filter = filterOf(document)
         let source = filledBitmap(8, 8, SvgColor.fromRgb(0, 255, 0))
@@ -210,8 +216,9 @@ public class SvgFilterRenderer_test {
     @TestCase
     public func linearRgbRoundTrip(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" color-interpolation-filters=\"linearRGB\">" +
-            "<feOffset dx=\"0\" dy=\"0\"/></filter></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" color-interpolation-filters=\"linearRGB\">")
+                .append("<feOffset dx=\"0\" dy=\"0\"/></filter></defs></svg>")
+                .toString()
         )
         let filter = filterOf(document)
         let source = filledBitmap(4, 4, SvgColor.fromRgb(200, 100, 50))
@@ -232,9 +239,10 @@ public class SvgFilterRenderer_test {
     @TestCase
     public func zeroSizeRegionWarns(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" " +
-            "x=\"100\" y=\"100\" width=\"10\" height=\"10\">" +
-            "<feOffset dx=\"1\"/></filter></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" ")
+                .append("x=\"100\" y=\"100\" width=\"10\" height=\"10\">")
+                .append("<feOffset dx=\"1\"/></filter></defs></svg>")
+                .toString()
         )
         let renderer = SvgFilterRenderer()
         let output = renderer.apply(
@@ -263,8 +271,9 @@ public class SvgFilterRegionOrderM3_test {
     @TestCase
     public func limitBeforeAllocation(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" " +
-            "x=\"0\" y=\"0\" width=\"64\" height=\"64\"><feOffset dx=\"1\"/></filter></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" ")
+                .append("x=\"0\" y=\"0\" width=\"64\" height=\"64\"><feOffset dx=\"1\"/></filter></defs></svg>")
+                .toString()
         )
         let error = expectSvgException(
             {=>
@@ -289,8 +298,9 @@ public class SvgFilterAttributeM3_test {
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let bitmap = renderer.render(
             SvgParser.parse(
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
-                "<rect width=\"10\" height=\"10\" fill=\"red\" filter=\"\"/></svg>"
+                StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">")
+                    .append("<rect width=\"10\" height=\"10\" fill=\"red\" filter=\"\"/></svg>")
+                    .toString()
             )
         )
         @Assert(colorNear(bitmap.pixel(5, 5), SvgColor.fromRgb(255, 0, 0)))
@@ -309,8 +319,9 @@ public class SvgFilterAttributeM3_test {
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         renderer.render(
             SvgParser.parse(
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
-                "<rect width=\"10\" height=\"10\" fill=\"red\" filter=\"blur\"/></svg>"
+                StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">")
+                    .append("<rect width=\"10\" height=\"10\" fill=\"red\" filter=\"blur\"/></svg>")
+                    .toString()
             )
         )
         var found = false
@@ -329,8 +340,9 @@ public class SvgFilterPercentRegionM3_test {
     @TestCase
     public func userSpacePercentRegion(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" " +
-            "x=\"10%\" y=\"10%\" width=\"50%\" height=\"50%\"/></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" ")
+                .append("x=\"10%\" y=\"10%\" width=\"50%\" height=\"50%\"/></defs></svg>")
+                .toString()
         )
         let region = SvgFilterRenderer().region(
             filterOf(document),
@@ -346,8 +358,9 @@ public class SvgFilterPercentRegionM3_test {
     @TestCase
     public func userSpacePercentUsesUserViewport(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" " +
-            "x=\"10%\" y=\"10%\" width=\"50%\" height=\"50%\"/></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" ")
+                .append("x=\"10%\" y=\"10%\" width=\"50%\" height=\"50%\"/></defs></svg>")
+                .toString()
         )
         let region = SvgFilterRenderer().region(
             filterOf(document),

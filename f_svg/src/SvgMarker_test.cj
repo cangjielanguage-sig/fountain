@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -81,10 +82,11 @@ public class SvgMarker_test {
     @TestCase
     public func defaultSizeUsedByViewBox(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">" +
-            "<defs><marker id=\"m\" viewBox=\"0 0 6 6\">" +
-            "<rect width=\"6\" height=\"6\" fill=\"red\"/></marker></defs>" +
-            "<line x1=\"10\" y1=\"10\" x2=\"20\" y2=\"10\" marker-start=\"url(#m)\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">")
+                .append("<defs><marker id=\"m\" viewBox=\"0 0 6 6\">")
+                .append("<rect width=\"6\" height=\"6\" fill=\"red\"/></marker></defs>")
+                .append("<line x1=\"10\" y1=\"10\" x2=\"20\" y2=\"10\" marker-start=\"url(#m)\"/></svg>")
+                .toString()
         )
         let line = (document.root.child("line").getOrThrow() as SvgLine).getOrThrow()
         let noParent: ?SvgComputedStyle = None
@@ -98,11 +100,12 @@ public class SvgMarker_test {
     @TestCase
     public func orientForms(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs>" +
-            "<marker id=\"a\" orient=\"auto\"/>" +
-            "<marker id=\"b\" orient=\"auto-start-reverse\"/>" +
-            "<marker id=\"c\" orient=\"45\"/>" +
-            "</defs></svg>"
+            StringGenerator("<svg><defs>")
+                .append("<marker id=\"a\" orient=\"auto\"/>")
+                .append("<marker id=\"b\" orient=\"auto-start-reverse\"/>")
+                .append("<marker id=\"c\" orient=\"45\"/>")
+                .append("</defs></svg>")
+                .toString()
         )
         let defs = document.root.child("defs").getOrThrow()
         @Assert((defs.child("marker").getOrThrow() as SvgMarker).getOrThrow().orient == SvgMarkerOrient.Auto)

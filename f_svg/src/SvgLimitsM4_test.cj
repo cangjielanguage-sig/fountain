@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import stdx.encoding.base64.*
 import std.unittest.*
@@ -128,9 +129,10 @@ public class SvgLimitsM4_test {
     @TestCase
     public func warningAudit(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
-            "<rect width=\"5\" height=\"5\" clip=\"rect(1,2)\" vector-effect=\"scaling-stroke\"/>" +
-            "<filter id=\"f\"><feImage/></filter></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">")
+                .append("<rect width=\"5\" height=\"5\" clip=\"rect(1,2)\" vector-effect=\"scaling-stroke\"/>")
+                .append("<filter id=\"f\"><feImage/></filter></svg>")
+                .toString()
         )
         var missingHref = false
         for (warning in document.warnings) {

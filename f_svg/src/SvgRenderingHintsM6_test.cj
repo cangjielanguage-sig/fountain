@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -58,8 +59,9 @@ public class SvgRenderingHintsM6_test {
         @Assert(initial.colorInterpolation() == SvgColorInterpolation.Auto)
 
         let (explicit, _) = styleOf(
-            "shape-rendering=\"geometricPrecision\" text-rendering=\"optimizeLegibility\" " +
-            "color-rendering=\"optimizeQuality\" color-interpolation=\"linearRGB\""
+            StringGenerator("shape-rendering=\"geometricPrecision\" text-rendering=\"optimizeLegibility\" ")
+                .append("color-rendering=\"optimizeQuality\" color-interpolation=\"linearRGB\"")
+                .toString()
         )
         @Assert(explicit.shapeRendering() == SvgShapeRendering.GeometricPrecision)
         @Assert(explicit.textRendering() == SvgTextRendering.OptimizeLegibility)
@@ -67,8 +69,9 @@ public class SvgRenderingHintsM6_test {
         @Assert(explicit.colorInterpolation() == SvgColorInterpolation.LinearRgb)
 
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"p\" shape-rendering=\"crispEdges\">" +
-            "<rect id=\"r\"/></g></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"p\" shape-rendering=\"crispEdges\">")
+                .append("<rect id=\"r\"/></g></svg>")
+                .toString()
         )
         let tree = SvgStyleResolver().compute(document.root)
         @Assert(m5StyleOf(tree, document.elementById("r")).shapeRendering() == SvgShapeRendering.CrispEdges)
@@ -78,8 +81,9 @@ public class SvgRenderingHintsM6_test {
     @TestCase
     public func invalidHintsWarn(): Unit {
         let (style, resolver) = styleOf(
-            "shape-rendering=\"fast\" text-rendering=\"pretty\" " +
-            "color-rendering=\"nice\" color-interpolation=\"lab\""
+            StringGenerator("shape-rendering=\"fast\" text-rendering=\"pretty\" ")
+                .append("color-rendering=\"nice\" color-interpolation=\"lab\"")
+                .toString()
         )
         @Assert(style.shapeRendering() == SvgShapeRendering.Auto)
         @Assert(style.textRendering() == SvgTextRendering.Auto)
@@ -203,8 +207,9 @@ public class SvgRenderingHintsM6_test {
     @TestCase
     public func shapeRenderingPipeline(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
-            "<path d=\"M0 0 L19 10 L0 20 Z\" fill=\"red\" shape-rendering=\"optimizeSpeed\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
+                .append("<path d=\"M0 0 L19 10 L0 20 Z\" fill=\"red\" shape-rendering=\"optimizeSpeed\"/></svg>")
+                .toString()
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(width: 20, height: 20)).render(document)
         var partial = false
@@ -223,11 +228,12 @@ public class SvgRenderingHintsM6_test {
     @TestCase
     public func linearRgbPipeline(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
-            "<defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"21\" y2=\"0\" " +
-            "gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"red\"/>" +
-            "<stop offset=\"1\" stop-color=\"blue\"/></linearGradient></defs>" +
-            "<rect width=\"20\" height=\"20\" fill=\"url(#g)\" color-interpolation=\"linearRGB\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
+                .append("<defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"21\" y2=\"0\" ")
+                .append("gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"red\"/>")
+                .append("<stop offset=\"1\" stop-color=\"blue\"/></linearGradient></defs>")
+                .append("<rect width=\"20\" height=\"20\" fill=\"url(#g)\" color-interpolation=\"linearRGB\"/></svg>")
+                .toString()
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(width: 20, height: 20)).render(document)
         let middle = bitmap.pixel(10, 10)
@@ -239,11 +245,12 @@ public class SvgRenderingHintsM6_test {
     @TestCase
     public func colorProfileRendering(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
-            "<style>@color-profile p { }</style>" +
-            "<defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/>" +
-            "<stop offset=\"1\" stop-color=\"blue\"/></linearGradient></defs>" +
-            "<rect width=\"10\" height=\"10\" fill=\"url(#g)\" color-profile=\"p\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">")
+                .append("<style>@color-profile p { }</style>")
+                .append("<defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/>")
+                .append("<stop offset=\"1\" stop-color=\"blue\"/></linearGradient></defs>")
+                .append("<rect width=\"10\" height=\"10\" fill=\"url(#g)\" color-profile=\"p\"/></svg>")
+                .toString()
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(width: 10, height: 10))
         let first = renderer.render(document)
@@ -262,10 +269,11 @@ public class SvgRenderingHintsM6_test {
     @TestCase
     public func combinedHintsStable(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
-            "<rect width=\"10\" height=\"10\" fill=\"red\" shape-rendering=\"geometricPrecision\" " +
-            "text-rendering=\"optimizeLegibility\" color-rendering=\"optimizeQuality\" " +
-            "color-interpolation=\"sRGB\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">")
+                .append("<rect width=\"10\" height=\"10\" fill=\"red\" shape-rendering=\"geometricPrecision\" ")
+                .append("text-rendering=\"optimizeLegibility\" color-rendering=\"optimizeQuality\" ")
+                .append("color-interpolation=\"sRGB\"/></svg>")
+                .toString()
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(width: 10, height: 10))
         let first = renderer.render(document)
@@ -279,10 +287,11 @@ public class SvgRenderingHintsM6_test {
     public func colorProfileParsing(): Unit {
         let warnings = ArrayList<String>()
         let sheet = CssStyleSheet.parse(
-            "@color-profile p { src: url(profile.icc) }\n" +
-            "@color-profile q { src: url(q.icc) }\n" +
-            "@color-profile p { src: url(p2.icc) }\n" +
-            "rect { fill: red }",
+            StringGenerator("@color-profile p { src: url(profile.icc) }\n")
+                .append("@color-profile q { src: url(q.icc) }\n")
+                .append("@color-profile p { src: url(p2.icc) }\n")
+                .append("rect { fill: red }")
+                .toString(),
             warnings
         )
         @Assert(sheet.colorProfiles.size == 3)
@@ -301,10 +310,11 @@ public class SvgRenderingHintsM6_test {
     @TestCase
     public func colorProfileProperty(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "@color-profile p { }" +
-            "rect { color-profile: p }" +
-            "</style><rect id=\"r\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
+                .append("@color-profile p { }")
+                .append("rect { color-profile: p }")
+                .append("</style><rect id=\"r\"/></svg>")
+                .toString()
         )
         let resolver = SvgStyleResolver()
         let tree = resolver.compute(document.root)
@@ -312,9 +322,10 @@ public class SvgRenderingHintsM6_test {
         @Assert(style.colorProfile() == "p")
 
         let missing = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { color-profile: nope }" +
-            "</style><rect id=\"r\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
+                .append("rect { color-profile: nope }")
+                .append("</style><rect id=\"r\"/></svg>")
+                .toString()
         )
         let secondResolver = SvgStyleResolver()
         let secondTree = secondResolver.compute(missing.root)

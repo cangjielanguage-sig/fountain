@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -31,8 +32,9 @@ public class SvgDiscardM6_test {
         }
         @Assert(created.tag == "discard")
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><discard id=\"d\" begin=\"1s\" " +
-            "beginEvent=\"click\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><discard id=\"d\" begin=\"1s\" ")
+                .append("beginEvent=\"click\"/></svg>")
+                .toString()
         )
         let discard = document.elementById("d") ?? throw invalidValue("discard 丢失")
         @Assert(discard.attr("begin") == Some("1s"))
@@ -44,8 +46,9 @@ public class SvgDiscardM6_test {
     @TestCase
     public func noDrawCommands(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
-            "<discard begin=\"1s\"/><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">")
+                .append("<discard begin=\"1s\"/><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>")
+                .toString()
         )
         let list = SvgRenderTreeBuilder().build(document)
         @Assert(list.commands.size == 1)
@@ -56,8 +59,9 @@ public class SvgDiscardM6_test {
     @TestCase
     public func missingBeginWarns(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
-            "<discard/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">")
+                .append("<discard/></svg>")
+                .toString()
         )
         let builder = SvgRenderTreeBuilder()
         let list = builder.build(document)

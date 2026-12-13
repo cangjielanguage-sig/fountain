@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -29,9 +30,10 @@ public class SvgOverflowM4_test {
     @TestCase
     public func markerDefaultClip(): Unit {
         let document = svgDoc(
-            '<marker id="m" markerWidth="4" markerHeight="4" refX="0" refY="0">' +
-            '<rect width="20" height="20" fill="red"/></marker>' +
-            '<line x1="0" y1="0" x2="20" y2="0" stroke="black" marker-start="url(#m)"/>',
+            StringGenerator('<marker id="m" markerWidth="4" markerHeight="4" refX="0" refY="0">')
+                .append('<rect width="20" height="20" fill="red"/></marker>')
+                .append('<line x1="0" y1="0" x2="20" y2="0" stroke="black" marker-start="url(#m)"/>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -44,9 +46,10 @@ public class SvgOverflowM4_test {
     @TestCase
     public func markerVisible(): Unit {
         let document = svgDoc(
-            '<marker id="m" markerWidth="4" markerHeight="4" refX="0" refY="0" ' +
-            'overflow="visible"><rect width="20" height="20" fill="red"/></marker>' +
-            '<line x1="0" y1="0" x2="20" y2="0" stroke="black" marker-start="url(#m)"/>',
+            StringGenerator('<marker id="m" markerWidth="4" markerHeight="4" refX="0" refY="0" ')
+                .append('overflow="visible"><rect width="20" height="20" fill="red"/></marker>')
+                .append('<line x1="0" y1="0" x2="20" y2="0" stroke="black" marker-start="url(#m)"/>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -58,9 +61,10 @@ public class SvgOverflowM4_test {
     @TestCase
     public func symbolClip(): Unit {
         let document = svgDoc(
-            '<symbol id="s" viewBox="0 0 4 4">' +
-            '<rect width="20" height="20" fill="red"/></symbol>' +
-            '<use href="#s" x="0" y="0" width="4" height="4"/>',
+            StringGenerator('<symbol id="s" viewBox="0 0 4 4">')
+                .append('<rect width="20" height="20" fill="red"/></symbol>')
+                .append('<use href="#s" x="0" y="0" width="4" height="4"/>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -73,9 +77,10 @@ public class SvgOverflowM4_test {
     @TestCase
     public func symbolVisible(): Unit {
         let document = svgDoc(
-            '<symbol id="s" viewBox="0 0 4 4" overflow="visible">' +
-            '<rect width="20" height="20" fill="red"/></symbol>' +
-            '<use href="#s" x="0" y="0" width="4" height="4"/>',
+            StringGenerator('<symbol id="s" viewBox="0 0 4 4" overflow="visible">')
+                .append('<rect width="20" height="20" fill="red"/></symbol>')
+                .append('<use href="#s" x="0" y="0" width="4" height="4"/>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -87,8 +92,9 @@ public class SvgOverflowM4_test {
     @TestCase
     public func nestedSvgVisible(): Unit {
         let document = svgDoc(
-            '<svg x="0" y="0" width="4" height="4" overflow="visible">' +
-            '<rect width="20" height="20" fill="red"/></svg>',
+            StringGenerator('<svg x="0" y="0" width="4" height="4" overflow="visible">')
+                .append('<rect width="20" height="20" fill="red"/></svg>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -100,8 +106,9 @@ public class SvgOverflowM4_test {
     @TestCase
     public func nestedSvgHidden(): Unit {
         let document = svgDoc(
-            '<svg x="0" y="0" width="4" height="4">' +
-            '<rect width="20" height="20" fill="red"/></svg>',
+            StringGenerator('<svg x="0" y="0" width="4" height="4">')
+                .append('<rect width="20" height="20" fill="red"/></svg>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -114,8 +121,9 @@ public class SvgOverflowM4_test {
     @TestCase
     public func rotatedNestedSvgClip(): Unit {
         let document = svgDoc(
-            '<svg x="10" y="10" width="40" height="40" transform="rotate(45 30 30)" ' +
-            'viewBox="0 0 40 40"><rect x="-10" y="-10" width="60" height="60" fill="red"/></svg>',
+            StringGenerator('<svg x="10" y="10" width="40" height="40" transform="rotate(45 30 30)" ')
+                .append('viewBox="0 0 40 40"><rect x="-10" y="-10" width="60" height="60" fill="red"/></svg>')
+                .toString(),
             width: 60,
             height: 60
         )
@@ -129,9 +137,10 @@ public class SvgOverflowM4_test {
     @TestCase
     public func rotatedMarkerClip(): Unit {
         let document = svgDoc(
-            '<marker id="m" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="45">' +
-            '<rect x="-10" y="-10" width="30" height="30" fill="red"/></marker>' +
-            '<line x1="30" y1="30" x2="40" y2="30" stroke="black" marker-start="url(#m)"/>',
+            StringGenerator('<marker id="m" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="45">')
+                .append('<rect x="-10" y="-10" width="30" height="30" fill="red"/></marker>')
+                .append('<line x1="30" y1="30" x2="40" y2="30" stroke="black" marker-start="url(#m)"/>')
+                .toString(),
             width: 60,
             height: 60
         )
@@ -145,10 +154,11 @@ public class SvgOverflowM4_test {
     @TestCase
     public func markerViewBoxScalingClips(): Unit {
         let document = svgDoc(
-            '<marker id="m" markerWidth="10" markerHeight="10" refX="0" refY="0" ' +
-            'markerUnits="userSpaceOnUse" viewBox="0 0 5 5">' +
-            '<rect width="6" height="6" fill="red"/></marker>' +
-            '<line x1="0" y1="0" x2="20" y2="0" stroke="black" marker-start="url(#m)"/>',
+            StringGenerator('<marker id="m" markerWidth="10" markerHeight="10" refX="0" refY="0" ')
+                .append('markerUnits="userSpaceOnUse" viewBox="0 0 5 5">')
+                .append('<rect width="6" height="6" fill="red"/></marker>')
+                .append('<line x1="0" y1="0" x2="20" y2="0" stroke="black" marker-start="url(#m)"/>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -162,10 +172,11 @@ public class SvgOverflowM4_test {
     @TestCase
     public func markerStyledStrokeClips(): Unit {
         let document = svgDoc(
-            '<marker id="m" markerWidth="4" markerHeight="4" refX="0" refY="0" ' +
-            'markerUnits="userSpaceOnUse">' +
-            '<rect width="4" height="4" fill="blue" style="stroke:red;stroke-width:4"/></marker>' +
-            '<line x1="0" y1="0" x2="20" y2="0" stroke="black" marker-start="url(#m)"/>',
+            StringGenerator('<marker id="m" markerWidth="4" markerHeight="4" refX="0" refY="0" ')
+                .append('markerUnits="userSpaceOnUse">')
+                .append('<rect width="4" height="4" fill="blue" style="stroke:red;stroke-width:4"/></marker>')
+                .append('<line x1="0" y1="0" x2="20" y2="0" stroke="black" marker-start="url(#m)"/>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -177,12 +188,13 @@ public class SvgOverflowM4_test {
     @TestCase
     public func markerStyledFilterClips(): Unit {
         let document = svgDoc(
-            '<defs><filter id="f" x="-100%" y="-100%" width="300%" height="300%">' +
-            '<feFlood flood-color="red"/></filter></defs>' +
-            '<marker id="m" markerWidth="4" markerHeight="4" refX="0" refY="0" ' +
-            'markerUnits="userSpaceOnUse">' +
-            '<rect width="2" height="2" fill="red" style="filter:url(#f)"/></marker>' +
-            '<line x1="0" y1="0" x2="20" y2="0" stroke="black" marker-start="url(#m)"/>',
+            StringGenerator('<defs><filter id="f" x="-100%" y="-100%" width="300%" height="300%">')
+                .append('<feFlood flood-color="red"/></filter></defs>')
+                .append('<marker id="m" markerWidth="4" markerHeight="4" refX="0" refY="0" ')
+                .append('markerUnits="userSpaceOnUse">')
+                .append('<rect width="2" height="2" fill="red" style="filter:url(#f)"/></marker>')
+                .append('<line x1="0" y1="0" x2="20" y2="0" stroke="black" marker-start="url(#m)"/>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -195,10 +207,11 @@ public class SvgOverflowM4_test {
     @TestCase
     public func markerViewBoxReferenceClips(): Unit {
         let document = svgDoc(
-            '<marker id="m" markerWidth="10" markerHeight="10" refX="5" refY="5" ' +
-            'markerUnits="userSpaceOnUse" viewBox="0 0 5 5">' +
-            '<rect width="6" height="6" fill="red"/></marker>' +
-            '<line x1="30" y1="30" x2="40" y2="30" stroke="black" marker-start="url(#m)"/>',
+            StringGenerator('<marker id="m" markerWidth="10" markerHeight="10" refX="5" refY="5" ')
+                .append('markerUnits="userSpaceOnUse" viewBox="0 0 5 5">')
+                .append('<rect width="6" height="6" fill="red"/></marker>')
+                .append('<line x1="30" y1="30" x2="40" y2="30" stroke="black" marker-start="url(#m)"/>')
+                .toString(),
             width: 60,
             height: 60
         )
@@ -211,10 +224,11 @@ public class SvgOverflowM4_test {
     @TestCase
     public func markerContentFitsSkipsMask(): Unit {
         let document = svgDoc(
-            '<marker id="m" markerWidth="10" markerHeight="10" refX="0" refY="0" ' +
-            'markerUnits="userSpaceOnUse" viewBox="0 0 5 5">' +
-            '<rect width="4" height="4" fill="red"/></marker>' +
-            '<line x1="0" y1="0" x2="20" y2="0" stroke="black" marker-start="url(#m)"/>',
+            StringGenerator('<marker id="m" markerWidth="10" markerHeight="10" refX="0" refY="0" ')
+                .append('markerUnits="userSpaceOnUse" viewBox="0 0 5 5">')
+                .append('<rect width="4" height="4" fill="red"/></marker>')
+                .append('<line x1="0" y1="0" x2="20" y2="0" stroke="black" marker-start="url(#m)"/>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -234,11 +248,12 @@ public class SvgOverflowM4_test {
     @TestCase
     public func nestedRotatedQuadsIntersect(): Unit {
         let document = svgDoc(
-            '<svg x="10" y="10" width="60" height="60" transform="rotate(20 40 40)" ' +
-            'viewBox="0 0 60 60">' +
-            '<svg x="10" y="10" width="40" height="40" transform="rotate(-25 30 30)" ' +
-            'viewBox="0 0 40 40">' +
-            '<rect x="-20" y="-20" width="100" height="100" fill="red"/></svg></svg>',
+            StringGenerator('<svg x="10" y="10" width="60" height="60" transform="rotate(20 40 40)" ')
+                .append('viewBox="0 0 60 60">')
+                .append('<svg x="10" y="10" width="40" height="40" transform="rotate(-25 30 30)" ')
+                .append('viewBox="0 0 40 40">')
+                .append('<rect x="-20" y="-20" width="100" height="100" fill="red"/></svg></svg>')
+                .toString(),
             width: 80,
             height: 80
         )
@@ -252,8 +267,9 @@ public class SvgOverflowM4_test {
     @TestCase
     public func nestedSvgClipsTextDecoration(): Unit {
         let unclipped = svgDoc(
-            '<text x="2" y="20" font-family="Hershey" font-size="20" fill="red" ' +
-            'text-decoration="underline">A</text>',
+            StringGenerator('<text x="2" y="20" font-family="Hershey" font-size="20" fill="red" ')
+                .append('text-decoration="underline">A</text>')
+                .toString(),
             width: 40,
             height: 40
         )
@@ -263,9 +279,10 @@ public class SvgOverflowM4_test {
             22
         ))
         let document = svgDoc(
-            '<svg x="0" y="0" width="20" height="21" viewBox="0 0 20 21">' +
-            '<text x="2" y="20" font-family="Hershey" font-size="20" fill="red" ' +
-            'text-decoration="underline">A</text></svg>',
+            StringGenerator('<svg x="0" y="0" width="20" height="21" viewBox="0 0 20 21">')
+                .append('<text x="2" y="20" font-family="Hershey" font-size="20" fill="red" ')
+                .append('text-decoration="underline">A</text></svg>')
+                .toString(),
             width: 40,
             height: 40
         )
@@ -284,13 +301,14 @@ public class SvgOverflowM4_test {
     @TestCase
     public func nestedMarkerContentStillClips(): Unit {
         let document = svgDoc(
-            '<marker id="inner" markerWidth="20" markerHeight="20" refX="0" refY="0" ' +
-            'markerUnits="userSpaceOnUse"><rect width="20" height="20" fill="red"/></marker>' +
-            '<marker id="outer" markerWidth="10" markerHeight="10" refX="0" refY="0" ' +
-            'markerUnits="userSpaceOnUse">' +
-            '<path d="M 2 5 L 8 5" fill="none" stroke="none" ' +
-            'marker-end="url(#inner)"/></marker>' +
-            '<line x1="0" y1="0" x2="40" y2="0" stroke="black" marker-start="url(#outer)"/>',
+            StringGenerator('<marker id="inner" markerWidth="20" markerHeight="20" refX="0" refY="0" ')
+                .append('markerUnits="userSpaceOnUse"><rect width="20" height="20" fill="red"/></marker>')
+                .append('<marker id="outer" markerWidth="10" markerHeight="10" refX="0" refY="0" ')
+                .append('markerUnits="userSpaceOnUse">')
+                .append('<path d="M 2 5 L 8 5" fill="none" stroke="none" ')
+                .append('marker-end="url(#inner)"/></marker>')
+                .append('<line x1="0" y1="0" x2="40" y2="0" stroke="black" marker-start="url(#outer)"/>')
+                .toString(),
             width: 40,
             height: 40
         )
@@ -304,9 +322,10 @@ public class SvgOverflowM4_test {
     @TestCase
     public func patternTileBoundary(): Unit {
         let document = svgDoc(
-            '<pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse" ' +
-            'overflow="visible"><rect x="10" y="0" width="4" height="4" fill="red"/></pattern>' +
-            '<rect width="20" height="20" fill="url(#p)"/>',
+            StringGenerator('<pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse" ')
+                .append('overflow="visible"><rect x="10" y="0" width="4" height="4" fill="red"/></pattern>')
+                .append('<rect width="20" height="20" fill="url(#p)"/>')
+                .toString(),
             width: 20,
             height: 20
         )

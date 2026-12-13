@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -25,19 +26,20 @@ public class SvgFilterModelM4_test {
     @TestCase
     public func newPrimitiveTypes(): Unit {
         let document = SvgParser.parse(
-            "<svg><filter id=\"f\">" +
-            "<feComponentTransfer><feFuncR type=\"linear\"/><feFuncG/><feFuncB/>" +
-            "<feFuncA type=\"gamma\"/></feComponentTransfer>" +
-            "<feMorphology operator=\"dilate\" radius=\"2\"/>" +
-            "<feConvolveMatrix order=\"3\" kernelMatrix=\"0 0 0 0 1 0 0 0 0\"/>" +
-            "<feTurbulence type=\"fractalNoise\" baseFrequency=\"0.05 0.1\" numOctaves=\"3\"/>" +
-            "<feDisplacementMap scale=\"5\" xChannelSelector=\"R\" yChannelSelector=\"G\"/>" +
-            "<feImage href=\"mem://tex\"/>" +
-            "<feDiffuseLighting><feDistantLight azimuth=\"45\" elevation=\"60\"/>" +
-            "</feDiffuseLighting>" +
-            "<feSpecularLighting><fePointLight x=\"1\" y=\"2\" z=\"3\"/></feSpecularLighting>" +
-            "<feFlood/>" +
-            "</filter></svg>"
+            StringGenerator("<svg><filter id=\"f\">")
+                .append("<feComponentTransfer><feFuncR type=\"linear\"/><feFuncG/><feFuncB/>")
+                .append("<feFuncA type=\"gamma\"/></feComponentTransfer>")
+                .append("<feMorphology operator=\"dilate\" radius=\"2\"/>")
+                .append("<feConvolveMatrix order=\"3\" kernelMatrix=\"0 0 0 0 1 0 0 0 0\"/>")
+                .append("<feTurbulence type=\"fractalNoise\" baseFrequency=\"0.05 0.1\" numOctaves=\"3\"/>")
+                .append("<feDisplacementMap scale=\"5\" xChannelSelector=\"R\" yChannelSelector=\"G\"/>")
+                .append("<feImage href=\"mem://tex\"/>")
+                .append("<feDiffuseLighting><feDistantLight azimuth=\"45\" elevation=\"60\"/>")
+                .append("</feDiffuseLighting>")
+                .append("<feSpecularLighting><fePointLight x=\"1\" y=\"2\" z=\"3\"/></feSpecularLighting>")
+                .append("<feFlood/>")
+                .append("</filter></svg>")
+                .toString()
         )
         let filter = (document.root.child("filter").getOrThrow() as SvgFilter).getOrThrow()
         @Assert(filter.primitives.size == 9)

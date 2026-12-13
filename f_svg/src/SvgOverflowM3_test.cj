@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -52,9 +53,10 @@ public class SvgOverflowM3_test {
     @TestCase
     public func patternTileOverflow(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
-            "<defs><pattern id=\"p\" width=\"6000000000\" height=\"6000000000\" " +
-            "patternUnits=\"userSpaceOnUse\"/></defs></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">")
+                .append("<defs><pattern id=\"p\" width=\"6000000000\" height=\"6000000000\" ")
+                .append("patternUnits=\"userSpaceOnUse\"/></defs></svg>")
+                .toString()
         )
         let pattern = (document.root.child("defs").getOrThrow().child("pattern")
             .getOrThrow() as SvgPattern).getOrThrow()

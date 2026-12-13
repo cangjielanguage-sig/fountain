@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -132,12 +133,13 @@ public class SvgFilterLightingM4_test {
     @TestCase
     public func lightingChain(): Unit {
         let document = SvgParser.parse(
-            "<svg width=\"16\" height=\"16\">" +
-            "<filter id=\"f\"><feDiffuseLighting result=\"lit\" diffuseConstant=\"1\" " +
-            "lighting-color=\"white\"><feDistantLight elevation=\"60\"/></feDiffuseLighting>" +
-            "<feComposite in=\"lit\" in2=\"SourceGraphic\" operator=\"in\" result=\"c\"/>" +
-            "<feBlend in=\"c\" in2=\"SourceGraphic\" mode=\"multiply\"/></filter>" +
-            "<rect width=\"12\" height=\"12\" fill=\"red\" filter=\"url(#f)\"/></svg>"
+            StringGenerator("<svg width=\"16\" height=\"16\">")
+                .append("<filter id=\"f\"><feDiffuseLighting result=\"lit\" diffuseConstant=\"1\" ")
+                .append("lighting-color=\"white\"><feDistantLight elevation=\"60\"/></feDiffuseLighting>")
+                .append("<feComposite in=\"lit\" in2=\"SourceGraphic\" operator=\"in\" result=\"c\"/>")
+                .append("<feBlend in=\"c\" in2=\"SourceGraphic\" mode=\"multiply\"/></filter>")
+                .append("<rect width=\"12\" height=\"12\" fill=\"red\" filter=\"url(#f)\"/></svg>")
+                .toString()
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let first = renderer.render(document)

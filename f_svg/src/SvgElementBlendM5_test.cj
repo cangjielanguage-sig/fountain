@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -29,9 +30,10 @@ public class SvgElementBlendM5_test {
     @TestCase
     public func shapeBlendIsGrouped(): Unit {
         let commands = m5BlendCommands(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
-            "<rect width=\"10\" height=\"10\" fill=\"red\" stroke=\"blue\" " +
-            "style=\"mix-blend-mode: multiply\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
+                .append("<rect width=\"10\" height=\"10\" fill=\"red\" stroke=\"blue\" ")
+                .append("style=\"mix-blend-mode: multiply\"/></svg>")
+                .toString()
         )
         var groupCount = 0
         var fillCount = 0
@@ -61,9 +63,10 @@ public class SvgElementBlendM5_test {
     @TestCase
     public func textBlendIsGrouped(): Unit {
         let commands = m5BlendCommands(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\">" +
-            "<text x=\"2\" y=\"12\" font-family=\"Hershey\" font-size=\"10\" " +
-            "style=\"mix-blend-mode: screen\">AB</text></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\">")
+                .append("<text x=\"2\" y=\"12\" font-family=\"Hershey\" font-size=\"10\" ")
+                .append("style=\"mix-blend-mode: screen\">AB</text></svg>")
+                .toString()
         )
         var groupBlend = SvgMixBlendMode.Normal
         var sawText = false
@@ -84,9 +87,10 @@ public class SvgElementBlendM5_test {
     @TestCase
     public func paintOrderBlendsOnce(): Unit {
         let commands = m5BlendCommands(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
-            "<rect width=\"10\" height=\"10\" fill=\"red\" stroke=\"blue\" " +
-            "paint-order=\"stroke fill\" style=\"mix-blend-mode: multiply\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
+                .append("<rect width=\"10\" height=\"10\" fill=\"red\" stroke=\"blue\" ")
+                .append("paint-order=\"stroke fill\" style=\"mix-blend-mode: multiply\"/></svg>")
+                .toString()
         )
         var groupCount = 0
         let kinds = ArrayList<SvgDisplayCommandKind>()
@@ -107,17 +111,19 @@ public class SvgElementBlendM5_test {
     @TestCase
     public func multiCommandShapeMatchesGroupReference(): Unit {
         let direct = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
-            "<rect width=\"40\" height=\"40\" fill=\"#c86432\"/>" +
-            "<rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"#808080\" stroke=\"#3366cc\" " +
-            "stroke-width=\"4\" style=\"mix-blend-mode: multiply\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
+                .append("<rect width=\"40\" height=\"40\" fill=\"#c86432\"/>")
+                .append("<rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"#808080\" stroke=\"#3366cc\" ")
+                .append("stroke-width=\"4\" style=\"mix-blend-mode: multiply\"/></svg>")
+                .toString()
         )
         let reference = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
-            "<rect width=\"40\" height=\"40\" fill=\"#c86432\"/>" +
-            "<g style=\"mix-blend-mode: multiply\">" +
-            "<rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"#808080\" stroke=\"#3366cc\" " +
-            "stroke-width=\"4\"/></g></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">")
+                .append("<rect width=\"40\" height=\"40\" fill=\"#c86432\"/>")
+                .append("<g style=\"mix-blend-mode: multiply\">")
+                .append("<rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"#808080\" stroke=\"#3366cc\" ")
+                .append("stroke-width=\"4\"/></g></svg>")
+                .toString()
         )
         @Assert(direct.pixels == reference.pixels)
     }
@@ -126,17 +132,19 @@ public class SvgElementBlendM5_test {
     @TestCase
     public func textMatchesGroupReference(): Unit {
         let direct = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"24\">" +
-            "<rect width=\"48\" height=\"24\" fill=\"#c86432\"/>" +
-            "<text x=\"4\" y=\"16\" font-family=\"Hershey\" font-size=\"14\" fill=\"#3366cc\" " +
-            "style=\"mix-blend-mode: multiply\">AB</text></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"24\">")
+                .append("<rect width=\"48\" height=\"24\" fill=\"#c86432\"/>")
+                .append("<text x=\"4\" y=\"16\" font-family=\"Hershey\" font-size=\"14\" fill=\"#3366cc\" ")
+                .append("style=\"mix-blend-mode: multiply\">AB</text></svg>")
+                .toString()
         )
         let reference = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"24\">" +
-            "<rect width=\"48\" height=\"24\" fill=\"#c86432\"/>" +
-            "<g style=\"mix-blend-mode: multiply\">" +
-            "<text x=\"4\" y=\"16\" font-family=\"Hershey\" font-size=\"14\" fill=\"#3366cc\">AB</text>" +
-            "</g></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"24\">")
+                .append("<rect width=\"48\" height=\"24\" fill=\"#c86432\"/>")
+                .append("<g style=\"mix-blend-mode: multiply\">")
+                .append("<text x=\"4\" y=\"16\" font-family=\"Hershey\" font-size=\"14\" fill=\"#3366cc\">AB</text>")
+                .append("</g></svg>")
+                .toString()
         )
         @Assert(direct.pixels == reference.pixels)
     }

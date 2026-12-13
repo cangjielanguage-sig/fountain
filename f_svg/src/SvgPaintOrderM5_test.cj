@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -82,8 +83,9 @@ public class SvgPaintOrderM5_test {
     @TestCase
     public func unknownKeywordIsDroppedInComputedStyle(): Unit {
         let (document, tree, resolver) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { paint-order: stroke shadows fill }</style><rect id=\"r\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
+                .append("rect { paint-order: stroke shadows fill }</style><rect id=\"r\"/></svg>")
+                .toString()
         )
         let style = m5StyleOf(tree, document.elementById("r"))
         @Assert(style.get("paint-order") == Some("stroke fill markers"))

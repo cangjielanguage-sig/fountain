@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -54,8 +55,9 @@ public class SvgDomApiM6_test {
         @Assert(state.toMatrix() == SvgMatrix.identity)
 
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
-            "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"red\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
+                .append("<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"red\"/></svg>")
+                .toString()
         )
         let baseline = SvgRenderer(options: SvgRenderOptions(width: 20, height: 20)).render(document)
         let explicit = SvgViewState(currentScale: 1.0, currentTranslate: SvgPoint(0.0, 0.0))
@@ -212,12 +214,13 @@ public class SvgDomApiM6_test {
     @TestCase
     public func hitQueries(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
-            "<g id=\"g\"><rect id=\"a\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"/>" +
-            "<rect id=\"b\" x=\"20\" y=\"0\" width=\"10\" height=\"10\"/>" +
-            "<rect id=\"hidden\" x=\"0\" y=\"20\" width=\"10\" height=\"10\" visibility=\"hidden\"/>" +
-            "<rect id=\"skip\" x=\"20\" y=\"20\" width=\"10\" height=\"10\" pointer-events=\"none\"/>" +
-            "</g></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\">")
+                .append("<g id=\"g\"><rect id=\"a\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"/>")
+                .append("<rect id=\"b\" x=\"20\" y=\"0\" width=\"10\" height=\"10\"/>")
+                .append("<rect id=\"hidden\" x=\"0\" y=\"20\" width=\"10\" height=\"10\" visibility=\"hidden\"/>")
+                .append("<rect id=\"skip\" x=\"20\" y=\"20\" width=\"10\" height=\"10\" pointer-events=\"none\"/>")
+                .append("</g></svg>")
+                .toString()
         )
         let rect = SvgBounds(5.0, 5.0, 10.0, 10.0)
         let intersection = document.getIntersectionList(rect)
@@ -249,8 +252,9 @@ public class SvgDomApiM6_test {
     @TestCase
     public func queriesAreReadOnly(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"a\" x=\"0\" y=\"0\" " +
-            "width=\"10\" height=\"10\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"a\" x=\"0\" y=\"0\" ")
+                .append("width=\"10\" height=\"10\"/></svg>")
+                .toString()
         )
         let before = document.toString()
         let first = document.getIntersectionList(SvgBounds(0.0, 0.0, 10.0, 10.0))

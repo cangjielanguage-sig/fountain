@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.*
 import std.unittest.*
@@ -177,8 +178,9 @@ public class SvgKerningLayoutM5_test {
         let registry = SvgFontRegistry()
         registry.register("Test", font)
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\">AV</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\">AV</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(layout.advance - 9.2) < 0.001)
@@ -193,8 +195,9 @@ public class SvgKerningLayoutM5_test {
         let registry = SvgFontRegistry()
         registry.register("Test", font)
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\" font-kerning=\"none\">AV</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\" font-kerning=\"none\">AV</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(layout.advance - 10.0) < 0.001)
@@ -213,8 +216,9 @@ public class SvgKerningLayoutM5_test {
         let registry = SvgFontRegistry()
         registry.register("Test", font)
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\">AV</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\">AV</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(layout.advance - 8.0) < 0.001)
@@ -233,8 +237,9 @@ public class SvgKerningLayoutM5_test {
         let registry = SvgFontRegistry()
         registry.register("Test", font)
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\">AV</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\">AV</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(layout.advance - 9.2) < 0.001)
@@ -252,8 +257,9 @@ public class SvgKerningLayoutM5_test {
         let registry = SvgFontRegistry()
         registry.register("Test", font)
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\">fi</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\">fi</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(layout.advance - 10.0) < 0.001)
@@ -269,8 +275,9 @@ public class SvgKerningLayoutM5_test {
         let registry = SvgFontRegistry()
         registry.register("Test", font)
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" font-size=\"10\">A" +
-            "<tspan font-size=\"20\">V</tspan></text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" font-size=\"10\">A")
+                .append("<tspan font-size=\"20\">V</tspan></text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(layout.advance - 15.0) < 0.001)
@@ -288,8 +295,9 @@ public class SvgKerningLayoutM5_test {
         let registry = SvgFontRegistry()
         registry.register("Test", font)
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\">fi</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\">fi</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(layout.advance - 7.0) < 0.001)
@@ -309,8 +317,9 @@ public class SvgKerningLayoutM5_test {
         let registry = SvgFontRegistry()
         registry.register("Test", font)
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\" dx=\"5 9\">fi</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\" dx=\"5 9\">fi</text></svg>")
+                .toString(),
             registry
         )
         @Assert(layout.glyphs.size == 1)
@@ -330,8 +339,9 @@ public class SvgKerningLayoutM5_test {
         let registry = SvgFontRegistry()
         registry.register("Test", font)
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\" x=\"10 20 30\">fiA</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\" x=\"10 20 30\">fiA</text></svg>")
+                .toString(),
             registry
         )
         @Assert(layout.glyphs.size == 2)
@@ -352,8 +362,9 @@ public class SvgKerningLayoutM5_test {
         let registry = SvgFontRegistry()
         registry.register("Test", font)
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\" rotate=\"10 20 30\">fiA</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\" rotate=\"10 20 30\">fiA</text></svg>")
+                .toString(),
             registry
         )
         @Assert(layout.glyphs.size == 2)
@@ -373,8 +384,9 @@ public class SvgKerningLayoutM5_test {
         let registry = SvgFontRegistry()
         registry.register("Test", font)
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\" direction=\"rtl\">fi</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\" direction=\"rtl\">fi</text></svg>")
+                .toString(),
             registry
         )
         @Assert(layout.glyphs.size == 1)
@@ -394,8 +406,9 @@ public class SvgKerningLayoutM5_test {
         let ignoredRegistry = SvgFontRegistry()
         ignoredRegistry.register("Test", ignoredPairFont)
         let ignored = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\">fiA</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\">fiA</text></svg>")
+                .toString(),
             ignoredRegistry
         )
         @Assert(abs(ignored.advance - 12.0) < 0.001)
@@ -410,8 +423,9 @@ public class SvgKerningLayoutM5_test {
         let shapedRegistry = SvgFontRegistry()
         shapedRegistry.register("Test", shapedPairFont)
         let shaped = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\">fiA</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\">fiA</text></svg>")
+                .toString(),
             shapedRegistry
         )
         @Assert(abs(shaped.advance - 11.0) < 0.001)
@@ -429,8 +443,9 @@ public class SvgKerningLayoutM5_test {
         let registry = SvgFontRegistry()
         registry.register("Test", font)
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" " +
-            "font-size=\"10\">f<tspan font-size=\"20\">i</tspan></text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Test\" ")
+                .append("font-size=\"10\">f<tspan font-size=\"20\">i</tspan></text></svg>")
+                .toString(),
             registry
         )
         @Assert(layout.glyphs.size == 2)
@@ -442,8 +457,9 @@ public class SvgKerningLayoutM5_test {
     public func nonShapingFontUnchanged(): Unit {
         let registry = SvgFontRegistry.defaultRegistry()
         let layout = m5LayoutOf(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Hershey\" " +
-            "font-size=\"10\">fi</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Hershey\" ")
+                .append("font-size=\"10\">fi</text></svg>")
+                .toString(),
             registry
         )
         @Assert(layout.glyphs.size == 2)

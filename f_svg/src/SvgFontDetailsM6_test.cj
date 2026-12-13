@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.*
 import std.unittest.*
@@ -165,8 +166,9 @@ public class SvgFontDetailsM6_test {
         let (initial, _) = styleOf("")
         @Assert(initial.fontStretch() == SvgFontStretch.Normal)
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"p\" font-stretch=\"80%\">" +
-            "<rect id=\"r\"/></g></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"p\" font-stretch=\"80%\">")
+                .append("<rect id=\"r\"/></g></svg>")
+                .toString()
         )
         let tree = SvgStyleResolver().compute(document.root)
         @Assert(m5StyleOf(tree, document.elementById("r")).fontStretch().percentage() == 80.0)
@@ -216,8 +218,9 @@ public class SvgFontDetailsM6_test {
     @TestCase
     public func featureMerge(): Unit {
         let (style, _) = styleOf(
-            "font-variant-ligatures=\"none\" font-feature-settings=\"&quot;liga&quot; 1, &quot;kern&quot; 0\"" +
-            " font-kerning=\"normal\""
+            StringGenerator("font-variant-ligatures=\"none\" font-feature-settings=\"&quot;liga&quot; 1, &quot;kern&quot; 0\"")
+                .append(" font-kerning=\"normal\"")
+                .toString()
         )
         let features = style.fontFeatures()
         @Assert(features.enabled("liga"))
@@ -258,9 +261,10 @@ public class SvgFontDetailsM6_test {
     @TestCase
     public func decorationLonghands(): Unit {
         let (style, _) = styleOf(
-            "text-decoration-line=\"underline line-through\" text-decoration-style=\"wavy\" " +
-            "text-decoration-color=\"red\" text-decoration-thickness=\"2\" " +
-            "text-underline-position=\"above\""
+            StringGenerator("text-decoration-line=\"underline line-through\" text-decoration-style=\"wavy\" ")
+                .append("text-decoration-color=\"red\" text-decoration-thickness=\"2\" ")
+                .append("text-underline-position=\"above\"")
+                .toString()
         )
         @Assert(style.textDecoration().underline)
         @Assert(style.textDecoration().lineThrough)
@@ -333,14 +337,16 @@ public class SvgFontDetailsM6_test {
     @TestCase
     public func pathLengthDashRendering(): Unit {
         let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"4\">" +
-            "<line x1=\"0\" y1=\"2\" x2=\"40\" y2=\"2\" stroke=\"red\" stroke-width=\"2\" " +
-            "stroke-dasharray=\"4 4\"/></svg>"
+            StringGenerator("<line x1=\"0\" y1=\"2\" x2=\"40\" y2=\"2\" stroke=\"red\" stroke-width=\"2\" ")
+                .append("stroke-dasharray=\"4 4\"/></svg>")
+                .toString()
         let plain = SvgRenderer(options: SvgRenderOptions(width: 40, height: 4)).render(SvgParser.parse(svg))
         let scaled = SvgRenderer(options: SvgRenderOptions(width: 40, height: 4)).render(
             SvgParser.parse(
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"4\">" +
-                "<line x1=\"0\" y1=\"2\" x2=\"40\" y2=\"2\" stroke=\"red\" stroke-width=\"2\" " +
-                "pathLength=\"20\" stroke-dasharray=\"4 4\"/></svg>"
+                StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"4\">")
+                    .append("<line x1=\"0\" y1=\"2\" x2=\"40\" y2=\"2\" stroke=\"red\" stroke-width=\"2\" ")
+                    .append("pathLength=\"20\" stroke-dasharray=\"4 4\"/></svg>")
+                    .toString()
             )
         )
         @Assert(plain.pixels != scaled.pixels)
@@ -409,8 +415,9 @@ public class SvgFontDetailsM6_test {
             registry
         )
         let (_, stretched) = textLayout(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"M4\" font-size=\"10\" " +
-            "font-stretch=\"80%\">A</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"M4\" font-size=\"10\" ")
+                .append("font-stretch=\"80%\">A</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(normal.advance - 6.0) < 1e-9)
@@ -429,8 +436,9 @@ public class SvgFontDetailsM6_test {
             registry
         )
         let (_, caps) = textLayout(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Caps\" font-size=\"10\" " +
-            "font-variant=\"small-caps\">a</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Caps\" font-size=\"10\" ")
+                .append("font-variant=\"small-caps\">a</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(normal.advance - 5.0) < 1e-9)
@@ -445,8 +453,9 @@ public class SvgFontDetailsM6_test {
         let registry = SvgFontRegistry()
         registry.register("Caps", M6CapsFont())
         let (renderer, layout) = textLayout(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Caps\" font-size=\"10\" " +
-            "font-variant=\"small-caps\">c</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Caps\" font-size=\"10\" ")
+                .append("font-variant=\"small-caps\">c</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(layout.advance - 5.0) < 1e-9)
@@ -473,14 +482,16 @@ public class SvgFontDetailsM6_test {
         )
         @Assert(abs(normal.advance - 6.0) < 1e-9)
         let (_, adjusted) = textLayout(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"OS2\" font-size=\"10\" " +
-            "font-size-adjust=\"0.75\">A</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"OS2\" font-size=\"10\" ")
+                .append("font-size-adjust=\"0.75\">A</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(adjusted.advance - 9.0) < 1e-9)
         let (_, none) = textLayout(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"OS2\" font-size=\"10\" " +
-            "font-size-adjust=\"none\">A</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"OS2\" font-size=\"10\" ")
+                .append("font-size-adjust=\"none\">A</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(none.advance - 6.0) < 1e-9)
@@ -492,8 +503,9 @@ public class SvgFontDetailsM6_test {
         let registry = SvgFontRegistry()
         registry.register("NoOS2", SvgTrueTypeFont.parse(m5BuildLayoutTtf([500, 600, 700, 800])))
         let (renderer, layout) = textLayout(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"NoOS2\" font-size=\"10\" " +
-            "font-size-adjust=\"0.75\">A</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"NoOS2\" font-size=\"10\" ")
+                .append("font-size-adjust=\"0.75\">A</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(layout.advance - 6.0) < 1e-9)
@@ -514,8 +526,11 @@ public class SvgFontDetailsM6_test {
             entries.add("&quot;" + m6TagName(index) + "&quot; 1")
         }
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Hershey\" " +
-            "font-feature-settings=\"" + joinTestStrings(entries, ", ") + "\">A</text></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Hershey\" ")
+                .append("font-feature-settings=\"")
+                .append(joinTestStrings(entries, ", "))
+                .append("\">A</text></svg>")
+                .toString()
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         renderer.render(document)
@@ -538,9 +553,10 @@ public class SvgFontDetailsM6_test {
             SvgTrueTypeFont.parse(m5BuildLayoutTtf([500, 600, 700, 800], os2: m6Os2Table(500)))
         )
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-size=\"10\" " +
-            "font-size-adjust=\"0.75\"><tspan font-family=\"NoOS2\">A</tspan>" +
-            "<tspan font-family=\"OS2\">A</tspan></text></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-size=\"10\" ")
+                .append("font-size-adjust=\"0.75\"><tspan font-family=\"NoOS2\">A</tspan>")
+                .append("<tspan font-family=\"OS2\">A</tspan></text></svg>")
+                .toString()
         )
         let tree = SvgStyleResolver().compute(document.root)
         let element = document.elementsByTag("text")[0]
@@ -576,16 +592,18 @@ public class SvgFontDetailsM6_test {
             )
         )
         let (_, combined) = textLayout(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Combo\" font-size=\"10\" " +
-            "font-stretch=\"80%\" font-variant=\"small-caps\" font-size-adjust=\"0.75\">a</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Combo\" font-size=\"10\" ")
+                .append("font-stretch=\"80%\" font-variant=\"small-caps\" font-size-adjust=\"0.75\">a</text></svg>")
+                .toString(),
             registry
         )
         // 6.0 × 0.8（stretch）× 0.8（small-caps）× 1.5（size-adjust）。
         @Assert(abs(combined.advance - 5.76) < 1e-9)
         let (_, withLength) = textLayout(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Combo\" font-size=\"10\" " +
-            "font-stretch=\"80%\" font-variant=\"small-caps\" font-size-adjust=\"0.75\" " +
-            "textLength=\"20\" lengthAdjust=\"spacingAndGlyphs\">a</text></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Combo\" font-size=\"10\" ")
+                .append("font-stretch=\"80%\" font-variant=\"small-caps\" font-size-adjust=\"0.75\" ")
+                .append("textLength=\"20\" lengthAdjust=\"spacingAndGlyphs\">a</text></svg>")
+                .toString(),
             registry
         )
         @Assert(abs(withLength.advance - 20.0) < 1e-9)
@@ -598,8 +616,9 @@ public class SvgFontDetailsM6_test {
         let registry = SvgFontRegistry()
         registry.register("Caps", M6CapsFont())
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text id=\"t\" font-family=\"Caps\" font-size=\"14\" " +
-            "text-decoration=\"underline\"><tspan font-size=\"28\">a</tspan></text></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text id=\"t\" font-family=\"Caps\" font-size=\"14\" ")
+                .append("text-decoration=\"underline\"><tspan font-size=\"28\">a</tspan></text></svg>")
+                .toString()
         )
         let tree = SvgStyleResolver().compute(document.root)
         let element = document.elementsByTag("text")[0]

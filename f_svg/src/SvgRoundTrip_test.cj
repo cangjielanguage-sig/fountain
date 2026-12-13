@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.fs.*
@@ -85,29 +86,30 @@ public class SvgRoundTrip_test {
 }
 
 private let M3_ROUND_TRIP_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
-    "<defs>" +
-    "<filter id=\"f\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\" " +
-    "filterUnits=\"userSpaceOnUse\" primitiveUnits=\"objectBoundingBox\">" +
-    "<feGaussianBlur in=\"SourceGraphic\" stdDeviation=\"1 2\" result=\"blur\"/>" +
-    "<feOffset in=\"blur\" dx=\"2\" dy=\"3\"/>" +
-    "<feFlood flood-color=\"#336699\" flood-opacity=\"0.5\"/>" +
-    "<feBlend in2=\"SourceGraphic\" mode=\"screen\"/>" +
-    "<feComposite in2=\"blur\" operator=\"arithmetic\" k1=\"1\" k2=\"0\" k3=\"0\" k4=\"0\"/>" +
-    "<feColorMatrix type=\"matrix\" values=\"1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0\"/>" +
-    "<feTile in=\"blur\"/>" +
-    "<feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge>" +
-    "</filter>" +
-    "<pattern id=\"p\" x=\"0\" y=\"0\" width=\"8\" height=\"8\" patternUnits=\"userSpaceOnUse\" " +
-    "patternContentUnits=\"objectBoundingBox\" patternTransform=\"rotate(45)\" href=\"#base\">" +
-    "<rect width=\"4\" height=\"4\"/>" +
-    "</pattern>" +
-    "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" refX=\"2\" refY=\"3\" " +
-    "markerWidth=\"5\" markerHeight=\"6\" orient=\"auto\" viewBox=\"0 0 10 10\">" +
-    "<path d=\"M 0 0 L 4 4\"/>" +
-    "</marker>" +
-    "</defs>" +
-    "<path d=\"M 0 0 L 10 0\" marker-start=\"url(#m)\" marker-end=\"url(#m)\"/>" +
-    "</svg>"
+    StringGenerator("<defs>")
+        .append("<filter id=\"f\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\" ")
+        .append("filterUnits=\"userSpaceOnUse\" primitiveUnits=\"objectBoundingBox\">")
+        .append("<feGaussianBlur in=\"SourceGraphic\" stdDeviation=\"1 2\" result=\"blur\"/>")
+        .append("<feOffset in=\"blur\" dx=\"2\" dy=\"3\"/>")
+        .append("<feFlood flood-color=\"#336699\" flood-opacity=\"0.5\"/>")
+        .append("<feBlend in2=\"SourceGraphic\" mode=\"screen\"/>")
+        .append("<feComposite in2=\"blur\" operator=\"arithmetic\" k1=\"1\" k2=\"0\" k3=\"0\" k4=\"0\"/>")
+        .append("<feColorMatrix type=\"matrix\" values=\"1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0\"/>")
+        .append("<feTile in=\"blur\"/>")
+        .append("<feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge>")
+        .append("</filter>")
+        .append("<pattern id=\"p\" x=\"0\" y=\"0\" width=\"8\" height=\"8\" patternUnits=\"userSpaceOnUse\" ")
+        .append("patternContentUnits=\"objectBoundingBox\" patternTransform=\"rotate(45)\" href=\"#base\">")
+        .append("<rect width=\"4\" height=\"4\"/>")
+        .append("</pattern>")
+        .append("<marker id=\"m\" markerUnits=\"userSpaceOnUse\" refX=\"2\" refY=\"3\" ")
+        .append("markerWidth=\"5\" markerHeight=\"6\" orient=\"auto\" viewBox=\"0 0 10 10\">")
+        .append("<path d=\"M 0 0 L 4 4\"/>")
+        .append("</marker>")
+        .append("</defs>")
+        .append("<path d=\"M 0 0 L 10 0\" marker-start=\"url(#m)\" marker-end=\"url(#m)\"/>")
+        .append("</svg>")
+        .toString()
 
 @Test
 public class SvgRoundTripM3_test {

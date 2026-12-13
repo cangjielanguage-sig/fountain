@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.*
 import std.unittest.*
@@ -40,8 +41,9 @@ public class SvgElementApiM5_test {
     @TestCase
     public func shapeBBox(): Unit {
         let rect = m5ParsedElement(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" x=\"10\" y=\"20\" " +
-            "width=\"30\" height=\"40\"/></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" x=\"10\" y=\"20\" ")
+                .append("width=\"30\" height=\"40\"/></svg>")
+                .toString(),
             "r"
         )
         @Assert(m5BoxNear(rect.getBBox(), 10.0, 20.0, 30.0, 40.0))
@@ -51,14 +53,16 @@ public class SvgElementApiM5_test {
     @TestCase
     public func strokeBBox(): Unit {
         let stroked = m5ParsedElement(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" x=\"10\" y=\"20\" " +
-            "width=\"30\" height=\"40\" stroke=\"red\" stroke-width=\"4\"/></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" x=\"10\" y=\"20\" ")
+                .append("width=\"30\" height=\"40\" stroke=\"red\" stroke-width=\"4\"/></svg>")
+                .toString(),
             "r"
         )
         @Assert(m5BoxNear(stroked.getBBox(options: SvgBBoxOptions(stroke: true)), 8.0, 18.0, 34.0, 44.0))
         let plain = m5ParsedElement(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" x=\"10\" y=\"20\" " +
-            "width=\"30\" height=\"40\" stroke=\"none\" stroke-width=\"4\"/></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" x=\"10\" y=\"20\" ")
+                .append("width=\"30\" height=\"40\" stroke=\"none\" stroke-width=\"4\"/></svg>")
+                .toString(),
             "r"
         )
         @Assert(m5BoxNear(plain.getBBox(options: SvgBBoxOptions(stroke: true)), 10.0, 20.0, 30.0, 40.0))
@@ -68,8 +72,9 @@ public class SvgElementApiM5_test {
     @TestCase
     public func clippedBBox(): Unit {
         let rect = m5ParsedElement(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50\" height=\"50\">" +
-            "<rect id=\"r\" x=\"40\" y=\"0\" width=\"100\" height=\"10\"/></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50\" height=\"50\">")
+                .append("<rect id=\"r\" x=\"40\" y=\"0\" width=\"100\" height=\"10\"/></svg>")
+                .toString(),
             "r"
         )
         @Assert(m5BoxNear(rect.getBBox(options: SvgBBoxOptions(clipped: true)), 40.0, 0.0, 10.0, 10.0))
@@ -80,8 +85,9 @@ public class SvgElementApiM5_test {
     @TestCase
     public func nonRenderableBBox(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><defs id=\"d\"/>" +
-            "<path id=\"p\" d=\"\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><defs id=\"d\"/>")
+                .append("<path id=\"p\" d=\"\"/></svg>")
+                .toString()
         )
         let defs = document.elementById("d") ?? throw invalidValue("缺少 defs")
         @Assert(defs.getBBox().isNone())
@@ -93,16 +99,18 @@ public class SvgElementApiM5_test {
     @TestCase
     public func containerBBox(): Unit {
         let group = m5ParsedElement(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"g\">" +
-            "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\"/>" +
-            "<rect x=\"20\" y=\"5\" width=\"10\" height=\"10\"/></g></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"g\">")
+                .append("<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\"/>")
+                .append("<rect x=\"20\" y=\"5\" width=\"10\" height=\"10\"/></g></svg>")
+                .toString(),
             "g"
         )
         @Assert(m5BoxNear(group.getBBox(), 0.0, 0.0, 30.0, 15.0))
         let transformed = m5ParsedElement(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"g\">" +
-            "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\"/>" +
-            "<rect x=\"20\" y=\"5\" width=\"10\" height=\"10\" transform=\"translate(100,0)\"/></g></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"g\">")
+                .append("<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\"/>")
+                .append("<rect x=\"20\" y=\"5\" width=\"10\" height=\"10\" transform=\"translate(100,0)\"/></g></svg>")
+                .toString(),
             "g"
         )
         @Assert(m5BoxNear(transformed.getBBox(), 0.0, 0.0, 130.0, 15.0))
@@ -112,10 +120,11 @@ public class SvgElementApiM5_test {
     @TestCase
     public func useAndImageBBox(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><rect id=\"r\" width=\"10\" height=\"10\"/></defs>" +
-            "<use id=\"u\" href=\"#r\" x=\"5\" y=\"6\"/>" +
-            "<image id=\"i\" x=\"1\" y=\"2\" width=\"30\" height=\"40\"/>" +
-            "<symbol id=\"s\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><rect id=\"r\" width=\"10\" height=\"10\"/></defs>")
+                .append("<use id=\"u\" href=\"#r\" x=\"5\" y=\"6\"/>")
+                .append("<image id=\"i\" x=\"1\" y=\"2\" width=\"30\" height=\"40\"/>")
+                .append("<symbol id=\"s\"/></svg>")
+                .toString()
         )
         let use = document.elementById("u") ?? throw invalidValue("缺少 use")
         @Assert(m5BoxNear(use.getBBox(), 5.0, 6.0, 10.0, 10.0))
@@ -129,8 +138,9 @@ public class SvgElementApiM5_test {
     @TestCase
     public func ctm(): Unit {
         let rect = m5ParsedElement(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><g transform=\"translate(10,0)\">" +
-            "<rect id=\"r\"/></g></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><g transform=\"translate(10,0)\">")
+                .append("<rect id=\"r\"/></g></svg>")
+                .toString(),
             "r"
         )
         let matrix = rect.getCTM()
@@ -157,8 +167,9 @@ public class SvgElementApiM5_test {
     @TestCase
     public func ctmWithOrigin(): Unit {
         let rect = m5ParsedElement(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" transform=\"rotate(90)\" " +
-            "transform-origin=\"50 50\"/></svg>",
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" transform=\"rotate(90)\" ")
+                .append("transform-origin=\"50 50\"/></svg>")
+                .toString(),
             "r"
         )
         @Assert(m5PointNear(rect.getCTM().apply(SvgPoint(50.0, 50.0)), 50.0, 50.0))
@@ -187,9 +198,10 @@ public class SvgElementApiM5_test {
     @TestCase
     public func queries(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"g\" class=\"a\">" +
-            "<rect id=\"r1\" class=\"a b\"/><circle id=\"c1\" class=\"ab\"/>" +
-            "<rect id=\"r2\" class=\"a skip\"/><circle id=\"c2\"/></g></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"g\" class=\"a\">")
+                .append("<rect id=\"r1\" class=\"a b\"/><circle id=\"c1\" class=\"ab\"/>")
+                .append("<rect id=\"r2\" class=\"a skip\"/><circle id=\"c2\"/></g></svg>")
+                .toString()
         )
         let group = document.elementById("g") ?? throw invalidValue("缺少 g")
         let byClass = group.getElementsByClassName("a")

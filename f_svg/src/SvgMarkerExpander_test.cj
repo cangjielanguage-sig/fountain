@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.*
 import std.unittest.*
@@ -26,24 +27,28 @@ internal func markerStyleOf(shape: SvgElement): SvgComputedStyle {
 }
 
 private let MARKER_DEFS = "<defs>" +
-    "<marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\" refX=\"0\" refY=\"0\">" +
-    "<rect width=\"4\" height=\"4\" fill=\"red\"/></marker>" +
-    "<marker id=\"ref\" markerWidth=\"4\" markerHeight=\"4\" refX=\"5\" refY=\"5\">" +
-    "<rect width=\"4\" height=\"4\" fill=\"red\"/></marker>" +
-    "<marker id=\"auto\" markerWidth=\"4\" markerHeight=\"4\" orient=\"auto\">" +
-    "<rect width=\"4\" height=\"4\" fill=\"red\"/></marker>" +
-    "<marker id=\"reverse\" markerWidth=\"4\" markerHeight=\"4\" orient=\"auto-start-reverse\">" +
-    "<rect width=\"4\" height=\"4\" fill=\"red\"/></marker>" +
-    "<marker id=\"fixed\" markerWidth=\"4\" markerHeight=\"4\" orient=\"45\">" +
-    "<rect width=\"4\" height=\"4\" fill=\"red\"/></marker>" +
-    "<marker id=\"wide\" markerWidth=\"3\" markerHeight=\"3\" viewBox=\"0 0 6 6\">" +
-    "<rect width=\"3\" height=\"3\" fill=\"red\"/></marker>" +
-    "</defs>"
+    StringGenerator("<marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\" refX=\"0\" refY=\"0\">")
+        .append("<rect width=\"4\" height=\"4\" fill=\"red\"/></marker>")
+        .append("<marker id=\"ref\" markerWidth=\"4\" markerHeight=\"4\" refX=\"5\" refY=\"5\">")
+        .append("<rect width=\"4\" height=\"4\" fill=\"red\"/></marker>")
+        .append("<marker id=\"auto\" markerWidth=\"4\" markerHeight=\"4\" orient=\"auto\">")
+        .append("<rect width=\"4\" height=\"4\" fill=\"red\"/></marker>")
+        .append("<marker id=\"reverse\" markerWidth=\"4\" markerHeight=\"4\" orient=\"auto-start-reverse\">")
+        .append("<rect width=\"4\" height=\"4\" fill=\"red\"/></marker>")
+        .append("<marker id=\"fixed\" markerWidth=\"4\" markerHeight=\"4\" orient=\"45\">")
+        .append("<rect width=\"4\" height=\"4\" fill=\"red\"/></marker>")
+        .append("<marker id=\"wide\" markerWidth=\"3\" markerHeight=\"3\" viewBox=\"0 0 6 6\">")
+        .append("<rect width=\"3\" height=\"3\" fill=\"red\"/></marker>")
+        .append("</defs>")
+        .toString()
 
 private func markerDocument(body: String): SvgDocument {
     SvgParser.parse(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
-        MARKER_DEFS + body + "</svg>"
+        StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">")
+            .append(MARKER_DEFS)
+            .append(body)
+            .append("</svg>")
+            .toString()
     )
 }
 
@@ -53,8 +58,9 @@ public class SvgMarkerExpander_test {
     @TestCase
     public func vertexDerivation(): Unit {
         let lineDocument = markerDocument(
-            "<line x1=\"0\" y1=\"0\" x2=\"10\" y2=\"0\" marker-start=\"url(#m)\" " +
-            "marker-end=\"url(#m)\"/>"
+            StringGenerator("<line x1=\"0\" y1=\"0\" x2=\"10\" y2=\"0\" marker-start=\"url(#m)\" ")
+                .append("marker-end=\"url(#m)\"/>")
+                .toString()
         )
         let line = (lineDocument.root.child("line").getOrThrow() as SvgLine).getOrThrow()
         let lineInstances = SvgMarkerExpander(root: Some(lineDocument.root))
@@ -66,8 +72,9 @@ public class SvgMarkerExpander_test {
         @Assert(near(endPoint.x, 10.0) && near(endPoint.y, 0.0))
 
         let polylineDocument = markerDocument(
-            "<polyline points=\"0,0 5,5 10,0\" fill=\"none\" stroke=\"black\" " +
-            "marker-mid=\"url(#m)\"/>"
+            StringGenerator("<polyline points=\"0,0 5,5 10,0\" fill=\"none\" stroke=\"black\" ")
+                .append("marker-mid=\"url(#m)\"/>")
+                .toString()
         )
         let polyline = (polylineDocument.root.child("polyline").getOrThrow() as SvgPolyline)
             .getOrThrow()
@@ -78,8 +85,9 @@ public class SvgMarkerExpander_test {
         @Assert(near(middle.x, 5.0) && near(middle.y, 5.0))
 
         let pathDocument = markerDocument(
-            "<path d=\"M 0 0 L 10 0 L 20 0\" fill=\"none\" stroke=\"black\" " +
-            "marker-start=\"url(#m)\" marker-mid=\"url(#m)\" marker-end=\"url(#m)\"/>"
+            StringGenerator("<path d=\"M 0 0 L 10 0 L 20 0\" fill=\"none\" stroke=\"black\" ")
+                .append("marker-start=\"url(#m)\" marker-mid=\"url(#m)\" marker-end=\"url(#m)\"/>")
+                .toString()
         )
         let path = (pathDocument.root.child("path").getOrThrow() as SvgPath).getOrThrow()
         let pathInstances = SvgMarkerExpander(root: Some(pathDocument.root))
@@ -91,8 +99,9 @@ public class SvgMarkerExpander_test {
     @TestCase
     public func closedPathMid(): Unit {
         let document = markerDocument(
-            "<polygon points=\"0,0 10,0 10,10 0,0\" fill=\"none\" stroke=\"black\" " +
-            "marker-mid=\"url(#m)\"/>"
+            StringGenerator("<polygon points=\"0,0 10,0 10,10 0,0\" fill=\"none\" stroke=\"black\" ")
+                .append("marker-mid=\"url(#m)\"/>")
+                .toString()
         )
         let polygon = (document.root.child("polygon").getOrThrow() as SvgPolygon).getOrThrow()
         let instances = SvgMarkerExpander(root: Some(document.root))
@@ -128,8 +137,9 @@ public class SvgMarkerExpander_test {
     @TestCase
     public func strokeWidthScaling(): Unit {
         let document = markerDocument(
-            "<line x1=\"0\" y1=\"0\" x2=\"30\" y2=\"0\" stroke-width=\"4\" " +
-            "marker-start=\"url(#wide)\"/>"
+            StringGenerator("<line x1=\"0\" y1=\"0\" x2=\"30\" y2=\"0\" stroke-width=\"4\" ")
+                .append("marker-start=\"url(#wide)\"/>")
+                .toString()
         )
         let line = (document.root.child("line").getOrThrow() as SvgLine).getOrThrow()
         let instances = SvgMarkerExpander(root: Some(document.root))
@@ -200,15 +210,17 @@ public class SvgMarkerExpander_test {
         let depth = StringBuilder("<defs>")
         for (index in 0..70) {
             depth.append("<marker id=\"d${index}\" href=\"#d${index + 1}\" " +
-                "markerWidth=\"4\" markerHeight=\"4\"><rect width=\"4\" height=\"4\" " +
-                "fill=\"red\"/></marker>")
+                StringGenerator("markerWidth=\"4\" markerHeight=\"4\"><rect width=\"4\" height=\"4\" ")
+                    .append("fill=\"red\"/></marker>")
+                    .toString())
         }
         depth.append("<marker id=\"d70\" markerWidth=\"4\" markerHeight=\"4\">" +
             "<rect width=\"4\" height=\"4\" fill=\"red\"/></marker></defs>")
         let depthDocument = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
-            depth.toString() +
-            "<line x1=\"0\" y1=\"0\" x2=\"10\" y2=\"0\" marker-start=\"url(#d0)\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
+                .append(depth.toString())
+                .append("<line x1=\"0\" y1=\"0\" x2=\"10\" y2=\"0\" marker-start=\"url(#d0)\"/></svg>")
+                .toString()
         )
         let depthLine = (depthDocument.root.child("line").getOrThrow() as SvgLine).getOrThrow()
         let error = expectSvgException(
@@ -227,8 +239,9 @@ public class SvgMarkerRender_test {
     @TestCase
     public func markerRendered(): Unit {
         let document = markerDocument(
-            "<line x1=\"5\" y1=\"5\" x2=\"25\" y2=\"5\" stroke=\"black\" " +
-            "marker-start=\"url(#m)\" marker-end=\"url(#m)\"/>"
+            StringGenerator("<line x1=\"5\" y1=\"5\" x2=\"25\" y2=\"5\" stroke=\"black\" ")
+                .append("marker-start=\"url(#m)\" marker-end=\"url(#m)\"/>")
+                .toString()
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         @Assert(colorNear(bitmap.pixel(5, 5), SvgColor.fromRgb(255, 0, 0)))
@@ -243,12 +256,13 @@ public class SvgMarkerClipM3_test {
     @TestCase
     public func markerContentClipped(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">" +
-            "<defs><clipPath id=\"c\"><rect x=\"0\" y=\"0\" width=\"2\" height=\"4\"/></clipPath>" +
-            "<marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">" +
-            "<rect width=\"4\" height=\"4\" fill=\"red\" clip-path=\"url(#c)\"/></marker></defs>" +
-            "<line x1=\"10\" y1=\"10\" x2=\"25\" y2=\"10\" stroke=\"black\" " +
-            "marker-start=\"url(#m)\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">")
+                .append("<defs><clipPath id=\"c\"><rect x=\"0\" y=\"0\" width=\"2\" height=\"4\"/></clipPath>")
+                .append("<marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">")
+                .append("<rect width=\"4\" height=\"4\" fill=\"red\" clip-path=\"url(#c)\"/></marker></defs>")
+                .append("<line x1=\"10\" y1=\"10\" x2=\"25\" y2=\"10\" stroke=\"black\" ")
+                .append("marker-start=\"url(#m)\"/></svg>")
+                .toString()
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         @Assert(colorNear(bitmap.pixel(10, 10), SvgColor.fromRgb(255, 0, 0)))
@@ -262,8 +276,9 @@ public class SvgMarkerSubpathM3_test {
     @TestCase
     public func multipleSubpathsDeriveMarkers(): Unit {
         let document = markerDocument(
-            "<path d=\"M 0 0 L 10 0 M 20 0 L 30 0\" fill=\"none\" stroke=\"black\" " +
-            "marker-start=\"url(#m)\" marker-end=\"url(#m)\"/>"
+            StringGenerator("<path d=\"M 0 0 L 10 0 M 20 0 L 30 0\" fill=\"none\" stroke=\"black\" ")
+                .append("marker-start=\"url(#m)\" marker-end=\"url(#m)\"/>")
+                .toString()
         )
         let path = (document.root.child("path").getOrThrow() as SvgPath).getOrThrow()
         let instances = SvgMarkerExpander(root: Some(document.root))
@@ -286,12 +301,13 @@ public class SvgMarkerEffectsM3_test {
     @TestCase
     public func markerContentMaskAndFilter(): Unit {
         let filtered = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">" +
-            "<defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" " +
-            "width=\"8\" height=\"8\"><feOffset dx=\"2\" dy=\"0\"/></filter>" +
-            "<marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">" +
-            "<rect width=\"4\" height=\"4\" fill=\"red\" filter=\"url(#f)\"/></marker></defs>" +
-            "<line x1=\"10\" y1=\"10\" x2=\"25\" y2=\"10\" stroke=\"black\" marker-start=\"url(#m)\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">")
+                .append("<defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" ")
+                .append("width=\"8\" height=\"8\"><feOffset dx=\"2\" dy=\"0\"/></filter>")
+                .append("<marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">")
+                .append("<rect width=\"4\" height=\"4\" fill=\"red\" filter=\"url(#f)\"/></marker></defs>")
+                .append("<line x1=\"10\" y1=\"10\" x2=\"25\" y2=\"10\" stroke=\"black\" marker-start=\"url(#m)\"/></svg>")
+                .toString()
         )
         let filteredBitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
             .render(filtered)
@@ -300,11 +316,12 @@ public class SvgMarkerEffectsM3_test {
         @Assert(filteredBitmap.pixel(15, 10).alpha == 0.0)
 
         let masked = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">" +
-            "<defs><mask id=\"m\"><rect x=\"0\" y=\"0\" width=\"2\" height=\"4\" fill=\"white\"/></mask>" +
-            "<marker id=\"mk\" markerWidth=\"4\" markerHeight=\"4\">" +
-            "<rect width=\"4\" height=\"4\" fill=\"red\" mask=\"url(#m)\"/></marker></defs>" +
-            "<line x1=\"10\" y1=\"10\" x2=\"25\" y2=\"10\" stroke=\"black\" marker-start=\"url(#mk)\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\">")
+                .append("<defs><mask id=\"m\"><rect x=\"0\" y=\"0\" width=\"2\" height=\"4\" fill=\"white\"/></mask>")
+                .append("<marker id=\"mk\" markerWidth=\"4\" markerHeight=\"4\">")
+                .append("<rect width=\"4\" height=\"4\" fill=\"red\" mask=\"url(#m)\"/></marker></defs>")
+                .append("<line x1=\"10\" y1=\"10\" x2=\"25\" y2=\"10\" stroke=\"black\" marker-start=\"url(#mk)\"/></svg>")
+                .toString()
         )
         let maskedBitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(masked)
         @Assert(colorNear(maskedBitmap.pixel(10, 10), SvgColor.fromRgb(255, 0, 0)))

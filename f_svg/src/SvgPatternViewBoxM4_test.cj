@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -38,8 +39,9 @@ public class SvgPatternViewBoxM4_test {
         @Assert(pattern.preserveAspectRatio.slice)
 
         let document = SvgParser.parse(
-            "<svg><pattern id=\"p\" viewBox=\"0 0 10 20\" " +
-            "preserveAspectRatio=\"xMinYMax slice\"/></svg>"
+            StringGenerator("<svg><pattern id=\"p\" viewBox=\"0 0 10 20\" ")
+                .append("preserveAspectRatio=\"xMinYMax slice\"/></svg>")
+                .toString()
         )
         let parsed = (document.root.child("pattern").getOrThrow() as SvgPattern).getOrThrow()
         @Assert(parsed.viewBox.getOrThrow().height == 20.0)
@@ -54,9 +56,10 @@ public class SvgPatternViewBoxM4_test {
     @TestCase
     public func viewBoxScaling(): Unit {
         let document = svgDoc(
-            '<pattern id="p" width="20" height="20" patternUnits="userSpaceOnUse" ' +
-            'viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></pattern>' +
-            '<rect width="40" height="40" fill="url(#p)"/>',
+            StringGenerator('<pattern id="p" width="20" height="20" patternUnits="userSpaceOnUse" ')
+                .append('viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></pattern>')
+                .append('<rect width="40" height="40" fill="url(#p)"/>')
+                .toString(),
             width: 40,
             height: 40
         )
@@ -71,10 +74,11 @@ public class SvgPatternViewBoxM4_test {
     @TestCase
     public func viewBoxIgnoresContentUnits(): Unit {
         let document = svgDoc(
-            '<pattern id="p" width="20" height="20" patternUnits="userSpaceOnUse" ' +
-            'patternContentUnits="objectBoundingBox" viewBox="0 0 10 10">' +
-            '<rect width="10" height="10" fill="red"/></pattern>' +
-            '<rect width="20" height="20" fill="url(#p)"/>',
+            StringGenerator('<pattern id="p" width="20" height="20" patternUnits="userSpaceOnUse" ')
+                .append('patternContentUnits="objectBoundingBox" viewBox="0 0 10 10">')
+                .append('<rect width="10" height="10" fill="red"/></pattern>')
+                .append('<rect width="20" height="20" fill="url(#p)"/>')
+                .toString(),
             width: 20,
             height: 20
         )
@@ -86,9 +90,10 @@ public class SvgPatternViewBoxM4_test {
     @TestCase
     public func sliceAndMeet(): Unit {
         let meet = svgDoc(
-            '<pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse" ' +
-            'viewBox="0 0 10 5"><rect width="10" height="5" fill="red"/></pattern>' +
-            '<rect width="10" height="10" fill="url(#p)"/>',
+            StringGenerator('<pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse" ')
+                .append('viewBox="0 0 10 5"><rect width="10" height="5" fill="red"/></pattern>')
+                .append('<rect width="10" height="10" fill="url(#p)"/>')
+                .toString(),
             width: 10,
             height: 10
         )
@@ -97,10 +102,11 @@ public class SvgPatternViewBoxM4_test {
         @Assert(m4PatternRed(meetBitmap, 5, 5))
 
         let slice = svgDoc(
-            '<pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse" ' +
-            'viewBox="0 0 10 5" preserveAspectRatio="xMidYMid slice">' +
-            '<rect width="10" height="5" fill="red"/></pattern>' +
-            '<rect width="10" height="10" fill="url(#p)"/>',
+            StringGenerator('<pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse" ')
+                .append('viewBox="0 0 10 5" preserveAspectRatio="xMidYMid slice">')
+                .append('<rect width="10" height="5" fill="red"/></pattern>')
+                .append('<rect width="10" height="10" fill="url(#p)"/>')
+                .toString(),
             width: 10,
             height: 10
         )
@@ -113,9 +119,10 @@ public class SvgPatternViewBoxM4_test {
     @TestCase
     public func noViewBoxUnchanged(): Unit {
         let document = svgDoc(
-            '<pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse">' +
-            '<rect width="5" height="5" fill="red"/></pattern>' +
-            '<rect width="20" height="10" fill="url(#p)"/>',
+            StringGenerator('<pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse">')
+                .append('<rect width="5" height="5" fill="red"/></pattern>')
+                .append('<rect width="20" height="10" fill="url(#p)"/>')
+                .toString(),
             width: 20,
             height: 10
         )
@@ -129,10 +136,11 @@ public class SvgPatternViewBoxM4_test {
     @TestCase
     public func patternTransformComposition(): Unit {
         let document = svgDoc(
-            '<pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse" ' +
-            'viewBox="0 0 5 5" patternTransform="translate(5,0)">' +
-            '<rect width="5" height="5" fill="red"/></pattern>' +
-            '<rect width="20" height="10" fill="url(#p)"/>',
+            StringGenerator('<pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse" ')
+                .append('viewBox="0 0 5 5" patternTransform="translate(5,0)">')
+                .append('<rect width="5" height="5" fill="red"/></pattern>')
+                .append('<rect width="20" height="10" fill="url(#p)"/>')
+                .toString(),
             width: 20,
             height: 10
         )

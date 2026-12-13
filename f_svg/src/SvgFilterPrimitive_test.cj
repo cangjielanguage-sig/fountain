@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.*
 import std.unittest.*
@@ -230,14 +231,15 @@ public class SvgFilterPrimitive_test {
     @TestCase
     public func blurOffsetMergeGolden(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
-            "<defs><filter id=\"f\" x=\"0\" y=\"0\" width=\"20\" height=\"20\" " +
-            "filterUnits=\"userSpaceOnUse\">" +
-            "<feGaussianBlur stdDeviation=\"1\" result=\"blur\"/>" +
-            "<feOffset in=\"blur\" dx=\"5\" dy=\"5\" result=\"shifted\"/>" +
-            "<feMerge><feMergeNode in=\"shifted\"/><feMergeNode in=\"SourceGraphic\"/></feMerge>" +
-            "</filter></defs>" +
-            "<rect x=\"0\" y=\"0\" width=\"4\" height=\"4\" fill=\"red\" filter=\"url(#f)\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
+                .append("<defs><filter id=\"f\" x=\"0\" y=\"0\" width=\"20\" height=\"20\" ")
+                .append("filterUnits=\"userSpaceOnUse\">")
+                .append("<feGaussianBlur stdDeviation=\"1\" result=\"blur\"/>")
+                .append("<feOffset in=\"blur\" dx=\"5\" dy=\"5\" result=\"shifted\"/>")
+                .append("<feMerge><feMergeNode in=\"shifted\"/><feMergeNode in=\"SourceGraphic\"/></feMerge>")
+                .append("</filter></defs>")
+                .append("<rect x=\"0\" y=\"0\" width=\"4\" height=\"4\" fill=\"red\" filter=\"url(#f)\"/></svg>")
+                .toString()
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         let shifted = bitmap.pixel(7, 7)
@@ -255,8 +257,9 @@ public class SvgFilterChainM3_test {
     @TestCase
     public func singleDeviation(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" x=\"0\" y=\"0\" width=\"9\" height=\"9\" " +
-            "filterUnits=\"userSpaceOnUse\"><feGaussianBlur stdDeviation=\"1\"/></filter></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" x=\"0\" y=\"0\" width=\"9\" height=\"9\" ")
+                .append("filterUnits=\"userSpaceOnUse\"><feGaussianBlur stdDeviation=\"1\"/></filter></defs></svg>")
+                .toString()
         )
         let filter = filterOf(document)
         let source = SvgBitmap(9, 9)
@@ -276,8 +279,9 @@ public class SvgFilterChainM3_test {
     @TestCase
     public func negativeDeviation(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" x=\"0\" y=\"0\" width=\"4\" height=\"4\" " +
-            "filterUnits=\"userSpaceOnUse\"><feGaussianBlur stdDeviation=\"-1\"/></filter></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" x=\"0\" y=\"0\" width=\"4\" height=\"4\" ")
+                .append("filterUnits=\"userSpaceOnUse\"><feGaussianBlur stdDeviation=\"-1\"/></filter></defs></svg>")
+                .toString()
         )
         let filter = filterOf(document)
         let source = filledBitmap(4, 4, SvgColor.fromRgb(10, 20, 30))
@@ -303,10 +307,11 @@ public class SvgFilterChainM3_test {
     @TestCase
     public func implicitChaining(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" " +
-            "filterUnits=\"userSpaceOnUse\">" +
-            "<feFlood flood-color=\"red\" result=\"a\"/>" +
-            "<feOffset dx=\"2\" dy=\"0\"/></filter></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" ")
+                .append("filterUnits=\"userSpaceOnUse\">")
+                .append("<feFlood flood-color=\"red\" result=\"a\"/>")
+                .append("<feOffset dx=\"2\" dy=\"0\"/></filter></defs></svg>")
+                .toString()
         )
         let filter = filterOf(document)
         let source = SvgBitmap(10, 10)
@@ -329,14 +334,16 @@ public class SvgFilterPrimitiveUnitsM3_test {
     @TestCase
     public func objectBoundingBoxScalesDeviation(): Unit {
         let objectUnits = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" primitiveUnits=\"objectBoundingBox\" " +
-            "filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"20\" height=\"10\">" +
-            "<feGaussianBlur stdDeviation=\"0.1\"/></filter></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" primitiveUnits=\"objectBoundingBox\" ")
+                .append("filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"20\" height=\"10\">")
+                .append("<feGaussianBlur stdDeviation=\"0.1\"/></filter></defs></svg>")
+                .toString()
         )
         let userUnits = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" primitiveUnits=\"userSpaceOnUse\" " +
-            "filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"20\" height=\"10\">" +
-            "<feGaussianBlur stdDeviation=\"0.1\"/></filter></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" primitiveUnits=\"userSpaceOnUse\" ")
+                .append("filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"20\" height=\"10\">")
+                .append("<feGaussianBlur stdDeviation=\"0.1\"/></filter></defs></svg>")
+                .toString()
         )
         let source = SvgBitmap(20, 10)
         source.setPixel(10, 5, SvgColor.fromRgb(255, 255, 255))
@@ -364,10 +371,11 @@ public class SvgFilterPrimitiveUnitsM3_test {
     @TestCase
     public func primitiveUnitsMultiplyCtmScale(): Unit {
         let document = SvgParser.parse(
-            "<svg><defs><filter id=\"f\" primitiveUnits=\"objectBoundingBox\" " +
-            "filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"40\" height=\"40\">" +
-            "<feOffset dx=\"0.1\" dy=\"0\"/>" +
-            "</filter></defs></svg>"
+            StringGenerator("<svg><defs><filter id=\"f\" primitiveUnits=\"objectBoundingBox\" ")
+                .append("filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"40\" height=\"40\">")
+                .append("<feOffset dx=\"0.1\" dy=\"0\"/>")
+                .append("</filter></defs></svg>")
+                .toString()
         )
         let source = SvgBitmap(40, 40)
         source.setPixel(10, 10, SvgColor.fromRgb(255, 255, 255))

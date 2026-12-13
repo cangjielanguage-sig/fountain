@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.*
 import std.unittest.*
@@ -60,9 +61,14 @@ public class SvgTextToleranceM6_test {
             " shape-rendering=\"" + shape + "\""
         }
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"120\">" +
-            "<text x=\"5\" y=\"10\" font-family=\"Curve\" font-size=\"100\" fill=\"red\" " +
-            "text-rendering=\"" + hint + "\"" + shapeAttr + ">A</text></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"120\">")
+                .append("<text x=\"5\" y=\"10\" font-family=\"Curve\" font-size=\"100\" fill=\"red\" ")
+                .append("text-rendering=\"")
+                .append(hint)
+                .append("\"")
+                .append(shapeAttr)
+                .append(">A</text></svg>")
+                .toString()
         )
         SvgRenderer(
             options: SvgRenderOptions(width: 120, height: 120, samplesPerPixel: 1, fonts: registry)
@@ -73,8 +79,9 @@ public class SvgTextToleranceM6_test {
     @TestCase
     public func textToleranceFactors(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
-            "<text id=\"a\">A</text></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\">")
+                .append("<text id=\"a\">A</text></svg>")
+                .toString()
         )
         let tree = SvgStyleResolver().compute(document.root)
         let text = document.elementsByTag("text")[0]

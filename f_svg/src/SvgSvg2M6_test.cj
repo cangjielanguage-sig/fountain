@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -108,8 +109,9 @@ public class SvgSvg2M6_test {
     @TestCase
     public func autoSize(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"auto\" height=\"auto\" " +
-            "viewBox=\"0 0 10 20\"><rect x=\"0\" y=\"0\" width=\"10\" height=\"20\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"auto\" height=\"auto\" ")
+                .append("viewBox=\"0 0 10 20\"><rect x=\"0\" y=\"0\" width=\"10\" height=\"20\"/></svg>")
+                .toString()
         )
         let resolver = SvgStyleResolver()
         let styles = resolver.compute(document.root)
