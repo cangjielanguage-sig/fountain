@@ -111,6 +111,8 @@ public class PostgresEvolutionLease <: EvolutionLease & RootService {
 private func pgLeaseTextOf(value: Any): String {
     match(value){
         case text: String => text
+        // 可空列经 toMap 返回 Option<String>
+        case option: Option<String> => option ?? ''
         case _ => ''
     }
 }
