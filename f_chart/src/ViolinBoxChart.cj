@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -191,16 +192,18 @@ public class ViolinBoxChart <: Chart {
                 for (step in 0..widths.size) {
                     let half = widths[step] / peak * maxHalf
                     path.append(
-                        " L ${formatSvgNumber(center + half)} " +
-                        "${formatSvgNumber(yScale.scale(points[step]))}"
+                        StringGenerator(" L ${formatSvgNumber(center + half)} ")
+                            .append("${formatSvgNumber(yScale.scale(points[step]))}")
+                            .toString()
                     )
                 }
                 var reverse = widths.size - 1
                 while (reverse >= 0) {
                     let half = widths[reverse] / peak * maxHalf
                     path.append(
-                        " L ${formatSvgNumber(center - half)} " +
-                        "${formatSvgNumber(yScale.scale(points[reverse]))}"
+                        StringGenerator(" L ${formatSvgNumber(center - half)} ")
+                            .append("${formatSvgNumber(yScale.scale(points[reverse]))}")
+                            .toString()
                     )
                     reverse--
                 }

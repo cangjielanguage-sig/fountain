@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -417,8 +418,9 @@ public class LineChart <: Chart {
                         let control = segment[index - 1]
                         let current = segment[index]
                         builder.append(
-                            " Q ${formatSvgNumber(control.x)} ${formatSvgNumber(control.y)} " +
-                            "${formatSvgNumber(current.x)} ${formatSvgNumber(current.y)}"
+                            StringGenerator(" Q ${formatSvgNumber(control.x)} ${formatSvgNumber(control.y)} ")
+                                .append("${formatSvgNumber(current.x)} ${formatSvgNumber(current.y)}")
+                                .toString()
                         )
                     } else {
                         let current = segment[index]

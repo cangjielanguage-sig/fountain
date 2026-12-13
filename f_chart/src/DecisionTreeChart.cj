@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -225,9 +226,10 @@ public class DecisionTreeChart <: Chart {
                 let endY = child.y
                 let midY = (startY + endY) / 2.0
                 kit.path(
-                    "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
-                        " V ${formatSvgNumber(midY)} H ${formatSvgNumber(endX)}" +
-                        " V ${formatSvgNumber(endY)}",
+                    StringGenerator("M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}")
+                        .append(" V ${formatSvgNumber(midY)} H ${formatSvgNumber(endX)}")
+                        .append(" V ${formatSvgNumber(endY)}")
+                        .toString(),
                     fill: "none",
                     stroke: config.theme.axisColor,
                     strokeWidth: 1.5,

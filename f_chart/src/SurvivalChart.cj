@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -227,19 +228,22 @@ public class SurvivalChart <: Chart {
             let color = colorOf(series, index, config)
             let path = StringBuilder()
             path.append(
-                "M ${formatSvgNumber(xScale.scale(series.points[0].time))} " +
-                "${formatSvgNumber(yScale.scale(series.points[0].survival))}"
+                StringGenerator("M ${formatSvgNumber(xScale.scale(series.points[0].time))} ")
+                    .append("${formatSvgNumber(yScale.scale(series.points[0].survival))}")
+                    .toString()
             )
             for (pointIndex in 1..series.points.size) {
                 let previous = series.points[pointIndex - 1]
                 let current = series.points[pointIndex]
                 path.append(
-                    " L ${formatSvgNumber(xScale.scale(current.time))} " +
-                    "${formatSvgNumber(yScale.scale(previous.survival))}"
+                    StringGenerator(" L ${formatSvgNumber(xScale.scale(current.time))} ")
+                        .append("${formatSvgNumber(yScale.scale(previous.survival))}")
+                        .toString()
                 )
                 path.append(
-                    " L ${formatSvgNumber(xScale.scale(current.time))} " +
-                    "${formatSvgNumber(yScale.scale(current.survival))}"
+                    StringGenerator(" L ${formatSvgNumber(xScale.scale(current.time))} ")
+                        .append("${formatSvgNumber(yScale.scale(current.survival))}")
+                        .toString()
                 )
             }
             kit.path(

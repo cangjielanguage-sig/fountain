@@ -227,9 +227,10 @@ internal func chordArcPath(
     let endX = centerX + radius * cos(endAngle)
     let endY = centerY + radius * sin(endAngle)
     let largeArc = if (endAngle - startAngle > 3.141592653589793) { 1 } else { 0 }
-    "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
-        " A ${formatSvgNumber(radius)} ${formatSvgNumber(radius)} 0 ${largeArc} 1" +
-        " ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}"
+    StringGenerator("M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}")
+        .append(" A ${formatSvgNumber(radius)} ${formatSvgNumber(radius)} 0 ${largeArc} 1")
+        .append(" ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}")
+        .toString()
 }
 
 /** 链接值 → 带状线宽：1px 到 7px。 */

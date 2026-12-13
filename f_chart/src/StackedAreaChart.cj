@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -198,15 +199,17 @@ public class StackedAreaChart <: Chart {
             )
             for (category in 1..labels.size) {
                 areaBuilder.append(
-                    " L ${formatSvgNumber(band.center(category))} " +
-                    "${formatSvgNumber(yScale.scale(upper[category]))}"
+                    StringGenerator(" L ${formatSvgNumber(band.center(category))} ")
+                        .append("${formatSvgNumber(yScale.scale(upper[category]))}")
+                        .toString()
                 )
             }
             var reverse = labels.size - 1
             while (reverse >= 0) {
                 areaBuilder.append(
-                    " L ${formatSvgNumber(band.center(reverse))} " +
-                    "${formatSvgNumber(yScale.scale(lower[reverse]))}"
+                    StringGenerator(" L ${formatSvgNumber(band.center(reverse))} ")
+                        .append("${formatSvgNumber(yScale.scale(lower[reverse]))}")
+                        .toString()
                 )
                 reverse--
             }
@@ -224,8 +227,9 @@ public class StackedAreaChart <: Chart {
             )
             for (category in 1..labels.size) {
                 edgeBuilder.append(
-                    " L ${formatSvgNumber(band.center(category))} " +
-                    "${formatSvgNumber(yScale.scale(upper[category]))}"
+                    StringGenerator(" L ${formatSvgNumber(band.center(category))} ")
+                        .append("${formatSvgNumber(yScale.scale(upper[category]))}")
+                        .toString()
                 )
             }
             kit.path(

@@ -453,8 +453,9 @@ public class AreaChart <: Chart {
                 if (series.smooth) {
                     let control = segment[index - 1]
                     builder.append(
-                        " Q ${formatSvgNumber(control.x)} ${formatSvgNumber(control.y)} " +
-                        "${formatSvgNumber(current.x)} ${formatSvgNumber(current.y)}"
+                        StringGenerator(" Q ${formatSvgNumber(control.x)} ${formatSvgNumber(control.y)} ")
+                            .append("${formatSvgNumber(current.x)} ${formatSvgNumber(current.y)}")
+                            .toString()
                     )
                 } else {
                     builder.append(
