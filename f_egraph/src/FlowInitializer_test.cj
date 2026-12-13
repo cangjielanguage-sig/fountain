@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_egraph
 
+
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.sync.Mutex
 import std.unittest.*
@@ -77,13 +79,22 @@ class FlowInitializer_test {
      */
     private static func flowScript(kind: String, c: String, tag: String, data: String): String {
         let exec = "flowEndEvent(\\\"" + c + "\\\", \\\"" + tag + "\\\", \\\"" + data + "\\\")"
-        "let flow = " + kind + "(\"" + c + "\", \"" + tag + "\")\n" +
-        "flow.registerStart(\"created\")\n" +
-        "flow.registerEnd()\n" +
-        "flow.registerError()\n" +
-        "let task = compile(\"validate\", [\"created\"], [\"End\"], \"" + exec + "\")\n" +
-        "flow.registerTask(task)\n" +
-        "flow.removeExceptCurrentTag()\n"
+        StringGenerator("let flow = ")
+            .append(kind)
+            .append("(\"")
+            .append(c)
+            .append("\", \"")
+            .append(tag)
+            .append("\")\n")
+            .append("flow.registerStart(\"created\")\n")
+            .append("flow.registerEnd()\n")
+            .append("flow.registerError()\n")
+            .append("let task = compile(\"validate\", [\"created\"], [\"End\"], \"")
+            .append(exec)
+            .append("\")\n")
+            .append("flow.registerTask(task)\n")
+            .append("flow.removeExceptCurrentTag()\n")
+            .toString()
     }
 
     /** 名称与依赖（`specs/f-egraph-test-coverage`）。 */
@@ -279,14 +290,19 @@ class FlowInitializer_test {
         let validateExec = "flowTaskEvent(\\\"" + c + "\\\", \\\"v1\\\", \\\"validated\\\", flowDataOf(e))"
         let payExec = "flowEndEvent(\\\"" + c + "\\\", \\\"v1\\\", flowDataOf(e))"
         let script = "let flow = ImmediateFlow(\"" + c + "\", \"v1\")\n" +
-            "flow.registerStart(\"created\")\n" +
-            "flow.registerEnd()\n" +
-            "flow.registerError()\n" +
-            "let validate = compile(\"validate\", [\"created\"], [\"validated\"], \"" + validateExec + "\")\n" +
-            "flow.registerTask(validate)\n" +
-            "let pay = compile(\"pay\", [\"validated\"], [\"End\"], \"" + payExec + "\")\n" +
-            "flow.registerTask(pay)\n" +
-            "flow.removeExceptCurrentTag()\n"
+            StringGenerator("flow.registerStart(\"created\")\n")
+                .append("flow.registerEnd()\n")
+                .append("flow.registerError()\n")
+                .append("let validate = compile(\"validate\", [\"created\"], [\"validated\"], \"")
+                .append(validateExec)
+                .append("\")\n")
+                .append("flow.registerTask(validate)\n")
+                .append("let pay = compile(\"pay\", [\"validated\"], [\"End\"], \"")
+                .append(payExec)
+                .append("\")\n")
+                .append("flow.registerTask(pay)\n")
+                .append("flow.removeExceptCurrentTag()\n")
+                .toString()
         FlowInitializer_test.install(FlowInitializer_test.scriptsOf([script]))
         TestFlowInitializer().initialize()
 

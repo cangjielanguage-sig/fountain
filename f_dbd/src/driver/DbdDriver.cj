@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_dbd.driver
 
+
+import fountain::f_base.StringGenerator
 import std.database.sql.*
 import fountain::f_config.Config
 import fountain::f_log.LoggerFactory
@@ -113,9 +115,10 @@ private func configuredNameOrNone(): ?String {
 
 private func missingNameError(): DbdException {
     DbdException(DbdErrorCode.CONFIG, '${NAME_KEY} is not configured. f_dbd is a proxy driver and ' +
-        'cannot know the physical database dialect; set ${NAME_KEY}=<backend dialect> ' +
-        '(for example postgres or mysql) so f_orm can select the matching SQL dialect. ' +
-        'SQL dialect handling itself stays inside fdbm.')
+        StringGenerator('cannot know the physical database dialect; set ${NAME_KEY}=<backend dialect> ')
+            .append('(for example postgres or mysql) so f_orm can select the matching SQL dialect. ')
+            .append('SQL dialect handling itself stays inside fdbm.')
+            .toString())
 }
 
 /** 取配置的注册名；未配置 → `DbdException(CONFIG)`（进程继续运行）。 */

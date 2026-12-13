@@ -15,6 +15,8 @@ limitations under the License.
  */
 package fountain::f_log.output
 
+
+import fountain::f_base.StringGenerator
 import std.convert.Parsable
 import std.collection.concurrent.ArrayBlockingQueue
 import std.env
@@ -149,15 +151,16 @@ protected class RotatableFile <: OutputStream & Resource {
                 | "GZipFormat(Default)" => LogFileCompressFormat.GZip(DefaultCompression)
             case "GZip(BestCompression)" | "GZipFormat(BestCompression)" => LogFileCompressFormat.GZip(BestCompression)
             case _ => throw IllegalArgumentException(
-                "unsupported compress config ${format}. " +
-                    " The supported compressing configs are None, Deflate(BestSpeed), DeflateFormat(BestSpeed)," +
-                    " Deflate(DefaultCompression), DeflateFormat(Default)," +
-                    " DeflateFormat(DefaultCompression), DeflateFormat(Default), Deflate, DeflateFormat," +
-                    " Deflate(BestCompression), DeflateFormat(BestCompression)," +
-                    " GZip(BestSpeed), GZipFormat(BestSpeed)," +
-                    " GZip(DefaultCompression), GZipFormat(Default), GZip, GZipFormat," +
-                    " GZipFormat(DefaultCompression), GZipFormat(Default)" +
-                    " GZip(BestCompression), GZipFormat(BestCompression).")
+                StringGenerator("unsupported compress config ${format}. ")
+                    .append(" The supported compressing configs are None, Deflate(BestSpeed), DeflateFormat(BestSpeed),")
+                    .append(" Deflate(DefaultCompression), DeflateFormat(Default),")
+                    .append(" DeflateFormat(DefaultCompression), DeflateFormat(Default), Deflate, DeflateFormat,")
+                    .append(" Deflate(BestCompression), DeflateFormat(BestCompression),")
+                    .append(" GZip(BestSpeed), GZipFormat(BestSpeed),")
+                    .append(" GZip(DefaultCompression), GZipFormat(Default), GZip, GZipFormat,")
+                    .append(" GZipFormat(DefaultCompression), GZipFormat(Default)")
+                    .append(" GZip(BestCompression), GZipFormat(BestCompression).")
+                    .toString())
         }
     }
     public static func computeBytes(bytes: String): Int64 {
