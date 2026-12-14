@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_util
 
 import fountain::f_base.*
+import fountain::f_util.exception.UUIDException
 import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -238,4 +239,40 @@ public class UUIDTest {
         @Assert(a != b)
     }
 
+
+    /** timestamp 属性：v1/v6 直接与当前时间比对（此前必抛 OverflowException） */
+    @TestCase
+    public func timestampPropertyV1V6() {
+        let now = DateTime.now()
+        let v1 = UUID.timeBased(timeLowFirst: true).randomSeq.randomNode()
+        let d1 = (now - v1.timestamp).toSeconds()
+        @Assert(d1 >= -5 && d1 <= 5)
+        let v6 = UUID.timeBased(timeLowFirst: false).randomSeq.randomNode()
+        let d6 = (now - v6.timestamp).toSeconds()
+        @Assert(d6 >= -5 && d6 <= 5)
+    }
+
+    /** timestamp 属性：v7 落在生成前后的毫秒窗口内 */
+    @TestCase
+    public func timestampPropertyV7() {
+        let before = (DateTime.now() - DateTime.UnixEpoch).toMilliseconds()
+        let v7 = UUID.unixTimeBased()
+        let after = (DateTime.now() - DateTime.UnixEpoch).toMilliseconds()
+        let ms = (v7.timestamp - DateTime.UnixEpoch).toMilliseconds()
+        @Assert(ms >= before && ms <= after)
+        @Assert(v7.timestampNanos == ms * 1_000_000)
+    }
+
+    /** v3/v5 等无时间字段：timestamp 抛 UUIDException，timestampNanos 同样 */
+    @TestCase
+    public func timestampAbsentVersions() {
+        let u = UUID.sha1(UUID.NAMESPACE_DNS, 'www.example.com')
+        var threw = false
+        try {
+            u.timestamp
+        } catch (e: UUIDException) {
+            threw = true
+        }
+        @Assert(threw)
+    }
 }
