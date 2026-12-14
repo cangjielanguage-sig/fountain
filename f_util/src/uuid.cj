@@ -43,7 +43,8 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     UUID(private let values!: Array<Byte> = Array<Byte>(16, repeat: 0)) {
         h = HashBuilder().append<Byte, Array<Byte>>(values).build()
     }
-    /** local 构造：只做字节拷贝与轻量哈希，不分配 local 区域外的对象 */
+    /** local 构造：HashBuilder 在 local 上下文不可用（泛型 append 无法实例化），
+        这里用等价的累加哈希；相等比较走 localCompare，不依赖 h */
     public exclave init(this @ local!, values: Array<Byte> @ local!) {
         this.values = values
         var hh = 0
@@ -216,9 +217,7 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
         } else {
             16
         }
-        for (i in 0..n) {
-            bytes[i] = src[i]
-        }
+        src.copyTo(bytes, 0, 0, n)
         UUID(bytes) @local!
     }
 
@@ -268,9 +267,7 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
         } else {
             16
         }
-        for (i in 0..n) {
-            bytes[i] = values[i]
-        }
+        values.copyTo(bytes, 0, 0, n)
         bytes[6] = (bytes[6] & 0xf) | (8 << 4)
         bytes[8] = (bytes[8] & 0x3f) | (2 << 6)
         UUID(bytes) @local!
