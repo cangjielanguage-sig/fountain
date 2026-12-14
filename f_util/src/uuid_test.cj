@@ -287,4 +287,67 @@ public class UUIDTest {
         // Unix 纳秒为负值，但仍在 Int64 内
         @Assert(u.timestampNanos < 0)
     }
+
+    /** 把某个时间点换算成自 start 起的 100ns 计数 */
+    private func ticksOf(dt: DateTime, start: DateTime): Int64 {
+        let elapsed = dt - start
+        let sec = elapsed.toSeconds()
+        let ns = (elapsed - Duration.second * sec).toNanoseconds()
+        sec * 10_000_000 + ns / 100
+    }
+
+    /** v1：构造写入的 ticks（字节独立解码）= timestamp 还原出的 ticks */
+    @TestCase
+    public func v1TimestampMatchesBytes() {
+        let start = DateTime.of(year: 1582, month: 10, dayOfMonth: 15, hour: 0, minute: 0, second: 0,
+            nanosecond: 0, timeZone: TimeZone.UTC)
+        let before = ticksOf(DateTime.now(), start)
+        let u = UUID.timeBased(timeLowFirst: true).randomSeq.randomNode()
+        let after = ticksOf(DateTime.now(), start)
+        let b = u.rawValues()
+        let hi = Int64(b[7]) << 4 | Int64(b[6] & 0xf)
+        let ticks = (hi << 48) | (be(b, 4, 2) << 32) | be(b, 0, 4)
+        // 构造时刻落在测量窗口内
+        @Assert(ticks >= before - 2_000_000 && ticks <= after + 2_000_000)
+        // 属性与字节一致
+        @Assert(ticksOf(u.timestamp, start) == ticks)
+    }
+
+    /** v6：同上，time_high 在前 */
+    @TestCase
+    public func v6TimestampMatchesBytes() {
+        let start = DateTime.of(year: 1582, month: 10, dayOfMonth: 15, hour: 0, minute: 0, second: 0,
+            nanosecond: 0, timeZone: TimeZone.UTC)
+        let before = ticksOf(DateTime.now(), start)
+        let u = UUID.timeBased(timeLowFirst: false).randomSeq.randomNode()
+        let after = ticksOf(DateTime.now(), start)
+        let b = u.rawValues()
+        let low = Int64(b[6] & 0xf) << 8 | Int64(b[7])
+        let ticks = (be(b, 0, 4) << 28) | (be(b, 4, 2) << 12) | low
+        @Assert(ticks >= before - 2_000_000 && ticks <= after + 2_000_000)
+        @Assert(ticksOf(u.timestamp, start) == ticks)
+    }
+
+    /** v7：构造写入的 48 位毫秒 = timestamp 还原出的毫秒 */
+    @TestCase
+    public func v7TimestampMatchesBytes() {
+        let before = (DateTime.now() - DateTime.UnixEpoch).toMilliseconds()
+        let u = UUID.unixTimeBased()
+        let after = (DateTime.now() - DateTime.UnixEpoch).toMilliseconds()
+        let ms = be(u.rawValues(), 0, 6)
+        @Assert(ms >= before && ms <= after)
+        @Assert((u.timestamp - DateTime.UnixEpoch).toMilliseconds() == ms)
+        @Assert(u.timestampNanos == ms * 1_000_000)
+    }
+
+    /** 序列化往返：parse 后的 timestamp 与原对象一致 */
+    @TestCase
+    public func timestampSurvivesRoundTrip() {
+        let v1 = UUID.timeBased(timeLowFirst: true).randomSeq.randomNode()
+        @Assert(UUID.parse(v1.toString()).timestamp == v1.timestamp)
+        let v6 = UUID.timeBased(timeLowFirst: false).randomSeq.randomNode()
+        @Assert(UUID.parse(v6.toString()).timestamp == v6.timestamp)
+        let v7 = UUID.unixTimeBased()
+        @Assert(UUID.parse(v7.toString()).timestamp == v7.timestamp)
+    }
 }
