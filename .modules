@@ -62,10 +62,10 @@ fdbm
 f_svg
 f_chart
 fprobe
-f_redis
 .
 
 [exclude]
+f_redis
 
 [detention]
 fleet
