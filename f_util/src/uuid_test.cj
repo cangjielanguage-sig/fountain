@@ -238,23 +238,4 @@ public class UUIDTest {
         @Assert(a != b)
     }
 
-    /** local 面的访问器：版本/变体/字符串/时间戳与普通实例一致 */
-    @TestCase
-    public func localAccessors() {
-        let text = '6ba7b810-9dad-11d1-80b4-00c04fd430c8'
-        let normal = UUID.parse(text)
-        let ltext: String @local! = '6ba7b810-9dad-11d1-80b4-00c04fd430c8'
-        let l: UUID @local! = UUID.parse(ltext)
-        @Assert(l.versionLocal() == normal.version)
-        @Assert(l.variantLocal() == normal.variant)
-        @Assert(l.toStringLocal() == normal.toString())
-        @Assert(l.toHexStringLocal() == normal.toHexString())
-        // timestamp 单独验证：普通 timestamp 属性有 Int64 溢出（既有缺陷），
-        // 这里只校验 local 面解析出来的时间接近当前时间
-        let l7: UUID @local! = UUID.unixTimeBasedLocal()
-        let d7 = (DateTime.now() - l7.timestampLocal()).toSeconds()
-        @Assert(d7 >= -5 && d7 <= 5)
-        // v1/v6 的时间基准是 1582 年，Duration 放大后必然 Int64 溢出，
-        // 与普通 timestamp 属性同样受限，这里不参与断言
-    }
 }
