@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.smtp
 
+import fountain::f_base.UnsafeBytes
 import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_base.StringGenerator
@@ -523,7 +524,7 @@ public class SmtpClient <: Resource {
     }
 
     private func hasNonAscii(text: String): Bool {
-        for (b in text.toArray()) {
+        for (b in text.unsafeBytes()) {
             if (b > 126) {
                 return true
             }

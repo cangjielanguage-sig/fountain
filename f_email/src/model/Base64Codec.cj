@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.model
 
+import fountain::f_base.UnsafeBytes
 import std.collection.ArrayList
 import std.io.{InputStream, OutputStream}
 
@@ -230,7 +231,7 @@ public class Base64Encoder <: OutputStream {
     }
 
     private func push(text: String): Unit {
-        for (ch in text.toArray()) {
+        for (ch in text.unsafeBytes()) {
             if (line == lineLength) {
                 lineBuffer.add(b'\r')
                 lineBuffer.add(b'\n')

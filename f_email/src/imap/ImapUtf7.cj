@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+import fountain::f_base.UnsafeBytes
 import std.collection.ArrayList
 import fountain::f_base.StringGenerator
 import fountain::f_email.model.{Base64Codec, MailProtocolException}
@@ -149,7 +150,7 @@ public class ImapUtf7 {
 
     /** 是否全是可打印 ASCII（这种邮箱名不需要编码）。 */
     public static func isAscii(text: String): Bool {
-        for (b in text.toArray()) {
+        for (b in text.unsafeBytes()) {
             if (b < 0x20 || b > 0x7E) {
                 return false
             }

@@ -194,7 +194,7 @@ public class ImapParser {
             return None
         }
         var value: Int64 = 0
-        for (b in text.toArray()) {
+        for (b in text.unsafeBytes()) {
             if (b < b'0' || b > b'9') {
                 return None
             }

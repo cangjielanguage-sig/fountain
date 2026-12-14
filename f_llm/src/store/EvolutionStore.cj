@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.store
 
+import fountain::f_base.UnsafeBytes
 import std.collection.*
 import std.convert.*
 import std.sync.*
@@ -190,7 +191,7 @@ public class FStoreEvolutionStore <: EvolutionStore {
                 nextId = id
             }
             let payload = '${entry.skillTitle}${SEP}${entry.action}${SEP}${entry.at}${SEP}${entry.detail}'
-            store.add('${DATA}${id}'.toArray(), payload.toArray())
+            store.add('${DATA}${id}'.toArray(), payload.unsafeBytes())
             let dataKey = '${DATA}${id}'
             // 条件键 → 数据键：bySkill 直接按前缀扫，不需要全表遍历
             store.add(indexKey(entry.skillTitle, entry.at, id).toArray(), dataKey.toArray())
@@ -239,7 +240,7 @@ public class FStoreEvolutionStore <: EvolutionStore {
 
     /** 索引键 → 数据键 → 记录 */
     private func readByKey(indexKeyValue: String): ?EvolutionEntry {
-        match(store.get(indexKeyValue.toArray())){
+        match(store.get(indexKeyValue.unsafeBytes())){
             case Some(bytes) =>
                 let dataKey = String.fromUtf8(bytes)
                 if(!dataKey.startsWith(DATA)){

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_excel
 
+import fountain::f_base.UnsafeBytes
 import std.collection.ArrayList
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -185,7 +186,7 @@ public class WorksheetParser_test {
                 "<?xml version=\"1.0\"?><worksheet xmlns=\"${NS_MAIN}\">" +
                 "<dimension ref=\"A1:B2\"/><sheetData><row r=\"1\"><c r=\"A1\"><v>1</v></c></row></sheetData>" +
                 "<mergeCells count=\"1\"><mergeCell ref=\"A1:B2\"/></mergeCells></worksheet>"
-        let parsed = WorksheetParser.parseSheet(xml.toArray(), ExcelReadOptions(), SharedStringTable.empty(), "S")
+        let parsed = WorksheetParser.parseSheet(xml.unsafeBytes(), ExcelReadOptions(), SharedStringTable.empty(), "S")
         @Assert(parsed.dimension.getOrThrow(), "A1:B2")
         @Assert(parsed.merges.size, 1)
         @Assert(parsed.merges[0], "A1:B2")

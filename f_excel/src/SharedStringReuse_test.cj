@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_excel
 
+import fountain::f_base.UnsafeBytes
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -31,7 +32,7 @@ public class SharedStringReuse_test {
         let n: Int64 = 65536
         let long = String(Array<Rune>(n, repeat: r'A'))
         let sst = "<sst><si><t>${long}</t></si></sst>"
-        let index = SharedStringIndex.build(sst.toArray())
+        let index = SharedStringIndex.build(sst.unsafeBytes())
         try {
             @Expect(index.size(), 1)
             let first = index.get(0)

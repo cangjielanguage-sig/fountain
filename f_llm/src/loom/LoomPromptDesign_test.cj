@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.loom
 
+import fountain::f_base.UnsafeBytes
 import std.collection.*
 import std.env.getVariables
 import std.fs.{File, OpenMode, exists}
@@ -183,7 +184,7 @@ class LoomPromptDesign_test {
         @Expect(text.size > 0, true)
         // 测试框架会捕获 stdout，写到仓库外便于取用
         let promptFile = File('/tmp/loom_prompt.md', OpenMode.Write)
-        promptFile.write(text.toArray())
+        promptFile.write(text.unsafeBytes())
         promptFile.close()
         let sourceFile = File('/tmp/loom_flow.cj', OpenMode.Write)
         sourceFile.write(program.flowSource.toArray())
