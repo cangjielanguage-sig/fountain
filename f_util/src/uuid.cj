@@ -43,6 +43,16 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     UUID(private let values!: Array<Byte> = Array<Byte>(16, repeat: 0)) {
         h = HashBuilder().append<Byte, Array<Byte>>(values).build()
     }
+    /** local 构造：只做字节拷贝与轻量哈希，不分配 local 区域外的对象 */
+    public exclave init(this @ local!, values: Array<Byte> @ local!) {
+        this.values = values
+        var hh = 0
+        for (b in values) {
+            hh = (hh % 1000003) * 131 + Int64(b)
+        }
+        this.h = hh
+    }
+
 
     /** 原始 16 字节（同包内测试与序列化使用，不对外暴露） */
     func rawValues(): Array<Byte> {

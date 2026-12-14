@@ -143,4 +143,16 @@ public class UUIDTest {
         @Assert(a != b)
         @Assert(a == UUID.parse('6ba7b810-9dad-11d1-80b4-00c04fd430c8'))
     }
+
+    /** local 实例：用 exclave init 构造，比较走 LocalComparable 的 local 路径 */
+    @TestCase
+    public func localInstancesCompare() {
+        let a: UUID @local! = UUID(Array<Byte>(16, repeat: 1u8) @local!) @local!
+        let b: UUID @local! = UUID(Array<Byte>(16, repeat: 2u8) @local!) @local!
+        @Assert(a < b)
+        @Assert(!(a > b))
+        @Assert(a != b)
+        @Assert(a.localCompare(b) == Ordering.LT)
+        @Assert(b.localCompare(a) == Ordering.GT)
+    }
 }
