@@ -15,6 +15,7 @@ limitations under the License.
  */
 package fountain::f_util
 
+import fountain::f_base.*
 import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -127,5 +128,19 @@ public class UUIDTest {
         @Assert(u.variant == 2)
         @Assert(u.rawValues()[0] == 0x5a)
         @Assert(u.rawValues()[15] == 0x5a)
+    }
+
+    /** UUID 实现 f_base.LocalComparable：普通比较与接口类型都成立 */
+    @TestCase
+    public func implementsLocalComparable() {
+        let a = UUID.parse('6ba7b810-9dad-11d1-80b4-00c04fd430c8')
+        let b = UUID.parse('6ba7b811-9dad-11d1-80b4-00c04fd430c8')
+        @Assert(a is LocalComparable<UUID>)
+        @Assert(a is LocalEquatable<UUID>)
+        @Assert(a.compare(b) == Ordering.LT)
+        @Assert(a < b)
+        @Assert(b > a)
+        @Assert(a != b)
+        @Assert(a == UUID.parse('6ba7b810-9dad-11d1-80b4-00c04fd430c8'))
     }
 }

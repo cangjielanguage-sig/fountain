@@ -33,7 +33,7 @@ import fountain::f_util.exception.UUIDException
 /**
  * reference https://www.ietf.org/archive/id/draft-ietf-uuidrev-rfc4122bis-00.html
  */
-public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & DataParsable<UUID> & DataFields<UUID> {
+public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUID> & DataParsable<UUID> & DataFields<UUID> {
     private let h: Int64
     /** RFC 4122bis 附录 B.2 预定义命名空间 */
     public static let NAMESPACE_DNS = parse('6ba7b810-9dad-11d1-80b4-00c04fd430c8')
@@ -73,6 +73,23 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
     }
     public operator func !=(other: UUID): Bool {
         !(this == other)
+    }
+    /**
+     * local 实例的比较（f_base.LocalComparable）。
+     *
+     * 与普通 [compare] 同一语义：按 16 字节字典序。只对 local 视图调用，
+     * 普通实例走 [compare]，避免把普通实例当 local 视图去碰非 Copyable 字段。
+     */
+    public func localCompare(this @ local?, other: UUID @ local?): Ordering {
+        let v1 = this.values
+        let v2 = other.values
+        for (i in 0..16) {
+            match (v1[i].compare(v2[i])) {
+                case EQ => continue
+                case x => return x
+            }
+        }
+        Ordering.EQ
     }
     public func compare(other: UUID): Ordering {
         let v1 = this.values

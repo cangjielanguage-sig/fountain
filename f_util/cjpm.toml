@@ -9,8 +9,8 @@
   "fountain::f_time" = {path = "../f_time"}
 [package]
   cjc-version = "1.2.0"
-  compile-option = "--dy-std"
-  override-compile-option = "--dy-std"
+  compile-option = "--dy-std --experimental --enable-local-mode"
+  override-compile-option = "--dy-std --experimental --enable-local-mode"
   description = "crc16/FNV 哈希(FNV-1·FNV-1a × 32/64/128/256)/密钥交换协议/命名风格转换/常用设计模式/geohash/snowflake/UUID/murmur_hash/路径匹配/文本模板/树结构转换"
   link-option = ""
   name = "f_util"
@@ -44,13 +44,13 @@
 [target.x86_64-w64-mingw32.bin-dependencies]
   path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
 [target.x86_64-apple-darwin]
-  compile-option = "--dy-std"
-  override-compile-option = "--dy-std"
+  compile-option = "--dy-std --experimental --enable-local-mode"
+  override-compile-option = "--dy-std --experimental --enable-local-mode"
 [target.x86_64-apple-darwin.bin-dependencies]
   path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
 [target.aarch64-apple-darwin]
-  compile-option = "--dy-std"
-  override-compile-option = "--dy-std"
+  compile-option = "--dy-std --experimental --enable-local-mode"
+  override-compile-option = "--dy-std --experimental --enable-local-mode"
 [target.aarch64-apple-darwin.bin-dependencies]
   path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
 [target.aarch64-linux-ohos]
