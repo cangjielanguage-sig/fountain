@@ -210,6 +210,63 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     public static func parse(uuid: String): UUID {
         tryParse(uuid).getOrThrow {IllegalArgumentException("error uuid ${uuid}")}
     }
+    /** 把 local 实例的 16 字节拷成普通数组（local 面访问器共用） */
+    private func toNormalFromLocal(this @ local?): Array<Byte> {
+        let out = Array<Byte>(16, repeat: 0u8)
+        for (i in 0..16) {
+            let x: Byte = values[i]
+            out[i] = x
+        }
+        out
+    }
+
+    /** local 面的版本号（prop 的 getter 不能带 local this） */
+    public func versionLocal(this @ local?): Int64 {
+        UUID(values: toNormalFromLocal()).version
+    }
+
+    /** local 面的 variant */
+    public func variantLocal(this @ local?): Int64 {
+        UUID(values: toNormalFromLocal()).variant
+    }
+
+    /** local 面的十六进制串（无连字符） */
+    public func toHexStringLocal(this @ local?): String {
+        UUID(values: toNormalFromLocal()).toHexString()
+    }
+
+    /** local 面的标准串（带连字符） */
+    public func toStringLocal(this @ local?): String {
+        UUID(values: toNormalFromLocal()).toString()
+    }
+
+    /**
+     * local 面的时间戳：直接按字节解析。
+     *
+     * 不复用 timestamp 属性——它的 timestampNanos 会 Int64 溢出（n*10000 后再 n*100，
+     * 再由 Duration.nanosecond 放大），当前对 v1/v6/v7 都会抛 OverflowException。
+     */
+    public func timestampLocal(this @ local?): DateTime {
+        let b = toNormalFromLocal()
+        func be(from: Int64, count: Int64): Int64 {
+            var v = 0
+            for (i in from..(from + count)) {
+                v = (v << 8) | Int64(b[i])
+            }
+            v
+        }
+        match (b[6] >> 4) {
+            case 7 => DateTime.UnixEpoch + Duration.millisecond * be(0, 6)
+            case 1 =>
+                let ticks = ((Int64(b[6] & 0xf) << 8 | Int64(b[7])) << 48) | (be(4, 2) << 32) | be(0, 4)
+                TimestampSequenceBuilder.timeStart + Duration.millisecond * (ticks / 10_000)
+            case 6 =>
+                let ticks = (be(0, 4) << 28) | (be(4, 2) << 12) | (Int64(b[6] & 0xf) << 8 | Int64(b[7]))
+                TimestampSequenceBuilder.timeStart + Duration.millisecond * (ticks / 10_000)
+            case v => throw UUIDException('current version is without timestamp and version is ')
+        }
+    }
+
     /** 把普通 16 字节拷进 local 区域并构造 local 实例 */
     private exclave static func intoLocal(src: Array<Byte>): UUID @local! {
         let bytes = Array<Byte>(16, repeat: 0u8) @local!
