@@ -494,21 +494,29 @@ public class TextTemplate {
 ```cj
 /**
  * reference https://www.ietf.org/archive/id/draft-ietf-uuidrev-rfc4122bis-00.html
- * 实现各个版本的UUID
+ * 实现各个版本的UUID；模块开启 local mode，同时提供 local 区域内的构造、解析、时间基与命名空间函数
  */
-public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & DataParsable<UUID> & DataFields<UUID> {
+public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUID> & DataParsable<UUID> & DataFields<UUID> {
+    /** RFC 4122bis 附录 B.2 预定义命名空间 */
+    public static let NAMESPACE_DNS = parse('6ba7b810-9dad-11d1-80b4-00c04fd430c8')
+    public static let NAMESPACE_URL = parse('6ba7b811-9dad-11d1-80b4-00c04fd430c8')
+    public static let NAMESPACE_OID = parse('6ba7b812-9dad-11d1-80b4-00c04fd430c8')
+    public static let NAMESPACE_X500 = parse('6ba7b814-9dad-11d1-80b4-00c04fd430c8')
+    /** local 构造：参数与结果都在调用方 local 区域 */
+    public exclave init(this @ local!, values: Array<Byte> @ local!)
     /**
      * UUID转Data实例
      */
-    public func toData(): Data 
+    public func toData(): Data
     /**
      * Data转UUID
      */
     public static func tryFromData(data: Data, flag: DataConversionFlag): Any
     public func hashCode(): Int64
-    public operator func ==(other: UUID): Bool 
-    public operator func !=(other: UUID): Bool 
-    public func compare(other: UUID): Ordering
+    /**
+     * local 实例比较（f_base.LocalComparable），与普通 compare 同一语义：按 16 字节字典序
+     */
+    public func localCompare(this @ local?, other: UUID @ local?): Ordering
     /**
      * 空UUID
      */
@@ -531,96 +539,123 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
      */
     public prop version: Int64
     /**
-     * UUID时间戳
+     * 自 Unix 纪元起的纳秒数；v1/v6/v7 可用，其它版本抛 UUIDException
      */
     public prop timestampNanos: Int64
     /**
-     * UUID时间戳
+     * 时间点；按版本各自纪元计算（v1/v6 减 Gregorian 偏移，v7 取毫秒），非 v1/v6/v7 抛 UUIDException
      */
     public prop timestamp: DateTime
     public prop variant: Int64
     public static func parse(uuid: String): UUID
     public static func tryParse(uuid: String): ?UUID
+    /** 把普通实例转成 local 实例（16 字节搬入调用方 local 区域） */
+    public exclave static func toLocal(value: UUID): UUID @local!
+    /** local 版本：解析 / 失败返回 None */
+    public exclave static func parse(uuid: String @local!): UUID @local!
+    public exclave static func tryParse(uuid: String @local!): ?UUID @local!
     /**
      * 基于时间戳的UUID，兼容UUID version 1 2 6
      */
     public static func timeBased(timeLowFirst!: Bool = false): TimeBasedUUIDBuilder
+    /** local 版本（v1/v6），timeLowFirst 默认 true */
+    public exclave static func timeBasedLocal(timeLowFirst!: Bool = true): UUID @local!
     /**
      * version 3
      */
     public static func md5(value: String): UUID
     /**
-     * 用随机字节数组创建基于md5的UUID 
+     * 用随机字节数组创建基于md5的UUID
      */
     public static func randomMd5(bytes!: Int64 = 16): UUID
     /**
-     * 用指定字节数组创建基于md5的UUID 
+     * 用指定字节数组创建基于md5的UUID
      */
     public static func md5(value: Array<Byte>): UUID
+    /**
+     * version 3（RFC 4122bis 5.3）：MD5(nameSpace ‖ name)
+     */
+    public static func md5(nameSpace: UUID, name: String): UUID
+    public static func md5(nameSpace: UUID, name: Array<Byte>): UUID
+    /** local 版本（version 3）：命名空间与名字都在 local 区域内 */
+    public exclave static func md5(nameSpace: UUID @local!, name: String @local!): UUID @local!
+    public exclave static func md5Local(nameSpace: UUID @local!, name: Array<Byte> @local!): UUID @local!
     /**
      * version 4
      */
     public static func random(): UUID
+    public exclave static func randomLocal(): UUID @local!
     /**
      * version 5
      */
     public static func sha1(value: String): UUID
     /**
-     * 用随机字节数组创建基于sha1的UUID 
+     * 用随机字节数组创建基于sha1的UUID
      */
     public static func randomSha1(bytes!: Int64 = 20): UUID
+    public exclave static func randomSha1Local(bytes!: Int64 = 20): UUID @local!
     /**
-     * 用指定字节数组创建基于sha1的UUID 
+     * 用指定字节数组创建基于sha1的UUID
      */
     public static func sha1(value: Array<Byte>): UUID
     /**
-     * version 7 基于UNIX时间戳的UUID 
+     * version 5（RFC 4122bis 5.5）：SHA1(nameSpace ‖ name)，取最左 128 位
+     */
+    public static func sha1(nameSpace: UUID, name: String): UUID
+    public static func sha1(nameSpace: UUID, name: Array<Byte>): UUID
+    /** local 版本（version 5）：命名空间与名字都在 local 区域内 */
+    public exclave static func sha1(nameSpace: UUID @local!, name: String @local!): UUID @local!
+    public exclave static func sha1Local(nameSpace: UUID @local!, name: Array<Byte> @local!): UUID @local!
+    /**
+     * version 7 基于UNIX时间戳的UUID
      */
     public static func unixTimeBased(): UUID
+    public exclave static func unixTimeBasedLocal(): UUID @local!
     /**
      * version 8
      */
     public static func custom(values: Array<Byte>): UUID
+    public exclave static func customLocal(values: Array<Byte> @local!): UUID @local!
 }
 
 public class TimeBasedUUIDBuilder <: Resource {
-    public func isClosed(): Bool 
-    public func close(): Unit 
+    public func isClosed(): Bool
+    public func close(): Unit
     /**注册序列号生成器*/
-    public func registerSequenceGenerator(generator: (Int64) -> UInt16) 
+    public func registerSequenceGenerator(generator: (Int64) -> UInt16)
     /**注册文件序列号生成器*/
     public func registerFileSequenceGenerator(): This
     /**使用原子整型注册一个序列号生成器*/
     public func registerSequenceGenerator(): This
     /**随机序列号生成器*/
-    public prop randomSeq: TimeBasedUUIDBuilder 
+    public prop randomSeq: TimeBasedUUIDBuilder
     /**顺序序列号生成器*/
-    public prop serialSeq: TimeBasedUUIDBuilder 
+    public prop serialSeq: TimeBasedUUIDBuilder
     /**Linux uid */
-    public func UID(uid: UInt32): TimeBasedUUIDBuilder 
+    public func UID(uid: UInt32): TimeBasedUUIDBuilder
     /**Linux gid*/
-    public func GID(gid: UInt32): TimeBasedUUIDBuilder 
-    /**使用eth0*/ 
+    public func GID(gid: UInt32): TimeBasedUUIDBuilder
+    /**使用eth0*/
     @When[os == 'Linux']
     public func eth0()
     /**使用指定名称的网卡地址*/
     @When[os == 'Linux']
-    public func etherName(name: String): UUID 
+    public func etherName(name: String): UUID
     /**使用指定的网卡地址*/
-    public func ether(ether: String): UUID 
-    public func node(node: Int64): UUID 
-    public func node(node: UInt64): UUID 
-    public func randomNode(): UUID 
-    public func node(node: Array<Byte>): UUID 
+    public func ether(ether: String): UUID
+    public func node(node: Int64): UUID
+    public func node(node: UInt64): UUID
+    public func randomNode(): UUID
+    public func node(node: Array<Byte>): UUID
     /**使用高位时间戳*/
-    public func timeHighFirst(timestamp: Int64): (Int64) -> Byte 
+    public func timeHighFirst(timestamp: Int64): (Int64) -> Byte
 }
 
 public class TimestampSequenceBuilder <: Resource {
-    public func isClosed(): Bool 
-    public func close(): Unit 
+    public func isClosed(): Bool
+    public func close(): Unit
     /**注册序列号生成器*/
-    public func registerSequenceGenerator(generator: (Int64) -> UInt16) 
+    public func registerSequenceGenerator(generator: (Int64) -> UInt16)
     /**注册文件序列号生成器*/
     public func registerFileSequenceGenerator(): This
     /**使用原子整型注册一个序列号生成器*/
@@ -629,6 +664,12 @@ public class TimestampSequenceBuilder <: Resource {
 
 ```
 
+说明：
+
+- `UUID` 实现 `f_base.LocalComparable<UUID>`：`==` / `!=` / `compare` 不再由 `UUID` 显式实现，由 `LocalComparable` 的默认实现转调 `localCompare`（按 16 字节字典序）；名字带 `Local` 的函数、`toLocal`、local 构造以及 `parse` / `tryParse` / `md5` / `sha1` 的 `@local!` 重载供 local mode 上下文在 local 区域内构造结果。
+- 各版本位布局与 `v3` / `v5` 命名空间算法对齐 RFC 4122bis：`md5(nameSpace, name)` 对 `nameSpace ‖ name` 取 MD5 后打版本 3 与 variant，`sha1(nameSpace, name)` 对 `nameSpace ‖ name` 取 SHA1 后取最左 128 位并打版本 5 与 variant；`NAMESPACE_DNS` / `NAMESPACE_URL` / `NAMESPACE_OID` / `NAMESPACE_X500` 是 RFC 4122bis 附录 B.2 的预定义命名空间。
+- `timestamp` / `timestampNanos` 只对带时间戳的版本（v1/v6/v7）可用；v1/v6 按 1582-10-15 起的 100ns 计数减去 Gregorian 偏移再换算，v7 由 48 位 Unix 毫秒换算，避免 Int64 溢出。
+- `parse` 失败抛 `IllegalArgumentException`，`tryParse` 失败返回 `None`；解析要求 variant 为 RFC 4122（高两位 `10`）。
 
 ## 单位换算
 

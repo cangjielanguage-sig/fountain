@@ -302,6 +302,9 @@ public func build(): Int64
 public func hashCode(): Int64
 
 @OverflowWrapping
+//单步哈希混合：把arg混进seed并返回新的seed；append(Int64)内部调用它，也可在不能实例化HashBuilder的local上下文中直接复用
+public static func doHash(seed: Int64, arg: Int64)
+@OverflowWrapping
 public func append(arg: Int64): This
 public func append<T>(arg: T): This where T <: Hashable
 //遍历参数的每个元素，逐个元素调用append函数

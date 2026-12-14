@@ -56,7 +56,8 @@ public class MQClient <: Resource {
   `MQServiceException`。
 - `unsubscribe` 幂等：已成功退订过的 id 再退订返回成功且不发请求；从未订阅的 id 抛
   `MQServiceException` 且不发请求。客户端只记住有界的已退订 id 集合（`MQRetiredSubscriptions`，
-  默认 4096，FIFO 淘汰），被淘汰的 id 视同「从未订阅」。
+  默认 4096，FIFO 淘汰），被淘汰的 id 视同「从未订阅」。有节点退订失败时，日志与抛出的
+  `MQConnectionException` 使用同一条消息，其中含 topic 与 group。
 - `publish` 先选主题的 owner 节点；遇到 `NOT_OWNER` 换下一个节点重试，全部节点不可达时抛
   `MQConnectionException`。
 - `consume` 阻塞直到取到消息：在 owner 节点间轮转，空轮询间隔 200ms；服务端单次 `CONSUME`

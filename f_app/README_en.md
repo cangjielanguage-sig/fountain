@@ -77,7 +77,7 @@ Application name and banner:
 | `cleanUpdate` | `fboot cleanUpdate [PATH]` | Print the command, then run `cjpm clean --target-dir=<...>`, delete `cjpm.lock`, and run `cjpm update` |
 | `build` | `fboot build [PATH] [args...]` | See 3.6 |
 | `test` | `fboot test [PATH] [args...] --dylibPattern=<regex>` | Overlay `PATH/cjpm.toml` with `PATH/test/cjpm.toml`, `build` first and then start with `run`; when `--dylibPattern` is missing it throws `BootException("arg --dylibPattern='...' in command line is required")` |
-| `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments]` | Count modules (`*.toml`), packages (directories whose path contains `/src/`), files and lines (by `--ext=cj` by default; pure bracket lines and comments can be ignored), and print the elapsed time |
+| `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments]` | Count modules (`*.toml`), packages (directories whose path contains `/src/`), files and lines (by `--ext=cj` by default; pure bracket lines and comments can be ignored), and print the elapsed time; directories whose path contains `/.worktrees/` or `/.autocode/` are skipped, and `reading: <path>` is printed before each file is read |
 | `version` | `fboot version [x.y.z] [msg] [tag [tagmsg]]` | See 3.7 (used to manage fountain itself) |
 | `help` | `fboot help` | Print the help text (the descriptions of the built-in commands are hard-coded in `App.cj` and differ slightly from this section: it does not contain `test`, and the `module` entry says "the current directory" while it actually modifies the parent directory) |
 | `pub` | `fboot pub <x.y.z> [--skip-lint] [--skip-test]` | A subcommand registered by `PublishCommand`, see section 6 |
@@ -96,7 +96,7 @@ Only used to manage fountain itself (requires password-less git access):
 
 * `fboot version`: prints `FountainVersion` (the `f_version` module).
 * `fboot version x.y.z [msg] [tag [tagmsg]]`: `git pull` → recursively rewrite the `version` of every `cjpm.toml` under the working directory to `x.y.z`, and update `cjc-version` to the version reported by `cjc -v` → if the working directory belongs to the `fountain` / `fboot` project, replace the `fountain(x.y.z)` and `release-x.y.z` in `f_version/src/FountainVersion.cj` → `git add .` → `git commit` (when `msg` is absent the message is `Some codes were changed, version: x.y.z`) → as soon as a `tag` argument is present, run `git tag -a release-x.y.z -m <commit message>` (an extra `tagmsg` is only concatenated as an additional line; the `tagmsg` given by the user is not actually used directly) → `git push` and `git push origin release-x.y.z`.
-* When the version number does not match `x.y.z`, only a message is printed and nothing is executed.
+* The version number must be three dot-separated numeric segments (regex `^\d+\.\d+\.\d+$`); otherwise only a message is printed and nothing is executed.
 
 ## 4. Custom subcommands
 
