@@ -171,10 +171,10 @@ public class DefaultCodec_test {
         let rand = Random()
         for(_ in 0 .. 10){
             let bytes = rand.nextBytes(32)
-            let bytes1 = Array<Byte>(bytes.size){i => bytes[i]}
-            let bytes2 = Array<Byte>(bytes.size){i => bytes[i]}
-            let bytes3 = Array<Byte>(bytes.size){i => bytes[i]}
-            let bytes4 = Array<Byte>(bytes.size){i => bytes[i]}
+            let bytes1 = bytes.clone()
+            let bytes2 = bytes.clone()
+            let bytes3 = bytes.clone()
+            let bytes4 = bytes.clone()
             let encoder = DefaultCodec()
             encoder.encode(BigInt(true, bytes1))
             let input = ByteBuffer()

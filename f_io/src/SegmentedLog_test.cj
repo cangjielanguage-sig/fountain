@@ -414,7 +414,7 @@ class SegmentedLogTest {
         if (let Some(res) <- (stream as Resource)) {
             res.close()
         }
-        Array<Byte>(out.size) { i => out[i] }
+        out.clone()
     }
 
     /** 按顺序拼接多段字节 */
@@ -423,7 +423,7 @@ class SegmentedLogTest {
         for (p in parts) {
                 out.add(all: p)
         }
-        Array<Byte>(out.size) { i => out[i] }
+        out.clone()
     }
 
     /** FileInfo 的时间戳只精确到秒，跨秒才能把两批文件的时间分开 */

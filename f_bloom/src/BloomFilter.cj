@@ -185,7 +185,7 @@ public class BloomFilter {
             return BloomFilter.new(1, 0.01) // 最小默认
         }
         let n = readInt64LE(bytes, 0)
-        let pBuf = Array<Byte>(8){i => bytes[8 + i]}
+        let pBuf = bytes[8 .. 16]
         let p = Float64.readLittleEndian(pBuf)
         let seedCount = readInt64LE(bytes, 16)
         // 数据损坏时 n / seedCount 可能是任意值，先做上界校验，

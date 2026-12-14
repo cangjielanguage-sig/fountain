@@ -58,7 +58,7 @@ public class Collection_test {
     }
     private func shuffleArray(src: Array<Int64>): Array<Int64> {
         let rand = Random()
-        let array = Array<Int64>(src.size) {i => src[i]}
+        let array = src.clone()
         for (i in 0..array.size) {
             let idx = rand.nextInt64(array.size)
             let tmp = array[i]
