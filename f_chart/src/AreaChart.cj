@@ -78,21 +78,23 @@ public class AreaChart <: Chart {
             let name = json.string("name", default: "")
             let dataArray = json.requiredArray("data")
             let items = dataArray.getItems()
-            let isContinuous = determineContinuous(items, "${path}.data")
+            // data 字段路径在循环体内不变，构造一次复用（原先 4 处重复插值）
+            let dataPath = "${path}.data"
+            let isContinuous = determineContinuous(items, dataPath)
             match (continuousFlag) {
                 case Some(previous) =>
                     if (previous != isContinuous) {
                         throw chartInvalidValue(
-                            "${path}.data",
+                            dataPath,
                             "同一图内不能混用数值数组与 {x,y} 对象数组"
                         )
                     }
                 case None => continuousFlag = Some(isContinuous)
             }
             let points = if (isContinuous) {
-                parseContinuousPoints(items, "${path}.data", config.xAxis.axisType)
+                parseContinuousPoints(items, dataPath, config.xAxis.axisType)
             } else {
-                parseCategoryPoints(items, "${path}.data")
+                parseCategoryPoints(items, dataPath)
             }
             let color = json.string("color")
             let smooth = json.bool("smooth", default: false)
