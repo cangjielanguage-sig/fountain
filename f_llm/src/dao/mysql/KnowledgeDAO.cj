@@ -68,12 +68,12 @@ public interface MySqlKnowledgeDAO <: RootDAO {
         executor.setSql(sql).update
     }
 
-    /** 带块向量的写入：MyVector 的构造不认占位符，内联数值字面量 */
+    /** 带块向量的写入：myvector_construct 只接受字面量，向量文本转义后内联 */
     func chunkInsertVector(docId: String, seq: Int64, content: String, vector: String): Unit {
         let sql = '''
             INSERT INTO llm_document_chunk (doc_id, seq, content, content_vec, update_time)
             VALUES (${arg(docId)}, ${arg(seq)}, ${arg(content)},
-                    myvector_construct('${vector}'), UTC_TIMESTAMP())
+                    myvector_construct('${daoEscape(vector)}'), UTC_TIMESTAMP())
         '''
         executor.setSql(sql).update
     }
@@ -88,27 +88,28 @@ public interface MySqlKnowledgeDAO <: RootDAO {
         }
     }
 
-    /** dense 召回：`myvector_distance` 是余弦距离，调用方换算成相似度 */
+    /**
+     * dense 召回：`myvector_distance` 是余弦距离，调用方换算成相似度。
+     *
+     * MyVector 的 `MYVECTOR_IS_ANN` / `myvector_construct` 是 prepare 期重写成
+     * JSON_TABLE 的扩展，参数与过滤子查询都必须是字面量（实测 1064：
+     * `near '?', 'id', ...` 与 `near '? AND namespace in (?) )) _mvjson ...`）。
+     * 因此这里字符串一律经 [daoEscape] 转义、整数直接格式化，不走占位符；
+     * 其余非 ANN 的 SQL 仍全部用占位符。
+     */
     func chunkSearchDense(annPath: String, vector: String, docIds: Array<String>,
                           limit: Int64): ArrayList<HashMap<String, Any>> {
+        let vecLiteral = daoEscape(vector)
+        let pathLiteral = daoEscape(annPath)
         var filter = 'SELECT JSON_ARRAYAGG(id) FROM llm_document_chunk'
         if(docIds.size > 0){
-            let quoted = StringGenerator()
-            for(index in 0..docIds.size){
-                if(index > 0){
-                    quoted.append(r',')
-                }
-                quoted.append("'")
-                quoted.append(docIds[index].replace("'", "''"))
-                quoted.append("'")
-            }
-            filter += " WHERE doc_id IN (${quoted})"
+            filter += ' WHERE doc_id IN (' + sqlLiteralList(docIds) + ')'
         }
         let sql = '''
             SELECT m.doc_id, m.seq, m.content,
-                   myvector_distance(m.content_vec, myvector_construct('${vector}')) AS dist
+                   myvector_distance(m.content_vec, myvector_construct('${vecLiteral}')) AS dist
             FROM llm_document_chunk m
-            WHERE MYVECTOR_IS_ANN('${annPath}', 'id', myvector_construct('${vector}'),
+            WHERE MYVECTOR_IS_ANN('${pathLiteral}', 'id', myvector_construct('${vecLiteral}'),
                                   ${limit}, (${filter}))
         '''
         executor.setSql(sql).mapList()
