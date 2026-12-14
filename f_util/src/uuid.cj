@@ -360,19 +360,12 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
         let sha1 = SHA1()
         sha1.write(value)
         let sha = sha1.finish()
-        let values = Array<Byte>(16) {
-            i => if (i < 6) {
-                sha[i]
-            } else if (i == 6) {
-                (sha[18] & 0xf) | (5 << 4)
-            } else if (i == 7) {
-                sha[19]
-            } else if (i == 8) {
-                sha[8] & 0x3f | (2 << 6)
-            } else {
-                sha[i]
-            }
-        }
+        let values = Array<Byte>(16, repeat: 0u8)
+        sha.copyTo(values, 0, 0, 6)
+        values[6] = (sha[18] & 0xf) | (5 << 4)
+        values[7] = sha[19]
+        values[8] = sha[8] & 0x3f | (2 << 6)
+        sha.copyTo(values, 9, 9, 7)
         UUID(values: values)
     }
     /**
@@ -392,19 +385,14 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
     public static func unixTimeBased(): UUID {
         let millis = (DateTime.now() - DateTime.UnixEpoch).toMilliseconds()
         let rand = ThreadLocalRandom.current.nextBytes(10)
-        let values = Array<Byte>(16) {
-            i => if (i < 6) {
-                UInt8((millis >> (7 - i) * 8) & 0xff)
-            } else if (i == 6) {
-                (rand[0] & 0xf) | (7 << 4)
-            } else if (i == 7) {
-                rand[1]
-            } else if (i == 8) {
-                (rand[2] & 0x3f) | (2 << 6)
-            } else {
-                rand[i - 6]
-            }
+        let values = Array<Byte>(16, repeat: 0u8)
+        for (i in 0 .. 6) {
+            values[i] = UInt8((millis >> (7 - i) * 8) & 0xff)
         }
+        values[6] = (rand[0] & 0xf) | (7 << 4)
+        values[7] = rand[1]
+        values[8] = (rand[2] & 0x3f) | (2 << 6)
+        rand.copyTo(values, 3, 9, 7)
         UUID(values: values)
     }
     /**
@@ -424,21 +412,15 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
      */
     public static func custom(values: Array<Byte>): UUID {
         let s = values.size
-        let val = Array<Byte>(16) {
-            i =>
-            let val = if (i < s) {
-                values[i]
-            } else {
-                0u8
-            }
-            if (i == 6) {
-                (val & 0xf) | (8 << 4)
-            } else if (i == 8) {
-                (val & 0x3f) | (2 << 6)
-            } else {
-                val
-            }
+        let val = if (s < 16) {
+            let v = Array<Byte>(16, repeat: 0u8)
+            values.copyTo(v, 0, 0, s)
+            v
+        } else {
+            values.clone(0 .. 16)
         }
+        val[6] = (val[6] & 0xf) | (8 << 4)
+        val[8] = (val[8] & 0x3f) | (2 << 6)
         UUID(values: val)
     }
 }
