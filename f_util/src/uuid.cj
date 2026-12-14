@@ -78,15 +78,16 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     public func hashCode(): Int64 {
         h
     }
-    public operator func ==(other: UUID): Bool {
-        h == other.h && values == other.values
-    }
     /**
      * local 实例的比较（f_base.LocalComparable）。
      *
      * 与普通 [compare] 同一语义：按 16 字节字典序。只对 local 视图调用，
      * 普通实例走 [compare]，避免把普通实例当 local 视图去碰非 Copyable 字段。
      */
+    /** 相等语义：哈希一致且 16 字节全等（比逐字节比较快） */
+    public func localEq(this @ local?, other: UUID @ local?): Bool {
+        h == other.h && values == other.values
+    }
     public func localCompare(this @ local?, other: UUID @ local?): Ordering {
         let v1 = this.values
         let v2 = other.values
