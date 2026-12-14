@@ -114,7 +114,7 @@ public class PromptBuilder {
             return values
         }
         let start = values.size - limit
-        Array<Float64>(values.size - start) {i => values[start + i]}
+        values[start .. values.size]
     }
 
     private static func joinNumbers(values: Array<Float64>): String {
