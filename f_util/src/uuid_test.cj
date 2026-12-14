@@ -275,4 +275,16 @@ public class UUIDTest {
         }
         @Assert(threw)
     }
+
+    /** v1 的 1582 纪元与 1970 前的负偏移：1900-01-01 的 v1 应还原到 1900 年 */
+    @TestCase
+    public func timestampBeforeUnixEpoch() {
+        let u = UUID.parse('3c230000-a32f-1316-bf00-000000000000')
+        @Assert(u.version == 1)
+        let expected = DateTime.of(year: 1900, month: 1, dayOfMonth: 1, hour: 0, minute: 0, second: 0,
+            nanosecond: 0, timeZone: TimeZone.UTC)
+        @Assert(u.timestamp == expected)
+        // Unix 纳秒为负值，但仍在 Int64 内
+        @Assert(u.timestampNanos < 0)
+    }
 }

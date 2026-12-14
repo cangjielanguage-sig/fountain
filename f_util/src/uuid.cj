@@ -137,71 +137,87 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     /** 1582-10-15 → 1970-01-01 的 100ns 计数（RFC 4122 的 Gregorian 偏移） */
     private static let unixEpochTicks = 122192928000000000
 
+    /** v1/v6：自 1582-10-15 起的 100ns 计数（60 位，两个版本字段序相反） */
+    private func timestampTicks(): Int64 {
+        var n = 0
+        if (version == 1) {
+            // time_hi 12 位 = (bits52..59) << 4 | (bits48..51)，即 octet7 在前
+            n |= Int64(values[7])
+            n <<= 4
+            n |= Int64(values[6] & 0xf)
+            n <<= 8
+            n |= Int64(values[4])
+            n <<= 8
+            n |= Int64(values[5])
+            n <<= 8
+            n |= Int64(values[0])
+            n <<= 8
+            n |= Int64(values[1])
+            n <<= 8
+            n |= Int64(values[2])
+            n <<= 8
+            n |= Int64(values[3])
+        } else {
+            // time_high 32 位在前
+            n |= Int64(values[0])
+            n <<= 8
+            n |= Int64(values[1])
+            n <<= 8
+            n |= Int64(values[2])
+            n <<= 8
+            n |= Int64(values[3])
+            n <<= 8
+            n |= Int64(values[4])
+            n <<= 8
+            n |= Int64(values[5])
+            n <<= 12
+            n |= (Int64(values[6] & 0xf) << 8) | Int64(values[7])
+        }
+        n
+    }
+
+    /** v7：自 1970-01-01 起的毫秒（只有 octet 0..5，再往后是 version 与 rand_a） */
+    private func timestampMillis(): Int64 {
+        var n = 0
+        for (i in 0..6) {
+            n = (n << 8) | Int64(values[i])
+        }
+        n
+    }
+
     /**
      * 自 Unix 纪元起的纳秒数。
      *
-     * v1/v6 的 60 位字段是 1582 基准的 100ns 计数，先减去 Gregorian 偏移再乘 100
-     * （以 1582 为基准折成纳秒会超出 Int64，2026 年约 1.4e19 > 9.2e18）；
-     * v7 只有 48 位毫秒，乘 1e6 即得纳秒（octet 6/7 是 version/rand_a，不参与）。
+     * v1/v6 先减 Gregorian 偏移再乘 100（直接以 1582 为基准折纳秒是 1.4e19，超出 Int64）；
+     * v7 由 48 位毫秒乘 1e6 得到。
      */
     public prop timestampNanos: Int64 {
         get() {
-            var n = 0
             match (version) {
-                case 1 =>
-                    // time_hi 12 位 = (bits52..59) << 4 | (bits48..51)，即 octet7 在前
-                    n |= Int64(values[7])
-                    n <<= 4
-                    n |= Int64(values[6] & 0xf)
-                    n <<= 8
-                    n |= Int64(values[4])
-                    n <<= 8
-                    n |= Int64(values[5])
-                    n <<= 8
-                    n |= Int64(values[0])
-                    n <<= 8
-                    n |= Int64(values[1])
-                    n <<= 8
-                    n |= Int64(values[2])
-                    n <<= 8
-                    n |= Int64(values[3])
-                    (n - unixEpochTicks) * 100
-                case 6 =>
-                    n |= Int64(values[0])
-                    n <<= 8
-                    n |= Int64(values[1])
-                    n <<= 8
-                    n |= Int64(values[2])
-                    n <<= 8
-                    n |= Int64(values[3])
-                    n <<= 8
-                    n |= Int64(values[4])
-                    n <<= 8
-                    n |= Int64(values[5])
-                    // time_low 12 位 = octet6 低 4 位（高位）| octet7，整体只有 60 位
-                    n <<= 12
-                    n |= (Int64(values[6] & 0xf) << 8) | Int64(values[7])
-                    (n - unixEpochTicks) * 100
-                case 7 =>
-                    n |= Int64(values[0])
-                    n <<= 8
-                    n |= Int64(values[1])
-                    n <<= 8
-                    n |= Int64(values[2])
-                    n <<= 8
-                    n |= Int64(values[3])
-                    n <<= 8
-                    n |= Int64(values[4])
-                    n <<= 8
-                    n |= Int64(values[5])
-                    n * 1_000_000
+                case 1 | 6 => (timestampTicks() - unixEpochTicks) * 100
+                case 7 => timestampMillis() * 1_000_000
                 case v => throw UUIDException('current version is without timestamp and version is ${v}')
             }
         }
     }
+
+    /**
+     * 时间点。按版本各自的纪元计算，并拆成「秒 + 秒内余数」两段相加，
+     * 避免把几百年跨度的时长压进单个 Int64 纳秒后再乘 Duration。
+     */
     public prop timestamp: DateTime {
         get() {
-            DateTime.UnixEpoch + Duration.nanosecond * timestampNanos
+            match (version) {
+                case 1 | 6 =>
+                    let ticks = timestampTicks()
+                    let sec = ticks / 10_000_000
+                    let rem = ticks % 10_000_000
+                    TimestampSequenceBuilder.timeStart + Duration.second * sec + Duration.nanosecond * (rem * 100)
+                case 7 =>
+                    let ms = timestampMillis()
+                    DateTime.UnixEpoch + Duration.second * (ms / 1_000) + Duration.millisecond * (ms % 1_000)
+                case v => throw UUIDException('current version is without timestamp and version is ${v}')
+            }
         }
     }
     public prop variant: Int64 {
