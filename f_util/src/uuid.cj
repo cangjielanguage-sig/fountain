@@ -81,9 +81,6 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     public operator func ==(other: UUID): Bool {
         h == other.h && values == other.values
     }
-    public operator func !=(other: UUID): Bool {
-        !(this == other)
-    }
     /**
      * local 实例的比较（f_base.LocalComparable）。
      *
@@ -100,17 +97,6 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
             }
         }
         Ordering.EQ
-    }
-    public func compare(other: UUID): Ordering {
-        let v1 = this.values
-        let v2 = other.values
-        for (i in 0..16) {
-            match (v1[i].compare(v2[i])) {
-                case EQ => continue
-                case x => return x
-            }
-        }
-        return EQ
     }
 
     public static let Nil = UUID()
