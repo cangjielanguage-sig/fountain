@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -86,7 +88,7 @@ public class StreamgraphChart <: Chart {
             ))
             seriesIndex++
         }
-        let series = seriesList.toArray()
+        let series = seriesList.unsafeData()
         let columns = columnCount
 
         let labels = ArrayList<String>()
@@ -94,9 +96,7 @@ public class StreamgraphChart <: Chart {
             if (config.xAxis.labels.size != columns) {
                 throw chartInvalidValue("xAxis.labels", "标签数量与数据长度不一致")
             }
-            for (label in config.xAxis.labels) {
-                labels.add(label)
-            }
+                labels.add(all: config.xAxis.labels)
         } else {
             for (index in 0..columns) {
                 labels.add((index + 1).toString())
@@ -248,7 +248,7 @@ internal func streamBaseline(totals: Array<Float64>, mode: String): Array<Float6
                 )
             }
         }
-        return smoothed.toArray()
+        return smoothed.unsafeData()
     }
-    baseline.toArray()
+    baseline.unsafeData()
 }

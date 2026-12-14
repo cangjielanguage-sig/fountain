@@ -247,18 +247,10 @@ public class FbcWriter_test {
         let raw = buildWith(code, cb, sb, nb)
         let h = FbcHeader.read(ByteReader(raw))
         var all = ArrayList<UInt8>()
-        for (b in code) {
-            all.add(b)
-        }
-        for (b in cb) {
-            all.add(b)
-        }
-        for (b in sb) {
-            all.add(b)
-        }
-        for (b in nb) {
-            all.add(b)
-        }
+            all.add(all: code)
+            all.add(all: cb)
+            all.add(all: sb)
+            all.add(all: nb)
         @Assert(h.crc32, Crc32.isoHdlc.compute(all.toArray()))
     }
 

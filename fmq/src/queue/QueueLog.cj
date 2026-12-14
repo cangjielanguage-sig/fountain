@@ -461,9 +461,7 @@ protected class QueueRecordReader {
             if (n <= 0) {
                 break
             }
-            for (i in 0..n) {
-                out[got + i] = tmp[i]
-            }
+            tmp.copyTo(out, 0, got, n)
             got += n
         }
         if (got == size) {

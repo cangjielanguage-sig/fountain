@@ -108,7 +108,7 @@ internal class StylePool {
         }
         if (Int64(styles.size) >= maxCellStyles) {
             throw ExcelException(
-                "样式种类超过 ${maxCellStyles}（当前 ${styles.size} 种）。" +
+                    "样式种类超过 ${maxCellStyles}（当前 ${styles.size} 种）。" +
                     "可提高 SheetWriteOptions.maxCellStyles，或合并相同样式；" +
                     "Linux 上限 64000，其他平台 8192"
             )

@@ -16,6 +16,9 @@ limitations under the License.
 package fountain::f_jit.runtime
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
+import fountain::f_base.UnsafeData
+import fountain::f_base.UnsafeBytes
 import fountain::f_jit.base.LocalType
 import fountain::f_jit.base.SourcePos
 import fountain::f_jit.bytecode.FuncDir
@@ -154,20 +157,21 @@ public class DbgDump {
         nameTable: NameTable,
         dump: CPointer<Int64>
     ): String {
-        var out = '（code=${code}，site=${site}）'
+        let out = StringGenerator()
+        out.append('（code=').append(code).append('，site=').append(site).append('）')
         if (site < 0) {
-            return out
+            return out.toString()
         }
         // 源码行
         match (siteTable.lookup(site)) {
-            case Some(pos) => out = out + '\n  源码行 ${pos.line}:${pos.column} · fnId=${fnId}'
-            case None => out = out + '\n  源码行 - · fnId=${fnId}'
+            case Some(pos) => out.append("\n  源码行 ").append(pos.line).append(':').append(pos.column).append(" · fnId=").append(fnId)
+            case None => out.append("\n  源码行 - · fnId=").append(fnId)
         }
         // 变量清单
         unsafe {
             let p = dump
             if (p.read(0) == 0) {
-                return out
+                return out.toString()
             }
             let dumpFnId = p.read(0) - 1
             let n = p.read(1)
@@ -178,7 +182,8 @@ public class DbgDump {
                 items.add('[${i}] ' + slotText(nameTable, dumpFnId, i, types.get(i), cell))
                 i = i + 1
             }
-            out + '\n  变量: ' + joinItems(items)
+            out.append("\n  变量: ").append(joinItems(items))
+            out.toString()
         }
     }
 
@@ -203,19 +208,17 @@ public class DbgDump {
     /** 单个局部槽的文本（名字 + 类型 + 值）。 */
     internal static func slotText(nameTable: NameTable, fnId: Int64, slot: Int64, typeCode: UInt8, cell: Int64): String {
         let tname = LocalType.name(UInt16(typeCode))
-        var head = ''
-        match (nameTable.lookup(UInt32(fnId), UInt32(slot))) {
-            case Some(nm) => head = '${nm}: '
-            case None => head = ''
+        let head = match (nameTable.lookup(UInt32(fnId), UInt32(slot))) {
+            case Some(nm) => '${nm}: '
+            case None => ''
         }
         if (UInt16(typeCode) <= LocalType.UNIT) {
             // 值型（0–3）：按 §11.9 文本化；Unit 记 `Unit`
-            var v = ''
-            match (UInt16(typeCode)) {
-                case 0u16 => v = TextFormat.i64(cell)
-                case 1u16 => v = TextFormat.f64(Float64.fromBits(UInt64(cell)))
-                case 2u16 => v = TextFormat.bool(cell != 0)
-                case _ => v = 'Unit'
+            let v = match (UInt16(typeCode)) {
+                case 0u16 => TextFormat.i64(cell)
+                case 1u16 => TextFormat.f64(Float64.fromBits(UInt64(cell)))
+                case 2u16 => TextFormat.bool(cell != 0)
+                case _ => 'Unit'
             }
             return head + '${tname} = ${v}'
         }
@@ -231,16 +234,7 @@ public class DbgDump {
     }
 
     internal static func joinItems(items: ArrayList<String>): String {
-        var out = ''
-        var i: Int64 = 0
-        for (it in items) {
-            if (i > 0) {
-                out = out + '; '
-            }
-            out = out + it
-            i = i + 1
-        }
-        out
+        String.join(items.unsafeData(), delimiter: "; ")
     }
 }
 

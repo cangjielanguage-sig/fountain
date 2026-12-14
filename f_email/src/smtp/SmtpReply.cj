@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.smtp
 
+import fountain::f_base.UnsafeBytes
 import std.collection.ArrayList
 import fountain::f_email.model.MailProtocolException
 import fountain::f_email.transport.LineChannel
@@ -89,7 +90,7 @@ public struct SmtpReply {
 
     private static func parseInt(text: String): ?Int64 {
         var value: Int64 = 0
-        for (b in text.toArray()) {
+        for (b in text.unsafeBytes()) {
             if (b < b'0' || b > b'9') {
                 return None
             }

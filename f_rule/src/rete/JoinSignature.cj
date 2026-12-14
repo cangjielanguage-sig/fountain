@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
+import fountain::f_base.UnsafeData
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import fountain::f_rule.condition.JoinConstraint
 
@@ -34,11 +36,12 @@ public class JoinSignature <: Hashable & Equatable<JoinSignature> & ToString {
         this.leftRef = leftSource.toString()
         this.rightAlphaId = rightAlphaId
         this.joinKeys = JoinSignature.sortJoins(joins)
-        var built = "${leftRef}\u{0001}${rightAlphaId}\u{0001}"
+        let built = StringGenerator()
+        built.append(leftRef).append("\u{0001}").append(rightAlphaId).append("\u{0001}")
         for (item in joinKeys) {
-            built = built + item + "\u{0002}"
+            built.append(item).append("\u{0002}")
         }
-        this.key_ = built
+        this.key_ = built.toString()
     }
 
     public func key(): String {
@@ -62,7 +65,7 @@ public class JoinSignature <: Hashable & Equatable<JoinSignature> & ToString {
             keys[j + 1] = current
             i += 1
         }
-        keys.toArray()
+        keys.unsafeData()
     }
 
     public static func joinKey(join: JoinConstraint): String {

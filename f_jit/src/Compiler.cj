@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.sync.Mutex
 import fountain::f_jit.base.ClassDescriptor
@@ -177,7 +178,7 @@ public class Compiler {
             for (f in this.fns) {
                 out.add(f.name)
             }
-            out.toArray()
+            out.unsafeData()
         }
     }
 

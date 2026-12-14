@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.math.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -31,8 +32,13 @@ internal func m5PointNear(point: SvgPoint, x: Float64, y: Float64): Bool {
 
 internal func m5StyleWithOrigin(origin: String, box!: String = "view-box"): SvgComputedStyle {
     let (document, tree, _) = m5ComputeStyles(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" transform=\"rotate(90)\" " +
-        "transform-origin=\"" + origin + "\" transform-box=\"" + box + "\"/></svg>"
+        StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" transform=\"rotate(90)\" ")
+            .append("transform-origin=\"")
+            .append(origin)
+            .append("\" transform-box=\"")
+            .append(box)
+            .append("\"/></svg>")
+            .toString()
     )
     m5StyleOf(tree, document.elementById("r"))
 }

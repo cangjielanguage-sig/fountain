@@ -326,9 +326,7 @@ public class SvgTextRenderer {
                 let key = "${text.identity}|${styleTree.version}|${rootIdentity}"
                 match (cache.get(key)) {
                     case Some(entry) =>
-                        for (warning in entry.warnings) {
-                            this.warnings.add(warning)
-                        }
+                            this.warnings.add(all: entry.warnings)
                         return entry.layout
                     case None =>
                         let start = this.warnings.size
@@ -338,10 +336,7 @@ public class SvgTextRenderer {
                             root: root,
                             styles: styles
                         )
-                        let produced = ArrayList<String>()
-                        for (index in start..this.warnings.size) {
-                            produced.add(this.warnings[index])
-                        }
+                        let produced = this.warnings[start..this.warnings.size]
                         cache.put(key, SvgCachedTextLayout(value, produced.toArray()))
                         return value
                 }
@@ -600,9 +595,7 @@ public class SvgTextRenderer {
             }
             let sortedColumns = ArrayList<Float64>()
             let remaining = ArrayList<Float64>()
-            for (column in logicalColumns) {
-                remaining.add(column)
-            }
+                remaining.add(all: logicalColumns)
             while (remaining.size > 0) {
                 var minimum = 0
                 for (position in 1..remaining.size) {
@@ -818,9 +811,7 @@ public class SvgTextRenderer {
         }
         let commands = ArrayList<SvgPathCommand>()
         for (run in runs) {
-            for (command in run.path.commands) {
-                commands.add(command)
-            }
+                commands.add(all: run.path.commands)
         }
         Some(SvgPathData(commands.toArray()))
     }
@@ -1643,7 +1634,7 @@ private func bidiSegmentLevels(
     }
     let base: Int64 = if (baseRtl) { 1 } else { 0 }
     let paragraphDirection = if (baseRtl) { SvgDirection.Rtl } else { SvgDirection.Ltr }
-    let codePointArray = codePoints.toArray()
+    let codePointArray = codePoints.unsafeData()
     let levels = svgBidiLevels(codePointArray, baseRtl)
     let overrideLevels = svgBidiOverrideLevels(codePointArray, baseRtl)
     for (offset in 0..levels.size) {
@@ -1681,9 +1672,7 @@ private func bidiArrangement(
                 for (visual in segmentOrder) {
                     order.add(start + visual)
                 }
-                for (offset in 0..segmentLevels.size) {
-                    levels[start + offset] = segmentLevels[offset]
-                }
+                segmentLevels.copyTo(levels, 0, start, segmentLevels.size)
             }
             if (index < size) {
                 levels[index] = if (baseRtl) { 1 } else { 0 }

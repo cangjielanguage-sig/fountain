@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rpc.server
 
+import fountain::f_base.StringGenerator
 import fountain::f_data.macros.*
 
 // 不能用 unsafeZeroValue<DataAny>()：它是零值对象，JsonValue.from这样的反射式遍历会直接段错误，
@@ -52,10 +53,12 @@ public class ErrorMessage {
     protected static func new<T>(param: T, e: Exception): ErrorMessage where T <: ToData {
         // 堆栈长度不可预期，不能写进固定容量缓冲（曾把875B堆栈写进80B缓冲抛IndexOutOfBoundsException，
         // 结果错误响应本身失败、连接被重置，真正的异常原因反而丢失）
-        var errmsg = 'An exception has occured:\n${e}\n'
+        let errmsg = StringGenerator()
+        errmsg.append("An exception has occured:\n").append(e).append(r'\n')
         for (stack in e.getStackTrace()) {
-            errmsg = errmsg + '        at ${stack.declaringClass}.${stack.methodName}(${stack.fileName}: ${stack.lineNumber})\n'
+            errmsg.append("        at ").append(stack.declaringClass).append(r'.').append(stack.methodName)
+                .append(r'(').append(stack.fileName).append(": ").append(stack.lineNumber).append(")\n")
         }
-        return ErrorMessage(DataAny.new(param), errmsg)
+        return ErrorMessage(DataAny.new(param), errmsg.toString())
     }
 }

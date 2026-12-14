@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -38,9 +39,9 @@ public class SvgDropShadowM5_test {
     @TestCase
     public func typedParsing(): Unit {
         let primitive = m5FirstPrimitive(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">" +
-            "<feDropShadow dx=\"4\" dy=\"5\" stdDeviation=\"3 1\" flood-color=\"blue\" " +
-            "flood-opacity=\"0.5\"/></filter></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">" +
+                "<feDropShadow dx=\"4\" dy=\"5\" stdDeviation=\"3 1\" flood-color=\"blue\" " +
+                "flood-opacity=\"0.5\"/></filter></svg>"
         )
         match (primitive) {
             case shadow: SvgFeDropShadow =>
@@ -57,8 +58,8 @@ public class SvgDropShadowM5_test {
     @TestCase
     public func defaults(): Unit {
         let primitive = m5FirstPrimitive(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">" +
-            "<feDropShadow/></filter></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">" +
+                "<feDropShadow/></filter></svg>"
         )
         match (primitive) {
             case shadow: SvgFeDropShadow =>
@@ -75,8 +76,8 @@ public class SvgDropShadowM5_test {
     @TestCase
     public func singleDeviation(): Unit {
         let primitive = m5FirstPrimitive(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">" +
-            "<feDropShadow stdDeviation=\"1.5\"/></filter></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">" +
+                "<feDropShadow stdDeviation=\"1.5\"/></filter></svg>"
         )
         match (primitive) {
             case shadow: SvgFeDropShadow =>
@@ -96,8 +97,10 @@ public class SvgDropShadowM5_test {
         shadow.floodOpacity = 0.25
         let serialized = shadow.toString()
         let reparsed = m5FirstPrimitive(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">" + serialized +
-            "</filter></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\">")
+                .append(serialized)
+                .append("</filter></svg>")
+                .toString()
         )
         match (reparsed) {
             case value: SvgFeDropShadow =>

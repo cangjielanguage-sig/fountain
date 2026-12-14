@@ -15,7 +15,9 @@ limitations under the License.
 */
 package fountain::f_jit
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_jit.base.DummyDiagnosticsSink
 import fountain::f_jit.base.ErrCode
 import fountain::f_jit.base.JitException
@@ -132,8 +134,8 @@ protected class CompilePipeline {
             case None =>
                 if (CompileCache.isCompiling(key)) {
                     ('CompileTimeout',
-                        '编译等待超时（${CompileCache.awaitTimeoutNs / 1000000000} s）：' +
-                        '同键编译未在期限内完成')
+                            '编译等待超时（${CompileCache.awaitTimeoutNs / 1000000000} s）：' +
+                            '同键编译未在期限内完成')
                 } else {
                     ('CompileFailed', fallback)
                 }
@@ -174,16 +176,16 @@ protected class CompilePipeline {
     /** 支持的主版本清单（错误消息用）。 */
     private static func majorsText(): String {
         let ms = Version.supportedMajors()
-        var out = ''
+        let out = StringGenerator()
         var i = 0
         while (i < ms.size) {
-            if (i > 0) {
-                out = out + '/'
+            if (out.size > 0) {
+                out.append(r'/')
             }
-            out = out + '${ms[i]}'
+            out.append(ms[i])
             i = i + 1
         }
-        out
+        out.toString()
     }
 
     private static func modeKey(m: JitMode): String {
@@ -289,11 +291,7 @@ protected class CompilePipeline {
         }
         let cells = Array<Int64>(args.size + 1, repeat: 0)
         cells[0] = ch
-        var i = 0
-        while (i < args.size) {
-            cells[i + 1] = args[i]
-            i = i + 1
-        }
+        args.copyTo(cells, 0, 1, args.size)
         let fid = UInt32(closure.fnId)
         match (executor) {
             case Some(ex) =>
@@ -325,7 +323,7 @@ protected class CompilePipeline {
         for (c in ctors) {
             out.add(UserHelperEntry(params: c.params, ret: LocalType.HOST_OBJECT, impl: c.adapter))
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 转储缓冲槽数上限（目录全域）。 */

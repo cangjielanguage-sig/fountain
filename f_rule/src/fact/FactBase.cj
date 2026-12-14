@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.fact
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap, HashSet}
 import fountain::f_rule.exception.*
 
@@ -166,7 +167,7 @@ public class FactBase {
             }
             i += 1
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     public func size(): Int64 {
@@ -235,9 +236,7 @@ public class FactBase {
             i += 1
         }
         handles.clear()
-        for (item in kept) {
-            handles.add(item)
-        }
+            handles.add(all: kept)
         dead.clear()
     }
 

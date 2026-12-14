@@ -131,12 +131,5 @@ public class FixtureCommandRunner <: CommandRunner {
 }
 
 private func commandKey(command: Array<String>): String {
-    var key = ""
-    for (part in command) {
-        if (!key.isEmpty()) {
-            key += " "
-        }
-        key += part
-    }
-    key
+    String.join(command, delimiter: " ")
 }

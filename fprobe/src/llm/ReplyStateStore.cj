@@ -72,9 +72,7 @@ public class ReplyStateStore {
                             case _ => throw Exception("回复状态文件包含非字符串项")
                         }
                     }
-                    for (id in loaded) {
-                        ids.add(id)
-                    }
+                    ids.add(all: loaded)
                     trim()
                 case _ => throw Exception("回复状态文件根节点不是数组")
             }

@@ -67,7 +67,7 @@ private func isRuneAlignedPrefix(text: String, cut: String, limit: Int64): Bool 
         return false
     }
     if (cut.size < text.size) {
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         let next = bytes[cut.size]
         if ((next & 0xC0u8) == 0x80u8) {
             return false
@@ -288,8 +288,8 @@ class TruncateUtf8_test {
             let (refAlloc, refNs, refSamples) = measureCall({ => referenceTruncate(text, limit) })
             @Assert(newSamples > 0 && refSamples > 0)
             println('TRUNCATE_BENCH case=${label} bytes=${text.size} limit=${limit} ' +
-                'newAlloc=${newAlloc} refAlloc=${refAlloc} newNs=${newNs} refNs=${refNs} ' +
-                'samples=${newSamples}/${refSamples}')
+                    'newAlloc=${newAlloc} refAlloc=${refAlloc} newNs=${newNs} refNs=${refNs} ' +
+                    'samples=${newSamples}/${refSamples}')
             @Assert(newAlloc >= 0 && newAlloc <= 2 * limit)
             if (label == 'ascii') {
                 @Assert(refAlloc > 0 && newAlloc * 2 < refAlloc)

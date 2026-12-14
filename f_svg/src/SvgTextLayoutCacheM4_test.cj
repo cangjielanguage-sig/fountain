@@ -68,8 +68,8 @@ public class SvgTextLayoutCacheM4_test {
 
         font.advanceCalls = 0
         let decorated = svgDoc(
-            '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
-            'text-decoration="underline">A</text>',
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration="underline">A</text>',
             width: 30,
             height: 40
         )
@@ -93,8 +93,8 @@ public class SvgTextLayoutCacheM4_test {
 
         font.advanceCalls = 0
         let decorated = svgDoc(
-            '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
-            'text-decoration="underline">A</text>',
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration="underline">A</text>',
             width: 30,
             height: 40
         )

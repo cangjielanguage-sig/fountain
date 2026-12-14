@@ -467,9 +467,7 @@ public class FbcReader_test {
         expectReject(short, ErrCode.NOT_IMPL)
         // 追加 1 字节 ⇒ 比声明长
         let long = Array<UInt8>(raw.size + 1, repeat: 0u8)
-        for (i in 0..raw.size) {
-            long[i] = raw[i]
-        }
+            raw.copyTo(long, 0, 0, raw.size)
         expectReject(long, ErrCode.NOT_IMPL)
     }
 

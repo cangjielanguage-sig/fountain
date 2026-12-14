@@ -42,8 +42,8 @@ internal func fnSortBy(ev: Evaluator, args: Array<Expr>): CalcValue {
     }
     let rows = ArrayList<Array<CalcValue>>()
     let keyValues = ArrayList<CalcValue>()
+    rows.add(all: grid)
     for (i in 0..grid.size) {
-        rows.add(grid[i])
         keyValues.add(if (keys[i].size > 0) { keys[i][0] } else { CalcValue.Empty })
     }
     for (i in 1..rows.size) {

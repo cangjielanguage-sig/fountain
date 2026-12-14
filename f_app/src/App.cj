@@ -15,7 +15,22 @@ limitations under the License.
  */
 package fountain::f_app
 
+import fountain::f_base.StringGenerator
 import fountain::f_config.Config
+
+/** `fboot version x.y.z` 的版本号校验：必须是 `主.次.修订` 三段数字。 */
+internal func isVersionText(v: String): Bool {
+    Regex(#'^\d+\.\d+\.\d+$'#).matches(v)
+}
+
+/** `fboot version x.y.z [msg]` 生成的提交信息；`tag` 作为第二个参数时不算用户信息。 */
+internal func versionCommitMessage(args: Array<String>, v: String): String {
+    if (args.size > 2 && args[2] != 'tag') {
+        "${args[2]}, version: ${v}"
+    } else {
+        "Some codes were changed, version: ${v}"
+    }
+}
 
 /**
  * App不会发生传参赋值，用命令行参数实例化后只调用boot函数。所以用struct比较合适，不会占用堆空间。
@@ -74,7 +89,7 @@ public struct App {
             let v = args[1]
             if (v.isEmpty()) {
                 stdOut.writeln('current version is ${versionStr}. To execute fboot version x.y.z, if you want to edit version.')
-            } else if (Regex(#'^\d+\.\d+.\d+$'#).matches(v)) {
+            } else if (isVersionText(v)) {
                 var code = execute('git', ['pull'])
                 if (code != 0) {
                     return code
@@ -118,14 +133,8 @@ public struct App {
                 if(code != 0){
                     return code
                 }
-                var msg = ''
-                code = execute('git', ['commit', '-m', if (args.size > 2 && args[2] != 'tag') {
-                    msg = '${args[2]}, version: ${v}'
-                    msg
-                } else {
-                    msg = 'version: ${v}'
-                    'Some codes were changed, ${msg}'
-                }])
+                var msg = versionCommitMessage(args, v)
+                code = execute('git', ['commit', '-m', msg])
                 if (code != 0) {
                     return code
                 }
@@ -143,13 +152,13 @@ public struct App {
                     } else {
                         ''
                     }
-                    code = if (msg.isEmpty()) {
+                    code = if (msg.size == 0) {
                         execute('git', ['tag', 'release-${v}'])
                     } else{
-                        execute('git', ['tag', '-a', 'release-${v}', '-m', msg])
+                        execute('git', ['tag', '-a', 'release-${v}', '-m', msg.toString()])
                     }
                     if (code != 0) {
-                        if (msg.isEmpty()) {
+                        if (msg.size == 0) {
                             stdOut.writeln('git tag release-${v} FAILED, git push is to be executed.')
                         } else {
                             stdOut.writeln('git tag -a release-${v} -m ${msg} FAILED, git push is to be executed.')
@@ -501,13 +510,14 @@ private let _ = AppVersion.set(#'${banner()}'#, '${name}', '${version}')
         Directory.walk(dir){fi =>
             if (fi.isDirectory()) {
                 let path = fi.path.toString()
-                if(path.contains('/.worktrees/')){
+                if(path.contains('/.worktrees/') || path.contains('/.autocode/')){
                     return true
                 }else if(path.contains('/src/') && !(ignoreDemos && path.contains('demo'))){
                     counter.packages++
                 }
                 count(fi.path, counter, ext, ignoreBrackets, ignoreComments, ignoreTests, ignoreDemos)
             } else if (fi.path.extensionName == ext && !((ignoreTests && (fi.path.toString().endsWith('_test.cj') || fi.path.toString().endsWith('_bench.cj'))) || (ignoreDemos && fi.path.toString().contains('demo')))){
+                println('reading: ${fi.path}')
                 counter.files++
                 try(input = File(fi.path, Read)){
                     let r = StringReader(input)

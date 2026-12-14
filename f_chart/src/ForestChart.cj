@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -250,7 +251,7 @@ internal func forestLogTicks(minValue: Float64, maxValue: Float64, base: Float64
         exponent++
     }
     ticks.add(maxValue)
-    ticks.toArray()
+    ticks.unsafeData()
 }
 
 /** 权重 → 方块边长：0 → 6，最大 → 14。 */

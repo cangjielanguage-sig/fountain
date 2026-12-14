@@ -189,12 +189,8 @@ internal func m4BuildTtf(
         m4TtfCompositeGlyph(1, 50)
     }
     let glyf = M4ByteWriter()
-    for (byte in simple) {
-        glyf.data.add(byte)
-    }
-    for (byte in composite) {
-        glyf.data.add(byte)
-    }
+        glyf.data.add(all: simple)
+        glyf.data.add(all: composite)
     let glyfBytes = glyf.toArray()
     let simpleLength = Int64(simple.size)
     let compositeLength = Int64(composite.size)
@@ -238,9 +234,7 @@ internal func m4BuildTtf(
     for (tag in M4_TTF_TABLES) {
         writer.padding(4)
         let data = tables.get(tag).getOrThrow()
-        for (byte in data) {
-            writer.data.add(byte)
-        }
+            writer.data.add(all: data)
     }
     writer.toArray()
 }
@@ -391,8 +385,8 @@ public class SvgTrueTypeFontM4_test {
         let registry = SvgFontRegistry()
         registry.register("Ttf", SvgTrueTypeFont.parse(m4BuildTtf()))
         let document = SvgParser.parse(
-            "<svg width=\"40\" height=\"40\"><text x=\"5\" y=\"30\" font-family=\"Ttf\" " +
-            "font-size=\"20\" fill=\"red\">A</text></svg>"
+                "<svg width=\"40\" height=\"40\"><text x=\"5\" y=\"30\" font-family=\"Ttf\" " +
+                "font-size=\"20\" fill=\"red\">A</text></svg>"
         )
         let renderer = SvgRenderer(
             options: SvgRenderOptions(fonts: registry, samplesPerPixel: 1)

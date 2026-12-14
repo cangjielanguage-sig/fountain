@@ -176,9 +176,7 @@ protected class MetaStore <: Resource {
         synchronized(lock) {
             let result = ArrayList<MQSubscribeGroupMeta>()
             for ((_, list) in groups) {
-                for (meta in list) {
-                    result.add(meta)
-                }
+                result.add(all: list)
             }
             result.toArray()
         }
@@ -544,9 +542,7 @@ protected class MetaStore <: Resource {
             }
             let groupList = ArrayList<MQSubscribeGroupMeta>()
             for ((_, list) in groups) {
-                for (meta in list) {
-                    groupList.add(meta)
-                }
+                groupList.add(all: list)
             }
             let tombstoneList = ArrayList<MQMetaTombstone>()
             for ((_, tombstone) in tombstones) {

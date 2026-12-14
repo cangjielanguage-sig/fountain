@@ -106,8 +106,8 @@ public class SvgMarkerExpander {
             this.appendMarkers(
                 result,
                 style.get("marker-mid"),
-                midPoints.toArray(),
-                midAngles.toArray(),
+                midPoints.unsafeData(),
+                midAngles.unsafeData(),
                 style,
                 shape,
                 false

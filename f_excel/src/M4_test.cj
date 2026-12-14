@@ -24,20 +24,20 @@ import std.unittest.testmacro.*
 @Test
 public class M4_test {
     private static let STYLES: String = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
-        "<styleSheet xmlns=\"${NS_MAIN}\">" +
-        "<fonts count=\"1\"><font><sz val=\"11\"/></font></fonts>" +
-        "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill>" +
-        "<fill><patternFill patternType=\"gray125\"/></fill></fills>" +
-        "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>" +
-        "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>" +
-        "<cellXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/></cellXfs>" +
-        "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>" +
-        "<dxfs count=\"1\"><dxf><font><color rgb=\"FF9C0006\"/></font>" +
-        "<fill><patternFill><bgColor rgb=\"FFFFC7CE\"/></patternFill></fill></dxf></dxfs>" +
-        "</styleSheet>"
+            "<styleSheet xmlns=\"${NS_MAIN}\">" +
+            "<fonts count=\"1\"><font><sz val=\"11\"/></font></fonts>" +
+            "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill>" +
+            "<fill><patternFill patternType=\"gray125\"/></fill></fills>" +
+            "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>" +
+            "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>" +
+            "<cellXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/></cellXfs>" +
+            "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>" +
+            "<dxfs count=\"1\"><dxf><font><color rgb=\"FF9C0006\"/></font>" +
+            "<fill><patternFill><bgColor rgb=\"FFFFC7CE\"/></patternFill></fill></dxf></dxfs>" +
+            "</styleSheet>"
 
     private static func sheetWithRules(): String {
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"${NS_MAIN}\"><sheetData>" +
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"${NS_MAIN}\"><sheetData>" +
             "<row r=\"1\"><c r=\"A1\"><v>5</v></c><c r=\"B1\"><v>25</v></c></row>" +
             "<row r=\"2\"><c r=\"A2\"><v>50</v></c><c r=\"B2\"><v>75</v></c></row>" +
             "<row r=\"3\"><c r=\"A3\"><v>100</v></c><c r=\"B3\"><v>100</v></c></row>" +
@@ -112,11 +112,11 @@ public class M4_test {
     @TestCase
     public func stopIfTrueStopsLaterRules(): Unit {
         let sheetXml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"${NS_MAIN}\"><sheetData>" +
-            "<row r=\"1\"><c r=\"A1\"><v>5</v></c></row></sheetData>" +
-            "<conditionalFormatting sqref=\"A1\">" +
-            "<cfRule type=\"cellIs\" priority=\"1\" operator=\"greaterThan\" stopIfTrue=\"1\"><formula>0</formula></cfRule>" +
-            "<cfRule type=\"cellIs\" priority=\"2\" operator=\"greaterThan\"><formula>0</formula></cfRule>" +
-            "</conditionalFormatting></worksheet>"
+                "<row r=\"1\"><c r=\"A1\"><v>5</v></c></row></sheetData>" +
+                "<conditionalFormatting sqref=\"A1\">" +
+                "<cfRule type=\"cellIs\" priority=\"1\" operator=\"greaterThan\" stopIfTrue=\"1\"><formula>0</formula></cfRule>" +
+                "<cfRule type=\"cellIs\" priority=\"2\" operator=\"greaterThan\"><formula>0</formula></cfRule>" +
+                "</conditionalFormatting></worksheet>"
         let doc = ExcelDocument(ByteBuffer(buildXlsx([sheetXml])))
         let matches = doc.sheet("Sheet1").getOrThrow().matchedRules(1, 1)
         @Assert(matches.size, 1)
@@ -126,12 +126,12 @@ public class M4_test {
     @TestCase
     public func expressionRuleViaEngine(): Unit {
         let sheetXml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"${NS_MAIN}\"><sheetData>" +
-            "<row r=\"1\"><c r=\"A1\"><v>5</v></c></row>" +
-            "<row r=\"2\"><c r=\"A2\"><v>50</v></c></row>" +
-            "<row r=\"3\"><c r=\"A3\"><v>100</v></c></row></sheetData>" +
-            "<conditionalFormatting sqref=\"A1:A3\">" +
-            "<cfRule type=\"expression\" priority=\"1\"><formula>A1&gt;10</formula></cfRule>" +
-            "</conditionalFormatting></worksheet>"
+                "<row r=\"1\"><c r=\"A1\"><v>5</v></c></row>" +
+                "<row r=\"2\"><c r=\"A2\"><v>50</v></c></row>" +
+                "<row r=\"3\"><c r=\"A3\"><v>100</v></c></row></sheetData>" +
+                "<conditionalFormatting sqref=\"A1:A3\">" +
+                "<cfRule type=\"expression\" priority=\"1\"><formula>A1&gt;10</formula></cfRule>" +
+                "</conditionalFormatting></worksheet>"
         let doc = ExcelDocument(ByteBuffer(buildXlsx([sheetXml])))
         let engine = CalcEngine(doc)
         @Assert(engine.matchedRules("Sheet1", 1, 1).size, 0)

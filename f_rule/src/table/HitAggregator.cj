@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.table
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import fountain::f_rule.exception.{RuleErrorCode, RuleException}
 import fountain::f_rule.fact.ValueKey
@@ -186,9 +187,7 @@ public class HitAggregator {
     /** 稳定插入排序：同键保持输入顺序（行序）。 */
     private func sorted(hits: Array<TableHit>, less: (TableHit, TableHit) -> Bool): Array<TableHit> {
         let items = ArrayList<TableHit>(hits.size)
-        for (hit in hits) {
-            items.add(hit)
-        }
+            items.add(all: hits)
         var i = 1
         while (i < items.size) {
             let current = items[i]
@@ -200,6 +199,6 @@ public class HitAggregator {
             items[j + 1] = current
             i += 1
         }
-        items.toArray()
+        items.unsafeData()
     }
 }

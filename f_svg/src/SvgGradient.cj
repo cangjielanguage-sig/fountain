@@ -434,7 +434,7 @@ public class SvgGradientSampler {
                 )
             )
         }
-        let array = result.toArray()
+        let array = result.unsafeData()
         if (array.size <= 1) {
             return array
         }

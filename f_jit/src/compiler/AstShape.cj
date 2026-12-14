@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.StringGenerator
 import fountain::f_jit.base.LocalType
 
 /**
@@ -89,13 +90,13 @@ internal class AstShape {
                 if (isEmpty) {
                     'map{}'
                 } else {
-                    var out = ''
+                    let out = StringGenerator()
                     for (i in 0..pairs.size) {
                         let kv = pairs[i]
-                        if (i > 0) {
-                            out = out + ','
+                        if (out.size > 0) {
+                            out.append(r',')
                         }
-                        out = out + shapeE(kv[0]) + ':' + shapeE(kv[1])
+                        out.append(shapeE(kv[0])).append(r':').append(shapeE(kv[1]))
                     }
                     'map{${out}}'
                 }
@@ -138,12 +139,12 @@ internal class AstShape {
                 'if ((${shapeE(c)})) ${shapeS(t)}${es}'
             case AstStmt.While(c, b, _) => 'while (${shapeE(c)}) ${shapeS(b)}'
             case AstStmt.ForIn(names, it, w, b, _) =>
-                var ns = ''
+                let ns = StringGenerator()
                 for (i in 0..names.size) {
-                    if (i > 0) {
-                        ns = ns + ','
+                    if (ns.size > 0) {
+                        ns.append(r',')
                     }
-                    ns = ns + names[i]
+                    ns.append(names[i])
                 }
                 let ws = match (w) {
                     case Some(c) => ' where ${shapeE(c)}'
@@ -186,12 +187,12 @@ internal class AstShape {
             case TypeRef.ListOf(t) => 'List<${AstShape.builtinName(t)}>'
             case TypeRef.MapOf(k, x) => 'Map<${AstShape.builtinName(k)},${AstShape.builtinName(x)}>'
             case TypeRef.HostClosureT(params, pns, ret, rn) =>
-                var ps = ''
+                let ps = StringGenerator()
                 for (i in 0..params.size) {
-                    if (i > 0) {
-                        ps = ps + ','
+                    if (ps.size > 0) {
+                        ps.append(r',')
                     }
-                    ps = ps + AstShape.componentName(params[i], pns[i])
+                    ps.append(AstShape.componentName(params[i], pns[i]))
                 }
                 '(${ps}) -> ${AstShape.componentName(ret, rn)}'
             case TypeRef.HostObjectT(name) => name
@@ -199,10 +200,10 @@ internal class AstShape {
     }
 
     internal static func shapeL(l: LambdaAst): String {
-        var ps = ''
+        let ps = StringGenerator()
         for (i in 0..l.params.size) {
-            if (i > 0) {
-                ps = ps + ','
+            if (ps.size > 0) {
+                ps.append(r',')
             }
             let pa = l.params[i]
             let t = match (pa.typeAnn) {
@@ -213,36 +214,35 @@ internal class AstShape {
                 case TypeRef.HostClosureT(_, _, _, _) => 'HostClosure'
                 case TypeRef.HostObjectT(n) => n
             }
-            ps = ps + pa.name + ':' + t
+            ps.append(pa.name).append(r':').append(t)
         }
-        var es = ''
-        match (l.retExpr) {
-            case Some(r) => es = ' => ' + shapeE(r)
-            case None => ()
+        let es = match (l.retExpr) {
+            case Some(r) => ' => ' + shapeE(r)
+            case None => ''
         }
         '(${ps})${es}'
     }
 
     internal static func shapeList(xs: Array<AstExpr>): String {
-        var s = ''
+        let s = StringGenerator()
         for (i in 0..xs.size) {
-            if (i > 0) {
-                s = s + ','
+            if (s.size > 0) {
+                s.append(r',')
             }
-            s = s + shapeE(xs[i])
+            s.append(shapeE(xs[i]))
         }
-        s
+        s.toString()
     }
 
     internal static func shapeStmtList(xs: Array<AstStmt>): String {
-        var s = ''
+        let s = StringGenerator()
         for (i in 0..xs.size) {
-            if (i > 0) {
-                s = s + ','
+            if (s.size > 0) {
+                s.append(r',')
             }
-            s = s + shapeS(xs[i])
+            s.append(shapeS(xs[i]))
         }
-        s
+        s.toString()
     }
 
     /** 运算符 kind → 源码符号文本（与 design §4.3.1 全表同形）。 */

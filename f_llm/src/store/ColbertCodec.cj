@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.store
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 
 /**
@@ -67,7 +68,7 @@ public class ColbertCodec {
             }
             vectors.add(vector)
         }
-        vectors.toArray()
+        vectors.unsafeData()
     }
 
     private static func writeInt32(bytes: Array<Byte>, offset: Int64, value: Int32): Unit {

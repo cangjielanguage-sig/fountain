@@ -35,16 +35,16 @@ public class SvgTransformBoxM5_test {
     @TestCase
     public func computedStyleUsesEnum(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
-            "<rect id=\"a\" transform-box=\"fill-box\"/>" +
-            "<rect id=\"b\" transform-box=\"view-box\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
+                "<rect id=\"a\" transform-box=\"fill-box\"/>" +
+                "<rect id=\"b\" transform-box=\"view-box\"/></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("a")).transformBox() == SvgTransformBox.FillBox)
         @Assert(m5StyleOf(tree, document.elementById("b")).transformBox() == SvgTransformBox.ViewBox)
 
         let (invalidDocument, invalidTree, resolver) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
-            "<rect id=\"r\" transform-box=\"content-box\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
+                "<rect id=\"r\" transform-box=\"content-box\"/></svg>"
         )
         let style = m5StyleOf(invalidTree, invalidDocument.elementById("r"))
         @Assert(style.transformBox() == SvgTransformBox.ViewBox)

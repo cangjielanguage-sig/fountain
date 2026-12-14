@@ -249,11 +249,11 @@ public class ExternalCompat_test {
         try {
             let archive = work.join("python.zip")
             let script = "import sys, zipfile\n" +
-                "z = zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED)\n" +
-                "z.writestr('a.txt', 'alpha')\n" +
-                "z.writestr('sub/b.txt', 'bravo' * 50)\n" +
-                "z.writestr('sub/', b'')\n" +
-                "z.close()\n"
+                    "z = zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED)\n" +
+                    "z.writestr('a.txt', 'alpha')\n" +
+                    "z.writestr('sub/b.txt', 'bravo' * 50)\n" +
+                    "z.writestr('sub/', b'')\n" +
+                    "z.close()\n"
             let (code, _, err) = try {
                 executeWithOutput("python3", ["-c", script, archive.toString()])
             } catch (_: ProcessException) {

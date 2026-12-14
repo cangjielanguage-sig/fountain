@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -22,8 +23,8 @@ import fountain::f_email.model.*
 import fountain::f_email.transport.*
 
 let CAPABILITY_LINE = "* CAPABILITY IMAP4rev1 IDLE MOVE UIDPLUS LITERAL+ SPECIAL-USE NAMESPACE " +
-    "ENABLE UTF8=ACCEPT CONDSTORE QRESYNC SORT SORT=DISPLAY THREAD=REFERENCES AUTH=PLAIN\r\n" +
-    "A0000 OK CAPABILITY completed\r\n"
+        "ENABLE UTF8=ACCEPT CONDSTORE QRESYNC SORT SORT=DISPLAY THREAD=REFERENCES AUTH=PLAIN\r\n" +
+        "A0000 OK CAPABILITY completed\r\n"
 
 func greeting(): String {
     "* OK IMAP4rev1 server ready\r\n"
@@ -43,10 +44,12 @@ func openImap(server: String, chunkSize!: Int64 = 0): (ImapClient, ScriptedTrans
 func openSelected(server: String, chunkSize!: Int64 = 0): (ImapClient, ScriptedTransport) {
     let (client, transport) = openImap(
         greeting() + CAPABILITY_LINE +
-            "A0001 OK LOGIN completed\r\n" +
-            "* 3 EXISTS\r\n* 0 RECENT\r\n* OK [UIDVALIDITY 3857529045] ok\r\n" +
-            "* OK [UIDNEXT 4392] ok\r\n* OK [HIGHESTMODSEQ 1234] ok\r\n" +
-            "A0002 OK [READ-WRITE] SELECT completed\r\n" + server,
+            StringGenerator("A0001 OK LOGIN completed\r\n")
+                .append("* 3 EXISTS\r\n* 0 RECENT\r\n* OK [UIDVALIDITY 3857529045] ok\r\n")
+                .append("* OK [UIDNEXT 4392] ok\r\n* OK [HIGHESTMODSEQ 1234] ok\r\n")
+                .append("A0002 OK [READ-WRITE] SELECT completed\r\n")
+                .append(server)
+                .toString(),
         chunkSize: chunkSize
     )
     client.login("alice", Secret.of("pw"))
@@ -60,9 +63,7 @@ class CollectingSink <: FetchSink {
     var meta: ?FetchMeta = None
 
     public func onBodyChunk(chunk: Array<Byte>): Unit {
-        for (b in chunk) {
-            chunks.add(b)
-        }
+            chunks.add(all: chunk)
     }
 
     public func onComplete(completedMeta: FetchMeta): Unit {
@@ -255,7 +256,7 @@ public class ImapEnvelope_test {
     @TestCase
     public func decodesSubjectAndAddresses(): Unit {
         let value = ImapParser.parse(
-            "(NIL \"=?UTF-8?B?5L2g5aW9?=\" " +
+                "(NIL \"=?UTF-8?B?5L2g5aW9?=\" " +
                 "((\"Alice\" NIL \"alice\" \"example.com\")) " +
                 "((\"Alice\" NIL \"alice\" \"example.com\")) " +
                 "((\"Alice\" NIL \"alice\" \"example.com\")) " +
@@ -276,9 +277,9 @@ public class ImapBodyStructure_test {
     @TestCase
     public func parsesNestedMultipart(): Unit {
         let text = "((\"TEXT\" \"PLAIN\" (\"CHARSET\" \"UTF-8\") NIL NIL \"7BIT\" 10 1 NIL NIL NIL NIL)" +
-            "(\"APPLICATION\" \"PDF\" (\"NAME\" \"a.pdf\") NIL NIL \"BASE64\" 100 NIL " +
-            "(\"ATTACHMENT\" (\"FILENAME\" \"a.pdf\")) NIL NIL) " +
-            "\"MIXED\" (\"BOUNDARY\" \"b1\") NIL NIL NIL)"
+                "(\"APPLICATION\" \"PDF\" (\"NAME\" \"a.pdf\") NIL NIL \"BASE64\" 100 NIL " +
+                "(\"ATTACHMENT\" (\"FILENAME\" \"a.pdf\")) NIL NIL) " +
+                "\"MIXED\" (\"BOUNDARY\" \"b1\") NIL NIL NIL)"
         let value = ImapParser.parse(text)[0]
         let structure = BodyStructure.parse(value)
         @Assert(structure.isMultipart(), true)
@@ -436,8 +437,8 @@ public class ImapClient_test {
     public func byeDuringCommandFailsAndCloses(): Unit {
         let transport = ScriptedTransport(
             server: greeting() + CAPABILITY_LINE +
-                "A0001 OK LOGIN completed\r\n* 1 EXISTS\r\nA0002 OK [READ-WRITE] SELECT completed\r\n" +
-                "* BYE server shutting down\r\nA0003 OK NOOP completed\r\n"
+                    "A0001 OK LOGIN completed\r\n* 1 EXISTS\r\nA0002 OK [READ-WRITE] SELECT completed\r\n" +
+                    "* BYE server shutting down\r\nA0003 OK NOOP completed\r\n"
         )
         let client = ImapClient.builder("localhost", port: 143)
             .requireEncryption(false)
@@ -460,12 +461,12 @@ public class ImapClient_test {
     public func selectFillsFullMailboxStatus(): Unit {
         let transport = ScriptedTransport(
             server: greeting() + CAPABILITY_LINE +
-                "A0001 OK LOGIN completed\r\n" +
-                "* 12 EXISTS\r\n* 2 RECENT\r\n* OK [UNSEEN 3] first unseen\r\n" +
-                "* OK [UIDVALIDITY 1] ok\r\n* OK [UIDNEXT 13] ok\r\n" +
-                "* FLAGS (\\Seen \\Answered)\r\n" +
-                "* OK [PERMANENTFLAGS (\\Seen \\Deleted)] ok\r\n" +
-                "A0002 OK [READ-ONLY] SELECT completed\r\n"
+                    "A0001 OK LOGIN completed\r\n" +
+                    "* 12 EXISTS\r\n* 2 RECENT\r\n* OK [UNSEEN 3] first unseen\r\n" +
+                    "* OK [UIDVALIDITY 1] ok\r\n* OK [UIDNEXT 13] ok\r\n" +
+                    "* FLAGS (\\Seen \\Answered)\r\n" +
+                    "* OK [PERMANENTFLAGS (\\Seen \\Deleted)] ok\r\n" +
+                    "A0002 OK [READ-ONLY] SELECT completed\r\n"
         )
         let client = ImapClient.builder("localhost", port: 143)
             .requireEncryption(false)
@@ -489,7 +490,7 @@ public class ImapClient_test {
     @TestCase
     public func statusParsesKeyValuePairs(): Unit {
         let (client, _) = openSelected(
-            "* STATUS \"INBOX\" (MESSAGES 231 UIDNEXT 44292 UNSEEN 0 UIDVALIDITY 1 HIGHESTMODSEQ 7)\r\n" +
+                "* STATUS \"INBOX\" (MESSAGES 231 UIDNEXT 44292 UNSEEN 0 UIDVALIDITY 1 HIGHESTMODSEQ 7)\r\n" +
                 "A0003 OK STATUS completed\r\n"
         )
         let status = client.status("INBOX")
@@ -505,8 +506,11 @@ public class ImapClient_test {
     public func literalOverLimitClosesConnection(): Unit {
         let transport = ScriptedTransport(
             server: greeting() + CAPABILITY_LINE +
-                "A0001 OK LOGIN completed\r\n* 1 EXISTS\r\nA0002 OK [READ-WRITE] SELECT completed\r\n" +
-                "* 1 FETCH (BODY[] {100}\r\n" + String(Array<Rune>(100, repeat: r'x')) + ")\r\nA0003 OK FETCH completed\r\n"
+                StringGenerator("A0001 OK LOGIN completed\r\n* 1 EXISTS\r\nA0002 OK [READ-WRITE] SELECT completed\r\n")
+                    .append("* 1 FETCH (BODY[] {100}\r\n")
+                    .append(String(Array<Rune>(100, repeat: r'x')))
+                    .append(")\r\nA0003 OK FETCH completed\r\n")
+                    .toString()
         )
         let client = ImapClient.builder("localhost", port: 143)
             .requireEncryption(false)
@@ -529,7 +533,7 @@ public class ImapClient_test {
     @TestCase
     public func fetchWithLiteralReadsBody(): Unit {
         let (client, _) = openSelected(
-            "* 1 FETCH (UID 9 FLAGS (\\Seen) RFC822.SIZE 120 BODY[] {5}\r\n" +
+                "* 1 FETCH (UID 9 FLAGS (\\Seen) RFC822.SIZE 120 BODY[] {5}\r\n" +
                 "hello)\r\n" +
                 "A0003 OK FETCH completed\r\n"
         )
@@ -545,7 +549,7 @@ public class ImapClient_test {
     @TestCase
     public func fetchKeepsSectionKey(): Unit {
         let (client, _) = openSelected(
-            "* 1 FETCH (BODY[HEADER.FIELDS (FROM TO)] {11}\r\n" +
+                "* 1 FETCH (BODY[HEADER.FIELDS (FROM TO)] {11}\r\n" +
                 "From: a@x\r\n" +
                 ")\r\n" +
                 "A0003 OK FETCH completed\r\n"
@@ -562,7 +566,7 @@ public class ImapClient_test {
     @TestCase
     public func fetchParsesEnvelopeAndStructure(): Unit {
         let (client, _) = openSelected(
-            "* 1 FETCH (UID 9 ENVELOPE (NIL \"hi\" ((\"A\" NIL \"a\" \"x.com\")) " +
+                "* 1 FETCH (UID 9 ENVELOPE (NIL \"hi\" ((\"A\" NIL \"a\" \"x.com\")) " +
                 "((\"A\" NIL \"a\" \"x.com\")) ((\"A\" NIL \"a\" \"x.com\")) ((\"B\" NIL \"b\" \"y.com\")) " +
                 "NIL NIL NIL \"<m@x.com>\") BODYSTRUCTURE (\"TEXT\" \"PLAIN\" (\"CHARSET\" \"UTF-8\") " +
                 "NIL NIL \"7BIT\" 9 1 NIL NIL NIL NIL))\r\n" +
@@ -577,7 +581,7 @@ public class ImapClient_test {
     @TestCase
     public func fetchStreamsToSink(): Unit {
         let (client, _) = openSelected(
-            "* 1 FETCH (UID 9 BODY[] {11}\r\n" +
+                "* 1 FETCH (UID 9 BODY[] {11}\r\n" +
                 "hello world" +
                 ")\r\n" +
                 "A0003 OK FETCH completed\r\n"
@@ -593,7 +597,7 @@ public class ImapClient_test {
     @TestCase
     public func searchUsesCharsetOnlyWhenNeeded(): Unit {
         let (client, transport) = openSelected(
-            "* SEARCH 2 84 882\r\nA0003 OK SEARCH completed\r\n" +
+                "* SEARCH 2 84 882\r\nA0003 OK SEARCH completed\r\n" +
                 "* SEARCH 5\r\nA0004 OK SEARCH completed\r\n"
         )
         let result = client.search(SearchCriteria.all())
@@ -663,10 +667,10 @@ public class ImapClient_test {
     public func appendWithoutLiteralPlusWaits(): Unit {
         let transport = ScriptedTransport(
             server: greeting() +
-                "* CAPABILITY IMAP4rev1\r\nA0000 OK done\r\n" +
-                "A0001 OK LOGIN completed\r\n" +
-                "A0002 OK [READ-WRITE] SELECT completed\r\n" +
-                "+ go ahead\r\nA0003 OK APPEND completed\r\n"
+                    "* CAPABILITY IMAP4rev1\r\nA0000 OK done\r\n" +
+                    "A0001 OK LOGIN completed\r\n" +
+                    "A0002 OK [READ-WRITE] SELECT completed\r\n" +
+                    "+ go ahead\r\nA0003 OK APPEND completed\r\n"
         )
         let client = ImapClient.builder("localhost", port: 143)
             .requireEncryption(false)
@@ -695,7 +699,7 @@ public class ImapClient_test {
     @TestCase
     public func slowStreamCompletesFullSession(): Unit {
         let (client, _) = openSelected(
-            "* 1 FETCH (UID 9 BODY[] {5}\r\n" +
+                "* 1 FETCH (UID 9 BODY[] {5}\r\n" +
                 "hello)\r\n" +
                 "A0003 OK FETCH completed\r\n",
             chunkSize: 1
@@ -744,8 +748,8 @@ public class ImapClient_test {
     public func tagsIncrementMonotonically(): Unit {
         let (client, transport) = openImap(
             greeting() + CAPABILITY_LINE +
-                "A0001 OK LOGIN completed\r\n" +
-                "A0002 OK NOOP completed\r\n"
+                    "A0001 OK LOGIN completed\r\n" +
+                    "A0002 OK NOOP completed\r\n"
         )
         client.login("a", Secret.of("b"))
         transport.clearRecorded()

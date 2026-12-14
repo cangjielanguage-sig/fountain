@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_mq.client.test
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.io.OutputStream
 import std.sync.{AtomicBool, Mutex}
@@ -106,7 +107,7 @@ class CapturingAppender <: AbstractLogger {
                 matched.add(line)
             }
         }
-        matched.toArray()
+        matched.unsafeData()
     }
 
     /** 轮询等待出现同时包含全部片段的一行。 */

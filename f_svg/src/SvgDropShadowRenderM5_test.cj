@@ -29,9 +29,9 @@ public class SvgDropShadowRenderM5_test {
     @TestCase
     public func defaultShadow(): Unit {
         let bitmap = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
-            "<defs><filter id=\"f\"><feDropShadow/></filter></defs>" +
-            "<rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"red\" filter=\"url(#f)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
+                "<defs><filter id=\"f\"><feDropShadow/></filter></defs>" +
+                "<rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"red\" filter=\"url(#f)\"/></svg>"
         )
         @Assert(m5ColorNear(bitmap.pixel(20, 20), 255, 0, 0))
         let shadow = bitmap.pixel(31, 20)
@@ -43,9 +43,9 @@ public class SvgDropShadowRenderM5_test {
     @TestCase
     public func hardEdgeOffset(): Unit {
         let bitmap = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"60\">" +
-            "<defs><filter id=\"f\"><feDropShadow dx=\"10\" dy=\"0\" stdDeviation=\"0\"/></filter></defs>" +
-            "<rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"red\" filter=\"url(#f)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"60\">" +
+                "<defs><filter id=\"f\"><feDropShadow dx=\"10\" dy=\"0\" stdDeviation=\"0\"/></filter></defs>" +
+                "<rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"red\" filter=\"url(#f)\"/></svg>"
         )
         @Assert(m5ColorNear(bitmap.pixel(19, 15), 255, 0, 0))
         let shadow = bitmap.pixel(35, 15)
@@ -58,10 +58,10 @@ public class SvgDropShadowRenderM5_test {
     @TestCase
     public func floodParameters(): Unit {
         let bitmap = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"60\">" +
-            "<defs><filter id=\"f\"><feDropShadow dx=\"10\" dy=\"0\" stdDeviation=\"0\" " +
-            "flood-color=\"blue\" flood-opacity=\"0.5\"/></filter></defs>" +
-            "<rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"red\" filter=\"url(#f)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"60\">" +
+                "<defs><filter id=\"f\"><feDropShadow dx=\"10\" dy=\"0\" stdDeviation=\"0\" " +
+                "flood-color=\"blue\" flood-opacity=\"0.5\"/></filter></defs>" +
+                "<rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"red\" filter=\"url(#f)\"/></svg>"
         )
         let shadow = bitmap.pixel(35, 15)
         @Assert(m5ColorNear(shadow, 0, 0, 255))
@@ -74,10 +74,10 @@ public class SvgDropShadowRenderM5_test {
     @TestCase
     public func invalidParameters(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
-            "<defs><filter id=\"f\"><feDropShadow stdDeviation=\"-1\" flood-color=\"not-a-color\"/>" +
-            "</filter></defs>" +
-            "<rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"red\" filter=\"url(#f)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
+                "<defs><filter id=\"f\"><feDropShadow stdDeviation=\"-1\" flood-color=\"not-a-color\"/>" +
+                "</filter></defs>" +
+                "<rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"red\" filter=\"url(#f)\"/></svg>"
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let bitmap = renderer.render(document)
@@ -95,21 +95,21 @@ public class SvgDropShadowRenderM5_test {
     @TestCase
     public func equalsManualChain(): Unit {
         let shorthand = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"70\" height=\"70\">" +
-            "<defs><filter id=\"f\"><feDropShadow dx=\"4\" dy=\"5\" stdDeviation=\"2\" " +
-            "flood-color=\"blue\" flood-opacity=\"0.6\"/></filter></defs>" +
-            "<rect x=\"10\" y=\"10\" width=\"25\" height=\"25\" fill=\"red\" filter=\"url(#f)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"70\" height=\"70\">" +
+                "<defs><filter id=\"f\"><feDropShadow dx=\"4\" dy=\"5\" stdDeviation=\"2\" " +
+                "flood-color=\"blue\" flood-opacity=\"0.6\"/></filter></defs>" +
+                "<rect x=\"10\" y=\"10\" width=\"25\" height=\"25\" fill=\"red\" filter=\"url(#f)\"/></svg>"
         )
         let manual = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"70\" height=\"70\">" +
-            "<defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"70\" height=\"70\">" +
-            "<feGaussianBlur stdDeviation=\"2\"/>" +
-            "<feOffset dx=\"4\" dy=\"5\" result=\"o\"/>" +
-            "<feFlood flood-color=\"blue\" flood-opacity=\"0.6\"/>" +
-            "<feComposite in2=\"o\" operator=\"in\" result=\"s\"/>" +
-            "<feMerge><feMergeNode in=\"s\"/><feMergeNode in=\"SourceGraphic\"/></feMerge>" +
-            "</filter></defs>" +
-            "<rect x=\"10\" y=\"10\" width=\"25\" height=\"25\" fill=\"red\" filter=\"url(#f)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"70\" height=\"70\">" +
+                "<defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"70\" height=\"70\">" +
+                "<feGaussianBlur stdDeviation=\"2\"/>" +
+                "<feOffset dx=\"4\" dy=\"5\" result=\"o\"/>" +
+                "<feFlood flood-color=\"blue\" flood-opacity=\"0.6\"/>" +
+                "<feComposite in2=\"o\" operator=\"in\" result=\"s\"/>" +
+                "<feMerge><feMergeNode in=\"s\"/><feMergeNode in=\"SourceGraphic\"/></feMerge>" +
+                "</filter></defs>" +
+                "<rect x=\"10\" y=\"10\" width=\"25\" height=\"25\" fill=\"red\" filter=\"url(#f)\"/></svg>"
         )
         @Assert(shorthand.pixels == manual.pixels)
     }
@@ -118,8 +118,8 @@ public class SvgDropShadowRenderM5_test {
     @TestCase
     public func deterministic(): Unit {
         let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50\" height=\"50\">" +
-            "<defs><filter id=\"f\"><feDropShadow/></filter></defs>" +
-            "<circle cx=\"20\" cy=\"20\" r=\"10\" fill=\"green\" filter=\"url(#f)\"/></svg>"
+                "<defs><filter id=\"f\"><feDropShadow/></filter></defs>" +
+                "<circle cx=\"20\" cy=\"20\" r=\"10\" fill=\"green\" filter=\"url(#f)\"/></svg>"
         @Assert(m5RenderSvg(svg).pixels == m5RenderSvg(svg).pixels)
     }
 
@@ -127,10 +127,10 @@ public class SvgDropShadowRenderM5_test {
     @TestCase
     public func filterUnitsApplied(): Unit {
         let bitmap = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"80\">" +
-            "<defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"30\" height=\"30\">" +
-            "<feDropShadow dx=\"5\" dy=\"5\" stdDeviation=\"0\"/></filter></defs>" +
-            "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"red\" filter=\"url(#f)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"80\">" +
+                "<defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"30\" height=\"30\">" +
+                "<feDropShadow dx=\"5\" dy=\"5\" stdDeviation=\"0\"/></filter></defs>" +
+                "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"red\" filter=\"url(#f)\"/></svg>"
         )
         @Assert(m5ColorNear(bitmap.pixel(5, 5), 255, 0, 0))
         @Assert(bitmap.pixel(60, 60).alpha == 0.0)
@@ -140,18 +140,18 @@ public class SvgDropShadowRenderM5_test {
     @TestCase
     public func negativeDeviationFallsBackToDefault(): Unit {
         let negative = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
-            "<defs><filter id=\"f\"><feDropShadow dx=\"4\" dy=\"0\" stdDeviation=\"-1\"/>" +
-            "</filter></defs>" +
-            "<rect x=\"10\" y=\"20\" width=\"20\" height=\"20\" fill=\"red\" " +
-            "filter=\"url(#f)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
+                "<defs><filter id=\"f\"><feDropShadow dx=\"4\" dy=\"0\" stdDeviation=\"-1\"/>" +
+                "</filter></defs>" +
+                "<rect x=\"10\" y=\"20\" width=\"20\" height=\"20\" fill=\"red\" " +
+                "filter=\"url(#f)\"/></svg>"
         )
         let defaulted = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
-            "<defs><filter id=\"f\"><feDropShadow dx=\"4\" dy=\"0\" stdDeviation=\"2\"/>" +
-            "</filter></defs>" +
-            "<rect x=\"10\" y=\"20\" width=\"20\" height=\"20\" fill=\"red\" " +
-            "filter=\"url(#f)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
+                "<defs><filter id=\"f\"><feDropShadow dx=\"4\" dy=\"0\" stdDeviation=\"2\"/>" +
+                "</filter></defs>" +
+                "<rect x=\"10\" y=\"20\" width=\"20\" height=\"20\" fill=\"red\" " +
+                "filter=\"url(#f)\"/></svg>"
         )
         @Assert(negative.pixels == defaulted.pixels)
     }
@@ -160,26 +160,26 @@ public class SvgDropShadowRenderM5_test {
     @TestCase
     public func invalidFloodColorFallsBackToBlack(): Unit {
         let invalid = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
-            "<defs><filter id=\"f\"><feDropShadow dx=\"4\" dy=\"0\" stdDeviation=\"0\" " +
-            "flood-color=\"not-a-color\"/></filter></defs>" +
-            "<rect x=\"10\" y=\"20\" width=\"20\" height=\"20\" fill=\"red\" " +
-            "filter=\"url(#f)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
+                "<defs><filter id=\"f\"><feDropShadow dx=\"4\" dy=\"0\" stdDeviation=\"0\" " +
+                "flood-color=\"not-a-color\"/></filter></defs>" +
+                "<rect x=\"10\" y=\"20\" width=\"20\" height=\"20\" fill=\"red\" " +
+                "filter=\"url(#f)\"/></svg>"
         )
         let black = m5RenderSvg(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
-            "<defs><filter id=\"f\"><feDropShadow dx=\"4\" dy=\"0\" stdDeviation=\"0\"/>" +
-            "</filter></defs>" +
-            "<rect x=\"10\" y=\"20\" width=\"20\" height=\"20\" fill=\"red\" " +
-            "filter=\"url(#f)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
+                "<defs><filter id=\"f\"><feDropShadow dx=\"4\" dy=\"0\" stdDeviation=\"0\"/>" +
+                "</filter></defs>" +
+                "<rect x=\"10\" y=\"20\" width=\"20\" height=\"20\" fill=\"red\" " +
+                "filter=\"url(#f)\"/></svg>"
         )
         @Assert(invalid.pixels == black.pixels)
 
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
-            "<defs><filter id=\"f\"><feDropShadow flood-color=\"not-a-color\"/></filter></defs>" +
-            "<rect x=\"10\" y=\"20\" width=\"20\" height=\"20\" fill=\"red\" " +
-            "filter=\"url(#f)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\">" +
+                "<defs><filter id=\"f\"><feDropShadow flood-color=\"not-a-color\"/></filter></defs>" +
+                "<rect x=\"10\" y=\"20\" width=\"20\" height=\"20\" fill=\"red\" " +
+                "filter=\"url(#f)\"/></svg>"
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         renderer.render(document)

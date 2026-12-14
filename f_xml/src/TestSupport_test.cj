@@ -102,9 +102,7 @@ internal class RecordingOutputStream <: OutputStream {
 
     public func write(buffer: Array<Byte>): Unit {
         this.writeCount++
-        for (b in buffer) {
-            this.sink.add(b)
-        }
+            this.sink.add(all: buffer)
     }
 
     public func flush(): Unit {

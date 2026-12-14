@@ -30,8 +30,8 @@ public class SvgRootAttrsM6_test {
         @Assert(plain.zoomAndPan() == SvgZoomAndPan.Disable)
 
         let full = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" baseProfile=\"tiny\" version=\"1.1\" " +
-            "zoomAndPan=\"magnify\"/>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" baseProfile=\"tiny\" version=\"1.1\" " +
+                "zoomAndPan=\"magnify\"/>"
         )
         @Assert(full.baseProfile() == Some("tiny"))
         @Assert(full.version() == Some("1.1"))

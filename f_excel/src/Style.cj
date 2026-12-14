@@ -243,7 +243,7 @@ public struct Font <: ToString {
             case Some(value) => value.toString()
             case None => ""
         }
-        "Font(${this.name ?? "-"}, ${this.size}, b=${this.bold}, i=${this.italic}, u=${this.underline}, " +
+            "Font(${this.name ?? "-"}, ${this.size}, b=${this.bold}, i=${this.italic}, u=${this.underline}, " +
             "s=${this.strike}, c=${color}, f=${this.family}, cs=${this.charset}, ${this.scheme ?? "-"})"
     }
 }

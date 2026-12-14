@@ -44,8 +44,8 @@ internal func compareScene(bitmap: SvgBitmap, name: String): Unit {
                 if (difference > 1) {
                     let pixel = bitmap.pixel(x, y)
                     @Fail(
-                        "场景 ${name} 首个差异 (${x},${y}) 通道 ${channel}：" +
-                        "实际 ${actual}，期望 ${wanted}；像素 ${pixel.toString()}"
+                            "场景 ${name} 首个差异 (${x},${y}) 通道 ${channel}：" +
+                            "实际 ${actual}，期望 ${wanted}；像素 ${pixel.toString()}"
                     )
                 }
             }
@@ -136,8 +136,8 @@ internal func sceneExactMismatch(bitmap: SvgBitmap, name: String): ?String {
             let x = pixelIndex % bitmap.width
             let y = pixelIndex / bitmap.width
             return Some(
-                "场景 ${name} 字节漂移在 (${x},${y}) 偏移 ${index}：" +
-                "实际 ${bitmap.pixels[index]}，期望 ${expected[index]}"
+                    "场景 ${name} 字节漂移在 (${x},${y}) 偏移 ${index}：" +
+                    "实际 ${bitmap.pixels[index]}，期望 ${expected[index]}"
             )
         }
     }
@@ -220,9 +220,7 @@ public class SvgSceneByteBaseline_test {
     public func exactMismatchDetected(): Unit {
         let rendered = SvgRenderer().render(loadScene("m3-filter"))
         let mutated = SvgBitmap(rendered.width, rendered.height)
-        for (index in 0..rendered.pixels.size) {
-            mutated.pixels[index] = rendered.pixels[index]
-        }
+            rendered.pixels.copyTo(mutated.pixels, 0, 0, rendered.pixels.size)
         let target = mutated.pixels.size / 2
         mutated.pixels[target] = UInt8((Int64(mutated.pixels[target]) + 1) % 256)
         @Assert(sceneExactMismatch(mutated, "m3-filter").isSome())

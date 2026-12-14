@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import fountain::f_data.json.*
 
 /**
@@ -195,7 +196,7 @@ internal class ChartJson {
                     }
                     index++
                 }
-                values.toArray()
+                values.unsafeData()
             case None => Array<?Float64>()
         }
     }

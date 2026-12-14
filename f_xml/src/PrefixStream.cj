@@ -38,9 +38,7 @@ internal class TextInputStream <: InputStream {
         if (n > buffer.size) {
             n = buffer.size
         }
-        for (i in 0..n) {
-            buffer[i] = this.data[this.pos + i]
-        }
+        this.data.copyTo(buffer, this.pos, 0, n)
         this.pos += n
         n
     }
@@ -67,9 +65,7 @@ public class PrefixStream <: InputStream {
     public func read(buffer: Array<Byte>): Int64 {
         if (this.offset < this.prefix.size) {
             let count = min(buffer.size, this.prefix.size - this.offset)
-            for (i in 0..count) {
-                buffer[i] = this.prefix[this.offset + i]
-            }
+            this.prefix.copyTo(buffer, this.offset, 0, count)
             this.offset += count
             return count
         }

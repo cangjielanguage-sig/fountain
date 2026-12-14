@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_xml
 
+import fountain::f_base.UnsafeData
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.ArrayList
@@ -237,7 +238,7 @@ internal class PlainRuneSource <: RuneSource {
         for (r in text.runes()) {
             out.add(r.position())
         }
-        this.cps = out.toArray()
+        this.cps = out.unsafeData()
     }
 
     public func peekFast(offset: Int64): Int64 {

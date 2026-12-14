@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.runtime
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.reflect.FunctionTypeInfo
 import fountain::f_jit.base.ErrCode
@@ -55,7 +56,7 @@ public class SignaturePlan {
         for (c in sig.params) {
             cs.add({ cell => cellToHostValue(c, cell) })
         }
-        this.converters = cs.toArray()
+        this.converters = cs.unsafeData()
     }
 
     /** 同结构判定（身份无关）：形参码序列 + 返回码相等。 */

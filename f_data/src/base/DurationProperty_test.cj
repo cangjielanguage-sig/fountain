@@ -15,6 +15,7 @@ limitations under the License.
  */
 package fountain::f_data.base
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -79,7 +80,7 @@ public class DurationPropertyTest {
             let ns = state % 1_000_000_000
             out.add(Duration.second * sec + Duration.nanosecond * ns)
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private func canonicalRoundTrips(d: Duration): Bool {

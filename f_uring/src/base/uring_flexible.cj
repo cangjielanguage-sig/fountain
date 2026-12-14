@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_uring.base
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 
 /**
@@ -309,7 +310,7 @@ public func probeGetSupportedOpcodes(probe: CPointer<IOUringProbeHeader>): Array
             }
         }
         
-        result.toArray()
+        result.unsafeData()
     }
 }
 

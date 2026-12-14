@@ -25,19 +25,19 @@ public class SvgFilterModelM4_test {
     @TestCase
     public func newPrimitiveTypes(): Unit {
         let document = SvgParser.parse(
-            "<svg><filter id=\"f\">" +
-            "<feComponentTransfer><feFuncR type=\"linear\"/><feFuncG/><feFuncB/>" +
-            "<feFuncA type=\"gamma\"/></feComponentTransfer>" +
-            "<feMorphology operator=\"dilate\" radius=\"2\"/>" +
-            "<feConvolveMatrix order=\"3\" kernelMatrix=\"0 0 0 0 1 0 0 0 0\"/>" +
-            "<feTurbulence type=\"fractalNoise\" baseFrequency=\"0.05 0.1\" numOctaves=\"3\"/>" +
-            "<feDisplacementMap scale=\"5\" xChannelSelector=\"R\" yChannelSelector=\"G\"/>" +
-            "<feImage href=\"mem://tex\"/>" +
-            "<feDiffuseLighting><feDistantLight azimuth=\"45\" elevation=\"60\"/>" +
-            "</feDiffuseLighting>" +
-            "<feSpecularLighting><fePointLight x=\"1\" y=\"2\" z=\"3\"/></feSpecularLighting>" +
-            "<feFlood/>" +
-            "</filter></svg>"
+                "<svg><filter id=\"f\">" +
+                "<feComponentTransfer><feFuncR type=\"linear\"/><feFuncG/><feFuncB/>" +
+                "<feFuncA type=\"gamma\"/></feComponentTransfer>" +
+                "<feMorphology operator=\"dilate\" radius=\"2\"/>" +
+                "<feConvolveMatrix order=\"3\" kernelMatrix=\"0 0 0 0 1 0 0 0 0\"/>" +
+                "<feTurbulence type=\"fractalNoise\" baseFrequency=\"0.05 0.1\" numOctaves=\"3\"/>" +
+                "<feDisplacementMap scale=\"5\" xChannelSelector=\"R\" yChannelSelector=\"G\"/>" +
+                "<feImage href=\"mem://tex\"/>" +
+                "<feDiffuseLighting><feDistantLight azimuth=\"45\" elevation=\"60\"/>" +
+                "</feDiffuseLighting>" +
+                "<feSpecularLighting><fePointLight x=\"1\" y=\"2\" z=\"3\"/></feSpecularLighting>" +
+                "<feFlood/>" +
+                "</filter></svg>"
         )
         let filter = (document.root.child("filter").getOrThrow() as SvgFilter).getOrThrow()
         @Assert(filter.primitives.size == 9)

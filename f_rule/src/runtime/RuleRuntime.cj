@@ -61,8 +61,8 @@ public class RuleRuntime {
                         lazyWarned = true
                         lazyWarnings += 1
                         log.warn(
-                            "f_rule 未注入共享 Compiler（RuleRuntime.initCompiler），已惰性创建默认实例；" +
-                            "应用注册的类型可能不可见，脚本条件将在构建期报 SCRIPT_COMPILE"
+                                "f_rule 未注入共享 Compiler（RuleRuntime.initCompiler），已惰性创建默认实例；" +
+                                "应用注册的类型可能不可见，脚本条件将在构建期报 SCRIPT_COMPILE"
                         )
                     }
                     created

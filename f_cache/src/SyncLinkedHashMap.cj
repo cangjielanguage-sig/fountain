@@ -102,9 +102,7 @@ class SyncLinkedHashMap<V> <: Collection<(String, V)> {
     func removeIfOutside(predicate: (String, V) -> Bool): Int64 {
         let snapshot = synchronized(mtx) {
             let copy = ArrayList<(String, V)>()
-            for (entry in map) {
-                copy.add(entry)
-            }
+                copy.add(all: map)
             copy
         }
         let victims = ArrayList<String>()

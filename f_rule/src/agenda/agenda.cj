@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.agenda
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import fountain::f_rule.exception.{RuleErrorCode, RuleException}
 import fountain::f_rule.rule.{ConflictKey, ConflictResolver}
@@ -264,7 +265,7 @@ public class Agenda <: ActivationSink {
 
     /** 最近一次 `fire` 的逐条执行记录（规则 id + 输出槽）。 */
     public func lastFired(): Array<FireRecord> {
-        lastFired_.toArray()
+        lastFired_.unsafeData()
     }
 
     private func runOne(activation: Activation): HashMap<String, Any> {

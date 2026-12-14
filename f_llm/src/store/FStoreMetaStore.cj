@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.store
 
+import fountain::f_base.UnsafeBytes
 import std.collection.*
 import std.convert.*
 
@@ -155,7 +156,7 @@ class FStoreLLMConfStore <: LLMConfStore {
             let view = parse(String.fromUtf8(value))
             let indexKey = '${BYNAME}${view.llmName}:${id}'
             if(store.get(indexKey.toArray()).isNone()){
-                store.add(indexKey.toArray(), Array<Byte>())
+                store.add(indexKey.unsafeBytes(), Array<Byte>())
             }
         }
     }
@@ -246,7 +247,7 @@ class FStoreSkillStore <: SkillStore {
     public func upsert(skill: Skill): Unit {
         // 主体用 | 分隔：title|details|functions|version（测试数据不含 |）
         let body = '${skill.title}|${skill.details}|${skill.functions}|${skill.version}'
-        store.add('${PREFIX}${skill.id}'.toArray(), body.toArray())
+        store.add('${PREFIX}${skill.id}'.toArray(), body.unsafeBytes())
         store.add('${TITLE}${skill.title}'.toArray(), '${skill.id}'.toArray())
     }
 

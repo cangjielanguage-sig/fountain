@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.math.*
 import fountain::f_data.json.*
@@ -162,7 +164,7 @@ public class GanttChart <: Chart {
                 let toX = xScale.scale(task.startDay)
                 let toY = frame.plot.y + (Float64(index) + 0.5) * rowHeight
                 let midX = (fromX + toX) / 2.0
-                let path = "M ${formatSvgNumber(fromX)} ${formatSvgNumber(fromY)} " +
+                let path ="M ${formatSvgNumber(fromX)} ${formatSvgNumber(fromY)} " +
                     "L ${formatSvgNumber(midX)} ${formatSvgNumber(fromY)} " +
                     "L ${formatSvgNumber(midX)} ${formatSvgNumber(toY)} " +
                     "L ${formatSvgNumber(toX)} ${formatSvgNumber(toY)}"
@@ -170,7 +172,7 @@ public class GanttChart <: Chart {
                     path, fill: "none", stroke: config.theme.axisColor,
                     strokeWidth: 1.0, className: "dependency"
                 )
-                let arrow = "M ${formatSvgNumber(toX)} ${formatSvgNumber(toY)} " +
+                let arrow ="M ${formatSvgNumber(toX)} ${formatSvgNumber(toY)} " +
                     "L ${formatSvgNumber(toX - 6.0)} ${formatSvgNumber(toY - 4.0)} " +
                     "L ${formatSvgNumber(toX - 6.0)} ${formatSvgNumber(toY + 4.0)} Z"
                 kit.path(arrow, fill: config.theme.axisColor, className: "dependency-arrow")
@@ -206,6 +208,6 @@ public class GanttChart <: Chart {
             tasks.add(GanttTask(id, name, startDay, endDay, progress, dependsOn, color))
             index++
         }
-        tasks.toArray()
+        tasks.unsafeData()
     }
 }

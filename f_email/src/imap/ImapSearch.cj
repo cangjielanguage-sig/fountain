@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.imap
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_email.model.MailProtocolException
 
 /**
@@ -67,14 +68,14 @@ public class SearchCriteria <: ToString {
         if (criteria.size == 0) {
             return all()
         }
-        var out = ""
+        let out = StringGenerator()
         for (criterion in criteria) {
             if (out.size > 0) {
-                out = out + " "
+                out.append(r' ')
             }
-            out = out + criterion.command
+            out.append(criterion.command)
         }
-        SearchCriteria(out)
+        SearchCriteria(out.toString())
     }
 
     public static func orAny(criteria: Array<SearchCriteria>): SearchCriteria {

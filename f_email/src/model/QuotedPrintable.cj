@@ -48,9 +48,7 @@ public class QuotedPrintable {
             if (n <= 0) {
                 break
             }
-            for (i in 0..n) {
-                out.add(buf[i])
-            }
+            out.add(all: buf[0..n])
         }
         out.toArray()
     }
@@ -322,9 +320,7 @@ public class QuotedPrintableDecoder <: InputStream {
                 eof = true
                 return None
             }
-            for (i in 0..n) {
-                inBuffer[i] = tmp[i]
-            }
+            tmp.copyTo(inBuffer, 0, 0, n)
             inPos = 0
             inLimit = n
         }
@@ -340,9 +336,7 @@ class CollectingOutput <: OutputStream {
     private let buffer = ArrayList<Byte>()
 
     public func write(bytes: Array<Byte>): Unit {
-        for (b in bytes) {
-            buffer.add(b)
-        }
+        buffer.add(all: bytes)
     }
 
     func text(): String {
@@ -366,9 +360,7 @@ class ArrayInput <: InputStream {
         if (take > buffer.size) {
             take = buffer.size
         }
-        for (i in 0..take) {
-            buffer[i] = bytes[pos + i]
-        }
+        bytes.copyTo(buffer, pos, 0, take)
         pos += take
         take
     }

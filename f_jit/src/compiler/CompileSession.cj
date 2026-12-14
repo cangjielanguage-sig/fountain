@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_jit.base.DiagnosticsSink
 import fountain::f_jit.base.PublicCtor
@@ -203,6 +204,6 @@ internal class CompileSession {
 
     /** 本单元物化出的构造器 helper（按 slot 序）。 */
     public func ctorHelperList(): Array<PublicCtor> {
-        this.ctorHelpers.toArray()
+        this.ctorHelpers.unsafeData()
     }
 }

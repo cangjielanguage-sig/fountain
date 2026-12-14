@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -173,7 +174,7 @@ public class ChordChart <: Chart {
             let sourceY = centerY + radius * sin(source.midAngle)
             let targetX = centerX + radius * cos(target.midAngle)
             let targetY = centerY + radius * sin(target.midAngle)
-            let path = "M ${formatSvgNumber(sourceX)} ${formatSvgNumber(sourceY)}" +
+            let path ="M ${formatSvgNumber(sourceX)} ${formatSvgNumber(sourceY)}" +
                 " Q ${formatSvgNumber(centerX)} ${formatSvgNumber(centerY)}" +
                 " ${formatSvgNumber(targetX)} ${formatSvgNumber(targetY)}"
             builder.group()
@@ -224,7 +225,7 @@ internal func chordArcPath(
     let endX = centerX + radius * cos(endAngle)
     let endY = centerY + radius * sin(endAngle)
     let largeArc = if (endAngle - startAngle > 3.141592653589793) { 1 } else { 0 }
-    "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
+        "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
         " A ${formatSvgNumber(radius)} ${formatSvgNumber(radius)} 0 ${largeArc} 1" +
         " ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}"
 }

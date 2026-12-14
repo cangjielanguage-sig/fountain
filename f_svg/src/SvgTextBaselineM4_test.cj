@@ -58,9 +58,9 @@ public class SvgTextBaselineM4_test {
     @TestCase
     public func renderBoundsUsesComputedStyles(): Unit {
         let document = SvgParser.parse(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">' +
-            '<text x="0" y="30" font-family="Hershey" font-size="20">' +
-            '<tspan style="baseline-shift:super">A</tspan></text></svg>'
+                '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">' +
+                '<text x="0" y="30" font-family="Hershey" font-size="20">' +
+                '<tspan style="baseline-shift:super">A</tspan></text></svg>'
         )
         let root = document.root
         let styles = SvgStyleResolver().compute(root)

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -184,7 +185,7 @@ public class CorrelationMatrixChart <: Chart {
                     colors.add(entry.asString().value)
                     index++
                 }
-                colors.toArray()
+                colors.unsafeData()
             case None => defaults
         }
     }
@@ -203,7 +204,7 @@ public class CorrelationMatrixChart <: Chart {
         for (index in 0..count) {
             generated.add((index + 1).toString())
         }
-        generated.toArray()
+        generated.unsafeData()
     }
 }
 

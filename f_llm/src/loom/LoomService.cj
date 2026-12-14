@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_llm.loom
 
 import std.collection.*
+import fountain::f_base.StringGenerator
 import fountain::f_egraph.base.*
 
 /** `loomExecute` 的返回：要么是预览，要么是澄清问题 */
@@ -155,26 +156,26 @@ public class LoomService {
     }
 
     private static func join(values: Array<String>): String {
-        var text = ''
-        for (item in values) {
-            if (!text.isEmpty()) {
-                text += ','
-            }
-            text += item
-        }
-        text
+        String.join(values, delimiter: ",")
     }
 
     private static func questionsJson(questions: ArrayList<ClarifyQuestion>): String {
-        var text = '['
+        let text = StringGenerator()
+        text.append(r'[')
         for (index in 0..questions.size) {
             if (index > 0) {
-                text += ','
+                text.append(r',')
             }
             let item = questions[index]
-            text += '{\"id\":${FlowPlan.jsonQuote(item.id)},\"question\":'
-            text += '${FlowPlan.jsonQuote(item.question)},\"blocking\":${item.blocking}}'
+            text.append("{\"id\":")
+                .append(FlowPlan.jsonQuote(item.id))
+                .append(",\"question\":")
+                .append(FlowPlan.jsonQuote(item.question))
+                .append(",\"blocking\":")
+                .append(item.blocking)
+                .append("}")
         }
-        text + ']'
+        text.append(r']')
+        text.toString()
     }
 }

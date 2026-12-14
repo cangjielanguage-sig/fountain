@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_email.model.MailProtocolException
 
@@ -123,7 +124,7 @@ public class ImapNamespace {
                 }
             case _ => ()
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 按分隔符拼接，且不会产生重复分隔符。 */

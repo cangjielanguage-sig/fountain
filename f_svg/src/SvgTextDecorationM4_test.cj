@@ -48,8 +48,8 @@ public class SvgTextDecorationM4_test {
     @TestCase
     public func decorationPixels(): Unit {
         let underline = svgDoc(
-            '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
-            'text-decoration="underline">A</text>',
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration="underline">A</text>',
             width: 30,
             height: 40
         )
@@ -58,8 +58,8 @@ public class SvgTextDecorationM4_test {
         @Assert(m4InkAt(underlineBitmap, 5, 32))
 
         let overline = svgDoc(
-            '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
-            'text-decoration="overline">A</text>',
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration="overline">A</text>',
             width: 30,
             height: 40
         )
@@ -67,8 +67,8 @@ public class SvgTextDecorationM4_test {
             SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(overline), 5, 14))
 
         let through = svgDoc(
-            '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
-            'text-decoration="line-through">A</text>',
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration="line-through">A</text>',
             width: 30,
             height: 40
         )
@@ -76,8 +76,8 @@ public class SvgTextDecorationM4_test {
             SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(through), 5, 21))
 
         let combined = svgDoc(
-            '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
-            'text-decoration="underline line-through">A</text>',
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red" ' +
+                'text-decoration="underline line-through">A</text>',
             width: 30,
             height: 40
         )
@@ -91,8 +91,8 @@ public class SvgTextDecorationM4_test {
     @TestCase
     public func decorationColor(): Unit {
         let document = svgDoc(
-            '<text x="0" y="30" font-family="Hershey" font-size="20" fill="blue" ' +
-            'text-decoration="overline">A</text>',
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="blue" ' +
+                'text-decoration="overline">A</text>',
             width: 30,
             height: 40
         )
@@ -106,11 +106,11 @@ public class SvgTextDecorationM4_test {
     @TestCase
     public func decorationGradientPerGlyph(): Unit {
         let document = svgDoc(
-            '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0">' +
-            '<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>' +
-            '</linearGradient></defs>' +
-            '<text y="30" font-family="Hershey" font-size="20" fill="url(#g)" ' +
-            'text-decoration="underline">AA</text>',
+                '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0">' +
+                '<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>' +
+                '</linearGradient></defs>' +
+                '<text y="30" font-family="Hershey" font-size="20" fill="url(#g)" ' +
+                'text-decoration="underline">AA</text>',
             width: 40,
             height: 40
         )
@@ -145,19 +145,19 @@ public class SvgTextDecorationM4_test {
     @TestCase
     public func decorationKeepsTextFillBounds(): Unit {
         let plain = svgDoc(
-            '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">' +
-            '<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>' +
-            '</linearGradient></defs>' +
-            '<text x="0" y="30" font-family="Hershey" font-size="20" fill="url(#g)">A</text>',
+                '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">' +
+                '<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>' +
+                '</linearGradient></defs>' +
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="url(#g)">A</text>',
             width: 30,
             height: 40
         )
         let decorated = svgDoc(
-            '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">' +
-            '<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>' +
-            '</linearGradient></defs>' +
-            '<text x="0" y="30" font-family="Hershey" font-size="20" fill="url(#g)" ' +
-            'text-decoration="underline">A</text>',
+                '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">' +
+                '<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>' +
+                '</linearGradient></defs>' +
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="url(#g)" ' +
+                'text-decoration="underline">A</text>',
             width: 30,
             height: 40
         )
@@ -202,8 +202,8 @@ public class SvgTextDecorationM4_test {
     @TestCase
     public func ancestorStylePropagation(): Unit {
         let styled = svgDoc(
-            '<style>g { text-decoration: underline }</style>' +
-            '<g><text x="0" y="30" font-family="Hershey" font-size="20" fill="red">A</text></g>',
+                '<style>g { text-decoration: underline }</style>' +
+                '<g><text x="0" y="30" font-family="Hershey" font-size="20" fill="red">A</text></g>',
             width: 30,
             height: 40
         )
@@ -212,8 +212,8 @@ public class SvgTextDecorationM4_test {
         @Assert(m4InkAt(styledBitmap, 5, 32))
 
         let inlineStyled = svgDoc(
-            '<g style="text-decoration: underline">' +
-            '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red">A</text></g>',
+                '<g style="text-decoration: underline">' +
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red">A</text></g>',
             width: 30,
             height: 40
         )
@@ -226,8 +226,8 @@ public class SvgTextDecorationM4_test {
     @TestCase
     public func tspanInlineBaselineShift(): Unit {
         let document = svgDoc(
-            '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red">' +
-            'A<tspan x="20" style="baseline-shift: super">A</tspan></text>',
+                '<text x="0" y="30" font-family="Hershey" font-size="20" fill="red">' +
+                'A<tspan x="20" style="baseline-shift: super">A</tspan></text>',
             width: 45,
             height: 40
         )

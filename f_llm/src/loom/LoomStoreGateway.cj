@@ -15,6 +15,7 @@ limitations under the License.
  */
 package fountain::f_llm.loom
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import fountain::f_data.*
 import fountain::f_llm.store.*
@@ -116,17 +117,18 @@ public class LoomStoreGateway {
                 } else {
                     5
                 }))
-                var text = '['
-                var first = true
+                let text = StringGenerator()
+                text.append(r'[')
                 for (hit in hits) {
-                    if (!first) {
-                        text += ','
+                    if (text.size > 1) {
+                        text.append(r',')
                     }
-                    first = false
-                    text += '{\"docId\":${FlowPlan.jsonQuote(hit.docId)},\"seq\":${hit.seq}'
-                    text += ',\"score\":${hit.score},\"content\":${FlowPlan.jsonQuote(hit.content)}}'
+                    text.append("{\"docId\":").append(FlowPlan.jsonQuote(hit.docId)).append(",\"seq\":").append(hit.seq)
+                    text.append(",\"score\":").append(hit.score).append(",\"content\":")
+                        .append(FlowPlan.jsonQuote(hit.content)).append(r'}')
                 }
-                return text + ']'
+                text.append(r']')
+                return text.toString()
             }
         }
 
@@ -161,16 +163,16 @@ public class LoomStoreGateway {
                     }
                     merged
                 }
-                var text = '['
-                var first = true
+                let text = StringGenerator()
+                text.append(r'[')
                 for (record in records) {
-                    if (!first) {
-                        text += ','
+                    if (text.size > 1) {
+                        text.append(r',')
                     }
-                    first = false
-                    text += recordJson(record)
+                    text.append(recordJson(record))
                 }
-                return text + ']'
+                text.append(r']')
+                return text.toString()
             }
             if (action == 'search') {
                 let namespaces = ArrayList<String>()
@@ -189,22 +191,22 @@ public class LoomStoreGateway {
                             } else {
                                 5
                             }))
-                var text = '['
-                var first = true
+                let text = StringGenerator()
+                text.append(r'[')
                 for (hit in hits) {
-                    if (!first) {
-                        text += ','
+                    if (text.size > 1) {
+                        text.append(r',')
                     }
-                    first = false
                     // 带 content / kind：流程里检索到就能直接喂给模型，
                     // 不必再按 id 逐条 get 一次（知识检索也是这么返回的）
-                    text += '{\"id\":${hit.record.id},'
-                    text += '\"title\":${FlowPlan.jsonQuote(hit.record.title)},'
-                    text += '\"content\":${FlowPlan.jsonQuote(hit.record.content)},'
-                    text += '\"kind\":${FlowPlan.jsonQuote(hit.record.kind)},'
-                    text += '\"score\":${hit.score}}'
+                    text.append("{\"id\":").append(hit.record.id)
+                    text.append(",\"title\":").append(FlowPlan.jsonQuote(hit.record.title))
+                    text.append(",\"content\":").append(FlowPlan.jsonQuote(hit.record.content))
+                    text.append(",\"kind\":").append(FlowPlan.jsonQuote(hit.record.kind))
+                    text.append(",\"score\":").append(hit.score).append(r'}')
                 }
-                return text + ']'
+                text.append(r']')
+                return text.toString()
             }
             if (action == 'remove') {
                 return content.memory.remove(userId, intOf(args, 'id')).toString()
@@ -225,16 +227,16 @@ public class LoomStoreGateway {
                 }
             }
             if (action == 'list') {
-                var text = '['
-                var first = true
+                let text = StringGenerator()
+                text.append(r'[')
                 for (skill in meta.skills.list()) {
-                    if (!first) {
-                        text += ','
+                    if (text.size > 1) {
+                        text.append(r',')
                     }
-                    first = false
-                    text += skillJson(skill)
+                    text.append(skillJson(skill))
                 }
-                return text + ']'
+                text.append(r']')
+                return text.toString()
             }
             if (action == 'load') {
                 // 按标题加载：流程里不需要知道 id
@@ -434,58 +436,66 @@ public class LoomStoreGateway {
     }
 
     private static func recordJson(record: MemoryRecord): String {
-        '{\"id\":${record.id},\"userId\":${record.userId},'
-            + '\"namespace\":${FlowPlan.jsonQuote(record.namespace)},'
-            + '\"title\":${FlowPlan.jsonQuote(record.title)},'
-            + '\"content\":${FlowPlan.jsonQuote(record.content)},'
-            + '\"kind\":${FlowPlan.jsonQuote(record.kind)},'
-            + '\"saveTime\":${record.saveTime.toUnixTimeStamp().toSeconds()}}'
+        let text = StringGenerator()
+        text.append("{\"id\":").append(record.id).append(",\"userId\":").append(record.userId)
+        text.append(",\"namespace\":").append(FlowPlan.jsonQuote(record.namespace))
+        text.append(",\"title\":").append(FlowPlan.jsonQuote(record.title))
+        text.append(",\"content\":").append(FlowPlan.jsonQuote(record.content))
+        text.append(",\"kind\":").append(FlowPlan.jsonQuote(record.kind))
+        text.append(",\"saveTime\":").append(record.saveTime.toUnixTimeStamp().toSeconds()).append(r'}')
+        text.toString()
     }
 
     private static func skillJson(skill: Skill): String {
-        '{\"id\":${skill.id},\"title\":${FlowPlan.jsonQuote(skill.title)},'
-            + '\"details\":${FlowPlan.jsonQuote(skill.details)},'
-            + '\"version\":${skill.version}}'
+        let text = StringGenerator()
+        text.append("{\"id\":").append(skill.id).append(",\"title\":").append(FlowPlan.jsonQuote(skill.title))
+        text.append(",\"details\":").append(FlowPlan.jsonQuote(skill.details))
+        text.append(",\"version\":").append(skill.version).append(r'}')
+        text.toString()
     }
 
     private static func entriesJson(entries: ArrayList<EvolutionEntry>): String {
-        var text = '['
-        var first = true
+        let text = StringGenerator()
+        text.append(r'[')
         for (entry in entries) {
-            if (!first) {
-                text += ','
+            if (text.size > 1) {
+                text.append(r',')
             }
-            first = false
-            text += '{\"id\":${entry.id},'
-                + '\"skill\":${FlowPlan.jsonQuote(entry.skillTitle)},'
-                + '\"action\":${FlowPlan.jsonQuote(entry.action)},'
-                + '\"detail\":${FlowPlan.jsonQuote(entry.detail)},'
-                + '\"at\":${entry.at}}'
+            text.append("{\"id\":").append(entry.id)
+                .append(",\"skill\":").append(FlowPlan.jsonQuote(entry.skillTitle))
+                .append(",\"action\":").append(FlowPlan.jsonQuote(entry.action))
+                .append(",\"detail\":").append(FlowPlan.jsonQuote(entry.detail))
+                .append(",\"at\":").append(entry.at).append(r'}')
         }
-        text + ']'
+        text.append(r']')
+        text.toString()
     }
 
     private static func promptJson(entry: PromptEntry): String {
-        '{\"name\":${FlowPlan.jsonQuote(entry.name)},\"version\":${entry.version},'
-            + '\"content\":${FlowPlan.jsonQuote(entry.content)}}'
+        let text = StringGenerator()
+        text.append("{\"name\":").append(FlowPlan.jsonQuote(entry.name)).append(",\"version\":").append(entry.version)
+        text.append(",\"content\":").append(FlowPlan.jsonQuote(entry.content)).append(r'}')
+        text.toString()
     }
 
     private static func characterJson(character: Character): String {
-        '{\"userId\":${character.userId},'
-            + '\"characterKey\":${FlowPlan.jsonQuote(character.characterKey)},'
-            + '\"prompts\":${FlowPlan.jsonQuote(character.prompts)}}'
+        let text = StringGenerator()
+        text.append("{\"userId\":").append(character.userId)
+        text.append(",\"characterKey\":").append(FlowPlan.jsonQuote(character.characterKey))
+        text.append(",\"prompts\":").append(FlowPlan.jsonQuote(character.prompts)).append(r'}')
+        text.toString()
     }
 
     private static func quotes(values: ArrayList<String>): String {
-        var text = '['
-        var first = true
+        let text = StringGenerator()
+        text.append(r'[')
         for (item in values) {
-            if (!first) {
-                text += ','
+            if (text.size > 1) {
+                text.append(r',')
             }
-            first = false
-            text += FlowPlan.jsonQuote(item)
+            text.append(FlowPlan.jsonQuote(item))
         }
-        text + ']'
+        text.append(r']')
+        text.toString()
     }
 }

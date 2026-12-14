@@ -22,11 +22,11 @@ import std.unittest.testmacro.*
 @Test
 public class M3Index_test {
     private static let SST: String = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
-        "<sst xmlns=\"${NS_MAIN}\" count=\"4\" uniqueCount=\"3\">" +
-        "<si><t>alpha</t></si>" +
-        "<si><r><rPr><b/></rPr><t>粗</t></r><r><t>细</t></r></si>" +
-        "<si><t>beta</t></si>" +
-        "</sst>"
+            "<sst xmlns=\"${NS_MAIN}\" count=\"4\" uniqueCount=\"3\">" +
+            "<si><t>alpha</t></si>" +
+            "<si><r><rPr><b/></rPr><t>粗</t></r><r><t>细</t></r></si>" +
+            "<si><t>beta</t></si>" +
+            "</sst>"
 
     private static func streamBytes(): Array<Byte> {
         let rows = "<row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"B1\" t=\"s\"><v>2</v></c></row>" +

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -166,9 +167,7 @@ public class HeatMapChart <: Chart {
 
     private func sortByValue(points: ArrayList<HeatMapPoint>): Array<HeatMapPoint> {
         let sorted = ArrayList<HeatMapPoint>()
-        for (point in points) {
-            sorted.add(point)
-        }
+            sorted.add(all: points)
         for (i in 1..sorted.size) {
             var j = i
             while (j > 0 && sorted[j].value < sorted[j - 1].value) {
@@ -178,6 +177,6 @@ public class HeatMapChart <: Chart {
                 j--
             }
         }
-        sorted.toArray()
+        sorted.unsafeData()
     }
 }

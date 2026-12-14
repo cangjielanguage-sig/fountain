@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
+import fountain::f_base.UnsafeData
+import fountain::f_base.StringGenerator
 import std.collection.{ArrayList, HashMap, HashSet}
 import std.sync.Mutex
 import fountain::f_log.LoggerFactory
@@ -132,18 +134,16 @@ public class NetworkBuilder {
 
     private static func warnCoverage(space: String, stats: IndexCoverage,
         threshold: Float64): Unit {
-        var fields = ""
-        var index = 0
+        let fields = StringGenerator()
         for ((typeTag, field) in stats.suggestions) {
-            if (index > 0) {
-                fields += ", "
+            if (fields.size > 0) {
+                fields.append(", ")
             }
-            fields += "${typeTag}.${field}"
-            index += 1
+            fields.append(typeTag).append(r'.').append(field)
         }
         NetworkBuilder.log.warn(
-            "Rete 网络（空间 ${space}）索引覆盖率 ${stats.coverage} 低于阈值 ${threshold}" +
-            "（${stats.indexed}/${stats.total}）；建议为字段加索引: ${fields}"
+                "Rete 网络（空间 ${space}）索引覆盖率 ${stats.coverage} 低于阈值 ${threshold}" +
+                "（${stats.indexed}/${stats.total}）；建议为字段加索引: ${fields}"
         )
         synchronized(warnMtx) {
             warnCount += 1
@@ -252,9 +252,7 @@ public class NetworkBuilder {
     /** 约束规范排序：算子 → 字段 → 右操作数 → 否定标志。 */
     static func sortedConstraints(constraints: Array<Constraint>): Array<Constraint> {
         let items = ArrayList<Constraint>()
-        for (constraint in constraints) {
-            items.add(constraint)
-        }
+            items.add(all: constraints)
         let keys = ArrayList<String>()
         for (constraint in items) {
             keys.add(constraintKey(constraint))
@@ -273,7 +271,7 @@ public class NetworkBuilder {
             keys[j + 1] = currentKey
             i += 1
         }
-        items.toArray()
+        items.unsafeData()
     }
 
     private static func sortJoins(joins: ArrayList<JoinConstraint>): Unit {

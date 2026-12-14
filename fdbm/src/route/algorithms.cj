@@ -114,7 +114,7 @@ protected class StepPartition <: PartitionAlgorithm {
         }
         let start = (low - 1) / step
         let end = (high - 1) / step
-        Array<String>(end - start + 1) {i => databases[start + i]}
+        databases[start .. end + 1]
     }
 
     private static func keyAsInt64<K>(key: K): Int64 {

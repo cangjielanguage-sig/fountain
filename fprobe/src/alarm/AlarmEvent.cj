@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::fprobe.alarm
 
+import fountain::f_base.StringGenerator
+
 /** 告警事件类别；恢复与数据缺失各自独立，便于渠道决定展示语义。 */
 public enum AlarmEventType <: Equatable<AlarmEventType> {
     | FIRING
@@ -78,26 +80,27 @@ public class AlarmEvent {
 
     /** 渠道消息：第一行是标题与摘要，之后是 `key: value` 字段行。 */
     public func format(): String {
-        var text = "${title()}${message}"
-        text += "\n节点: ${node}"
+        let text = StringGenerator()
+        text.append(title()).append(message)
+        text.append("\n节点: ").append(node)
         if (!rule.isEmpty()) {
-            text += "\n规则: ${rule}"
+            text.append("\n规则: ").append(rule)
         }
         if (!kind.isEmpty()) {
-            text += "\n监控项: ${kind}"
+            text.append("\n监控项: ").append(kind)
         }
         match (value) {
-            case Some(current) => text += "\n当前值: ${number(current)}"
+            case Some(current) => text.append("\n当前值: ").append(number(current))
             case None => ()
         }
         if (eventType == AlarmEventType.FIRING || eventType == AlarmEventType.RECOVERY) {
-            text += "\n阈值: ${number(threshold)}"
+            text.append("\n阈值: ").append(number(threshold))
         }
         if (!level.isEmpty()) {
-            text += "\n级别: ${level}"
+            text.append("\n级别: ").append(level)
         }
-        text += "\n时间: ${timestamp}"
-        text
+        text.append("\n时间: ").append(timestamp)
+        text.toString()
     }
 
     private func number(value: Float64): String {

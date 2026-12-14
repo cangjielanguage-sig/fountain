@@ -58,7 +58,11 @@ public class BeanManager <: Comparable<BeanManager> & ToString {
         if(let x: Destroy <- object){
             x.destroy
         }else if(let x: Resource <- object){
-            x.close
+            {=> 
+                if(!x.isClosed()){
+                    x.close()
+                }
+            }
         }else{
             {=>}
         }

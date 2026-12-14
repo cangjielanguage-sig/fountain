@@ -16,11 +16,12 @@ limitations under the License.
 package fountain::f_llm.dao.mysql
 
 import std.collection.*
+import fountain::f_base.StringGenerator
 
 import fountain::f_orm.*
 import fountain::f_orm.macros.*
 
-/** MySQL 记忆 DAO：普通条件走占位符，MyVector 的 ANN 只能内联字面量。 */
+ /** MySQL 记忆 DAO：普通条件与向量文本一律走占位符。 */
 @DAO
 public interface MySqlMemoryDAO <: RootDAO {
     func myUpsertMemory(userId: Int64, namespace: String, title: String, content: String,
@@ -29,7 +30,7 @@ public interface MySqlMemoryDAO <: RootDAO {
             INSERT INTO llm_memory
                 (user_id, namespace, title, content, kind, title_vec, content_vec, save_time, update_time)
             VALUES (${arg(userId)}, ${arg(namespace)}, ${arg(title)}, ${arg(content)}, ${arg(kind)},
-                    myvector_construct('${titleVector}'), myvector_construct('${contentVector}'),
+                    myvector_construct('${daoEscape(titleVector)}'), myvector_construct('${daoEscape(contentVector)}'),
                     UTC_TIMESTAMP(), UTC_TIMESTAMP())
             ON DUPLICATE KEY UPDATE
                 id = LAST_INSERT_ID(id),
@@ -44,25 +45,25 @@ public interface MySqlMemoryDAO <: RootDAO {
         daoIntOf(row.get('id') ?? 0)
     }
 
+    /**
+     * dense 召回。MyVector 的 ANN 扩展在 prepare 期重写，路径/向量/limit/过滤子查询
+     * 都必须是字面量（实测 1064），因此字符串经 [daoEscape]、整数直接格式化；
+     * 其余非 ANN 的 SQL 仍全部用占位符。
+     */
     func mySearchDense(userId: Int64, namespaces: Array<String>, vector: String,
                      annPath: String, limit: Int64): ArrayList<HashMap<String, Any>> {
+        let vecLiteral = daoEscape(vector)
+        let pathLiteral = daoEscape(annPath)
         var filter = 'SELECT JSON_ARRAYAGG(id) FROM llm_memory WHERE user_id = ${userId}'
         if(namespaces.size > 0){
-            var quoted = ''
-            for(index in 0..namespaces.size){
-                if(index > 0){
-                    quoted += ','
-                }
-                quoted += "'" + daoEscape(namespaces[index]) + "'"
-            }
-            filter += " AND namespace IN (${quoted})"
+            filter += ' AND namespace IN (' + sqlLiteralList(namespaces) + ')'
         }
         let sql = '''
             SELECT m.id, m.user_id, m.namespace, m.title, m.content, m.kind,
-                   myvector_distance(m.title_vec, myvector_construct('${vector}')) AS dist
+                   myvector_distance(m.title_vec, myvector_construct('${vecLiteral}')) AS dist
             FROM llm_memory m
-            WHERE MYVECTOR_IS_ANN('${annPath}', 'id',
-                  myvector_construct('${vector}'), ${limit}, (${filter}))
+            WHERE MYVECTOR_IS_ANN('${pathLiteral}', 'id',
+                  myvector_construct('${vecLiteral}'), ${limit}, (${filter}))
         '''
         executor.setSql(sql).mapList()
     }
@@ -175,6 +176,20 @@ private func daoIntOf(value: Any): Int64 {
     }
 }
 
-private func daoEscape(text: String): String {
+func daoEscape(text: String): String {
     text.replace("'", "''")
+}
+
+/** 把字符串列表转成 `'a','b'` 形式的 SQL 字面量列表（仅用于 MyVector ANN 的字面量参数） */
+func sqlLiteralList(values: Array<String>): String {
+    let builder = StringGenerator()
+    for(index in 0..values.size){
+        if(index > 0){
+            builder.append(r',')
+        }
+        builder.append("'")
+        builder.append(daoEscape(values[index]))
+        builder.append("'")
+    }
+    builder.toString()
 }

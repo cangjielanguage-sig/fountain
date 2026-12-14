@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_mcp.server
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.net.{IPSocketAddress, TcpServerSocket, TcpSocket}
 import std.unittest.*
@@ -115,8 +116,11 @@ private func mcpRequest(port: UInt16, headers: String, body: String): String {
     let socket = TcpSocket('127.0.0.1', port)
     socket.connect()
     let request = 'POST ${McpProtocol.PATH} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\n' +
-        'Content-Type: application/json\r\nContent-Length: ${body.unsafeBytes().size}\r\n' + headers +
-        'Connection: close\r\n\r\n' + body
+        StringGenerator('Content-Type: application/json\r\nContent-Length: ${body.unsafeBytes().size}\r\n')
+            .append(headers)
+            .append('Connection: close\r\n\r\n')
+            .append(body)
+            .toString()
     socket.write(request.unsafeBytes())
     let out = ArrayList<Byte>()
     let buf = Array<Byte>(4096, repeat: 0)
@@ -169,8 +173,9 @@ private func pingTool(): McpTool {
 }
 
 private func toolCallBody(name: String, version!: String = McpProtocol.VERSION): String {
-    '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"${McpProtocol.META}":' +
-        '{"${McpProtocol.KEY_PROTOCOL_VERSION}":"${version}"},' + '"name":"${name}","arguments":{}}}'
+        '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"${McpProtocol.META}":' +
+        '{"${McpProtocol.KEY_PROTOCOL_VERSION}":"${version}"},' +
+        '"name":"${name}","arguments":{}}}'
 }
 
 private func errorOf(response: String): JsonObject {

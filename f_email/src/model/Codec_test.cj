@@ -167,9 +167,7 @@ public class Codec_test {
             if (n <= 0) {
                 break
             }
-            for (i in 0..n) {
-                bytes.add(out[i])
-            }
+                bytes.add(all: out[0..n])
         }
         String.fromUtf8(bytes.toArray())
     }

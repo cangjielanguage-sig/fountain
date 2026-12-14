@@ -15,6 +15,7 @@ limitations under the License.
  */
 package fountain::f_jwt
 
+import fountain::f_base.UnsafeBytes
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.time.DateTime
@@ -414,7 +415,7 @@ public class JWTTest {
         @Expect(JWT.verifier(token3).hmacSHA256ByBase64Key(base64Key).verifySign(), true)
         
         // 交叉验证应该成功：三种密钥形式等价，可以互相验签
-        @Expect(JWT.verifier(token2).hmacSHA256(originalKey.toArray()).verifySign(), true)
+        @Expect(JWT.verifier(token2).hmacSHA256(originalKey.unsafeBytes()).verifySign(), true)
         @Expect(JWT.verifier(token3).hmacSHA256ByHexKey(hexKey).verifySign(), true)
         @Expect(JWT.verifier(token1).hmacSHA256ByBase64Key(base64Key).verifySign(), true)
     }

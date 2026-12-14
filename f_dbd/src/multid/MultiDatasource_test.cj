@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_dbd.multid
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.database.sql.*
 import std.unittest.*
@@ -181,5 +182,5 @@ func borrowAndCount(datasource: MultiDatasource, rounds: Int64, stubs: Array<Mul
     for (stub in stubs) {
         counts.add(stub.received())
     }
-    counts.toArray()
+    counts.unsafeData()
 }

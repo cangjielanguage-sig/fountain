@@ -183,17 +183,21 @@ public class ConstRegistry {
             case PF64(b) => CanonKey.cell(CanonKey.bitsAsI64(b))
             case PStr(s) => CanonKey.str(s)
             case PList(xs) =>
-                var t = 'l['
+                let t = StringGenerator()
+                t.append('l[')
                 for (x in xs) {
-                    t = t + tokenOf(Int64(x)) + ','
+                    t.append(tokenOf(Int64(x))).append(r',')
                 }
-                t + ']'
+                t.append(r']')
+                t.toString()
             case PMap(ps) =>
-                var t = 'm['
+                let t = StringGenerator()
+                t.append('m[')
                 for (kv in ps) {
-                    t = t + tokenOf(Int64(kv[0])) + ':' + tokenOf(Int64(kv[1])) + ','
+                    t.append(tokenOf(Int64(kv[0]))).append(r':').append(tokenOf(Int64(kv[1]))).append(r',')
                 }
-                t + ']'
+                t.append(r']')
+                t.toString()
             case PDec(sign, scale, coeff) => CanonKey.dec(sign, scale, coeff)
             case PDateTime(n) => CanonKey.dateTime(n)
             case PDuration(n) => CanonKey.duration(n)
@@ -645,10 +649,10 @@ internal func utf8OrReject(bs: Array<UInt8>): String {
 
 /** 64 位十六进制（诊断文本用）。 */
 internal func hexOf64(v: UInt64): String {
-    var out = ''
+    let out = StringGenerator()
     for (i in 0..8) {
         let b = UInt8((v >> (8 * (7 - i))) & 0xFFu64)
-        out = out + hex2(b)
+        out.append(hex2(b))
     }
-    out
+    out.toString()
 }

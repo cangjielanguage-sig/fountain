@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_xml
 
+
+import fountain::f_base.*
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.ArrayList
@@ -28,11 +30,9 @@ public class InvalidByteMode_test {
     private func concat(parts: Array<Array<Byte>>): Array<Byte> {
         let out = ArrayList<Byte>()
         for (part in parts) {
-            for (b in part) {
-                out.add(b)
-            }
+                out.add(all: part)
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private func countReplacement(text: String): Int64 {
@@ -132,7 +132,7 @@ public class InvalidByteMode_test {
     @TestCase
     public func blockDecodeMatchesWholeBuffer(): Unit {
         let text = "<a>中文😀abc</a>"
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         let whole = drainWindow(LineWindow(Utf8RuneSource(MemoryInputStream(bytes), bufSize: 8192)))
         assertTrue(whole == text, "整块读取应为「${text}」，实际「${whole}」")
         for (size in [4, 8, 16]) {

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.flow
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashSet}
 import fountain::f_egraph.base.{Event, ImmediateFlow}
 import fountain::f_rule.rule.Rule
@@ -91,7 +92,7 @@ public class RuleSetFlow {
             for ((child, _) in branches) {
                 parts.add((child, payload))
             }
-            parts.toArray()
+            parts.unsafeData()
         }
         flow_.registerTask(ResolveTask(
             name: "fanout",
@@ -108,9 +109,7 @@ public class RuleSetFlow {
     public func join(branches: Array<String>, output: String): RuleSetFlow {
         ensureStarted()
         let groups = ArrayList<Array<String>>()
-        for (group in joinGroups_) {
-            groups.add(group)
-        }
+            groups.add(all: joinGroups_)
         groups.add(branches)
         Reachability.validateJoinBranches(groups.toArray())
         joinGroups_.add(branches)

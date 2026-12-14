@@ -46,24 +46,16 @@ public struct SvgTextDecoration <: Equatable<SvgTextDecoration> & ToString {
         if (this.isNone()) {
             return "none"
         }
-        let parts = ArrayList<String>()
-        if (this.underline) {
-            parts.add("underline")
+        match((this.underline, this.overline, this.lineThrough)){
+            case (true, true, true) => 'underline overline line-through'
+            case (true, true, false) => 'underline overline'
+            case (true, false, true) => 'underline line-through'
+            case (false, true, true) => 'overline line-through'
+            case (true, false, false) => 'underline'
+            case (false, true, false) => 'overline'
+            case (false, false, true) => 'line-through'
+            case (false, false, false) => ''
         }
-        if (this.overline) {
-            parts.add("overline")
-        }
-        if (this.lineThrough) {
-            parts.add("line-through")
-        }
-        var text = ""
-        for (index in 0..parts.size) {
-            if (index > 0) {
-                text += " "
-            }
-            text += parts[index]
-        }
-        text
     }
 
     /** 解析关键字列表；非法 token 返回 `None`。 */

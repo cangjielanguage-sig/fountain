@@ -154,7 +154,7 @@ public class DataObject<T> <: SimpleDataObject & Collection<(String, Data)> & Na
                     if (s.size > 1) {
                         s.append(",")
                     }
-                    s.append('\"${k}\":${v}')
+                    s.append('"').append(k).append('":').append(v)
                 }
                 s.append("}")
                 s.toString()

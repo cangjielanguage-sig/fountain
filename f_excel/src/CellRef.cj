@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_excel
 
+import fountain::f_base.UnsafeBytes
 import std.collection.ArrayList
 import std.convert.*
 
@@ -36,7 +37,7 @@ public func columnIndex(letters: String): ?Int64 {
         return None<Int64>
     }
     var col: Int64 = 0
-    for (b in letters.toArray()) {
+    for (b in letters.unsafeBytes()) {
         if (!isAsciiLetter(b)) {
             return None<Int64>
         }
