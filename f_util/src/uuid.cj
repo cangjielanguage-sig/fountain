@@ -84,10 +84,6 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
      * 与普通 [compare] 同一语义：按 16 字节字典序。只对 local 视图调用，
      * 普通实例走 [compare]，避免把普通实例当 local 视图去碰非 Copyable 字段。
      */
-    /** 相等语义：哈希一致且 16 字节全等（比逐字节比较快） */
-    public func localEq(this @ local?, other: UUID @ local?): Bool {
-        h == other.h && values == other.values
-    }
     public func localCompare(this @ local?, other: UUID @ local?): Ordering {
         let v1 = this.values
         let v2 = other.values
@@ -212,6 +208,74 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     public static func parse(uuid: String): UUID {
         tryParse(uuid).getOrThrow {IllegalArgumentException("error uuid ${uuid}")}
     }
+    /** 把普通 16 字节拷进 local 区域并构造 local 实例 */
+    private exclave static func intoLocal(src: Array<Byte>): UUID @local! {
+        let bytes = Array<Byte>(16, repeat: 0u8) @local!
+        let n = if (src.size < 16) {
+            src.size
+        } else {
+            16
+        }
+        for (i in 0..n) {
+            bytes[i] = src[i]
+        }
+        UUID(bytes) @local!
+    }
+
+    /** 把普通实例转成 local 实例（16 字节逐字节搬入 local 区域） */
+    public exclave static func toLocal(value: UUID): UUID @local! {
+        intoLocal(value.values)
+    }
+
+    /** local 版本（version 4）：结果在调用方 local 区域内构造 */
+    public exclave static func randomLocal(): UUID @local! {
+        intoLocal(random().values)
+    }
+
+    /** local 版本（version 7） */
+    public exclave static func unixTimeBasedLocal(): UUID @local! {
+        intoLocal(unixTimeBased().values)
+    }
+
+    /** local 版本（version 8）：全程在 local 区域内完成 */
+    /** 逐字节把 local 数组拷成普通数组（Byte 是 Copyable，可以逐元素搬） */
+    private exclave static func toNormalBytes(src: Array<Byte> @local!): Array<Byte> {
+        let out = Array<Byte>(src.size, repeat: 0u8)
+        for (i in 0..src.size) {
+            out[i] = src[i]
+        }
+        out
+    }
+
+    /** local 版本（version 5）：SHA1(nameSpace ‖ name)，name 取字节 */
+    public exclave static func sha1Local(nameSpace: UUID @local!, name: Array<Byte> @local!): UUID @local! {
+        let nsBytes = toNormalBytes(nameSpace.values)
+        let nameBytes = toNormalBytes(name)
+        intoLocal(sha1(UUID(values: nsBytes), nameBytes).values)
+    }
+
+    /** local 版本（version 3）：MD5(nameSpace ‖ name)，name 取字节 */
+    public exclave static func md5Local(nameSpace: UUID @local!, name: Array<Byte> @local!): UUID @local! {
+        let nsBytes = toNormalBytes(nameSpace.values)
+        let nameBytes = toNormalBytes(name)
+        intoLocal(md5(UUID(values: nsBytes), nameBytes).values)
+    }
+
+    public exclave static func customLocal(values: Array<Byte> @local!): UUID @local! {
+        let bytes = Array<Byte>(16, repeat: 0u8) @local!
+        let n = if (values.size < 16) {
+            values.size
+        } else {
+            16
+        }
+        for (i in 0..n) {
+            bytes[i] = values[i]
+        }
+        bytes[6] = (bytes[6] & 0xf) | (8 << 4)
+        bytes[8] = (bytes[8] & 0x3f) | (2 << 6)
+        UUID(bytes) @local!
+    }
+
     public static func tryParse(uuid: String): ?UUID {
         if (uuid.size != 36) {
             return None<UUID>

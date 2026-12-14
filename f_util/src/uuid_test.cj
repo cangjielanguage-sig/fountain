@@ -155,4 +155,36 @@ public class UUIDTest {
         @Assert(a.localCompare(b) == Ordering.LT)
         @Assert(b.localCompare(a) == Ordering.GT)
     }
+
+    /** local 创建函数：randomLocal / unixTimeBasedLocal / customLocal */
+    @TestCase
+    public func localCreators() {
+        let r: UUID @local! = UUID.randomLocal()
+        let t: UUID @local! = UUID.unixTimeBasedLocal()
+        let c: UUID @local! = UUID.customLocal(Array<Byte>(16, repeat: 0x5au8) @local!)
+        @Assert(r != t)
+        @Assert(c != r)
+        @Assert(r.localCompare(r) == Ordering.EQ)
+        @Assert(t.localCompare(t) == Ordering.EQ)
+        @Assert(c.localCompare(c) == Ordering.EQ)
+        // local 实例没有 version 访问器，改为与同字节的普通实例比较
+        let cn = UUID.custom(Array<Byte>(16, repeat: 0x5au8))
+        @Assert(c == cn)
+        @Assert(cn == c)
+    }
+
+    /** local 哈希创建函数：与普通版本对同一输入等价 */
+    @TestCase
+    public func localHashCreators() {
+        let name = 'www.example.com'.unsafeBytes()
+        let lns: UUID @local! = UUID.toLocal(UUID.NAMESPACE_DNS)
+        let lname = Array<Byte>(name.size, repeat: 0u8) @local!
+        for (i in 0..name.size) {
+            lname[i] = name[i]
+        }
+        let l5: UUID @local! = UUID.sha1Local(lns, lname)
+        let l3: UUID @local! = UUID.md5Local(lns, lname)
+        @Assert(l5 == UUID.sha1(UUID.NAMESPACE_DNS, name))
+        @Assert(l3 == UUID.md5(UUID.NAMESPACE_DNS, name))
+    }
 }
