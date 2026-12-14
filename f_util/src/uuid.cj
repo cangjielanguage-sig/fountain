@@ -362,8 +362,8 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
         let sha = sha1.finish()
         let values = Array<Byte>(16, repeat: 0u8)
         sha.copyTo(values, 0, 0, 6)
-        values[6] = (sha[18] & 0xf) | (5 << 4)
-        values[7] = sha[19]
+        values[6] = (sha[6] & 0xf) | (5 << 4)
+        values[7] = sha[7]
         values[8] = sha[8] & 0x3f | (2 << 6)
         sha.copyTo(values, 9, 9, 7)
         UUID(values: values)
