@@ -76,14 +76,14 @@ public class TerminalNode <: ReteNode & TokenSink {
         let outcome = evaluate(bindings)
         if (outcome.isFailure()) {
             TerminalNode.log.warn(
-                "规则 ${rule.id} 表达式求值失败" +
-                "（session=${sessionIdOf(session)}，site=${site()}，" +
-                "code=${outcome.kind}）：${outcome.detail}"
+                    "规则 ${rule.id} 表达式求值失败" +
+                    "（session=${sessionIdOf(session)}，site=${site()}，" +
+                    "code=${outcome.kind}）：${outcome.detail}"
             )
             if (failureGuard_.recordFailure(rule.id, outcome.kind)) {
                 TerminalNode.log.error(
-                    "规则 ${rule.id} 连续失败 ${failureGuard_.threshold} 次，已禁用" +
-                    "（ruleSet=${failureGuard_.ruleSetId}，site=${site()}）"
+                        "规则 ${rule.id} 连续失败 ${failureGuard_.threshold} 次，已禁用" +
+                        "（ruleSet=${failureGuard_.ruleSetId}，site=${site()}）"
                 )
             }
             return

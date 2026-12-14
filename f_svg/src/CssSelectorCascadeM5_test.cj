@@ -40,9 +40,9 @@ public class CssSelectorCascadeM5_test {
     @TestCase
     public func attributeSelectorCascades(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect[data-k] { fill: red }</style>" +
-            "<g><rect id=\"r\" data-k=\"1\" fill=\"blue\"/></g></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect[data-k] { fill: red }</style>" +
+                "<g><rect id=\"r\" data-k=\"1\" fill=\"blue\"/></g></svg>"
         )
         let style = m5StyleOf(tree, document.elementById("r"))
         @Assert(style.fill().toString() == "#ff0000")
@@ -52,10 +52,10 @@ public class CssSelectorCascadeM5_test {
     @TestCase
     public func structuralAndSiblingCascade(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect:first-child { fill: green }" +
-            "rect + circle { fill: orange }</style>" +
-            "<g><rect id=\"r1\"/><circle id=\"c1\"/></g></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect:first-child { fill: green }" +
+                "rect + circle { fill: orange }</style>" +
+                "<g><rect id=\"r1\"/><circle id=\"c1\"/></g></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("r1")).fill().toString() == "#008000")
         @Assert(m5StyleOf(tree, document.elementById("c1")).fill().toString() == "#ffa500")
@@ -71,9 +71,9 @@ public class CssSelectorCascadeM5_test {
 
     private func m5CompleteNotStyles(): (SvgDocument, SvgComputedStyleTree) {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect[data-k]:not(.skip) { fill: red }</style>" +
-            "<g><rect id=\"skip\" class=\"skip\" data-k=\"1\"/><rect id=\"plain\" data-k=\"1\"/></g></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect[data-k]:not(.skip) { fill: red }</style>" +
+                "<g><rect id=\"skip\" class=\"skip\" data-k=\"1\"/><rect id=\"plain\" data-k=\"1\"/></g></svg>"
         )
         (document, tree)
     }
@@ -82,9 +82,9 @@ public class CssSelectorCascadeM5_test {
     @TestCase
     public func specificityWins(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            ".a { fill: green } rect[data-k] { fill: red }</style>" +
-            "<g><rect id=\"r\" class=\"a\" data-k=\"1\"/></g></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                ".a { fill: green } rect[data-k] { fill: red }</style>" +
+                "<g><rect id=\"r\" class=\"a\" data-k=\"1\"/></g></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#ff0000")
     }
@@ -93,9 +93,9 @@ public class CssSelectorCascadeM5_test {
     @TestCase
     public func sourceOrderWins(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "[data-k] { fill: green } .a { fill: red }</style>" +
-            "<g><rect id=\"r\" class=\"a\" data-k=\"1\"/></g></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "[data-k] { fill: green } .a { fill: red }</style>" +
+                "<g><rect id=\"r\" class=\"a\" data-k=\"1\"/></g></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#ff0000")
     }
@@ -104,10 +104,10 @@ public class CssSelectorCascadeM5_test {
     @TestCase
     public func importantInlineCompetition(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "#r { fill: red }</style>" +
-            "<g><rect id=\"r\" style=\"fill: black !important\"/>" +
-            "<rect id=\"s\" class=\"a\" fill=\"blue\" style=\"fill: black\"/></g></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "#r { fill: red }</style>" +
+                "<g><rect id=\"r\" style=\"fill: black !important\"/>" +
+                "<rect id=\"s\" class=\"a\" fill=\"blue\" style=\"fill: black\"/></g></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#000000")
         @Assert(m5StyleOf(tree, document.elementById("s")).fill().toString() == "#000000")
@@ -118,9 +118,9 @@ public class CssSelectorCascadeM5_test {
     public func readmeExampleParses(): Unit {
         let selector = CssSelector.parse("g > rect:not(.skip)[data-role^=badge] + circle")
         let doc = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><g>" +
-            "<rect class=\"skip\" data-role=\"badge-1\"/>" +
-            "<rect data-role=\"badge-2\"/><circle id=\"c\"/></g></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><g>" +
+                "<rect class=\"skip\" data-role=\"badge-1\"/>" +
+                "<rect data-role=\"badge-2\"/><circle id=\"c\"/></g></svg>"
         )
         let circle = doc.elementById("c")
         @Assert(m5AttrSelectorMatches(selector.toString(), circle ?? SvgCircle()))
@@ -131,9 +131,9 @@ public class CssSelectorCascadeM5_test {
     @TestCase
     public func unsupportedPseudoWarnsOnce(): Unit {
         let (document, tree, resolver) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect:active { fill: red } rect[data-k] { fill: green }</style>" +
-            "<g><rect id=\"r\" data-k=\"1\"/></g></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect:active { fill: red } rect[data-k] { fill: green }</style>" +
+                "<g><rect id=\"r\" data-k=\"1\"/></g></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#008000")
         var activeWarnings = 0

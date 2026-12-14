@@ -188,3 +188,59 @@ bash <skill-root>/scripts/install_fboot.sh version [--root DIR]   # 环境未配
 - 查询前先看输出头部的**版本标注**：默认按当前项目依赖版本切文档副本；在项目目录外查、或项目还没写 `[dependencies]` 时，副本会停在上次的版本上（可能是 master），别把 master 的内容当成在用版本。`--version` 可显式指定。
 - 文档副本会随切换累积多个版本的快照（约 30MB/版本，浅克隆）；副本损坏、或想清干净时直接删 `<skill-root>/fountain` 重新克隆即可。
 - 切版本只对**技能目录下的副本**生效（`--root` / `$FOUNTAIN_ROOT` 指定的源码目录不会被改动，只会警告）；别指望它把用户项目里的源码切到某版本。
+
+## 编码约定（字符串 / 数组 / 集合 / SQL）
+
+写实现代码默认遵守（审查工作流 L 的 `review-checklist.md §6.5` 与此同源，命中即报）：
+
+### 字符串
+
+- **拼接需要计算的子串一律用 `fountain::f_base.StringGenerator`**：`+` 拼串只要不是一行完成的（跨行、循环内、条件分支里拼）都改成 `append` 链；取子串 / 插入 / 删除子串用它的 `substring` / `insert` / `remove`：
+  ```cangjie
+  // ✗  "SELECT " + cols + " FROM " + table + " WHERE id = " + id
+  // ✓
+  let sb = StringGenerator('SELECT ')
+  sb.append(cols).append(' FROM ').append(table).append(' WHERE id = ').append(id)
+  let sql = sb.toString()
+  ```
+- **`StringGenerator.append` / `StringBuilder.append` 的实参是插值串时**，改成链式 `append` 各字段：
+  ```cangjie
+  // ✗  sb.append("('${docId}','${content}')")
+  // ✓  sb.append('(').append("'").append(docId).append("','").append(content).append("')")
+  ```
+- **把数组的元素连成一个串**用 `String.join(array, delimiter: ',')`；只连一段区间先取子数组 `array[start .. end]`；数组来自 `ArrayList` 用 `list.unsafeData()`；来自其他集合才遍历用 `StringGenerator`：
+  ```cangjie
+  String.join(parts.unsafeData(), delimiter: separator)   // f_excel/src/FormulaAst.cj
+  ```
+- **不要重复构造内容相同的字符串**：同一函数体内用插值串、`StringGenerator`、`StringBuilder`、`+` 算出的同一段文本构造一次存局部变量复用（循环 / 锁内再算同样内容尤其要改）。
+
+### 数组与集合
+
+- **复制数组用 `clone()` 或 `copyTo`**，不要 `Array<T>(n){i => src[i]}` 逐元素拷：
+  ```cangjie
+  let copy = src.clone()                                   // 原：Array<Byte>(src.size){i => src[i]}
+  let merged = Array<Byte>(a.size + b.size, repeat: 0u8)   // 拼接：repeat 准备目标 + 两段 copyTo
+  a.copyTo(merged, 0, 0, a.size)
+  b.copyTo(merged, 0, a.size, b.size)
+  ```
+  `copyTo` 实参顺序是 `(dst, srcStart, dstStart, len)`，绑定 / 搬运前先核对顺序。
+- **从 `ArrayList` 复制到数组**：`list.unsafeData().copyTo(dst, 0, 0, list.size)`（`unsafeData()` 是 `f_base` 对 `ArrayList` 的扩展）。
+- **只读且是另一个数组的某区间的新数组**，直接用切片 `let sub = src[start .. end]`（切片返回新数组，只拷区间；不要 `Array<T>(n){i => src[start + i]}`）。
+- **集合到集合复制**用 `dst.add(all: src)`，不要 `for (x in src) { dst.add(x) }`。
+- **用旧集合创建新集合**：旧集合直接作新集合的构造参数（`ArrayList<T>(src)`、`HashSet<T>(src)`、`LinkedHashSet<T>(c)`），不要遍历逐个 `add`。
+- **`ArrayList.toArray()` 仅只读使用**（结果不写）→ 改 `list.unsafeData()`；**`toArray()` 之后该 `ArrayList` 不再使用** → 同样改 `unsafeData()`。例外：`toArray()` 结果作为函数实参或函数返回值、或 `ArrayList` 本身是实参（所有权已交出）时不改。
+- **`String.toArray()` 仅只读使用** → 改 `str.unsafeBytes()`（`f_base` 对 `String` 的扩展）；**`toArray()` 之后该字符串不再使用** → 同样改 `unsafeBytes()`。例外同上（作实参 / 返回值时不改）。
+- `unsafeData()` / `unsafeBytes()` 返回内部视图：**不得写入**；调用方后续会写目标时仍用 `toArray()` / `clone()`。
+
+### SQL
+
+- **SQL 参数一律用占位符**，不要把值插值进 SQL 文本：
+  - `RootDAO` 的 `arg(...)` 函数族返回 `?`（并登记参数）；`IN(values)` 生成 ` in (?, ?, ...)`；字段条件用 `meet(...).IN(values)`：
+    ```cangjie
+    // ✗  "WHERE doc_id = '${docId}' AND user_id = ${userId}"
+    // ✓  'WHERE doc_id = ${arg(docId)} AND user_id = ${arg(userId)}'
+    // ✓  ' WHERE doc_id' + IN(docIds)
+    ```
+  - 优先使用构造 SQL 的函数（`IN` / `meet(...).IN(...)` / `where` 等），它们天然采用占位符。
+  - **绑定顺序必须与占位符在 SQL 文本中的出现顺序一致**：先拼子查询再把外面参数 `arg` 进去会乱序，按最终文本顺序调用 `arg`。
+  - 唯一已知例外：MySQL MyVector 的 `MYVECTOR_IS_ANN(...)` / `myvector_construct(...)` 在 prepare 期被重写成 `JSON_TABLE(...)`，参数与过滤子查询不能是占位符（MySQL 1064），只能转义后内联（统一 `daoEscape` / `sqlLiteralList`，并注释说明）；**不要借这个例外把普通 SQL 也内联**。

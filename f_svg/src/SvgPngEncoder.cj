@@ -63,9 +63,7 @@ private func buildRawScanlines(bitmap: SvgBitmap): Array<Byte> {
     while (row < bitmap.height) {
         let base = row * stride
         raw[base] = 0
-        for (index in 0..bitmap.width * 4) {
-            raw[base + 1 + index] = bitmap.pixels[row * bitmap.width * 4 + index]
-        }
+        bitmap.pixels.copyTo(raw, row * bitmap.width * 4, base + 1, bitmap.width * 4)
         row++
     }
     raw
@@ -95,12 +93,8 @@ private func writeChunk(output: OutputStream, kind: String, data: Array<Byte>): 
     output.write(kindBytes)
     output.write(data)
     let crcInput = Array<Byte>(kindBytes.size + data.size, repeat: 0)
-    for (index in 0..kindBytes.size) {
-        crcInput[index] = kindBytes[index]
-    }
-    for (index in 0..data.size) {
-        crcInput[kindBytes.size + index] = data[index]
-    }
+    kindBytes.copyTo(crcInput, 0, 0, kindBytes.size)
+    data.copyTo(crcInput, 0, kindBytes.size, data.size)
     writeU32BETo(output, SvgCrc32.checksum(crcInput))
 }
 

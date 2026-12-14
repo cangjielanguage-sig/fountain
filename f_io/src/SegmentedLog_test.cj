@@ -408,26 +408,22 @@ class SegmentedLogTest {
         while (true) {
             let n = stream.read(buf)
             if (n <= 0) { break }
-            for (i in 0..n) {
-                out.add(buf[i])
-            }
+                out.add(all: buf[0..n])
         }
         // openEntryStream 的声明类型是 InputStream，关流要转成 Resource
         if (let Some(res) <- (stream as Resource)) {
             res.close()
         }
-        Array<Byte>(out.size) { i => out[i] }
+        out.clone()
     }
 
     /** 按顺序拼接多段字节 */
     private static func join(parts: Array<Array<Byte>>): Array<Byte> {
         let out = ArrayList<Byte>()
         for (p in parts) {
-            for (b in p) {
-                out.add(b)
-            }
+                out.add(all: p)
         }
-        Array<Byte>(out.size) { i => out[i] }
+        out.clone()
     }
 
     /** FileInfo 的时间戳只精确到秒，跨秒才能把两批文件的时间分开 */

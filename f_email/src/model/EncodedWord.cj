@@ -15,7 +15,11 @@ limitations under the License.
 */
 package fountain::f_email.model
 
+
+import fountain::f_base.UnsafeData
+import fountain::f_base.UnsafeBytes
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import cangjie_tpc::charset4cj.charset.Charsets
 import cangjie_tpc::charset4cj.charset.encoding.Charset
 
@@ -35,7 +39,7 @@ public class EncodedWord {
     public static func decode(text: String, strict!: Bool = false): String {
         let runes = text.toRuneArray()
         let out = StringBuilder()
-        var pending = ""
+        let pending = StringGenerator()
         var lastEncoded = false
         var i = 0
         var failed = false
@@ -44,9 +48,9 @@ public class EncodedWord {
                 let parsed = parseAt(runes, i, strict)
                 if (let Some((decoded, next)) <- parsed) {
                     if (!lastEncoded) {
-                        out.append(pending)
+                        out.append(pending.toString())
                     }
-                    pending = ""
+                    pending.reset()
                     out.append(decoded)
                     lastEncoded = true
                     i = next
@@ -56,10 +60,10 @@ public class EncodedWord {
             }
             let ch = runes[i]
             if (isWhitespace(ch)) {
-                pending = pending + String([ch])
+                pending.append(ch)
             } else {
-                out.append(pending)
-                pending = ""
+                out.append(pending.toString())
+                pending.reset()
                 out.append(ch)
                 lastEncoded = false
             }
@@ -68,7 +72,7 @@ public class EncodedWord {
         if (failed && strict) {
             throw MimeException("非法的 encoded-word：${text}")
         }
-        out.append(pending)
+        out.append(pending.toString())
         out.toString()
     }
 
@@ -88,7 +92,7 @@ public class EncodedWord {
         }
         let runes = text.toRuneArray()
         let nonAscii = countNonAscii(text)
-        let useQ = nonAscii * 3 < text.toArray().size
+        let useQ = nonAscii * 3 < text.unsafeBytes().size
         let charsetName = charsetName(charset)
         let marker = if (useQ) { "Q" } else { "B" }
         let overhead = 2 + charsetName.size + 2 + 1 + 2 // =?charset?X?...?=
@@ -186,7 +190,7 @@ public class EncodedWord {
         useQ: Bool
     ): String {
         let text = String(runes.toArray())
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         let payload = if (useQ) {
             qEncode(bytes)
         } else {
@@ -213,7 +217,7 @@ public class EncodedWord {
     }
 
     private static func qDecode(payload: String): Array<Byte> {
-        let bytes = payload.toArray()
+        let bytes = payload.unsafeBytes()
         let out = ArrayList<Byte>()
         var i = 0
         while (i < bytes.size) {
@@ -235,7 +239,7 @@ public class EncodedWord {
             out.add(b)
             i += 1
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 在 `i` 处尝试解析一个 encoded-word；失败返回 `None`（宽松模式按普通文本处理）。 */

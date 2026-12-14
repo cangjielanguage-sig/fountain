@@ -15,7 +15,6 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
-import std.collection.ArrayList
 import fountain::f_email.model.MailProtocolException
 
 /** 响应行的三类：带 tag 的完成回复、`*` 开头的非请求回复、`+` 继续请求。 */
@@ -165,15 +164,11 @@ public struct ImapResponse {
         if (let Some(number) <- tokens[1].number()) {
             if (tokens.size >= 3 && tokens[2].text().size > 0) {
                 let name = tokens[2].text().toAsciiUpper()
-                let rest = ArrayList<ImapValue>()
-                rest.add(ImapValue.Number(number))
-                for (i in 3..tokens.size) {
-                    rest.add(tokens[i])
-                }
+                let rest = [ImapValue.Number(number)].concat(tokens[3..])
                 return ImapResponse(
                     ImapResponseKind.Untagged,
                     name: Some(name),
-                    values: rest.toArray(),
+                    values: rest,
                     raw: line
                 )
             }
@@ -213,11 +208,7 @@ public struct ImapResponse {
             if (parts.size == 0) {
                 return (None, [])
             }
-            let args = ArrayList<String>()
-            for (i in 1..parts.size) {
-                args.add(parts[i])
-            }
-            return (Some(parts[0].toAsciiUpper()), args.toArray())
+            return (Some(parts[0].toAsciiUpper()), parts.clone(1..parts.size))
         }
         (None, [])
     }
@@ -226,10 +217,6 @@ public struct ImapResponse {
         if (from >= values.size) {
             return []
         }
-        let out = ArrayList<ImapValue>()
-        for (i in from..values.size) {
-            out.add(values[i])
-        }
-        out.toArray()
+        values.clone(from..values.size)
     }
 }

@@ -91,12 +91,8 @@ public class SvgBegin <: ToString {
     /** 追加另一表达式，返回新实例；两侧入参均不被修改。 */
     public func join(other: SvgBegin): SvgBegin {
         let merged = ArrayList<String>()
-        for (item in this.items) {
-            merged.add(item)
-        }
-        for (item in other.items) {
-            merged.add(item)
-        }
+            merged.add(all: this.items)
+            merged.add(all: other.items)
         SvgBegin(merged)
     }
 

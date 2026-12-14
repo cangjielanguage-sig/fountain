@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -199,7 +200,7 @@ public class DotChart <: Chart {
         for (index in 0..longest) {
             generated.add((index + 1).toString())
         }
-        generated.toArray()
+        generated.unsafeData()
     }
 
     private func validateLengths(series: Array<DotSeries>, labels: Array<String>): Unit {

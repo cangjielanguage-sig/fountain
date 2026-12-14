@@ -31,8 +31,8 @@ import fountain::f_base.StringGenerator
  */
 internal class TestDataRoot {
     static let MISSING_MESSAGE: String =
-        "xmlconf 缓存缺失：请先运行 python3 f_xml/tools/xmlconf_gen.py" +
-        "（离线环境请把已生成的缓存放到 F_XML_XMLCONF_CACHE）"
+            "xmlconf 缓存缺失：请先运行 python3 f_xml/tools/xmlconf_gen.py" +
+            "（离线环境请把已生成的缓存放到 F_XML_XMLCONF_CACHE）"
 
     /** 返回缓存目录；不存在返回 `None`。 */
     static func cacheDir(): ?Path {
@@ -209,9 +209,7 @@ internal class FlatJson {
                 if (n <= 0) {
                     reading = false
                 } else {
-                    for (i in 0..n) {
-                        bytes.add(buffer[i])
-                    }
+                        bytes.add(all: buffer[0..n])
                 }
             }
             String.fromUtf8(bytes.toArray())

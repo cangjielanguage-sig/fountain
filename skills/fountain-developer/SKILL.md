@@ -36,7 +36,7 @@ fountain 是仓颉语言的服务器应用框架：应用**没有 main 函数**�
 
 ## 通用规则
 
-执行任何工作流前读 `references/common-rules.md`；其中包含联动技能自动安装、TDD / OpenSpec 六步、进度报告、SDK/STDX BUG 处理、fboot 创建约束、fountain 查询版本与常见坑。**工作流 F / G / H / I / J / L 必须走 OpenSpec 六步 + 严格 TDD；A / B / C / D / E / K 不走六步。**
+执行任何工作流前读 `references/common-rules.md`；其中包含联动技能自动安装、TDD / OpenSpec 六步、进度报告、SDK/STDX BUG 处理、fboot 创建约束、fountain 查询版本、编码约定（`StringGenerator` / `copyTo` / `unsafeData` / `unsafeBytes` / `add(all:)` / SQL 占位符）与常见坑。**工作流 F / G / H / I / J / L 必须走 OpenSpec 六步 + 严格 TDD；A / B / C / D / E / K 不走六步。**
 
 ## Red flags（调度层）
 

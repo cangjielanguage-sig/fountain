@@ -506,17 +506,17 @@ internal func strRepeat(ctx: JitContext, a: Array<Int64>): Int64 {
     }
     var piece = s
     var left = n
-    var out = ''
+    let out = StringGenerator()
     while (left > 0) {
         if ((left & 1) == 1) {
-            out = out + piece
+            out.append(piece)
         }
         left = left >> 1
         if (left > 0) {
             piece = piece + piece
         }
     }
-    allocValue(ctx, out)
+    allocValue(ctx, out.toString())
 }
 
 // ============================================================================
@@ -983,9 +983,7 @@ internal func replaceSpans(re: Regex, input: String, repl: String, from: Int64, 
         }
         let inRange = i >= from && (count < 0 || i < from + count)
         if (inRange) {
-            for (b in rbs) {
-                out.add(b)
-            }
+                out.add(all: rbs)
         } else {
             var k2 = s
             while (k2 < e) {

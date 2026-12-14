@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.time.DateTime
@@ -126,8 +127,11 @@ public class HostClosureAdapter_test {
         @Assert(r1, (rounds * (rounds - 1) / 2) + rounds)
         @Assert(r2, (rounds * (rounds - 1) / 2) + rounds + rounds * 1000)
         println('PERF-CLOSURE reflective=' + (reflectiveNs / rounds).toString() +
-            'ns/call typed=' + (typedNs / rounds).toString() + 'ns/call ratioX100=' +
-            (reflectiveNs * 100 / typedNs).toString())
+            StringGenerator('ns/call typed=')
+                .append((typedNs / rounds).toString())
+                .append('ns/call ratioX100=')
+                .append((reflectiveNs * 100 / typedNs).toString())
+                .toString())
         if (typedNs * 10 >= reflectiveNs * 13) {
             @Fail('Adapter 未带来预期收益：reflective=' + reflectiveNs.toString() +
                 'ns typed=' + typedNs.toString() + 'ns（期望 ≥1.3×）')

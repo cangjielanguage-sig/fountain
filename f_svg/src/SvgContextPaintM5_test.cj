@@ -47,8 +47,8 @@ public class SvgContextPaintM5_test {
     @TestCase
     public func computedStyleKeepsContextPaint(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" " +
-            "fill=\"context-fill\" stroke=\"context-stroke\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"r\" " +
+                "fill=\"context-fill\" stroke=\"context-stroke\"/></svg>"
         )
         let style = m5StyleOf(tree, document.elementById("r"))
         @Assert(style.fill().kind == SvgPaintKind.ContextFill)

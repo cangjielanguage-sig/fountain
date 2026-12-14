@@ -15,7 +15,9 @@ limitations under the License.
 */
 package fountain::f_email.pop3
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 
 /** `CAPA` 的一行：能力名 + 参数。 */
 public struct Pop3Capability {
@@ -54,11 +56,7 @@ public struct Pop3Capabilities {
                 continue
             }
             let name = tokens[0].toAsciiUpper()
-            let args = ArrayList<String>()
-            for (i in 1..tokens.size) {
-                args.add(tokens[i])
-            }
-            entries.add(Pop3Capability(name, args: args.toArray()))
+            entries.add(Pop3Capability(name, args: tokens.clone(1..tokens.size)))
         }
         Pop3Capabilities(entries: entries.toArray())
     }
@@ -148,7 +146,7 @@ public struct Pop3Capabilities {
             for (mechanism in args("SASL")) {
                 out.add(mechanism.toAsciiUpper())
             }
-            out.toArray()
+            out.unsafeData()
         }
     }
 
@@ -159,14 +157,14 @@ public struct Pop3Capabilities {
             if (values.size == 0) {
                 return None
             }
-            var text = ""
+            let text = StringGenerator()
             for (part in values) {
                 if (text.size > 0) {
-                    text = text + " "
+                    text.append(r' ')
                 }
-                text = text + part
+                text.append(part)
             }
-            Some(text)
+            Some(text.toString())
         }
     }
 

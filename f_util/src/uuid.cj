@@ -33,12 +33,33 @@ import fountain::f_util.exception.UUIDException
 /**
  * reference https://www.ietf.org/archive/id/draft-ietf-uuidrev-rfc4122bis-00.html
  */
-public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & DataParsable<UUID> & DataFields<UUID> {
+public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUID> & DataParsable<UUID> & DataFields<UUID> {
     private let h: Int64
+    /** RFC 4122bis 附录 B.2 预定义命名空间 */
+    public static let NAMESPACE_DNS = parse('6ba7b810-9dad-11d1-80b4-00c04fd430c8')
+    public static let NAMESPACE_URL = parse('6ba7b811-9dad-11d1-80b4-00c04fd430c8')
+    public static let NAMESPACE_OID = parse('6ba7b812-9dad-11d1-80b4-00c04fd430c8')
+    public static let NAMESPACE_X500 = parse('6ba7b814-9dad-11d1-80b4-00c04fd430c8')
     UUID(private let values!: Array<Byte> = Array<Byte>(16, repeat: 0)) {
         h = HashBuilder().append<Byte, Array<Byte>>(values).build()
     }
+    /** local 构造：HashBuilder 的泛型 append 在 local 上下文无法实例化，
+        这里复用它的整型混合函数 HashBuilder.doHash 逐字节累积；
+        与普通构造（对整段数组做 append）结果不同，相等比较走 localCompare，不依赖 h */
+    public exclave init(this @ local!, values: Array<Byte> @ local!) {
+        this.values = values
+        var hh = 0
+        for (b in values) {
+            hh = HashBuilder.doHash(hh, b.hashCode())
+        }
+        this.h = hh
+    }
 
+
+    /** 原始 16 字节（同包内测试与序列化使用，不对外暴露） */
+    func rawValues(): Array<Byte> {
+        values.clone()
+    }
     public func toData(): Data {
         toString().toData()
     }
@@ -59,13 +80,13 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
     public func hashCode(): Int64 {
         h
     }
-    public operator func ==(other: UUID): Bool {
-        h == other.h && values == other.values
-    }
-    public operator func !=(other: UUID): Bool {
-        !(this == other)
-    }
-    public func compare(other: UUID): Ordering {
+    /**
+     * local 实例的比较（f_base.LocalComparable）。
+     *
+     * 与普通 [compare] 同一语义：按 16 字节字典序。只对 local 视图调用，
+     * 普通实例走 [compare]，避免把普通实例当 local 视图去碰非 Copyable 字段。
+     */
+    public func localCompare(this @ local?, other: UUID @ local?): Ordering {
         let v1 = this.values
         let v2 = other.values
         for (i in 0..16) {
@@ -74,7 +95,7 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
                 case x => return x
             }
         }
-        return EQ
+        Ordering.EQ
     }
 
     public static let Nil = UUID()
@@ -113,72 +134,90 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
             Int64(values[6] >> 4)
         }
     }
+    /** 1582-10-15 → 1970-01-01 的 100ns 计数（RFC 4122 的 Gregorian 偏移） */
+    private static let unixEpochTicks = 122192928000000000
+
+    /** v1/v6：自 1582-10-15 起的 100ns 计数（60 位，两个版本字段序相反） */
+    private func timestampTicks(): Int64 {
+        var n = 0
+        if (version == 1) {
+            // time_hi 12 位 = (bits52..59) << 4 | (bits48..51)，即 octet7 在前
+            n |= Int64(values[7])
+            n <<= 4
+            n |= Int64(values[6] & 0xf)
+            n <<= 8
+            n |= Int64(values[4])
+            n <<= 8
+            n |= Int64(values[5])
+            n <<= 8
+            n |= Int64(values[0])
+            n <<= 8
+            n |= Int64(values[1])
+            n <<= 8
+            n |= Int64(values[2])
+            n <<= 8
+            n |= Int64(values[3])
+        } else {
+            // time_high 32 位在前
+            n |= Int64(values[0])
+            n <<= 8
+            n |= Int64(values[1])
+            n <<= 8
+            n |= Int64(values[2])
+            n <<= 8
+            n |= Int64(values[3])
+            n <<= 8
+            n |= Int64(values[4])
+            n <<= 8
+            n |= Int64(values[5])
+            n <<= 12
+            n |= (Int64(values[6] & 0xf) << 8) | Int64(values[7])
+        }
+        n
+    }
+
+    /** v7：自 1970-01-01 起的毫秒（只有 octet 0..5，再往后是 version 与 rand_a） */
+    private func timestampMillis(): Int64 {
+        var n = 0
+        for (i in 0..6) {
+            n = (n << 8) | Int64(values[i])
+        }
+        n
+    }
+
+    /**
+     * 自 Unix 纪元起的纳秒数。
+     *
+     * v1/v6 先减 Gregorian 偏移再乘 100（直接以 1582 为基准折纳秒是 1.4e19，超出 Int64）；
+     * v7 由 48 位毫秒乘 1e6 得到。
+     */
     public prop timestampNanos: Int64 {
         get() {
-            var n = 0
             match (version) {
-                case 1 =>
-                    n |= Int64(values[6] & 0xf)
-                    n <<= 8
-                    n |= Int64(values[7])
-                    n <<= 8
-                    n |= Int64(values[4])
-                    n <<= 8
-                    n |= Int64(values[5])
-                    n <<= 8
-                    n |= Int64(values[0])
-                    n <<= 8
-                    n |= Int64(values[1])
-                    n <<= 8
-                    n |= Int64(values[2])
-                    n <<= 8
-                    n |= Int64(values[3])
-                case 6 =>
-                    n |= Int64(values[0])
-                    n <<= 8
-                    n |= Int64(values[1])
-                    n <<= 8
-                    n |= Int64(values[2])
-                    n <<= 8
-                    n |= Int64(values[3])
-                    n <<= 8
-                    n |= Int64(values[4])
-                    n <<= 8
-                    n |= Int64(values[5])
-                    n <<= 8
-                    n |= Int64(values[6] & 0xf)
-                    n <<= 8
-                    n |= Int64(values[7])
-                case 7 =>
-                    n |= Int64(values[0])
-                    n <<= 8
-                    n |= Int64(values[1])
-                    n <<= 8
-                    n |= Int64(values[2])
-                    n <<= 8
-                    n |= Int64(values[3])
-                    n <<= 8
-                    n |= Int64(values[4])
-                    n <<= 8
-                    n |= Int64(values[5])
-                    n <<= 8
-                    n |= Int64(values[6] & 0xf)
-                    n <<= 8
-                    n |= Int64(values[7])
-                    n * 10000
-                case _ => 0
+                case 1 | 6 => (timestampTicks() - unixEpochTicks) * 100
+                case 7 => timestampMillis() * 1_000_000
+                case v => throw UUIDException('current version is without timestamp and version is ${v}')
             }
-            n * 100
         }
     }
+
+    /**
+     * 时间点。按版本各自的纪元计算，并拆成「秒 + 秒内余数」两段相加，
+     * 避免把几百年跨度的时长压进单个 Int64 纳秒后再乘 Duration。
+     */
     public prop timestamp: DateTime {
         get() {
-            let v = version
-            match (v) {
-                case 7 => DateTime.UnixEpoch
-                case 1 | 6 => TimestampSequenceBuilder.timeStart
-                case _ => throw UUIDException("current version is without timestamp and version is ${v}")
-            } + timestampNanos * Duration.nanosecond
+            match (version) {
+                case 1 | 6 =>
+                    let ticks = timestampTicks()
+                    let sec = ticks / 10_000_000
+                    let rem = ticks % 10_000_000
+                    TimestampSequenceBuilder.timeStart + Duration.second * sec + Duration.nanosecond * (rem * 100)
+                case 7 =>
+                    let ms = timestampMillis()
+                    DateTime.UnixEpoch + Duration.second * (ms / 1_000) + Duration.millisecond * (ms % 1_000)
+                case v => throw UUIDException('current version is without timestamp and version is ${v}')
+            }
         }
     }
     public prop variant: Int64 {
@@ -189,6 +228,173 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
     public static func parse(uuid: String): UUID {
         tryParse(uuid).getOrThrow {IllegalArgumentException("error uuid ${uuid}")}
     }
+    /** 把普通 16 字节拷进 local 区域并构造 local 实例 */
+    private exclave static func intoLocal(src: Array<Byte>): UUID @local! {
+        let bytes = Array<Byte>(16, repeat: 0u8) @local!
+        let n = if (src.size < 16) {
+            src.size
+        } else {
+            16
+        }
+        src.copyTo(bytes, 0, 0, n)
+        UUID(bytes) @local!
+    }
+
+    /** 把普通实例转成 local 实例（16 字节逐字节搬入 local 区域） */
+    public exclave static func toLocal(value: UUID): UUID @local! {
+        intoLocal(value.values)
+    }
+
+    /** 十六进制字符转半字节；非法字符抛 IllegalArgumentException */
+    private static func hexNibble(r: Rune): Int64 {
+        match (r) {
+            case r'0' => 0
+            case r'1' => 1
+            case r'2' => 2
+            case r'3' => 3
+            case r'4' => 4
+            case r'5' => 5
+            case r'6' => 6
+            case r'7' => 7
+            case r'8' => 8
+            case r'9' => 9
+            case r'a' | r'A' => 10
+            case r'b' | r'B' => 11
+            case r'c' | r'C' => 12
+            case r'd' | r'D' => 13
+            case r'e' | r'E' => 14
+            case r'f' | r'F' => 15
+            case _ => throw IllegalArgumentException('error uuid')
+        }
+    }
+
+    /** local 版本：解析（结果在调用方 local 区域内构造） */
+    public exclave static func parse(uuid: String @local!): UUID @local! {
+        if (uuid.size != 36) {
+            throw IllegalArgumentException('error uuid')
+        }
+        let bytes = Array<Byte>(16, repeat: 0u8) @local!
+        var bi = 0
+        var hi = -1
+        var pos = 0
+        for (r in uuid.runes()) {
+            pos += 1
+            if (pos == 9 || pos == 14 || pos == 19 || pos == 24) {
+                continue
+            }
+            let v = hexNibble(r)
+            if (hi < 0) {
+                hi = v
+            } else {
+                bytes[bi] = UInt8((hi << 4) | v)
+                bi += 1
+                hi = -1
+            }
+        }
+        UUID(bytes) @local!
+    }
+
+    /** local 版本：解析失败返回 None（结果在 local 区域内构造） */
+    public exclave static func tryParse(uuid: String @local!): ?UUID @local! {
+        if (uuid.size != 36) {
+            return None
+        }
+        let bytes = Array<Byte>(16, repeat: 0u8) @local!
+        var bi = 0
+        var hi = -1
+        var pos = 0
+        for (r in uuid.runes()) {
+            pos += 1
+            if (pos == 9 || pos == 14 || pos == 19 || pos == 24) {
+                continue
+            }
+            let v = try {
+                hexNibble(r)
+            } catch (e: IllegalArgumentException) {
+                return None
+            }
+            if (hi < 0) {
+                hi = v
+            } else {
+                bytes[bi] = UInt8((hi << 4) | v)
+                bi += 1
+                hi = -1
+            }
+        }
+        Some(UUID(bytes) @local!)
+    }
+
+    /** local 版 time-based（v1/v6）：内部用普通构建器取时间与序列，结果落在 local 区 */
+    public exclave static func timeBasedLocal(timeLowFirst!: Bool = true): UUID @local! {
+        intoLocal(timeBased(timeLowFirst: timeLowFirst).randomSeq.randomNode().values)
+    }
+
+    /** local 版随机 SHA1（v5） */
+    public exclave static func randomSha1Local(bytes!: Int64 = 20): UUID @local! {
+        intoLocal(randomSha1(bytes: bytes).values)
+    }
+
+    /** local 版本（version 3）：命名空间与名字都在 local 区域内 */
+    public exclave static func md5(nameSpace: UUID @local!, name: String @local!): UUID @local! {
+        let nsBytes = toNormalBytes(nameSpace.values)
+        let nameBytes = toNormalBytes(name.toArray())
+        intoLocal(md5(UUID(values: nsBytes), nameBytes).values)
+    }
+
+    /** local 版本（version 5）：命名空间与名字都在 local 区域内 */
+    public exclave static func sha1(nameSpace: UUID @local!, name: String @local!): UUID @local! {
+        let nsBytes = toNormalBytes(nameSpace.values)
+        let nameBytes = toNormalBytes(name.toArray())
+        intoLocal(sha1(UUID(values: nsBytes), nameBytes).values)
+    }
+
+    /** local 版本（version 4）：结果在调用方 local 区域内构造 */
+    public exclave static func randomLocal(): UUID @local! {
+        intoLocal(random().values)
+    }
+
+    /** local 版本（version 7） */
+    public exclave static func unixTimeBasedLocal(): UUID @local! {
+        intoLocal(unixTimeBased().values)
+    }
+
+    /** local 版本（version 8）：全程在 local 区域内完成 */
+    /** 逐字节把 local 数组拷成普通数组（Byte 是 Copyable，可以逐元素搬） */
+    private exclave static func toNormalBytes(src: Array<Byte> @local!): Array<Byte> {
+        let out = Array<Byte>(src.size, repeat: 0u8)
+        for (i in 0..src.size) {
+            out[i] = src[i]
+        }
+        out
+    }
+
+    /** local 版本（version 5）：SHA1(nameSpace ‖ name)，name 取字节 */
+    public exclave static func sha1Local(nameSpace: UUID @local!, name: Array<Byte> @local!): UUID @local! {
+        let nsBytes = toNormalBytes(nameSpace.values)
+        let nameBytes = toNormalBytes(name)
+        intoLocal(sha1(UUID(values: nsBytes), nameBytes).values)
+    }
+
+    /** local 版本（version 3）：MD5(nameSpace ‖ name)，name 取字节 */
+    public exclave static func md5Local(nameSpace: UUID @local!, name: Array<Byte> @local!): UUID @local! {
+        let nsBytes = toNormalBytes(nameSpace.values)
+        let nameBytes = toNormalBytes(name)
+        intoLocal(md5(UUID(values: nsBytes), nameBytes).values)
+    }
+
+    public exclave static func customLocal(values: Array<Byte> @local!): UUID @local! {
+        let bytes = Array<Byte>(16, repeat: 0u8) @local!
+        let n = if (values.size < 16) {
+            values.size
+        } else {
+            16
+        }
+        values.copyTo(bytes, 0, 0, n)
+        bytes[6] = (bytes[6] & 0xf) | (8 << 4)
+        bytes[8] = (bytes[8] & 0x3f) | (2 << 6)
+        UUID(bytes) @local!
+    }
+
     public static func tryParse(uuid: String): ?UUID {
         if (uuid.size != 36) {
             return None<UUID>
@@ -325,6 +531,24 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
         UUID(values: md)
     }
     /**
+     * RFC 4122bis 5.3：MD5(name_space ‖ name)，取全部 128 位，再打版本 3 与 variant。
+     */
+    public static func md5(nameSpace: UUID, name: String): UUID {
+        md5(nameSpace, name.unsafeBytes())
+    }
+    public static func md5(nameSpace: UUID, name: Array<Byte>): UUID {
+        let md5 = MD5()
+        md5.write(nameSpace.values)
+        md5.write(name)
+        var md = md5.finish()
+        md[6] &= 0xf
+        md[6] |= 3 << 4
+        md[8] &= 0x3f
+        md[8] |= 2 << 6
+        UUID(values: md)
+    }
+
+    /**
      * version 4
      */
     public static func random(): UUID {
@@ -360,21 +584,35 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
         let sha1 = SHA1()
         sha1.write(value)
         let sha = sha1.finish()
-        let values = Array<Byte>(16) {
-            i => if (i < 6) {
-                sha[i]
-            } else if (i == 6) {
-                (sha[18] & 0xf) | (5 << 4)
-            } else if (i == 7) {
-                sha[19]
-            } else if (i == 8) {
-                sha[8] & 0x3f | (2 << 6)
-            } else {
-                sha[i]
-            }
-        }
+        let values = Array<Byte>(16, repeat: 0u8)
+        sha.copyTo(values, 0, 0, 6)
+        values[6] = (sha[6] & 0xf) | (5 << 4)
+        values[7] = sha[7]
+        values[8] = sha[8] & 0x3f | (2 << 6)
+        sha.copyTo(values, 9, 9, 7)
         UUID(values: values)
     }
+    /**
+     * RFC 4122bis 5.5：SHA1(name_space ‖ name)，取最左 128 位（多余 32 位丢弃），
+     * 再打版本 5 与 variant。
+     */
+    public static func sha1(nameSpace: UUID, name: String): UUID {
+        sha1(nameSpace, name.unsafeBytes())
+    }
+    public static func sha1(nameSpace: UUID, name: Array<Byte>): UUID {
+        let sha1 = SHA1()
+        sha1.write(nameSpace.values)
+        sha1.write(name)
+        let sha = sha1.finish()
+        let values = Array<Byte>(16, repeat: 0u8)
+        sha.copyTo(values, 0, 0, 6)
+        values[6] = (sha[6] & 0xf) | (5 << 4)
+        values[7] = sha[7]
+        values[8] = sha[8] & 0x3f | (2 << 6)
+        sha.copyTo(values, 9, 9, 7)
+        UUID(values: values)
+    }
+
     /**
        version 7
        0                   1                   2                   3
@@ -392,19 +630,14 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
     public static func unixTimeBased(): UUID {
         let millis = (DateTime.now() - DateTime.UnixEpoch).toMilliseconds()
         let rand = ThreadLocalRandom.current.nextBytes(10)
-        let values = Array<Byte>(16) {
-            i => if (i < 6) {
-                UInt8((millis >> (7 - i) * 8) & 0xff)
-            } else if (i == 6) {
-                (rand[0] & 0xf) | (7 << 4)
-            } else if (i == 7) {
-                rand[1]
-            } else if (i == 8) {
-                (rand[2] & 0x3f) | (2 << 6)
-            } else {
-                rand[i - 6]
-            }
+        let values = Array<Byte>(16, repeat: 0u8)
+        for (i in 0 .. 6) {
+            values[i] = UInt8((millis >> (40 - i * 8)) & 0xff)
         }
+        values[6] = (rand[0] & 0xf) | (7 << 4)
+        values[7] = rand[1]
+        values[8] = (rand[2] & 0x3f) | (2 << 6)
+        rand.copyTo(values, 3, 9, 7)
         UUID(values: values)
     }
     /**
@@ -424,21 +657,15 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
      */
     public static func custom(values: Array<Byte>): UUID {
         let s = values.size
-        let val = Array<Byte>(16) {
-            i =>
-            let val = if (i < s) {
-                values[i]
-            } else {
-                0u8
-            }
-            if (i == 6) {
-                (val & 0xf) | (8 << 4)
-            } else if (i == 8) {
-                (val & 0x3f) | (2 << 6)
-            } else {
-                val
-            }
+        let val = if (s < 16) {
+            let v = Array<Byte>(16, repeat: 0u8)
+            values.copyTo(v, 0, 0, s)
+            v
+        } else {
+            values.clone(0 .. 16)
         }
+        val[6] = (val[6] & 0xf) | (8 << 4)
+        val[8] = (val[8] & 0x3f) | (2 << 6)
         UUID(values: val)
     }
 }
@@ -589,17 +816,17 @@ public class TimeBasedUUIDBuilder <: Resource {
                 UInt8((timestamp >> ((3 - idx) * 8)) & 0xff)
             } else if(version == 1){
                 match(idx){
-                    case 4 => UInt8((timestamp >> 32) & 0xff)
-                    case 5 => UInt8((timestamp >> 40) & 0xff)
+                    case 4 => UInt8((timestamp >> 40) & 0xff)
+                    case 5 => UInt8((timestamp >> 32) & 0xff)
                     case 6 => UInt8((timestamp >> 48) & 0xf) | (version << 4)
-                    case 7 => UInt8((timestamp >> 56) & 0xff)
+                    case 7 => UInt8((timestamp >> 52) & 0xff)
                     case _ => throw UnreachableException()
                 }
             }else{
                 match(idx){
                     case 4 => UInt8((uid >> 24) & 0xff)
                     case 5 => UInt8((uid >> 16) & 0xff)
-                    case 6 => UInt8(((uid >> 8) & 0xff)) | (version << 4)
+                    case 6 => UInt8((uid >> 8) & 0x0f) | (version << 4)
                     case 7 => UInt8(uid & 0xff)
                     case _ => throw UnreachableException()
                 }
@@ -609,11 +836,11 @@ public class TimeBasedUUIDBuilder <: Resource {
     public func timeHighFirst(timestamp: Int64): (Int64) -> Byte {
         {
             idx => if (idx < 4) {
-                UInt8((timestamp >> ((7 - idx) * 8)) & 0xff)
+                UInt8((timestamp >> ((7 - idx) * 8 - 4)) & 0xff)
             } else {
                 match(idx){
-                    case 4 => UInt8((timestamp >> 24) & 0xff)
-                    case 5 => UInt8((timestamp >> 16) & 0xff)
+                    case 4 => UInt8((timestamp >> 20) & 0xff)
+                    case 5 => UInt8((timestamp >> 12) & 0xff)
                     case 6 => UInt8((timestamp >> 8) & 0xf) | (version << 4)
                     case 7 => UInt8(timestamp & 0xff)
                     case _ => throw UnreachableException()

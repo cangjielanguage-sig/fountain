@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -183,7 +185,7 @@ public class DecisionTreeChart <: Chart {
             throw chartInvalidValue("nodes", "必须恰好有一个根节点")
         }
         let rootNode = roots[0]
-        let nodeArrayValue = nodes.toArray()
+        let nodeArrayValue = nodes.unsafeData()
         if (countDecisionNodes(rootNode) != nodeArrayValue.size) {
             throw chartInvalidValue("edges", "决策树存在环或存在不可达节点")
         }
@@ -225,7 +227,7 @@ public class DecisionTreeChart <: Chart {
                 let endY = child.y
                 let midY = (startY + endY) / 2.0
                 kit.path(
-                    "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
+                        "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
                         " V ${formatSvgNumber(midY)} H ${formatSvgNumber(endX)}" +
                         " V ${formatSvgNumber(endY)}",
                     fill: "none",

@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::fprobe.tui
 
 import std.collection.ArrayList
+import fountain::f_base.*
 import fountain::f_data.*
 import fountain::fprobe.collect.{Aggregation, MetricProjection}
 import fountain::fprobe.snapshot.ProbeAgentData
@@ -363,7 +364,7 @@ public class RenderPlanBuilder {
                         ""
                     })
                 }
-                String.join(names.toArray(), delimiter: ",")
+                String.join(names.unsafeData(), delimiter: ",")
             case None => ""
         }
     }

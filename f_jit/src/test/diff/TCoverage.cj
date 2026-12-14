@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.test.diff
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 
 /**
@@ -158,14 +159,8 @@ public let T_MAP_M3: Array<TMapping> = [
 /** 全量映射（M1 + M2 + M3），供空跑校验遍历。 */
 public func allTMappings(): Array<TMapping> {
     let out = ArrayList<TMapping>()
-    for (m in T_MAP_IN_SCOPE) {
-        out.add(m)
-    }
-    for (m in T_MAP_M2) {
-        out.add(m)
-    }
-    for (m in T_MAP_M3) {
-        out.add(m)
-    }
-    out.toArray()
+        out.add(all: T_MAP_IN_SCOPE)
+        out.add(all: T_MAP_M2)
+        out.add(all: T_MAP_M3)
+    out.unsafeData()
 }

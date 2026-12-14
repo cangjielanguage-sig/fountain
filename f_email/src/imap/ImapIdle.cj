@@ -359,14 +359,9 @@ public class ImapIdleSession <: Resource {
                 // 有界队列：消费者长期不取时丢弃最旧事件，避免内存无限增长。
                 head += 1
                 if (head > maxQueuedEvents && head * 2 > queue.size) {
-                    let rest = ArrayList<ImapEvent>()
-                    for (i in head..queue.size) {
-                        rest.add(queue[i])
-                    }
+                    let rest = queue[head..]
                     queue.clear()
-                    for (item in rest) {
-                        queue.add(item)
-                    }
+                    queue.add(all: rest)
                     head = 0
                 }
             }

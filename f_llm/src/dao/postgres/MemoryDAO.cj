@@ -198,6 +198,8 @@ private func daoIntOf(value: Any): Int64 {
     match(value){
         case number: Int64 => number
         case number: Int32 => Int64(number)
+        // RETURNING 的列经 toMap 可能是 Option<Int64>（可空判定由驱动上报）
+        case option: Option<Int64> => option ?? 0
         case _ => 0
     }
 }

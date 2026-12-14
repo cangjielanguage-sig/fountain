@@ -417,7 +417,10 @@ class SSTable <: Resource {
         let bloomBuf = Array<Byte>(bloomSz, repeat: 0u8)
         if (bloomBuf.size > 0) {
             file.seek(SeekPosition.Begin(bloomOff))
-            file.read(bloomBuf)
+            // 短读会让 BloomFilter 从半截数据里解析出巨大的 n，进而在分配位图时 OOM
+            if (file.read(bloomBuf) != bloomSz) {
+                throw Exception("SSTable bloom filter block truncated: " + path)
+            }
         }
         let filter = if (bloomBuf.size > 0) {
             BloomFilter.deserialize(bloomBuf)

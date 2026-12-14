@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
 import fountain::f_svg.{SvgBuilder, formatSvgNumber}
 
 /** 在 `SvgBuilder` 上画图元的薄封装：统一 class、颜色、字号与文本锚点。 */
@@ -184,7 +185,7 @@ internal class ChartSvgKit {
         className!: String = ""
     ): Unit {
         let half = size / 2.0
-        let d = "M ${formatSvgNumber(cx)} ${formatSvgNumber(cy - half)} " +
+        let d ="M ${formatSvgNumber(cx)} ${formatSvgNumber(cy - half)} " +
             "L ${formatSvgNumber(cx + half)} ${formatSvgNumber(cy)} " +
             "L ${formatSvgNumber(cx)} ${formatSvgNumber(cy + half)} " +
             "L ${formatSvgNumber(cx - half)} ${formatSvgNumber(cy)} Z"

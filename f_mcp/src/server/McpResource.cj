@@ -19,6 +19,9 @@ import std.collection.ArrayList
 import fountain::f_data.*
 import fountain::f_mcp.base.*
 
+/** 资源 uri 非法时的统一报错 */
+private let ERR_RESOURCE_URI = "resource uri must be an absolute path or a full http(s)/ftp URL"
+
 /** 资源读取上下文。 */
 public class McpResourceContext {
     public let uri: String
@@ -128,12 +131,12 @@ public class McpResourceBuilder {
         if (uri.startsWith('/')) {
             if (uri.startsWith('//')) {
                 throw McpException(McpProtocol.INVALID_PARAMS,
-                    "resource uri must be an absolute path or a full http(s)/ftp URL", data: JsonString(uri))
+                    ERR_RESOURCE_URI, data: JsonString(uri))
             }
             return
         }
         if (!(uri.startsWith('http://') || uri.startsWith('https://') || uri.startsWith('ftp://'))) {
-            throw McpException(McpProtocol.INVALID_PARAMS, "resource uri must be an absolute path or a full http(s)/ftp URL",
+            throw McpException(McpProtocol.INVALID_PARAMS, ERR_RESOURCE_URI,
                 data: JsonString(uri))
         }
     }

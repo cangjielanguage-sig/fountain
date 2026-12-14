@@ -19,6 +19,7 @@ import std.collection.ArrayList
 import std.collection.concurrent.ConcurrentHashMap
 import std.sync.{AtomicBool, Mutex}
 import std.time.DateTime
+import fountain::f_base.*
 import fountain::f_data.*
 import fountain::f_log.*
 import fountain::f_mq.base.*
@@ -175,7 +176,7 @@ public class MQClient <: Resource {
             }
             throw MQConnectionException("no node owns topic '${topic}'")
         }
-        let owners = accepted.toArray()
+        let owners = accepted.unsafeData()
         subscriptions.add(subscribedId, MQSubscription(subscribedId, topic, subscribeGroup, autoAck, owners))
         ownership.put(topic, owners)
         subscribedId
@@ -203,7 +204,7 @@ public class MQClient <: Resource {
         }
         if (failed.size > 0) {
             log.error("rollback of subscription '${subscribedId}' (topic '${topic}') failed on nodes: " +
-                "${String.join(failed.toArray(), delimiter: ",")}")
+                "${String.join(failed.unsafeData(), delimiter: ",")}")
         }
         failed.toArray()
     }
@@ -257,20 +258,20 @@ public class MQClient <: Resource {
                                     case None =>
                                         // 非空记录解不出来：不能当成「没有消息」继续轮询（A16）
                                         log.error("cannot decode record of subscription ${subscribedId} " +
-                                            "(topic ${sub.topic}, group ${groupOf(sub)}) at " +
-                                            "${result.queueIndex}:${result.segmentedIndex}:${result.segmentedOffset} " +
-                                            "(${result.record.size()} bytes)")
+                                                "(topic ${sub.topic}, group ${groupOf(sub)}) at " +
+                                                "${result.queueIndex}:${result.segmentedIndex}:${result.segmentedOffset} " +
+                                                "(${result.record.size()} bytes)")
                                         throw MQServiceException(MQErrorCode.INTERNAL,
-                                            "cannot decode consume result of subscription ${subscribedId} " +
-                                            "(topic ${sub.topic}) at ${result.queueIndex}:" +
-                                            "${result.segmentedIndex}:${result.segmentedOffset}")
+                                                "cannot decode consume result of subscription ${subscribedId} " +
+                                                "(topic ${sub.topic}) at ${result.queueIndex}:" +
+                                                "${result.segmentedIndex}:${result.segmentedOffset}")
                                 }
                             case None =>
                                 log.error("consume response of ${subscribedId} (topic ${sub.topic}) " +
                                     "is not MQConsumeResult")
                                 throw MQServiceException(MQErrorCode.INTERNAL,
-                                    "consume response of subscription ${subscribedId} (topic ${sub.topic}) " +
-                                    "is not MQConsumeResult")
+                                        "consume response of subscription ${subscribedId} (topic ${sub.topic}) " +
+                                        "is not MQConsumeResult")
                         }
                     case TransferOutcome.Timeout =>
                         lastConnectionError = MQConnectionException("consume on node ${node} timed out")
@@ -291,8 +292,8 @@ public class MQClient <: Resource {
                             "are unreachable (tried nodes ${tried})", e)
                     case None =>
                         throw MQConnectionException(
-                            "all owner nodes of subscription '${subscribedId}' (topic '${sub.topic}') " +
-                            "are unreachable (tried nodes ${tried})")
+                                "all owner nodes of subscription '${subscribedId}' (topic '${sub.topic}') " +
+                                "are unreachable (tried nodes ${tried})")
                 }
             }
             sleep(CONSUME_POLL_INTERVAL)
@@ -408,11 +409,10 @@ public class MQClient <: Resource {
         }
         if (failed.size > 0) {
             // 本地订阅保留，调用方可重试（A14）
-            log.error("unsubscribe '${subscribedId}' (topic '${sub.topic}', group '${groupOf(sub)}') " +
-                "failed on nodes: ${String.join(failed.toArray(), delimiter: ",")}")
-            throw MQConnectionException(
-                "unsubscribe '${subscribedId}' (topic '${sub.topic}') failed on nodes: " +
-                "${String.join(failed.toArray(), delimiter: ",")}")
+            let message = "unsubscribe '${subscribedId}' (topic '${sub.topic}', group '${groupOf(sub)}') " +
+                "failed on nodes: ${String.join(failed.unsafeData(), delimiter: ",")}"
+            log.error(message)
+            throw MQConnectionException(message)
         }
         subscriptions.remove(subscribedId)
         retired.add(subscribedId)

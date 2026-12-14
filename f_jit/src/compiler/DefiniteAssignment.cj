@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.collection.HashMap
 import fountain::f_jit.base.LocalType
@@ -206,8 +207,8 @@ internal class DefiniteAssignment {
                     case Some(v) =>
                         if (!v) {
                             diagFail(DiagKind.NOT_ASSIGNED, this.src, 0, pos.line, pos.column,
-                                '局部变量「${n}」在读取路径上未必已被赋值（§7 校验 10：循环出口不视为已赋值；' +
-                                '局部无默认值，请在读取前显式赋值）')
+                                    '局部变量「${n}」在读取路径上未必已被赋值（§7 校验 10：循环出口不视为已赋值；' +
+                                    '局部无默认值，请在读取前显式赋值）')
                         }
                     case None =>
                         // **未在本函数声明** ≠ 未赋值。§7 校验 10 只管「已声明的非参数局部」；
@@ -515,8 +516,8 @@ internal class DefiniteAssignment {
         }
         if (code != LocalType.NONE && LocalType.isHandle(code)) {
             diagFail(DiagKind.NOT_ASSIGNED, this.src, 0, pos.line, pos.column,
-                'null 不得直存句柄型局部「${name}」（§3.1 空安全：句柄型局部恒为有效句柄 ≠ 0；' +
-                'M1 的 null 只存在于互操作边界与栈上瞬态值）')
+                    'null 不得直存句柄型局部「${name}」（§3.1 空安全：句柄型局部恒为有效句柄 ≠ 0；' +
+                    'M1 的 null 只存在于互操作边界与栈上瞬态值）')
         }
     }
 
@@ -564,7 +565,7 @@ internal class DefiniteAssignment {
                 out.add(k)
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private static func sameKeys(a: Array<String>, b: Array<String>): Bool {

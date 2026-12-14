@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -34,16 +35,16 @@ internal func m5DisplayList(svg: String): SvgDisplayList {
 }
 
 internal let M5_PAINT_SHAPE =
-    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\">" +
-    "<rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"red\" stroke=\"blue\" stroke-width=\"2\"/>" +
-    "</svg>"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\">" +
+        "<rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"red\" stroke=\"blue\" stroke-width=\"2\"/>" +
+        "</svg>"
 
 internal let M5_PAINT_MARKER =
-    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\">" +
-    "<defs><marker id=\"m\" markerWidth=\"6\" markerHeight=\"6\" refX=\"3\" refY=\"3\">" +
-    "<circle cx=\"3\" cy=\"3\" r=\"2\" fill=\"green\"/></marker></defs>" +
-    "<path d=\"M10 30 L100 30\" fill=\"red\" stroke=\"blue\" stroke-width=\"2\" " +
-    "marker-start=\"url(#m)\" marker-end=\"url(#m)\"/></svg>"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\">" +
+        "<defs><marker id=\"m\" markerWidth=\"6\" markerHeight=\"6\" refX=\"3\" refY=\"3\">" +
+        "<circle cx=\"3\" cy=\"3\" r=\"2\" fill=\"green\"/></marker></defs>" +
+        "<path d=\"M10 30 L100 30\" fill=\"red\" stroke=\"blue\" stroke-width=\"2\" " +
+        "marker-start=\"url(#m)\" marker-end=\"url(#m)\"/></svg>"
 
 @Test
 public class SvgPaintOrderRenderM5_test {
@@ -59,9 +60,9 @@ public class SvgPaintOrderRenderM5_test {
     public func strokeFirst(): Unit {
         let tags = m5CommandTags(
             m5DisplayList(
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\">" +
-                "<rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"red\" stroke=\"blue\" " +
-                "stroke-width=\"2\" style=\"paint-order: stroke fill\"/></svg>"
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\">" +
+                    "<rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"red\" stroke=\"blue\" " +
+                    "stroke-width=\"2\" style=\"paint-order: stroke fill\"/></svg>"
             )
         )
         @Assert(tags == ["rect:StrokePath", "rect:FillPath"])
@@ -72,12 +73,12 @@ public class SvgPaintOrderRenderM5_test {
     public func markersFirst(): Unit {
         let tags = m5CommandTags(
             m5DisplayList(
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\">" +
-                "<defs><marker id=\"m\" markerWidth=\"6\" markerHeight=\"6\" refX=\"3\" refY=\"3\">" +
-                "<circle cx=\"3\" cy=\"3\" r=\"2\" fill=\"green\"/></marker></defs>" +
-                "<path d=\"M10 30 L100 30\" fill=\"red\" stroke=\"blue\" stroke-width=\"2\" " +
-                "marker-start=\"url(#m)\" marker-end=\"url(#m)\" " +
-                "style=\"paint-order: markers fill stroke\"/></svg>"
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\">" +
+                    "<defs><marker id=\"m\" markerWidth=\"6\" markerHeight=\"6\" refX=\"3\" refY=\"3\">" +
+                    "<circle cx=\"3\" cy=\"3\" r=\"2\" fill=\"green\"/></marker></defs>" +
+                    "<path d=\"M10 30 L100 30\" fill=\"red\" stroke=\"blue\" stroke-width=\"2\" " +
+                    "marker-start=\"url(#m)\" marker-end=\"url(#m)\" " +
+                    "style=\"paint-order: markers fill stroke\"/></svg>"
             )
         )
         @Assert(tags.size >= 3)
@@ -99,12 +100,12 @@ public class SvgPaintOrderRenderM5_test {
         @Assert(baselineMarkers > 0)
         let reordered = m5CommandTags(
             m5DisplayList(
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\">" +
-                "<defs><marker id=\"m\" markerWidth=\"6\" markerHeight=\"6\" refX=\"3\" refY=\"3\">" +
-                "<circle cx=\"3\" cy=\"3\" r=\"2\" fill=\"green\"/></marker></defs>" +
-                "<path d=\"M10 30 L100 30\" fill=\"red\" stroke=\"blue\" stroke-width=\"2\" " +
-                "marker-start=\"url(#m)\" marker-end=\"url(#m)\" " +
-                "style=\"paint-order: fill markers stroke\"/></svg>"
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\">" +
+                    "<defs><marker id=\"m\" markerWidth=\"6\" markerHeight=\"6\" refX=\"3\" refY=\"3\">" +
+                    "<circle cx=\"3\" cy=\"3\" r=\"2\" fill=\"green\"/></marker></defs>" +
+                    "<path d=\"M10 30 L100 30\" fill=\"red\" stroke=\"blue\" stroke-width=\"2\" " +
+                    "marker-start=\"url(#m)\" marker-end=\"url(#m)\" " +
+                    "style=\"paint-order: fill markers stroke\"/></svg>"
             )
         )
         var markers = 0
@@ -121,12 +122,12 @@ public class SvgPaintOrderRenderM5_test {
     public func markerGeometryIsStable(): Unit {
         let baseline = m5DisplayList(M5_PAINT_MARKER)
         let reordered = m5DisplayList(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\">" +
-            "<defs><marker id=\"m\" markerWidth=\"6\" markerHeight=\"6\" refX=\"3\" refY=\"3\">" +
-            "<circle cx=\"3\" cy=\"3\" r=\"2\" fill=\"green\"/></marker></defs>" +
-            "<path d=\"M10 30 L100 30\" fill=\"red\" stroke=\"blue\" stroke-width=\"2\" " +
-            "marker-start=\"url(#m)\" marker-end=\"url(#m)\" " +
-            "style=\"paint-order: markers fill stroke\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\">" +
+                "<defs><marker id=\"m\" markerWidth=\"6\" markerHeight=\"6\" refX=\"3\" refY=\"3\">" +
+                "<circle cx=\"3\" cy=\"3\" r=\"2\" fill=\"green\"/></marker></defs>" +
+                "<path d=\"M10 30 L100 30\" fill=\"red\" stroke=\"blue\" stroke-width=\"2\" " +
+                "marker-start=\"url(#m)\" marker-end=\"url(#m)\" " +
+                "style=\"paint-order: markers fill stroke\"/></svg>"
         )
         let baselineMatrices = m5MarkerMatrices(baseline)
         let reorderedMatrices = m5MarkerMatrices(reordered)
@@ -142,7 +143,7 @@ public class SvgPaintOrderRenderM5_test {
                 result.add(command.matrix.toString())
             }
         }
-        result.toArray()
+        result.unsafeData()
     }
 
     /** markers 位于中间时，填充先、marker 次、描边最后。 */
@@ -150,12 +151,12 @@ public class SvgPaintOrderRenderM5_test {
     public func markersInMiddle(): Unit {
         let tags = m5CommandTags(
             m5DisplayList(
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\">" +
-                "<defs><marker id=\"m\" markerWidth=\"6\" markerHeight=\"6\" refX=\"3\" refY=\"3\">" +
-                "<circle cx=\"3\" cy=\"3\" r=\"2\" fill=\"green\"/></marker></defs>" +
-                "<path d=\"M10 30 L100 30\" fill=\"red\" stroke=\"blue\" stroke-width=\"2\" " +
-                "marker-start=\"url(#m)\" marker-end=\"url(#m)\" " +
-                "style=\"paint-order: fill markers stroke\"/></svg>"
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\">" +
+                    "<defs><marker id=\"m\" markerWidth=\"6\" markerHeight=\"6\" refX=\"3\" refY=\"3\">" +
+                    "<circle cx=\"3\" cy=\"3\" r=\"2\" fill=\"green\"/></marker></defs>" +
+                    "<path d=\"M10 30 L100 30\" fill=\"red\" stroke=\"blue\" stroke-width=\"2\" " +
+                    "marker-start=\"url(#m)\" marker-end=\"url(#m)\" " +
+                    "style=\"paint-order: fill markers stroke\"/></svg>"
             )
         )
         var fillIndex: Int64 = -1
@@ -191,10 +192,10 @@ public class SvgPaintOrderRenderM5_test {
     @TestCase
     public func readmeExampleRenders(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
-            "<rect x=\"10\" y=\"10\" width=\"40\" height=\"40\" " +
-            "fill=\"orange\" stroke=\"navy\" stroke-width=\"6\" " +
-            "style=\"paint-order: stroke fill\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
+                "<rect x=\"10\" y=\"10\" width=\"40\" height=\"40\" " +
+                "fill=\"orange\" stroke=\"navy\" stroke-width=\"6\" " +
+                "style=\"paint-order: stroke fill\"/></svg>"
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         @Assert(bitmap.pixel(30, 10).toString() == "#ffa500")
@@ -204,9 +205,9 @@ public class SvgPaintOrderRenderM5_test {
     @TestCase
     public func invalidOrderFallsBack(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\">" +
-            "<rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"red\" stroke=\"blue\" " +
-            "stroke-width=\"2\" style=\"paint-order: shadow fill\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\">" +
+                "<rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"red\" stroke=\"blue\" " +
+                "stroke-width=\"2\" style=\"paint-order: shadow fill\"/></svg>"
         )
         let builder = SvgRenderTreeBuilder()
         let list = builder.build(document)

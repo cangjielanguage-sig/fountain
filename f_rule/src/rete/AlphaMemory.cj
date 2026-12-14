@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap, HashSet}
 import fountain::f_concurrent.ConcurrentSkipListMap
 import fountain::f_rule.condition.{Operator, OperatorEvaluator}
@@ -218,7 +219,7 @@ public class AlphaMemory <: ReteNode {
         for ((_, handle) in ordIndex_[field].header(bound, including: including)) {
             out.add(handle)
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private func between(field: String, value: ValueKey): Array<FactHandle> {

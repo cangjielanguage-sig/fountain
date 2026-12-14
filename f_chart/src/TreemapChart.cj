@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -173,9 +174,7 @@ public class TreemapChart <: Chart {
 
     private func sortChildren(node: TreemapNode): Array<TreemapNode> {
         let sorted = ArrayList<TreemapNode>()
-        for (child in node.children) {
-            sorted.add(child)
-        }
+            sorted.add(all: node.children)
         for (i in 1..sorted.size) {
             var j = i
             while (j > 0 && nodeValue(sorted[j]) > nodeValue(sorted[j - 1])) {
@@ -185,7 +184,7 @@ public class TreemapChart <: Chart {
                 j--
             }
         }
-        sorted.toArray()
+        sorted.unsafeData()
     }
 
     private func layoutNode(
@@ -260,5 +259,5 @@ internal func treemapWeights(values: Array<Float64>): Array<Float64> {
     for (value in values) {
         weights.add(value / total)
     }
-    weights.toArray()
+    weights.unsafeData()
 }

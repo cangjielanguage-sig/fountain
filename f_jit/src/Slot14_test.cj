@@ -53,11 +53,11 @@ public class Slot14_test {
     public func chainDepthThreeKeeps14(): Unit {
         let c = Slot14_test.compiler()
         let f = c.compile(
-            '{ u: ManualUser =>' +
-            ' let a = { x: ManualUser => x }\n' +
-            ' let b = { x: ManualUser => a(x) }\n' +
-            ' let cc = { x: ManualUser => b(x) }\n' +
-            ' cc(u) }')
+                '{ u: ManualUser =>' +
+                ' let a = { x: ManualUser => x }\n' +
+                ' let b = { x: ManualUser => a(x) }\n' +
+                ' let cc = { x: ManualUser => b(x) }\n' +
+                ' cc(u) }')
         let u = ManualUser('deep', 3)
         let r = f.call<ManualUser>([u])
         @Assert(refEq(r, u), true)

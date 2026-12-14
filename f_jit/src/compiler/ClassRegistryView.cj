@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_jit.base.ClassDescriptor
 import fountain::f_jit.base.LocalType
@@ -140,7 +141,7 @@ protected class ClassRegistryView {
                 }
             case None => ()
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     public func ctorsOf(className: String): Array<PublicCtor> {
@@ -158,8 +159,8 @@ protected class ClassRegistryView {
             case Some(f) => f
             case None =>
                 diagFail(DiagKind.TYPE_MISMATCH, src, 0, pos.line, pos.column,
-                    '类「${className}」未注册字段「${field}」' +
-                    '（前端只查注册表条目；继承成员未入表 → 编译错误，m2 §12.4/v0.8.31）')
+                        '类「${className}」未注册字段「${field}」' +
+                        '（前端只查注册表条目；继承成员未入表 → 编译错误，m2 §12.4/v0.8.31）')
         }
     }
 

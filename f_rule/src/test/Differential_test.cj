@@ -123,8 +123,8 @@ class Differential_test {
         let right = naiveKeys(expected)
         if (left.size != right.size) {
             throw Exception(
-                "组 ${group} ${phase} 激活数不一致: rete=${left.size} naive=${right.size}\n" +
-                "rete:\n${joinKeys(left)}\nnaive:\n${joinKeys(right)}"
+                    "组 ${group} ${phase} 激活数不一致: rete=${left.size} naive=${right.size}\n" +
+                    "rete:\n${joinKeys(left)}\nnaive:\n${joinKeys(right)}"
             )
         }
         let equal = joinKeys(left) == joinKeys(right)

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.condition
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import fountain::f_rule.exception.*
 import fountain::f_rule.fact.Fact
@@ -157,7 +158,7 @@ public enum ConditionExpr {
             out.add(("${ruleId}#${index + 1}", TypedClause(typeTag, merged)))
             index += 1
         }
-        out.toArray()
+        out.unsafeData()
     }
 }
 

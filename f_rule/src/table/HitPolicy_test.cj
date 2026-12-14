@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.table
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -45,7 +46,7 @@ class HitPolicy_test {
         for (item in hits) {
             out.add(item.row.ruleId)
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private func codeOf(policy: HitPolicy, hits: Array<TableHit>): RuleErrorCode {

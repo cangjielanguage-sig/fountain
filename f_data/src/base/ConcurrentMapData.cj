@@ -48,7 +48,7 @@ public class DataConcurrentMap<M, K, V> <: Data & Collection<(Data, Data)> where
             if (b.size > 1) {
                 b.append(',')
             }
-            b.append('${d[0]},${d[1]}')
+            b.append(d[0]).append(r',').append(d[1])
         }
         b.append('}')
         b.toString()

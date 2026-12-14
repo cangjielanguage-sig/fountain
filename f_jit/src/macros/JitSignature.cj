@@ -15,8 +15,10 @@ limitations under the License.
 */
 macro package fountain::f_jit.macros
 
+import fountain::f_base.UnsafeData
 import std.ast.*
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 
 /**
  * `@JitSignatures[(T1, T2) -> R, (T3) -> R2, …]` —— **闭包形参的类型化 adapter 自动登记**（M2.3）。
@@ -90,16 +92,18 @@ private class FunSig {
 
     /** `(Int64, String) -> Bool` 形态的展示文本。 */
     public func display(): String {
-        var out = '('
+        let out = StringGenerator()
+        out.append(r'(')
         var i = 0
         while (i < this.params.size) {
             if (i > 0) {
-                out = out + ', '
+                out.append(", ")
             }
-            out = out + this.params[i].value
+            out.append(this.params[i].value)
             i = i + 1
         }
-        out + ') -> ' + this.ret.value
+        out.append(") -> ").append(this.ret.value)
+        out.toString()
     }
 }
 
@@ -139,7 +143,7 @@ private func splitTopLevel(ts: Tokens): Array<Tokens> {
     if (cur.size > 0) {
         out.add(cur)
     }
-    out.toArray()
+    out.unsafeData()
 }
 
 /** `( T1, T2 ) -> R` → `FunSig`。类型 token 只要求「非标点」（`Int64` 等有专用 kind）。 */

@@ -70,7 +70,9 @@ public class MQClient <: Resource {
   unsubscribed returns successfully without sending a request, while an id that was
   never subscribed throws `MQServiceException` without sending a request. The client
   keeps a bounded set of retired ids (`MQRetiredSubscriptions`, 4096 by default, FIFO
-  eviction); an evicted id is treated as "never subscribed".
+  eviction); an evicted id is treated as "never subscribed". When unsubscribing fails
+  on some nodes, the log and the thrown `MQConnectionException` share the same message,
+  which includes the topic and group.
 - With `autoAck: true` the server advances the cursor on delivery, so the caller does not
   need to `ack`.
 - `close` is idempotent; after closing, business APIs other than `isClosed()` throw

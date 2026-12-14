@@ -29,85 +29,85 @@ public struct DataToString <: ToString {
         builder.append('{')
     }
     public func append(name: String, value: Bool): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: Float16): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: Float32): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: Float64): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: Int8): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: Int16): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: Int32): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: Int64): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: UInt8): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: UInt16): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: UInt32): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: UInt64): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: IntNative): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: UIntNative): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: Rune): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: String): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: Duration): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: DateTime): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: BigInt): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append(name: String, value: Decimal): Unit {
-        builder.append('${name}: ${value}; ')
+        builder.append(name).append(": ").append(value).append("; ")
     }
     public func append<T>(name: String, value: ?T): Unit {
         match (value) {
             case Some(x) => match (x) {
-                case v: ToString => builder.append('${name}: ${v}; ')
-                case v: ToData => builder.append('${name}: ${v.toData()};')
+                case v: ToString => builder.append(name).append(": ").append(v).append("; ")
+                case v: ToData => builder.append(name).append(": ").append(v.toData()).append(";")
                 case v: Object => append(name, v)
-                case _ => builder.append('${name}: _; ')
+                case _ => builder.append(name).append(": _; ")
             }
-            case _ => builder.append('${name}: None; ')
+            case _ => builder.append(name).append(": None; ")
         }
     }
     public func append(name: String, value: Object): Unit {
         match (value) {
-            case x: ToString => builder.append("${name}: ${x}; ")
-            case x: ToData => builder.append("${name}: ${x.toData()}; ")
-            case _ => builder.append('${name}: {_}; ')
+            case x: ToString => builder.append(name).append(": ").append(x).append("; ")
+            case x: ToData => builder.append(name).append(": ").append(x.toData()).append("; ")
+            case _ => builder.append(name).append(": {_}; ")
         }
     }
     public func append<T, C>(name: String, value: C): Unit where C <: Collection<T> {
-        builder.append('${name}: ')
+        builder.append(name).append(": ")
         if (value.isEmpty()) {
             builder.append("[]; ")
             return
@@ -160,7 +160,7 @@ public struct DataToString <: ToString {
         append(name, c)
     }
     public func append<K, V, M>(name: String, value: M): Unit where K <: Equatable<K>, M <: Map<K, V> {
-        builder.append('${name}: ')
+        builder.append(name).append(": ")
         if (value.isEmpty()) {
             builder.append("{}; ")
             return
@@ -175,9 +175,9 @@ public struct DataToString <: ToString {
                 builder.append(',')
             }
             match ((k, v)) {
-                case (x: ToString, y: ToString) => builder.append("${x}: ${y}")
-                case (_, y: ToString) => builder.append("_: ${y}")
-                case (x: ToString, _) => builder.append("${x}: _")
+                case (x: ToString, y: ToString) => builder.append(x).append(": ").append(y)
+                case (_, y: ToString) => builder.append("_: ").append(y)
+                case (x: ToString, _) => builder.append(x).append(": _")
                 case _ => builder.append('_')
             }
             i++
@@ -198,7 +198,7 @@ public struct DataToString <: ToString {
     }
 
     public func append<K, V>(name: String, value: ConcurrentHashMap<K, V>): Unit where K <: Hashable & Equatable<K> {
-        builder.append('${name}: ')
+        builder.append(name).append(": ")
         if (value.isEmpty()) {
             builder.append("{}; ")
             return
@@ -213,9 +213,9 @@ public struct DataToString <: ToString {
                 builder.append(',')
             }
             match ((k, v)) {
-                case (x: ToString, y: ToString) => builder.append("${x}: ${y}")
-                case (_, y: ToString) => builder.append("_: ${y}")
-                case (x: ToString, _) => builder.append("${x}: _")
+                case (x: ToString, y: ToString) => builder.append(x).append(": ").append(y)
+                case (_, y: ToString) => builder.append("_: ").append(y)
+                case (x: ToString, _) => builder.append(x).append(": _")
                 case _ => builder.append('_')
             }
             i++

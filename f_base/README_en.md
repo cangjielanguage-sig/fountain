@@ -304,6 +304,9 @@ public func build(): Int64
 public func hashCode(): Int64
 
 @OverflowWrapping
+//Single-step hash mixing: mixes arg into seed and returns the new seed; append(Int64) calls it internally, and code in a local context that cannot instantiate HashBuilder can reuse it directly
+public static func doHash(seed: Int64, arg: Int64)
+@OverflowWrapping
 public func append(arg: Int64): This
 public func append<T>(arg: T): This where T <: Hashable
 //Traverse every element of the argument and call append for each element

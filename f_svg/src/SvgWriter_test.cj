@@ -100,35 +100,35 @@ private func writerElementString(element: SvgElement): String {
 }
 
 private let WRITER_SHAPES = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"50\">" +
-    "<g transform=\"translate(10,20)\">" +
-    "<rect x=\"1\" y=\"2\" width=\"10\" height=\"20\" fill=\"#f00\"/>" +
-    "<circle cx=\"5\" cy=\"5\" r=\"3\"/>" +
-    "<ellipse cx=\"5\" cy=\"5\" rx=\"3\" ry=\"2\"/>" +
-    "<line x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"/>" +
-    "<polyline points=\"0,0 1,1 2,0\"/>" +
-    "<polygon points=\"0,0 1,1 2,0\"/>" +
-    "<path d=\"M0 0 L10 10 Z\"/>" +
-    "</g></svg>"
+        "<g transform=\"translate(10,20)\">" +
+        "<rect x=\"1\" y=\"2\" width=\"10\" height=\"20\" fill=\"#f00\"/>" +
+        "<circle cx=\"5\" cy=\"5\" r=\"3\"/>" +
+        "<ellipse cx=\"5\" cy=\"5\" rx=\"3\" ry=\"2\"/>" +
+        "<line x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"/>" +
+        "<polyline points=\"0,0 1,1 2,0\"/>" +
+        "<polygon points=\"0,0 1,1 2,0\"/>" +
+        "<path d=\"M0 0 L10 10 Z\"/>" +
+        "</g></svg>"
 
 private let WRITER_TEXT = "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
-    "<text x=\"10 20\" y=\"30\" font-size=\"12\">hello <tspan font-weight=\"bold\">world</tspan></text>" +
-    "</svg>"
+        "<text x=\"10 20\" y=\"30\" font-size=\"12\">hello <tspan font-weight=\"bold\">world</tspan></text>" +
+        "</svg>"
 
 private let WRITER_GRADIENT = "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
-    "<defs><linearGradient id=\"g1\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#fff\"/>" +
-    "<stop offset=\"100%\" stop-color=\"#000\"/></linearGradient>" +
-    "<radialGradient id=\"g2\" cx=\"50%\" cy=\"50%\" r=\"50%\"/></defs></svg>"
+        "<defs><linearGradient id=\"g1\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#fff\"/>" +
+        "<stop offset=\"100%\" stop-color=\"#000\"/></linearGradient>" +
+        "<radialGradient id=\"g2\" cx=\"50%\" cy=\"50%\" r=\"50%\"/></defs></svg>"
 
 private let WRITER_NAMESPACES = "<svg xmlns=\"http://www.w3.org/2000/svg\" " +
-    "xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:edit=\"urn:edit\">" +
-    "<use xlink:href=\"#g1\"/><edit:metadata edit:key=\"v\"/></svg>"
+        "xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:edit=\"urn:edit\">" +
+        "<use xlink:href=\"#g1\"/><edit:metadata edit:key=\"v\"/></svg>"
 
 private let WRITER_COMMENTS = "<!DOCTYPE svg><svg xmlns=\"http://www.w3.org/2000/svg\">" +
     "<!--before--><rect width=\"1\" height=\"1\"/><![CDATA[raw]]><?pi data?></svg>"
 
 private let WRITER_UNSAFE = "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
-    "<script>alert(1)</script><rect onload=\"x()\" width=\"10\" height=\"10\"/>" +
-    "<image href=\"https://x/y.png\" width=\"5\" height=\"5\"/></svg>"
+        "<script>alert(1)</script><rect onload=\"x()\" width=\"10\" height=\"10\"/>" +
+        "<image href=\"https://x/y.png\" width=\"5\" height=\"5\"/></svg>"
 
 @Test
 public class SvgWriter_test {
@@ -248,8 +248,8 @@ public class SvgWriter_test {
     @TestCase
     public func duplicateHrefCollapsed(): Unit {
         let text = "<svg xmlns=\"http://www.w3.org/2000/svg\" " +
-            "xmlns:xlink=\"http://www.w3.org/1999/xlink\">" +
-            "<use href=\"#a\" xlink:href=\"#b\"/></svg>"
+                "xmlns:xlink=\"http://www.w3.org/1999/xlink\">" +
+                "<use href=\"#a\" xlink:href=\"#b\"/></svg>"
         let document = SvgParser.parse(text)
         @Assert(document.root.child("use").getOrThrow().attributes.size == 2)
 
@@ -269,8 +269,8 @@ public class SvgWriter_test {
     @TestCase
     public func declarationFollowsCharset(): Unit {
         let document = SvgParser.parse(
-            "<?xml version=\"1.0\" encoding=\"ISO-8859-1\" standalone=\"yes\"?>" +
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"/>"
+                "<?xml version=\"1.0\" encoding=\"ISO-8859-1\" standalone=\"yes\"?>" +
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"/>"
         )
         let text = writeSvgString(document, options: SvgWriteOptions(charset: Charsets.UTF8))
         @Assert(text.contains("encoding=\"UTF-8\""))
@@ -287,8 +287,8 @@ public class SvgWriter_test {
     @TestCase
     public func xlinkFalseKeepsForeignHref(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:e=\"urn:e\">" +
-            "<e:item e:href=\"#a\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:e=\"urn:e\">" +
+                "<e:item e:href=\"#a\"/></svg>"
         )
         let text = writeSvgString(document, options: SvgWriteOptions(xlink: false))
         @Assert(text.contains("e:href=\"#a\""))

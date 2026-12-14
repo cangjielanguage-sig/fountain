@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::fprobe.runtime
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.sync.{AtomicBool, Mutex}
 import fountain::f_config.Config
@@ -381,21 +382,23 @@ public class SupervisorRuntime <: SupervisorComponents {
 
     /** 建议消息：摘要 + 问题 + 建议 + 回复格式说明。 */
     static func formatAdvice(advice: LlmAdvice): String {
-        var text = "【智能体建议】${advice.summary}"
+        let text = StringGenerator()
+        text.append("【智能体建议】").append(advice.summary)
         if (!advice.problems.isEmpty()) {
-            text += "\n问题:"
+            text.append("\n问题:")
             for (problem in advice.problems) {
-                text += "\n- ${problem}"
+                text.append("\n- ").append(problem)
             }
         }
         if (!advice.solutions.isEmpty()) {
-            text += "\n建议:"
+            text.append("\n建议:")
             for (solution in advice.solutions) {
-                text += "\n- [${solution.action}] ${solution.title}（风险: ${solution.risk}）"
+                text.append("\n- [").append(solution.action.toString()).append("] ")
+                    .append(solution.title.toString()).append("（风险: ").append(solution.risk.toString()).append("）")
             }
         }
-        text += "\n回复格式：同意 <action> <rule> / 拒绝 <action> <rule>；只有白名单动作会被执行。"
-        text
+        text.append("\n回复格式：同意 <action> <rule> / 拒绝 <action> <rule>；只有白名单动作会被执行。")
+        text.toString()
     }
 
     /** 解析授权回复：`同意 mute cpu-high` / `拒绝 mute cpu-high`。 */

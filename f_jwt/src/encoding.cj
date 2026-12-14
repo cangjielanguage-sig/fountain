@@ -46,11 +46,8 @@ func bytesForSign(header: String, payload: String): Array<Byte> {
 
 func bytesForSign(header: Array<Byte>, payload: Array<Byte>): Array<Byte> {
     let headerSize = header.size
-    Array<Byte>(headerSize + payload.size) {
-        i => if (i < headerSize) {
-            header[i]
-        } else {
-            payload[i - headerSize]
-        }
-    }
+    let result = Array<Byte>(headerSize + payload.size, repeat: 0u8)
+    header.copyTo(result, 0, 0, headerSize)
+    payload.copyTo(result, 0, headerSize, payload.size)
+    result
 }

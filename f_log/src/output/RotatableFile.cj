@@ -15,6 +15,7 @@ limitations under the License.
  */
 package fountain::f_log.output
 
+
 import std.convert.Parsable
 import std.collection.concurrent.ArrayBlockingQueue
 import std.env
@@ -149,7 +150,7 @@ protected class RotatableFile <: OutputStream & Resource {
                 | "GZipFormat(Default)" => LogFileCompressFormat.GZip(DefaultCompression)
             case "GZip(BestCompression)" | "GZipFormat(BestCompression)" => LogFileCompressFormat.GZip(BestCompression)
             case _ => throw IllegalArgumentException(
-                "unsupported compress config ${format}. " +
+                    "unsupported compress config ${format}. " +
                     " The supported compressing configs are None, Deflate(BestSpeed), DeflateFormat(BestSpeed)," +
                     " Deflate(DefaultCompression), DeflateFormat(Default)," +
                     " DeflateFormat(DefaultCompression), DeflateFormat(Default), Deflate, DeflateFormat," +

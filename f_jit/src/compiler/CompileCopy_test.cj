@@ -95,9 +95,7 @@ public class CompileCopy_test {
             @Assert(art.lengths[i], Int64(b.size))
             @Assert(art.offsets[i], Int64(expected.size))
             @Assert(art.fnIds[i], unit.dir.at(i).fnId)
-            for (x in b) {
-                expected.add(x)
-            }
+                expected.add(all: b)
             i = i + 1
         }
 

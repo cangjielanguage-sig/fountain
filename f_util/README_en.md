@@ -512,21 +512,29 @@ public class TextTemplate {
 ```cj
 /**
  * reference https://www.ietf.org/archive/id/draft-ietf-uuidrev-rfc4122bis-00.html
- * Implements UUIDs of the various versions
+ * Implements UUIDs of the various versions; the module enables local mode and also provides construction, parsing, time-based and namespace functions inside the local region
  */
-public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & DataParsable<UUID> & DataFields<UUID> {
+public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUID> & DataParsable<UUID> & DataFields<UUID> {
+    /** Predefined namespaces from RFC 4122bis Appendix B.2 */
+    public static let NAMESPACE_DNS = parse('6ba7b810-9dad-11d1-80b4-00c04fd430c8')
+    public static let NAMESPACE_URL = parse('6ba7b811-9dad-11d1-80b4-00c04fd430c8')
+    public static let NAMESPACE_OID = parse('6ba7b812-9dad-11d1-80b4-00c04fd430c8')
+    public static let NAMESPACE_X500 = parse('6ba7b814-9dad-11d1-80b4-00c04fd430c8')
+    /** local constructor: both arguments and result live in the caller local region */
+    public exclave init(this @ local!, values: Array<Byte> @ local!)
     /**
      * Convert the UUID into a Data instance
      */
-    public func toData(): Data 
+    public func toData(): Data
     /**
      * Convert Data into a UUID
      */
     public static func tryFromData(data: Data, flag: DataConversionFlag): Any
     public func hashCode(): Int64
-    public operator func ==(other: UUID): Bool 
-    public operator func !=(other: UUID): Bool 
-    public func compare(other: UUID): Ordering
+    /**
+     * local instance comparison (f_base.LocalComparable), same semantics as the ordinary compare: lexicographic order over the 16 bytes
+     */
+    public func localCompare(this @ local?, other: UUID @ local?): Ordering
     /**
      * The nil UUID
      */
@@ -549,96 +557,123 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
      */
     public prop version: Int64
     /**
-     * UUID timestamp
+     * Nanoseconds since the Unix epoch; available for v1/v6/v7, other versions throw UUIDException
      */
     public prop timestampNanos: Int64
     /**
-     * UUID timestamp
+     * Point in time; computed per version with its own epoch (v1/v6 subtract the Gregorian offset, v7 uses milliseconds); non-v1/v6/v7 throw UUIDException
      */
     public prop timestamp: DateTime
     public prop variant: Int64
     public static func parse(uuid: String): UUID
     public static func tryParse(uuid: String): ?UUID
+    /** Converts an ordinary instance into a local instance (16 bytes copied into the caller local region) */
+    public exclave static func toLocal(value: UUID): UUID @local!
+    /** local version: parse / returns None on failure */
+    public exclave static func parse(uuid: String @local!): UUID @local!
+    public exclave static func tryParse(uuid: String @local!): ?UUID @local!
     /**
      * A timestamp-based UUID, compatible with UUID version 1, 2 and 6
      */
     public static func timeBased(timeLowFirst!: Bool = false): TimeBasedUUIDBuilder
+    /** local version (v1/v6); timeLowFirst defaults to true */
+    public exclave static func timeBasedLocal(timeLowFirst!: Bool = true): UUID @local!
     /**
      * version 3
      */
     public static func md5(value: String): UUID
     /**
-     * Create an md5-based UUID from a random byte array 
+     * Create an md5-based UUID from a random byte array
      */
     public static func randomMd5(bytes!: Int64 = 16): UUID
     /**
-     * Create an md5-based UUID from the given byte array 
+     * Create an md5-based UUID from the given byte array
      */
     public static func md5(value: Array<Byte>): UUID
+    /**
+     * version 3 (RFC 4122bis 5.3): MD5(nameSpace ‖ name)
+     */
+    public static func md5(nameSpace: UUID, name: String): UUID
+    public static func md5(nameSpace: UUID, name: Array<Byte>): UUID
+    /** local version (version 3): both namespace and name are in the local region */
+    public exclave static func md5(nameSpace: UUID @local!, name: String @local!): UUID @local!
+    public exclave static func md5Local(nameSpace: UUID @local!, name: Array<Byte> @local!): UUID @local!
     /**
      * version 4
      */
     public static func random(): UUID
+    public exclave static func randomLocal(): UUID @local!
     /**
      * version 5
      */
     public static func sha1(value: String): UUID
     /**
-     * Create a sha1-based UUID from a random byte array 
+     * Create a sha1-based UUID from a random byte array
      */
     public static func randomSha1(bytes!: Int64 = 20): UUID
+    public exclave static func randomSha1Local(bytes!: Int64 = 20): UUID @local!
     /**
-     * Create a sha1-based UUID from the given byte array 
+     * Create a sha1-based UUID from the given byte array
      */
     public static func sha1(value: Array<Byte>): UUID
     /**
-     * version 7, a UUID based on the UNIX timestamp 
+     * version 5 (RFC 4122bis 5.5): SHA1(nameSpace ‖ name), taking the leftmost 128 bits
+     */
+    public static func sha1(nameSpace: UUID, name: String): UUID
+    public static func sha1(nameSpace: UUID, name: Array<Byte>): UUID
+    /** local version (version 5): both namespace and name are in the local region */
+    public exclave static func sha1(nameSpace: UUID @local!, name: String @local!): UUID @local!
+    public exclave static func sha1Local(nameSpace: UUID @local!, name: Array<Byte> @local!): UUID @local!
+    /**
+     * version 7, a UUID based on the UNIX timestamp
      */
     public static func unixTimeBased(): UUID
+    public exclave static func unixTimeBasedLocal(): UUID @local!
     /**
      * version 8
      */
     public static func custom(values: Array<Byte>): UUID
+    public exclave static func customLocal(values: Array<Byte> @local!): UUID @local!
 }
 
 public class TimeBasedUUIDBuilder <: Resource {
-    public func isClosed(): Bool 
-    public func close(): Unit 
+    public func isClosed(): Bool
+    public func close(): Unit
     /**Register a sequence number generator*/
-    public func registerSequenceGenerator(generator: (Int64) -> UInt16) 
+    public func registerSequenceGenerator(generator: (Int64) -> UInt16)
     /**Register a file sequence number generator*/
     public func registerFileSequenceGenerator(): This
     /**Register a sequence number generator using an atomic integer*/
     public func registerSequenceGenerator(): This
     /**Random sequence number generator*/
-    public prop randomSeq: TimeBasedUUIDBuilder 
+    public prop randomSeq: TimeBasedUUIDBuilder
     /**Sequential sequence number generator*/
-    public prop serialSeq: TimeBasedUUIDBuilder 
+    public prop serialSeq: TimeBasedUUIDBuilder
     /**Linux uid */
-    public func UID(uid: UInt32): TimeBasedUUIDBuilder 
+    public func UID(uid: UInt32): TimeBasedUUIDBuilder
     /**Linux gid*/
-    public func GID(gid: UInt32): TimeBasedUUIDBuilder 
-    /**Use eth0*/ 
+    public func GID(gid: UInt32): TimeBasedUUIDBuilder
+    /**Use eth0*/
     @When[os == 'Linux']
     public func eth0()
     /**Use the network card address with the given name*/
     @When[os == 'Linux']
-    public func etherName(name: String): UUID 
+    public func etherName(name: String): UUID
     /**Use the given network card address*/
-    public func ether(ether: String): UUID 
-    public func node(node: Int64): UUID 
-    public func node(node: UInt64): UUID 
-    public func randomNode(): UUID 
-    public func node(node: Array<Byte>): UUID 
+    public func ether(ether: String): UUID
+    public func node(node: Int64): UUID
+    public func node(node: UInt64): UUID
+    public func randomNode(): UUID
+    public func node(node: Array<Byte>): UUID
     /**Use a high-order timestamp*/
-    public func timeHighFirst(timestamp: Int64): (Int64) -> Byte 
+    public func timeHighFirst(timestamp: Int64): (Int64) -> Byte
 }
 
 public class TimestampSequenceBuilder <: Resource {
-    public func isClosed(): Bool 
-    public func close(): Unit 
+    public func isClosed(): Bool
+    public func close(): Unit
     /**Register a sequence number generator*/
-    public func registerSequenceGenerator(generator: (Int64) -> UInt16) 
+    public func registerSequenceGenerator(generator: (Int64) -> UInt16)
     /**Register a file sequence number generator*/
     public func registerFileSequenceGenerator(): This
     /**Register a sequence number generator using an atomic integer*/
@@ -647,6 +682,12 @@ public class TimestampSequenceBuilder <: Resource {
 
 ```
 
+Notes:
+
+- `UUID` implements `f_base.LocalComparable<UUID>`: `==` / `!=` / `compare` are no longer implemented explicitly by `UUID`; the default implementations of `LocalComparable` delegate to `localCompare` (lexicographic order over the 16 bytes). The functions whose names carry `Local`, `toLocal`, the local constructor, and the `@local!` overloads of `parse` / `tryParse` / `md5` / `sha1` let local-mode code build results inside the local region.
+- The bit layouts of every version and the `v3` / `v5` namespace algorithms follow RFC 4122bis: `md5(nameSpace, name)` hashes `nameSpace ‖ name` with MD5 and then stamps version 3 and the variant; `sha1(nameSpace, name)` hashes `nameSpace ‖ name` with SHA1, keeps the leftmost 128 bits and stamps version 5 and the variant. `NAMESPACE_DNS` / `NAMESPACE_URL` / `NAMESPACE_OID` / `NAMESPACE_X500` are the predefined namespaces from RFC 4122bis Appendix B.2.
+- `timestamp` / `timestampNanos` are available only for the timestamped versions (v1/v6/v7); v1/v6 subtract the Gregorian offset from the 100ns count since 1582-10-15 before converting, and v7 converts from the 48-bit Unix millisecond count, avoiding Int64 overflow.
+- `parse` throws `IllegalArgumentException` on failure and `tryParse` returns `None`; parsing requires the variant to be RFC 4122 (the top two bits are `10`).
 
 ## Unit conversion
 

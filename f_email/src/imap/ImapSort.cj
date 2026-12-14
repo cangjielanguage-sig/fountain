@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.imap
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_email.model.{LimitKind, MailLimitException, MailProtocolException}
 
 /** `SORT` 的排序键（RFC 5256 第 4.2 节）。 */
@@ -267,18 +268,16 @@ public class ImapSort {
         if (keys.size == 0) {
             throw MailProtocolException("SORT 至少需要一个排序键")
         }
-        var out = ""
-        var first = true
+        let out = StringGenerator()
         for (key in keys) {
-            if (!first) {
-                out = out + " "
+            if (out.size > 0) {
+                out.append(r' ')
             }
             // SORT=DISPLAY 的 DISPLAY FROM / DISPLAY TO 通过 SortCriterion 之外的调用方拼装；
             // 这里只保证基础键与 REVERSE 前缀
-            out = out + key.toString()
-            first = false
+            out.append(key.toString())
         }
-        out
+        out.toString()
     }
 
     private func requireCharset(charset: String): String {

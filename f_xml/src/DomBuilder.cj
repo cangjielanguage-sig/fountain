@@ -52,9 +52,7 @@ internal class DomBuilder {
             case XmlEvent.StartElement(name, attrs, _) =>
                 this.flushText()
                 let element = XmlElement(name)
-                for (attribute in attrs) {
-                    element.attributes.add(attribute)
-                }
+                    element.attributes.add(all: attrs)
                 let preserveHere = this.resolvePreserve(element)
                 if (this.stack.size == 0) {
                     this.doc.root = element

@@ -57,9 +57,7 @@ public class SqlExecutorArgBranchesTest {
     private func captureArgs(captured: ArrayList<Any>, execs: ArrayList<String>): Unit {
         MOCKDB.execution = {sql: String, args: ArrayList<Any> =>
             execs.add(sql)
-            for (a in args) {
-                captured.add(a)
-            }
+                captured.add(all: args)
             MOCKDB.addQueryResultColumnInfo(name: 'v', nullable: false, typeName: 'SqlBigInt')
         }
     }

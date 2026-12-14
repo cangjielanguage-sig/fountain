@@ -191,16 +191,16 @@ public class ViolinBoxChart <: Chart {
                 for (step in 0..widths.size) {
                     let half = widths[step] / peak * maxHalf
                     path.append(
-                        " L ${formatSvgNumber(center + half)} " +
-                        "${formatSvgNumber(yScale.scale(points[step]))}"
+                            " L ${formatSvgNumber(center + half)} " +
+                            "${formatSvgNumber(yScale.scale(points[step]))}"
                     )
                 }
                 var reverse = widths.size - 1
                 while (reverse >= 0) {
                     let half = widths[reverse] / peak * maxHalf
                     path.append(
-                        " L ${formatSvgNumber(center - half)} " +
-                        "${formatSvgNumber(yScale.scale(points[reverse]))}"
+                            " L ${formatSvgNumber(center - half)} " +
+                            "${formatSvgNumber(yScale.scale(points[reverse]))}"
                     )
                     reverse--
                 }
@@ -297,9 +297,7 @@ public class ViolinBoxChart <: Chart {
 
     private func sortValues(values: Array<Float64>): Array<Float64> {
         let sorted = ArrayList<Float64>()
-        for (value in values) {
-            sorted.add(value)
-        }
+            sorted.add(all: values)
         for (i in 1..sorted.size) {
             var j = i
             while (j > 0 && sorted[j] < sorted[j - 1]) {

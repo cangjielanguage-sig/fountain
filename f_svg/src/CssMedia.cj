@@ -161,7 +161,7 @@ private func splitCssMediaList(text: String): Array<String> {
         }
     }
     result.add(text[start..])
-    result.toArray()
+    result.unsafeData()
 }
 
 /** 解析单个查询；失败返回 `None`。 */

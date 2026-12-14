@@ -251,9 +251,7 @@ private func cfThreshold(
     fallbackMin: Bool
 ): Float64 {
     var sorted = ArrayList<Float64>()
-    for (v in numbers) {
-        sorted.add(v)
-    }
+        sorted.add(all: numbers)
     for (i in 1..sorted.size) {
         let key = sorted[i]
         var j = i - 1

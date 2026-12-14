@@ -902,7 +902,7 @@ internal func splitCssWhitespaceWords(text: String): Array<String> {
             result.add(text[start..i])
         }
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 /** `An+B` 的规范文本形式，用于 `toString`。 */

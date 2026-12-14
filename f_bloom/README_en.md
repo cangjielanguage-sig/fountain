@@ -60,6 +60,6 @@ Public members: `n`, `p` (recorded values), `bitCount` (bit array length), `seed
 - The lower the false positive rate, the more memory is required
 - When the number of elements exceeds the expectation, the false positive rate goes up
 - **The seeds of `new(n, p)` are randomly generated**: when multiple instances must agree or the result must be consistent across processes, you must use `new(n, p, seeds)` or `deserialize` (`seeds` are carried back with the serialized data).
-- **`deserialize` silently falls back on dirty data**: when the data is too short or the bit array is out of bounds it returns `BloomFilter.new(1, 0.01)` instead of throwing.
+- **`deserialize` silently falls back on dirty data**: when the data is too short, the bit array is out of bounds, `n` / `p` / `seedCount` is out of range, or the bit count exceeds the upper bound (67108864 bits) it returns `BloomFilter.new(1, 0.01)` instead of throwing.
 - **Different overloads use different hashing rules**: the `Hashable` overload only builds and looks up by the 8-byte `hashCode()`, and is not interchangeable with the `String`/`ToString`/`Array<Byte>` overloads; do not mix overloads for the same logical element.
 - `f_store` uses it to suppress the read amplification of SSTable/L0.

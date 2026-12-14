@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_egraph.base
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.sync.*
 
@@ -285,7 +286,7 @@ public class QueuedClosureTask <: ClosureTask {
                 matched.add(item)
             }
         }
-        let entries = matched.toArray()
+        let entries = matched.unsafeData()
         sortBySequenceDesc(entries)
         let limit = if(n > Int64(entries.size)){ Int64(entries.size) }else{ n }
         for(index in 0..limit){

@@ -32,16 +32,10 @@ func splitTokens(line: String): Array<String> {
 
 /** 把 `tokens[start..]` 用单空格拼回，用于恢复带空格的单位或描述。 */
 func joinTokens(tokens: Array<String>, start: Int64): String {
-    var result = ""
-    var index = start
-    while (index < tokens.size) {
-        if (!result.isEmpty()) {
-            result += " "
-        }
-        result += tokens[index]
-        index += 1
+    if (start >= tokens.size) {
+        return ""
     }
-    result
+    String.join(tokens[start..tokens.size], delimiter: " ")
 }
 
 func tryFloat(token: String): ?Float64 {

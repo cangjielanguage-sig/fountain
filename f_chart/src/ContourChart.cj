@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -232,7 +233,7 @@ public class ContourChart <: Chart {
                 j--
             }
         }
-        unique.toArray()
+        unique.unsafeData()
     }
 
     private func indexOf(values: Array<Float64>, target: Float64): Int64 {

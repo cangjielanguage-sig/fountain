@@ -132,12 +132,12 @@ public class SvgFilterLightingM4_test {
     @TestCase
     public func lightingChain(): Unit {
         let document = SvgParser.parse(
-            "<svg width=\"16\" height=\"16\">" +
-            "<filter id=\"f\"><feDiffuseLighting result=\"lit\" diffuseConstant=\"1\" " +
-            "lighting-color=\"white\"><feDistantLight elevation=\"60\"/></feDiffuseLighting>" +
-            "<feComposite in=\"lit\" in2=\"SourceGraphic\" operator=\"in\" result=\"c\"/>" +
-            "<feBlend in=\"c\" in2=\"SourceGraphic\" mode=\"multiply\"/></filter>" +
-            "<rect width=\"12\" height=\"12\" fill=\"red\" filter=\"url(#f)\"/></svg>"
+                "<svg width=\"16\" height=\"16\">" +
+                "<filter id=\"f\"><feDiffuseLighting result=\"lit\" diffuseConstant=\"1\" " +
+                "lighting-color=\"white\"><feDistantLight elevation=\"60\"/></feDiffuseLighting>" +
+                "<feComposite in=\"lit\" in2=\"SourceGraphic\" operator=\"in\" result=\"c\"/>" +
+                "<feBlend in=\"c\" in2=\"SourceGraphic\" mode=\"multiply\"/></filter>" +
+                "<rect width=\"12\" height=\"12\" fill=\"red\" filter=\"url(#f)\"/></svg>"
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let first = renderer.render(document)

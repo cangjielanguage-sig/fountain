@@ -541,8 +541,8 @@ public class SvgPelicanBikeM7_test {
             let dy = 6.0 + Float64(index % 5) * 2.0
             builder.path(
                 d: "M${formatSvgNumber(x)},${formatSvgNumber(y)} " +
-                    "q${formatSvgNumber(dx)},${formatSvgNumber(-dy * 0.7)} " +
-                    "${formatSvgNumber(dx * 1.6)},${formatSvgNumber(-dy)}"
+                        "q${formatSvgNumber(dx)},${formatSvgNumber(-dy * 0.7)} " +
+                        "${formatSvgNumber(dx * 1.6)},${formatSvgNumber(-dy)}"
             )
                 .stroke("#3f8f3c")
                 .strokeWidth(2.2)
@@ -620,8 +620,8 @@ public class SvgPelicanBikeM7_test {
             let width = 55.0 + Float64(index % 4) * 22.0
             builder.path(
                 d: "M${formatSvgNumber(x)},${formatSvgNumber(y)} " +
-                    "q${formatSvgNumber(width / 2.0)},-4 ${formatSvgNumber(width)},0 " +
-                    "t${formatSvgNumber(width)},0"
+                        "q${formatSvgNumber(width / 2.0)},-4 ${formatSvgNumber(width)},0 " +
+                        "t${formatSvgNumber(width)},0"
             )
                 .stroke("#ffffff")
                 .strokeWidth(widths[index])
@@ -995,11 +995,11 @@ public class SvgPelicanBikeM7_test {
                 firstKneeY = kneeY
             }
             thigh.add(
-                "M${formatSvgNumber(hipX)},${formatSvgNumber(hipY)} " +
+                    "M${formatSvgNumber(hipX)},${formatSvgNumber(hipY)} " +
                     "L${formatSvgNumber(kneeX)},${formatSvgNumber(kneeY)}"
             )
             shin.add(
-                "M${formatSvgNumber(kneeX)},${formatSvgNumber(kneeY)} " +
+                    "M${formatSvgNumber(kneeX)},${formatSvgNumber(kneeY)} " +
                     "L${formatSvgNumber(footX)},${formatSvgNumber(footY)}"
             )
             kneeXs.add(formatSvgNumber(kneeX))
@@ -1075,7 +1075,7 @@ public class SvgPelicanBikeM7_test {
         builder.group()
             .id(id)
             .transform(
-                "translate(${formatSvgNumber(x)} ${formatSvgNumber(y)}) " +
+                    "translate(${formatSvgNumber(x)} ${formatSvgNumber(y)}) " +
                     "scale(${formatSvgNumber(scale)} ${formatSvgNumber(mirror)})"
             )
 

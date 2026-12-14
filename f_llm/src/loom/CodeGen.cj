@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.loom
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 
 import fountain::f_egraph.base.*
@@ -97,38 +98,44 @@ public class CodeGen {
         let async = hasAsync(plan)
         let flowType = if(async){ 'AsyncFlow' }else{ 'ImmediateFlow' }
         let first = firstStep(plan)
-        var text = '// loom flow: ${plan.name}\n'
+        let text = StringGenerator()
+        text.append("// loom flow: ").append(plan.name).append(r'\n')
         // 步骤 lambda 与 `LoomCompiler` 编译出的源码一致，供预览与落库审计
         for(item in plan.steps){
-            text += 'let step_${item.id} = ${stepSource(item)}\n'
+            text.append("let step_").append(item.id).append(" = ").append(stepSource(item)).append(r'\n')
         }
-        text += '{ =>\n'
-        text += '    let flow = ${flowType}(category: ${jsonQuote(category)}, tag: ${jsonQuote(plan.name)})\n'
+        text.append("{ =>\n")
+        text.append("    let flow = ").append(flowType).append("(category: ").append(jsonQuote(category))
+            .append(", tag: ").append(jsonQuote(plan.name)).append(")\n")
         if(!first.isEmpty()){
-            text += '    flow.registerStart(category: ${jsonQuote(category)}, tag: ${jsonQuote(plan.name)}, '
-            text += 'eventName: ${jsonQuote(first)})\n'
+            text.append("    flow.registerStart(category: ").append(jsonQuote(category))
+                .append(", tag: ").append(jsonQuote(plan.name)).append(", ")
+            text.append("eventName: ").append(jsonQuote(first)).append(")\n")
         }
         for(item in plan.steps){
-            text += '    flow.registerTask(${jsonQuote(item.id)}, { e =>\n'
+            text.append("    flow.registerTask(").append(jsonQuote(item.id)).append(", { e =>\n")
             if(item.kind == 'tool' || item.kind == 'mcp'){
-                text += '        let ${item.id}_args = LoomHostApi.render(${jsonQuote(item.args)}, e)\n'
-                text += '        LoomHostApi.taskEvent(e, ${jsonQuote(item.id)}, '
-                text += 'step_${item.id}(${item.id}_args))\n'
+                text.append("        let ").append(item.id).append("_args = LoomHostApi.render(")
+                    .append(jsonQuote(item.args)).append(", e)\n")
+                text.append("        LoomHostApi.taskEvent(e, ").append(jsonQuote(item.id)).append(", ")
+                text.append("step_").append(item.id).append("(").append(item.id).append("_args))\n")
             }else if(item.kind == 'llm'){
-                text += '        let ${item.id}_in = LoomHostApi.render(${jsonQuote(item.input)}, e)\n'
-                text += '        LoomHostApi.taskEvent(e, ${jsonQuote(item.id)}, '
-                text += 'step_${item.id}(${item.id}_in))\n'
+                text.append("        let ").append(item.id).append("_in = LoomHostApi.render(")
+                    .append(jsonQuote(item.input)).append(", e)\n")
+                text.append("        LoomHostApi.taskEvent(e, ").append(jsonQuote(item.id)).append(", ")
+                text.append("step_").append(item.id).append("(").append(item.id).append("_in))\n")
             }else{
-                text += '        LoomHostApi.taskEvent(e, ${jsonQuote(item.id)}, '
-                text += 'step_${item.id}(e))\n'
+                text.append("        LoomHostApi.taskEvent(e, ").append(jsonQuote(item.id)).append(", ")
+                text.append("step_").append(item.id).append("(e))\n")
             }
-            text += '    })\n'
+            text.append("    })\n")
         }
-        text += '    flow.registerEnd(category: ${jsonQuote(category)}, tag: ${jsonQuote(plan.name)})\n'
-        text += '    flow.start("")\n'
-        text += '    flow.get()\n'
-        text += '}'
-        text
+        text.append("    flow.registerEnd(category: ").append(jsonQuote(category))
+            .append(", tag: ").append(jsonQuote(plan.name)).append(")\n")
+        text.append("    flow.start(\"\")\n")
+        text.append("    flow.get()\n")
+        text.append(r'}')
+        text.toString()
     }
 
     /** 有显式 async=true，或 auto 且不是纯计算的 jit */

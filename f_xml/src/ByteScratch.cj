@@ -93,9 +93,7 @@ internal class ByteScratch {
         }
         this.ensure(4)
         let n = Rune.intoUtf8Array(Rune(cp), this.enc, 0)
-        for (i in 0..n) {
-            this.buf[this.len + i] = this.enc[i]
-        }
+        this.enc.copyTo(this.buf, 0, this.len, n)
         this.len += n
     }
 

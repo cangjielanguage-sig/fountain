@@ -17,6 +17,7 @@ package fountain::fhydra
 
 import std.collection.*
 
+import fountain::f_base.StringGenerator
 import fountain::f_data.*
 import fountain::f_hydra.*
 import fountain::f_jsonrpc.*
@@ -282,15 +283,24 @@ public class HydraRpc {
     }
 
     private static func hitsJson(hits: ArrayList<VectorHit>): String {
-        var text = '{"hits":['
+        let text = StringGenerator()
+        text.append('{"hits":[')
         for(index in 0..hits.size){
             if(index > 0){
-                text += ','
+                text.append(r',')
             }
             let hit = hits[index]
-            text += '{"id":${jsonQuote(hit.id)},"payload":${jsonQuote(hit.payload)},"score":${hit.score}}'
+            text.append("{\"id\":")
+                .append(jsonQuote(hit.id))
+                .append(",\"payload\":")
+                .append(jsonQuote(hit.payload))
+                .append(",\"score\":")
+                .append(hit.score)
+                .append("}")
         }
-        text + ']}'
+        text.append(r']')
+        text.append(r'}')
+        text.toString()
     }
 
     private static func recordDto(record: VectorRecord): RecordDto {
@@ -319,23 +329,25 @@ public class HydraRpc {
     }
 
     private static func jsonQuote(text: String): String {
-        var result = '"'
+        let result = StringGenerator()
+        result.append(r'"')
         for(byte in text.toArray()){
             let ch = UInt8(byte)
             if(ch == 34u8){
-                result += '\\"'
+                result.append('\\"')
             }else if(ch == 92u8){
-                result += '\\\\'
+                result.append('\\\\')
             }else if(ch == 10u8){
-                result += '\\n'
+                result.append('\\n')
             }else if(ch == 13u8){
-                result += '\\r'
+                result.append('\\r')
             }else if(ch == 9u8){
-                result += '\\t'
+                result.append('\\t')
             }else{
-                result += String.fromUtf8([ch])
+                result.append(String.fromUtf8([ch]))
             }
         }
-        result + '"'
+        result.append(r'"')
+        result.toString()
     }
 }

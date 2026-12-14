@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_email.model.*
@@ -25,7 +26,7 @@ import fountain::f_email.smtp.*
 
 /** IMAP 的问候 + 能力 + 登录，供各用例拼接后续脚本。 */
 func facadeImapPrefix(): String {
-    "* OK ready\r\n" +
+        "* OK ready\r\n" +
         "* CAPABILITY IMAP4rev1 UIDPLUS\r\n" +
         "A0000 OK done\r\n" +
         "A0001 OK LOGIN completed\r\n"
@@ -81,11 +82,11 @@ public class EmailFacade_test {
     public func sendDelegatesToSmtp(): Unit {
         let transport = ScriptedTransport(
             server: "220 ready\r\n" +
-                "250 smtp.example.com\r\n" +
-                "250 sender ok\r\n" +
-                "250 recipient ok\r\n" +
-                "354 go ahead\r\n" +
-                "250 queued\r\n"
+                    "250 smtp.example.com\r\n" +
+                    "250 sender ok\r\n" +
+                    "250 recipient ok\r\n" +
+                    "354 go ahead\r\n" +
+                    "250 queued\r\n"
         )
         let email = Email.builder()
             .smtp("localhost", port: 25)
@@ -111,7 +112,7 @@ public class EmailFacade_test {
     @TestCase
     public func listReadsHeadersAndReceivedTime(): Unit {
         let (email, _) = facadeImapEmail(
-            "* 2 EXISTS\r\n" +
+                "* 2 EXISTS\r\n" +
                 "A0002 OK [READ-WRITE] SELECT completed\r\n" +
                 "* 2 FETCH (UID 102 FLAGS (\\Seen) INTERNALDATE \"29-Oct-2026 07:20:00 +0800\" " +
                 "RFC822.SIZE 1234 ENVELOPE (\"Thu, 29 Oct 2026 07:20:00 +0800\" \"测试标题\" " +
@@ -137,30 +138,33 @@ public class EmailFacade_test {
     @TestCase
     public func bodyReturnsTextAndAttachmentBytes(): Unit {
         let mime = "From: a@x.com\r\n" +
-            "To: b@y.com\r\n" +
-            "Subject: hi\r\n" +
-            "MIME-Version: 1.0\r\n" +
-            "Content-Type: multipart/mixed; boundary=\"B\"\r\n" +
-            "\r\n" +
-            "--B\r\n" +
-            "Content-Type: text/plain; charset=utf-8\r\n" +
-            "\r\n" +
-            "hello\r\n" +
-            "--B\r\n" +
-            "Content-Type: application/octet-stream\r\n" +
-            "Content-Disposition: attachment; filename=\"a.bin\"\r\n" +
-            "Content-Transfer-Encoding: base64\r\n" +
-            "\r\n" +
-            "AAEC\r\n" +
-            "--B--\r\n"
+                "To: b@y.com\r\n" +
+                "Subject: hi\r\n" +
+                "MIME-Version: 1.0\r\n" +
+                "Content-Type: multipart/mixed; boundary=\"B\"\r\n" +
+                "\r\n" +
+                "--B\r\n" +
+                "Content-Type: text/plain; charset=utf-8\r\n" +
+                "\r\n" +
+                "hello\r\n" +
+                "--B\r\n" +
+                "Content-Type: application/octet-stream\r\n" +
+                "Content-Disposition: attachment; filename=\"a.bin\"\r\n" +
+                "Content-Transfer-Encoding: base64\r\n" +
+                "\r\n" +
+                "AAEC\r\n" +
+                "--B--\r\n"
         let (email, _) = facadeImapEmail(
-            "* 1 EXISTS\r\n" +
-                "A0002 OK [READ-WRITE] SELECT completed\r\n" +
-                "* 1 FETCH (UID 102 FLAGS (\\Seen) RFC822.SIZE 400 ENVELOPE (NIL \"hi\" " +
-                "((\"A\" NIL \"a\" \"x.com\")) NIL NIL NIL NIL NIL NIL \"<m@x.com>\"))\r\n" +
-                "A0003 OK FETCH completed\r\n" +
-                "* 1 FETCH (UID 102 BODY[] {${mime.toArray().size}}\r\n" + mime + ")\r\n" +
-                "A0004 OK FETCH completed\r\n"
+            StringGenerator("* 1 EXISTS\r\n")
+                .append("A0002 OK [READ-WRITE] SELECT completed\r\n")
+                .append("* 1 FETCH (UID 102 FLAGS (\\Seen) RFC822.SIZE 400 ENVELOPE (NIL \"hi\" ")
+                .append("((\"A\" NIL \"a\" \"x.com\")) NIL NIL NIL NIL NIL NIL \"<m@x.com>\"))\r\n")
+                .append("A0003 OK FETCH completed\r\n")
+                .append("* 1 FETCH (UID 102 BODY[] {${mime.toArray().size}}\r\n")
+                .append(mime)
+                .append(")\r\n")
+                .append("A0004 OK FETCH completed\r\n")
+                .toString()
         )
         let summaries = email.list()
         @Assert(summaries.size, 1)
@@ -181,7 +185,7 @@ public class EmailFacade_test {
     @TestCase
     public func deleteUsesUidStoreAndExpunge(): Unit {
         let (email, transport) = facadeImapEmail(
-            "* 1 EXISTS\r\n" +
+                "* 1 EXISTS\r\n" +
                 "A0002 OK [READ-WRITE] SELECT completed\r\n" +
                 "* 1 FETCH (UID 102)\r\n" +
                 "A0003 OK FETCH completed\r\n" +
@@ -203,7 +207,7 @@ public class EmailFacade_test {
     @TestCase
     public func pop3ListsHeadersAndCommitsDeleteOnQuit(): Unit {
         let (email, transport) = facadePop3Email(
-            "+OK POP3 server ready\r\n" +
+                "+OK POP3 server ready\r\n" +
                 "+OK Capability list follows\r\nTOP\r\nUIDL\r\nUSER\r\n.\r\n" +
                 "+OK user accepted\r\n" +
                 "+OK maildrop locked and ready\r\n" +

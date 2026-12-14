@@ -1,6 +1,6 @@
 ﻿# fountain 模块索引与选型
 
-索引快照时间：2026-12-06（1.3.2028，master），取自根 `README.md`「各模块详细文档」。
+索引快照时间：2026-12-15（1.3.2029，master），取自根 `README.md`「各模块详细文档」。
 **可能滞后**：以 `fountain_lookup.py modules` 的现场输出与各模块 README 为准；现场查询按**在用版本**（脚本会把文档副本切到该版本，输出头部标注版本，见 SKILL.md「定位 fountain 仓库与查询版本」）。
 每个模块的详细用法读 `<模块>/README.md`（英文镜像 `<模块>/README_en.md`），特性语义与限制读 `<模块>/doc/**/*.md`，细节核对 `<模块>/src/`。
 
@@ -51,6 +51,7 @@
 | `f_process` | 进程扩展 | 子进程管理 |
 | `f_protocol` | 网络通讯协议实现 | fleet / fmq 等上层协议 |
 | `f_random` | 随机数扩展：ThreadLocalRandom、蓄水池、随机字符串 | 随机数/随机 ID |
+| `f_redis` | 纯仓颉实现的 Redis 客户端（设计阶段占位模块：仅有版本常量与设计文档，尚未实现命令 / 连接 / 拓扑） | 暂不可用；不发布中心仓（`.modules` `[exclude]`） |
 | `f_regex` | 正则扩展、缓存、DSL | 文本处理 |
 | `f_rpc` | RPC：服务注册发现、负载均衡、心跳 | 服务间调用 |
 | `f_rule` | 规则引擎：事实库、Rete 网络、议程、决策表与决策流（声明式规则与 `f_jit` 脚本共用同一套事实模型） | 业务规则、决策表、风控 |
@@ -85,7 +86,7 @@
 | `fmcpdemo` | MCP 端到端示例（server / client 两个动态模块） | workspace |
 | `fprobe` | 服务器监控可执行程序：`fprobe agent` 采集 + `fprobe supervisor` 聚合（TUI、告警、内联 SVG 报表、可选 LLM 参谋） | 可执行工具 |
 
-**发布登记以根 `.modules` 为准**：`[include]` 段里的模块才发布中心仓（含 `f_jit` / `f_mq` / `f_dbd` / `f_dbm` / `fmq` / `fdbm` / `fboot` / `f_jsonrpc` / `f_mcp` / `f_xml` / `f_svg` / `f_chart` / `f_zip` / `f_excel` / `f_rule` / `f_probe` / `f_tui` / `f_hydra` / `f_a2a` / `f_llm`），`[detention]` 段明确不发布（当前 `fleet`）。
+**发布登记以根 `.modules` 为准**：`[include]` 段里的模块才发布中心仓（含 `f_jit` / `f_mq` / `f_dbd` / `f_dbm` / `fmq` / `fdbm` / `fboot` / `f_jsonrpc` / `f_mcp` / `f_xml` / `f_svg` / `f_chart` / `f_zip` / `f_excel` / `f_rule` / `f_probe` / `f_tui` / `f_hydra` / `f_a2a` / `f_llm`），`[exclude]` 段当前是 `f_redis`（设计阶段占位模块，不发布），`[detention]` 段明确不发布（当前 `fleet`）。注意 `[include]` 与 `[exclude]` 不能同时非空（否则 `fboot pub` 抛异常）。
 「已登记」= 会随发布进中心仓，但**不等于目标版本已有制品**：`f_jit` / `f_dbd` / `f_dbm` / `fdbm` 是刚登记的新模块，早于其发布版本的依赖版本里没有制品。加依赖前先看 `.modules`，解析不到时按 `references/project-setup.md` 退 path 依赖。
 
 ## 2. 选型速查（需求 → 模块）
@@ -128,6 +129,7 @@
 | 业务规则 / 决策表 / 决策流 | `f_rule` | `f_jit`（脚本段）、`f_egraph`（流程） |
 | 向量检索 / 语义记忆 | `f_hydra` | 默认 `llm_memoryStore=f_hydra`；远程部署用 `fhydra`（JSON-RPC） |
 | 服务器监控 / 采集 / 告警 | `fprobe`（agent + supervisor） | 自定义扩展 `f_probe` |
+| Redis 客户端 | `f_redis`（设计阶段占位，尚无可用 API） | — |
 
 **注意**：JSON 相关的具体写法以 `f_codec` README 与 `fdemo` 实际用法为准；不要凭其它语言经验直接写。
 凡是「需求有、模块没覆盖」的，按 SKILL.md 工作流 F 步骤 2 处理（停下问用户），不许造 API。
@@ -143,8 +145,8 @@
   `f_dbd/README.md`（应用侧驱动 + 配置项）→ `fdbm/README.md`（SQL 能力、分库、部署）→ `f_dbm/README.md`（扩展）；
   `f_jit/README.md`（API / 语法 / 何时不 JIT）→ `f_jit/doc/`（规格与验收）。
 - 想知道某模块的顶层公开声明清单：`python scripts/fountain_lookup.py api f_mvc`。
-- 想查某个具体版本（而非项目在用版本）：加 `--version 1.3.2028`（或 `--version release-1.3.2028`）；
+- 想查某个具体版本（而非项目在用版本）：加 `--version 1.3.2029`（或 `--version release-1.3.2029`）；
   脚本会先把技能目录下的文档副本切到该版本再检索，输出头部标注实际版本。
 - 模块 README 的「其他公开 API」小节是自动生成的签名清单，适合快速扫 API 面；配置项（环境变量）一般在 README 的配置表中。
 - 依赖关系与分层：根 `README.md` 的两张依赖图；生成脚本在 `docs/模块依赖图/`。
-- 模块是否发布：根 `.modules` 的 `[include]` / `[detention]`（判定口径见上）。
+- 模块是否发布：根 `.modules` 的 `[include]` / `[exclude]` / `[detention]`（判定口径见上）。

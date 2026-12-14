@@ -30,9 +30,9 @@ public class FormatSamples_test {
     @TestCase
     public func rss(): Unit {
         let doc = parseText(
-            "<rss version=\"2.0\"><channel><title>我的订阅</title>" +
-            "<item><title>一</title><description><![CDATA[<b>html</b>]]></description></item>" +
-            "</channel></rss>"
+                "<rss version=\"2.0\"><channel><title>我的订阅</title>" +
+                "<item><title>一</title><description><![CDATA[<b>html</b>]]></description></item>" +
+                "</channel></rss>"
         )
         let root = doc.root.getOrThrow()
         @Assert(root.attr("version") == Some("2.0"))
@@ -43,8 +43,8 @@ public class FormatSamples_test {
     @TestCase
     public func atom(): Unit {
         let doc = parseText(
-            "<feed xmlns=\"http://www.w3.org/2005/Atom\" xml:lang=\"zh\">" +
-            "<title>标题</title><entry><id>urn:1</id></entry></feed>"
+                "<feed xmlns=\"http://www.w3.org/2005/Atom\" xml:lang=\"zh\">" +
+                "<title>标题</title><entry><id>urn:1</id></entry></feed>"
         )
         let root = doc.root.getOrThrow()
         @Assert(root.name.uri == Some("http://www.w3.org/2005/Atom"))
@@ -56,8 +56,8 @@ public class FormatSamples_test {
     @TestCase
     public func svg(): Unit {
         let doc = parseText(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
-            "<rect x=\"0\" y=\"0\" width=\"5\" height=\"5\"/><circle r=\"2\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
+                "<rect x=\"0\" y=\"0\" width=\"5\" height=\"5\"/><circle r=\"2\"/></svg>"
         )
         let root = doc.root.getOrThrow()
         @Assert(root.childrenOf("rect").size == 1)
@@ -68,9 +68,9 @@ public class FormatSamples_test {
     @TestCase
     public func soap(): Unit {
         let doc = parseText(
-            "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">" +
-            "<soap:Body><m:GetPrice xmlns:m=\"urn:shop\"><m:Item>Apple</m:Item></m:GetPrice>" +
-            "</soap:Body></soap:Envelope>"
+                "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">" +
+                "<soap:Body><m:GetPrice xmlns:m=\"urn:shop\"><m:Item>Apple</m:Item></m:GetPrice>" +
+                "</soap:Body></soap:Envelope>"
         )
         let root = doc.root.getOrThrow()
         @Assert(root.name.prefix == Some("soap"))
@@ -81,12 +81,12 @@ public class FormatSamples_test {
     @TestCase
     public func pom(): Unit {
         let doc = parseText(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
-            "<project xmlns=\"http://maven.apache.org/POM/4.0.0\">\n" +
-            "  <!-- 坐标 -->\n" +
-            "  <groupId>com.example</groupId>\n" +
-            "  <artifactId>demo</artifactId>\n" +
-            "</project>"
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                "<project xmlns=\"http://maven.apache.org/POM/4.0.0\">\n" +
+                "  <!-- 坐标 -->\n" +
+                "  <groupId>com.example</groupId>\n" +
+                "  <artifactId>demo</artifactId>\n" +
+                "</project>"
         )
         let root = doc.root.getOrThrow()
         @Assert(root.child("groupId").getOrThrow().text() == "com.example")
@@ -97,8 +97,8 @@ public class FormatSamples_test {
     @TestCase
     public func ooxmlXmlSpace(): Unit {
         let doc = parseText(
-            "<w:p xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
-            "<w:t xml:space=\"preserve\"> x </w:t></w:p>",
+                "<w:p xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
+                "<w:t xml:space=\"preserve\"> x </w:t></w:p>",
             options: XmlParserOptions(trimWhitespaceOnly: true)
         )
         let run = doc.root.getOrThrow().child("t").getOrThrow()

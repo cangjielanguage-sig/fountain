@@ -20,6 +20,7 @@ import std.convert.*
 import std.time.DateTime
 
 import fountain::f_store.Store
+import fountain::f_base.*
 
 /**
  * 基于 `f_store` 的向量实现（v0.5）。
@@ -65,17 +66,17 @@ public class FStoreVectorStore <: VectorStore {
         store.add(payloadKey(collection, record.id).toArray(), record.payload.toArray())
         store.add(denseKey(collection, record.id).toArray(), VectorCodec.encodeDense(record.dense))
         // 方案 C：命名 dense 字段（title/content…）各自独立存储与检索
-        var names = ''
+        let names = StringGenerator()
         for((name, vector) in record.vectors){
             store.add(fieldKey(collection, name, record.id).toArray(),
                       VectorCodec.encodeDense(vector))
-            if(!names.isEmpty()){
-                names += ','
+            if(names.size > 0){
+                names.append(r',')
             }
-            names += name
+            names.append(name)
         }
-        if(!names.isEmpty()){
-            store.add(fieldMetaKey(collection, record.id).toArray(), names.toArray())
+        if(names.size > 0){
+            store.add(fieldMetaKey(collection, record.id).toArray(), names.toString().toArray())
         }
         store.add(timeKey(collection, record.id).toArray(), record.saveTime.toString().toArray())
         store.add(sparseKey(collection, record.id).toArray(), encodeSparse(record.sparse).toArray())
@@ -505,9 +506,7 @@ public class FStoreVectorStore <: VectorStore {
 
     public func filterFields(): Array<String> {
         let result = ArrayList<String>()
-        for(field in indexedFields){
-            result.add(field)
-        }
+            result.add(all: indexedFields)
         result.toArray()
     }
 
@@ -561,7 +560,7 @@ public class FStoreVectorStore <: VectorStore {
     /** 上次持久化的白名单（空数组表示还没记录过） */
     public func storedFilterFields(): Array<String> {
         let result = ArrayList<String>()
-        match(store.get(CONFIG_KEY.toArray())){
+        match(store.get(CONFIG_KEY.unsafeBytes())){
             case Some(bytes) =>
                 for(item in String.fromUtf8(bytes).split(',')){
                     let field = item.trimAscii()
@@ -596,14 +595,8 @@ public class FStoreVectorStore <: VectorStore {
     }
 
     private func persistFilterFields(fields: Array<String>): Unit {
-        var text = ''
-        for(field in fields){
-            if(!text.isEmpty()){
-                text += ','
-            }
-            text += field
-        }
-        store.add(CONFIG_KEY.toArray(), text.toArray())
+        let text = String.join(fields, delimiter: ",")
+        store.add(CONFIG_KEY.unsafeBytes(), text.toArray())
         ()
     }
 
@@ -658,7 +651,7 @@ public class FStoreVectorStore <: VectorStore {
     /** 读回元数据：`get` 必须把 `filters` 还原，否则读到记录就丢了过滤条件 */
     private func readFilters(collection: String, id: String): HashMap<String, String> {
         let filters = HashMap<String, String>()
-        match(store.get(filterMetaKey(collection, id).toArray())){
+        match(store.get(filterMetaKey(collection, id).unsafeBytes())){
             case Some(bytes) =>
                 for(pair in String.fromUtf8(bytes).split(META_ENTRY)){
                     if(pair.isEmpty()){
@@ -682,12 +675,12 @@ public class FStoreVectorStore <: VectorStore {
      * 早期版本只把白名单字段写进 meta，导致换了白名单后旧记录无从重建——这是必须修掉的。
      */
     private func writeFilterEntries(collection: String, record: VectorRecord): Unit {
-        var meta = ''
+        let meta = StringGenerator()
         for((field, value) in record.filters){
-            if(!meta.isEmpty()){
-                meta += META_ENTRY
+            if(meta.size > 0){
+                meta.append(META_ENTRY)
             }
-            meta += '${field}${META_PAIR}${value}'
+            meta.append(field).append(META_PAIR).append(value)
             if(!filterable(field)){
                 continue
             }
@@ -696,17 +689,17 @@ public class FStoreVectorStore <: VectorStore {
                 if(item.isEmpty() || item.contains(':')){
                     continue
                 }
-                store.add(filterKey(collection, field, item, record.id).toArray(), [0u8])
+                store.add(filterKey(collection, field, item, record.id).unsafeBytes(), [0u8])
             }
         }
-        if(!meta.isEmpty()){
-            store.add(filterMetaKey(collection, record.id).toArray(), meta.toArray())
+        if(meta.size > 0){
+            store.add(filterMetaKey(collection, record.id).unsafeBytes(), meta.toString().unsafeBytes())
         }
         ()
     }
 
     private func deleteFilterEntries(collection: String, id: String): Unit {
-        match(store.get(filterMetaKey(collection, id).toArray())){
+        match(store.get(filterMetaKey(collection, id).unsafeBytes())){
             case Some(bytes) =>
                 for(pair in String.fromUtf8(bytes).split(META_ENTRY)){
                     if(pair.isEmpty()){
@@ -721,10 +714,10 @@ public class FStoreVectorStore <: VectorStore {
                         if(item.isEmpty() || item.contains(':')){
                             continue
                         }
-                        store.remove(filterKey(collection, parts[0], item, id).toArray())
+                        store.remove(filterKey(collection, parts[0], item, id).unsafeBytes())
                     }
                 }
-                store.remove(filterMetaKey(collection, id).toArray())
+                store.remove(filterMetaKey(collection, id).unsafeBytes())
             case None => ()
         }
     }
@@ -990,7 +983,7 @@ public class FStoreVectorStore <: VectorStore {
                 case None => ()
             }
         }
-        rows.toArray()
+        rows.unsafeData()
     }
 
     private static func partOf(key: String, prefix: String): Int64 {
@@ -1013,14 +1006,14 @@ public class FStoreVectorStore <: VectorStore {
     // ---- codec（dense/colbert 走 VectorCodec 的 f32 二进制；sparse 保持文本） ----
 
     static func encodeSparse(tokens: HashMap<Int64, Float64>): String {
-        var text = ''
+        let text = StringGenerator()
         for((token, weight) in tokens){
-            if(!text.isEmpty()){
-                text += ','
+            if(text.size > 0){
+                text.append(r',')
             }
-            text += '${token}:${weight}'
+            text.append(token).append(r':').append(weight)
         }
-        text
+        text.toString()
     }
 
     static func decodeSparse(text: String): HashMap<Int64, Float64> {

@@ -39,9 +39,11 @@ public class HashBuilder <: Hashable {
     }
 
     @OverflowWrapping
+    public static func doHash(seed: Int64, arg: Int64) {
+        seed ^ (arg + a + (seed << 6) + (seed >> 2))
+    }
     public func append(arg: Int64): This {
-        let seed = hashed
-        hashed = seed ^ (arg + a + (seed << 6) + (seed >> 2))
+        hashed = doHash(hashed, arg)
         this
     }
     public func append<T>(arg: T): This where T <: Hashable {

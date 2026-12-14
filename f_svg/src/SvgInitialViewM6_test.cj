@@ -22,11 +22,11 @@ import std.unittest.testmacro.*
 @Test
 public class SvgInitialViewM6_test {
     private let documentText = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" " +
-        "viewBox=\"0 0 20 20\">" +
-        "<view id=\"v\" viewBox=\"0 0 10 10\"/>" +
-        "<view id=\"novb\" viewTarget=\"r\"/>" +
-        "<rect id=\"r\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"red\"/>" +
-        "</svg>"
+            "viewBox=\"0 0 20 20\">" +
+            "<view id=\"v\" viewBox=\"0 0 10 10\"/>" +
+            "<view id=\"novb\" viewTarget=\"r\"/>" +
+            "<rect id=\"r\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"red\"/>" +
+            "</svg>"
 
     /** `#id` 与 `id` 都命中 view；输出尺寸不变。 */
     @TestCase
@@ -70,9 +70,9 @@ public class SvgInitialViewM6_test {
     @TestCase
     public func preserveAspectRatioMapping(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\">" +
-            "<view id=\"v\" viewBox=\"0 0 10 10\" preserveAspectRatio=\"xMidYMid meet\"/>" +
-            "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"red\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\">" +
+                "<view id=\"v\" viewBox=\"0 0 10 10\" preserveAspectRatio=\"xMidYMid meet\"/>" +
+                "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"red\"/></svg>"
         )
         let bitmap = SvgRenderer(
             options: SvgRenderOptions(width: 20, height: 10, initialView: "#v")
@@ -86,9 +86,9 @@ public class SvgInitialViewM6_test {
     @TestCase
     public func viewTargetIgnored(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
-            "<view id=\"v\" viewBox=\"0 0 10 10\" viewTarget=\"other\"/>" +
-            "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"red\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
+                "<view id=\"v\" viewBox=\"0 0 10 10\" viewTarget=\"other\"/>" +
+                "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"red\"/></svg>"
         )
         let bitmap = SvgRenderer(
             options: SvgRenderOptions(width: 20, height: 20, initialView: "#v")

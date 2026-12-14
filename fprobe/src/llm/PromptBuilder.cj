@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::fprobe.llm
 
 import std.collection.ArrayList
+import fountain::f_base.*
 import fountain::fprobe.alarm.AlarmEvent
 import fountain::fprobe.supervisor.{NodeState, NodeStatus}
 import fountain::fprobe.tui.{HistorySource, ProjectionCatalog}
@@ -113,32 +114,21 @@ public class PromptBuilder {
             return values
         }
         let start = values.size - limit
-        Array<Float64>(values.size - start) {i => values[start + i]}
+        values[start .. values.size]
     }
 
     private static func joinNumbers(values: Array<Float64>): String {
-        var result = ""
-        var first = true
+        let result = StringGenerator()
         for (value in values) {
-            if (!first) {
-                result += ", "
+            if (result.size > 0) {
+                result.append(", ")
             }
-            result += value.toString()
-            first = false
+            result.append(value)
         }
-        result
+        result.toString()
     }
 
     private static func joinLines(lines: ArrayList<String>, separator: String): String {
-        var result = ""
-        var first = true
-        for (line in lines) {
-            if (!first) {
-                result += separator
-            }
-            result += line
-            first = false
-        }
-        result
+        String.join(lines.unsafeData(), delimiter: separator)
     }
 }

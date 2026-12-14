@@ -67,11 +67,7 @@ public class ToolCatalog {
         }
         sortDesc(result)
         if(topK > 0 && Int64(result.size) > topK){
-            let trimmed = ArrayList<ToolEntry>()
-            for(index in 0..topK){
-                trimmed.add(result[index])
-            }
-            return trimmed
+            return result[0..topK]
         }
         result
     }

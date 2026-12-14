@@ -124,9 +124,7 @@ public class LineWindow {
         while (this.len - this.pos < target) {
             if (this.pos > 0) {
                 let remain = this.len - this.pos
-                for (i in 0..remain) {
-                    this.block[i] = this.block[this.pos + i]
-                }
+                this.block.copyTo(this.block, this.pos, 0, remain)
                 this.pos = 0
                 this.len = remain
             }

@@ -26,9 +26,9 @@ public class CssStyleSheet_test {
     public func basicRulesAndOrder(): Unit {
         let warnings = ArrayList<String>()
         let sheet = CssStyleSheet.parse(
-            "rect { fill: red; stroke: blue }\n" +
-            "circle.a, #b { font-family: \"A B\", serif }\n" +
-            ".c { opacity: 0.5 }",
+                "rect { fill: red; stroke: blue }\n" +
+                "circle.a, #b { font-family: \"A B\", serif }\n" +
+                ".c { opacity: 0.5 }",
             warnings
         )
         @Assert(sheet.rules.size == 3)
@@ -63,10 +63,10 @@ public class CssStyleSheet_test {
     public func atRulesAreSkipped(): Unit {
         let warnings = ArrayList<String>()
         let sheet = CssStyleSheet.parse(
-            "@import url(\"a.css\");\n" +
-            "@media screen { rect { fill: red } }\n" +
-            "@font-face { font-family: X }\n" +
-            "circle { fill: blue }",
+                "@import url(\"a.css\");\n" +
+                "@media screen { rect { fill: red } }\n" +
+                "@font-face { font-family: X }\n" +
+                "circle { fill: blue }",
             warnings
         )
         @Assert(sheet.rules.size == 2)
@@ -84,9 +84,9 @@ public class CssStyleSheet_test {
     public func unsupportedSelectorsAreSkipped(): Unit {
         let warnings = ArrayList<String>()
         let sheet = CssStyleSheet.parse(
-            "rect:active { fill: red }\n" +
-            "rect[width] { fill: green }\n" +
-            "g > circle { fill: blue }",
+                "rect:active { fill: red }\n" +
+                "rect[width] { fill: green }\n" +
+                "g > circle { fill: blue }",
             warnings
         )
         @Assert(sheet.rules.size == 2)

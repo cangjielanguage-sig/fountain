@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.time.DateTime
@@ -103,9 +104,14 @@ public class PerfCompare_test {
             let ii = dInterp.toNanoseconds()
             @Assert(nn > 0 && jj > 0 && ii > 0, true)
             println('PERF-M1 native=' + nn.toString() + 'ns jit=' + jj.toString() +
-                'ns interp=' + ii.toString() + 'ns jit_vs_interp=' +
-                (jj * 100 / ii).toString() + '% jit_vs_native=' +
-                (jj * 100 / nn).toString() + '%')
+                StringGenerator('ns interp=')
+                    .append(ii.toString())
+                    .append('ns jit_vs_interp=')
+                    .append((jj * 100 / ii).toString())
+                    .append('% jit_vs_native=')
+                    .append((jj * 100 / nn).toString())
+                    .append('%')
+                    .toString())
         } finally {
             ex.release()
             JitContext.free(ctx)

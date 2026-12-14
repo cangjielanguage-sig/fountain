@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -152,8 +153,7 @@ public class CartogramChart <: Chart {
         for (region in regions) {
             let ratio = if (maxValue <= 0.0) { 0.0 } else { region.value / maxValue }
             let factor = cartogramScale(region.value, maxValue, scaleBy)
-            let transform =
-                "translate(${formatSvgNumber(region.centerX)},${formatSvgNumber(region.centerY)}) " +
+            let transform ="translate(${formatSvgNumber(region.centerX)},${formatSvgNumber(region.centerY)}) " +
                 "scale(${formatSvgNumber(factor)}) " +
                 "translate(${formatSvgNumber(-region.centerX)},${formatSvgNumber(-region.centerY)})"
             builder.group()

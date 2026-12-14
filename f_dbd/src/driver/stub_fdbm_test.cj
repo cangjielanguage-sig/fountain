@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_dbd.driver
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.collection.concurrent.ConcurrentLinkedQueue
 import std.net.{IPSocketAddress, TcpServerSocket}
@@ -84,7 +85,7 @@ class StubFdbm {
                 out.add(m)
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 清空记录（同一条连接上的多阶段用例可以分段断言）。 */

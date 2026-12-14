@@ -19,6 +19,7 @@ import std.collection.{ArrayList, HashMap}
 import std.sync.{AtomicInt64, Condition, Mutex}
 import stdx.crypto.digest.SHA256
 import stdx.log.LogLevel
+import fountain::f_base.StringGenerator
 import fountain::f_data.*
 import fountain::f_jsonrpc.base.*
 import fountain::f_jsonrpc.server.*
@@ -64,9 +65,7 @@ public class McpSubscriber {
 
     private func drainLocked(): ArrayList<JsonObject> {
         let result = ArrayList<JsonObject>()
-        for (item in queue) {
-            result.add(item)
-        }
+        result.add(all: queue)
         queue.clear()
         result
     }
@@ -959,12 +958,12 @@ public class McpServer {
         let hasher = SHA256()
         hasher.write(text.toArray())
         let digest = hasher.finish()
-        var hex = ''
+        let hex = StringGenerator()
         for (byte in digest) {
-            hex += hexDigit(byte / 16)
-            hex += hexDigit(byte % 16)
+            hex.append(hexDigit(byte / 16))
+            hex.append(hexDigit(byte % 16))
         }
-        hex
+        hex.toString()
     }
 
     private static func hexDigit(value: UInt8): String {

@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_llm.loom
 
 import std.collection.*
+import fountain::f_base.StringGenerator
 
 /** loom 层错误（计划非法、工具越界、编译失败等） */
 public class LoomException <: Exception {
@@ -141,46 +142,49 @@ public class FlowPlan {
     }
 
     public func toJson(): String {
-        var text = '{\n'
-        text += '  \"name\": ${jsonQuote(name)},\n'
+        let text = StringGenerator()
+        text.append("{\n")
+        text.append("  \"name\": ").append(jsonQuote(name)).append(",\n")
         if (!persona.isEmpty()) {
-            text += '  \"persona\": ${jsonQuote(persona)},\n'
+            text.append("  \"persona\": ").append(jsonQuote(persona)).append(",\n")
         }
         if (!skills.isEmpty()) {
-            text += '  \"skills\": ['
+            text.append("  \"skills\": [")
             for (index in 0..skills.size) {
                 if (index > 0) {
-                    text += ', '
+                    text.append(", ")
                 }
-                text += jsonQuote(skills[index])
+                text.append(jsonQuote(skills[index]))
             }
-            text += '],\n'
+            text.append("],\n")
         }
-        text += '  "steps": [\n'
+        text.append("  \"steps\": [\n")
         for (index in 0..steps.size) {
-            text += '    ${steps[index].toJson()}'
+            text.append("    ").append(steps[index].toJson())
             if (index + 1 < steps.size) {
-                text += ','
+                text.append(r',')
             }
-            text += '\n'
+            text.append(r'\n')
         }
-        text += '  ],\n'
-        text += '  "edges": ['
+        text.append("  ],\n")
+        text.append("  \"edges\": [")
         for (index in 0..edges.size) {
             if (index > 0) {
-                text += ', '
+                text.append(", ")
             }
             // jsonQuote 自带引号，这里不能再包一层
-            text += '[${jsonQuote(edges[index].from)}, ${jsonQuote(edges[index].to)}]'
+            text.append(r'[').append(jsonQuote(edges[index].from)).append(", ")
+                .append(jsonQuote(edges[index].to)).append(r']')
         }
-        text += ']'
+        text.append(r']')
         if (parallel) {
-            text += ',\n  "parallel": true'
+            text.append(",\n  \"parallel\": true")
         }
         if (!notes.isEmpty()) {
-            text += ',\n  \"notes\": ${jsonQuote(notes)}'
+            text.append(",\n  \"notes\": ").append(jsonQuote(notes))
         }
-        text + '\n}'
+        text.append("\n}")
+        text.toString()
     }
 
     internal static func jsonQuote(text: String): String {
@@ -224,25 +228,27 @@ public class FlowPlan {
 
 extend StepPlan {
     public func toJson(): String {
-        var text = '{\"id\": ${jsonQuote(id)}, \"kind\": ${jsonQuote(kind)}'
+        let text = StringGenerator()
+        text.append("{\"id\": ").append(jsonQuote(id)).append(", \"kind\": ").append(jsonQuote(kind))
         if (!tool.isEmpty()) {
-            text += ', \"tool\": ${jsonQuote(tool)}'
+            text.append(", \"tool\": ").append(jsonQuote(tool))
         }
         if (!model.isEmpty()) {
-            text += ', \"model\": ${jsonQuote(model)}'
+            text.append(", \"model\": ").append(jsonQuote(model))
         }
         if (!system.isEmpty()) {
-            text += ', \"system\": ${jsonQuote(system)}'
+            text.append(", \"system\": ").append(jsonQuote(system))
         }
         if (!input.isEmpty()) {
-            text += ', \"input\": ${jsonQuote(input)}'
+            text.append(", \"input\": ").append(jsonQuote(input))
         }
-        text += ', \"args\": ${args}'
-        text += ', \"async\": ${jsonQuote(async)}'
+        text.append(", \"args\": ").append(args)
+        text.append(", \"async\": ").append(jsonQuote(async))
         if (external) {
-            text += ', "external": true'
+            text.append(", \"external\": true")
         }
-        text + '}'
+        text.append(r'}')
+        text.toString()
     }
 
     internal static func jsonQuote(text: String): String {

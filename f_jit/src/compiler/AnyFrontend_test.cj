@@ -213,8 +213,8 @@ public class AnyFrontend_test {
     @TestCase
     public func iteratesHeterogeneousMap(): Unit {
         let unit = AnyFrontend_test.compileM3(
-            '{ => let m: Map<String, Any> = {}\n m["k"] = 1\n' +
-            ' for ((k, v) in m) { let s: String = k\n let a: Any = v }\n 0 }')
+                '{ => let m: Map<String, Any> = {}\n m["k"] = 1\n' +
+                ' for ((k, v) in m) { let s: String = k\n let a: Any = v }\n 0 }')
         @Assert(AnyFrontend_test.countOf(AnyFrontend_test.dumpOf(unit), 'CALL_HELPER 78,2'), 1)
         @Assert(TCase.hit('T39/iterate-map-any', true), true)
     }

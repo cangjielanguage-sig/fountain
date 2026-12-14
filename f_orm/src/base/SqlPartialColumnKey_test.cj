@@ -93,9 +93,7 @@ public class SqlPartialColumnKey_test {
         MOCKDB.clear()
         MOCKDB.execution = {sql: String, args: ArrayList<Any> =>
             captured.sqls.add(sql)
-            for (a in args) {
-                captured.args.add(a)
-            }
+                captured.args.add(all: args)
         }
         ex
     }

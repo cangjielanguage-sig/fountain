@@ -130,9 +130,7 @@ public class TicktockIndex_test {
         for (time in TIMES) {
             index.candidates(time, buffer)
             let candidates = HashSet<Int64>()
-            for (id in buffer) {
-                candidates.add(id)
-            }
+                candidates.add(all: buffer)
             for (i in 0..EXPRS.size) {
                 var hit = false
                 for (cron in compiled[i] where cron.matches(time)) {

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.test.diff
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_base.BaseException
 
@@ -181,7 +182,7 @@ public class DiffSession {
                 skippedNames.add(r.engine().name())
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
     /** 跑一遍并立即对拍四元组；不一致抛 `DiffMismatchException`。 */
     public func assertTripleEqual(c: DiffCase): Unit {

@@ -34,6 +34,7 @@
 | `synchronized` 里还有 I/O、日志、解析 | §6.2 大粒度锁 |
 | `spawn` 后立刻 `get()`、并发度配置为 1 | §6.3 并发串行 |
 | 嵌套循环、热点 `contains`、`remove(at: 0)` 当队列 | §6.4 低效算法 |
+| `+` 拼串 / 插值 append、逐元素 `add`、`toArray()`、`Array(n){i => src[i]}`、SQL 里 `${变量}` | §6.5 低效代码模式 |
 | 全局 `var` / 单例字段被多线程读写、检查-然后-写入 | §12.1 并发安全 |
 | 一把大锁、锁里还有 I/O / 解析 / 回调 | §12.2 锁粒度（性能面见 §6.2） |
 | 想知道"内存还能怎么降" | §7 |
@@ -291,6 +292,84 @@
 证据：输入规模 n、调用次数、复杂度量级、实际耗时占比。要能回答"n 到多大时它会成为瓶颈"。
 
 修法：换数据结构 → 降复杂度 → 提前退出 → 预计算 → 批量，且必须附等价性用例（顺序、重复值、异常顺序都不能变）。
+
+### 6.5 低效代码模式（字符串 / 数组 / 集合 / SQL）
+
+这一类不是复杂度问题，是**用错了现成 API**：每次调用都多做一次分配、拷贝或转义，且都有零语义差异的替代写法。命中即报，不必等性能数据（替代写法与现写法结果等价，可用用例直接验证）。
+
+| 形态 | 信号 | 改法 |
+| --- | --- | --- |
+| `+` 拼串非一行完成 | 跨行 `a + b + c`、循环内 `s += x`、插值串里拼多段 | `fountain::f_base.StringGenerator` 链式 `append` |
+| `append` 吃插值串 | `sb.append("id=${id}")`（StringGenerator / StringBuilder） | 拆成链式 `sb.append('id=').append(id)` |
+| 逐元素复制数组 | `Array<T>(n){i => src[i]}`、`for (i in 0..n) dst[i] = src[i]` | `src.clone()` / `src.copyTo(dst, 0, 0, n)` |
+| 拼接式构造数组 | `Array<T>(a.size + b.size){i => if(i < a.size){a[i]}else{b[i - a.size]}}` | `Array<T>(n, repeat: v)` + 两段 `copyTo` |
+| 区间只读副本 | `Array<T>(n){i => src[start + i]}` | `let sub = src[start .. start + n]`（切片自带拷贝） |
+| ArrayList → 数组 | `list.toArray()` 只读不写 / 之后 `list` 不再用 | `list.unsafeData()`（`f_base` 扩展；作实参或返回值时不改） |
+| ArrayList → 数组复制 | `for (i in 0..list.size) dst[i] = list[i]` | `list.unsafeData().copyTo(dst, 0, 0, list.size)` |
+| String → 字节数组 | `str.toArray()` 只读不写 / 之后 `str` 不再用 | `str.unsafeBytes()`（`f_base` 扩展；作实参或返回值时不改） |
+| 集合 → 集合 | `for (x in src) { dst.add(x) }` | `dst.add(all: src)` |
+| 用旧集合造新集合 | `let dst = ArrayList<T>(); for (x in src) { dst.add(x) }` | `ArrayList<T>(src)` / `HashSet<T>(src)`（旧集合作构造参数） |
+| 重复构造相同字符串 | 同一函数体内插值串、StringGenerator、StringBuilder、`+` 反复算出同一段文本 | 构造一次存局部变量复用（锁内/循环内再算同样内容尤其要提） |
+| 值拼进 SQL | SQL 文本里 `'${id}'`、`"=${name}"`、手工拼 `IN (${quoted})` | `RootDAO` 的 `arg(...)` / `IN(...)` / `meet(...).IN(...)`，或其他构造 SQL 的函数（天然占位符） |
+
+改前 / 改后（判据与写法都以此为准）：
+
+```cangjie
+// ① 串拼接：多行/循环一律 StringGenerator，append 实参是插值串时拆链
+// ✗
+let sql = "SELECT " + cols + " FROM " + table + " WHERE id = " + id
+sb.append("('${docId}','${content}')")
+// ✓
+let sb = StringGenerator('SELECT ')
+sb.append(cols).append(' FROM ').append(table).append(' WHERE id = ').append(id)
+sb.append('(').append("'").append(docId).append("','").append(content).append("')")
+// 取子串 / 插入 / 删除：StringGenerator.substring / insert / remove
+
+// ② 数组复制与拼接：clone / copyTo（实参序 dst, srcStart, dstStart, len）
+// ✗
+let bytes1 = Array<Byte>(bytes.size){i => bytes[i]}                     // → bytes.clone()
+let merged = Array<Byte>(a.size + b.size){i => if(i < a.size){a[i]}else{b[i - a.size]}}
+let sub = Array<Byte>(n){i => src[start + i]}
+// ✓
+let bytes1 = bytes.clone()
+let merged = Array<Byte>(a.size + b.size, repeat: 0u8)
+a.copyTo(merged, 0, 0, a.size)
+b.copyTo(merged, 0, a.size, b.size)
+let sub = src[start .. start + n]
+
+// ③ 集合与字节视图：add(all:) / 构造参数 / unsafeData / unsafeBytes
+// ✗
+for (x in src) { dst.add(x) }
+let dst = ArrayList<T>(); for (x in src) { dst.add(x) }
+for (i in 0..list.size) { dst[i] = list[i] }
+let arr = list.toArray(); ... // 只读且之后 list 不再用
+let u8 = 'name'.toArray(); ... // 只读且之后不再用
+// ✓
+dst.add(all: src)
+let dst = ArrayList<T>(src)                     // f_collection/src/Collection_test.cj
+list.unsafeData().copyTo(dst, 0, 0, list.size)
+let arr = list.unsafeData()
+let u8 = 'name'.unsafeBytes()
+
+// ④ 不重复构造相同字符串：同一函数体内只算一次
+// ✗
+if (row.get('k') == 'a') { log.info('key=' + key + ' not found') }
+if (row.get('k') == 'b') { log.info('key=' + key + ' not found') }
+// ✓
+let msg = StringGenerator('key=').append(key).append(' not found').toString()
+if (row.get('k') == 'a') { log.info(msg) }
+if (row.get('k') == 'b') { log.info(msg) }
+```
+
+SQL 判据补充：
+
+- **参数一律占位符**：`arg(x)` 返回 `?` 并登记参数，`IN(values)` 生成 ` in (?, ?, ...)`；绑定顺序必须与占位符在 SQL 文本里出现的顺序一致（先拼子查询再拼外层容易乱序，按文本顺序调用 `arg`）。
+- **优先用封装好的 SQL 构造函数**（`meet(...).IN(...)`、`where` 等），它们天然产生占位符。
+- **唯一已知例外**：MySQL MyVector 的 `MYVECTOR_IS_ANN(...)` / `myvector_construct(...)` 是 prepare 期被重写成 `JSON_TABLE(...)` 的语法扩展，其参数与过滤子查询**不能**是占位符（实测 MySQL 1064），只能转义后内联，且必须经统一转义（`daoEscape` 单引号翻倍 / `sqlLiteralList` 列表），并在注释里写明该限制——不要因为这条例外把普通 SQL 也内联。
+
+误报边界：`toArray()` / `toArray()` 结果**作为函数实参或函数返回值**、`ArrayList` 或字符串**本身是实参**（所有权已交出去）时不改；`unsafeData()` / `unsafeBytes()` 得到的是内部视图，**调用方不得写入**，因此目标数组后续会被写就仍用 `toArray()` / `clone()`；`String.join` 只适用于「把数组的元素连成串」，需要计算分隔/前后缀的仍用 `StringGenerator`。
+
+---
 
 ---
 
