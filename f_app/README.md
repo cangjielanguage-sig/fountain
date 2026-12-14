@@ -77,7 +77,7 @@ main(args: Array<String>): Int64 {
 | `cleanUpdate` | `fboot cleanUpdate [PATH]` | 打印命令后依次执行 `cjpm clean --target-dir=<...>`、删除 `cjpm.lock`、`cjpm update` |
 | `build` | `fboot build [PATH] [args...]` | 见 3.6 |
 | `test` | `fboot test [PATH] [args...] --dylibPattern=<正则>` | 用 `PATH/test/cjpm.toml` 覆盖 `PATH/cjpm.toml`，先 `build` 再用 `run` 启动；缺少 `--dylibPattern` 时抛 `BootException("arg --dylibPattern='...' in command line is required")` |
-| `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments]` | 统计 modules（`*.toml`）、packages（路径含 `/src/` 的目录）、files、lines（默认按 `--ext=cj`，可忽略纯括号行与注释），并输出耗时 |
+| `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments]` | 统计 modules（`*.toml`）、packages（路径含 `/src/` 的目录）、files、lines（默认按 `--ext=cj`，可忽略纯括号行与注释），并输出耗时；遍历时跳过路径含 `/.worktrees/` 或 `/.autocode/` 的目录，每读取一个文件先打印 `reading: <路径>` |
 | `version` | `fboot version [x.y.z] [msg] [tag [tagmsg]]` | 见 3.7（用于管理 fountain 自身） |
 | `help` | `fboot help` | 打印帮助文本（内置命令的说明文本硬编码在 `App.cj`，与本节略有出入：不含 `test`，`module` 一条写的是"当前目录"而实际改的是上一层目录） |
 | `pub` | `fboot pub <x.y.z> [--skip-lint] [--skip-test]` | 由 `PublishCommand` 注册的子命令，见第 6 节 |
@@ -96,7 +96,7 @@ main(args: Array<String>): Int64 {
 
 * `fboot version`：打印 `FountainVersion`（`f_version` 模块）。
 * `fboot version x.y.z [msg] [tag [tagmsg]]`：`git pull` → 递归改写工作目录下所有 `cjpm.toml` 的 `version` 为 `x.y.z`，同时把 `cjc-version` 更新为 `cjc -v` 报出的版本 → 若工作目录属于 `fountain` / `fboot` 项目，替换 `f_version/src/FountainVersion.cj` 中的 `fountain(x.y.z)` 与 `release-x.y.z` → `git add .` → `git commit`（`msg` 缺省时为 `Some codes were changed, version: x.y.z`）→ 只要出现 `tag` 参数就执行 `git tag -a release-x.y.z -m <提交信息>`（额外的 `tagmsg` 只会被拼成附加行，用户给的 `tagmsg` 实际未被直接使用）→ `git push` 与 `git push origin release-x.y.z`。
-* 版本号不匹配 `x.y.z` 时只打印提示，不执行任何操作。
+* 版本号必须是三段数字（正则 `^\d+\.\d+\.\d+$`），不匹配时只打印提示，不执行任何操作。
 
 ## 4. 自定义子命令
 

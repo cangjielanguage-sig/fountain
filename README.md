@@ -543,3 +543,9 @@ Unix 终端后端：POSIX `termios` raw mode、终端尺寸、按键解码、ANS
 依赖fountain的应用项目启动程序
 
 **详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/fboot/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/fboot/README.md)
+
+### `fountain::f_redis`
+
+仓颉实现的redis客户端
+
+**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_redis/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_redis/README.md)

@@ -494,3 +494,8 @@ an optional LLM advisor and `custom/` dynamic-library extensions.
 Application project launcher depending on fountain
 
 **See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/fboot/README_en.md>
+
+### `fountain::f_redis`
+A Redis client implemented in Cangjie
+
+**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_redis/README_en.md>
