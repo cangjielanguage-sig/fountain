@@ -43,13 +43,14 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     UUID(private let values!: Array<Byte> = Array<Byte>(16, repeat: 0)) {
         h = HashBuilder().append<Byte, Array<Byte>>(values).build()
     }
-    /** local 构造：HashBuilder 在 local 上下文不可用（泛型 append 无法实例化），
-        这里用等价的累加哈希；相等比较走 localCompare，不依赖 h */
+    /** local 构造：HashBuilder 的泛型 append 在 local 上下文无法实例化，
+        这里复用它的整型混合函数 HashBuilder.doHash 逐字节累积；
+        与普通构造（对整段数组做 append）结果不同，相等比较走 localCompare，不依赖 h */
     public exclave init(this @ local!, values: Array<Byte> @ local!) {
         this.values = values
         var hh = 0
         for (b in values) {
-            hh = (hh % 1000003) * 131 + Int64(b)
+            hh = HashBuilder.doHash(hh, b.hashCode())
         }
         this.h = hh
     }
@@ -224,6 +225,109 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     /** 把普通实例转成 local 实例（16 字节逐字节搬入 local 区域） */
     public exclave static func toLocal(value: UUID): UUID @local! {
         intoLocal(value.values)
+    }
+
+    /** 十六进制字符转半字节；非法字符抛 IllegalArgumentException */
+    private static func hexNibble(r: Rune): Int64 {
+        match (r) {
+            case r'0' => 0
+            case r'1' => 1
+            case r'2' => 2
+            case r'3' => 3
+            case r'4' => 4
+            case r'5' => 5
+            case r'6' => 6
+            case r'7' => 7
+            case r'8' => 8
+            case r'9' => 9
+            case r'a' | r'A' => 10
+            case r'b' | r'B' => 11
+            case r'c' | r'C' => 12
+            case r'd' | r'D' => 13
+            case r'e' | r'E' => 14
+            case r'f' | r'F' => 15
+            case _ => throw IllegalArgumentException('error uuid')
+        }
+    }
+
+    /** local 版本：解析（结果在调用方 local 区域内构造） */
+    public exclave static func parse(uuid: String @local!): UUID @local! {
+        if (uuid.size != 36) {
+            throw IllegalArgumentException('error uuid')
+        }
+        let bytes = Array<Byte>(16, repeat: 0u8) @local!
+        var bi = 0
+        var hi = -1
+        var pos = 0
+        for (r in uuid.runes()) {
+            pos += 1
+            if (pos == 9 || pos == 14 || pos == 19 || pos == 24) {
+                continue
+            }
+            let v = hexNibble(r)
+            if (hi < 0) {
+                hi = v
+            } else {
+                bytes[bi] = UInt8((hi << 4) | v)
+                bi += 1
+                hi = -1
+            }
+        }
+        UUID(bytes) @local!
+    }
+
+    /** local 版本：解析失败返回 None（结果在 local 区域内构造） */
+    public exclave static func tryParse(uuid: String @local!): ?UUID @local! {
+        if (uuid.size != 36) {
+            return None
+        }
+        let bytes = Array<Byte>(16, repeat: 0u8) @local!
+        var bi = 0
+        var hi = -1
+        var pos = 0
+        for (r in uuid.runes()) {
+            pos += 1
+            if (pos == 9 || pos == 14 || pos == 19 || pos == 24) {
+                continue
+            }
+            let v = try {
+                hexNibble(r)
+            } catch (e: IllegalArgumentException) {
+                return None
+            }
+            if (hi < 0) {
+                hi = v
+            } else {
+                bytes[bi] = UInt8((hi << 4) | v)
+                bi += 1
+                hi = -1
+            }
+        }
+        Some(UUID(bytes) @local!)
+    }
+
+    /** local 版 time-based（v1/v6）：内部用普通构建器取时间与序列，结果落在 local 区 */
+    public exclave static func timeBasedLocal(timeLowFirst!: Bool = true): UUID @local! {
+        intoLocal(timeBased(timeLowFirst: timeLowFirst).randomSeq.randomNode().values)
+    }
+
+    /** local 版随机 SHA1（v5） */
+    public exclave static func randomSha1Local(bytes!: Int64 = 20): UUID @local! {
+        intoLocal(randomSha1(bytes: bytes).values)
+    }
+
+    /** local 版本（version 3）：命名空间与名字都在 local 区域内 */
+    public exclave static func md5(nameSpace: UUID @local!, name: String @local!): UUID @local! {
+        let nsBytes = toNormalBytes(nameSpace.values)
+        let nameBytes = toNormalBytes(name.toArray())
+        intoLocal(md5(UUID(values: nsBytes), nameBytes).values)
+    }
+
+    /** local 版本（version 5）：命名空间与名字都在 local 区域内 */
+    public exclave static func sha1(nameSpace: UUID @local!, name: String @local!): UUID @local! {
+        let nsBytes = toNormalBytes(nameSpace.values)
+        let nameBytes = toNormalBytes(name.toArray())
+        intoLocal(sha1(UUID(values: nsBytes), nameBytes).values)
     }
 
     /** local 版本（version 4）：结果在调用方 local 区域内构造 */

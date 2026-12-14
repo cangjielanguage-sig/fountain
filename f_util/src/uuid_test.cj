@@ -187,4 +187,54 @@ public class UUIDTest {
         @Assert(l5 == UUID.sha1(UUID.NAMESPACE_DNS, name))
         @Assert(l3 == UUID.md5(UUID.NAMESPACE_DNS, name))
     }
+
+    /** local 版 parse：与普通解析对同一文本结果相等 */
+    @TestCase
+    public func localParse() {
+        let text = '6ba7b810-9dad-11d1-80b4-00c04fd430c8'
+        let ltext: String @local! = '6ba7b810-9dad-11d1-80b4-00c04fd430c8'
+        let l: UUID @local! = UUID.parse(ltext)
+        @Assert(l == UUID.parse(text))
+    }
+
+    /** local 版 md5/sha1 接受 local 字符串，与普通版本等价 */
+    @TestCase
+    public func localStringHashCreators() {
+        let lns: UUID @local! = UUID.toLocal(UUID.NAMESPACE_DNS)
+        let lname: String @local! = 'www.example.com'
+        let l5: UUID @local! = UUID.sha1(lns, lname)
+        let l3: UUID @local! = UUID.md5(lns, lname)
+        @Assert(l5 == UUID.sha1(UUID.NAMESPACE_DNS, 'www.example.com'))
+        @Assert(l3 == UUID.md5(UUID.NAMESPACE_DNS, 'www.example.com'))
+    }
+
+    /** local 版 randomSha1：两次生成不同 */
+    @TestCase
+    public func localRandomSha1() {
+        let a: UUID @local! = UUID.randomSha1Local()
+        let b: UUID @local! = UUID.randomSha1Local()
+        @Assert(a != b)
+    }
+
+    /** local 版 tryParse：合法文本成功、非法文本返回 None */
+    @TestCase
+    public func localTryParse() {
+        let text = '6ba7b810-9dad-11d1-80b4-00c04fd430c8'
+        match (UUID.tryParse(text)) {
+            case Some(u) => @Assert(u == UUID.parse(text))
+            case None => @Assert(false)
+        }
+        match (UUID.tryParse('not-a-uuid')) {
+            case Some(_) => @Assert(false)
+            case None => @Assert(true)
+        }
+    }
+
+    /** local 版 time-based（v1/v6） */
+    @TestCase
+    public func localTimeBased() {
+        let a: UUID @local! = UUID.timeBasedLocal()
+        let b: UUID @local! = UUID.timeBasedLocal()
+        @Assert(a != b)
+    }
 }
