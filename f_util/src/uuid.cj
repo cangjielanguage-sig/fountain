@@ -35,10 +35,19 @@ import fountain::f_util.exception.UUIDException
  */
 public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & DataParsable<UUID> & DataFields<UUID> {
     private let h: Int64
+    /** RFC 4122bis 附录 B.2 预定义命名空间 */
+    public static let NAMESPACE_DNS = parse('6ba7b810-9dad-11d1-80b4-00c04fd430c8')
+    public static let NAMESPACE_URL = parse('6ba7b811-9dad-11d1-80b4-00c04fd430c8')
+    public static let NAMESPACE_OID = parse('6ba7b812-9dad-11d1-80b4-00c04fd430c8')
+    public static let NAMESPACE_X500 = parse('6ba7b814-9dad-11d1-80b4-00c04fd430c8')
     UUID(private let values!: Array<Byte> = Array<Byte>(16, repeat: 0)) {
         h = HashBuilder().append<Byte, Array<Byte>>(values).build()
     }
 
+    /** 原始 16 字节（同包内测试与序列化使用，不对外暴露） */
+    func rawValues(): Array<Byte> {
+        values.clone()
+    }
     public func toData(): Data {
         toString().toData()
     }
@@ -325,6 +334,24 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
         UUID(values: md)
     }
     /**
+     * RFC 4122bis 5.3：MD5(name_space ‖ name)，取全部 128 位，再打版本 3 与 variant。
+     */
+    public static func md5(nameSpace: UUID, name: String): UUID {
+        md5(nameSpace, name.unsafeBytes())
+    }
+    public static func md5(nameSpace: UUID, name: Array<Byte>): UUID {
+        let md5 = MD5()
+        md5.write(nameSpace.values)
+        md5.write(name)
+        var md = md5.finish()
+        md[6] &= 0xf
+        md[6] |= 3 << 4
+        md[8] &= 0x3f
+        md[8] |= 2 << 6
+        UUID(values: md)
+    }
+
+    /**
      * version 4
      */
     public static func random(): UUID {
@@ -369,6 +396,27 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
         UUID(values: values)
     }
     /**
+     * RFC 4122bis 5.5：SHA1(name_space ‖ name)，取最左 128 位（多余 32 位丢弃），
+     * 再打版本 5 与 variant。
+     */
+    public static func sha1(nameSpace: UUID, name: String): UUID {
+        sha1(nameSpace, name.unsafeBytes())
+    }
+    public static func sha1(nameSpace: UUID, name: Array<Byte>): UUID {
+        let sha1 = SHA1()
+        sha1.write(nameSpace.values)
+        sha1.write(name)
+        let sha = sha1.finish()
+        let values = Array<Byte>(16, repeat: 0u8)
+        sha.copyTo(values, 0, 0, 6)
+        values[6] = (sha[6] & 0xf) | (5 << 4)
+        values[7] = sha[7]
+        values[8] = sha[8] & 0x3f | (2 << 6)
+        sha.copyTo(values, 9, 9, 7)
+        UUID(values: values)
+    }
+
+    /**
        version 7
        0                   1                   2                   3
        0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
@@ -387,7 +435,7 @@ public struct UUID <: Hashable & Comparable<UUID> & ToString & Parsable<UUID> & 
         let rand = ThreadLocalRandom.current.nextBytes(10)
         let values = Array<Byte>(16, repeat: 0u8)
         for (i in 0 .. 6) {
-            values[i] = UInt8((millis >> (7 - i) * 8) & 0xff)
+            values[i] = UInt8((millis >> (40 - i * 8)) & 0xff)
         }
         values[6] = (rand[0] & 0xf) | (7 << 4)
         values[7] = rand[1]
@@ -571,17 +619,17 @@ public class TimeBasedUUIDBuilder <: Resource {
                 UInt8((timestamp >> ((3 - idx) * 8)) & 0xff)
             } else if(version == 1){
                 match(idx){
-                    case 4 => UInt8((timestamp >> 32) & 0xff)
-                    case 5 => UInt8((timestamp >> 40) & 0xff)
+                    case 4 => UInt8((timestamp >> 40) & 0xff)
+                    case 5 => UInt8((timestamp >> 32) & 0xff)
                     case 6 => UInt8((timestamp >> 48) & 0xf) | (version << 4)
-                    case 7 => UInt8((timestamp >> 56) & 0xff)
+                    case 7 => UInt8((timestamp >> 52) & 0xff)
                     case _ => throw UnreachableException()
                 }
             }else{
                 match(idx){
                     case 4 => UInt8((uid >> 24) & 0xff)
                     case 5 => UInt8((uid >> 16) & 0xff)
-                    case 6 => UInt8(((uid >> 8) & 0xff)) | (version << 4)
+                    case 6 => UInt8((uid >> 8) & 0x0f) | (version << 4)
                     case 7 => UInt8(uid & 0xff)
                     case _ => throw UnreachableException()
                 }
@@ -591,11 +639,11 @@ public class TimeBasedUUIDBuilder <: Resource {
     public func timeHighFirst(timestamp: Int64): (Int64) -> Byte {
         {
             idx => if (idx < 4) {
-                UInt8((timestamp >> ((7 - idx) * 8)) & 0xff)
+                UInt8((timestamp >> ((7 - idx) * 8 - 4)) & 0xff)
             } else {
                 match(idx){
-                    case 4 => UInt8((timestamp >> 24) & 0xff)
-                    case 5 => UInt8((timestamp >> 16) & 0xff)
+                    case 4 => UInt8((timestamp >> 20) & 0xff)
+                    case 5 => UInt8((timestamp >> 12) & 0xff)
                     case 6 => UInt8((timestamp >> 8) & 0xf) | (version << 4)
                     case 7 => UInt8(timestamp & 0xff)
                     case _ => throw UnreachableException()

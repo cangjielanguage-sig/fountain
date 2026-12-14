@@ -15,6 +15,7 @@ limitations under the License.
  */
 package fountain::f_util
 
+import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -28,5 +29,103 @@ public class UUIDTest {
         @Assert(UUID.parse(s) == uuid)
         @Assert(uuid.version == 4)
         @Assert(uuid.variant == 2)
+    }
+
+    private static func be(bytes: Array<Byte>, from: Int64, count: Int64): Int64 {
+        var v = 0
+        for (i in from..(from + count)) {
+            v = (v << 8) | Int64(bytes[i])
+        }
+        v
+    }
+
+    private func ticksSince(start: DateTime): Int64 {
+        let elapsed = DateTime.now() - start
+        let seconds = elapsed.toSeconds()
+        let nanos = (elapsed - Duration.second * seconds).toNanoseconds()
+        seconds * 10_000_000 + nanos / 100
+    }
+
+    /** RFC 4122 附录 B 的 v3 测试向量 */
+    @TestCase
+    public func v3DnsVector() {
+        let u = UUID.md5(UUID.NAMESPACE_DNS, 'www.example.com')
+        @Assert(u.toString() == '5df41881-3aed-3515-88a7-2f4a814cf09e')
+        @Assert(u.version == 3)
+        @Assert(u.variant == 2)
+    }
+
+    /** RFC 4122 附录 B 的 v5 测试向量 */
+    @TestCase
+    public func v5DnsVector() {
+        let u = UUID.sha1(UUID.NAMESPACE_DNS, 'www.example.com')
+        @Assert(u.toString() == '2ed6657d-e927-568b-95e1-2665a8aea6a2')
+        @Assert(u.version == 5)
+        @Assert(u.variant == 2)
+    }
+
+    @TestCase
+    public func v5NamespaceChangesResult() {
+        let a = UUID.sha1(UUID.NAMESPACE_DNS, 'www.example.com')
+        let b = UUID.sha1(UUID.NAMESPACE_URL, 'www.example.com')
+        @Assert(a != b)
+    }
+
+    /** v7 前 48 位必须是 unix 毫秒时间戳 */
+    @TestCase
+    public func v7TimestampIsUnixMillis() {
+        let before = (DateTime.now() - DateTime.UnixEpoch).toMilliseconds()
+        let u = UUID.unixTimeBased()
+        let after = (DateTime.now() - DateTime.UnixEpoch).toMilliseconds()
+        let ms = be(u.rawValues(), 0, 6)
+        @Assert(ms >= before && ms <= after)
+        @Assert(u.version == 7)
+        @Assert(u.variant == 2)
+    }
+
+    /** v1：时间字段 100ns 计数，time_low 在前 */
+    @TestCase
+    public func v1TimestampRoundTrip() {
+        let start = DateTime.of(year: 1582, month: 10, dayOfMonth: 15, hour: 0, minute: 0, second: 0,
+            nanosecond: 0, timeZone: TimeZone.UTC)
+        let before = ticksSince(start)
+        let u = UUID.timeBased(timeLowFirst: true).randomSeq.randomNode()
+        let after = ticksSince(start)
+        let b = u.rawValues()
+        let low = be(b, 0, 4)
+        let mid = be(b, 4, 2)
+        let hi = Int64(b[7]) << 4 | Int64(b[6] & 0x0f)
+        let ts = (hi << 48) | (mid << 32) | low
+        @Assert(ts >= before - 2_000_000 && ts <= after + 2_000_000)
+        @Assert(u.version == 1)
+        @Assert(u.variant == 2)
+    }
+
+    /** v6：时间字段重排，time_high 在前 */
+    @TestCase
+    public func v6TimestampRoundTrip() {
+        let start = DateTime.of(year: 1582, month: 10, dayOfMonth: 15, hour: 0, minute: 0, second: 0,
+            nanosecond: 0, timeZone: TimeZone.UTC)
+        let before = ticksSince(start)
+        let u = UUID.timeBased(timeLowFirst: false).randomSeq.randomNode()
+        let after = ticksSince(start)
+        let b = u.rawValues()
+        let high = be(b, 0, 4)
+        let mid = be(b, 4, 2)
+        let low = Int64(b[6] & 0x0f) << 8 | Int64(b[7])
+        let ts = (high << 28) | (mid << 12) | low
+        @Assert(ts >= before - 2_000_000 && ts <= after + 2_000_000)
+        @Assert(u.version == 6)
+        @Assert(u.variant == 2)
+    }
+
+    @TestCase
+    public func v8KeepsPayloadAndVersion() {
+        let src = Array<Byte>(16, repeat: 0x5a)
+        let u = UUID.custom(src)
+        @Assert(u.version == 8)
+        @Assert(u.variant == 2)
+        @Assert(u.rawValues()[0] == 0x5a)
+        @Assert(u.rawValues()[15] == 0x5a)
     }
 }
