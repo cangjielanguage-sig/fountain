@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+
+import fountain::f_base.UnsafeBytes
 import std.collection.ArrayList
 import fountain::f_email.model.{LimitKind, MailLimitException, MailProtocolException}
 
@@ -37,7 +39,7 @@ public class ImapParser {
     public static let MAX_LINE: Int64 = 8192
 
     public static func parse(line: String): Array<ImapValue> {
-        let bytes = line.toArray()
+        let bytes = line.unsafeBytes()
         if (bytes.size > MAX_LINE) {
             throw MailLimitException(LimitKind.Line, MAX_LINE, bytes.size)
         }

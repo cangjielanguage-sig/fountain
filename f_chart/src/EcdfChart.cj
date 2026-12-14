@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -85,7 +87,7 @@ public class EcdfChart <: Chart {
             ))
             seriesIndex++
         }
-        let series = seriesList.toArray()
+        let series = seriesList.unsafeData()
 
         var span = dataMax - dataMin
         if (span <= 0.0) {

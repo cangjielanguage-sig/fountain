@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_email.model
 
+
+import fountain::f_base.UnsafeBytes
 import std.collection.ArrayList
 import fountain::f_base.StringGenerator
 import cangjie_tpc::charset4cj.charset.Charsets
@@ -89,7 +91,7 @@ public class EncodedWord {
         }
         let runes = text.toRuneArray()
         let nonAscii = countNonAscii(text)
-        let useQ = nonAscii * 3 < text.toArray().size
+        let useQ = nonAscii * 3 < text.unsafeBytes().size
         let charsetName = charsetName(charset)
         let marker = if (useQ) { "Q" } else { "B" }
         let overhead = 2 + charsetName.size + 2 + 1 + 2 // =?charset?X?...?=
@@ -187,7 +189,7 @@ public class EncodedWord {
         useQ: Bool
     ): String {
         let text = String(runes.toArray())
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         let payload = if (useQ) {
             qEncode(bytes)
         } else {
@@ -214,7 +216,7 @@ public class EncodedWord {
     }
 
     private static func qDecode(payload: String): Array<Byte> {
-        let bytes = payload.toArray()
+        let bytes = payload.unsafeBytes()
         let out = ArrayList<Byte>()
         var i = 0
         while (i < bytes.size) {

@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_email.model
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 
 /**
@@ -178,7 +180,7 @@ public class HeaderMap {
      * 空名字也拒绝：空名字在解析侧会被当成上一条头的续行，放进来只会制造歧义。
      */
     private func validateName(name: String): Unit {
-        let bytes = name.toArray()
+        let bytes = name.unsafeBytes()
         if (bytes.size == 0) {
             throw MailProtocolException("头字段名不能为空")
         }
@@ -190,7 +192,7 @@ public class HeaderMap {
     }
 
     private func validateValue(value: String): Unit {
-        let bytes = value.toArray()
+        let bytes = value.unsafeBytes()
         for (b in bytes) {
             if (b == b'\r' || b == b'\n') {
                 throw MailProtocolException("头字段值含 CR/LF，拒绝写入（头注入防线）")

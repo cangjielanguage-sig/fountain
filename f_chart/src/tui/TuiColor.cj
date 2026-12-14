@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart.tui
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import fountain::f_chart.*
 import fountain::f_svg.SvgColor
@@ -53,7 +55,7 @@ internal func tuiContrastColor(color: String): String {
 
 /** 去掉字符串中的 ANSI CSI 序列，便于测试断言纯文本。 */
 internal func tuiStripAnsi(text: String): String {
-    let bytes = text.toArray()
+    let bytes = text.unsafeBytes()
     let builder = StringBuilder()
     var index = 0
     while (index < bytes.size) {

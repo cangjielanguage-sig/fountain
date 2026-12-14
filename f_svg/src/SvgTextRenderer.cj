@@ -1634,7 +1634,7 @@ private func bidiSegmentLevels(
     }
     let base: Int64 = if (baseRtl) { 1 } else { 0 }
     let paragraphDirection = if (baseRtl) { SvgDirection.Rtl } else { SvgDirection.Ltr }
-    let codePointArray = codePoints.toArray()
+    let codePointArray = codePoints.unsafeData()
     let levels = svgBidiLevels(codePointArray, baseRtl)
     let overrideLevels = svgBidiOverrideLevels(codePointArray, baseRtl)
     for (offset in 0..levels.size) {

@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.io.OutputStream
 import stdx.crypto.digest.{HMAC, HashType}
@@ -745,7 +747,7 @@ public class ImapClient <: Resource {
 
     /** 拆出 `* <n> <NAME> <rest>`；不合形状的返回空 name。 */
     private func untaggedHead(line: String): UntaggedHead {
-        let bytes = line.toArray()
+        let bytes = line.unsafeBytes()
         var index = 0
         if (bytes.size == 0 || bytes[0] != b'*') {
             return UntaggedHead("", 0, "")

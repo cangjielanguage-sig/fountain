@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -86,7 +88,7 @@ public class StreamgraphChart <: Chart {
             ))
             seriesIndex++
         }
-        let series = seriesList.toArray()
+        let series = seriesList.unsafeData()
         let columns = columnCount
 
         let labels = ArrayList<String>()

@@ -67,7 +67,7 @@ private func isRuneAlignedPrefix(text: String, cut: String, limit: Int64): Bool 
         return false
     }
     if (cut.size < text.size) {
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         let next = bytes[cut.size]
         if ((next & 0xC0u8) == 0x80u8) {
             return false

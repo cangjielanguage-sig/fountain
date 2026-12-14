@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_email.model
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import fountain::f_base.StringGenerator
 
@@ -156,7 +158,7 @@ public class EmailAddress <: ToString {
     }
 
     private static func lastIndexOfTopLevel(text: String, target: Rune): Int64 {
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         var inQuote = false
         var escaped = false
         var i = 0
@@ -322,7 +324,7 @@ public class AddressList <: Iterable<EmailAddress> & ToString {
         var inQuote = false
         var inAngle = false
         var escaped = false
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         var i = 0
         while (i < bytes.size) {
             let b = bytes[i]

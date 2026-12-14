@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -114,7 +116,7 @@ public class LearningCurveChart <: Chart {
             ))
             seriesIndex++
         }
-        let series = seriesList.toArray()
+        let series = seriesList.unsafeData()
 
         var dataMinX = series[0].points[0][0]
         var dataMaxX = series[0].points[0][0]

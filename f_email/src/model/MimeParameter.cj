@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_email.model
 
+
+import fountain::f_base.*
 import std.collection.{ArrayList, HashMap}
 import fountain::f_base.StringGenerator
 
@@ -319,7 +321,7 @@ public class MimeParameter {
     }
 
     static func percentDecode(text: String): Array<Byte> {
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         let out = ArrayList<Byte>()
         var i = 0
         while (i < bytes.size) {

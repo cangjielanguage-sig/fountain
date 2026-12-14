@@ -179,7 +179,7 @@ class ReadBufferReuse_test {
         var index = 0
         for (length in lengths) {
             let body = fillText(tagOf(index), length)
-            let bytes = body.toArray()
+            let bytes = body.unsafeBytes()
             let step = (length + 3) / 4
             let server = RawHttpServer({sock, w =>
                 writeText(sock,

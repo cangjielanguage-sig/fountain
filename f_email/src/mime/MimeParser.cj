@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_email.mime
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.fs.{File, OpenMode, Path, removeIfExists}
 import std.io.InputStream
@@ -381,7 +383,7 @@ public class MimeParser {
     }
 
     private static func validBoundary(boundary: String): Bool {
-        let size = boundary.toArray().size
+        let size = boundary.unsafeBytes().size
         size >= 1 && size <= 70
     }
 

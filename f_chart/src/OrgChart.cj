@@ -122,7 +122,7 @@ public class OrgChart <: Chart {
             throw chartInvalidValue("nodes", "必须恰好有一个根节点")
         }
         let rootNode = roots[0]
-        let nodeArrayValue = nodes.toArray()
+        let nodeArrayValue = nodes.unsafeData()
         orgLayout(nodeArrayValue, rootNode, nodeWidth, nodeHeight, levelGap, layout == "horizontal")
 
         let frame = ChartFrame(config, false, 0.0, 0.0)

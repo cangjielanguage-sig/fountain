@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -84,7 +86,7 @@ public class CandlestickChart <: Chart {
             candles.add(Candle(date, open, high, low, close))
             itemIndex++
         }
-        let candleArray = candles.toArray()
+        let candleArray = candles.unsafeData()
 
         let labels = ArrayList<String>()
         if (!config.xAxis.labels.isEmpty()) {

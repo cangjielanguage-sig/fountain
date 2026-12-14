@@ -176,7 +176,7 @@ public class MQClient <: Resource {
             }
             throw MQConnectionException("no node owns topic '${topic}'")
         }
-        let owners = accepted.toArray()
+        let owners = accepted.unsafeData()
         subscriptions.add(subscribedId, MQSubscription(subscribedId, topic, subscribeGroup, autoAck, owners))
         ownership.put(topic, owners)
         subscribedId

@@ -112,7 +112,7 @@ public class PackageBuffer_test {
 
     /** 十六进制串还原为字节，用于 golden 常量对比。 */
     private static func unhex(hex: String): Array<Byte> {
-        let chars = hex.toArray()
+        let chars = hex.unsafeBytes()
         let out = ArrayList<Byte>()
         var i = 0
         while (i + 1 < chars.size) {

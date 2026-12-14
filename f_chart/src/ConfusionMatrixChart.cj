@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -86,7 +88,7 @@ public class ConfusionMatrixChart <: Chart {
             matrix.add(row.toArray())
             rowIndex++
         }
-        let rawMatrix = matrix.toArray()
+        let rawMatrix = matrix.unsafeData()
         let displayMatrix = confusionNormalize(rawMatrix, normalize)
 
         var maxValue = 0.0

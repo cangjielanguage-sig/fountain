@@ -84,7 +84,7 @@ public class VolcanoChart <: Chart {
             points.add(VolcanoPoint(x, y, json.string("label", default: "")))
             itemIndex++
         }
-        let pointArray = points.toArray()
+        let pointArray = points.unsafeData()
 
         var xMin = minFloat(-foldChangeThreshold, pointArray[0].x)
         var xMax = maxFloat(foldChangeThreshold, pointArray[0].x)
