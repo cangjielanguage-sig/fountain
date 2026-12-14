@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_dbd.multid
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.convert.*
 import std.unicode.UnicodeStringExtension
@@ -79,7 +80,7 @@ protected struct MultiDConfig {
                 case None => ()
             }
         }
-        weights.toArray()
+        weights.unsafeData()
     }
 
     public static func getInitSize(): Int64 {
@@ -173,6 +174,6 @@ protected struct MultiDConfig {
                 result.add(text)
             }
         }
-        result.toArray()
+        result.unsafeData()
     }
 }

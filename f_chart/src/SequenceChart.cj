@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_chart
 
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.math.*
 import fountain::f_data.json.*
@@ -212,6 +213,6 @@ public class SequenceChart <: Chart {
             ))
             index++
         }
-        messages.toArray()
+        messages.unsafeData()
     }
 }

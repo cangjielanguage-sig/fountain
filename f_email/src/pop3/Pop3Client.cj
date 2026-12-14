@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.pop3
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashSet}
 import fountain::f_base.StringGenerator
 import std.io.OutputStream
@@ -326,7 +327,7 @@ public class Pop3Client <: Resource {
             }
             out.add(parseUidl(line))
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     public func uidl(message: Int64): String {

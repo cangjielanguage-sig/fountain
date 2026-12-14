@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.condition
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.time.DateTime
 import fountain::f_jit.{Compiler, JitFunction}
@@ -170,7 +171,7 @@ public class JitExpression {
             }
             out.add((pattern.binding, hostType))
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 强制使用内置解释器（决策表 `expr` 列 / `ExpressionMode.Interpreted`）。 */
@@ -262,7 +263,7 @@ public class JitExpression {
                 }
                 try {
                     EvalOutcome.evaluated(
-                        compiled.call<Bool>(args.toArray(), CallContext(deadline: deadline)))
+                        compiled.call<Bool>(args.unsafeData(), CallContext(deadline: deadline)))
                 } catch (e: Exception) {
                     if (JitExpression.deadlinePassed(deadline)) {
                         EvalOutcome.failed(EvalFailureKind.Timeout, e.message)
@@ -348,7 +349,7 @@ public class JitExpression {
                 "lambda 至少需要一个带类型的形参: ${source}"
             )
         }
-        names.toArray()
+        names.unsafeData()
     }
 
     /** 非 HostFact（例如动态事实）在 JIT 表达式里出现时的兜底：按 lambda 体编译解释器。 */

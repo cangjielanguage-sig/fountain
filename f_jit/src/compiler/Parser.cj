@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_base.UnsafeBytes
 import fountain::f_jit.base.LocalType
@@ -434,7 +435,7 @@ internal class Parser {
             out.add(this.parseStatement())
             this.endStatement()
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private func parseBlock(): AstStmt {

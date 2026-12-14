@@ -197,7 +197,7 @@ public class SvgStyleResolver <: ToString {
             case None => ()
         }
         this.mergedRules = rules.toArray()
-        this.mergedFontFaces = faces.toArray()
+        this.mergedFontFaces = faces.unsafeData()
         this.selectorIndex = CssSelectorIndex(this.mergedRules)
         this.preparedRoot = key
         this.hasPrepared = true

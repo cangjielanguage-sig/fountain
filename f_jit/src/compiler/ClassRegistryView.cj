@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_jit.base.ClassDescriptor
 import fountain::f_jit.base.LocalType
@@ -140,7 +141,7 @@ protected class ClassRegistryView {
                 }
             case None => ()
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     public func ctorsOf(className: String): Array<PublicCtor> {

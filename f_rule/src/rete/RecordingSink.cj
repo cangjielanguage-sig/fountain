@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap, HashSet}
 import fountain::f_rule.agenda.{Activation, ActivationSink}
 
@@ -70,7 +71,7 @@ public class RecordingSink <: ActivationSink {
             }
             i += 1
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     public func size(): Int64 {

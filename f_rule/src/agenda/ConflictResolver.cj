@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.agenda
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_rule.rule.{ConflictKey, ConflictResolver, DefaultConflictResolver}
 
@@ -84,7 +85,7 @@ public class CompositeResolver <: ConflictResolver {
     public init(resolvers: Array<ConflictResolver>) {
         let copy = ArrayList<ConflictResolver>()
             copy.add(all: resolvers)
-        this.resolvers_ = copy.toArray()
+        this.resolvers_ = copy.unsafeData()
     }
 
     public func compare(left: ConflictKey, right: ConflictKey): Ordering {

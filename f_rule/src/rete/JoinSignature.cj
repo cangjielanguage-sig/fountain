@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
+import fountain::f_base.UnsafeData
 import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import fountain::f_rule.condition.JoinConstraint
@@ -64,7 +65,7 @@ public class JoinSignature <: Hashable & Equatable<JoinSignature> & ToString {
             keys[j + 1] = current
             i += 1
         }
-        keys.toArray()
+        keys.unsafeData()
     }
 
     public static func joinKey(join: JoinConstraint): String {

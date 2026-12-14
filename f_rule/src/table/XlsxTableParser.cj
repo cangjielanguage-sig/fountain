@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.table
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.convert.*
 import std.fs.Path
@@ -76,7 +77,7 @@ public class XlsxTableParser {
             }
             out.add(XlsxTableParser.parseWorksheet(worksheet, meta))
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 指定 sheet 的决策表；sheet 不存在（或指向 `_meta`）抛 `TABLE_INVALID`。 */

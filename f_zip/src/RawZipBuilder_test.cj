@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_zip
 
+import fountain::f_base.UnsafeBytes
 import std.collection.ArrayList
 import std.io.ByteBuffer
 import stdx.compress.zlib.{CompressOutputStream, WrapType}
@@ -43,7 +44,7 @@ internal class RawEntrySpec {
 
     public init(name: String, payload: Array<Byte>) {
         this.name = name
-        this.nameBytes = name.toArray()
+        this.nameBytes = name.unsafeBytes()
         this.payload = payload
         this.uncompressedSize = payload.size
         this.crc = crc32(payload)

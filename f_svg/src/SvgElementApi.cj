@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 
 /** `getBBox` 的选项。 */
@@ -103,7 +104,7 @@ internal class SvgBBoxRequest {
             this.styles,
             viewportWidth: this.viewportWidth,
             viewportHeight: this.viewportHeight,
-            useStack: stack.toArray()
+            useStack: stack.unsafeData()
         )
     }
 

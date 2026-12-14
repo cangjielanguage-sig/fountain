@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.test
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashSet}
 import std.fs.{File, Path}
 import std.time.MonoTime
@@ -223,7 +224,7 @@ public class PerfSupport {
             items[j + 1] = current
             i += 1
         }
-        items.toArray()
+        items.unsafeData()
     }
 }
 
@@ -312,7 +313,7 @@ public class PerfFixture {
             out.add(fact(i))
             i += 1
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 第 `index` 条事实；`index >= count` 时仍可用来构造增量插入的样本。 */

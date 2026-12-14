@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
+import fountain::f_base.UnsafeData
 import fountain::f_base.StringGenerator
 import std.collection.{ArrayList, HashMap, HashSet}
 import std.sync.Mutex
@@ -270,7 +271,7 @@ public class NetworkBuilder {
             keys[j + 1] = currentKey
             i += 1
         }
-        items.toArray()
+        items.unsafeData()
     }
 
     private static func sortJoins(joins: ArrayList<JoinConstraint>): Unit {

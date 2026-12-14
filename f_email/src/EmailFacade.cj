@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.fs.{Directory, File, Path, exists}
 import std.io.InputStream
@@ -337,7 +338,7 @@ public class Email <: Resource {
                     )
                     index += 1
                 }
-                return out.toArray()
+                return out.unsafeData()
         }
     }
 

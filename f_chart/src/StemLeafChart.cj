@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -198,5 +199,5 @@ internal func stemLeafRows(
     if (hasRow) {
         rows.add(StemLeafRow(currentStem, currentLeaves.toArray()))
     }
-    rows.toArray()
+    rows.unsafeData()
 }

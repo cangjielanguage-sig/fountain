@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.pop3
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_base.StringGenerator
 
@@ -145,7 +146,7 @@ public struct Pop3Capabilities {
             for (mechanism in args("SASL")) {
                 out.add(mechanism.toAsciiUpper())
             }
-            out.toArray()
+            out.unsafeData()
         }
     }
 

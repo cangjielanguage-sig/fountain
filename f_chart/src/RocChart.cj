@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_data.json.*
 import fountain::f_svg.{SvgBuilder, SvgViewBox, formatSvgNumber}
@@ -197,7 +198,7 @@ public class RocChart <: Chart {
                 j--
             }
         }
-        sorted.toArray()
+        sorted.unsafeData()
     }
 
     private func resolveRange(

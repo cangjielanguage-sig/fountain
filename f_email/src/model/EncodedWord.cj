@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.model
 
 
+import fountain::f_base.UnsafeData
 import fountain::f_base.UnsafeBytes
 import std.collection.ArrayList
 import fountain::f_base.StringGenerator
@@ -238,7 +239,7 @@ public class EncodedWord {
             out.add(b)
             i += 1
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 在 `i` 处尝试解析一个 encoded-word；失败返回 `None`（宽松模式按普通文本处理）。 */

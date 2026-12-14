@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_base.StringGenerator
 import fountain::f_jit.base.LocalType
@@ -109,7 +110,7 @@ protected class CaptureDescriptor {
                 out.add(e.name)
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     public func describe(): String {

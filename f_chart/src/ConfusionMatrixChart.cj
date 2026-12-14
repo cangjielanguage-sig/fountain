@@ -224,7 +224,7 @@ internal func confusionNormalize(
             }
         }
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 /** 单元格文本：原始计数取整，归一化值保留两位小数。 */

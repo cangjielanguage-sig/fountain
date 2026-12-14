@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_svg.formatSvgNumber
@@ -101,7 +102,7 @@ internal func chartNiceTicks(min: Float64, max: Float64, count: Int64): Array<Fl
         value += step
         guard++
     }
-    ticks.toArray()
+    ticks.unsafeData()
 }
 
 /** 按 `labelFormat` 格式化刻度，`{value}` 为占位符。 */

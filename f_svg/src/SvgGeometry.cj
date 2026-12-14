@@ -614,7 +614,7 @@ private func quadraticRootsInUnit(a: Float64, b: Float64, c: Float64): Array<Flo
             }
         }
     }
-    roots.toArray()
+    roots.unsafeData()
 }
 
 private func quadraticBounds(

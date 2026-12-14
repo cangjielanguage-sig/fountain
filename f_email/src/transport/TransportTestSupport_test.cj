@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.transport
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.io.{InputStream, OutputStream}
 
@@ -96,6 +97,6 @@ class RecordingTrace <: MailTrace {
         for ((_, line) in lines) {
             out.add(line)
         }
-        out.toArray()
+        out.unsafeData()
     }
 }

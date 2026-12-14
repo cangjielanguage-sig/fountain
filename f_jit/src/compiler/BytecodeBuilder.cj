@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_base.StringGenerator
 import fountain::f_jit.base.SourcePos
@@ -279,7 +280,7 @@ internal class BytecodeBuilder {
 
     /** 待落地站点（按发射顺序）。 */
     public func pendingSites(): Array<PendingSite> {
-        this.sites.toArray()
+        this.sites.unsafeData()
     }
 
     // ==================================================================
@@ -383,7 +384,7 @@ internal class BytecodeBuilder {
 
     /** 槽类型表（`Assembler` 据此产出 `LocalTypes` 与类型表段）。 */
     public func slotTypeTable(): Array<UInt16> {
-        this.slotTypes.toArray()
+        this.slotTypes.unsafeData()
     }
 
     /** 本函数的常量表（`PUSH_KH` 校验用）。 */

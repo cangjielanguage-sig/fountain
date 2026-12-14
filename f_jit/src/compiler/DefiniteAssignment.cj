@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.collection.HashMap
 import fountain::f_jit.base.LocalType
@@ -564,7 +565,7 @@ internal class DefiniteAssignment {
                 out.add(k)
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private static func sameKeys(a: Array<String>, b: Array<String>): Bool {

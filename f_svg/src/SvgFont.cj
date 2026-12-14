@@ -307,7 +307,7 @@ internal func splitSvgFontFamilies(family: String): Array<String> {
             result.add(part.toAsciiLower())
         }
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 /** 去掉成对的单双引号。 */

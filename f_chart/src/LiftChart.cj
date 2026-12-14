@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -212,5 +213,5 @@ internal func sortLiftPoints(points: Array<Array<Float64>>): Array<Array<Float64
             j--
         }
     }
-    sorted.toArray()
+    sorted.unsafeData()
 }

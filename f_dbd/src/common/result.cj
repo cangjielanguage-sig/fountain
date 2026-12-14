@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_dbd.common
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashSet}
 import std.database.sql.*
 import std.io.InputStream
@@ -72,7 +73,7 @@ public class QueryResultImpl <: QueryResult {
         for (info in payload.columnInfos) {
             list.add(info)
         }
-        this.infos_ = list.toArray()
+        this.infos_ = list.unsafeData()
     }
 
     public prop columnInfos: Array<ColumnInfo> {

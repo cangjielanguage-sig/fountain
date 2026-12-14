@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_xml
 
+import fountain::f_base.UnsafeData
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.ArrayList
@@ -622,7 +623,7 @@ internal func referenceSyntheticBytes(count: Int64): Array<Byte> {
         out.add(all: referenceRecord(i).toArray())
     }
     out.add(all: "</root>".toArray())
-    out.toArray()
+    out.unsafeData()
 }
 
 /** 旧基准的贪心条数：取「整条记录之和不超过目标值」的最大值。 */

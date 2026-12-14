@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_excel
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.env
 import std.fs.{File, OpenMode, Path, removeIfExists}
@@ -259,7 +260,7 @@ public class ExcelSheetStream {
         for (entry in info.sheets) {
             out.add(entry.name)
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     public func rows(sheet: String): ?RowReader {

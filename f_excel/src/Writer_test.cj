@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_excel
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.convert.*
 import std.io.ByteBuffer
@@ -47,7 +48,7 @@ public class Writer_test {
             for (entry in reader.entries()) {
                 out.add(entry.name)
             }
-            out.toArray()
+            out.unsafeData()
         } finally {
             reader.close()
         }

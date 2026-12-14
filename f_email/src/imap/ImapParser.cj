@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_email.imap
 
 
+import fountain::f_base.UnsafeData
 import fountain::f_base.UnsafeBytes
 import std.collection.ArrayList
 import fountain::f_email.model.{LimitKind, MailLimitException, MailProtocolException}
@@ -57,7 +58,7 @@ public class ImapParser {
             tokens.add(parsed.value)
             index = parsed.next
         }
-        tokens.toArray()
+        tokens.unsafeData()
     }
 
     private static func parseOne(bytes: Array<Byte>, start: Int64, depth: Int64): ParsedToken {

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.fact
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.math.numeric.*
 import std.time.*
@@ -228,6 +229,6 @@ class TestSet <: ReadOnlySet<Any> {
     }
 
     public func toArray(): Array<Any> {
-        this.items.toArray()
+        this.items.unsafeData()
     }
 }

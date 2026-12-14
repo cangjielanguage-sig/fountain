@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_chart
 
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -227,5 +228,5 @@ internal func arcNodeOrder(totals: Array<Float64>): Array<Int64> {
             j--
         }
     }
-    order.toArray()
+    order.unsafeData()
 }

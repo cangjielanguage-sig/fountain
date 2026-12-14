@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rule
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_rule.condition.*
 import fountain::f_rule.exception.*
@@ -57,7 +58,7 @@ class ConditionExpander {
             named.add(item.withId("${rule.id}#${index}"))
             index += 1
         }
-        named.toArray()
+        named.unsafeData()
     }
 
     /** 析取范式：返回所有合取项。 */
@@ -189,7 +190,7 @@ class ConditionExpander {
             scripts.add(all: conjunction.scripts_)
 
         Rule(rule.id, rule.salience, rule.factSpace, rule.explicitSpace, rule.activationGroup,
-            patterns.toArray(), joins.toArray(), scripts.toArray(), rule.actions, rule.order,
+            patterns.unsafeData(), joins.unsafeData(), scripts.toArray(), rule.actions, rule.order,
             rule.condition, rule.conditionType, rule.conditionClauses)
     }
 

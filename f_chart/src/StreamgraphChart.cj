@@ -248,7 +248,7 @@ internal func streamBaseline(totals: Array<Float64>, mode: String): Array<Float6
                 )
             }
         }
-        return smoothed.toArray()
+        return smoothed.unsafeData()
     }
-    baseline.toArray()
+    baseline.unsafeData()
 }

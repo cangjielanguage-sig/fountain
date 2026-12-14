@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.math.*
 
@@ -494,7 +495,7 @@ private func reverseContour(points: Array<SvgPoint>): Array<SvgPoint> {
         reversed.add(points[index])
         index--
     }
-    reversed.toArray()
+    reversed.unsafeData()
 }
 
 private func circleOutline(circle: SvgCircle, style: SvgStrokeStyle): ?Array<Array<SvgPoint>> {
@@ -559,7 +560,7 @@ private func dashPieces(points: Array<SvgPoint>, closed: Bool, style: SvgStrokeS
         let duplicated = ArrayList<Float64>()
             duplicated.add(all: pattern)
             duplicated.add(all: pattern)
-        pattern = duplicated.toArray()
+        pattern = duplicated.unsafeData()
     }
     var offset = fmod(style.dashOffset, sum)
     if (offset < 0.0) {

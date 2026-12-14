@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.math.*
 
@@ -613,7 +614,7 @@ public class SvgRenderer {
                                 transformed.add(points.toArray())
                             }
                             raster.fillContoursShader(
-                                transformed.toArray(),
+                                transformed.unsafeData(),
                                 SvgFillRule.Nonzero,
                                 opacity,
                                 shader
@@ -1004,7 +1005,7 @@ private func scaleStrokeDash(values: Array<Float64>, scale: Float64): Array<Floa
     for (value in values) {
         scaled.add(value * scale)
     }
-    scaled.toArray()
+    scaled.unsafeData()
 }
 
 private func rectPathData(box: SvgBounds): SvgPathData {

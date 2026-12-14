@@ -676,7 +676,7 @@ public class ImapClient <: Resource {
             let literals: Array<Array<Byte>> = if (streamed) {
                 []
             } else {
-                [bodyBytes.toArray()]
+                [bodyBytes.unsafeData()]
             }
             let meta = parseFetchMeta(tokens.toArray(), head.number, literals: literals)
             metas.add(meta)
@@ -704,7 +704,7 @@ public class ImapClient <: Resource {
                     )
             }
         }
-        metas.toArray()
+        metas.unsafeData()
     }
 
     private func valReadLiteralBytes(length: Int64): Array<Byte> {
@@ -1276,7 +1276,7 @@ public class ImapClient <: Resource {
                         parsed.add(text)
                     }
                 }
-                mailboxPermanentFlags = parsed.toArray()
+                mailboxPermanentFlags = parsed.unsafeData()
             case _ => ()
         }
     }

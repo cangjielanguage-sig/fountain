@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.table
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import fountain::f_rule.exception.{RuleErrorCode, RuleException}
 import fountain::f_rule.fact.ValueKey
@@ -198,6 +199,6 @@ public class HitAggregator {
             items[j + 1] = current
             i += 1
         }
-        items.toArray()
+        items.unsafeData()
     }
 }

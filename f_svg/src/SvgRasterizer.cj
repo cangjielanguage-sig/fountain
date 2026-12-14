@@ -267,7 +267,7 @@ public class SvgRasterizer {
             quantizeSteps: quantizeSteps
         )
         this.fillContoursShader(
-            transformed.toArray(),
+            transformed.unsafeData(),
             SvgFillRule.Nonzero,
             opacity,
             { x, y =>

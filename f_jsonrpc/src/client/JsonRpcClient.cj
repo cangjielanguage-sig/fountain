@@ -15,6 +15,8 @@ limitations under the License.
  */
 package fountain::f_jsonrpc.client
 
+import fountain::f_base.UnsafeBytes
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.io.IOException
 import std.sync.AtomicInt64
@@ -151,7 +153,7 @@ public class JsonRpcClient {
                                 None))))
             }
         }
-        responses.toArray()
+        responses.unsafeData()
     }
 
     public func close(): Unit {

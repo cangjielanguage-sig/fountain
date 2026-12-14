@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_base.StringGenerator
 import fountain::f_email.model.{EncodedWord, MailProtocolException}
@@ -844,7 +845,7 @@ func parseParams(value: ImapValue): Array<(String, String)> {
         }
         index += 2
     }
-    out.toArray()
+    out.unsafeData()
 }
 
 func findDisposition(items: Array<ImapValue>, from: Int64): ?(String, Array<(String, String)>) {

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -227,7 +228,7 @@ public class SwarmChart <: Chart {
                 j--
             }
         }
-        sorted.toArray()
+        sorted.unsafeData()
     }
 }
 
@@ -259,5 +260,5 @@ internal func swarmOffsets(count: Int64, jitter: Float64, side: String): Array<F
     for (offset in raw) {
         result.add(if (maxAbs > 0.0) { offset / maxAbs * jitter } else { 0.0 })
     }
-    result.toArray()
+    result.unsafeData()
 }

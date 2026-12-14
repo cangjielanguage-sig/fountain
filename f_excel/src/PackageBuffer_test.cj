@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_excel
 
+import fountain::f_base.UnsafeBytes
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.io.ByteBuffer
 import std.unittest.*
@@ -119,7 +121,7 @@ public class PackageBuffer_test {
             out.add(Byte((nibble(chars[i]) << 4) | nibble(chars[i + 1])))
             i += 2
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private static func nibble(c: UInt8): Int64 {

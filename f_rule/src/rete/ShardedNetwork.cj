@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.sync.Mutex
 import fountain::f_rule.agenda.{Activation, ActivationSink}
@@ -119,7 +120,7 @@ public class ShardedNetwork {
 
     /** 声明顺序的空间列表。 */
     public func spaces(): Array<String> {
-        spaces_.toArray()
+        spaces_.unsafeData()
     }
 
     public func network(space: String): ?ReteNetwork {

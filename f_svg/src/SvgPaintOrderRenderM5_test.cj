@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -142,7 +143,7 @@ public class SvgPaintOrderRenderM5_test {
                 result.add(command.matrix.toString())
             }
         }
-        result.toArray()
+        result.unsafeData()
     }
 
     /** markers 位于中间时，填充先、marker 次、描边最后。 */

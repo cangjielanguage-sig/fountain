@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.bytecode
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 
 /**
@@ -255,6 +256,6 @@ public class ByteWriter {
 
     /** 取出产物（快照，不共享内部缓冲）。 */
     public func take(): Array<UInt8> {
-        this.buf.toArray()
+        this.buf.unsafeData()
     }
 }

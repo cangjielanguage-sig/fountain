@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart.tui
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_chart.*
@@ -41,7 +42,7 @@ internal func tuiResolveLabels(config: ChartConfig, count: Int64): Array<String>
     for (index in 0..count) {
         labels.add((index + 1).toString())
     }
-    labels.toArray()
+    labels.unsafeData()
 }
 
 /** 从数值集合计算值域；`includeZero` 用于柱状图强制包含 0。 */

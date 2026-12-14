@@ -983,7 +983,7 @@ public class FStoreVectorStore <: VectorStore {
                 case None => ()
             }
         }
-        rows.toArray()
+        rows.unsafeData()
     }
 
     private static func partOf(key: String, prefix: String): Int64 {

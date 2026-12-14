@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.pop3
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_email.model.MailProtocolException
 import fountain::f_email.transport.{DotUnstuffReader, LineChannel}
@@ -166,7 +167,7 @@ class Pop3Multiline {
         if (start < bytes.size) {
             lines.add(String.fromUtf8(slice(bytes, start, bytes.size)))
         }
-        lines.toArray()
+        lines.unsafeData()
     }
 
     private static func slice(bytes: Array<Byte>, from: Int64, to: Int64): Array<Byte> {

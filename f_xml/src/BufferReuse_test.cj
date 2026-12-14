@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_xml
 
+import fountain::f_base.UnsafeData
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.ArrayList
@@ -35,7 +36,7 @@ public class BufferReuse_test {
                 case None => break
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private func lexerOf(text: String, bufSize!: Int64 = 8192): Lexer {

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -300,5 +301,5 @@ internal func alluvialHeights(totals: Array<Float64>, available: Float64, gap: F
             heights.add(total / sum * usable)
         }
     }
-    heights.toArray()
+    heights.unsafeData()
 }

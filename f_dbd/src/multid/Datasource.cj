@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_dbd.multid
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.database.sql.{Connection, Datasource}
 import std.sync.AtomicBool
@@ -49,7 +50,7 @@ public class MultiDatasource <: Datasource {
             let datasource = DbdDatasource(node, opts: opts)
             builtDatasources.add(datasource)
         }
-        this.datasources = builtDatasources.toArray()
+        this.datasources = builtDatasources.unsafeData()
 
         // 先校验权重与算法：配置写错时不该先把池（及其后台线程）建出来再抛异常。
         let weights = effectiveWeights(nodes, url)
@@ -87,7 +88,7 @@ public class MultiDatasource <: Datasource {
                 maxWaiting: maxWaiting,
                 checkSql: checkSql))
         }
-        this.pools = builtPools.toArray()
+        this.pools = builtPools.unsafeData()
 
         let balance = LoadBalance<Int64, Unit, Connection>(0, algorithm)
         // 权重为 0 的节点不注册：累计权重会与前一节点相同，TreeMap 会把前一个覆盖掉。

@@ -86,5 +86,5 @@ internal func tuiPlainLines(svg: String): Array<String> {
     if (!result.isEmpty() && result[result.size - 1].isEmpty()) {
         result.remove(at: result.size - 1)
     }
-    result.toArray()
+    result.unsafeData()
 }

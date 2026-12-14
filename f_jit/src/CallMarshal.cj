@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_data.json.{JsonArray, JsonNull, JsonObject, JsonValue}
 import fountain::f_jit.base.ErrCode
@@ -163,7 +164,7 @@ protected class CallMarshal {
             out.add({ v => this.marshalArg(tt, v) })
             i = i + 1
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 13 型实参：单次 `is` 验签 → tag=10 pin（失败 19，site=-1）。 */

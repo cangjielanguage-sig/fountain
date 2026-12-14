@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.UnsafeData
 import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.convert.*
@@ -3589,7 +3590,7 @@ internal class Lowerer {
         for (p in lambda.params) {
             out.add(p.typeAnn.code())
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private static func retTypeOf(lambda: LambdaAst): UInt16 {

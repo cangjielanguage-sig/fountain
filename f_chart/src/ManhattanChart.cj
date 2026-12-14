@@ -284,5 +284,5 @@ internal func manhattanPositions(
         previousMax = groupMax
         firstGroup = false
     }
-    positions.toArray()
+    positions.unsafeData()
 }

@@ -165,6 +165,6 @@ public class SvgTextPathLayout {
         if (truncated) {
             this.warnings.add("文本长度超过 textPath 路径长度，超出部分已截断")
         }
-        result.toArray()
+        result.unsafeData()
     }
 }

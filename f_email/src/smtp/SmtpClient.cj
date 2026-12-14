@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.smtp
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_base.StringGenerator
 import std.io.OutputStream
@@ -284,7 +285,7 @@ public class SmtpClient <: Resource {
             all.add(all: rejected)
             return SendReport(
                 prepared.messageId,
-                rejected: all.toArray(),
+                rejected: all.unsafeData(),
                 reply: SmtpReply(554, ["aborted"]),
                 aborted: true
             )

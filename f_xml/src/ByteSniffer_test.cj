@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_xml
 
+import fountain::f_base.UnsafeData
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.ArrayList
@@ -29,7 +30,7 @@ public class ByteSniffer_test {
         let out = ArrayList<Byte>()
             out.add(all: a)
             out.add(all: b)
-        out.toArray()
+        out.unsafeData()
     }
 
     /** UTF-8 BOM 被识别，且前缀完整保留（含 BOM）。 */

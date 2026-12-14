@@ -150,7 +150,7 @@ public class HeaderMap {
                 out.add(key)
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     public func clear(): Unit {

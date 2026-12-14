@@ -15,6 +15,7 @@ limitations under the License.
 */
 macro package fountain::f_jit.macros
 
+import fountain::f_base.UnsafeData
 import std.ast.*
 import std.collection.ArrayList
 import fountain::f_base.StringGenerator
@@ -142,7 +143,7 @@ private func splitTopLevel(ts: Tokens): Array<Tokens> {
     if (cur.size > 0) {
         out.add(cur)
     }
-    out.toArray()
+    out.unsafeData()
 }
 
 /** `( T1, T2 ) -> R` → `FunSig`。类型 token 只要求「非标点」（`Int64` 等有专用 kind）。 */

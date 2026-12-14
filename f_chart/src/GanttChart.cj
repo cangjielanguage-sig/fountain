@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_chart
 
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.math.*
 import fountain::f_data.json.*
@@ -207,6 +208,6 @@ public class GanttChart <: Chart {
             tasks.add(GanttTask(id, name, startDay, endDay, progress, dependsOn, color))
             index++
         }
-        tasks.toArray()
+        tasks.unsafeData()
     }
 }

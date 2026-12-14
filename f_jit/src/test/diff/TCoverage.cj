@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.test.diff
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 
 /**
@@ -161,5 +162,5 @@ public func allTMappings(): Array<TMapping> {
         out.add(all: T_MAP_IN_SCOPE)
         out.add(all: T_MAP_M2)
         out.add(all: T_MAP_M3)
-    out.toArray()
+    out.unsafeData()
 }

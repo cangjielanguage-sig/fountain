@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_xml
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.io.OutputStream
 import cangjie_tpc::charset4cj.charset.encoding.{Encoder, Decoder}
@@ -350,7 +351,7 @@ public class XmlWriter {
                 out.add(0x3F)
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     // ---------------------------------------------------------------- 文档部件

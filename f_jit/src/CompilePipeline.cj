@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_base.StringGenerator
 import fountain::f_jit.base.DummyDiagnosticsSink
@@ -322,7 +323,7 @@ protected class CompilePipeline {
         for (c in ctors) {
             out.add(UserHelperEntry(params: c.params, ret: LocalType.HOST_OBJECT, impl: c.adapter))
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 转储缓冲槽数上限（目录全域）。 */

@@ -147,5 +147,5 @@ private func cssVarPush(visited: Array<String>, name: String): Array<String> {
     let next = ArrayList<String>()
         next.add(all: visited)
     next.add(name)
-    next.toArray()
+    next.unsafeData()
 }

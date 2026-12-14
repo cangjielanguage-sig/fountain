@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.fact
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap, ReadOnlySet}
 import std.math.numeric.Decimal
 import std.time.DateTime
@@ -115,7 +116,7 @@ public class DynamicFact <: Fact & IdentifiedFact {
 
     /** 当前字段名（声明顺序，批量构造时按写入顺序）。 */
     public func fields(): Array<String> {
-        order_.toArray()
+        order_.unsafeData()
     }
 
     private func ensureMutable(): Unit {

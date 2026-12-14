@@ -210,5 +210,5 @@ internal func ecdfPoints(values: Array<Float64>): Array<Array<Float64>> {
     for (index in 0..count) {
         points.add([sorted[index], Float64(index + 1) / Float64(count)])
     }
-    points.toArray()
+    points.unsafeData()
 }

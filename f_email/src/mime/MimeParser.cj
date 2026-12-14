@@ -273,7 +273,7 @@ public class MimeParser {
             part.body = PartBody.Parts(
                 Multipart(
                     boundary.getOrThrow(),
-                    parts: children.toArray(),
+                    parts: children.unsafeData(),
                     preamble: scanner.preamble,
                     epilogue: scanner.epilogue
                 )

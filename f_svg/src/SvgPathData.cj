@@ -330,7 +330,7 @@ private func absolutePairs(
         result.add(currentY + values[index + 1])
         index += 2
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 /**
@@ -407,7 +407,7 @@ private class SvgPathScanner {
                 }
             }
         }
-        commands.toArray()
+        commands.unsafeData()
     }
 
     private func readGroup(arity: Int64): Array<Float64> {

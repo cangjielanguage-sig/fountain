@@ -112,7 +112,7 @@ public class LearningCurveChart <: Chart {
             seriesList.add(LearningSeries(
                 json.string("name", default: (seriesIndex + 1).toString()),
                 sortLiftPoints(raw.toArray()),
-                stdValues.toArray()
+                stdValues.unsafeData()
             ))
             seriesIndex++
         }

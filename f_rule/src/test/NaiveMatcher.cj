@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.test
 
+import fountain::f_base.UnsafeData
 import fountain::f_base.StringGenerator
 import std.collection.{ArrayList, HashMap}
 import fountain::f_rule.runtime.RuleRuntime
@@ -115,7 +116,7 @@ public class NaiveMatcher {
             for (source in rule.scripts) {
                 compiled.add(JitExpression.of(source, compiler))
             }
-            scripts[rule.id] = compiled.toArray()
+            scripts[rule.id] = compiled.unsafeData()
         }
     }
 

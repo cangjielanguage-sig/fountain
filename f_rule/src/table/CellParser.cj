@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.table
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.convert.*
 import std.time.{DateTime, Month}
@@ -165,7 +166,7 @@ public class CellParser {
         for (part in inner.split(",")) {
             out.add(CellParser.parseValue(part, fieldType))
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private static func list(text: String): Array<Any> {

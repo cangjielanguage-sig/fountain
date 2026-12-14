@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -24,7 +25,7 @@ internal func m5CodePoints(text: String): Array<Int64> {
     for (rune in text.runes()) {
         result.add(Int64(UInt32(rune)))
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 @Test

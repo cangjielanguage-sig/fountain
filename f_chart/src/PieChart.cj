@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_chart
 
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -168,7 +169,7 @@ internal func pieFractions(values: Array<Float64>): Array<Float64> {
     for (value in values) {
         fractions.add(value / total)
     }
-    fractions.toArray()
+    fractions.unsafeData()
 }
 
 /** 占比 → 一位小数百分比。 */

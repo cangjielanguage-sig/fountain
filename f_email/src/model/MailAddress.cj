@@ -404,6 +404,6 @@ public class AddressList <: Iterable<EmailAddress> & ToString {
             current.append(ch)
         }
         out.add(current.toString())
-        out.toArray()
+        out.unsafeData()
     }
 }

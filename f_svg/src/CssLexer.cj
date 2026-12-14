@@ -198,7 +198,7 @@ public class CssLexer {
                 tokens.add(CssToken(kind, this.text[start..i], start))
             }
         }
-        tokens.toArray()
+        tokens.unsafeData()
     }
 }
 

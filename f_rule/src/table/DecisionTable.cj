@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.table
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.sync.Mutex
 import fountain::f_jit.Compiler
@@ -149,7 +150,7 @@ public class DecisionTable <: TableSource {
                 out.add(column)
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 是否走惰性行来源（流式 XLSX 表）；此时 [rows] 为空。 */

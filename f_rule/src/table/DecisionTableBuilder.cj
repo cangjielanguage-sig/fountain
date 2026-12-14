@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.table
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_rule.exception.{RuleErrorCode, RuleException}
 import fountain::f_rule.fact.FieldType
@@ -184,7 +185,7 @@ public class DecisionTableBuilder {
         }
         DecisionTableBuilder.ensureSingleBinding(id_, columns_.toArray())
         DecisionTable(id_, name_, version_, factSpace_, factType_, hitPolicy_, columns_.toArray(),
-            rows_.toArray(), salience_, outputOrder_.toArray(), columnTypes: columnTypes_.toArray(),
+            rows_.unsafeData(), salience_, outputOrder_.unsafeData(), columnTypes: columnTypes_.toArray(),
             rowSource: rowSource_)
     }
 

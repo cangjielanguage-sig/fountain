@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.backend
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_jit.bytecode.FuncEntry
 import fountain::f_jit.bytecode.LoadedUnit
@@ -63,6 +64,6 @@ public class X86Compiler {
         let out = ArrayList<UInt8>()
             out.add(all: pre)
             out.add(all: body)
-        out.toArray()
+        out.unsafeData()
     }
 }

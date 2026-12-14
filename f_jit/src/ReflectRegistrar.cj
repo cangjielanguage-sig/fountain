@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.reflect.*
 import std.sync.Mutex
@@ -747,7 +748,7 @@ protected class ReflectRegistrar {
     private static func copyFunctions(xs: Array<PredefinedFunction>): Array<PredefinedFunction> {
         let list = ArrayList<PredefinedFunction>()
             list.add(all: xs)
-        list.toArray()
+        list.unsafeData()
     }
 
     private static func replaceFunction(xs: Array<PredefinedFunction>, name: String,

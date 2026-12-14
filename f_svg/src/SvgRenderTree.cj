@@ -1074,7 +1074,7 @@ public class SvgRenderTreeBuilder {
             workingStyles,
             workingRoot,
             context.depth,
-            nextStack.toArray(),
+            nextStack.unsafeData(),
             context.fonts,
             clipQuads: childQuads,
             contextFill: useContextFrame(workingStyles, target, true),

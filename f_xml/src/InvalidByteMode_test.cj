@@ -32,7 +32,7 @@ public class InvalidByteMode_test {
         for (part in parts) {
                 out.add(all: part)
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private func countReplacement(text: String): Int64 {

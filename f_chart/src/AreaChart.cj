@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_chart
 
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_data.json.*
 import fountain::f_svg.{SvgBuilder, SvgViewBox, formatSvgNumber}
@@ -307,7 +308,7 @@ public class AreaChart <: Chart {
         for (index in 0..longest) {
             generated.add((index + 1).toString())
         }
-        generated.toArray()
+        generated.unsafeData()
     }
 
     private func validateLengths(series: ArrayList<AreaSeries>, labels: Array<String>): Unit {
