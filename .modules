@@ -54,6 +54,7 @@ f_rule
 f_probe
 f_tui
 f_hydra
+fhydra
 f_a2a
 f_llm
 fboot
