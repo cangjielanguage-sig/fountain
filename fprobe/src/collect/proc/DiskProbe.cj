@@ -276,7 +276,7 @@ private func parseSpaceDf(text: String): Array<DfRow> {
             throw ProbeException(ProbeErrorCode.COLLECT, 'df -Pk 输出缺少列: "${line}"')
         }
         rows.add(DfRow(tokens[0], requireInt(tokens[1], "df -Pk"), requireInt(tokens[2], "df -Pk"),
-            requireInt(tokens[3], "df -Pk"), requirePercent(tokens[4], "df -Pk"), joinFrom(tokens, 5)))
+            requireInt(tokens[3], "df -Pk"), requirePercent(tokens[4], "df -Pk"), String(joinFrom(tokens, 5))))
     }
     rows.toArray()
 }
@@ -300,7 +300,7 @@ private func parseInodeDf(text: String): Array<DfInodeRow> {
             throw ProbeException(ProbeErrorCode.COLLECT, 'df -Pi 输出缺少列: "${line}"')
         }
         rows.add(DfInodeRow(requireInt(tokens[1], "df -Pi"), requireInt(tokens[2], "df -Pi"),
-            requireInt(tokens[3], "df -Pi"), requirePercent(tokens[4], "df -Pi"), joinFrom(tokens, 5)))
+            requireInt(tokens[3], "df -Pi"), requirePercent(tokens[4], "df -Pi"), String(joinFrom(tokens, 5))))
     }
     rows.toArray()
 }

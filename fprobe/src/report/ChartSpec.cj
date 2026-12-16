@@ -18,6 +18,7 @@ package fountain::fprobe.report
 import std.collection.ArrayList
 import fountain::f_chart.{AreaChart, BarChart, Chart, LineChart}
 import fountain::f_data.*
+import fountain::f_base.*
 import fountain::f_data.macros.*
 
 /** 类目轴；报告目前只使用标签，不生成时间轴。 */
@@ -73,15 +74,11 @@ protected class ChartSpec {
 
     /** 由历史点构造一条类目序列；标签使用 1..N。 */
     protected static func fromValues(chartType: String, title: String, values: Array<Float64>): ChartSpec {
-        let labels: ArrayList<String> @ local! = ArrayList<String>() @ local!
+        let labels = ArrayList<String>()
         for (i in 0..values.size) {
             labels.add("${i + 1}")
         }
-        let heapLabels: Array<String> = Array<String>(labels.size, repeat: "")
-        for (i in 0..labels.size) {
-            heapLabels[i] = String(labels[i])
-        }
-        ChartSpec(chartType, title, heapLabels, values)
+        ChartSpec(chartType, title, labels.unsafeData(), values)
     }
 
     /**

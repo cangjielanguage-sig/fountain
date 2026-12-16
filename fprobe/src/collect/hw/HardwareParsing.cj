@@ -17,43 +17,29 @@ package fountain::fprobe.collect.hw
 
 import std.collection.ArrayList
 import std.convert.*
+import fountain::f_base.*
 
 /** 按空白切分一行；空字段丢弃，供硬件命令输出解析共用。 */
-func splitTokens(line: String @ local?): Array<String> {
-    let localLine: String @ local! = String(line) @ local!
-    let result: ArrayList<String> @ local! = ArrayList<String>() @ local!
-    for (part in localLine.split(" ")) {
-        let partLocal: String @ local! = String(part) @ local!
-        let trimmed: String @ local! = partLocal.trimAscii()
+func splitTokens(line: String): Array<String> {
+    let result = ArrayList<String>()
+    for (part in line.split(" ")) {
+        let trimmed = part.trimAscii()
         if (!trimmed.isEmpty()) {
             result.add(trimmed)
         }
     }
-    let out: Array<String> = Array<String>(result.size, repeat: "")
-    for (i in 0..result.size) {
-        out[i] = String(result[i])
-    }
-    out
+    result.unsafeData()
 }
 
 /** 把 `tokens[start..]` 用单空格拼回，用于恢复带空格的单位或描述。 */
-func joinTokens(tokens: Array<String> @ local?, start: Int64): String {
+exclave func joinTokens(tokens: Array<String>, start: Int64): String @ local! {
     if (start >= tokens.size) {
         return ""
     }
+    let joined = String.join(tokens[start..tokens.size], delimiter: " ")
     let builder: StringBuilder @ local! = StringBuilder() @ local!
-    let sep: String @ local! = " "
-    var first = true
-    for (i in start..tokens.size) {
-        let token: String @ local! = String(tokens[i]) @ local!
-        if (!first) {
-            builder.append(sep)
-        }
-        builder.append(token)
-        first = false
-    }
-    let joined: String @ local! = builder.toString()
-    "${joined}"
+    builder.append(joined)
+    builder.toString()
 }
 
 func tryFloat(token: String): ?Float64 {
@@ -61,29 +47,26 @@ func tryFloat(token: String): ?Float64 {
 }
 
 /** 参数中任何空白都会破坏「参数数组直传」的边界。 */
-func hasWhitespace(value: String @ local?): Bool {
-    let localValue: String @ local! = String(value) @ local!
-    localValue.contains(' ') || localValue.contains('\t') || localValue.contains('\n') ||
-        localValue.contains('\r')
+func hasWhitespace(value: String): Bool {
+    value.contains(' ') || value.contains('\t') || value.contains('\n') ||
+        value.contains('\r')
 }
 
 /** 拒绝会改变 shell 语义的字符，即使当前实现从不经过 shell。 */
-func hasShellMeta(value: String @ local?): Bool {
-    let localValue: String @ local! = String(value) @ local!
-    localValue.contains('`') || localValue.contains('$') || localValue.contains(';') ||
-        localValue.contains('&') || localValue.contains('|') || localValue.contains('<') ||
-        localValue.contains('>') || localValue.contains('\\') || localValue.contains('\'') ||
-        localValue.contains('"') || localValue.contains('(') || localValue.contains(')')
+func hasShellMeta(value: String): Bool {
+    value.contains('`') || value.contains('$') || value.contains(';') ||
+        value.contains('&') || value.contains('|') || value.contains('<') ||
+        value.contains('>') || value.contains('\\') || value.contains('\'') ||
+        value.contains('"') || value.contains('(') || value.contains(')')
 }
 
-func stripQuotes(value: String @ local?): String {
-    let localValue: String @ local! = String(value) @ local!
-    let text: String @ local! = localValue.trimAscii()
+func stripQuotes(value: String): String {
+    let text = value.trimAscii()
     if (text.size >= 2 && text.startsWith("\"") && text.endsWith("\"")) {
-        return String(text[1..text.size - 1])
+        return text[1..text.size - 1]
     }
     if (text.size >= 2 && text.startsWith("'") && text.endsWith("'")) {
-        return String(text[1..text.size - 1])
+        return text[1..text.size - 1]
     }
-    String(text)
+    text
 }

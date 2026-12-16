@@ -55,8 +55,8 @@ protected struct SqlDialects {
     }
 
     /** 按方言族加引用符；未知方言按 SQL 标准用双引号（与 PostgreSQL 一致）。 */
-    protected static func quoteIdentifier(name: String @ local?, dialect: SqlDialect): String {
-        String(quoteIdentifierLocal(name, dialect))
+    protected static exclave func quoteIdentifier(name: String @ local?, dialect: SqlDialect): String @ local! {
+        quoteIdentifierLocal(name, dialect)
     }
 
     static exclave func quoteIdentifierLocal(name: String @ local?, dialect: SqlDialect): String @ local! {

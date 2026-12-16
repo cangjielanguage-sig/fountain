@@ -104,7 +104,7 @@ private func parseSdr(text: String): Array<IpmiReading> {
             continue
         }
 
-        let unit = normalizeUnit(joinTokens(tokens, 1))
+        let unit = normalizeUnit(String(joinTokens(tokens, 1)))
         let sensorType = classifySensor(name, unit)
         if (sensorType.isEmpty()) {
             continue

@@ -19,6 +19,7 @@ import std.collection.{ArrayList, HashMap}
 import std.fs.*
 import std.sync.Mutex
 import fountain::f_config.Config
+import fountain::f_base.*
 import fountain::f_dbd.common.DbdErrorCode
 import fountain::f_log.LoggerFactory
 import fountain::fdbm.exception.FdbmException
@@ -135,7 +136,7 @@ protected class BootScriptWriter {
             merged.add(lines[i])
             i += 1
         }
-        writeAtomically(String(joinLines(merged.toArray())))
+        writeAtomically(joinLines(merged.unsafeData()))
     }
 
     /**
@@ -354,7 +355,7 @@ protected class BootScriptWriter {
         Some((key, shellUnquote(value)))
     }
 
-    private func normalizeText(source: String): String {
+    private exclave func normalizeText(source: String): String @ local! {
         let lines = source.split('\n')
         let parsed = parseBlock(lines)
         let entries = HashMap<String, String>()
@@ -394,7 +395,7 @@ protected class BootScriptWriter {
         }
         // 没有区块、也没有任何可整理的键：原样返回（不凭空插入空区块）
         if (parsed.start == parsed.end && entries.isEmpty()) {
-            return source
+            return String(source) @ local!
         }
         let block = renderBlock(entries)
         let result = ArrayList<String>()
@@ -440,7 +441,7 @@ protected class BootScriptWriter {
                 i += 1
             }
         }
-        String(joinLines(result.toArray()))
+        joinLines(result.unsafeData())
     }
 
     private func readText(): String {
@@ -457,12 +458,12 @@ protected class BootScriptWriter {
      * 注意：不保留完整 mode 位（std.fs 只暴露可读/可写/可执行三组），与设计 §3.5 的
      * "复制原文件权限位"存在偏差，已在详细设计登记。
      */
-    private func writeAtomically(content: String): Unit {
+    private func writeAtomically(content: String @ local!): Unit {
         let target = path.toString()
         serial += 1
         let temp = '${target}.tmp.${serial}'
         try {
-            File.writeTo(Path(temp), content.toArray())
+            File.writeTo(Path(temp), String(content).unsafeBytes())
             if (FileInfo(path).canExecute()) {
                 FileInfo(Path(temp)).setExecutable(true)
             }

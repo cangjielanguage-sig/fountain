@@ -17,47 +17,33 @@ package fountain::fprobe.collect.proc
 
 import std.collection.ArrayList
 import std.convert.*
+import fountain::f_base.*
 
 /**
  * 按空白切分一行文本。
  *
  * `/proc` 与 `df -P` 都可能有连续空格；空字段直接丢弃，保持列序号稳定。
  */
-func splitWhitespace(line: String @ local?): Array<String> {
-    let localLine: String @ local! = String(line) @ local!
-    let result: ArrayList<String> @ local! = ArrayList<String>() @ local!
-    for (part in localLine.split(" ")) {
-        let partLocal: String @ local! = String(part) @ local!
-        let trimmed: String @ local! = partLocal.trimAscii()
+func splitWhitespace(line: String): Array<String> {
+    let result = ArrayList<String>()
+    for (part in line.split(" ")) {
+        let trimmed = part.trimAscii()
         if (!trimmed.isEmpty()) {
             result.add(trimmed)
         }
     }
-    let out: Array<String> = Array<String>(result.size, repeat: "")
-    for (i in 0..result.size) {
-        out[i] = String(result[i])
-    }
-    out
+    result.unsafeData()
 }
 
 /** 把 `tokens[start..]` 重新用单空格拼接，用于恢复带空格的挂载点。 */
-func joinFrom(tokens: Array<String> @ local?, start: Int64): String {
+exclave func joinFrom(tokens: Array<String>, start: Int64): String @ local! {
     if (start >= tokens.size) {
         return ""
     }
+    let joined = String.join(tokens[start..tokens.size], delimiter: " ")
     let builder: StringBuilder @ local! = StringBuilder() @ local!
-    let sep: String @ local! = " "
-    var first = true
-    for (i in start..tokens.size) {
-        let token: String @ local! = String(tokens[i]) @ local!
-        if (!first) {
-            builder.append(sep)
-        }
-        builder.append(token)
-        first = false
-    }
-    let joined: String @ local! = builder.toString()
-    "${joined}"
+    builder.append(joined)
+    builder.toString()
 }
 
 /** 解析成功返回 Some；供各探针把「格式错误」统一收敛为 COLLECT 错误。 */

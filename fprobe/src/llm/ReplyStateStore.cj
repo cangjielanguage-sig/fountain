@@ -66,17 +66,15 @@ protected class ReplyStateStore {
             let text = String.fromUtf8(File.readFrom(path))
             match (JsonValue.fromStr(text)) {
                 case array: JsonArray =>
-                    let loaded: ArrayList<String> @ local! = ArrayList<String>() @ local!
+                    let loaded = ArrayList<String>()
                     for (item in array) {
                         match (item) {
                             case value: JsonString =>
-                                loaded.add(String(value.value) @ local!)
+                                loaded.add(value.value)
                             case _ => throw Exception("回复状态文件包含非字符串项")
                         }
                     }
-                    for (id in loaded) {
-                        ids.add(String(id))
-                    }
+                    ids.add(all: loaded)
                     trim()
                 case _ => throw Exception("回复状态文件根节点不是数组")
             }

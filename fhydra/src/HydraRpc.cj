@@ -45,12 +45,7 @@ public class HydraRpc {
      */
     protected static func configure(): Unit {
         // 与上次持久化的白名单比对：变了就重建全部集合的倒排（返回重建条数，这里不关心）
-        let localFields: Array<String> @ local! = HydraConfig.filterFields()
-        let heapFields = Array<String>(localFields.size, repeat: "")
-        for (i in 0..localFields.size) {
-            heapFields[i] = String(localFields[i])
-        }
-        let rebuilt = store.applyFilterFields(heapFields)
+        let rebuilt = store.applyFilterFields(HydraConfig.filterFields())
         let _ = rebuilt
     }
 
