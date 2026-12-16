@@ -23,16 +23,16 @@ import fountain::f_base.BaseException
  * 与「读完了」严格区分：`stats` 必须把它转成 `ERROR(INTERNAL)`，`consume` 必须记 WARN 并
  * 返回空，绝不能静默当成「0 条积压」。
  */
-public class QueueCorruptionException <: BaseException {
-    public init(message: String) {
+protected class QueueCorruptionException <: BaseException {
+    protected init(message: String) {
         super(message)
     }
 
-    public init(caused: Exception) {
+    protected init(caused: Exception) {
         super(caused)
     }
 
-    public init(message: String, caused: Exception) {
+    protected init(message: String, caused: Exception) {
         super(message, caused)
     }
 }

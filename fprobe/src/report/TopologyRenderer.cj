@@ -26,7 +26,7 @@ import fountain::fprobe.collect.topology.{TopologyDevice, TopologyLink, Topology
  * 设备按名字排序后均匀分布在固定半径的圆上，链路先画、设备后画；布局只依赖
  * 排序后的顺序，因此同一份拓扑输入总是得到完全相同的 SVG 文本。
  */
-public class TopologyRenderer {
+protected class TopologyRenderer {
     private static let WIDTH = 640.0
     private static let HEIGHT = 480.0
     private static let CENTER_X = 320.0
@@ -34,7 +34,7 @@ public class TopologyRenderer {
     private static let RADIUS = 170.0
     private static let NODE_RADIUS = 18.0
 
-    public static func render(sample: TopologySample): ?String {
+    protected static func render(sample: TopologySample): ?String {
         if (sample.devices.isEmpty()) {
             return None<String>
         }

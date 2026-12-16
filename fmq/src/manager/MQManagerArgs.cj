@@ -21,11 +21,11 @@ import fountain::f_config.Config
 /**
  * 管理端参数：`[--server=host:port] <subcommand> [operands...]`，`--server` 可前置或后置。
  */
-public struct MQManagerArgs {
+protected struct MQManagerArgs {
     /** 目标服务地址；配置缺失时为空串（`run()` 会打印无法连接）。 */
-    public let server: String
-    public let command: String
-    public let operands: Array<String>
+    protected let server: String
+    protected let command: String
+    protected let operands: Array<String>
 
     init(server: String, command: String, operands: Array<String>) {
         this.server = server
@@ -33,7 +33,7 @@ public struct MQManagerArgs {
         this.operands = operands
     }
 
-    public static func parse(args: Array<String>): ?MQManagerArgs {
+    protected static func parse(args: Array<String>): ?MQManagerArgs {
         var server = ""
         let tokens = ArrayList<String>()
         var i = 0i64
@@ -88,7 +88,7 @@ public struct MQManagerArgs {
         Some(MQManagerArgs(server, command, operands))
     }
 
-    public static func helpText(): String {
+    protected static exclave func helpText(): String @ local! {
         """
 Usage: fmq manager [--server=host:port] <subcommand> [args...]
 

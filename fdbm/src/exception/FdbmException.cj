@@ -23,25 +23,25 @@ import fountain::f_dbd.common.DbdErrorCode
  *
  * 物理库抛出的 `SqlException` 由调用方包成 `FdbmException(DB_ERROR, ..., caused)`，并透传 `sqlState`。
  */
-public class FdbmException <: BaseException {
+protected class FdbmException <: BaseException {
     private let code_: DbdErrorCode
 
-    public init(code: DbdErrorCode, message: String) {
+    protected init(code: DbdErrorCode, message: String) {
         super(message)
         this.code_ = code
     }
 
-    public init(code: DbdErrorCode, message: String, caused: Exception) {
+    protected init(code: DbdErrorCode, message: String, caused: Exception) {
         super(message, caused)
         this.code_ = code
     }
 
-    public init(code: DbdErrorCode, caused: Exception) {
+    protected init(code: DbdErrorCode, caused: Exception) {
         super(caused)
         this.code_ = code
     }
 
-    public prop code: DbdErrorCode {
+    protected prop code: DbdErrorCode {
         get() {
             code_
         }

@@ -22,7 +22,7 @@ import fountain::f_probe.{ProbeAgent, ProbeErrorCode, ProbeException}
 
 /** `cpu` 监控项的数据形状。 */
 @DataAssist[props fields]
-public class CpuSample {
+protected class CpuSample {
     private var usagePercent: Float64 = 0.0
     private var iowaitPercent: Float64 = 0.0
     private var load1: Float64 = 0.0
@@ -30,9 +30,9 @@ public class CpuSample {
     private var load15: Float64 = 0.0
     private var cores: Int64 = 0
 
-    public init() {}
+    protected init() {}
 
-    public init(usagePercent: Float64, iowaitPercent: Float64, load1: Float64, load5: Float64, load15: Float64,
+    protected init(usagePercent: Float64, iowaitPercent: Float64, load1: Float64, load5: Float64, load15: Float64,
         cores: Int64) {
         this.usagePercent = usagePercent
         this.iowaitPercent = iowaitPercent
@@ -49,14 +49,14 @@ public class CpuSample {
  * `/proc/stat` 是累计时间片，第一次采样只建立基线；之后按总时间片增量计算
  * 使用率，按 iowait 增量计算 iowait 占比。逻辑核数从每核 `cpuN` 行统计。
  */
-public class CpuProbe <: ProbeAgent {
+protected class CpuProbe <: ProbeAgent {
     private let reader: ProcReader
     private var hasBaseline = false
     private var lastTotal: Int64 = 0
     private var lastIdle: Int64 = 0
     private var lastIowait: Int64 = 0
 
-    public init(reader: ProcReader) {
+    protected init(reader: ProcReader) {
         this.reader = reader
     }
 

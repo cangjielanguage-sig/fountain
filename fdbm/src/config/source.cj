@@ -24,13 +24,13 @@ import fountain::f_config.Config
  * 这样"非法配置"负例就不会把脏键写进全局 `Config`，污染同进程里的后续用例
  *（`Config` 没有删除接口，写进去就撤不回）。
  */
-public interface ConfigSource {
+protected interface ConfigSource {
     func get(key: String): ?String
     func all(): Map<String, String>
 }
 
 /** 生产实现：环境变量 / 命令行 / `Config.set`。 */
-public class EnvConfigSource <: ConfigSource {
+protected class EnvConfigSource <: ConfigSource {
     public func get(key: String): ?String {
         Config.getString(key)
     }
@@ -41,10 +41,10 @@ public class EnvConfigSource <: ConfigSource {
 }
 
 /** 用例实现：固定快照，不读写全局配置。 */
-public class MapConfigSource <: ConfigSource {
+protected class MapConfigSource <: ConfigSource {
     private let values: Map<String, String>
 
-    public init(values: Map<String, String>) {
+    protected init(values: Map<String, String>) {
         this.values = values
     }
 

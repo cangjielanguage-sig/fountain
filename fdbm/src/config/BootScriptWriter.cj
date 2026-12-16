@@ -79,7 +79,7 @@ protected class BootScriptWriter {
     private let lock = Mutex()
     private var serial: Int64 = 0
 
-    public init(path: String) {
+    protected init(path: String) {
         let candidate = Path(path)
         if (candidate.toString().isEmpty() || !exists(candidate)) {
             throw FdbmException(DbdErrorCode.CONFIG, 'boot script \'${path}\' does not exist')
@@ -88,7 +88,7 @@ protected class BootScriptWriter {
     }
 
     /** 校验白名单 → `Config.set`（当前进程立即生效）→ 登记待写。 */
-    public func set(key: String, value: String): Unit {
+    protected func set(key: String, value: String): Unit {
         if (!isWritableKey(key)) {
             throw FdbmException(DbdErrorCode.CONFIG,
                 'key \'${key}\' is not writable through the boot script')
@@ -100,7 +100,7 @@ protected class BootScriptWriter {
     }
 
     /** 重写 managed 区块：已有键保留，`set` 过的覆盖；区块外内容逐字节不变。 */
-    public func flush(): Unit {
+    protected func flush(): Unit {
         synchronized(lock) {
             flushLocked()
         }
@@ -135,7 +135,7 @@ protected class BootScriptWriter {
             merged.add(lines[i])
             i += 1
         }
-        writeAtomically(joinLines(merged.toArray()))
+        writeAtomically(String(joinLines(merged.toArray())))
     }
 
     /**
@@ -143,7 +143,7 @@ protected class BootScriptWriter {
      *
      * @return 是否写回（内容已规范 → `false`）
      */
-    public func normalize(): Bool {
+    protected func normalize(): Bool {
         synchronized(lock) {
             try {
                 let source = readText()
@@ -440,7 +440,7 @@ protected class BootScriptWriter {
                 i += 1
             }
         }
-        joinLines(result.toArray())
+        String(joinLines(result.toArray()))
     }
 
     private func readText(): String {
@@ -516,8 +516,8 @@ protected class BootScriptWriter {
         value
     }
 
-    private static func joinLines(lines: Array<String>): String {
-        let builder = StringBuilder()
+    private static exclave func joinLines(lines: Array<String> @ local?): String @ local! {
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
         var i: Int64 = 0
         while (i < lines.size) {
             builder.append(lines[i])

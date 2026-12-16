@@ -21,7 +21,7 @@ package fountain::fprobe.tui
  * 把 crossterm 的 `KeyCode` 翻译成该枚举的动作只发生在终端薄层，
  * `KeyMap` 与视图逻辑不依赖任何终端库。
  */
-public enum UiKey <: Equatable<UiKey> {
+protected enum UiKey <: Equatable<UiKey> {
     | Quit
     | Refresh
     | NextPage
@@ -42,7 +42,7 @@ public enum UiKey <: Equatable<UiKey> {
 }
 
 /** 按键最终触发的视图动作。 */
-public enum UiAction <: Equatable<UiAction> {
+protected enum UiAction <: Equatable<UiAction> {
     | Quit
     | Refresh
     | NextPage
@@ -68,8 +68,8 @@ public enum UiAction <: Equatable<UiAction> {
  * `q` 退出、`r` 刷新、`Tab`/`Shift+Tab` 翻页、方向键选择节点、`a` 打开告警页；
  * 其余按键保持无害。
  */
-public class KeyMap {
-    public static func action(key: UiKey): UiAction {
+protected class KeyMap {
+    protected static func action(key: UiKey): UiAction {
         match (key) {
             case UiKey.Quit => UiAction.Quit
             case UiKey.Refresh => UiAction.Refresh

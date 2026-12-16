@@ -24,12 +24,13 @@ import fountain::fprobe.supervisor.{NodeState, NodeStatus}
 import fountain::fprobe.tui.{HistorySource, ProjectionCatalog}
 
 /** 一次报告的完整内容；图表已内联进 `html`。 */
-public class ReportDraft {
-    public let subject: String
-    public let text: String
-    public let html: String
+protected class ReportDraft {
+    protected let subject: String
+    protected let text: String
+    protected let html: String
 
-    public init(subject: String, text: String, html: String) {
+    protected exclave init(this @ local!, subject: String @ local!, text: String @ local!,
+        html: String @ local!) {
         this.subject = subject
         this.text = text
         this.html = html
@@ -43,7 +44,7 @@ public class ReportDraft {
  * 拓扑缺失写「拓扑不可用」。图表按指标历史生成并内联到正文，单图失败只记录
  * WARN，退化为纯文本行，不阻断其余图表。
  */
-public class ReportBuilder {
+protected class ReportBuilder {
     private let selector: ChartSelector
     private let renderer: ChartRenderer
     private let clock: Clock
@@ -51,7 +52,7 @@ public class ReportBuilder {
     private let logWarning: (String) -> Unit
     private let topologyRender: (TopologySample) -> ?String
 
-    public init(selector: ChartSelector, renderer: ChartRenderer, clock: Clock,
+    protected init(selector: ChartSelector, renderer: ChartRenderer, clock: Clock,
         logInfo!: (String) -> Unit = {message => println(message)},
         logWarning!: (String) -> Unit = {message => eprintln(message)},
         topologyRender!: (TopologySample) -> ?String = {sample => TopologyRenderer.render(sample)}) {
@@ -63,11 +64,11 @@ public class ReportBuilder {
         this.topologyRender = topologyRender
     }
 
-    public func build(states: Array<NodeState>, history: HistorySource, alarms: Array<AlarmEvent>,
-        topology: ?TopologySample): ReportDraft {
+    protected exclave func build(states: Array<NodeState>, history: HistorySource,
+        alarms: Array<AlarmEvent>, topology: ?TopologySample): ReportDraft @ local! {
         let now = clock.nowMs()
-        let html = ArrayList<String>()
-        let text = ArrayList<String>()
+        let html: ArrayList<String> @ local! = ArrayList<String>() @ local!
+        let text: ArrayList<String> @ local! = ArrayList<String>() @ local!
         var chartCount: Int64 = 0
 
         html.add("<!DOCTYPE html><html><head><meta charset=\"utf-8\"/><title>fprobe 周期报告</title></head><body>")
@@ -84,7 +85,9 @@ public class ReportBuilder {
             } else {
                 "离线"
             }
-            html.add("<h3>${escape(state.node)}</h3>")
+            let nodeName: String @ local! = "${state.node}"
+            let nodeEsc: String @ local! = escape(nodeName)
+            html.add("<h3>${nodeEsc}</h3>")
             html.add("<p>状态: ${statusText}</p>")
             text.add('节点 ${state.node}: ${statusText}')
 
@@ -96,7 +99,7 @@ public class ReportBuilder {
 
             var hasMetric: Bool = false
             for (spec in ProjectionCatalog.all()) {
-                let key = spec.projection.key()
+                let key: String = String(spec.projection.key())
                 let values = history.values(state.node, key)
                 if (values.isEmpty()) {
                     logInfo('跳过 ${state.node} ${key}: 无历史数据')
@@ -112,19 +115,21 @@ public class ReportBuilder {
                 }
                 let label = '${spec.label} (${key})'
                 text.add('  ${label}: ${valueText}')
+                let labelEsc: String @ local! = escape("${label}")
+                let valueEsc: String @ local! = escape("${valueText}")
 
                 try {
                     let chartSpec = ChartSpec.fromValues(selector.select(key), '${state.node} ${spec.label}', values)
                     let svg = renderer.render(chartSpec)
-                    html.add('<div class="fprobe-chart"><h4>${escape(state.node)} ' +
-                        '${escape(label)}：${escape(valueText)}</h4>${inlineSvg(svg)}</div>')
+                    let svgInline: String @ local! = inlineSvg("${svg}")
+                    html.add('<div class="fprobe-chart"><h4>${nodeEsc} ${labelEsc}：${valueEsc}</h4>${svgInline}</div>')
                     chartCount += 1
                 } catch (e: Exception) {
                     logWarning('图表生成失败 ${state.node} ${key}: ${e.message}')
-                    html.add("<p>${escape(label)}: ${escape(valueText)}</p>")
+                    html.add("<p>${labelEsc}: ${valueEsc}</p>")
                 } catch (e: Error) {
                     logWarning('图表生成失败 ${state.node} ${key}: ${e.message}')
-                    html.add("<p>${escape(label)}: ${escape(valueText)}</p>")
+                    html.add("<p>${labelEsc}: ${valueEsc}</p>")
                 }
             }
             if (!hasMetric) {
@@ -133,12 +138,13 @@ public class ReportBuilder {
             }
         }
 
-        let stats = countAlarms(alarms)
+        let stats: Array<Int64> @ local! = countAlarms(alarms)
         html.add("<h2>告警统计</h2>")
         html.add("<p>告警 ${stats[0]} 条，恢复 ${stats[1]} 条，节点不可达 ${stats[2]} 条，其它 ${stats[3]} 条</p>")
         text.add('告警统计: 告警 ${stats[0]} 条，恢复 ${stats[1]} 条，节点不可达 ${stats[2]} 条，其它 ${stats[3]} 条')
         for (event in alarms) {
-            html.add("<p>${escape(event.message)}</p>")
+            let messageEsc: String @ local! = escape("${event.message}")
+            html.add("<p>${messageEsc}</p>")
             text.add('  ${event.message}')
         }
 
@@ -158,7 +164,8 @@ public class ReportBuilder {
         }
         match (topologySvg) {
             case Some(svg) =>
-                html.add('<div class="fprobe-topology">${inlineSvg(svg)}</div>')
+                let inlineTopology: String @ local! = inlineSvg("${svg}")
+                html.add('<div class="fprobe-topology">${inlineTopology}</div>')
                 match (topology) {
                     case Some(sample) =>
                         text.add('拓扑: 已内联（${sample.devices.size} 个设备 / ${sample.links.size} 条链路）')
@@ -170,19 +177,22 @@ public class ReportBuilder {
         }
 
         html.add("</body></html>")
-        let htmlText: String = String(joinLines(html, ""))
-        logInfo('报告生成 ${chartCount} 张图表，HTML ${htmlText.toArray().size} 字节')
-        ReportDraft("fprobe 周期报告", String(joinLines(text, "\n")), htmlText)
+        let htmlLocal: String @ local! = joinLines(html, "")
+        let htmlText: String = "${htmlLocal}"
+        logInfo('报告生成 ${chartCount} 张图表，HTML ${htmlText.unsafeBytes().size} 字节')
+        ReportDraft("fprobe 周期报告", joinLines(text, "\n"), htmlLocal)
     }
 
     /** 去掉 SVG 的 XML 前导声明；只处理开头，不碰正文。 */
-    private static func inlineSvg(svg: String): String {
-        let text = svg.trimAscii()
+    private static exclave func inlineSvg(svg: String @ local!): String @ local! {
+        let text: String @ local! = svg.trimAscii()
         if (!text.startsWith("<?xml")) {
             return text
         }
         match (text.indexOf("?>")) {
-            case Some(end) => text[end + 2..].trimAscii()
+            case Some(end) =>
+                let rest: String @ local! = text[end + 2..]
+                rest.trimAscii()
             case None => text
         }
     }
@@ -204,7 +214,8 @@ public class ReportBuilder {
         counts
     }
 
-    private static exclave func joinLines(lines: ArrayList<String>, separator: String): String @ local! {
+    private static exclave func joinLines(lines: ArrayList<String> @ local!,
+        separator: String @ local!): String @ local! {
         let builder: StringBuilder @ local! = StringBuilder() @ local!
         var first = true
         for (line in lines) {
@@ -217,7 +228,7 @@ public class ReportBuilder {
         builder.toString()
     }
 
-    private static exclave func escape(value: String): String @ local! {
+    private static exclave func escape(value: String @ local!): String @ local! {
         let out: StringBuilder @ local! = StringBuilder() @ local!
         for (rune in value.runes()) {
             if (rune == r'&') {

@@ -23,23 +23,41 @@ import std.convert.*
  *
  * `/proc` 与 `df -P` 都可能有连续空格；空字段直接丢弃，保持列序号稳定。
  */
-func splitWhitespace(line: String): Array<String> {
-    let result = ArrayList<String>()
-    for (part in line.split(" ")) {
-        let trimmed = part.trimAscii()
+func splitWhitespace(line: String @ local?): Array<String> {
+    let localLine: String @ local! = String(line) @ local!
+    let result: ArrayList<String> @ local! = ArrayList<String>() @ local!
+    for (part in localLine.split(" ")) {
+        let partLocal: String @ local! = String(part) @ local!
+        let trimmed: String @ local! = partLocal.trimAscii()
         if (!trimmed.isEmpty()) {
             result.add(trimmed)
         }
     }
-    result.toArray()
+    let out: Array<String> = Array<String>(result.size, repeat: "")
+    for (i in 0..result.size) {
+        out[i] = String(result[i])
+    }
+    out
 }
 
 /** 把 `tokens[start..]` 重新用单空格拼接，用于恢复带空格的挂载点。 */
-func joinFrom(tokens: Array<String>, start: Int64): String {
+func joinFrom(tokens: Array<String> @ local?, start: Int64): String {
     if (start >= tokens.size) {
         return ""
     }
-    String.join(tokens[start..tokens.size], delimiter: " ")
+    let builder: StringBuilder @ local! = StringBuilder() @ local!
+    let sep: String @ local! = " "
+    var first = true
+    for (i in start..tokens.size) {
+        let token: String @ local! = String(tokens[i]) @ local!
+        if (!first) {
+            builder.append(sep)
+        }
+        builder.append(token)
+        first = false
+    }
+    let joined: String @ local! = builder.toString()
+    "${joined}"
 }
 
 /** 解析成功返回 Some；供各探针把「格式错误」统一收敛为 COLLECT 错误。 */

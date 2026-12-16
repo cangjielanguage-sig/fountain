@@ -33,11 +33,15 @@ private func localBenchEnvInt(name: String, fallback: Int64): Int64 {
     }
 }
 
+private func localBenchOnce(): Int64 {
+    let fields: Array<String> @ local! = HydraConfig.filterFields()
+    fields.size
+}
+
 private func localBenchWorker(iters: Int64): Int64 {
     try {
         for (_ in 0..iters) {
-            let fields = HydraConfig.filterFields()
-            if (fields.size <= 0) {
+            if (localBenchOnce() <= 0) {
                 return -1
             }
         }

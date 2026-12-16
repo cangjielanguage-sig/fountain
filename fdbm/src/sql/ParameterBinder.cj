@@ -27,7 +27,7 @@ import fountain::fdbm.exception.FdbmException
  * 参数个数必须与占位符个数**完全一致**（多一个少一个都 `PROTOCOL`），顺序按出现先后。
  */
 protected struct ParameterBinder {
-    public static func bind(statement: SqlStatement, params: Array<DataAny>): SqlStatement {
+    protected static func bind(statement: SqlStatement, params: Array<DataAny>): SqlStatement {
         let context = BindContext(params)
         let result = context.bindStatement(statement)
         if (context.used != params.size) {

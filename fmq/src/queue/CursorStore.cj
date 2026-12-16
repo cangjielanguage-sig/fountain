@@ -33,11 +33,11 @@ protected class CursorStore {
         this.metaRoot = metaRoot
     }
 
-    private func pathOf(topic: String, queueIndex: Int64, group: String): String {
+    private func pathOf(topic: String @ local?, queueIndex: Int64, group: String @ local?): String {
         "${metaRoot}/${MQFileNames.cursorFile(topic, queueIndex, group)}"
     }
 
-    protected func load(topic: String, queueIndex: Int64, group: String): ?LogPosition {
+    protected func load(topic: String @ local?, queueIndex: Int64, group: String @ local?): ?LogPosition {
         let path = pathOf(topic, queueIndex, group)
         if (!exists(path)) {
             return None<LogPosition>
@@ -68,11 +68,12 @@ protected class CursorStore {
     }
 
     /** 位点文件是否存在（用于区分「从未消费」与「文件损坏」）。 */
-    protected func hasCursor(topic: String, queueIndex: Int64, group: String): Bool {
+    protected func hasCursor(topic: String @ local?, queueIndex: Int64, group: String @ local?): Bool {
         exists(pathOf(topic, queueIndex, group))
     }
 
-    protected func save(topic: String, queueIndex: Int64, group: String, position: LogPosition): Unit {
+    protected func save(topic: String @ local?, queueIndex: Int64, group: String @ local?,
+        position: LogPosition): Unit {
         let path = pathOf(topic, queueIndex, group)
         let parent = Path(path).parent
         if (!exists(parent)) {
@@ -90,7 +91,7 @@ protected class CursorStore {
     }
 
     /** 删除主题下的全部游标位点。 */
-    protected func removeAllOf(topic: String): Unit {
+    protected func removeAllOf(topic: String @ local?): Unit {
         let dir = "${metaRoot}/offsets/${MQFileNames.escape(topic)}"
         if (exists(dir)) {
             remove(dir, recursive: true)
@@ -98,7 +99,7 @@ protected class CursorStore {
     }
 
     /** 删除某订阅组在各队列上的位点；其它组不受影响。 */
-    protected func removeGroup(topic: String, group: String): Unit {
+    protected func removeGroup(topic: String @ local?, group: String @ local?): Unit {
         let dir = "${metaRoot}/offsets/${MQFileNames.escape(topic)}"
         if (!exists(dir)) {
             return

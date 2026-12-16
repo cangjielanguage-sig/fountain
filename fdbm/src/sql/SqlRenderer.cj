@@ -29,19 +29,22 @@ import fountain::fdbm.exception.FdbmException
  * - 二元/IN/NOT 一律加括号，渲染结果可能与原文不同，但语义等价、可再次解析。
  */
 protected struct SqlRenderer {
-    public static func render(statement: SqlStatement, dialect!: SqlDialect = SqlDialect.Unknown,
+    protected static func render(statement: SqlStatement, dialect!: SqlDialect = SqlDialect.Unknown,
         unqualified!: Bool = false): String {
+        String(renderLocal(statement, dialect, unqualified))
+    }
+
+    protected static exclave func renderLocal(statement: SqlStatement, dialect: SqlDialect,
+        unqualified: Bool): String @ local! {
         match (statement) {
-            case s: SelectStatement => String(renderSelect(s, dialect, unqualified))
-            case s: InsertStatement => String(renderInsert(s, dialect, unqualified))
-            case s: UpdateStatement => String(renderUpdate(s, dialect, unqualified))
-            case s: DeleteStatement => String(renderDelete(s, dialect, unqualified))
-            case s: ShowStatement => String(renderShow(s, dialect))
-            case s: DdlStatement => s.sql
-            case s: ExportStatement =>
-                let quoted: String = String(quoteText(s.value, dialect))
-                'export ${s.key}=${quoted}'
-            case s: SessionCtlStatement => s.sql
+            case s: SelectStatement => renderSelect(s, dialect, unqualified)
+            case s: InsertStatement => renderInsert(s, dialect, unqualified)
+            case s: UpdateStatement => renderUpdate(s, dialect, unqualified)
+            case s: DeleteStatement => renderDelete(s, dialect, unqualified)
+            case s: ShowStatement => renderShow(s, dialect)
+            case s: DdlStatement => String(s.sql) @ local!
+            case s: ExportStatement => 'export ${s.key}=${quoteText(s.value, dialect)}'
+            case s: SessionCtlStatement => String(s.sql) @ local!
             case _ => ''
         }
     }
@@ -263,7 +266,7 @@ protected struct SqlRenderer {
     }
 
     static exclave func renderTable(table: TableRef, dialect: SqlDialect,
-        unqualified: Bool): String @ local! {
+        unqualified: Bool): String @ local? {
         match (table.derived) {
             case Some(inner) =>
                 let alias = match (table.alias) {
@@ -273,8 +276,8 @@ protected struct SqlRenderer {
                 return '(${renderSelect(inner, dialect, unqualified)}) as ${alias}'
             case None => ()
         }
-        let name: String @ local! = renderName(table.name, table.quoted, dialect)
-        let qualified: String @ local! = match (table.database) {
+        let name: String @ local? = renderName(table.name, table.quoted, dialect)
+        let qualified: String @ local? = match (table.database) {
             // G22：逻辑库限定名只用于选择逻辑库，下推时去掉，由目标连接的默认物理库定位
             case Some(database) =>
                 if (unqualified) {
@@ -295,27 +298,24 @@ protected struct SqlRenderer {
     }
 
     /** 只在原文引用了该部分时加引用符（G18：表名/库名/别名/列名各自独立）。 */
-    private static exclave func renderName(name: String @ local?, quoted: Bool, dialect: SqlDialect): String @ local! {
+    private static exclave func renderName(name: String @ local?, quoted: Bool,
+        dialect: SqlDialect): String @ local? {
         if (quoted) {
             SqlDialects.quoteIdentifierLocal(name, dialect)
         } else {
-            let builder: StringBuilder @ local! = StringBuilder() @ local!
-            builder.append(name)
-            builder.toString()
+            name
         }
     }
 
-    static exclave func renderIdentifier(identifier: Identifier, dialect: SqlDialect): String @ local! {
+    static exclave func renderIdentifier(identifier: Identifier, dialect: SqlDialect): String @ local? {
         if (identifier.quoted) {
             SqlDialects.quoteIdentifierLocal(identifier.name, dialect)
         } else {
-            let builder: StringBuilder @ local! = StringBuilder() @ local!
-            builder.append(identifier.name)
-            builder.toString()
+            identifier.name
         }
     }
 
-    static exclave func renderExpression(expression: SqlExpression, dialect: SqlDialect): String @ local! {
+    static exclave func renderExpression(expression: SqlExpression, dialect: SqlDialect): String @ local? {
         match (expression) {
             case c: ColumnExpression =>
                 let column = renderName(c.column, c.quoted, dialect)
@@ -372,7 +372,7 @@ protected struct SqlRenderer {
     }
 
     /** 单参重载：等价于 `dialect = Unknown`（未知方言只翻倍单引号）。 */
-    public static func literal(data: Data): String {
+    protected static func literal(data: Data): String {
         String(literalLocal(data, SqlDialect.Unknown))
     }
 
@@ -382,25 +382,16 @@ protected struct SqlRenderer {
      * 只接受 `String` / `Real` / `Bool` / `None` / `DateTime` / 字节序列；其它类型 fail-closed
      * （`CONVERSION`），绝不再用 `toString()` 拼出非法 SQL。
      */
-    public static func literal(data: Data, dialect!: SqlDialect): String {
+    protected static func literal(data: Data, dialect!: SqlDialect): String {
         String(literalLocal(data, dialect))
     }
 
-    private static exclave func literalLocal(data: Data, dialect: SqlDialect): String @ local! {
+    private static exclave func literalLocal(data: Data, dialect: SqlDialect): String @ local? {
         match (data) {
             case s: DataString => quoteText(s.data, dialect)
-            case d: DataReal =>
-                let builder: StringBuilder @ local! = StringBuilder() @ local!
-                builder.append(d.data.toString())
-                builder.toString()
-            case b: DataBool =>
-                let builder: StringBuilder @ local! = StringBuilder() @ local!
-                builder.append(b.data.toString())
-                builder.toString()
-            case _: DataNone =>
-                let builder: StringBuilder @ local! = StringBuilder() @ local!
-                builder.append('null')
-                builder.toString()
+            case d: DataReal => d.data.toString()
+            case b: DataBool => b.data.toString()
+            case _: DataNone => 'null'
             case t: DataDateTime => quoteText(dateTimeText(t.data), dialect)
             case bytes: DataCollection<Array<Byte>, Byte> => byteLiteral(bytes.data, dialect)
             case other => throw FdbmException(DbdErrorCode.CONVERSION,
@@ -409,7 +400,7 @@ protected struct SqlRenderer {
     }
 
     /** 该值能否安全表示为 SQL 字面量（`ParameterBinder` 在渲染前用同一判定）。 */
-    public static func isLiteral(data: Data): Bool {
+    protected static func isLiteral(data: Data): Bool {
         match (data) {
             case _: DataString => true
             case _: DataReal => true
@@ -429,14 +420,9 @@ protected struct SqlRenderer {
         if (nanos == 0) {
             return builder.toString()
         }
-        let frac: StringBuilder @ local! = StringBuilder() @ local!
-        frac.append(nanos)
-        var text: String @ local! = frac.toString()
+        var text: String @ local! = String(nanos.toString()) @ local!
         while (text.size < 9) {
-            let padded: StringBuilder @ local! = StringBuilder() @ local!
-            padded.append("0")
-            padded.append(text)
-            text = padded.toString()
+            text = '0${text}'
         }
         while (text.endsWith("0")) {
             text = text[0..text.size - 1]

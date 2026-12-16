@@ -23,7 +23,7 @@ import fountain::fprobe.rpc.NodeEndpoint
 
 /** 单个 RPC 健康目标的读数。 */
 @DataAssist[props fields]
-public class RpcHealthTarget {
+protected class RpcHealthTarget {
     private var name: String = ""
     private var allocatedHeapSize: Int64 = 0
     private var heapPhysicalMemory: Int64 = 0
@@ -39,9 +39,9 @@ public class RpcHealthTarget {
     private var latencyMs: Float64 = 0.0
     private var error: String = ""
 
-    public init() {}
+    protected init() {}
 
-    public init(name: String, metrics: ?HealthMetrics, latencyMs: Float64, error: String) {
+    protected init(name: String, metrics: ?HealthMetrics, latencyMs: Float64, error: String) {
         this.name = name
         this.latencyMs = latencyMs
         this.error = error
@@ -65,12 +65,12 @@ public class RpcHealthTarget {
 
 /** `rpc-health` 监控项的数据形状。 */
 @DataAssist[props fields]
-public class RpcHealthSample {
+protected class RpcHealthSample {
     private var targets: Array<RpcHealthTarget> = []
 
-    public init() {}
+    protected init() {}
 
-    public init(targets: Array<RpcHealthTarget>) {
+    protected init(targets: Array<RpcHealthTarget>) {
         this.targets = targets
     }
 }
@@ -80,12 +80,12 @@ public class RpcHealthSample {
  *
  * 每个 `probe_rpcHealthTargets` 目标一次定向调用，失败只影响该目标。
  */
-public class RpcHealthProbe <: ProbeAgent {
+protected class RpcHealthProbe <: ProbeAgent {
     private let transport: HealthRpcTransport
     private let targets: Array<NodeEndpoint>
     private let timeoutMs: Int64
 
-    public init(transport: HealthRpcTransport, targets: Array<NodeEndpoint>, timeoutMs!: Int64 = 3000) {
+    protected init(transport: HealthRpcTransport, targets: Array<NodeEndpoint>, timeoutMs!: Int64 = 3000) {
         this.transport = transport
         this.targets = targets
         this.timeoutMs = timeoutMs

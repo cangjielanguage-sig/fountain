@@ -21,14 +21,14 @@ import fountain::f_probe.{ProbeAgent, ProbeErrorCode, ProbeException}
 
 /** `system` 监控项的数据形状。 */
 @DataAssist[props fields]
-public class SystemSample {
+protected class SystemSample {
     private var uptimeSeconds: Float64 = 0.0
     private var processCount: Int64 = 0
     private var tcpConnections: Int64 = 0
 
-    public init() {}
+    protected init() {}
 
-    public init(uptimeSeconds: Float64, processCount: Int64, tcpConnections: Int64) {
+    protected init(uptimeSeconds: Float64, processCount: Int64, tcpConnections: Int64) {
         this.uptimeSeconds = uptimeSeconds
         this.processCount = processCount
         this.tcpConnections = tcpConnections
@@ -40,10 +40,10 @@ public class SystemSample {
  *
  * 进程数按 `/proc` 下的纯数字目录计数；TCP 连接数统计 IPv4/IPv6 两张表的数据行。
  */
-public class SystemProbe <: ProbeAgent {
+protected class SystemProbe <: ProbeAgent {
     private let reader: ProcReader
 
-    public init(reader: ProcReader) {
+    protected init(reader: ProcReader) {
         this.reader = reader
     }
 

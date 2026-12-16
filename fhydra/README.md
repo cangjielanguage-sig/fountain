@@ -23,8 +23,9 @@ export mvc_port=18081                   # HTTP 端口（f_mvc 约定）
 
 已落地的对象级改造：
 
-- `HydraConfig.cj`：公开 `filterFields()` 保持堆 `Array<String>` 返回（堆入口单点复制），内部 `filterFieldsLocal()` 为 `exclave` 直接返回 local `Array<String>`；配置项先按逗号 split/trim，再对每个保留字段用 local `StringBuilder` 复制为 local 元素加入 local `ArrayList<String>`（不做整串 `String(value)` 预拷贝）；默认白名单分支同样通过 local `StringBuilder` 构造本地元素，局部区随 `filterFields()` 返回释放。
-- `HydraRpc.cj`：`jsonQuote` / `hitsJson` 为 `exclave` 私有 helper，使用 local `ArrayList<Byte>` / `StringBuilder` 直接返回 local `String`；`configure` 直接调用堆返回的 `filterFields()`，不再额外复制。
+- `HydraConfig.cj`、`HydraAuth.cj`：内部对象参数/返回/局部变量使用 `@ local!`；`filterFields` 为 `exclave` 直接返回 local `Array<String>`，环境变量字符串在边界构造 local 副本，去掉单次 append 的 `StringBuilder`；`HydraRpc.configure` 只在交给外部 `FStoreVectorStore.applyFilterFields` 时单点复制堆数组。
+- `HydraRpc.cj`：内部局部字符串按 local 处理，`titleDense`/`contentDense` 只读数组改用 `unsafeData()`；原未使用的私有 `hitsJson/jsonQuote` 已删除。
+- 可见性/边界：生产代码默认改为 `protected`；`@JsonRpc` 注册要求 `HydraRpc` 及其 RPC 方法与 `@DataAssist` DTO（类与无参构造）保持 `public`，`@JsonRpc`/`@DataAssist` 反射入口与外部 `f_hydra`/`f_mvc` 调用保持堆参数/堆返回（语言/框架强制的堆边界）。
 
 逃逸边界：`UpsertParam`/`HitsDto`/`RecordDto` 等 DTO 由 `f_jsonrpc` 反射创建并返回框架、`FStoreVectorStore` 的状态与向量写入 `f_hydra` 的堆结构、请求对象跨越 `f_mvc`/`f_hydra` 边界，不能标 `@ local!`；这些公开 API 保持 `@ ~local` 签名。`hydra.*` 请求的主体分配在依赖库堆/native 堆，`cjLocalRegionMaxSize` 只需覆盖模块内 local 临时区。
 
@@ -37,18 +38,18 @@ export mvc_port=18081                   # HTTP 端口（f_mvc 约定）
 
 ### 实测与生产建议（WSL Ubuntu 24.04 + Linux SDK 1.3.0-alpha.20261208001013）
 
-负载：`HydraConfig.filterFields`（`hydra_filterFields=kind,namespace,userId,category,tags`，覆盖堆 split/trim、字段 local `StringBuilder` 复制、local 列表与返回堆数组；`-O2` 测试二进制，`LocalModeBench_test`，每档 5000 次/线程；`—` 表示触发 `LocalRegionOutOfMemoryError`）：
+负载：`HydraConfig.filterFields`（`hydra_filterFields=kind,namespace,userId,category,tags`，直接返回 local `Array<String>`，每次调用包在 helper 内使局部区随返回释放；覆盖 split/trim、local 列表与 local 数组返回；`-O2` 测试二进制，`LocalModeBench_test`，每档 5000 次/线程；`—` 表示触发 `LocalRegionOutOfMemoryError`）：
 
 | `cjLocalRegionMaxSize` | 1 线程 QPS | 4 线程 QPS | 16 线程 QPS | 结果 |
 | --- | --- | --- | --- | --- |
-| 4KB | — | — | — | 失败 |
-| 16KB | 416666 | 1052631 | — | 16 线程失败 |
-| 64KB | 333333 | 769230 | 747663 | 通过 |
-| 256KB | 384615 | 1000000 | 952380 | 通过 |
-| 1MB | 357142 | 714285 | 740740 | 通过 |
-| 16MB | 357142 | 1052631 | 919540 | 通过 |
+| 4KB | 454545 | — | — | 4/16 线程失败 |
+| 16KB | 500000 | 1176470 | — | 16 线程失败 |
+| 64KB | 454545 | 1052631 | 952380 | 通过 |
+| 256KB | 454545 | 1176470 | 963855 | 通过 |
+| 1MB | 454545 | 1000000 | 1000000 | 通过 |
+| 16MB | 555555 | 1176470 | 963855 | 通过 |
 
-实测结论：单次配置解析的活跃 local 峰值约 1–4 KB（16 并发在 16KB 失败、64KB 通过）；16 并发下 64KB 起约 74–95 万 QPS，继续放大上限不再提升吞吐。按「同时在途的本地格式化/配置请求数 × 4 KB × 2 倍安全系数」估算，并为完整请求链路预留余量：
+实测结论：单次配置解析的活跃 local 峰值约 1–4 KB（4KB 在 4/16 并发失败、16KB 在 16 并发失败、64KB 通过）；16 并发下 64KB 起约 95–100 万 QPS，继续放大上限不再提升吞吐。按「同时在途的本地格式化/配置请求数 × 4 KB × 2 倍安全系数」估算，并为完整请求链路预留余量：
 
 | 目标吞吐量（JSON-RPC 请求） | 建议 `cjLocalRegionMaxSize` |
 | --- | --- |

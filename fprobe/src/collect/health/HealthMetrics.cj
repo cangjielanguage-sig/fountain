@@ -25,7 +25,7 @@ import fountain::f_data.macros.*
  * 这里用同名字段声明一个可反序列化的 DTO，保证对端真实的健康数值能落到本端数据里。
  */
 @DataAssist[props fields]
-public class HealthMetrics {
+protected class HealthMetrics {
     private var allocatedHeapSize: Int64 = 0
     private var heapPhysicalMemory: Int64 = 0
     private var blockingThreadCount: Int64 = 0
@@ -38,9 +38,9 @@ public class HealthMetrics {
     private var threadCount: Int64 = 0
     private var usedHeapSize: Int64 = 0
 
-    public init() {}
+    protected init() {}
 
-    public init(allocatedHeapSize: Int64, heapPhysicalMemory: Int64, blockingThreadCount: Int64, gcCount: Int64,
+    protected init(allocatedHeapSize: Int64, heapPhysicalMemory: Int64, blockingThreadCount: Int64, gcCount: Int64,
         gcFreedSize: Int64, gcTime: Int64, maxHeapSize: Int64, nativeThreadCount: Int64, processorCount: Int64,
         threadCount: Int64, usedHeapSize: Int64) {
         this.allocatedHeapSize = allocatedHeapSize
@@ -57,7 +57,7 @@ public class HealthMetrics {
     }
 
     /** 从 JSON 文本解析；失败返回 None，由探针转成可读错误。 */
-    public static func tryParse(text: String): ?HealthMetrics {
+    protected static func tryParse(text: String): ?HealthMetrics {
         try {
             match (JsonValue.fromStr(text)) {
                 case object: JsonObject => tryFrom(object.toData())
@@ -69,7 +69,7 @@ public class HealthMetrics {
     }
 
     /** 从 RPC/HTTP 的 `Data` 树解析。 */
-    public static func tryFrom(data: Data): ?HealthMetrics {
+    protected static func tryFrom(data: Data): ?HealthMetrics {
         match (HealthMetrics.tryFromData(data)) {
             case metrics: HealthMetrics => Some(metrics)
             case metrics: ?HealthMetrics => metrics
@@ -80,7 +80,7 @@ public class HealthMetrics {
 
 /** 健康探针的统一数据形状：HealthData 全字段 + 耗时 + 状态码/错误。 */
 @DataAssist[props fields]
-public class HealthSample {
+protected class HealthSample {
     private var allocatedHeapSize: Int64 = 0
     private var heapPhysicalMemory: Int64 = 0
     private var blockingThreadCount: Int64 = 0
@@ -96,9 +96,9 @@ public class HealthSample {
     private var statusCode: Int64 = 0
     private var error: String = ""
 
-    public init() {}
+    protected init() {}
 
-    public init(metrics: HealthMetrics, latencyMs: Float64, statusCode: Int64, error: String) {
+    protected init(metrics: HealthMetrics, latencyMs: Float64, statusCode: Int64, error: String) {
         this.allocatedHeapSize = metrics.allocatedHeapSize
         this.heapPhysicalMemory = metrics.heapPhysicalMemory
         this.blockingThreadCount = metrics.blockingThreadCount
@@ -115,7 +115,7 @@ public class HealthSample {
         this.error = error
     }
 
-    public init(latencyMs: Float64, statusCode: Int64, error: String) {
+    protected init(latencyMs: Float64, statusCode: Int64, error: String) {
         this(HealthMetrics(), latencyMs, statusCode, error)
     }
 }

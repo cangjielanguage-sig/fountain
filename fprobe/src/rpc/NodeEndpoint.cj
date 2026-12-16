@@ -22,19 +22,19 @@ import std.convert.*
  *
  * 展示名与网络地址分开保存：节点名是历史窗口与告警的稳定键，host/port 只用于建连。
  */
-public class NodeEndpoint {
-    public let name: String
-    public let host: String
-    public let port: UInt16
+protected class NodeEndpoint {
+    protected let name: String
+    protected let host: String
+    protected let port: UInt16
 
-    public init(name: String, host: String, port: UInt16) {
+    protected init(name: String, host: String, port: UInt16) {
         this.name = name
         this.host = host
         this.port = port
     }
 
     /** 解析 `name@host:port`；格式非法返回 None，由调用方聚合成启动错误。 */
-    public static func parse(spec: String): ?NodeEndpoint {
+    protected static func parse(spec: String): ?NodeEndpoint {
         let text = spec.trimAscii()
         let atIndex = match (text.indexOf('@')) {
             case Some(index) => index
@@ -66,7 +66,7 @@ public class NodeEndpoint {
         NodeEndpoint(name, host, UInt16(port))
     }
 
-    public func address(): String {
+    protected func address(): String {
         "${host}:${port}"
     }
 

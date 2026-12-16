@@ -27,6 +27,7 @@ import fountain::f_log.*
 import fountain::fmq.meta.{AtomicFile, MQFileNames}
 import fountain::fmq.queue.{QueueLog}
 
+
 /**
  * 备份副本落盘：`<logRoot>/backup/<ownerIndex>/<topicEsc>/<queueIndex>/`。
  *
@@ -109,12 +110,14 @@ protected class BackupStore <: Resource {
      *
      * 位点是附加文件（`cursors/<group>.cursor`），旧节点忽略它即可。
      */
-    protected func saveCursor(ownerIndex: Int64, topic: String, queueIndex: Int64, group: String,
+    protected func saveCursor(ownerIndex: Int64, topic: String @ local?, queueIndex: Int64, group: String @ local?,
         position: LogPosition): Unit {
         if (closed.load()) {
             return
         }
-        match (loadCursor(ownerIndex, topic, queueIndex, group)) {
+        let localTopic: String @ local! = String(topic) @ local!
+        let localGroup: String @ local! = String(group) @ local!
+        match (loadCursor(ownerIndex, localTopic, queueIndex, localGroup)) {
             case Some(existing) =>
                 if (existing.seq > position.seq ||
                     (existing.seq == position.seq && existing.offset >= position.offset)) {
@@ -128,7 +131,8 @@ protected class BackupStore <: Resource {
     }
 
     /** 读备份位点。 */
-    protected func loadCursor(ownerIndex: Int64, topic: String, queueIndex: Int64, group: String): ?LogPosition {
+    protected func loadCursor(ownerIndex: Int64, topic: String @ local!, queueIndex: Int64,
+        group: String @ local!): ?LogPosition {
         let path = cursorPath(ownerIndex, topic, queueIndex, group)
         if (!exists(path)) {
             return None<LogPosition>
@@ -166,8 +170,9 @@ protected class BackupStore <: Resource {
         let seen = Array<Bool>(1, repeat: false)
         Directory.walk(dir) {info: FileInfo =>
             if (!info.isDirectory() && info.name.endsWith(".cursor")) {
-                let group = String(MQFileNames.unescape(info.name[0..info.name.size - 7]))
-                match (loadCursor(ownerIndex, topic, queueIndex, group)) {
+                let localTopic: String @ local! = String(topic) @ local!
+                let group: String @ local! = MQFileNames.unescape(info.name[0..info.name.size - 7])
+                match (loadCursor(ownerIndex, localTopic, queueIndex, group)) {
                     case Some(position) =>
                         seen[0] = true
                         if (position.seq < floor[0]) {
@@ -186,11 +191,12 @@ protected class BackupStore <: Resource {
         }
     }
 
-    private func cursorDir(ownerIndex: Int64, topic: String, queueIndex: Int64): String {
+    private func cursorDir(ownerIndex: Int64, topic: String @ local?, queueIndex: Int64): String {
         "${root}/${ownerIndex}/${MQFileNames.escape(topic)}/${queueIndex}/cursors"
     }
 
-    private func cursorPath(ownerIndex: Int64, topic: String, queueIndex: Int64, group: String): String {
+    private func cursorPath(ownerIndex: Int64, topic: String @ local?, queueIndex: Int64,
+        group: String @ local?): String {
         "${cursorDir(ownerIndex, topic, queueIndex)}/${MQFileNames.escape(group)}.cursor"
     }
 

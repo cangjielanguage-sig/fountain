@@ -68,31 +68,31 @@ public class MetricProjection_test {
     public func maxOverArray(): Unit {
         let projection = MetricProjection("disk", "mount.maxUsedPercent", "$.mounts[*].usedPercent",
             aggregation: Aggregation.Max, unit: "%")
-        let value = projection.evaluate(sample)
+        let value = projection.evaluate(String(sample) @ local!)
         @Assert(value.isSome())
         @Assert(value.getOrThrow() == 80.0)
         @Assert(projection.unit == "%")
-        @Assert(projection.key() == "disk.mount.maxUsedPercent")
+        @Assert(String(projection.key()) == "disk.mount.maxUsedPercent")
     }
 
     @TestCase
     public func sumOverArray(): Unit {
         let projection = MetricProjection("disk", "mount.totalUsedPercent", "$.mounts[*].usedPercent",
             aggregation: Aggregation.Sum)
-        @Assert(projection.evaluate(sample).getOrThrow() == 130.0)
+        @Assert(projection.evaluate(String(sample) @ local!).getOrThrow() == 130.0)
     }
 
     @TestCase
     public func averageOverArray(): Unit {
         let projection = MetricProjection("disk", "mount.avgUsedPercent", "$.mounts[*].usedPercent",
             aggregation: Aggregation.Avg)
-        @Assert(abs(projection.evaluate(sample).getOrThrow() - 130.0 / 3.0) < 1e-9)
+        @Assert(abs(projection.evaluate(String(sample) @ local!).getOrThrow() - 130.0 / 3.0) < 1e-9)
     }
 
     @TestCase
     public func firstReturnsHeadElement(): Unit {
         let projection = MetricProjection("disk", "mount.firstUsedPercent", "$.mounts[*].usedPercent")
-        @Assert(projection.evaluate(sample).getOrThrow() == 10.0)
+        @Assert(projection.evaluate(String(sample) @ local!).getOrThrow() == 10.0)
     }
 
     @TestCase

@@ -22,8 +22,9 @@ This module enables `--experimental --enable-local-mode` in `cjpm.toml`'s `compi
 
 Implemented object-level changes:
 
-- `HydraConfig.cj`: public `filterFields()` keeps the heap `Array<String>` return (one copy at the heap entry), while private `filterFieldsLocal()` is an `exclave` directly returning local `Array<String>`; the configured value is split/trimmed, then each kept field is copied into a local element with a local `StringBuilder` and stored in a local `ArrayList<String>` (no whole-string `String(value)` pre-copy); the default whitelist branch also builds local elements with local `StringBuilder`, and the local region is released when `filterFields()` returns.
-- `HydraRpc.cj`: `jsonQuote` / `hitsJson` are private `exclave` helpers that use local `ArrayList<Byte>` / `StringBuilder` and directly return local `String`; `configure` calls heap-returning `filterFields()` directly with no extra copy.
+- `HydraConfig.cj`, `HydraAuth.cj`: internal object parameters/returns/locals use `@ local!`; `filterFields` is an `exclave` directly returning local `Array<String>`, environment strings are copied into local values at the boundary, and single-append `StringBuilder` wrappers were removed; `HydraRpc.configure` copies a heap array only once at the external `FStoreVectorStore.applyFilterFields` boundary.
+- `HydraRpc.cj`: internal local strings are localized; read-only `titleDense`/`contentDense` use `unsafeData()`; the unused private `hitsJson/jsonQuote` helpers were removed.
+- Visibility/boundaries: production declarations default to `protected`; `@JsonRpc` registration requires `HydraRpc`, its RPC methods and `@DataAssist` DTOs (class plus no-arg constructor) to stay `public`; `@JsonRpc`/`@DataAssist` reflection entry points and external `f_hydra`/`f_mvc` calls keep heap parameters/returns as language/framework-required heap boundaries.
 
 Escape boundaries: DTOs (`UpsertParam`/`HitsDto`/`RecordDto`) are created by `f_jsonrpc` reflection and returned to the framework, `FStoreVectorStore` state/vectors enter `f_hydra` heap structures, and request objects cross `f_mvc`/`f_hydra` boundaries; these cannot be `@ local!` and public APIs keep `@ ~local` signatures. Most memory of `hydra.*` requests lives in dependency GC/native heaps; `cjLocalRegionMaxSize` only needs to cover local scratch regions.
 
@@ -36,18 +37,18 @@ Escape boundaries: DTOs (`UpsertParam`/`HitsDto`/`RecordDto`) are created by `f_
 
 ### Measurements and production recommendations (WSL Ubuntu 24.04 + Linux SDK 1.3.0-alpha.20261208001013)
 
-Workload: `HydraConfig.filterFields` (`hydra_filterFields=kind,namespace,userId,category,tags`, covering heap split/trim, per-field local `StringBuilder` copies, local list and heap array return; `-O2` test binary, `LocalModeBench_test`, 5000 iterations per thread; `—` means `LocalRegionOutOfMemoryError`):
+Workload: `HydraConfig.filterFields` (`hydra_filterFields=kind,namespace,userId,category,tags`, returning a local `Array<String>` directly with each call wrapped in a helper so the local region is released on return; covering split/trim, local list and local array return; `-O2` test binary, `LocalModeBench_test`, 5000 iterations per thread; `—` means `LocalRegionOutOfMemoryError`):
 
 | `cjLocalRegionMaxSize` | 1-thread QPS | 4-thread QPS | 16-thread QPS | Result |
 | --- | --- | --- | --- | --- |
-| 4KB | — | — | — | failure |
-| 16KB | 416666 | 1052631 | — | 16-thread failure |
-| 64KB | 333333 | 769230 | 747663 | pass |
-| 256KB | 384615 | 1000000 | 952380 | pass |
-| 1MB | 357142 | 714285 | 740740 | pass |
-| 16MB | 357142 | 1052631 | 919540 | pass |
+| 4KB | 454545 | — | — | 4/16-thread failure |
+| 16KB | 500000 | 1176470 | — | 16-thread failure |
+| 64KB | 454545 | 1052631 | 952380 | pass |
+| 256KB | 454545 | 1176470 | 963855 | pass |
+| 1MB | 454545 | 1000000 | 1000000 | pass |
+| 16MB | 555555 | 1176470 | 963855 | pass |
 
-Finding: peak active local size per config parse is about 1–4 KB (16-way concurrency fails at 16KB and passes at 64KB); from 64KB upward 16-way throughput is ~740k–950k QPS and larger limits do not add throughput. Using `in-flight local formatting/config requests × 4 KB × 2 safety factor` plus request-chain headroom:
+Finding: peak active local size per config parse is about 1–4 KB (4KB fails at 4/16-way concurrency, 16KB fails at 16-way concurrency and 64KB passes); from 64KB upward 16-way throughput is ~950k–1,000k QPS and larger limits do not add throughput. Using `in-flight local formatting/config requests × 4 KB × 2 safety factor` plus request-chain headroom:
 
 | Target throughput (JSON-RPC requests) | Recommended `cjLocalRegionMaxSize` |
 | --- | --- |

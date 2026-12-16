@@ -23,12 +23,12 @@ import fountain::fprobe.snapshot.ProbeAgentData
 import fountain::fprobe.supervisor.{NodeState, NodeStatus}
 
 /** Sparkline 的一段序列；长度即 `probe_historyPoints` 窗口内的实际点数。 */
-public class SparkSeries {
-    public let name: String
-    public let unit: String
-    public let values: Array<Float64>
+protected class SparkSeries {
+    protected let name: String
+    protected let unit: String
+    protected let values: Array<Float64>
 
-    public init(name: String, unit: String, values: Array<Float64>) {
+    protected init(name: String, unit: String, values: Array<Float64>) {
         this.name = name
         this.unit = unit
         this.values = values
@@ -36,13 +36,13 @@ public class SparkSeries {
 }
 
 /** 历史窗口的只读来源；TUI 只消费，不负责追加。 */
-public interface HistorySource {
+protected interface HistorySource {
     func values(node: String, metricKey: String): Array<Float64>
 }
 
 /** 无历史数据时的空实现，保证渲染路径永远有非空对象可用。 */
-public class EmptyHistorySource <: HistorySource {
-    public init() {}
+protected class EmptyHistorySource <: HistorySource {
+    protected init() {}
 
     public func values(_: String, _: String): Array<Float64> {
         Array<Float64>()
@@ -50,11 +50,11 @@ public class EmptyHistorySource <: HistorySource {
 }
 
 /** 指标在界面上的显示名与取值规则。 */
-public class MetricSpec {
-    public let label: String
-    public let projection: MetricProjection
+protected class MetricSpec {
+    protected let label: String
+    protected let projection: MetricProjection
 
-    public init(label: String, projection: MetricProjection) {
+    protected init(label: String, projection: MetricProjection) {
         this.label = label
         this.projection = projection
     }
@@ -65,8 +65,8 @@ public class MetricSpec {
  *
  * 渲染、历史追加与图表共用同一份定义，避免三处各写一遍路径。
  */
-public class ProjectionCatalog {
-    public static func specs(page: MetricPage): Array<MetricSpec> {
+protected class ProjectionCatalog {
+    protected static func specs(page: MetricPage): Array<MetricSpec> {
         match (page) {
             case MetricPage.CPU => [
                 MetricSpec("使用率", MetricProjection("cpu", "usagePercent", "$.usagePercent", unit: "%")),
@@ -117,13 +117,13 @@ public class ProjectionCatalog {
     }
 
     /** 所有页面的指标并集，供历史追加使用；同一 key 只出现一次。 */
-    public static func all(): Array<MetricSpec> {
+    protected static func all(): Array<MetricSpec> {
         let result = ArrayList<MetricSpec>()
         for (page in ViewModel.PAGES) {
             for (spec in specs(page)) {
                 var exists: Bool = false
                 for (existing in result) {
-                    if (existing.projection.key() == spec.projection.key()) {
+                    if (String(existing.projection.key()) == String(spec.projection.key())) {
                         exists = true
                         break
                     }
@@ -143,24 +143,24 @@ public class ProjectionCatalog {
  * 顶部状态、左侧节点、右侧指标表与 Sparkline、底部告警都以普通字符串/数组
  * 表达；终端薄层只做机械映射，视图逻辑可在 CI 中直接断言。
  */
-public class RenderPlan {
-    public let title: String
-    public let nodeRows: Array<String>
-    public let selectedNode: String
-    public let selectedIndex: Int64
-    public let pageTitle: String
-    public let metricRows: Array<Array<String>>
-    public let series: Array<SparkSeries>
-    public let alarmRows: Array<String>
-    public let note: String
+protected class RenderPlan {
+    protected let title: String
+    protected let nodeRows: Array<String>
+    protected let selectedNode: String
+    protected let selectedIndex: Int64
+    protected let pageTitle: String
+    protected let metricRows: Array<Array<String>>
+    protected let series: Array<SparkSeries>
+    protected let alarmRows: Array<String>
+    protected let note: String
     /** 该页的图表类型；空串表示不画图。 */
-    public let chartType: String
+    protected let chartType: String
     /** 参与图表的序列；只取当前页第一条，避免不同单位混轴。 */
-    public let chartSeries: ?SparkSeries
+    protected let chartSeries: ?SparkSeries
     /** 图表可用高度；0 表示回退到单行 sparkline。 */
-    public let chartHeight: Int64
+    protected let chartHeight: Int64
 
-    public init(title: String, nodeRows: Array<String>, selectedNode: String, selectedIndex: Int64,
+    protected init(title: String, nodeRows: Array<String>, selectedNode: String, selectedIndex: Int64,
         pageTitle: String, metricRows: Array<Array<String>>, series: Array<SparkSeries>,
         alarmRows: Array<String>, note: String, chartType!: String = "",
         chartSeries!: ?SparkSeries = None<SparkSeries>, chartHeight!: Int64 = 0) {
@@ -180,8 +180,8 @@ public class RenderPlan {
 }
 
 /** 由 ViewModel、NodeStateStore 快照与历史窗口生成一帧。 */
-public class RenderPlanBuilder {
-    public static func build(view: ViewModel, states: Array<NodeState>, history: HistorySource,
+protected class RenderPlanBuilder {
+    protected static func build(view: ViewModel, states: Array<NodeState>, history: HistorySource,
         nowMs: Int64, alarms: Array<String>, viewportHeight!: Int64 = 0): RenderPlan {
         let selectedName = match (view.selectedNode()) {
             case Some(value) => value
@@ -222,7 +222,7 @@ public class RenderPlanBuilder {
             for (spec in specs) {
                 metricRows.add([spec.label, renderValue(agent, spec.projection)])
                 series.add(SparkSeries(spec.label, spec.projection.unit,
-                    history.values(selectedName, spec.projection.key())))
+                    history.values(selectedName, String(spec.projection.key()))))
             }
         }
 
@@ -429,7 +429,8 @@ public class RenderPlanBuilder {
                 if (!value.error.isEmpty()) {
                     return "--"
                 }
-                match (projection.evaluate(value.dataJson)) {
+                let localData: String @ local! = "${value.dataJson}"
+                match (projection.evaluate(localData)) {
                     case Some(number) => "${number}${projection.unit}"
                     case None => "--"
                 }

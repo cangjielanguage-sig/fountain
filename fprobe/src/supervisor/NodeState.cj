@@ -18,7 +18,7 @@ package fountain::fprobe.supervisor
 import fountain::fprobe.snapshot.ProbeSnapshot
 
 /** 节点在当前 tick 的连通状态。 */
-public enum NodeStatus <: Equatable<NodeStatus> {
+protected enum NodeStatus <: Equatable<NodeStatus> {
     | ONLINE
     | OFFLINE
 
@@ -31,7 +31,7 @@ public enum NodeStatus <: Equatable<NodeStatus> {
 }
 
 /** 节点级事件：连续失败达阈值时为 `UNREACHABLE`，恢复时为 `RECOVERED`。 */
-public enum NodeEventType <: Equatable<NodeEventType> {
+protected enum NodeEventType <: Equatable<NodeEventType> {
     | UNREACHABLE
     | RECOVERED
 
@@ -49,15 +49,15 @@ public enum NodeEventType <: Equatable<NodeEventType> {
  * 每次 tick 整体替换，不在原地修改；失败时 `snapshot` 保留上一次成功的值，
  * `error` 携带本次失败原因，避免历史与 TUI 出现伪造的 0 值。
  */
-public class NodeState {
-    public let node: String
-    public let status: NodeStatus
-    public let consecutiveFailures: Int64
-    public let snapshot: ?ProbeSnapshot
-    public let error: String
-    public let updatedAt: Int64
+protected class NodeState {
+    protected let node: String
+    protected let status: NodeStatus
+    protected let consecutiveFailures: Int64
+    protected let snapshot: ?ProbeSnapshot
+    protected let error: String
+    protected let updatedAt: Int64
 
-    public init(node: String, status: NodeStatus, consecutiveFailures: Int64, snapshot: ?ProbeSnapshot,
+    protected init(node: String, status: NodeStatus, consecutiveFailures: Int64, snapshot: ?ProbeSnapshot,
         error: String, updatedAt: Int64) {
         this.node = node
         this.status = status
@@ -69,14 +69,14 @@ public class NodeState {
 }
 
 /** 节点不可达 / 恢复事件，供告警引擎与日志消费。 */
-public class NodeEvent {
-    public let eventType: NodeEventType
-    public let node: String
-    public let failures: Int64
-    public let timestamp: Int64
-    public let message: String
+protected class NodeEvent {
+    protected let eventType: NodeEventType
+    protected let node: String
+    protected let failures: Int64
+    protected let timestamp: Int64
+    protected let message: String
 
-    public init(eventType: NodeEventType, node: String, failures: Int64, timestamp: Int64, message: String) {
+    protected init(eventType: NodeEventType, node: String, failures: Int64, timestamp: Int64, message: String) {
         this.eventType = eventType
         this.node = node
         this.failures = failures

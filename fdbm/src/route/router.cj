@@ -44,46 +44,46 @@ protected class RoutePlan {
     private let databases_: Array<String>
     private let reason_: String
 
-    public init(kind: RouteKind, databases!: Array<String> = [], reason!: String = '') {
+    protected init(kind: RouteKind, databases!: Array<String> = [], reason!: String = '') {
         this.kind_ = kind
         this.databases_ = databases
         this.reason_ = reason
     }
 
-    public prop kind: RouteKind {
+    protected prop kind: RouteKind {
         get() {
             kind_
         }
     }
 
-    public prop databases: Array<String> {
+    protected prop databases: Array<String> {
         get() {
             databases_
         }
     }
 
-    public static func single(database: String): RoutePlan {
+    protected static func single(database: String): RoutePlan {
         RoutePlan(RouteKind.Single, databases: [database])
     }
 
-    public static func multi(databases: Array<String>): RoutePlan {
+    protected static func multi(databases: Array<String>): RoutePlan {
         RoutePlan(RouteKind.Multi, databases: databases)
     }
 
-    public static func broadcast(databases: Array<String>): RoutePlan {
+    protected static func broadcast(databases: Array<String>): RoutePlan {
         RoutePlan(RouteKind.Broadcast, databases: databases)
     }
 
-    public static func empty(): RoutePlan {
+    protected static func empty(): RoutePlan {
         RoutePlan(RouteKind.Empty)
     }
 
-    public static func unroutable(reason!: String = ''): RoutePlan {
+    protected static func unroutable(reason!: String = ''): RoutePlan {
         RoutePlan(RouteKind.Unroutable, reason: reason)
     }
 
     /** `Unroutable` 的补充说明（G27：列出不同维度/物理库集合）。 */
-    public prop reason: String {
+    protected prop reason: String {
         get() {
             reason_
         }
@@ -92,14 +92,14 @@ protected class RoutePlan {
 
 /** 一条分库规则（`fdbm_partition__<table>` 的解析结果）。 */
 protected class PartitionRule {
-    public let database: String
-    public let table: String
-    public let column: String
-    public let algorithm: PartitionAlgorithm
+    protected let database: String
+    protected let table: String
+    protected let column: String
+    protected let algorithm: PartitionAlgorithm
     /** 该规则的分片空间（物理库集合）；空表示未知（用例构造的规则）。 */
-    public let databases: Array<String>
+    protected let databases: Array<String>
 
-    public init(database: String, table: String, column: String, algorithm: PartitionAlgorithm,
+    protected init(database: String, table: String, column: String, algorithm: PartitionAlgorithm,
         databases!: Array<String> = []) {
         this.database = database
         this.table = table
@@ -121,7 +121,7 @@ protected class PartitionRouter {
     private let knownOrder: Array<String>
     private let globalTables: GlobalTableRouter
 
-    public init(rules: Array<PartitionRule>, cache: ?PartitionCache,
+    protected init(rules: Array<PartitionRule>, cache: ?PartitionCache,
         custom: HashMap<String, PartitionAlgorithm>, knownDatabases!: Array<String> = [],
         globalTables!: GlobalTableRouter = GlobalTableRouter([])) {
         let indexed = HashMap<String, PartitionRule>()
@@ -140,7 +140,7 @@ protected class PartitionRouter {
     }
 
     /** 语句级路由：等值/IN/范围（仅 step）→ Single/Multi；全局表 → Broadcast；未分库表 → Single。 */
-    public func route(statement: SqlStatement, currentDatabase: String): RoutePlan {
+    protected func route(statement: SqlStatement, currentDatabase: String): RoutePlan {
         let constraints = ArrayList<(PartitionRule, Array<String>)>()
         var hasPartitionedTable = false
         var hasNonGlobalTable = false
@@ -188,7 +188,7 @@ protected class PartitionRouter {
         // 同一分库维度取交集；不同维度要求各表都收敛到同一个库
         let sameDimension = constraints.size == 1 || allSameDimension(constraints)
         if (!sameDimension) {
-            let reason = dimensionReason(constraints)
+            let reason = String(dimensionReason(constraints))
             let first = constraints[0][1]
             if (first.size != 1) {
                 return RoutePlan.unroutable(reason: reason)
@@ -216,7 +216,7 @@ protected class PartitionRouter {
     }
 
     /** 值级路由：缓存 → 算法 → 回写；缓存指向不存在的物理库时删除并重算。 */
-    public func routeByValue(rule: PartitionRule, value: String): String {
+    protected func routeByValue(rule: PartitionRule, value: String): String {
         match (cache) {
             case Some(store) =>
                 match (store.get(rule.database, rule.table, rule.column, value)) {
@@ -245,12 +245,12 @@ protected class PartitionRouter {
         physical
     }
 
-    public func rule(database: String, table: String): ?PartitionRule {
+    protected func rule(database: String, table: String): ?PartitionRule {
         rules.get('${database}.${table}'.toAsciiLower())
     }
 
     /** 删除缓存条目（DELETE 三步顺序的第三步）。 */
-    public func invalidate(rule: PartitionRule, value: String): Unit {
+    protected func invalidate(rule: PartitionRule, value: String): Unit {
         match (cache) {
             case Some(store) => store.remove(rule.database, rule.table, rule.column, value)
             case None => ()
@@ -268,11 +268,11 @@ protected class PartitionRouter {
         currentDatabase
     }
 
-    public func isPartitioned(database: String, table: String): Bool {
+    protected func isPartitioned(database: String, table: String): Bool {
         rules.get('${database}.${table}'.toAsciiLower()).isSome()
     }
 
-    public func close(): Unit {
+    protected func close(): Unit {
         match (cache) {
             case Some(store) => store.close()
             case None => ()
@@ -456,19 +456,21 @@ protected class PartitionRouter {
     }
 
     /** 不同维度时的错误说明：列出两张表的逻辑库/物理库集合（G27）。 */
-    private static func dimensionReason(
-        constraints: ArrayList<(PartitionRule, Array<String>)>): String {
+    private static exclave func dimensionReason(
+        constraints: ArrayList<(PartitionRule, Array<String>)>): String @ local! {
         let first = constraints[0][0]
         let left = if (first.databases.isEmpty()) { 'unknown' } else { '[${joinNames(first.databases)}]' }
         for ((rule, _) in constraints) {
             if (rule.column != first.column || rule.algorithm.name != first.algorithm.name ||
                 (!rule.databases.isEmpty() && !first.databases.isEmpty() &&
                 !sameSet(rule.databases, first.databases))) {
-                let right = if (rule.databases.isEmpty()) { 'unknown' } else {
+                let right: String @ local? = if (rule.databases.isEmpty()) { 'unknown' } else {
                     '[${joinNames(rule.databases)}]'
                 }
-                return 'tables ${first.table} ${left} and ${rule.table} ${right} use different ' +
-                    'partition dimensions'
+                let builder: StringBuilder @ local! = StringBuilder() @ local!
+                builder.append('tables ${first.table} ${left} and ${rule.table} ${right} use different ')
+                builder.append('partition dimensions')
+                return builder.toString()
             }
         }
         ''

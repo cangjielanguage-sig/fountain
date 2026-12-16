@@ -31,6 +31,34 @@ import fountain::fmq.queue.{CursorCatalog, MQMatcher, QueueManager}
 
 /** 无连接的哨兵值：只允许 `refEq` 比较，禁止解引用。 */
 internal let EMPTY_SOCKET_BUFFER = unsafeZeroValue<SocketBuffer>()
+
+/**
+ * 统计查询的组名来源桥：`ConsumeService.stats` 的 `groupsOf` 是 local 函数值；
+ * local 模式下成员函数值间接调用存在运行时问题，这里用顶层 exclave 函数 +
+ * 线程局部 `MetaStore`（同一线程内同步设置、调用、清理）。
+ */
+internal let statsGroupStore = ThreadLocal<MetaStore>()
+
+internal func statsGroupsEnter(store: MetaStore): Unit {
+    statsGroupStore.set(store)
+}
+
+internal func statsGroupsLeave(): Unit {
+    statsGroupStore.set(None<MetaStore>)
+}
+
+internal exclave func statsGroupNames(topic: String @ local!): Array<String> @ local! {
+    match (statsGroupStore.get()) {
+        case Some(store) =>
+            let names: ArrayList<String> @ local! = ArrayList<String>() @ local!
+            for (meta in store.groupsOf(topic)) {
+                let group: String @ local! = String(meta.subscribeGroup) @ local!
+                names.add(group)
+            }
+            names.toArray()
+        case None => Array<String>() @ local!
+    }
+}
 /**
  * 命令分发：解析 → 校验 → 调服务 → 组装响应。
  *
@@ -64,7 +92,7 @@ protected class MQCommandExecutor {
     }
 
     /** 生产入口：`f_net.Server.start` 直接传方法引用，连接恒非空。 */
-    public func execute(buffer: SocketBuffer, request: Message): ?Message {
+    protected func execute(buffer: SocketBuffer, request: Message): ?Message {
         dispatch(buffer, request)
     }
 
@@ -144,8 +172,14 @@ protected class MQCommandExecutor {
             let topic = MQProtocol.decodePayload<String>(envelope.payload).getOrThrow {
                 MQServiceException(MQErrorCode.INTERNAL, "cannot decode stats topic")
             }
-            return MQProtocol.respond<String>(request,
-                consume.stats(topic, selfIndex, {name => groupNamesOf(name)}))
+            let localTopic: String @ local! = String(topic) @ local!
+            statsGroupsEnter(store)
+            let text: String @ local! = try {
+                consume.stats(localTopic, selfIndex, statsGroupNames)
+            } finally {
+                statsGroupsLeave()
+            }
+            return MQProtocol.respond<String>(request, String(text))
         }
         if (envelope.kind != MQInternalKind.META_SYNC) {
             return MQProtocol.fail(request, MQErrorCode.INTERNAL, "unsupported internal kind '${envelope.kind}'")
@@ -206,14 +240,6 @@ protected class MQCommandExecutor {
         syncer.deregister(payload)
         cleanupAfterDelete(payload)
         MQProtocol.respond<MQResult>(request, MQResult(0, "ok"))
-    }
-
-    private func groupNamesOf(topic: String): Array<String> {
-        let names = ArrayList<String>()
-        for (meta in store.groupsOf(topic)) {
-            names.add(meta.subscribeGroup)
-        }
-        names.toArray()
     }
 
     /**

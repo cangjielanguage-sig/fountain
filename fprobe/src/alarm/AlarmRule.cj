@@ -22,7 +22,7 @@ import fountain::f_data.macros.*
 import fountain::f_probe.{ProbeErrorCode, ProbeException}
 
 /** 规则比较运算符。 */
-public enum AlarmOp <: Equatable<AlarmOp> {
+protected enum AlarmOp <: Equatable<AlarmOp> {
     | Gt
     | Gte
     | Lt
@@ -37,7 +37,7 @@ public enum AlarmOp <: Equatable<AlarmOp> {
         }
     }
 
-    public static func parse(value: String): ?AlarmOp {
+    protected static func parse(value: String): ?AlarmOp {
         match (value.trimAscii().toAsciiLower()) {
             case "gt" => Gt
             case "gte" => Gte
@@ -49,7 +49,7 @@ public enum AlarmOp <: Equatable<AlarmOp> {
         }
     }
 
-    public func matches(value: Float64, threshold: Float64): Bool {
+    protected func matches(value: Float64, threshold: Float64): Bool {
         match (this) {
             case Gt => value > threshold
             case Gte => value >= threshold
@@ -81,7 +81,7 @@ private let ALARM_RULE_FIELDS = ["name", "kind", "path", "op", "threshold", "for
  * 运行期只按 `DataPath` 取值，不再触碰 JSON 结构。
  */
 @DataAssist[props fields]
-public class AlarmRule {
+protected class AlarmRule {
     private var name: String = ""
     private var kind: String = ""
     private var path: String = ""
@@ -90,9 +90,9 @@ public class AlarmRule {
     private var forSeconds: Int64 = 0
     private var level: String = ""
 
-    public init() {}
+    protected init() {}
 
-    public init(name: String, kind: String, path: String, op: String, threshold: Float64,
+    protected init(name: String, kind: String, path: String, op: String, threshold: Float64,
         forSeconds: Int64, level: String) {
         this.name = name
         this.kind = kind
@@ -104,7 +104,7 @@ public class AlarmRule {
     }
 
     /** 解析 JSON 数组；任何一条非法都会带序号失败，不会静默丢弃。 */
-    public static func parse(text: String): Array<AlarmRule> {
+    protected static func parse(text: String): Array<AlarmRule> {
         var root: JsonValue
         try {
             root = JsonValue.fromStr(text)
@@ -144,7 +144,7 @@ public class AlarmRule {
     }
 
     /** 读取 `probe_alarmRules`；未配置或空串返回空数组。 */
-    public static func load(): Array<AlarmRule> {
+    protected static func load(): Array<AlarmRule> {
         match (Config.getString("probe_alarmRules")) {
             case Some(text) =>
                 let trimmed = text.trimAscii()

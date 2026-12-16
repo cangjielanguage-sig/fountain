@@ -24,15 +24,15 @@ import std.time.DateTime
  * 预热需要「等待一小段时间」而用例不能真的睡 200ms，因此把读取时间与等待
  * 一起抽象出来；`FakeClock` 的 `wait` 直接推进虚拟时间。
  */
-public interface Clock {
+protected interface Clock {
     func nowMs(): Int64
 
     func wait(ms: Int64): Unit
 }
 
 /** 生产实现：系统毫秒时间戳 + 真实休眠。 */
-public class SystemClock <: Clock {
-    public init() {}
+protected class SystemClock <: Clock {
+    protected init() {}
 
     public func nowMs(): Int64 {
         DateTime.now().toUnixTimeStamp().toMilliseconds()
@@ -46,14 +46,14 @@ public class SystemClock <: Clock {
 }
 
 /** 用例替身：`wait` 前进虚拟时间，不阻塞。 */
-public class FakeClock <: Clock {
+protected class FakeClock <: Clock {
     private let current: AtomicInt64
 
-    public init() {
+    protected init() {
         this(0)
     }
 
-    public init(startMs: Int64) {
+    protected init(startMs: Int64) {
         this.current = AtomicInt64(startMs)
     }
 
@@ -66,7 +66,7 @@ public class FakeClock <: Clock {
     }
 
     /** 直接推进虚拟时间。 */
-    public func advance(ms: Int64): Unit {
+    protected func advance(ms: Int64): Unit {
         if (ms > 0) {
             current.fetchAdd(ms)
         }

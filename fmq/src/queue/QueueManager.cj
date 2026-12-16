@@ -138,8 +138,8 @@ protected class QueueManager <: Resource {
         }
     }
 
-    protected func queueOf(topic: String, queueIndex: Int64): ?QueueLog {
-        match (topics.get(topic)) {
+    protected func queueOf(topic: String @ local?, queueIndex: Int64): ?QueueLog {
+        match (topics.get(String(topic))) {
             case None => None<QueueLog>
             case Some(set) =>
                 for ((index, log) in set.items) {
@@ -151,8 +151,8 @@ protected class QueueManager <: Resource {
         }
     }
 
-    protected func localQueues(topic: String): Array<(Int64, QueueLog)> {
-        match (topics.get(topic)) {
+    protected func localQueues(topic: String @ local?): Array<(Int64, QueueLog)> {
+        match (topics.get(String(topic))) {
             case Some(set) => set.items
             case None => Array<(Int64, QueueLog)>()
         }
@@ -171,24 +171,24 @@ protected class QueueManager <: Resource {
     }
 
     /** 主题的延迟投递时长（毫秒）；未知主题返回 0。 */
-    protected func delayingOf(topic: String): Int64 {
-        match (topics.get(topic)) {
+    protected func delayingOf(topic: String @ local?): Int64 {
+        match (topics.get(String(topic))) {
             case Some(set) => set.delayingMs
             case None => 0
         }
     }
 
     /** 主题的队列总数；未知主题返回 0。 */
-    protected func queueNumOf(topic: String): Int64 {
-        match (topics.get(topic)) {
+    protected func queueNumOf(topic: String @ local?): Int64 {
+        match (topics.get(String(topic))) {
             case Some(set) => set.queueNum
             case None => 0
         }
     }
 
     /** 发布选队列：本机持有的队列里轮转。 */
-    protected func pickQueue(topic: String): ?(Int64, QueueLog) {
-        match (topics.get(topic)) {
+    protected func pickQueue(topic: String @ local?): ?(Int64, QueueLog) {
+        match (topics.get(String(topic))) {
             case Some(set) => set.pick()
             case None => None<(Int64, QueueLog)>
         }

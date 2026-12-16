@@ -25,13 +25,13 @@ import fountain::fdbm.exception.FdbmException
 
 /** 一个物理库上的结果集段（设计 §9.1）；段关闭时归还连接（pin 的连接除外）。 */
 protected class CursorSegment <: Resource {
-    public let statement: Statement
-    public let result: QueryResult
-    public let connection: Connection
+    protected let statement: Statement
+    protected let result: QueryResult
+    protected let connection: Connection
     private let ownsConnection: Bool
     private var closed: Bool = false
 
-    public init(statement: Statement, result: QueryResult, connection: Connection,
+    protected init(statement: Statement, result: QueryResult, connection: Connection,
         ownsConnection!: Bool = true) {
         this.statement = statement
         this.result = result
@@ -74,7 +74,7 @@ protected class CursorSegment <: Resource {
  * `qid` 由 server 层在创建后写入（= 查询 CONSUME 的 `Message.id`），用于 `UNSUBSCRIBE` 匹配。
  */
 protected class QueryCursor <: Resource {
-    public var qid: String = ''
+    protected var qid: String = ''
     private let segments: Array<CursorSegment>
     private let infos: Array<ColumnInfoImpl>
     private let empty: Bool
@@ -85,7 +85,7 @@ protected class QueryCursor <: Resource {
     private let cells = HashMap<Int64, Data>()
     private let streams = HashMap<Int64, InputStream>()
 
-    public init(segments: Array<CursorSegment>, infos: Array<ColumnInfoImpl>, empty!: Bool = false,
+    protected init(segments: Array<CursorSegment>, infos: Array<ColumnInfoImpl>, empty!: Bool = false,
         memory!: ?QueryResult = None) {
         this.segments = segments
         this.infos = infos
@@ -94,7 +94,7 @@ protected class QueryCursor <: Resource {
     }
 
     /** 无结果集（`Empty` 路由 / SHOW 的内存结果）的列信息。 */
-    public static func columnsOf(result: QueryResult): Array<ColumnInfoImpl> {
+    protected static func columnsOf(result: QueryResult): Array<ColumnInfoImpl> {
         let list = ArrayList<ColumnInfoImpl>()
         for (info in result.columnInfos) {
             list.add(ColumnInfoImpl(info.name, SqlTypes.canonicalName(info.typeName),
@@ -153,7 +153,7 @@ protected class QueryCursor <: Resource {
     }
 
     /** 读一格：命中缓冲直接返回；流列按块读（句柄每行每列只打开一次）。 */
-    public func cell(index: Int64, bufSize: Int64): Data {
+    protected func cell(index: Int64, bufSize: Int64): Data {
         if (closed) {
             throw FdbmException(DbdErrorCode.CURSOR_STATE, 'query cursor ${qid} is closed')
         }
@@ -214,7 +214,7 @@ protected class QueryCursor <: Resource {
      * 读尽是为了让物理驱动完整走完结果集再回收连接（服务端不把"未读完"的连接放回池里）。
      * 中途异常由调用方记录，但 `close()` 一定执行。
      */
-    public func drain(): Unit {
+    protected func drain(): Unit {
         if (closed) {
             return
         }
@@ -253,7 +253,7 @@ protected class MemoryQueryResult <: QueryResult {
     private var rowIndex: Int64 = -1
     private var closed: Bool = false
 
-    public init(columns: Array<ColumnInfo>, rows: Array<Array<Data>>) {
+    protected init(columns: Array<ColumnInfo>, rows: Array<Array<Data>>) {
         this.columns = columns
         this.rows = rows
     }

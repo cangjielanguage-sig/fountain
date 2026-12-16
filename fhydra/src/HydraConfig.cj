@@ -21,16 +21,22 @@ import std.env.*
 import fountain::f_hydra.*
 
 /** 服务配置：全部走环境变量，保持与 fboot/f_mvc 的部署方式一致 */
-public class HydraConfig {
-    public static const KEY_HEADER = 'X-Hydra-Key'
+protected class HydraConfig {
+    protected static const KEY_HEADER = 'X-Hydra-Key'
 
-    public static func dataPath(): String {
-        getVar('hydra_dataPath') ?? './data/fhydra'
+    protected static exclave func dataPath(): String @ local! {
+        match (getVar('hydra_dataPath')) {
+            case Some(value) => value
+            case None => './data/fhydra'
+        }
     }
 
     /** 共享密钥；未设置时拒绝所有非本地调用（安全默认） */
-    public static func secret(): String {
-        getVar('hydra_secret') ?? ''
+    protected static exclave func secret(): String @ local! {
+        match (getVar('hydra_secret')) {
+            case Some(value) => value
+            case None => ''
+        }
     }
 
     /**
@@ -40,51 +46,40 @@ public class HydraConfig {
      * 未配置或配成空串时用 f_hydra 的默认白名单；配了但全是空项也回落默认——
      * 白名单为空会让所有过滤查询静默返回空，不如保持可用默认值。
      */
-    public static func filterFields(): Array<String> {
-        let local = filterFieldsLocal()
-        let out = Array<String>(local.size, repeat: "")
-        for (i in 0..local.size) {
-            out[i] = String(local[i])
-        }
-        out
-    }
-
-    private static exclave func filterFieldsLocal(): Array<String> @ local! {
+    protected static exclave func filterFields(): Array<String> @ local! {
         let fields: ArrayList<String> @ local! = ArrayList<String>() @ local!
-        match(getVar('hydra_filterFields')){
+        match (getVar('hydra_filterFields')) {
             case Some(value) =>
                 for (item in value.split(',')) {
-                    let trimmed: String = item.trimAscii()
+                    let trimmed: String @ local! = item.trimAscii()
                     if (!trimmed.isEmpty()) {
-                        let b: StringBuilder @ local! = StringBuilder() @ local!
-                        b.append(trimmed)
-                        fields.add(b.toString())
+                        fields.add(trimmed)
                     }
                 }
             case None => ()
         }
-        if(fields.isEmpty()){
+        if (fields.isEmpty()) {
             let defaults = FStoreVectorStore.DEFAULT_FILTER_FIELDS
             let out: Array<String> @ local! = Array<String>(defaults.size, repeat: "") @ local!
             for (i in 0..defaults.size) {
-                let b: StringBuilder @ local! = StringBuilder() @ local!
-                b.append(defaults[i])
-                out[i] = b.toString()
+                let value: String @ local! = "${defaults[i]}"
+                out[i] = value
             }
             return out
         }
         fields.toArray()
     }
 
-    private static func getVar(name: String): ?String {
-        match(getVariable(name)){
+    private static exclave func getVar(name: String @ local!): ?String @ local! {
+        match (getVariable(String(name))) {
             case Some(value) =>
-                if(value.isEmpty()){
-                    None
-                }else{
-                    Some(value)
+                if (value.isEmpty()) {
+                    None<String>
+                } else {
+                    let copy: String @ local! = "${value}"
+                    Some(copy)
                 }
-            case None => None
+            case None => None<String>
         }
     }
 }

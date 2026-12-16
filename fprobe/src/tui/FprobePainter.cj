@@ -31,7 +31,7 @@ import ratatui_style.{Color, Modifier, Style}
  * 抽象出来是为了让用例注入假 renderer 断言 Buffer 内容与调用次数；
  * 生产实现是 [TerminalFrameRenderer]。
  */
-public interface FrameRenderer {
+protected interface FrameRenderer {
     /** 进入备用屏 / raw mode；失败返回 `false`。 */
     func start(): Bool
 
@@ -54,10 +54,10 @@ public interface FrameRenderer {
  * `Terminal.start()` 自己完成 raw mode、备用屏与光标隐藏，并在失败时抛
  * `TuiException`；这里不再额外捕获，让 `SupervisorApp` 统一记录并退出。
  */
-public class TerminalFrameRenderer <: FrameRenderer {
+protected class TerminalFrameRenderer <: FrameRenderer {
     private let terminal: Terminal
 
-    public init(terminal: Terminal) {
+    protected init(terminal: Terminal) {
         this.terminal = terminal
     }
 
@@ -93,7 +93,7 @@ public class TerminalFrameRenderer <: FrameRenderer {
  * 一个区域；panel/table/sparkline 均为自绘，不使用 `ratatui_widgets`。
  * 每帧只调用一次 `draw` 与一次 `flush`。
  */
-public class FprobePainter <: Painter {
+protected class FprobePainter <: Painter {
     private let renderer: FrameRenderer
     private let chartRender: (String, String, Array<Float64>, Int64, Int64) -> ?Array<Array<String>>
 
@@ -101,7 +101,7 @@ public class FprobePainter <: Painter {
      * `chartRender` 是图表注入点：默认调用 `fountain::f_chart.tui`；
      * 用例可注入假实现，断言单元格写入与回退行为。
      */
-    public init(renderer: FrameRenderer,
+    protected init(renderer: FrameRenderer,
         chartRender!: (String, String, Array<Float64>, Int64, Int64) -> ?Array<Array<String>> = {
             chartType: String, name: String, values: Array<Float64>, width: Int64, height: Int64 =>
             ChartPanel.render(chartType, name, values, width, height)
@@ -312,11 +312,17 @@ public class FprobePainter <: Painter {
     }
 
     private func join(values: Array<String>, separator: String): String {
-        String(joinLocal(values, separator))
+        let localList: ArrayList<String> @ local! = ArrayList<String>() @ local!
+        for (value in values) {
+            localList.add(String(value) @ local!)
+        }
+        let localValues: Array<String> @ local! = localList.toArray()
+        let localSeparator: String @ local! = String(separator) @ local!
+        String(joinLocal(localValues, localSeparator))
     }
 
-    private exclave func joinLocal(values: Array<String> @ local?,
-        separator: String @ local?): String @ local! {
+    private exclave func joinLocal(values: Array<String> @ local!,
+        separator: String @ local!): String @ local! {
         let builder = StringBuilder() @ local!
         var first: Bool = true
         for (value in values) {
@@ -336,13 +342,13 @@ public class FprobePainter <: Painter {
  * `SupervisorApp.shutdown()` 成为唯一退出路径。
  */
 private class PassiveExitHook <: ExitHook {
-    public init() {}
+    protected init() {}
 
     public func register(_: () -> Unit): Unit {}
 }
 
 /** 生产 painter：真实终端 + `TerminalFrameRenderer`。 */
-public func systemPainter(): Painter {
+protected func systemPainter(): Painter {
     let ffi = RealPosixFfi()
     let terminal = Terminal(ffi, StdoutTerminalWriter(ffi, TERM_STDOUT_FILENO),
         IoctlSizeProvider(ffi, TERM_STDOUT_FILENO), exitHook: PassiveExitHook())

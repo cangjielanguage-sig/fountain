@@ -24,26 +24,26 @@ import std.collection.HashMap
  * 由 [FdbmConfig.validate] 执行（见 §10.1 的启动顺序）。
  */
 protected class FdbmSettings {
-    public let port: UInt16
-    public let nodes: Array<DatabaseNodeConfig>
-    public let pool: PoolConfig
-    public let loadBalance: LoadBalanceConfig
-    public let partitions: Array<PartitionRuleConfig>
-    public let partitionStep: Int64
-    public let globalTables: Array<GlobalTableConfig>
-    public let catalog: LogicalCatalog
-    public let logicalDatabases: HashMap<String, Array<String>>
-    public let defaultDatabase: String
-    public let idmaker: IdMakerConfig
-    public let cache: CacheConfig
-    public let driverDir: String
-    public let customDir: String
-    public let bootScript: String
-    public let sessionSweepInterval: Duration
-    public let shutdownTimeout: Duration
-    public let checkDuration: Duration
-    public let unavailableChecked: Int64
-    public let sequenceDatabase: String
+    protected let port: UInt16
+    protected let nodes: Array<DatabaseNodeConfig>
+    protected let pool: PoolConfig
+    protected let loadBalance: LoadBalanceConfig
+    protected let partitions: Array<PartitionRuleConfig>
+    protected let partitionStep: Int64
+    protected let globalTables: Array<GlobalTableConfig>
+    protected let catalog: LogicalCatalog
+    protected let logicalDatabases: HashMap<String, Array<String>>
+    protected let defaultDatabase: String
+    protected let idmaker: IdMakerConfig
+    protected let cache: CacheConfig
+    protected let driverDir: String
+    protected let customDir: String
+    protected let bootScript: String
+    protected let sessionSweepInterval: Duration
+    protected let shutdownTimeout: Duration
+    protected let checkDuration: Duration
+    protected let unavailableChecked: Int64
+    protected let sequenceDatabase: String
 
     private init(port: UInt16, nodes: Array<DatabaseNodeConfig>, pool: PoolConfig,
         loadBalance: LoadBalanceConfig, partitions: Array<PartitionRuleConfig>, partitionStep: Int64,
@@ -75,7 +75,7 @@ protected class FdbmSettings {
     }
 
     /** 读取并解析全部配置；任何单项非法都抛 `FdbmException(CONFIG)`（含配置项名与原始值）。 */
-    public static func load(source!: ConfigSource = EnvConfigSource()): FdbmSettings {
+    protected static func load(source!: ConfigSource = EnvConfigSource()): FdbmSettings {
         let nodes = FdbmConfig.getNodes(source: source)
         let partitions = FdbmConfig.getPartitions(source: source)
         let globalTables = FdbmConfig.getGlobalTables(source: source)

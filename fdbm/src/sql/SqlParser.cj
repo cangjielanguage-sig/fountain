@@ -44,7 +44,7 @@ protected class SqlParser {
     }
 
     /** 完整解析；`currentDatabase` 用于补全未限定的表名。 */
-    public static func parse(sql: String, currentDatabase: String): SqlStatement {
+    protected static func parse(sql: String, currentDatabase: String): SqlStatement {
         match (parseSessionCtl(sql)) {
             case Some(statement) => return statement
             case None => ()
@@ -59,7 +59,7 @@ protected class SqlParser {
      *
      * 非会话语句（含词法非法）→ `None`，交给完整解析给出准确的错误码。
      */
-    public static func parseSessionCtl(sql: String): ?SessionCtlStatement {
+    protected static func parseSessionCtl(sql: String): ?SessionCtlStatement {
         let tokens = try {
             Lexer(sql).tokenize()
         } catch (_: Exception) {
@@ -973,11 +973,11 @@ protected class SqlParser {
         trimmed
     }
 
-    private static func syntax(message: String, position: Int64): FdbmException {
+    private static func syntax(message: String @ local?, position: Int64): FdbmException {
         FdbmException(DbdErrorCode.SQL_SYNTAX, '${message} at position ${position}')
     }
 
-    private static func unsupported(message: String, position: Int64): FdbmException {
+    private static func unsupported(message: String @ local?, position: Int64): FdbmException {
         FdbmException(DbdErrorCode.UNSUPPORTED_SQL, '${message} at position ${position}')
     }
 }

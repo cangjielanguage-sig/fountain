@@ -25,7 +25,7 @@ import ratatui_style.{Color, Style}
  * 只取窗口末尾、宽度允许的采样点；最大值归一化到最高方块，
  * 全零序列按全零绘制而不是除零。
  */
-public class Sparkline {
+protected class Sparkline {
     private static let BLOCKS: Array<String> = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
 
     public static func draw(buffer: Buffer, area: Rect, values: Array<Float64>,

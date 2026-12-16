@@ -25,7 +25,7 @@ import fountain::f_mq.base.model.{MQSubscribeGroupMeta, MQTopicMeta}
 import fountain::f_mq.base.payload.{MQMetaSnapshot, MQMetaTombstone, MQTopicAssignment}
 
 /** 应用一条元数据变更的结果。 */
-public enum MetaApplyResult <: Equatable<MetaApplyResult> & ToString {
+protected enum MetaApplyResult <: Equatable<MetaApplyResult> & ToString {
     | Applied
     | Duplicated
     | Conflict
@@ -182,9 +182,9 @@ protected class MetaStore <: Resource {
         }
     }
 
-    protected func groupsOf(topic: String): Array<MQSubscribeGroupMeta> {
+    protected func groupsOf(topic: String @ local?): Array<MQSubscribeGroupMeta> {
         synchronized(lock) {
-            match (groups.get(topic)) {
+            match (groups.get(String(topic))) {
                 case Some(list) => list.toArray()
                 case None => Array<MQSubscribeGroupMeta>()
             }

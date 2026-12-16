@@ -24,14 +24,14 @@ import fountain::fprobe.collect.hw.{CommandRunner, SnmpDevice}
 
 /** 拓扑中的一台设备及其端口。 */
 @DataAssist[props fields]
-public class TopologyDevice {
+protected class TopologyDevice {
     private var name: String = ""
     private var host: String = ""
     private var ports: Array<String> = []
 
-    public init() {}
+    protected init() {}
 
-    public init(name: String, host: String, ports: Array<String>) {
+    protected init(name: String, host: String, ports: Array<String>) {
         this.name = name
         this.host = host
         this.ports = ports
@@ -40,15 +40,15 @@ public class TopologyDevice {
 
 /** 一条无向链路；`from/localPort` 与 `to/remotePort` 互为一对端点。 */
 @DataAssist[props fields]
-public class TopologyLink {
+protected class TopologyLink {
     private var from: String = ""
     private var to: String = ""
     private var localPort: String = ""
     private var remotePort: String = ""
 
-    public init() {}
+    protected init() {}
 
-    public init(from: String, to: String, localPort: String, remotePort: String) {
+    protected init(from: String, to: String, localPort: String, remotePort: String) {
         this.from = from
         this.to = to
         this.localPort = localPort
@@ -58,14 +58,14 @@ public class TopologyLink {
 
 /** `topology` 监控项的数据形状。 */
 @DataAssist[props fields]
-public class TopologySample {
+protected class TopologySample {
     private var devices: Array<TopologyDevice> = []
     private var links: Array<TopologyLink> = []
     private var error: String = ""
 
-    public init() {}
+    protected init() {}
 
-    public init(devices: Array<TopologyDevice>, links: Array<TopologyLink>, error: String) {
+    protected init(devices: Array<TopologyDevice>, links: Array<TopologyLink>, error: String) {
         this.devices = devices
         this.links = links
         this.error = error
@@ -88,12 +88,12 @@ private class WalkResult {
  * 没有配置 `probe_snmpDevices` 或工具不可用时只回写 `error`，不抛异常。
  * 邻接按两端端点（设备名 + 端口名）排序后去重，两台设备互相报告同一条链路时只保留一条。
  */
-public class TopologyProbe <: ProbeAgent {
+protected class TopologyProbe <: ProbeAgent {
     private let runner: CommandRunner
     private let devices: Array<SnmpDevice>
     private let timeoutMs: Int64
 
-    public init(runner: CommandRunner, devices: Array<SnmpDevice>, timeoutMs!: Int64 = 3000) {
+    protected init(runner: CommandRunner, devices: Array<SnmpDevice>, timeoutMs!: Int64 = 3000) {
         this.runner = runner
         this.devices = devices
         this.timeoutMs = timeoutMs

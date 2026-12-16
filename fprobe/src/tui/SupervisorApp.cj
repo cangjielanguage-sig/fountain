@@ -20,15 +20,15 @@ import fountain::f_base.ExitCallbacks
 import fountain::f_probe.ProbeException
 
 /** 退出钩子抽象，便于用假实现触发「信号到达」。 */
-public interface ExitHooks {
+protected interface ExitHooks {
     func toExitGracefully(): Unit
 
     func atExit(priority: UInt16, callback: () -> Unit): Unit
 }
 
 /** 生产实现：委托 `f_base.ExitCallbacks`，注册 SIGINT/SIGTERM 的优雅退出。 */
-public class SystemExitHooks <: ExitHooks {
-    public init() {}
+protected class SystemExitHooks <: ExitHooks {
+    protected init() {}
 
     public func toExitGracefully(): Unit {
         ExitCallbacks.toExitGracefully()
@@ -40,7 +40,7 @@ public class SystemExitHooks <: ExitHooks {
 }
 
 /** 拉取/渲染等后台组件；`stop` 停线程，`close` 释放连接。 */
-public interface SupervisorComponents {
+protected interface SupervisorComponents {
     func start(): Unit
 
     func stop(): Unit
@@ -55,7 +55,7 @@ public interface SupervisorComponents {
  * - `resident=false`：先校验 TTY，再启动 painter 与按键循环；
  * - 无论哪种模式，退出钩子都会停止后台组件、关闭连接并恢复终端。
  */
-public class SupervisorApp {
+protected class SupervisorApp {
     private let painter: Painter
     private let detector: TtyDetector
     private let hooks: ExitHooks
@@ -69,7 +69,7 @@ public class SupervisorApp {
     private let viewLock = Mutex()
     private var currentView: ViewModel
 
-    public init(painter: Painter, detector: TtyDetector, hooks: ExitHooks,
+    protected init(painter: Painter, detector: TtyDetector, hooks: ExitHooks,
         components: SupervisorComponents, log!: (String) -> Unit = {line => println(line)},
         keySource!: ?KeySource = None<KeySource>, view!: ViewModel = ViewModel.empty()) {
         this.painter = painter
@@ -123,14 +123,14 @@ public class SupervisorApp {
         0
     }
 
-    public func running(): Bool {
+    protected func running(): Bool {
         synchronized(stateLock) {
             runningState
         }
     }
 
     /** 可被信号钩子直接调用；重复调用无副作用。 */
-    public func shutdown(): Unit {
+    protected func shutdown(): Unit {
         let shouldStop = synchronized(stateLock) {
             let wasRunning = runningState
             runningState = false
@@ -186,7 +186,7 @@ public class SupervisorApp {
         }
     }
 
-    public func view(): ViewModel {
+    protected func view(): ViewModel {
         synchronized(viewLock) {
             currentView
         }

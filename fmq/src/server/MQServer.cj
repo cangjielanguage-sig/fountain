@@ -35,7 +35,7 @@ import fountain::fmq.queue.{CursorCatalog, CursorStore, DeadLetterQueue, MQMatch
  * 顺序：配置校验 → 目录准备 → 元数据加载 → 节点注册 → 启动同步 → 打开本机队列
  * → 清理/备份定时器 → 监听。关闭按相反顺序释放。
  */
-public class MQServer {
+protected class MQServer {
     private static let log = LoggerFactory.getLogger("fountain::fmq.server.MQServer")
     private static let CHECK_DURATION = Duration.second * 30
     private static let CLEANUP_INTERVAL = Duration.second * 2
@@ -68,7 +68,7 @@ public class MQServer {
     protected var syncQueuesOverride: ?() -> Unit = None
 
     /** 从 `mqServer_*` / `mqClient_hosts` 读取配置并装配。 */
-    public init() {
+    protected init() {
         this(MQServerOptions.fromConfig())
     }
 
@@ -190,7 +190,7 @@ public class MQServer {
     }
 
     /** 阻塞运行（生产入口）。 */
-    public func run(): Int64 {
+    protected func run(): Int64 {
         start()
         while (!closed.load()) {
             sleep(Duration.millisecond * 500)
@@ -236,7 +236,7 @@ public class MQServer {
      *
      * `closed` 先置位让 `run()` 退出；只有全部步骤成功才算 `closeCompleted`。
      */
-    public func close(): Unit {
+    protected func close(): Unit {
         synchronized(closeLock) {
             if (closeCompleted) {
                 return
@@ -290,7 +290,7 @@ public class MQServer {
         }
     }
 
-    public func isClosed(): Bool {
+    protected func isClosed(): Bool {
         closed.load()
     }
 
@@ -348,6 +348,6 @@ public class MQServer {
  *
  * `install` 可注入，用例据此断言「只注册一次、且回调确实会关闭服务器」，不必真的发信号。
  */
-public func installExitHooks(server: MQServer, install: (() -> Unit) -> Unit): Unit {
+protected func installExitHooks(server: MQServer, install: (() -> Unit) -> Unit): Unit {
     install({=> server.close()})
 }

@@ -119,6 +119,32 @@ class ConsumeFixture <: Resource {
     }
 }
 
+exclave func testGroupsG(_: String @ local!): Array<String> @ local! {
+    ["g"]
+}
+
+exclave func testGroupsEmpty(_: String @ local!): Array<String> @ local! {
+    []
+}
+
+exclave func testGroupsTOrH(topic: String @ local!): Array<String> @ local! {
+    if (topic == "/t") {
+        ["g"]
+    } else {
+        ["h"]
+    }
+}
+
+exclave func testGroupsFour(_: String @ local!): Array<String> @ local! {
+    ["g1", "g2", "g3", "g4"]
+}
+
+private func testStats(service: ConsumeService, topic: String, nodeIndex: Int64,
+    groupsOf: (String @ local!) -> Array<String> @ local!): String {
+    let localTopic: String @ local! = String(topic) @ local!
+    String(service.stats(localTopic, nodeIndex, groupsOf))
+}
+
 @Test
 class ConsumeServiceTest {
     /** 进程不再注册 `atExit`，整个类的临时目录在收尾时统一回收。 */
@@ -363,7 +389,7 @@ class ConsumeServiceTest {
             fixture.catalog.save("/t", 0, "g", LogPosition(1, 0))
             var code = -1i64
             try {
-                fixture.service.stats("/t", 0, {_ => ["g"]})
+                testStats(fixture.service, "/t", 0, testGroupsG)
             } catch (e: MQServiceException) {
                 code = e.code
             }
@@ -371,7 +397,7 @@ class ConsumeServiceTest {
 
             // 消费路径把位点前移后，统计恢复正常
             fixture.catalog.save("/t", 0, "g", LogPosition(2, 0))
-            let text = fixture.service.stats("/t", 0, {_ => ["g"]})
+            let text = testStats(fixture.service, "/t", 0, testGroupsG)
             @Assert(text.contains("skippedUnreadable"))
             let row = statsRow(text, "/t", "g")
             @Assert(row.size == 14)
@@ -478,7 +504,7 @@ class ConsumeServiceTest {
             @Assert(fixture.service.ack(info, MQAckPayload("s1", first.queueIndex, first.segmentedIndex,
                 first.segmentedOffset)).code == 0)
 
-            let text = fixture.service.stats("/t", 3, {_ => ["g"]})
+            let text = testStats(fixture.service, "/t", 3, testGroupsG)
             @Assert(text.startsWith("#\t3\t"))
             let row = statsRow(text, "/t", "g")
             @Assert(row.size >= 10)
@@ -493,7 +519,7 @@ class ConsumeServiceTest {
                 @Assert(fixture.service.ack(info, MQAckPayload("s1", rest.queueIndex, rest.segmentedIndex,
                     rest.segmentedOffset)).code == 0)
             }
-            let emptyRow = statsRow(fixture.service.stats("/t", 3, {_ => ["g"]}), "/t", "g")
+            let emptyRow = statsRow(testStats(fixture.service, "/t", 3, testGroupsG), "/t", "g")
             @Assert(Int64.parse(emptyRow[5]) == 0)
             @Assert(Int64.parse(emptyRow[6]) == 0)
         } finally {
@@ -513,7 +539,7 @@ class ConsumeServiceTest {
             for (_ in 0..3) {
                 @Assert(fixture.service.consume(info).isSome())
             }
-            let row = statsRow(fixture.service.stats("/t", 0, {_ => ["g"]}), "/t", "g")
+            let row = statsRow(testStats(fixture.service, "/t", 0, testGroupsG), "/t", "g")
             @Assert(Int64.parse(row[5]) == 0)      // backlog
             @Assert(Int64.parse(row[8]) == 3)      // acked
         } finally {
@@ -547,7 +573,7 @@ class ConsumeServiceTest {
             fixture.appendTo(0, [], "a")
             fixture.appendTo(1, [], "b")
             fixture.appendTo(1, [], "c")
-            let row = statsRow(fixture.service.stats("/t", 0, {_ => ["g"]}), "/t", "g")
+            let row = statsRow(testStats(fixture.service, "/t", 0, testGroupsG), "/t", "g")
             @Assert(Int64.parse(row[5]) == 3)
         } finally {
             fixture.close()
@@ -564,7 +590,7 @@ class ConsumeServiceTest {
             }
             let groups: Array<String> = ["g1", "g2", "g3", "g4"]
             let before = fixture.service.statsScans
-            let text = fixture.service.stats("/t", 0, {_ => groups})
+            let text = testStats(fixture.service, "/t", 0, testGroupsFour)
             // 3 个队列 × 4 个组：读流只开 3 次（每组各扫一遍就是 12 次）
             @Assert(fixture.service.statsScans - before == 3)
             for (group in groups) {
@@ -595,7 +621,7 @@ class ConsumeServiceTest {
             @Assert(corrupted[0])
             var code = -1i64
             try {
-                fixture.service.stats("/t", 0, {_ => ["g"]})
+                testStats(fixture.service, "/t", 0, testGroupsG)
             } catch (e: MQServiceException) {
                 code = e.code
             }
@@ -625,7 +651,7 @@ class ConsumeServiceTest {
             }
             var code = -1i64
             try {
-                fixture.service.stats("/t", 0, {_ => ["g"]})
+                testStats(fixture.service, "/t", 0, testGroupsG)
             } catch (e: MQServiceException) {
                 code = e.code
             }
@@ -641,7 +667,7 @@ class ConsumeServiceTest {
         let fixture = ConsumeFixture("stats_future")
         try {
             fixture.appendAt(0, [], "future", DateTime.nowUTC() + Duration.hour * 8)
-            let row = statsRow(fixture.service.stats("/t", 0, {_ => ["g"]}), "/t", "g")
+            let row = statsRow(testStats(fixture.service, "/t", 0, testGroupsG), "/t", "g")
             @Assert(Int64.parse(row[6]) == 0)
         } finally {
             fixture.close()
@@ -652,7 +678,7 @@ class ConsumeServiceTest {
     public func statsUnknownTopicReturnsEmpty(): Unit {
         let fixture = ConsumeFixture("stats_unknown")
         try {
-            let text = fixture.service.stats("/missing", 0, {_ => []})
+            let text = testStats(fixture.service, "/missing", 0, testGroupsEmpty)
             @Assert(!text.contains("R\t"))
         } finally {
             fixture.close()
@@ -664,7 +690,7 @@ class ConsumeServiceTest {
         let fixture = ConsumeFixture("stats_all")
         try {
             fixture.append([], "one")
-            let text = fixture.service.stats("", 1, {_ => ["g"]})
+            let text = testStats(fixture.service, "", 1, testGroupsG)
             let row = statsRow(text, "/t", "g")
             @Assert(row.size >= 10)
             @Assert(Int64.parse(row[5]) == 1)
@@ -683,19 +709,19 @@ class ConsumeServiceTest {
             let record = MQMessageRecord.encode("/u", [], "mid-u", "u".toData())
             fixture.queues.queueOf("/u", 0).getOrThrow().append(record)
 
-            let all = fixture.service.stats("", 0, {topic => if (topic == "/t") {["g"]} else {["h"]}})
+            let all = testStats(fixture.service, "", 0, testGroupsTOrH)
             @Assert(all.contains("R\t/t\tg\t"))
             @Assert(all.contains("R\t/u\th\t"))
 
-            let only = fixture.service.stats("/t", 0, {_ => ["g"]})
+            let only = testStats(fixture.service, "/t", 0, testGroupsG)
             @Assert(only.contains("R\t/t\tg\t"))
             @Assert(!only.contains("R\t/u\t"))
 
             // 本节点不持有队列的主题：全量与按主题都不出现
             fixture.queues.openTopic(MQTopicAssignment("/remote", 1, 0, [1]), 0)
-            let reopenedAll = fixture.service.stats("", 0, {_ => ["g"]})
+            let reopenedAll = testStats(fixture.service, "", 0, testGroupsG)
             @Assert(!reopenedAll.contains("/remote"))
-            let remoteOnly = fixture.service.stats("/remote", 0, {_ => ["g"]})
+            let remoteOnly = testStats(fixture.service, "/remote", 0, testGroupsG)
             @Assert(!remoteOnly.contains("R\t"))
         } finally {
             fixture.close()
@@ -709,7 +735,7 @@ class ConsumeServiceTest {
             fixture.append([], "one")
             @Assert(fixture.store.load("/t", 0, "g").isNone())
             let before = countOf(fixture.queues.queueOf("/t", 0).getOrThrow())
-            let text = fixture.service.stats("/t", 0, {_ => ["g"]})
+            let text = testStats(fixture.service, "/t", 0, testGroupsG)
             @Assert(text.contains("R\t/t\tg\t"))
             @Assert(fixture.store.load("/t", 0, "g").isNone())
             @Assert(countOf(fixture.queues.queueOf("/t", 0).getOrThrow()) == before)
@@ -722,7 +748,7 @@ class ConsumeServiceTest {
         let fixture = ConsumeFixture("stats_no_group")
         try {
             fixture.append([], "one")
-            let text = fixture.service.stats("/t", 0, {_ => []})
+            let text = testStats(fixture.service, "/t", 0, testGroupsEmpty)
             @Assert(text.contains("R\t/t\t\t"))
         } finally {
             fixture.close()

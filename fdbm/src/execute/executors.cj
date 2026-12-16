@@ -50,26 +50,26 @@ protected class ExecutionOutcome {
     private let cursor_: ?QueryCursor
     private let columns_: Array<ColumnInfoImpl>
 
-    public init(update!: ?UpdateResultPayload = None, cursor!: ?QueryCursor = None,
+    protected init(update!: ?UpdateResultPayload = None, cursor!: ?QueryCursor = None,
         columns!: Array<ColumnInfoImpl> = []) {
         this.update_ = update
         this.cursor_ = cursor
         this.columns_ = columns
     }
 
-    public prop update: ?UpdateResultPayload {
+    protected prop update: ?UpdateResultPayload {
         get() {
             update_
         }
     }
 
-    public prop cursor: ?QueryCursor {
+    protected prop cursor: ?QueryCursor {
         get() {
             cursor_
         }
     }
 
-    public prop columns: Array<ColumnInfoImpl> {
+    protected prop columns: Array<ColumnInfoImpl> {
         get() {
             columns_
         }
@@ -164,8 +164,8 @@ func int64Of(data: Data): ?Int64 {
 }
 
 /** 执行一条 UPDATE 并关闭语句句柄（避免真实驱动的句柄泄漏）。 */
-func executeUpdate(connection: Connection, sql: String): UpdateResult {
-    let statement = connection.prepareStatement(sql)
+func executeUpdate(connection: Connection, sql: String @ local?): UpdateResult {
+    let statement = connection.prepareStatement(String(sql))
     try {
         let result = statement.update()
         statement.close()
@@ -181,13 +181,12 @@ func executeUpdate(connection: Connection, sql: String): UpdateResult {
 }
 
 /** 异常文本：`message` 为空时退回 `toString()`（部分驱动的 SqlException 只带 code）。 */
-func detailOf(e: Exception): String {
+func detailOf(e: Exception): String @ local? {
     let message = e.message
     if (message.isEmpty()) {
-        e.toString()
-    } else {
-        message
+        return e.toString()
     }
+    message
 }
 
 /** 逗号拼接（错误信息用）。 */
@@ -211,7 +210,7 @@ exclave func joinNames(names: ArrayList<String> @ local?): String @ local! {
  * 广播写使用独立连接，不参与会话事务（"每库独立事务"）。
  */
 func broadcastWrite(resources: NodeAccessor, databases: Array<String>,
-    sql: String): UpdateResultPayload {
+    sql: String @ local?): UpdateResultPayload {
     // 广播范围必须由逻辑库解析得出；空集合说明目标逻辑库没有物理库（不得回退到全部署）
     if (databases.isEmpty()) {
         throw FdbmException(DbdErrorCode.ROUTE_FAILED, 'the target logical database has no physical database')
@@ -221,7 +220,7 @@ func broadcastWrite(resources: NodeAccessor, databases: Array<String>,
     let failed = ArrayList<String>()
     var rowCount: Int64 = 0
     var lastInsertId: Int64 = 0
-    var firstError = ''
+    var firstError: String @ local? = ''
     var firstCause: ?Exception = None
     for (database in targets) {
         var connections = Array<Connection>()
@@ -265,7 +264,7 @@ protected class SelectExecutor {
     private let globals: GlobalTableRouter
     private let catalog: ?LogicalCatalog
 
-    public init(resources: NodeAccessor, router: PartitionRouter, globals: GlobalTableRouter,
+    protected init(resources: NodeAccessor, router: PartitionRouter, globals: GlobalTableRouter,
         catalog!: ?LogicalCatalog = None) {
         this.resources = resources
         this.router = router
@@ -273,7 +272,7 @@ protected class SelectExecutor {
         this.catalog = catalog
     }
 
-    public func execute(session: DbdSession, statement: SelectStatement): ExecutionOutcome {
+    protected func execute(session: DbdSession, statement: SelectStatement): ExecutionOutcome {
         if (isCountOnly(statement)) {
             return executeCount(session, statement)
         }
@@ -292,7 +291,7 @@ protected class SelectExecutor {
             throw FdbmException(DbdErrorCode.ROUTE_FAILED,
                 'derived table paging cannot be pushed down to ${databases.size} physical databases')
         }
-        let sql = SqlRenderer.render(statement, unqualified: true, dialect: dialectOf(resources, databases))
+        let sql: String @ local! = SqlRenderer.renderLocal(statement, dialectOf(resources, databases), true)
         let segments = ArrayList<CursorSegment>()
         var infos: Array<ColumnInfoImpl> = []
         try {
@@ -375,7 +374,7 @@ protected class SelectExecutor {
         }
         // 事务 pin 只对应一个物理库，跨库求和会得到不完整计数
         ensurePinnedTargets(session, databases.size, 'count(*)')
-        let sql = SqlRenderer.render(statement, unqualified: true, dialect: dialectOf(resources, databases))
+        let sql: String @ local! = SqlRenderer.renderLocal(statement, dialectOf(resources, databases), true)
         var total: Int64 = 0
         for (database in databases) {
             let (connection, owns) = borrow(session, resources, database)
@@ -394,8 +393,8 @@ protected class SelectExecutor {
         countOutcome(total)
     }
 
-    private func queryCount(connection: Connection, sql: String): Int64 {
-        let prepared = connection.prepareStatement(sql)
+    private func queryCount(connection: Connection, sql: String @ local?): Int64 {
+        let prepared = connection.prepareStatement(String(sql))
         var result: ?QueryResult = None
         try {
             let query = prepared.query()
@@ -457,17 +456,17 @@ protected class SelectExecutor {
         if (databases.isEmpty()) {
             return ExecutionOutcome(cursor: Some(QueryCursor([], [])), columns: [])
         }
-        let sql = SqlRenderer.render(statement, unqualified: true, dialect: dialectOf(resources, databases))
+        let sql: String @ local! = SqlRenderer.renderLocal(statement, dialectOf(resources, databases), true)
         let segment = openSegment(session, databases[0], sql)
         let infos = QueryCursor.columnsOf(segment.result)
         segment.close()
         ExecutionOutcome(cursor: Some(QueryCursor([], infos, empty: true)), columns: infos)
     }
 
-    private func openSegment(session: DbdSession, database: String, sql: String): CursorSegment {
+    private func openSegment(session: DbdSession, database: String, sql: String @ local?): CursorSegment {
         let (connection, owns) = borrow(session, resources, database)
         try {
-            let statement = connection.prepareStatement(sql)
+            let statement = connection.prepareStatement(String(sql))
             try {
                 let result = statement.query()
                 CursorSegment(statement, result, connection, ownsConnection: owns)
@@ -494,18 +493,18 @@ protected class DmlExecutor {
     private let router: PartitionRouter
     private let globals: GlobalTableRouter
 
-    public init(resources: NodeAccessor, router: PartitionRouter, globals: GlobalTableRouter) {
+    protected init(resources: NodeAccessor, router: PartitionRouter, globals: GlobalTableRouter) {
         this.resources = resources
         this.router = router
         this.globals = globals
     }
 
-    public func execute(session: DbdSession, statement: UpdateStatement): ExecutionOutcome {
+    protected func execute(session: DbdSession, statement: UpdateStatement): ExecutionOutcome {
         let logical = logicalOf(statement.table, session.database)
         if (globals.isGlobal(logical, statement.table.name)) {
             warnPinnedGlobalWrite(session)
             let targets = globals.physicalDatabases(logical)
-            let sql = SqlRenderer.render(statement, unqualified: true, dialect: dialectOf(resources, targets))
+            let sql: String @ local! = SqlRenderer.renderLocal(statement, dialectOf(resources, targets), true)
             return ExecutionOutcome(update: Some(broadcastWrite(resources, targets, sql)))
         }
         let plan = router.route(statement, session.database)
@@ -517,7 +516,7 @@ protected class DmlExecutor {
                 'update/delete requires a partition key condition' + reasonSuffix(plan))
         }
         ensurePinnedTargets(session, plan.databases.size, 'update')
-        let sql = SqlRenderer.render(statement, unqualified: true, dialect: dialectOf(resources, plan.databases))
+        let sql: String @ local! = SqlRenderer.renderLocal(statement, dialectOf(resources, plan.databases), true)
         var rowCount: Int64 = 0
         var lastInsertId: Int64 = 0
         for (database in plan.databases) {
@@ -558,18 +557,18 @@ protected class DeleteExecutor {
     private let router: PartitionRouter
     private let globals: GlobalTableRouter
 
-    public init(resources: NodeAccessor, router: PartitionRouter, globals: GlobalTableRouter) {
+    protected init(resources: NodeAccessor, router: PartitionRouter, globals: GlobalTableRouter) {
         this.resources = resources
         this.router = router
         this.globals = globals
     }
 
-    public func execute(session: DbdSession, statement: DeleteStatement): ExecutionOutcome {
+    protected func execute(session: DbdSession, statement: DeleteStatement): ExecutionOutcome {
         let logical = DmlExecutor.logicalOf(statement.table, session.database)
         if (globals.isGlobal(logical, statement.table.name)) {
             warnPinnedGlobalWrite(session)
             let targets = globals.physicalDatabases(logical)
-            let sql = SqlRenderer.render(statement, unqualified: true, dialect: dialectOf(resources, targets))
+            let sql: String @ local! = SqlRenderer.renderLocal(statement, dialectOf(resources, targets), true)
             return ExecutionOutcome(update: Some(broadcastWrite(resources, targets, sql)))
         }
         let plan = router.route(statement, session.database)
@@ -587,7 +586,7 @@ protected class DeleteExecutor {
             case Some(found) => queryKeys(session, statement, found, plan.databases, dialect)
             case None => ArrayList<String>() // 未分库表：无缓存可失效
         }
-        let sql = SqlRenderer.render(statement, unqualified: true, dialect: dialect)
+        let sql: String @ local! = SqlRenderer.renderLocal(statement, dialect, true)
         var rowCount: Int64 = 0
         var lastInsertId: Int64 = 0
         for (database in plan.databases) {
@@ -622,14 +621,14 @@ protected class DeleteExecutor {
         let select = SelectStatement(false,
             [SelectItem(ColumnExpression(None, rule.column), None)],
             [statement.table], [], statement.condition, [], None, None)
-        let sql = SqlRenderer.render(select, unqualified: true, dialect: dialect)
+        let sql: String @ local! = SqlRenderer.renderLocal(select, dialect, true)
         let keys = ArrayList<String>()
         for (database in databases) {
             let (connection, owns) = borrow(session, resources, database)
             var result: ?QueryResult = None
             var failed = false
             try {
-                let prepared = connection.prepareStatement(sql)
+                let prepared = connection.prepareStatement(String(sql))
                 try {
                     let query = prepared.query()
                     result = Some(query)
@@ -683,7 +682,7 @@ protected class InsertExecutor {
     private let sequenceDatabase: String
     private let custom: HashMap<String, IdGenerator>
 
-    public init(resources: NodeAccessor, router: PartitionRouter, globals: GlobalTableRouter,
+    protected init(resources: NodeAccessor, router: PartitionRouter, globals: GlobalTableRouter,
         selectExecutor: SelectExecutor, idmaker: IdMakerConfig, sequenceDatabase: String,
         custom: HashMap<String, IdGenerator>) {
         this.resources = resources
@@ -695,7 +694,7 @@ protected class InsertExecutor {
         this.custom = custom
     }
 
-    public func execute(session: DbdSession, statement: InsertStatement): ExecutionOutcome {
+    protected func execute(session: DbdSession, statement: InsertStatement): ExecutionOutcome {
         match (statement.fromSelect) {
             case Some(query) => insertFromSelect(session, statement, query)
             case None => insertRows(session, statement)
@@ -761,8 +760,8 @@ protected class InsertExecutor {
                 executeUpdate(connection, 'begin')
                 began = true
                 for (statement in group) {
-                    let sql = SqlRenderer.render(statement, unqualified: true,
-                        dialect: dialectOf(resources, [database]))
+                    let sql: String @ local! = SqlRenderer.renderLocal(statement,
+                        dialectOf(resources, [database]), true)
                     let result = executeUpdate(connection, sql)
                     rowCount += result.rowCount
                     lastInsertId = result.lastInsertId
@@ -995,7 +994,7 @@ protected class InsertExecutor {
         if (isGlobal) {
             warnPinnedGlobalWrite(session)
             let targets = globals.physicalDatabases(logical)
-            let sql = SqlRenderer.render(statement, unqualified: true, dialect: dialectOf(resources, targets))
+            let sql: String @ local! = SqlRenderer.renderLocal(statement, dialectOf(resources, targets), true)
             return broadcastWrite(resources, targets, sql)
         }
         let plan = router.route(statement, session.database)
@@ -1009,7 +1008,7 @@ protected class InsertExecutor {
             throw FdbmException(DbdErrorCode.ROUTE_FAILED,
                 'returning requires a single target database')
         }
-        let sql = SqlRenderer.render(statement, unqualified: true, dialect: dialectOf(resources, plan.databases))
+        let sql: String @ local! = SqlRenderer.renderLocal(statement, dialectOf(resources, plan.databases), true)
         if (!statement.returning.isEmpty()) {
             return executeReturning(session, sql, plan.databases[0])
         }
@@ -1035,13 +1034,13 @@ protected class InsertExecutor {
     }
 
     /** `insert ... returning`：走 query 通道，`lastInsertId` 取首行首列（设计 D6）。 */
-    private func executeReturning(session: DbdSession, sql: String,
+    private func executeReturning(session: DbdSession, sql: String @ local?,
         database: String): UpdateResultPayload {
         let (connection, owns) = borrow(session, resources, database, write: true)
         var result: ?QueryResult = None
         var failed = false
         try {
-            let prepared = connection.prepareStatement(sql)
+            let prepared = connection.prepareStatement(String(sql))
             try {
                 let query = prepared.query()
                 result = Some(query)
@@ -1091,12 +1090,12 @@ protected class ShowExecutor {
     private let resources: NodeAccessor
     private let catalog: ?LogicalCatalog
 
-    public init(resources: NodeAccessor, catalog!: ?LogicalCatalog = None) {
+    protected init(resources: NodeAccessor, catalog!: ?LogicalCatalog = None) {
         this.resources = resources
         this.catalog = catalog
     }
 
-    public func execute(session: DbdSession, statement: ShowStatement): ExecutionOutcome {
+    protected func execute(session: DbdSession, statement: ShowStatement): ExecutionOutcome {
         match (statement.showKind) {
             case ShowKind.Databases =>
                 let concrete = [ColumnInfoImpl('Database', 'String', 0, 0, false, 0)]
@@ -1134,12 +1133,12 @@ protected class ShowExecutor {
                         }
                         database
                 }
-                let sql = tablesSql(resources.driver(physical), statement.like)
+                let sql: String @ local! = tablesSql(resources.driver(physical), statement.like)
                 // G23：任一步失败都要归还连接与语句句柄（否则 maxSize=1 时后续请求全部超时）
                 let connection = resources.selectRead(physical)
                 var prepared: ?Statement = None
                 try {
-                    let statement_ = connection.prepareStatement(sql)
+                    let statement_ = connection.prepareStatement(String(sql))
                     prepared = Some(statement_)
                     let result = statement_.query()
                     let infos = tableColumns(QueryCursor.columnsOf(result))
@@ -1165,26 +1164,29 @@ protected class ShowExecutor {
         }
     }
 
-    private static func tablesSql(driver: String, like: ?String): String {
-        let pattern = match (like) {
-            case Some(value) => Some(SqlRenderer.literal(DataString(value)))
-            case None => None<String>
-        }
-        match (SqlDialects.ofDriver(driver)) {
-            case SqlDialect.MySql =>
-                match (pattern) {
-                    case Some(value) => 'show tables like ${value}'
-                    case None => 'show tables'
+    private static exclave func tablesSql(driver: String @ local?,
+        like: ?String @ local?): String @ local! {
+        let dialect = SqlDialects.ofDriver(driver)
+        let base: String @ local! =
+            "select table_name from information_schema.tables where table_schema='public'"
+        match (like) {
+            case Some(raw) =>
+                let value: String @ local? = SqlRenderer.literal(DataString(String(raw)))
+                match (dialect) {
+                    case SqlDialect.MySql => 'show tables like ${value}'
+                    case SqlDialect.Postgres => '${base} and table_name like ${value}'
+                    case SqlDialect.Unknown =>
+                        throw FdbmException(DbdErrorCode.UNSUPPORTED_SQL,
+                            'show tables is not supported by driver \'${driver}\'')
                 }
-            case SqlDialect.Postgres =>
-                let base = "select table_name from information_schema.tables where table_schema='public'"
-                match (pattern) {
-                    case Some(value) => '${base} and table_name like ${value}'
-                    case None => base
+            case None =>
+                match (dialect) {
+                    case SqlDialect.MySql => 'show tables'
+                    case SqlDialect.Postgres => base
+                    case SqlDialect.Unknown =>
+                        throw FdbmException(DbdErrorCode.UNSUPPORTED_SQL,
+                            'show tables is not supported by driver \'${driver}\'')
                 }
-            case SqlDialect.Unknown =>
-                throw FdbmException(DbdErrorCode.UNSUPPORTED_SQL,
-                    'show tables is not supported by driver \'${driver}\'')
         }
     }
 
@@ -1226,11 +1228,11 @@ protected class ShowExecutor {
 protected class ExportExecutor {
     private let bootScript: ?BootScriptWriter
 
-    public init(bootScript: ?BootScriptWriter) {
+    protected init(bootScript: ?BootScriptWriter) {
         this.bootScript = bootScript
     }
 
-    public func execute(statement: ExportStatement): ExecutionOutcome {
+    protected func execute(statement: ExportStatement): ExecutionOutcome {
         match (bootScript) {
             case Some(writer) =>
                 writer.set(statement.key, statement.value)
@@ -1248,7 +1250,7 @@ protected class DdlExecutor {
     private let globals: GlobalTableRouter
     private let catalog: ?LogicalCatalog
 
-    public init(resources: NodeAccessor, globals: GlobalTableRouter,
+    protected init(resources: NodeAccessor, globals: GlobalTableRouter,
         catalog!: ?LogicalCatalog = None) {
         this.resources = resources
         this.globals = globals
@@ -1256,7 +1258,7 @@ protected class DdlExecutor {
     }
 
     /** DDL 广播到当前逻辑库的全部物理库；部分失败 → `DB_ERROR` 并列出成功/失败库。 */
-    public func execute(session: DbdSession, statement: DdlStatement): ExecutionOutcome {
+    protected func execute(session: DbdSession, statement: DdlStatement): ExecutionOutcome {
         // DDL 必须广播到逻辑库全部物理库，无法在单目标事务内完成（D04）
         if (session.isPinned()) {
             throw FdbmException(DbdErrorCode.ROUTE_FAILED,
@@ -1280,7 +1282,7 @@ protected class DdlExecutor {
         let succeeded = ArrayList<String>()
         let failed = ArrayList<String>()
         var rowCount: Int64 = 0
-        var firstError = ''
+        var firstError: String @ local? = ''
         var firstCause: ?Exception = None
         for (database in databases) {
             var connection: ?Connection = None
@@ -1321,7 +1323,7 @@ protected class SessionCtlExecutor {
     private let resources: NodeAccessor
     private let catalog: ?LogicalCatalog
 
-    public init(resources: NodeAccessor, catalog!: ?LogicalCatalog = None) {
+    protected init(resources: NodeAccessor, catalog!: ?LogicalCatalog = None) {
         this.resources = resources
         this.catalog = catalog
     }
@@ -1348,7 +1350,7 @@ protected class SessionCtlExecutor {
         }
     }
 
-    public func execute(session: DbdSession, statement: SessionCtlStatement): ExecutionOutcome {
+    protected func execute(session: DbdSession, statement: SessionCtlStatement): ExecutionOutcome {
         match (statement.verb) {
             case SessionCtlVerb.Begin =>
                 if (session.isPinned()) {

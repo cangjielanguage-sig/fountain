@@ -40,7 +40,7 @@ protected class UuidIdGenerator <: IdGenerator {
     private let lock = Mutex()
     private let builder: ?TimeBasedUUIDBuilder
 
-    public init(version!: Int64 = 1) {
+    protected init(version!: Int64 = 1) {
         if (version != 1 && version != 4 && version != 6 && version != 7) {
             throw FdbmException(DbdErrorCode.CONFIG, 'uuid version must be 1, 4, 6 or 7')
         }
@@ -80,7 +80,7 @@ protected class UuidIdGenerator <: IdGenerator {
 protected class SnowflakeIdGenerator <: IdGenerator {
     private let maker: IdMaker
 
-    public init(serial: Int64) {
+    protected init(serial: Int64) {
         if (serial < 0 || serial > 1023) {
             throw FdbmException(DbdErrorCode.CONFIG, 'snowflake node serial must be in 0..1023')
         }
@@ -110,7 +110,7 @@ protected class SequenceIdGenerator <: IdGenerator {
     private let table: String
     private let database: String
 
-    public init(resources: NodeAccessor, logical: String, table: String, database: String) {
+    protected init(resources: NodeAccessor, logical: String, table: String, database: String) {
         this.resources = resources
         this.logical = logical
         this.table = table
@@ -226,7 +226,7 @@ protected class SequenceIdGenerator <: IdGenerator {
 
 /** ID 生成器工厂（设计 §7）：uuid/snowflake 与表无关，sequence 按 `(logical, table)` 构造。 */
 protected struct IdMakers {
-    public static func forTable(config: IdMakerConfig, resources: NodeAccessor,
+    protected static func forTable(config: IdMakerConfig, resources: NodeAccessor,
         logical: String, table: String, custom: HashMap<String, IdGenerator>,
         sequenceDatabase: String): ?IdGenerator {
         if (let Some(generator) <- custom.get(config.kind)) {

@@ -43,8 +43,8 @@ protected enum SqlDialect <: Equatable<SqlDialect> {
 protected struct SqlDialects {
 
     /** 大小写不敏感的子串匹配；`MariaDB` 按 MySQL、`openGauss` 按 PostgreSQL。 */
-    public static func ofDriver(driverName: String): SqlDialect {
-        let name = driverName.toLower()
+    protected static func ofDriver(driverName: String @ local?): SqlDialect {
+        let name = String(driverName).toLower()
         if (name.contains('postgres') || name.contains('pgsql') || name.contains('opengauss')) {
             return SqlDialect.Postgres
         }
@@ -55,7 +55,7 @@ protected struct SqlDialects {
     }
 
     /** 按方言族加引用符；未知方言按 SQL 标准用双引号（与 PostgreSQL 一致）。 */
-    public static func quoteIdentifier(name: String, dialect: SqlDialect): String {
+    protected static func quoteIdentifier(name: String @ local?, dialect: SqlDialect): String {
         String(quoteIdentifierLocal(name, dialect))
     }
 

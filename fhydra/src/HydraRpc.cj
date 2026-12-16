@@ -31,7 +31,7 @@ import fountain::f_jsonrpc.macros.*
  */
 @JsonRpc[namespace: hydra]
 public class HydraRpc {
-    private static let store = FStoreVectorStore(HydraConfig.dataPath())
+    private static let store = FStoreVectorStore(String(HydraConfig.dataPath()))
     private static let BAD_PARAMS: Int64 = -32602
 
     public init() {
@@ -43,9 +43,14 @@ public class HydraRpc {
      * 只影响新写入的记录；已有数据要换白名单时，需另调
      * `FStoreVectorStore.rebuildFilterEntries(collection)` 重建倒排。
      */
-    public static func configure(): Unit {
+    protected static func configure(): Unit {
         // 与上次持久化的白名单比对：变了就重建全部集合的倒排（返回重建条数，这里不关心）
-        let rebuilt = store.applyFilterFields(HydraConfig.filterFields())
+        let localFields: Array<String> @ local! = HydraConfig.filterFields()
+        let heapFields = Array<String>(localFields.size, repeat: "")
+        for (i in 0..localFields.size) {
+            heapFields[i] = String(localFields[i])
+        }
+        let rebuilt = store.applyFilterFields(heapFields)
         let _ = rebuilt
     }
 
@@ -213,10 +218,10 @@ public class HydraRpc {
                                  param: UpsertParam): VectorRecord {
         let vectors = HashMap<String, Array<Float64>>()
         if(!param.titleDense.isEmpty()){
-            vectors['title'] = param.titleDense.toArray()
+            vectors['title'] = param.titleDense.unsafeData()
         }
         if(!param.contentDense.isEmpty()){
-            vectors['content'] = param.contentDense.toArray()
+            vectors['content'] = param.contentDense.unsafeData()
         }
         let sparse = HashMap<Int64, Float64>()
         for(index in 0..param.tokenIds.size){
@@ -281,27 +286,6 @@ public class HydraRpc {
         dto
     }
 
-    private static exclave func hitsJson(hits: ArrayList<VectorHit> @ local?): String @ local! {
-        let text: StringBuilder @ local! = StringBuilder() @ local!
-        text.append('{"hits":[')
-        for(index in 0..hits.size){
-            if(index > 0){
-                text.append(r',')
-            }
-            let hit = hits[index]
-            text.append("{\"id\":")
-            text.append(jsonQuote(hit.id))
-            text.append(",\"payload\":")
-            text.append(jsonQuote(hit.payload))
-            text.append(",\"score\":")
-            text.append(hit.score)
-            text.append("}")
-        }
-        text.append(r']')
-        text.append(r'}')
-        text.toString()
-    }
-
     private static func recordDto(record: VectorRecord): RecordDto {
         let dto = RecordDto()
         dto.found = true
@@ -327,31 +311,4 @@ public class HydraRpc {
         dto
     }
 
-    private static exclave func jsonQuote(text: String @ local?): String @ local! {
-        let result: ArrayList<Byte> @ local! = ArrayList<Byte>() @ local!
-        result.add(34u8)
-        for(byte in text.toArray()){
-            let ch = UInt8(byte)
-            if(ch == 34u8){
-                result.add(92u8)
-                result.add(34u8)
-            }else if(ch == 92u8){
-                result.add(92u8)
-                result.add(92u8)
-            }else if(ch == 10u8){
-                result.add(92u8)
-                result.add(110u8)
-            }else if(ch == 13u8){
-                result.add(92u8)
-                result.add(114u8)
-            }else if(ch == 9u8){
-                result.add(92u8)
-                result.add(116u8)
-            }else{
-                result.add(ch)
-            }
-        }
-        result.add(34u8)
-        String.fromUtf8(result.toArray())
-    }
 }

@@ -33,7 +33,7 @@ import fountain::fdbm.exception.FdbmException
 protected struct DriverLoader {
     private static let logger = LoggerFactory.getLogger('fountain::fdbm.server.DriverLoader')
 
-    public static func load(driverDir: String, expectedName: String): Driver {
+    protected static func load(driverDir: String, expectedName: String): Driver {
         let libraries = librariesOf(driverDir)
         if (libraries.isEmpty()) {
             throw FdbmException(DbdErrorCode.NO_DRIVER,

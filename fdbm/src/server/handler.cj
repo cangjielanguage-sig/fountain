@@ -59,7 +59,7 @@ protected func databaseErrorPayload(error: Exception): DbdErrorPayload {
  * 3. `UNSUBSCRIBE(QueryResultClosePayload)` → 幂等 `ACK`。
  */
 protected struct FdbmHandler {
-    public static func handle(context: ServerContext, buffer: SocketBuffer,
+    protected static func handle(context: ServerContext, buffer: SocketBuffer,
         message: Message): Message {
         InFlight.enter()
         try {

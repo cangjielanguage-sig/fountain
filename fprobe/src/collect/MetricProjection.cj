@@ -19,7 +19,7 @@ import std.collection.ArrayList
 import fountain::f_data.*
 
 /** 一个 `kind` 下某个指标的展示与聚合方式。 */
-public enum Aggregation <: Equatable<Aggregation> {
+protected enum Aggregation <: Equatable<Aggregation> {
     | First
     | Max
     | Sum
@@ -32,8 +32,9 @@ public enum Aggregation <: Equatable<Aggregation> {
         }
     }
 
-    public static func parse(value: String): ?Aggregation {
-        match (value.trimAscii().toAsciiLower()) {
+    protected static exclave func parse(value: String @ local!): ?Aggregation {
+        let lowered: String = "${value.trimAscii().toAsciiLower()}"
+        match (lowered) {
             case "first" => First
             case "max" => Max
             case "sum" => Sum
@@ -43,7 +44,7 @@ public enum Aggregation <: Equatable<Aggregation> {
     }
 
     /** 对非空数组做聚合；空数组返回 None。 */
-    public static func aggregate(mode: Aggregation, values: Array<Float64> @ local?): ?Float64 {
+    protected static exclave func aggregate(mode: Aggregation, values: Array<Float64> @ local!): ?Float64 @ local! {
         if (values.isEmpty()) {
             return None<Float64>
         }
@@ -78,14 +79,14 @@ public enum Aggregation <: Equatable<Aggregation> {
  *
  * 报告、TUI 与告警规则共用同一份投影描述，避免各处重复写路径。
  */
-public class MetricProjection {
-    public let kind: String
-    public let metric: String
-    public let path: String
-    public let aggregation: Aggregation
-    public let unit: String
+protected class MetricProjection {
+    protected let kind: String
+    protected let metric: String
+    protected let path: String
+    protected let aggregation: Aggregation
+    protected let unit: String
 
-    public init(kind: String, metric: String, path: String,
+    protected init(kind: String, metric: String, path: String,
         aggregation!: Aggregation = Aggregation.First, unit!: String = "") {
         this.kind = kind
         this.metric = metric
@@ -94,22 +95,23 @@ public class MetricProjection {
         this.unit = unit
     }
 
-    public func key(): String {
+    protected exclave func key(): String @ local! {
         "${kind}.${metric}"
     }
 
     /** 在 `dataJson` 上取值并聚合；JSON 非法、路径缺失或数组为空都返回 None。 */
-    public func evaluate(dataJson: String): ?Float64 {
-        Aggregation.aggregate(aggregation, collectValues(path, dataJson))
+    protected exclave func evaluate(dataJson: String @ local!): ?Float64 @ local! {
+        let localPath: String @ local! = "${path}"
+        Aggregation.aggregate(aggregation, collectValues(localPath, dataJson))
     }
 }
 
-private exclave func collectValues(path: String, dataJson: String): Array<Float64> @ local! {
+private exclave func collectValues(path: String @ local!, dataJson: String @ local!): Array<Float64> @ local! {
     let collected: ArrayList<Float64> @ local! = ArrayList<Float64>() @ local!
-    match (jsonToData(dataJson)) {
+    match (jsonToData(String(dataJson))) {
         case Some(root) =>
             try {
-                for (item in DataPath.solid(path).get(root)) {
+                for (item in DataPath.solid(String(path)).get(root)) {
                     match (item) {
                         case real: DataReal => collected.add(real.toFloat64())
                         case _ => ()

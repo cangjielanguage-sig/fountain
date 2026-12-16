@@ -29,15 +29,15 @@ import fountain::f_probe.{ProbeErrorCode, ProbeException}
  *
  * `Email` 懒连接：只发告警时不要求 IMAP 可达，`receive()` 第一次调用才连收件服务器。
  */
-public class FEmailTransport <: MailTransport {
+protected class FEmailTransport <: MailTransport {
     private let email: Email
 
-    public init(email: Email) {
+    protected init(email: Email) {
         this.email = email
     }
 
     /** 按 `probe_channel_email_*` 配置构造；SMTP 主机缺失时启动失败。 */
-    public static func fromConfig(): FEmailTransport {
+    protected static func fromConfig(): FEmailTransport {
         let smtpHost = match (Config.getString("probe_channel_email_smtpHost")) {
             case Some(value) =>
                 let trimmed = value.trimAscii()

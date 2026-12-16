@@ -418,7 +418,7 @@ protected class QueueRecordReader {
         }
     }
 
-    public func close(): Unit {
+    protected func close(): Unit {
         if (closed) {
             return
         }

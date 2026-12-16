@@ -19,12 +19,12 @@ import std.net.{TcpSocket, IPSocketAddress}
 import std.time.MonoTime
 
 /** 一次 TCP 连接尝试的结果。 */
-public struct TcpProbeResult {
-    public let reachable: Bool
-    public let latencyMs: Float64
-    public let error: String
+protected struct TcpProbeResult {
+    protected let reachable: Bool
+    protected let latencyMs: Float64
+    protected let error: String
 
-    public init(reachable: Bool, latencyMs: Float64, error: String) {
+    protected init(reachable: Bool, latencyMs: Float64, error: String) {
         this.reachable = reachable
         this.latencyMs = latencyMs
         this.error = error
@@ -32,13 +32,13 @@ public struct TcpProbeResult {
 }
 
 /** TCP 连通性探测抽象；用例可注入假实现或本地监听端口。 */
-public interface TcpProbe {
+protected interface TcpProbe {
     func connect(host: String, port: UInt16, timeoutMs: Int64): TcpProbeResult
 }
 
 /** 生产实现：直接 `TcpSocket` 建连并立即关闭，只验证三次握手。 */
-public class StdTcpProbe <: TcpProbe {
-    public init() {}
+protected class StdTcpProbe <: TcpProbe {
+    protected init() {}
 
     public func connect(host: String, port: UInt16, timeoutMs: Int64): TcpProbeResult {
         let start = MonoTime.now()

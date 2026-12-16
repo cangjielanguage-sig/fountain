@@ -19,10 +19,10 @@ import std.collection.{ArrayList, HashMap, HashSet}
 
 /** 全局表规则（设计 §6.4）：数据在每个物理库各有一副副本。 */
 protected class GlobalTableRule {
-    public let database: String
-    public let table: String
+    protected let database: String
+    protected let table: String
 
-    public init(database: String, table: String) {
+    protected init(database: String, table: String) {
         this.database = database
         this.table = table
     }
@@ -37,7 +37,7 @@ protected class GlobalTableRouter {
      * @param logicalDatabases 逻辑库 → 物理库列表（`FdbmSettings.logicalDatabases`）。
      *        全局表写广播与"未分库表选一个库"都靠它定位物理库。
      */
-    public init(rules: Array<GlobalTableRule>,
+    protected init(rules: Array<GlobalTableRule>,
         logicalDatabases!: HashMap<String, Array<String>> = HashMap<String, Array<String>>()) {
         let keys = HashSet<String>()
         for (rule in rules) {
@@ -56,18 +56,18 @@ protected class GlobalTableRouter {
     }
 
     /** 逻辑库包含的物理库；未配置映射时返回空数组（调用方自行回退）。 */
-    public func physicalDatabases(logical: String): Array<String> {
+    protected func physicalDatabases(logical: String): Array<String> {
         match (logicalDatabases.get(logical)) {
             case Some(value) => value
             case None => Array<String>()
         }
     }
 
-    public func isGlobal(database: String, table: String): Bool {
+    protected func isGlobal(database: String, table: String): Bool {
         keys.contains('${database}.${table}')
     }
 
-    public func tables(database: String): Array<String> {
+    protected func tables(database: String): Array<String> {
         match (byDatabase.get(database)) {
             case Some(list) => list.toArray()
             case None => Array<String>()

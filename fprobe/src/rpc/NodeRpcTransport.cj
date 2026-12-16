@@ -29,17 +29,17 @@ import fountain::fprobe.snapshot.{ProbeKinds, ProbeSnapshot}
  * 生产实现包 `f_net.Client`，用例注入脚本化替身，从而在不监听真实端口的前提下
  * 覆盖超时、ERROR 与重连。
  */
-public interface ClientTransport {
+protected interface ClientTransport {
     func transfer(message: Message, timeout: Duration): ?Message
 
     func close(): Unit
 }
 
 /** `f_net.Client` 的适配器。 */
-public class NetClientTransport <: ClientTransport {
+protected class NetClientTransport <: ClientTransport {
     private let client: Client<RPCMessage>
 
-    public init(client: Client<RPCMessage>) {
+    protected init(client: Client<RPCMessage>) {
         this.client = client
     }
 
@@ -58,8 +58,8 @@ public class NetClientTransport <: ClientTransport {
  * 全局 `RPCClient` 会按权重挑选节点，无法把调用固定到 supervisor 选中的主机；
  * 这里每节点维护一个 `Client<RPCMessage>`，失败后关闭并在下次调用时重建。
  */
-public class NodeRpcTransport {
-    public static let SERVICE_TYPE = "fountain::fprobe.rpc.ProbeRPC"
+protected class NodeRpcTransport {
+    protected static let SERVICE_TYPE = "fountain::fprobe.rpc.ProbeRPC"
 
     private let node: NodeEndpoint
     private let timeout: Duration
@@ -67,15 +67,15 @@ public class NodeRpcTransport {
     private let lock = Mutex()
     private var client: ?ClientTransport = None
 
-    public init(node: NodeEndpoint) {
+    protected init(node: NodeEndpoint) {
         this(node, 3000)
     }
 
-    public init(node: NodeEndpoint, timeoutMs: Int64) {
+    protected init(node: NodeEndpoint, timeoutMs: Int64) {
         this(node, timeoutMs, {address => createNetClient(address)})
     }
 
-    public init(node: NodeEndpoint, timeoutMs: Int64, clientBuilder: (String) -> ClientTransport) {
+    protected init(node: NodeEndpoint, timeoutMs: Int64, clientBuilder: (String) -> ClientTransport) {
         this.node = node
         this.timeout = Duration.millisecond * timeoutMs
         this.clientBuilder = clientBuilder
