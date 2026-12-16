@@ -191,13 +191,15 @@ func detailOf(e: Exception): String {
 }
 
 /** 逗号拼接（错误信息用）。 */
-func joinNames(names: ArrayList<String>): String {
-    let text = StringBuilder()
+exclave func joinNames(names: ArrayList<String> @ local?): String @ local! {
+    let text: StringBuilder @ local! = StringBuilder() @ local!
+    var first = true
     for (name in names) {
-        if (text.size > 0) {
+        if (!first) {
             text.append(', ')
         }
         text.append(name)
+        first = false
     }
     text.toString()
 }

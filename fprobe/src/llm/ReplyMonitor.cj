@@ -51,7 +51,7 @@ public class ReplyMonitor {
 
     /** 轮询一轮，返回非空且格式合法的消息数（含未授权消息）。 */
     public func pollOnce(): Int64 {
-        var processed = 0
+        var processed: Int64 = 0
         for ((name, channel) in channels) {
             let raw = channel.receive()
             if (raw.trimAscii().isEmpty()) {

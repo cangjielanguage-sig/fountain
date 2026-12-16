@@ -73,7 +73,7 @@ public class TopologyRenderer {
 
     private static func sortedDevices(devices: Array<TopologyDevice>): Array<TopologyDevice> {
         let result = devices.clone()
-        var i = 1
+        var i: Int64 = 1
         while (i < result.size) {
             let current = result[i]
             var j = i - 1
@@ -99,7 +99,7 @@ public class TopologyRenderer {
             values.add(link)
         }
         let result = values.toArray()
-        var i = 1
+        var i: Int64 = 1
         while (i < result.size) {
             let current = result[i]
             var j = i - 1

@@ -166,7 +166,7 @@ protected class BackupStore <: Resource {
         let seen = Array<Bool>(1, repeat: false)
         Directory.walk(dir) {info: FileInfo =>
             if (!info.isDirectory() && info.name.endsWith(".cursor")) {
-                let group = MQFileNames.unescape(info.name[0..info.name.size - 7])
+                let group = String(MQFileNames.unescape(info.name[0..info.name.size - 7]))
                 match (loadCursor(ownerIndex, topic, queueIndex, group)) {
                     case Some(position) =>
                         seen[0] = true

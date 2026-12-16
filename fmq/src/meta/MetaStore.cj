@@ -332,7 +332,7 @@ protected class MetaStore <: Resource {
                     groups.add(meta.topic, items)
                     items
             }
-            var replaced = false
+            var replaced: Bool = false
             for (i in 0..list.size) {
                 let existing = list[i]
                 if (existing.subscribeGroup != meta.subscribeGroup) {

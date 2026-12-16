@@ -266,7 +266,7 @@ protected class DatabaseResources <: NodeAccessor & Resource {
         if (closed.swap(true)) {
             return true
         }
-        var all = true
+        var all: Bool = true
         var index: Int64 = 0
         while (index < pools.size) {
             let label = if (index < poolLabels.size) { poolLabels[index] } else { index.toString() }

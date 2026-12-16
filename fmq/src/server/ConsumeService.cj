@@ -153,6 +153,11 @@ protected class ConsumeService <: BackupStateSource {
      * 无订阅组的主题输出一行 group 为空的记录。`groupsOf(topic)` 由调用方提供。
      */
     func stats(topic: String, nodeIndex: Int64, groupsOf: (String) -> Array<String>): String {
+        String(statsLocal(topic, nodeIndex, groupsOf))
+    }
+
+    private exclave func statsLocal(topic: String, nodeIndex: Int64,
+        groupsOf: (String) -> Array<String>): String @ local! {
         let topics = ArrayList<String>()
         if (topic.isEmpty()) {
             for (name in queues.localTopics()) {
@@ -162,7 +167,7 @@ protected class ConsumeService <: BackupStateSource {
             topics.add(topic)
         }
 
-        let out = StringBuilder()
+        let out: StringBuilder @ local! = StringBuilder() @ local!
         out.append("#\t${nodeIndex}\t${now().toUnixTimeStamp().toMilliseconds()}\n")
         out.append("#\ttopic\tgroup\tqueueNum\tdelaying\tbacklog\tlagMs\tdelivered\tacked\tredelivered\t" +
             "deadLettered\tskippedUnreadable\tskippedNoMatch\tskippedUnsupported\n")

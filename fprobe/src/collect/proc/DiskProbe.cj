@@ -221,10 +221,10 @@ public class DiskProbe <: ProbeAgent {
         }
         let devices = ArrayList<DiskDevice>()
         for (current in counters) {
-            var readIops = 0.0
-            var writeIops = 0.0
-            var awaitMs = 0.0
-            var utilPercent = 0.0
+            var readIops: Float64 = 0.0
+            var writeIops: Float64 = 0.0
+            var awaitMs: Float64 = 0.0
+            var utilPercent: Float64 = 0.0
             match (previous.get(current.name)) {
                 case Some(last) =>
                     if (elapsed > 0) {
@@ -259,7 +259,7 @@ private func systemNowMs(): Int64 {
 
 private func parseSpaceDf(text: String): Array<DfRow> {
     let rows = ArrayList<DfRow>()
-    var first = true
+    var first: Bool = true
     for (raw in text.split("\n")) {
         let line = raw.trimAscii()
         if (line.isEmpty()) {
@@ -283,7 +283,7 @@ private func parseSpaceDf(text: String): Array<DfRow> {
 
 private func parseInodeDf(text: String): Array<DfInodeRow> {
     let rows = ArrayList<DfInodeRow>()
-    var first = true
+    var first: Bool = true
     for (raw in text.split("\n")) {
         let line = raw.trimAscii()
         if (line.isEmpty()) {

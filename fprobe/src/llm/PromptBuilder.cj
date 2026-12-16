@@ -46,7 +46,7 @@ public class PromptBuilder {
             lines.add('- ${state.node} (${status})')
             match (state.snapshot) {
                 case Some(snapshot) =>
-                    var found = false
+                    var found: Bool = false
                     for (spec in ProjectionCatalog.all()) {
                         let key = spec.projection.key()
                         for (agent in snapshot.agents) {
@@ -103,7 +103,7 @@ public class PromptBuilder {
             }
         }
 
-        joinLines(lines, "\n")
+        String(joinLines(lines, "\n"))
     }
 
     private static func tail(values: Array<Float64>, limit: Int64): Array<Float64> {
@@ -117,18 +117,29 @@ public class PromptBuilder {
         values[start .. values.size]
     }
 
-    private static func joinNumbers(values: Array<Float64>): String {
-        let result = StringGenerator()
+    private static exclave func joinNumbers(values: Array<Float64> @ local?): String @ local! {
+        let result: StringBuilder @ local! = StringBuilder() @ local!
+        var first = true
         for (value in values) {
-            if (result.size > 0) {
+            if (!first) {
                 result.append(", ")
             }
             result.append(value)
+            first = false
         }
         result.toString()
     }
 
-    private static func joinLines(lines: ArrayList<String>, separator: String): String {
-        String.join(lines.unsafeData(), delimiter: separator)
+    private static exclave func joinLines(lines: ArrayList<String>, separator: String): String @ local! {
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
+        var first = true
+        for (line in lines) {
+            if (!first) {
+                builder.append(separator)
+            }
+            builder.append(line)
+            first = false
+        }
+        builder.toString()
     }
 }

@@ -41,7 +41,7 @@ public class ChartPanel {
         if (!supports(chartType) || values.isEmpty() || width < MIN_WIDTH || height < MIN_HEIGHT) {
             return None<JsonObject>
         }
-        var usable = false
+        var usable: Bool = false
         for (value in values) {
             if (value == value) {
                 usable = true

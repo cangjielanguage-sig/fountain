@@ -20,7 +20,7 @@
 
 [package]
   cjc-version = "1.2.0"
-  compile-option = "-O2 --dy-std"
+  compile-option = "--experimental --enable-local-mode -O2 --dy-std"
   override-compile-option = "-O2 --dy-std"
   description = "数据库中间件，支持分库、读写分离与负载均衡"
   link-option = ""

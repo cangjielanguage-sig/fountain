@@ -41,19 +41,37 @@ public class HydraConfig {
      * 白名单为空会让所有过滤查询静默返回空，不如保持可用默认值。
      */
     public static func filterFields(): Array<String> {
-        let fields = ArrayList<String>()
+        let local = filterFieldsLocal()
+        let out = Array<String>(local.size, repeat: "")
+        for (i in 0..local.size) {
+            out[i] = String(local[i])
+        }
+        out
+    }
+
+    private static exclave func filterFieldsLocal(): Array<String> @ local! {
+        let fields: ArrayList<String> @ local! = ArrayList<String>() @ local!
         match(getVar('hydra_filterFields')){
             case Some(value) =>
-                for(item in value.split(',')){
-                    let field = item.trimAscii()
-                    if(!field.isEmpty()){
-                        fields.add(field)
+                for (item in value.split(',')) {
+                    let trimmed: String = item.trimAscii()
+                    if (!trimmed.isEmpty()) {
+                        let b: StringBuilder @ local! = StringBuilder() @ local!
+                        b.append(trimmed)
+                        fields.add(b.toString())
                     }
                 }
             case None => ()
         }
         if(fields.isEmpty()){
-            return FStoreVectorStore.DEFAULT_FILTER_FIELDS
+            let defaults = FStoreVectorStore.DEFAULT_FILTER_FIELDS
+            let out: Array<String> @ local! = Array<String>(defaults.size, repeat: "") @ local!
+            for (i in 0..defaults.size) {
+                let b: StringBuilder @ local! = StringBuilder() @ local!
+                b.append(defaults[i])
+                out[i] = b.toString()
+            }
+            return out
         }
         fields.toArray()
     }

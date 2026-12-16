@@ -33,7 +33,7 @@ public class Sparkline {
         if (values.isEmpty() || area.width == 0 || area.height == 0) {
             return
         }
-        var maximum = 0.0
+        var maximum: Float64 = 0.0
         for (value in values) {
             if (value > maximum) {
                 maximum = value

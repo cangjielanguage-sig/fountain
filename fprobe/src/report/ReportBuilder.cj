@@ -68,7 +68,7 @@ public class ReportBuilder {
         let now = clock.nowMs()
         let html = ArrayList<String>()
         let text = ArrayList<String>()
-        var chartCount = 0
+        var chartCount: Int64 = 0
 
         html.add("<!DOCTYPE html><html><head><meta charset=\"utf-8\"/><title>fprobe 周期报告</title></head><body>")
         html.add("<h1>fprobe 周期报告</h1>")
@@ -94,7 +94,7 @@ public class ReportBuilder {
                 continue
             }
 
-            var hasMetric = false
+            var hasMetric: Bool = false
             for (spec in ProjectionCatalog.all()) {
                 let key = spec.projection.key()
                 let values = history.values(state.node, key)
@@ -170,9 +170,9 @@ public class ReportBuilder {
         }
 
         html.add("</body></html>")
-        let htmlText = joinLines(html, "")
+        let htmlText: String = String(joinLines(html, ""))
         logInfo('报告生成 ${chartCount} 张图表，HTML ${htmlText.toArray().size} 字节')
-        ReportDraft("fprobe 周期报告", joinLines(text, "\n"), htmlText)
+        ReportDraft("fprobe 周期报告", String(joinLines(text, "\n")), htmlText)
     }
 
     /** 去掉 SVG 的 XML 前导声明；只处理开头，不碰正文。 */
@@ -187,11 +187,11 @@ public class ReportBuilder {
         }
     }
 
-    private static func countAlarms(alarms: Array<AlarmEvent>): Array<Int64> {
-        var firing = 0
-        var recovery = 0
-        var unreachable = 0
-        var other = 0
+    private static exclave func countAlarms(alarms: Array<AlarmEvent> @ local?): Array<Int64> @ local! {
+        var firing: Int64 = 0
+        var recovery: Int64 = 0
+        var unreachable: Int64 = 0
+        var other: Int64 = 0
         for (event in alarms) {
             match (event.eventType) {
                 case AlarmEventType.FIRING => firing += 1
@@ -200,14 +200,38 @@ public class ReportBuilder {
                 case _ => other += 1
             }
         }
-        [firing, recovery, unreachable, other]
+        let counts: Array<Int64> @ local! = [firing, recovery, unreachable, other]
+        counts
     }
 
-    private static func joinLines(lines: ArrayList<String>, separator: String): String {
-        String.join(lines.unsafeData(), delimiter: separator)
+    private static exclave func joinLines(lines: ArrayList<String>, separator: String): String @ local! {
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
+        var first = true
+        for (line in lines) {
+            if (!first) {
+                builder.append(separator)
+            }
+            builder.append(line)
+            first = false
+        }
+        builder.toString()
     }
 
-    private static func escape(value: String): String {
-        value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+    private static exclave func escape(value: String): String @ local! {
+        let out: StringBuilder @ local! = StringBuilder() @ local!
+        for (rune in value.runes()) {
+            if (rune == r'&') {
+                out.append("&amp;")
+            } else if (rune == r'<') {
+                out.append("&lt;")
+            } else if (rune == r'>') {
+                out.append("&gt;")
+            } else if (rune == r'"') {
+                out.append("&quot;")
+            } else {
+                out.append(rune)
+            }
+        }
+        out.toString()
     }
 }

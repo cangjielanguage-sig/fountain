@@ -494,16 +494,18 @@ protected class BootScriptWriter {
     }
 
     /** shell 单引号转义：`'` → `'\''`。 */
-    private static func shellQuote(value: String): String {
-        let escaped = StringBuilder()
-        for (rune in value.toRuneArray()) {
+    private static exclave func shellQuote(value: String @ local?): String @ local! {
+        let escaped: StringBuilder @ local! = StringBuilder() @ local!
+        escaped.append("'")
+        for (rune in value.runes()) {
             if (UInt32(rune) == 0x27) {
                 escaped.append("'\\''")
             } else {
                 escaped.append(rune)
             }
         }
-        "'" + escaped.toString() + "'"
+        escaped.append("'")
+        escaped.toString()
     }
 
     /** 去掉一层单引号并还原 `'\''`。 */

@@ -64,8 +64,8 @@ public class SupervisorApp {
     private let keySource: ?KeySource
 
     private let stateLock = Mutex()
-    private var runningState = false
-    private var tuiActive = false
+    private var runningState: Bool = false
+    private var tuiActive: Bool = false
     private let viewLock = Mutex()
     private var currentView: ViewModel
 

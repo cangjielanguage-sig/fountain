@@ -382,19 +382,30 @@ public class SupervisorRuntime <: SupervisorComponents {
 
     /** 建议消息：摘要 + 问题 + 建议 + 回复格式说明。 */
     static func formatAdvice(advice: LlmAdvice): String {
-        let text = StringGenerator()
-        text.append("【智能体建议】").append(advice.summary)
+        String(formatAdviceLocal(advice))
+    }
+
+    private static exclave func formatAdviceLocal(advice: LlmAdvice): String @ local! {
+        let text = StringBuilder() @ local!
+        text.append("【智能体建议】")
+        text.append(advice.summary)
         if (!advice.problems.isEmpty()) {
             text.append("\n问题:")
             for (problem in advice.problems) {
-                text.append("\n- ").append(problem)
+                text.append("\n- ")
+                text.append(problem)
             }
         }
         if (!advice.solutions.isEmpty()) {
             text.append("\n建议:")
             for (solution in advice.solutions) {
-                text.append("\n- [").append(solution.action.toString()).append("] ")
-                    .append(solution.title.toString()).append("（风险: ").append(solution.risk.toString()).append("）")
+                text.append("\n- [")
+                text.append(solution.action.toString())
+                text.append("] ")
+                text.append(solution.title.toString())
+                text.append("（风险: ")
+                text.append(solution.risk.toString())
+                text.append("）")
             }
         }
         text.append("\n回复格式：同意 <action> <rule> / 拒绝 <action> <rule>；只有白名单动作会被执行。")
@@ -488,7 +499,7 @@ public class SupervisorRuntime <: SupervisorComponents {
             if (trimmed.isEmpty()) {
                 continue
             }
-            var built = false
+            var built: Bool = false
             for ((channelName, _) in channels) {
                 if (channelName == trimmed) {
                     built = true

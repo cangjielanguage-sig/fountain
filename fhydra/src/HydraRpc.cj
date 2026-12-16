@@ -17,7 +17,6 @@ package fountain::fhydra
 
 import std.collection.*
 
-import fountain::f_base.StringGenerator
 import fountain::f_data.*
 import fountain::f_hydra.*
 import fountain::f_jsonrpc.*
@@ -282,8 +281,8 @@ public class HydraRpc {
         dto
     }
 
-    private static func hitsJson(hits: ArrayList<VectorHit>): String {
-        let text = StringGenerator()
+    private static exclave func hitsJson(hits: ArrayList<VectorHit> @ local?): String @ local! {
+        let text: StringBuilder @ local! = StringBuilder() @ local!
         text.append('{"hits":[')
         for(index in 0..hits.size){
             if(index > 0){
@@ -291,12 +290,12 @@ public class HydraRpc {
             }
             let hit = hits[index]
             text.append("{\"id\":")
-                .append(jsonQuote(hit.id))
-                .append(",\"payload\":")
-                .append(jsonQuote(hit.payload))
-                .append(",\"score\":")
-                .append(hit.score)
-                .append("}")
+            text.append(jsonQuote(hit.id))
+            text.append(",\"payload\":")
+            text.append(jsonQuote(hit.payload))
+            text.append(",\"score\":")
+            text.append(hit.score)
+            text.append("}")
         }
         text.append(r']')
         text.append(r'}')
@@ -328,26 +327,31 @@ public class HydraRpc {
         dto
     }
 
-    private static func jsonQuote(text: String): String {
-        let result = StringGenerator()
-        result.append(r'"')
+    private static exclave func jsonQuote(text: String @ local?): String @ local! {
+        let result: ArrayList<Byte> @ local! = ArrayList<Byte>() @ local!
+        result.add(34u8)
         for(byte in text.toArray()){
             let ch = UInt8(byte)
             if(ch == 34u8){
-                result.append('\\"')
+                result.add(92u8)
+                result.add(34u8)
             }else if(ch == 92u8){
-                result.append('\\\\')
+                result.add(92u8)
+                result.add(92u8)
             }else if(ch == 10u8){
-                result.append('\\n')
+                result.add(92u8)
+                result.add(110u8)
             }else if(ch == 13u8){
-                result.append('\\r')
+                result.add(92u8)
+                result.add(114u8)
             }else if(ch == 9u8){
-                result.append('\\t')
+                result.add(92u8)
+                result.add(116u8)
             }else{
-                result.append(String.fromUtf8([ch]))
+                result.add(ch)
             }
         }
-        result.append(r'"')
-        result.toString()
+        result.add(34u8)
+        String.fromUtf8(result.toArray())
     }
 }

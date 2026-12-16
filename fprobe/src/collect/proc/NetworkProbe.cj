@@ -154,10 +154,10 @@ public class NetworkProbe <: ProbeAgent {
                     previous[current.name] = current
                     continue
                 }
-                var rxPerSec = 0.0
-                var txPerSec = 0.0
-                var dropPercent = 0.0
-                var errorPercent = 0.0
+                var rxPerSec: Float64 = 0.0
+                var txPerSec: Float64 = 0.0
+                var dropPercent: Float64 = 0.0
+                var errorPercent: Float64 = 0.0
                 match (previous.get(current.name)) {
                     case Some(last) =>
                         if (elapsed > 0) {
@@ -301,7 +301,7 @@ private func parseSnmp(text: String): SnmpCounters {
 }
 
 private func snmpValue(header: Array<String>, values: Array<String>, name: String): Int64 {
-    var index = 0
+    var index: Int64 = 0
     while (index < header.size) {
         if (header[index] == name && index < values.size) {
             match (tryInt64(values[index])) {

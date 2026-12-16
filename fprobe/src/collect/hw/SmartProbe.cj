@@ -175,7 +175,7 @@ private func fromJson(device: String, report: SmartctlReport): SmartReading {
 private func parseText(text: String): ?TextSmart {
     var model = ""
     var health = ""
-    var temperature = 0.0
+    var temperature: Float64 = 0.0
     for (raw in text.split("\n")) {
         let line = raw.trimAscii()
         if (line.isEmpty()) {

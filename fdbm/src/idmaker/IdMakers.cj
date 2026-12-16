@@ -182,11 +182,11 @@ protected class SequenceIdGenerator <: IdGenerator {
     private static func readSequence(connection: Connection, key: String): (Int64, Int64) {
         let statement = connection.prepareStatement(
             'select current_value, increment from fountain_sequence where table_name = ? for update')
-        var statementFailed = false
+        var statementFailed: Bool = false
         try {
             statement.set<String>(0, key)
             let result = statement.query()
-            var resultFailed = false
+            var resultFailed: Bool = false
             try {
                 if (!result.next()) {
                     throw FdbmException(DbdErrorCode.ID_GENERATOR,
@@ -210,7 +210,7 @@ protected class SequenceIdGenerator <: IdGenerator {
     private static func updateSequence(connection: Connection, key: String, increment: Int64): Unit {
         let statement = connection.prepareStatement(
             'update fountain_sequence set current_value = current_value + ? where table_name = ?')
-        var failed = false
+        var failed: Bool = false
         try {
             statement.set<Int64>(0, increment)
             statement.set<String>(1, key)

@@ -312,8 +312,13 @@ public class FprobePainter <: Painter {
     }
 
     private func join(values: Array<String>, separator: String): String {
-        let builder = StringBuilder()
-        var first = true
+        String(joinLocal(values, separator))
+    }
+
+    private exclave func joinLocal(values: Array<String> @ local?,
+        separator: String @ local?): String @ local! {
+        let builder = StringBuilder() @ local!
+        var first: Bool = true
         for (value in values) {
             if (!first) {
                 builder.append(separator)

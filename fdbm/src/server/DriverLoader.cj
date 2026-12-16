@@ -81,13 +81,15 @@ protected struct DriverLoader {
         driver
     }
 
-    private static func joinNames(values: ArrayList<String>): String {
-        let text = StringBuilder()
+    private static exclave func joinNames(values: ArrayList<String> @ local?): String @ local! {
+        let text: StringBuilder @ local! = StringBuilder() @ local!
+        var first = true
         for (value in values) {
-            if (text.size > 0) {
+            if (!first) {
                 text.append(', ')
             }
             text.append(value)
+            first = false
         }
         text.toString()
     }

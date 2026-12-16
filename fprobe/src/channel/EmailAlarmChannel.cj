@@ -43,7 +43,7 @@ public class EmailAlarmChannel <: AlarmMessageChannel {
     }
 
     public func send(message: String, receiver: Array<String>): Unit {
-        sendRich(message, renderHtml(message), [], receiver)
+        sendRich(message, String(renderHtml(message)), [], receiver)
     }
 
     public func sendRich(message: String, html: String, attachments: Array<String>,
@@ -117,12 +117,12 @@ public class EmailAlarmChannel <: AlarmMessageChannel {
      * 第一行是横幅标题；之后的 `key: value` 行变成表格。恢复事件用绿色横幅，
      * 其它事件用红色，保证邮件客户端不渲染样式时纯文本仍然可读。
      */
-    private func renderHtml(message: String): String {
+    private exclave func renderHtml(message: String): String @ local! {
         let lines = message.split("\n")
         var title = ""
         var banner = "#c0392b"
         let rows = ArrayList<(String, String)>()
-        var index = 0
+        var index: Int64 = 0
         while (index < lines.size) {
             let line = lines[index].trimAscii()
             if (!line.isEmpty()) {
@@ -146,17 +146,28 @@ public class EmailAlarmChannel <: AlarmMessageChannel {
             index += 1
         }
 
-        let html = StringGenerator()
+        let html = StringBuilder() @ local!
         html.append("<html><body style=\"font-family:Arial,sans-serif;color:#222\">")
-        html.append("<div style=\"background:").append(banner).append(";color:#ffffff;padding:16px;font-size:18px;font-weight:bold\">")
-            .append(escapeHtml(title)).append("</div>")
+        html.append("<div style=\"background:")
+        html.append(banner)
+        html.append(";color:#ffffff;padding:16px;font-size:18px;font-weight:bold\">")
+        html.append(escapeHtml(title))
+        html.append("</div>")
         if (rows.isEmpty()) {
-            html.append("<pre>").append(escapeHtml(message)).append("</pre>")
+            html.append("<pre>")
+            html.append(escapeHtml(message))
+            html.append("</pre>")
         } else {
-            html.append("<table border=\"0\" cellpadding=\"6\" cellspacing=\"0\" ").append("style=\"border-collapse:collapse;margin-top:12px\">")
+            html.append("<table border=\"0\" cellpadding=\"6\" cellspacing=\"0\" ")
+            html.append("style=\"border-collapse:collapse;margin-top:12px\">")
             for ((key, value) in rows) {
-                html.append("<tr><td style=\"border:1px solid #dddddd;background:#f5f5f5;").append("font-weight:bold\">").append(escapeHtml(key)).append("</td>")
-                html.append("<td style=\"border:1px solid #dddddd\">").append(escapeHtml(value)).append("</td></tr>")
+                html.append("<tr><td style=\"border:1px solid #dddddd;background:#f5f5f5;")
+                html.append("font-weight:bold\">")
+                html.append(escapeHtml(key))
+                html.append("</td>")
+                html.append("<td style=\"border:1px solid #dddddd\">")
+                html.append(escapeHtml(value))
+                html.append("</td></tr>")
             }
             html.append("</table>")
         }
@@ -179,11 +190,21 @@ public class EmailAlarmChannel <: AlarmMessageChannel {
         }
     }
 
-    private func escapeHtml(value: String): String {
-        var result = value.replace("&", "&amp;")
-        result = result.replace("<", "&lt;")
-        result = result.replace(">", "&gt;")
-        result = result.replace("\"", "&quot;")
-        result
+    private static exclave func escapeHtml(value: String): String @ local! {
+        let out: StringBuilder @ local! = StringBuilder() @ local!
+        for (rune in value.runes()) {
+            if (rune == r'&') {
+                out.append("&amp;")
+            } else if (rune == r'<') {
+                out.append("&lt;")
+            } else if (rune == r'>') {
+                out.append("&gt;")
+            } else if (rune == r'"') {
+                out.append("&quot;")
+            } else {
+                out.append(rune)
+            }
+        }
+        out.toString()
     }
 }

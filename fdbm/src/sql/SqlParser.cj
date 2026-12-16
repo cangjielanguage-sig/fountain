@@ -94,7 +94,7 @@ protected class SqlParser {
             if (end == 1) {
                 verb = SessionCtlVerb.Rollback
             } else {
-                var index = 1
+                var index: Int64 = 1
                 if (tokens[index].isKeyword('to')) {
                     index += 1
                     if (index < end && tokens[index].isKeyword('savepoint')) {
@@ -116,7 +116,7 @@ protected class SqlParser {
             savepoint = Some(tokens[1].text)
             verb = SessionCtlVerb.Savepoint
         } else if (tokens[0].isKeyword('release')) {
-            var index = 1
+            var index: Int64 = 1
             if (index < end && tokens[index].isKeyword('savepoint')) {
                 index += 1
             }
@@ -326,7 +326,7 @@ protected class SqlParser {
             expression()
         }
         var alias: ?String = None
-        var aliasQuoted = false
+        var aliasQuoted: Bool = false
         if (matchKeyword('as')) {
             let token = expectIdent('alias')
             alias = Some(token.text)
@@ -341,7 +341,7 @@ protected class SqlParser {
 
     private func orderItem(): (SqlExpression, Bool) {
         let expression = expression()
-        var asc = true
+        var asc: Bool = true
         if (matchKeyword('asc')) {
             asc = true
         } else if (matchKeyword('desc')) {
@@ -504,7 +504,7 @@ protected class SqlParser {
         let first = expectIdent('column')
         var table: ?String = None
         var quoted = first.quoted
-        var tableQuoted = false
+        var tableQuoted: Bool = false
         var column = first.text
         if (accept(TokenKind.Dot)) {
             table = Some(first.text)
@@ -852,7 +852,7 @@ protected class SqlParser {
             let inner = select()
             expect(TokenKind.RParen, ')')
             var alias: ?String = None
-            var aliasQuoted = false
+            var aliasQuoted: Bool = false
             if (matchKeyword('as')) {
                 let token = expectIdent('alias')
                 alias = Some(token.text)
@@ -870,7 +870,7 @@ protected class SqlParser {
         }
         let first = expectIdent('table name')
         var database: ?String = None
-        var databaseQuoted = false
+        var databaseQuoted: Bool = false
         var name = first.text
         var quoted = first.quoted
         if (accept(TokenKind.Dot)) {
@@ -881,7 +881,7 @@ protected class SqlParser {
             quoted = second.quoted
         }
         var alias: ?String = None
-        var aliasQuoted = false
+        var aliasQuoted: Bool = false
         if (allowAlias) {
             if (matchKeyword('as')) {
                 let token = expectIdent('alias')

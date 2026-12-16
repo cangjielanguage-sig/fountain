@@ -43,7 +43,7 @@ public enum Aggregation <: Equatable<Aggregation> {
     }
 
     /** 对非空数组做聚合；空数组返回 None。 */
-    public static func aggregate(mode: Aggregation, values: Array<Float64>): ?Float64 {
+    public static func aggregate(mode: Aggregation, values: Array<Float64> @ local?): ?Float64 {
         if (values.isEmpty()) {
             return None<Float64>
         }
@@ -58,13 +58,13 @@ public enum Aggregation <: Equatable<Aggregation> {
                 }
                 result
             case Sum =>
-                var total = 0.0
+                var total: Float64 = 0.0
                 for (value in values) {
                     total += value
                 }
                 total
             case Avg =>
-                var total = 0.0
+                var total: Float64 = 0.0
                 for (value in values) {
                     total += value
                 }
@@ -104,8 +104,8 @@ public class MetricProjection {
     }
 }
 
-private func collectValues(path: String, dataJson: String): Array<Float64> {
-    let collected = ArrayList<Float64>()
+private exclave func collectValues(path: String, dataJson: String): Array<Float64> @ local! {
+    let collected: ArrayList<Float64> @ local! = ArrayList<Float64>() @ local!
     match (jsonToData(dataJson)) {
         case Some(root) =>
             try {
@@ -116,7 +116,7 @@ private func collectValues(path: String, dataJson: String): Array<Float64> {
                     }
                 }
             } catch (_: Exception) {
-                return Array<Float64>()
+                return Array<Float64>() @ local!
             }
         case None => ()
     }

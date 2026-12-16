@@ -198,10 +198,9 @@ protected class IdMakerConfig {
 }
 
 /** URL 中的单项 % 编码：除 unreserved 字符外一律编码。 */
-func percentEncode(value: String): String {
-    let bytes = value.toArray()
-    let out = ArrayList<Byte>()
-    for (byte in bytes) {
+exclave func percentEncode(value: String @ local?): String @ local! {
+    let out: ArrayList<Byte> @ local! = ArrayList<Byte>() @ local!
+    for (byte in value.toArray()) {
         if (isUnreserved(byte)) {
             out.add(byte)
         } else {

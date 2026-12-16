@@ -473,7 +473,7 @@ protected class GroupCursor {
 
     /** 吞并连续的已决位置并落盘。 */
     private func advance(): Unit {
-        var moved = false
+        var moved: Bool = false
         while (entries.size > 0 && entries[0].decided) {
             committed_ = entries[0].next
             entries.remove(at: 0)

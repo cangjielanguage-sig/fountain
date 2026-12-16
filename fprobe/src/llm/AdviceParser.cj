@@ -26,7 +26,7 @@ import fountain::f_data.*
  */
 public class AdviceParser {
     public static func parse(text: String): LlmAdvice {
-        let candidate = stripFence(text)
+        let candidate: String = String(stripFence(text))
         if (!candidate.isEmpty()) {
             try {
                 match (JsonValue.fromStr(candidate)) {
@@ -47,23 +47,28 @@ public class AdviceParser {
         LlmAdvice(text, Array<String>(), Array<LlmSolution>())
     }
 
-    private static func stripFence(text: String): String {
-        let trimmed = text.trimAscii()
-        let lines = trimmed.split("\n")
+    private static exclave func stripFence(text: String): String @ local! {
+        let trimmed: String = text.trimAscii()
+        let lines: Array<String> = trimmed.split("\n")
+        let body: StringBuilder @ local! = StringBuilder() @ local!
         if (lines.size >= 2 && lines[0].trimAscii().startsWith("```")) {
             var end = lines.size
             if (lines[end - 1].trimAscii().startsWith("```")) {
                 end -= 1
             }
-            let body = StringGenerator()
-            for (l in lines[1..end]) {
-                if (body.size > 0) {
+            let selected: Array<String> = lines[1..end]
+            var first = true
+            for (l in selected) {
+                if (!first) {
                     body.append(r'\n')
                 }
                 body.append(l)
+                first = false
             }
-            return body.toString().trimAscii()
+            let inner: String @ local! = body.toString()
+            return inner.trimAscii()
         }
-        trimmed
+        body.append(trimmed)
+        body.toString()
     }
 }

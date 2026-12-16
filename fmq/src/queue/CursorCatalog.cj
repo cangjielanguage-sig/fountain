@@ -97,7 +97,7 @@ protected class CursorCatalog {
      */
     protected func floorOf(topic: String, queueIndex: Int64): Int64 {
         var floor = Int64.Max
-        var seen = false
+        var seen: Bool = false
         for (group in meta.groupsOf(topic)) {
             seen = true
             let position = match (positionOf(topic, queueIndex, group.subscribeGroup)) {

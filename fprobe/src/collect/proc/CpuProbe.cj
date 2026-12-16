@@ -74,8 +74,8 @@ public class CpuProbe <: ProbeAgent {
             let (load1, load5, load15) = parseLoad(loadavg)
             let cores = countCores(stat)
 
-            var usage = 0.0
-            var iowaitPercent = 0.0
+            var usage: Float64 = 0.0
+            var iowaitPercent: Float64 = 0.0
             if (hasBaseline) {
                 let totalDelta = total - lastTotal
                 if (totalDelta > 0) {
@@ -115,13 +115,13 @@ private func parseAggregate(text: String): (Int64, Int64, Int64) {
         if (tokens.size < 6) {
             throw ProbeException(ProbeErrorCode.COLLECT, '/proc/stat 的 cpu 行字段不足: "${line.trimAscii()}"')
         }
-        let values = ArrayList<Int64>()
+        let values: ArrayList<Int64> @ local! = ArrayList<Int64>() @ local!
         let limit = if (tokens.size > 9) {
             9
         } else {
             tokens.size
         }
-        var index = 1
+        var index: Int64 = 1
         while (index < limit) {
             match (tryInt64(tokens[index])) {
                 case Some(value) => values.add(value)
@@ -133,7 +133,7 @@ private func parseAggregate(text: String): (Int64, Int64, Int64) {
         if (values.size < 5) {
             throw ProbeException(ProbeErrorCode.COLLECT, "/proc/stat 的 cpu 行字段不足")
         }
-        var total = 0
+        var total: Int64 = 0
         for (value in values) {
             total += value
         }
@@ -157,7 +157,7 @@ private func parseLoad(text: String): (Float64, Float64, Float64) {
 }
 
 private func countCores(text: String): Int64 {
-    var count = 0
+    var count: Int64 = 0
     for (line in text.split("\n")) {
         let tokens = splitWhitespace(line)
         if (tokens.isEmpty()) {
@@ -172,7 +172,7 @@ private func countCores(text: String): Int64 {
 }
 
 private func allDigits(name: String): Bool {
-    var index = 3
+    var index: Int64 = 3
     let runes = name.toRuneArray()
     while (index < runes.size) {
         let value = UInt32(runes[index])

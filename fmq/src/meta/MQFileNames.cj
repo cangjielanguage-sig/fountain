@@ -49,11 +49,11 @@ protected class MQFileNames {
         }
     }
 
-    protected static func escape(name: String): String {
+    protected static exclave func escape(name: String @ local?): String @ local! {
         if (name.isEmpty()) {
             return "%00"
         }
-        let out = ArrayList<Byte>()
+        let out: ArrayList<Byte> @ local! = ArrayList<Byte>() @ local!
         for (b in name.toArray()) {
             if (isPlain(b)) {
                 out.add(b)
@@ -66,12 +66,12 @@ protected class MQFileNames {
         String.fromUtf8(out.toArray())
     }
 
-    protected static func unescape(name: String): String {
+    protected static exclave func unescape(name: String @ local?): String @ local! {
         if (name == "%00") {
             return ""
         }
-        let raw = name.toArray()
-        let out = ArrayList<Byte>()
+        let raw: Array<Byte> @ local? = name.toArray()
+        let out: ArrayList<Byte> @ local! = ArrayList<Byte>() @ local!
         var i = 0i64
         while (i < raw.size) {
             if (raw[i] == b'%' && i + 2 < raw.size) {

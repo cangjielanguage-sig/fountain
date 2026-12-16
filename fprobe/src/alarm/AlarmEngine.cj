@@ -116,7 +116,7 @@ public class AlarmEngine {
         }
 
         for (kind in expectKinds) {
-            var found = false
+            var found: Bool = false
             for (agent in snapshot.agents) {
                 if (agent.kind == kind) {
                     found = true

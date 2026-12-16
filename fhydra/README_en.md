@@ -16,6 +16,47 @@ export mvc_port=18081                   # HTTP port (f_mvc convention)
 
 Running requires the dynamic libraries (`f_hydra` / `f_mvc` / `f_jsonrpc` etc.), so `LD_LIBRARY_PATH` must be set; see `scripts/e2e.sh` for a working example.
 
+## Local mode and `cjLocalRegionMaxSize`
+
+This module enables `--experimental --enable-local-mode` in `cjpm.toml`'s `compile-option`. **Only non-Copyable objects use local mode**: primitive types (`Int64`, `Bool`, `Float64`, `UInt8`, `Rune`, `Unit`, etc.) are not annotated `@ local!`; non-primitive objects such as `String`, `Array<T>`, `ArrayList`/`HashMap` and `StringBuilder` use `@ local!` / `@ local?` for function parameters, return types and local variables on localizable call chains, with `@ local!` at creation sites and release as one region at function return without entering the GC heap.
+
+Implemented object-level changes:
+
+- `HydraConfig.cj`: public `filterFields()` keeps the heap `Array<String>` return (one copy at the heap entry), while private `filterFieldsLocal()` is an `exclave` directly returning local `Array<String>`; the configured value is split/trimmed, then each kept field is copied into a local element with a local `StringBuilder` and stored in a local `ArrayList<String>` (no whole-string `String(value)` pre-copy); the default whitelist branch also builds local elements with local `StringBuilder`, and the local region is released when `filterFields()` returns.
+- `HydraRpc.cj`: `jsonQuote` / `hitsJson` are private `exclave` helpers that use local `ArrayList<Byte>` / `StringBuilder` and directly return local `String`; `configure` calls heap-returning `filterFields()` directly with no extra copy.
+
+Escape boundaries: DTOs (`UpsertParam`/`HitsDto`/`RecordDto`) are created by `f_jsonrpc` reflection and returned to the framework, `FStoreVectorStore` state/vectors enter `f_hydra` heap structures, and request objects cross `f_mvc`/`f_hydra` boundaries; these cannot be `@ local!` and public APIs keep `@ ~local` signatures. Most memory of `hydra.*` requests lives in dependency GC/native heaps; `cjLocalRegionMaxSize` only needs to cover local scratch regions.
+
+### `cjLocalRegionMaxSize`
+
+- Meaning: upper bound for **all active local regions across all threads combined** (including nested calls); default `256MB`.
+- Setting: set the environment variable before process start with an explicit unit (`KB` / `MB` / `GB`): `export cjLocalRegionMaxSize=64MB`.
+- On overflow: allocating a local object throws `LocalRegionOutOfMemoryError`; leave headroom for large batch vector requests or high concurrency.
+- Observability: `std.runtime.getAllocatedLocalObjectSize()` returns the active local-region footprint (it pauses Cangjie threads, so use it only for benchmarks/diagnostics); local objects are released when the function returns.
+
+### Measurements and production recommendations (WSL Ubuntu 24.04 + Linux SDK 1.3.0-alpha.20261208001013)
+
+Workload: `HydraConfig.filterFields` (`hydra_filterFields=kind,namespace,userId,category,tags`, covering heap split/trim, per-field local `StringBuilder` copies, local list and heap array return; `-O2` test binary, `LocalModeBench_test`, 5000 iterations per thread; `—` means `LocalRegionOutOfMemoryError`):
+
+| `cjLocalRegionMaxSize` | 1-thread QPS | 4-thread QPS | 16-thread QPS | Result |
+| --- | --- | --- | --- | --- |
+| 4KB | — | — | — | failure |
+| 16KB | 416666 | 1052631 | — | 16-thread failure |
+| 64KB | 333333 | 769230 | 747663 | pass |
+| 256KB | 384615 | 1000000 | 952380 | pass |
+| 1MB | 357142 | 714285 | 740740 | pass |
+| 16MB | 357142 | 1052631 | 919540 | pass |
+
+Finding: peak active local size per config parse is about 1–4 KB (16-way concurrency fails at 16KB and passes at 64KB); from 64KB upward 16-way throughput is ~740k–950k QPS and larger limits do not add throughput. Using `in-flight local formatting/config requests × 4 KB × 2 safety factor` plus request-chain headroom:
+
+| Target throughput (JSON-RPC requests) | Recommended `cjLocalRegionMaxSize` |
+| --- | --- |
+| ≤ 10,000 QPS | 1MB |
+| ≤ 100,000 QPS | 16MB |
+| > 100,000 QPS or large batch vector requests | 64MB (default 256MB is also safe) |
+
+Note: most memory of `hydra.*` requests lives in dependency GC/native heaps; control request size and concurrency as well. `cjLocalRegionMaxSize` only needs to cover local scratch regions.
+
 ## Protocol
 
 | Item | Contract |

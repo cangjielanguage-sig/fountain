@@ -44,17 +44,24 @@ public class MQManagerOutput {
     public static func registeredTopic(topic: String, queueNum: Int64, delayingMs: Int64,
         owners: Array<Int64>): String {
         let delay = (Duration.millisecond * delayingMs).toString()
-        "${topic} 已注册，队列 0..${queueNum - 1}（共 ${queueNum} 个），延迟：${delay}，分配：${assignments(owners)}"
+        let ownerText: String = String(assignmentsLocal(owners))
+        "${topic} 已注册，队列 0..${queueNum - 1}（共 ${queueNum} 个），延迟：${delay}，分配：${ownerText}"
     }
 
     /** `listTopics` 表格：topic / queueNum / delaying / 分配。 */
     public static func topicList(snapshot: MQMetaSnapshot): String {
+        String(topicListLocal(snapshot))
+    }
+
+    private static exclave func topicListLocal(snapshot: MQMetaSnapshot): String @ local! {
         let rows = ArrayList<Array<String>>()
         for (assignment in snapshot.topics) {
-            rows.add([assignment.topic, "${assignment.queueNum}",
-                (Duration.millisecond * assignment.delayingMs).toString(), assignments(assignment.owners)])
+            let delay = (Duration.millisecond * assignment.delayingMs).toString()
+            let row: Array<String> = [assignment.topic, "${assignment.queueNum}", delay,
+                String(assignmentsLocal(assignment.owners))]
+            rows.add(row)
         }
-        table(["topic", "queueNum", "delaying", "分配"], rows.toArray())
+        tableLocal(["topic", "queueNum", "delaying", "分配"], rows.toArray())
     }
 
     /**
@@ -66,8 +73,13 @@ public class MQManagerOutput {
      * `MQServiceFailure`——这属于「服务端响应格式不正确」，不得被上层报成「无法连接」。
      */
     public static func stats(text: String): String {
+        String(statsLocal(text))
+    }
+
+    private static exclave func statsLocal(text: String): String @ local! {
+        let lines = text.split("\n")
         let rows = ArrayList<Array<String>>()
-        for (line in text.split("\n")) {
+        for (line in lines) {
             if (!line.startsWith("R\t")) {
                 continue
             }
@@ -81,17 +93,20 @@ public class MQManagerOutput {
             } else {
                 fields[2]
             }
-            let delayingMs = match (Int64.tryParse(fields[4])) {
-                case Some(value) => value
-                case None => throw MQServiceFailure(
+            let delayingMs = try {
+                Int64.parse(fields[4])
+            } catch (_: Exception) {
+                throw MQServiceFailure(
                     "服务端响应格式不正确: stats 列 delaying='${fields[4]}' 不是整数")
             }
-            let delay = (Duration.millisecond * delayingMs).toString()
+            let delay = "${Duration.millisecond * delayingMs}"
             // 旧服务端只有 11 列：新增的跳过计数缺省为 0（向后兼容）
-            rows.add([fields[1], group, fields[3], delay, fields[5], fields[6], fields[7], fields[8],
-                fields[9], fields[10], columnOf(fields, 11), columnOf(fields, 12), columnOf(fields, 13)])
+            let row: Array<String> = [fields[1], group, fields[3], delay, fields[5], fields[6],
+                fields[7], fields[8], fields[9], fields[10], columnOf(fields, 11),
+                columnOf(fields, 12), columnOf(fields, 13)]
+            rows.add(row)
         }
-        table(STATS_HEADER, rows.toArray())
+        tableLocal(STATS_HEADER, rows.toArray())
     }
 
     /** 取第 `index` 列，缺列（旧服务端）按 `0` 处理。 */
@@ -105,7 +120,11 @@ public class MQManagerOutput {
 
     /** `0→0,1→2` 形式：队列下标 → owner 节点下标。 */
     public static func assignments(owners: Array<Int64>): String {
-        let out = StringBuilder()
+        String(assignmentsLocal(owners))
+    }
+
+    private static exclave func assignmentsLocal(owners: Array<Int64> @ local?): String @ local! {
+        let out: StringBuilder @ local! = StringBuilder() @ local!
         for (i in 0..owners.size) {
             if (i > 0) {
                 out.append(',')
@@ -116,9 +135,9 @@ public class MQManagerOutput {
     }
 
     /** 按显示宽度计算（ASCII = 1，其余 = 2）。 */
-    public static func width(text: String): Int64 {
+    public static func width(text: String @ local?): Int64 {
         var total = 0i64
-        for (r in text.toRuneArray()) {
+        for (r in text.runes()) {
             if (UInt32(r) < 0x80u32) {
                 total += 1
             } else {
@@ -128,26 +147,20 @@ public class MQManagerOutput {
         total
     }
 
-    private static func pad(text: String, target: Int64): String {
-        let missing = target - width(text)
-        if (missing <= 0) {
-            text
-        } else {
-            let out = StringBuilder(text)
-            for (_ in 0..missing) {
-                out.append(' ')
-            }
-            out.toString()
-        }
-    }
-
     /** 渲染表格；`rows` 为空时返回「（空）」。 */
     public static func table(header: Array<String>, rows: Array<Array<String>>): String {
+        String(tableLocal(header, rows))
+    }
+
+    private static exclave func tableLocal(header: Array<String> @ local?,
+        rows: Array<Array<String>> @ local?): String @ local! {
         if (rows.size == 0) {
-            return EMPTY
+            let empty: StringBuilder @ local! = StringBuilder() @ local!
+            empty.append(EMPTY)
+            return empty.toString()
         }
         let columns = header.size
-        let widths = Array<Int64>(columns) {i => width(header[i])}
+        let widths: Array<Int64> @ local! = Array<Int64>(columns, {i => width(header[i])}) @ local!
         for (row in rows) {
             for (i in 0..columns) {
                 let w = if (i < row.size) {
@@ -160,7 +173,7 @@ public class MQManagerOutput {
                 }
             }
         }
-        let out = StringBuilder()
+        let out: StringBuilder @ local! = StringBuilder() @ local!
         out.append(renderRow(header, widths))
         for (row in rows) {
             out.append('\n')
@@ -169,18 +182,27 @@ public class MQManagerOutput {
         out.toString()
     }
 
-    private static func renderRow(row: Array<String>, widths: Array<Int64>): String {
-        let out = StringBuilder()
+    private static exclave func renderRow(row: Array<String> @ local?,
+        widths: Array<Int64> @ local?): String @ local! {
+        let out: StringBuilder @ local! = StringBuilder() @ local!
         for (i in 0..widths.size) {
             if (i > 0) {
                 out.append(" | ")
             }
-            let cell = if (i < row.size) {
-                row[i]
+            let cellWidth = if (i < row.size) {
+                width(row[i])
             } else {
-                ""
+                0
             }
-            out.append(pad(cell, widths[i]))
+            if (i < row.size) {
+                out.append(row[i])
+            }
+            let missing = widths[i] - cellWidth
+            if (missing > 0) {
+                for (_ in 0..missing) {
+                    out.append(' ')
+                }
+            }
         }
         out.toString()
     }

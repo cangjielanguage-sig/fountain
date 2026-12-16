@@ -459,13 +459,13 @@ protected class PartitionRouter {
     private static func dimensionReason(
         constraints: ArrayList<(PartitionRule, Array<String>)>): String {
         let first = constraints[0][0]
-        let left = if (first.databases.isEmpty()) { 'unknown' } else { '[' + joinNames(first.databases) + ']' }
+        let left = if (first.databases.isEmpty()) { 'unknown' } else { '[${joinNames(first.databases)}]' }
         for ((rule, _) in constraints) {
             if (rule.column != first.column || rule.algorithm.name != first.algorithm.name ||
                 (!rule.databases.isEmpty() && !first.databases.isEmpty() &&
                 !sameSet(rule.databases, first.databases))) {
                 let right = if (rule.databases.isEmpty()) { 'unknown' } else {
-                    '[' + joinNames(rule.databases) + ']'
+                    '[${joinNames(rule.databases)}]'
                 }
                 return 'tables ${first.table} ${left} and ${rule.table} ${right} use different ' +
                     'partition dimensions'
@@ -474,8 +474,8 @@ protected class PartitionRouter {
         ''
     }
 
-    private static func joinNames(values: Array<String>): String {
-        let builder = StringBuilder()
+    private static exclave func joinNames(values: Array<String> @ local?): String @ local! {
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
         var index: Int64 = 0
         for (value in values) {
             if (index > 0) {

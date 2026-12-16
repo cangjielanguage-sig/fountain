@@ -119,7 +119,7 @@ public class AlarmRule {
 
         let rules = ArrayList<AlarmRule>()
         let items = array.getItems()
-        var index = 0
+        var index: Int64 = 0
         while (index < items.size) {
             let position = index + 1
             let item = items[index]

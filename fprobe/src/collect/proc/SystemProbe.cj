@@ -68,7 +68,7 @@ public class SystemProbe <: ProbeAgent {
             case Some(values) => values
             case None => throw ProbeException(ProbeErrorCode.COLLECT, "读取 /proc 目录失败")
         }
-        var count = 0
+        var count: Int64 = 0
         for (name in names) {
             if (isNumericName(name)) {
                 count += 1
@@ -83,7 +83,7 @@ public class SystemProbe <: ProbeAgent {
         if (tcp4.isNone() && tcp6.isNone()) {
             throw ProbeException(ProbeErrorCode.COLLECT, "读取 /proc/net/tcp 与 tcp6 失败")
         }
-        var total = 0
+        var total: Int64 = 0
         match (tcp4) {
             case Some(text) => total += countSocketRows(text)
             case None => ()
@@ -108,8 +108,8 @@ private func parseUptime(text: String): Float64 {
 }
 
 private func countSocketRows(text: String): Int64 {
-    var rows = 0
-    var first = true
+    var rows: Int64 = 0
+    var first: Bool = true
     for (raw in text.split("\n")) {
         let line = raw.trimAscii()
         if (line.isEmpty()) {

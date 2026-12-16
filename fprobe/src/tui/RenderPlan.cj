@@ -121,7 +121,7 @@ public class ProjectionCatalog {
         let result = ArrayList<MetricSpec>()
         for (page in ViewModel.PAGES) {
             for (spec in specs(page)) {
-                var exists = false
+                var exists: Bool = false
                 for (existing in result) {
                     if (existing.projection.key() == spec.projection.key()) {
                         exists = true
@@ -403,7 +403,7 @@ public class RenderPlanBuilder {
 
     private static func describeMissing(states: Array<NodeState>, name: String,
         agent: ?ProbeAgentData, kind: String): String {
-        var hasSnapshot = false
+        var hasSnapshot: Bool = false
         for (state in states) {
             if (state.node == name) {
                 hasSnapshot = state.snapshot.isSome()
