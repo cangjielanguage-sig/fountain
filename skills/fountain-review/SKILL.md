@@ -1,6 +1,6 @@
 ---
 name: fountain-review
-description: 当用户要求审查 fountain 仓库或其中的仓颉模块 / 分支 / 工作区快照，并按审查报告修复时使用；逐模块、逐文件审查（模块内全部 .cj 与 .md），一个模块一份报告写到 `docs/review/日期/模块名.md`，覆盖死代码、表现形式不同的重复逻辑、空实现、栈溢出、OOM、并发安全与锁粒度、热点瓶颈定位、大粒度锁热点、并发串行、低效算法、低效代码模式（StringGenerator / copyTo / clone / unsafeData / unsafeBytes / add(all:) / 切片 / SQL 占位符）、现有代码存量 BUG、功能完备性与 README 覆盖、降低堆内存与 CPU 占用的可行性方案（含 local mode 探索），报告落盘后自动加载 `fountain-fix` 走 OpenSpec 六步 + 严格 TDD；代码阅读默认交给子 agent，子智能体达到上限时由主 Agent 接管剩余工作。
+description: 当用户要求审查 fountain 仓库或其中的仓颉模块 / 分支 / 工作区快照，并按审查报告修复时使用；逐模块、逐文件审查（模块内全部 .cj 与 .md），一个模块一份报告写到 `docs/review/日期/模块名.md`，覆盖死代码、表现形式不同的重复逻辑、空实现、栈溢出、OOM、并发安全与锁粒度、热点瓶颈定位、大粒度锁热点、并发串行、低效算法、低效代码模式（StringGenerator / copyTo / clone / unsafeData / unsafeBytes / add(all:) / 切片 / SQL 占位符 / 冗余 String 重建与拷贝）、现有代码存量 BUG、功能完备性与 README 覆盖、降低堆内存与 CPU 占用的可行性方案（含 local mode 探索、executable 项目 local!/exclave 规范与冲突优先级），报告落盘后自动加载 `fountain-fix` 走 OpenSpec 六步 + 严格 TDD；代码阅读默认交给子 agent，子智能体达到上限时由主 Agent 接管剩余工作。
 ---
 
 # fountain-review — 代码审查 → OpenSpec 修复（工作流 L）
@@ -113,7 +113,7 @@ git push
 
 模块名取相对路径并把 `/` 换成 `_`（`fdemo/user` → `fdemo_user`），报告文件名以 `modules.md` 为准。
 子 agent 指令：`reviewer.md`（启动时让 agent 自己读，不复制进 prompt）。
-审查清单：`references/review-checklist.md`；项目约定：`references/fountain-baseline.md`；深度手册：`references/performance-optimization.md`、`references/memory-optimization.md`。低效代码模式（串拼接 / 数组复制 / `toArray`→`unsafeData`·`unsafeBytes` / `add(all:)` / 集合构造参数 / 区间切片 / 重复构造串 / SQL 占位符）见 `review-checklist §6.5`，命中即报、不必等性能数据。
+审查清单：`references/review-checklist.md`；项目约定：`references/fountain-baseline.md`；深度手册：`references/performance-optimization.md`、`references/memory-optimization.md`。低效代码模式（串拼接 / 数组复制 / `toArray`→`unsafeData`·`unsafeBytes` / `add(all:)` / 集合构造参数 / 区间切片 / 重复构造串 / SQL 占位符 / `String.fromUtf8(s.toArray())` / `String(otherString)` / 为凑 `@local!` 制造拷贝）见 `review-checklist §6.5`，命中即报、不必等性能数据；可执行项目的 local! / exclave 规范与冲突优先级见 `review-checklist §9`。
 
 ### 阶段零：分支准备（仅 `baseline=branch`）
 
@@ -136,7 +136,7 @@ python <skill_dir>/scripts/review_workdir.py \
   --project-root <project_root> \
   --scope <模块路径或 .> \
   --baseline "分支 {source} → {target}" \
-  --focus "正确性、死代码、重复逻辑、空实现、栈溢出、OOM、热点瓶颈、低性能、存量 BUG、内存/CPU 优化空间、local mode 可行性" \
+  --focus "正确性、死代码、重复逻辑、空实现、栈溢出、OOM、热点瓶颈、低性能、存量 BUG、内存/CPU 优化空间、local mode 可行性、executable 项目 local!/exclave 规范、冗余 String 重建拷贝" \
   --perf-notes "doc/ 下的优化方案与 bench 结果（如有）" \
   --exclude "generated/,third_party/,target/,.worktrees/"
 ```
@@ -277,7 +277,7 @@ local mode 的探索同样按这条执行：它降低的是**峰值内存**而�
 ## 随包资源
 
 - `reviewer.md` — reviewer 子 agent 的完整指令与报告模板
-- `references/review-checklist.md` — 筛查主线（10 类代码专项 + §6.5 低效代码模式 + 存量 BUG + local mode + 通用维度）
+- `references/review-checklist.md` — 筛查主线（10 类代码专项 + §6.5 低效代码模式 + 存量 BUG + §9 local mode / executable local! 规范 + 通用维度）
 - `references/fountain-baseline.md` — fountain 项目约定
 - `references/performance-optimization.md` — 性能深度手册
 - `references/memory-optimization.md` — 内存深度手册
