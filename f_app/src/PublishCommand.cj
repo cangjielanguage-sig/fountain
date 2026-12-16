@@ -119,9 +119,11 @@ public class PublishCommand <: SubCommand {
         }
         println('including modules: ${includes}')
         println('excluding modules: ${excludes}')
-        if(includes.size > 0 && excludes.size > 0){
-            throw Exception('[include] and [exclude] cannot be used at the same time')
-        }else if(includes.size > 0){
+        // [include] 与 [exclude] 同时出现时，exclude 优先：从 include 里剔除后再发布
+        if(includes.size > 0){
+            for(m in excludes){
+                includes.remove(m)
+            }
             publishIncludes(includes)
         }else if(excludes.size > 0){
             publishExcludes(excludes)

@@ -2,26 +2,43 @@
 ![stars](https://gitcode.com/Cangjie-TPC/fountain/star/badge.svg?style=flat-square&logoSize=14)
 ![star](https://gitcode.com/Cangjie-TPC/fountain/star/2025top.svg)
 
-恳请填写调查问卷：<https://wj.qq.com/s2/28815878/mwbj/>
-
-```
-  _____                    __         .__
-_/ ____\____  __ __  _____/  |______  |__| ____
-\   __\/  _ \|  |  \/    \   __\__  \ |  |/    \
- |  | (  <_> )  |  /   |  \  |  / __ \|  |   |  \
- |__|  \____/|____/|___|  /__| (____  /__|___|  /
-                        \/          \/        \/
-```
-
-![fountain](https://raw.gitcode.com/Cangjie-TPC/fountain/raw/master/.assets/README/fountain.jpg)
-
 # fountain
 
 ## 介绍
 
-## Stargazers over time
+<img src="https://raw.gitcode.com/Cangjie-TPC/fountain/raw/master/.assets/README/fountain.jpg" height="52" alt="fountain logo" /> **fountain 是面向仓颉（Cangjie）的应用基础设施全家桶**：60+ 个模块，Apache-2.0 开源。从 HTTP 接口、IoC / AOP / MVC / ORM，到 RPC、消息队列、存储引擎、规则引擎、SVG 渲染和大模型接入，一套依赖、一种风格，让仓颉项目「装上就能写业务」。
 
-![Stargazers over time](https://gitcode.com/Cangjie-TPC/fountain/starcharts.svg?variant=adaptive)
+按场景选模块：
+
+| 场景 | 代表模块 |
+| --- | --- |
+| 写后端服务 | `f_bean`（IoC）、`f_aspect`（AOP）、`f_mvc`、`f_orm`、`f_security`、`f_ticktock`、`f_http`、`f_net` |
+| 服务通信 | `f_rpc`、`f_mq` / `fmq`、`f_jsonrpc`、`f_mcp`、`f_a2a`、`f_httpclient`、`f_redis` |
+| 存储与数据 | `f_store`（LSM-Tree）、`f_io`、`f_cache`、`f_pool` / `f_dbpool` / `f_dbd` / `fdbm`、`f_hydra`（向量存储）、`f_bloom` |
+| 文档与格式 | `f_xml`、`f_svg`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
+| 基础能力 | `f_base`、`f_collection`、`f_concurrent`、`f_util`、`f_log`、`f_config`、`f_jit`、`f_rule`、`f_llm` |
+
+### 30 秒上手
+
+```bash
+# 1. 安装应用启动器 fboot（a.b.c 换成与所用模块一致的版本号，见「版本号」）
+cjpm install "fountain::fboot-a.b.c" --root ~/fboot
+export PATH=$PATH:~/fboot/bin
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:~/fboot/libs/fboot
+
+# 2. 新建工作区与业务模块
+fboot workspace myapp
+cd myapp
+fboot module admin
+
+# 3. 编译并运行（完整命令见 fboot 文档，启动脚本写法见 fdemo/boot.sh）
+fboot build .
+fboot run . --dylibPattern='admin'
+```
+
+- 安装与子命令详解：[`fountain::fboot`](#fountainfboot) ｜ [fboot/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/fboot/README.md)
+- 上手视频：[B 站合集](https://space.bilibili.com/52589854/upload/video)（26 期）｜ 开发者问卷：[填写](https://wj.qq.com/s2/28815878/mwbj/)
+- 用 AI 编程助手开发或迁移项目：见 [`fountain-developer`](#fountain-developer)
 
 ## 版本号
 
@@ -549,3 +566,7 @@ Unix 终端后端：POSIX `termios` raw mode、终端尺寸、按键解码、ANS
 仓颉实现的redis客户端
 
 **详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_redis/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_redis/README.md)
+
+## Stargazers over time
+
+![Stargazers over time](https://gitcode.com/Cangjie-TPC/fountain/starcharts.svg?variant=adaptive)

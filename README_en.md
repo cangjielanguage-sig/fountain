@@ -1,23 +1,44 @@
 ![LICENSE](https://img.shields.io/badge/License-ApacheV2.0-orange.svg?style=flat-square&logo=opensourceinitiative&logoSize=14)
 ![stars](https://gitcode.com/Cangjie-TPC/fountain/star/badge.svg?style=flat-square&logoSize=14)
 ![star](https://gitcode.com/Cangjie-TPC/fountain/star/2025top.svg)
-```
-  _____                    __         .__
-_/ ____\____  __ __  _____/  |______  |__| ____
-\   __\/  _ \|  |  \/    \   __\__  \ |  |/    \
- |  | (  <_> )  |  /   |  \  |  / __ \|  |   |  \
- |__|  \____/|____/|___|  /__| (____  /__|___|  /
-                        \/          \/        \/
-```
-
-![fountain](.assets/README/fountain.jpg)
 
 # fountain
 
 ## Introduction
 
-## Stargazers over time
-![Stargazers over time](https://gitcode.com/Cangjie-TPC/fountain/starcharts.svg?variant=adaptive)
+<img src="https://raw.gitcode.com/Cangjie-TPC/fountain/raw/master/.assets/README/fountain.jpg" height="52" alt="fountain logo" /> **fountain is an all-in-one application infrastructure stack for Cangjie**: 60+ modules, Apache-2.0 licensed. From HTTP services, IoC / AOP / MVC / ORM to RPC, message queues, storage engines, rule engines, SVG rendering and LLM integration — one dependency set, one style, so Cangjie projects can start writing business logic as soon as they are installed.
+
+Pick modules by scenario:
+
+| Scenario | Representative modules |
+| --- | --- |
+| Backend services | `f_bean` (IoC), `f_aspect` (AOP), `f_mvc`, `f_orm`, `f_security`, `f_ticktock`, `f_http`, `f_net` |
+| Service communication | `f_rpc`, `f_mq` / `fmq`, `f_jsonrpc`, `f_mcp`, `f_a2a`, `f_httpclient`, `f_redis` |
+| Storage & data | `f_store` (LSM-Tree), `f_io`, `f_cache`, `f_pool` / `f_dbpool` / `f_dbd` / `fdbm`, `f_hydra` (vector store), `f_bloom` |
+| Documents & formats | `f_xml`, `f_svg`, `f_chart`, `f_excel`, `f_zip`, `f_email` |
+| Foundations | `f_base`, `f_collection`, `f_concurrent`, `f_util`, `f_log`, `f_config`, `f_jit`, `f_rule`, `f_llm` |
+
+### Quick start in 30 seconds
+
+```bash
+# 1. Install the launcher fboot (replace a.b.c with the version matching your modules; see "Version Number")
+cjpm install "fountain::fboot-a.b.c" --root ~/fboot
+export PATH=$PATH:~/fboot/bin
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:~/fboot/libs/fboot
+
+# 2. Create a workspace and a business module
+fboot workspace myapp
+cd myapp
+fboot module admin
+
+# 3. Build and run (see the fboot docs for all commands and fdemo/boot.sh for a startup script)
+fboot build .
+fboot run . --dylibPattern='admin'
+```
+
+- Installation and subcommands: [`fountain::fboot`](#fountainfboot) | [fboot/README_en.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/fboot/README_en.md)
+- Videos: [Bilibili collection](https://space.bilibili.com/52589854/upload/video) (26 episodes) | Developer survey: [fill in](https://wj.qq.com/s2/28815878/mwbj/)
+- Building or migrating projects with an AI coding agent: see [`fountain-developer`](#fountain-developer)
 
 ## Version Number
 
@@ -499,3 +520,7 @@ Application project launcher depending on fountain
 A Redis client implemented in Cangjie
 
 **See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_redis/README_en.md>
+
+## Stargazers over time
+
+![Stargazers over time](https://gitcode.com/Cangjie-TPC/fountain/starcharts.svg?variant=adaptive)
