@@ -1,0 +1,24 @@
+<svg role="img" aria-labelledby="t d" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title id="t">fountain icon — The Spring (dark)</title>
+  <desc id="d">Stylized fountain: a central water jet, two curved side jets and a shallow basin, in cyan-blue on a deep ink rounded square.</desc>
+  <defs>
+    <linearGradient id="a2-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#102A42"/>
+      <stop offset="1" stop-color="#081827"/>
+    </linearGradient>
+    <linearGradient id="a2-water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8AF5FF"/>
+      <stop offset="0.5" stop-color="#39C8FF"/>
+      <stop offset="1" stop-color="#2D7BFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#a2-bg)"/>
+  <path d="M128 38 C 137 82 152 126 152 156 C 152 175 141 188 128 188 C 115 188 104 175 104 156 C 104 126 119 82 128 38 Z" fill="url(#a2-water)"/>
+  <circle cx="52" cy="82" r="9" fill="url(#a2-water)"/>
+  <circle cx="204" cy="82" r="9" fill="url(#a2-water)"/>
+  <circle cx="84" cy="56" r="5" fill="url(#a2-water)"/>
+  <circle cx="172" cy="56" r="5" fill="url(#a2-water)"/>
+  <path d="M104 188 C 76 180 50 152 52 110" fill="none" stroke="url(#a2-water)" stroke-width="15" stroke-linecap="round"/>
+  <path d="M152 188 C 180 180 206 152 204 110" fill="none" stroke="url(#a2-water)" stroke-width="15" stroke-linecap="round"/>
+  <path d="M52 184 H204 C 200 210 168 230 128 230 C 88 230 56 210 52 184 Z" fill="url(#a2-water)"/>
+</svg>
