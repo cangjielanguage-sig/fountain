@@ -6,7 +6,7 @@
 
 ## 介绍
 
-<img src="https://raw.gitcode.com/Cangjie-TPC/fountain/raw/master/.assets/README/fountain-icon-openai.png" height="52" alt="fountain logo" /> **fountain 是面向仓颉（Cangjie）的应用基础设施全家桶**：60+ 个模块，Apache-2.0 开源。从 HTTP 接口、IoC / AOP / MVC / ORM，到 RPC、消息队列、存储引擎、规则引擎、SVG 渲染和大模型接入，一套依赖、一种风格，让仓颉项目「装上就能写业务」。
+<img src="https://raw.gitcode.com/Cangjie-TPC/fountain/raw/master/.assets/README/fountain-openai.png" height="52" alt="fountain logo" /> **fountain 是面向仓颉（Cangjie）的应用基础设施全家桶**：60+ 个模块，Apache-2.0 开源。从 HTTP 接口、IoC / AOP / MVC / ORM，到 RPC、消息队列、存储引擎、规则引擎、SVG 渲染和大模型接入，一套依赖、一种风格，让仓颉项目「装上就能写业务」。
 
 按场景选模块：
 
