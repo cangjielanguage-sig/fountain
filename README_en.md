@@ -6,7 +6,7 @@
 
 ## Introduction
 
-<img src="https://raw.gitcode.com/Cangjie-TPC/fountain/raw/master/.assets/README/fountain-icon.svg" height="52" alt="fountain logo" /> **fountain is an all-in-one application infrastructure stack for Cangjie**: 60+ modules, Apache-2.0 licensed. From HTTP services, IoC / AOP / MVC / ORM to RPC, message queues, storage engines, rule engines, SVG rendering and LLM integration — one dependency set, one style, so Cangjie projects can start writing business logic as soon as they are installed.
+<img src="https://raw.gitcode.com/Cangjie-TPC/fountain/raw/master/.assets/README/fountain-icon-openai.png" height="52" alt="fountain logo" /> **fountain is an all-in-one application infrastructure stack for Cangjie**: 60+ modules, Apache-2.0 licensed. From HTTP services, IoC / AOP / MVC / ORM to RPC, message queues, storage engines, rule engines, SVG rendering and LLM integration — one dependency set, one style, so Cangjie projects can start writing business logic as soon as they are installed.
 
 Pick modules by scenario:
 
