@@ -508,11 +508,11 @@ private let _ = AppVersion.set(#'${banner()}'#, '${name}', '${version}')
     }
     private func count(dir: Path, counter: CodeCounter, ext: String, ignoreBrackets: Bool, ignoreComments: Bool, ignoreTests: Bool, ignoreDemos: Bool): Unit {
         Directory.walk(dir){fi =>
-            if (fi.isDirectory()) {
-                let path = fi.path.toString()
-                if(path.contains('/.worktrees/') || path.contains('/.autocode/')){
+            if(path.contains('/.worktrees/') || path.contains('/.autocode/')){
                     return true
-                }else if(path.contains('/src/') && !(ignoreDemos && path.contains('demo'))){
+            }else if (fi.isDirectory()) {
+                let path = fi.path.toString()
+                if(path.contains('/src/') && !(ignoreDemos && path.contains('demo'))){
                     counter.packages++
                 }
                 count(fi.path, counter, ext, ignoreBrackets, ignoreComments, ignoreTests, ignoreDemos)
