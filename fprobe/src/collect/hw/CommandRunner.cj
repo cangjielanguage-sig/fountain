@@ -25,14 +25,14 @@ import fountain::f_probe.{ProbeErrorCode, ProbeException}
  * `error` 非空表示命令无法启动等工具级失败；`timedOut` 单独标记超时，
  * 二者都不与普通非零退出码混为一谈。
  */
-public struct CommandResult {
-    public let exitCode: Int64
-    public let stdout: String
-    public let stderr: String
-    public let timedOut: Bool
-    public let error: String
+protected struct CommandResult {
+    protected let exitCode: Int64
+    protected let stdout: String
+    protected let stderr: String
+    protected let timedOut: Bool
+    protected let error: String
 
-    public init(exitCode: Int64, stdout: String, stderr: String, timedOut: Bool, error: String) {
+    protected init(exitCode: Int64, stdout: String, stderr: String, timedOut: Bool, error: String) {
         this.exitCode = exitCode
         this.stdout = stdout
         this.stderr = stderr
@@ -40,7 +40,7 @@ public struct CommandResult {
         this.error = error
     }
 
-    public func succeeded(): Bool {
+    protected func succeeded(): Bool {
         exitCode == 0 && !timedOut && error.isEmpty()
     }
 }
@@ -50,13 +50,13 @@ public struct CommandResult {
  *
  * 参数必须以数组给出，禁止调用方拼 shell 字符串；带空白的参数一律拒绝。
  */
-public interface CommandRunner {
+protected interface CommandRunner {
     func run(command: Array<String>, timeoutMs!: Int64): CommandResult
 }
 
 /** 基于 `std.process` 的生产实现：参数数组直传，不经过 shell。 */
-public class FProcessRunner <: CommandRunner {
-    public init() {}
+protected class FProcessRunner <: CommandRunner {
+    protected init() {}
 
     public func run(command: Array<String>, timeoutMs!: Int64 = 3000): CommandResult {
         validate(command)
@@ -102,8 +102,10 @@ private func validate(command: Array<String>): Unit {
     }
 }
 
-private func containsWhitespace(value: String): Bool {
-    value.contains(' ') || value.contains('\t') || value.contains('\n') || value.contains('\r')
+private func containsWhitespace(value: String @ local?): Bool {
+    let localValue: String @ local! = String(value) @ local!
+    localValue.contains(' ') || localValue.contains('\t') || localValue.contains('\n') ||
+        localValue.contains('\r')
 }
 
 /**
@@ -112,12 +114,12 @@ private func containsWhitespace(value: String): Bool {
  * 探针用例用它注入 `df` 输出，不启动真实进程；未登记的命令返回明确的错误结果，
  * 避免测试悄悄走到真实环境。
  */
-public class FixtureCommandRunner <: CommandRunner {
+protected class FixtureCommandRunner <: CommandRunner {
     private let results = HashMap<String, CommandResult>()
 
-    public init() {}
+    protected init() {}
 
-    public func respond(command: Array<String>, result: CommandResult): Unit {
+    protected func respond(command: Array<String>, result: CommandResult): Unit {
         results[commandKey(command)] = result
     }
 

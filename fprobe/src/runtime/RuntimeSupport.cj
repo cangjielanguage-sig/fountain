@@ -19,13 +19,13 @@ import fountain::f_data.*
 import fountain::fprobe.tui.{Painter, RenderPlan, SupervisorApp}
 
 /** 延迟绑定，解决 `SupervisorApp` 与渲染线程之间的构造环。 */
-public class AppHolder {
-    public var app: ?SupervisorApp = None
+protected class AppHolder {
+    protected var app: ?SupervisorApp = None
 }
 
 /** resident 模式占位：不初始化终端，所有绘制调用都是空操作。 */
-public class NullPainter <: Painter {
-    public init() {}
+protected class NullPainter <: Painter {
+    protected init() {}
 
     public func start(): Unit {}
 
@@ -43,8 +43,8 @@ public class NullPainter <: Painter {
  *
  * 只做展示用途，取不到就跳过该点；不影响告警与上报。
  */
-public class MetricExtractor {
-    public static func primary(kind: String, json: String): ?Float64 {
+protected class MetricExtractor {
+    protected static func primary(kind: String, json: String): ?Float64 {
         let root = try {
             JsonValue.fromStr(json).asObject()
         } catch (_: Exception) {

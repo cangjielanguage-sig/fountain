@@ -24,13 +24,13 @@ import fountain::f_probe.{AlarmMessageChannel, ProbeErrorCode, ProbeException}
  * 启动时校验所有启用的渠道都已注册；分发时每个渠道独立执行，单个渠道抛错
  * 只记录 ERROR，后续渠道继续收到消息。
  */
-public class ChannelDispatcher {
+protected class ChannelDispatcher {
     private let channels = HashMap<String, AlarmMessageChannel>()
     private let enabled: Array<String>
     private let logWarning: (String) -> Unit
     private let logError: (String) -> Unit
 
-    public init(channels: Array<(String, AlarmMessageChannel)>, enabled: Array<String>,
+    protected init(channels: Array<(String, AlarmMessageChannel)>, enabled: Array<String>,
         logWarning!: (String) -> Unit = {message => println(message)},
         logError!: (String) -> Unit = {message => eprintln(message)}) {
         for ((name, channel) in channels) {
@@ -47,7 +47,7 @@ public class ChannelDispatcher {
     }
 
     /** 以纯文本分发；告警同时写入日志。 */
-    public func dispatch(message: String, receivers!: Array<String> = []): Unit {
+    protected func dispatch(message: String, receivers!: Array<String> = []): Unit {
         this.logWarning(message)
         for (name in enabled) {
             match (channels.get(name)) {
@@ -58,7 +58,7 @@ public class ChannelDispatcher {
     }
 
     /** 以富消息分发；不支持富消息的渠道由默认实现退化为纯文本。 */
-    public func dispatchRich(message: String, html: String, attachments: Array<String>,
+    protected func dispatchRich(message: String, html: String, attachments: Array<String>,
         receivers!: Array<String> = []): Unit {
         this.logWarning(message)
         for (name in enabled) {

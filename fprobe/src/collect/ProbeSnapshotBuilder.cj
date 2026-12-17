@@ -25,11 +25,11 @@ import fountain::fprobe.snapshot.{ProbeAgentData, ProbeSnapshot}
  * `dataJson` 是 `JsonValue.from(agent.data).toString()`：`data` 本身是
  * `JsonObject`，不能直接作为 `DataFields` 跨 RPC，因此统一转成 JSON 文本。
  */
-public class ProbeSnapshotBuilder {
-    public init() {}
+protected class ProbeSnapshotBuilder {
+    protected init() {}
 
     /** 单个探针的数据编码。 */
-    public static func encode(agent: ProbeAgent): String {
+    protected static func encode(agent: ProbeAgent): String {
         JsonValue.from(agent.data).toString()
     }
 
@@ -39,7 +39,7 @@ public class ProbeSnapshotBuilder {
      * `agent.host` 为空时使用节点级默认 host；`error` 由调用方传入，
      * 便于在失败时复用上一次成功的数据。
      */
-    public static func agentData(agent: ProbeAgent, defaultHost: String, collectedAt: Int64,
+    protected static func agentData(agent: ProbeAgent, defaultHost: String, collectedAt: Int64,
         error!: String = ""): ProbeAgentData {
         let host = if (agent.host.isEmpty()) {
             defaultHost
@@ -50,7 +50,7 @@ public class ProbeSnapshotBuilder {
     }
 
     /** 组装整批快照。 */
-    public static func build(node: String, host: String, timestamp: Int64,
+    protected static func build(node: String, host: String, timestamp: Int64,
         agents: Array<ProbeAgentData>): ProbeSnapshot {
         ProbeSnapshot(node, host, timestamp, agents)
     }

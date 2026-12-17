@@ -42,7 +42,7 @@ protected class StepPartition <: PartitionAlgorithm {
     private let step: Int64
     private let limit: Int64
 
-    public init(databases: Array<String>, step: Int64) {
+    protected init(databases: Array<String>, step: Int64) {
         ensureDatabases(databases)
         if (step <= 0) {
             throw FdbmException(DbdErrorCode.PARTITION_CONFIG, 'step must be positive')
@@ -144,7 +144,7 @@ protected class HashPartition <: PartitionAlgorithm {
     private let databases: Array<String>
     private let label: String
 
-    public init(databases: Array<String>, hashAlgorithm!: String = 'hash') {
+    protected init(databases: Array<String>, hashAlgorithm!: String = 'hash') {
         ensureDatabases(databases)
         this.databases = databases
         this.label = hashAlgorithm
@@ -173,7 +173,7 @@ protected class CrcPartition <: PartitionAlgorithm {
     private let databases: Array<String>
     private let kind: String
 
-    public init(databases: Array<String>, kind: String) {
+    protected init(databases: Array<String>, kind: String) {
         ensureDatabases(databases)
         this.databases = databases
         this.kind = kind
@@ -205,7 +205,7 @@ protected class CrcPartition <: PartitionAlgorithm {
 protected class MurmurPartition <: PartitionAlgorithm {
     private let databases: Array<String>
 
-    public init(databases: Array<String>) {
+    protected init(databases: Array<String>) {
         ensureDatabases(databases)
         this.databases = databases
     }
@@ -233,7 +233,7 @@ protected class SubstringPartition <: PartitionAlgorithm {
     private let databases: Array<String>
     private let spec: SubstringSpec
 
-    public init(databases: Array<String>, spec: SubstringSpec) {
+    protected init(databases: Array<String>, spec: SubstringSpec) {
         ensureDatabases(databases)
         if (spec.start < 0 || spec.length < 0) {
             throw FdbmException(DbdErrorCode.CONFIG, 'substr start/length must not be negative')
@@ -292,7 +292,7 @@ protected class SubstringPartition <: PartitionAlgorithm {
  * 因此这里命中自定义时名称必然是非内置名。
  */
 protected struct PartitionAlgorithmFactory {
-    public static func create(name: String, databases: Array<String>, step: Int64,
+    protected static func create(name: String, databases: Array<String>, step: Int64,
         substr: ?SubstringSpec, custom: HashMap<String, PartitionAlgorithm>): PartitionAlgorithm {
         if (let Some(algorithm) <- custom.get(name)) {
             return algorithm

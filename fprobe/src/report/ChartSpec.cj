@@ -18,29 +18,30 @@ package fountain::fprobe.report
 import std.collection.ArrayList
 import fountain::f_chart.{AreaChart, BarChart, Chart, LineChart}
 import fountain::f_data.*
+import fountain::f_base.*
 import fountain::f_data.macros.*
 
 /** 类目轴；报告目前只使用标签，不生成时间轴。 */
 @DataAssist[props fields]
-public class ChartAxisSpec {
+protected class ChartAxisSpec {
     private var labels: Array<String> = []
 
-    public init() {}
+    protected init() {}
 
-    public init(labels: Array<String>) {
+    protected init(labels: Array<String>) {
         this.labels = labels
     }
 }
 
 /** 一个数据系列。 */
 @DataAssist[props fields]
-public class ChartSeriesSpec {
+protected class ChartSeriesSpec {
     private var name: String = ""
     private var data: Array<Float64> = []
 
-    public init() {}
+    protected init() {}
 
-    public init(name: String, data: Array<Float64>) {
+    protected init(name: String, data: Array<Float64>) {
         this.name = name
         this.data = data
     }
@@ -53,7 +54,7 @@ public class ChartSeriesSpec {
  * 反复写反引号字段名；序列化后可直接交给 `Chart.draw`。
  */
 @DataAssist[props fields]
-public class ChartSpec {
+protected class ChartSpec {
     @FieldAlias['type']
     private var chartType: String = "line"
     private var title: String = ""
@@ -62,9 +63,9 @@ public class ChartSpec {
     private var xAxis: ChartAxisSpec = ChartAxisSpec()
     private var series: Array<ChartSeriesSpec> = []
 
-    public init() {}
+    protected init() {}
 
-    public init(chartType: String, title: String, labels: Array<String>, data: Array<Float64>) {
+    protected init(chartType: String, title: String, labels: Array<String>, data: Array<Float64>) {
         this.chartType = chartType
         this.title = title
         this.xAxis = ChartAxisSpec(labels)
@@ -72,12 +73,12 @@ public class ChartSpec {
     }
 
     /** 由历史点构造一条类目序列；标签使用 1..N。 */
-    public static func fromValues(chartType: String, title: String, values: Array<Float64>): ChartSpec {
+    protected static func fromValues(chartType: String, title: String, values: Array<Float64>): ChartSpec {
         let labels = ArrayList<String>()
         for (i in 0..values.size) {
-            labels.add((i + 1).toString())
+            labels.add("${i + 1}")
         }
-        ChartSpec(chartType, title, labels.toArray(), values)
+        ChartSpec(chartType, title, labels.unsafeData(), values)
     }
 
     /**
@@ -86,7 +87,7 @@ public class ChartSpec {
      * `@FieldAlias` 只作用于反序列化；序列化时字段名仍是 `chartType`，这里把它
      * 改名为 f_chart 约定的 `type` 后再交给图表实现。
      */
-    public func jsonObject(): JsonObject {
+    protected func jsonObject(): JsonObject {
         let root = JsonValue.from(toData()).asObject()
         match (root.get("chartType")) {
             case Some(value) =>
@@ -101,7 +102,7 @@ public class ChartSpec {
 }
 
 /** 按类型创建 `f_chart` 实现；未知类型由调用方保证不会走到这里。 */
-public func defaultChartFactory(chartType: String): Chart {
+protected func defaultChartFactory(chartType: String): Chart {
     match (chartType) {
         case "bar" => BarChart()
         case "area" => AreaChart()
@@ -110,14 +111,14 @@ public func defaultChartFactory(chartType: String): Chart {
 }
 
 /** 把 ChartSpec 序列化为 JSON 并渲染为 SVG。 */
-public class ChartRenderer {
+protected class ChartRenderer {
     private let factory: (String) -> Chart
 
-    public init(factory!: (String) -> Chart = {chartType => defaultChartFactory(chartType)}) {
+    protected init(factory!: (String) -> Chart = {chartType => defaultChartFactory(chartType)}) {
         this.factory = factory
     }
 
-    public func render(spec: ChartSpec): String {
+    protected func render(spec: ChartSpec): String {
         let chart = factory(spec.chartType)
         chart.draw(spec.jsonObject())
     }

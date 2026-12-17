@@ -35,9 +35,9 @@ public class ProbeAgentData {
     private var collectedAt: Int64 = 0
     private var error: String = ""
 
-    public init() {}
+    protected init() {}
 
-    public init(kind: String, host: String, dataJson: String, collectedAt: Int64, error: String) {
+    protected init(kind: String, host: String, dataJson: String, collectedAt: Int64, error: String) {
         this.kind = kind
         this.host = host
         this.dataJson = dataJson
@@ -60,13 +60,13 @@ public class ProbeSnapshot {
      */
     private var agentsJson: String = "[]"
 
-    public init() {}
+    protected init() {}
 
-    public init(node: String, host: String, timestamp: Int64, agents: Array<ProbeAgentData>) {
+    protected init(node: String, host: String, timestamp: Int64, agents: Array<ProbeAgentData>) {
         this(node, host, timestamp, ProbeSnapshot.encodeAgents(agents))
     }
 
-    public init(node: String, host: String, timestamp: Int64, agentsJson: String) {
+    protected init(node: String, host: String, timestamp: Int64, agentsJson: String) {
         this.node = node
         this.host = host
         this.timestamp = timestamp
@@ -80,7 +80,7 @@ public class ProbeSnapshot {
         }
     }
 
-    public static func encodeAgents(entries: Array<ProbeAgentData>): String {
+    protected static func encodeAgents(entries: Array<ProbeAgentData>): String {
         let array = JsonArray()
         for (entry in entries) {
             array.add(JsonValue.from(entry.toData()))
@@ -88,7 +88,7 @@ public class ProbeSnapshot {
         array.toJsonString()
     }
 
-    public static func decodeAgents(json: String): Array<ProbeAgentData> {
+    protected static func decodeAgents(json: String): Array<ProbeAgentData> {
         let trimmed = json.trimAscii()
         if (trimmed.isEmpty()) {
             return []
@@ -118,9 +118,9 @@ public class ProbeSnapshot {
 public class ProbeKinds {
     private var kinds: Array<String> = []
 
-    public init() {}
+    protected init() {}
 
-    public init(kinds: Array<String>) {
+    protected init(kinds: Array<String>) {
         this.kinds = kinds
     }
 }
@@ -131,14 +131,14 @@ public class ProbeKinds {
  * 锁只保护引用赋值与读取；发布后的 `ProbeSnapshot` 约定不再修改，
  * 因此 `collect()` 返回后可以安全地在锁外遍历。
  */
-public class SnapshotStore {
+protected class SnapshotStore {
     private let lock = Mutex()
     private var current = ProbeSnapshot()
 
-    public init() {}
+    protected init() {}
 
     /** 整体替换当前快照。 */
-    public func replace(snapshot: ProbeSnapshot): Unit {
+    protected func replace(snapshot: ProbeSnapshot): Unit {
         synchronized(lock) {
             current = snapshot
         }

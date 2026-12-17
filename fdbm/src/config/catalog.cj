@@ -48,7 +48,7 @@ protected class LogicalCatalog {
     }
 
     /** 由节点、分库规则与全局表装载（隐式展开见类注释）。 */
-    public static func of(nodes: Array<DatabaseNodeConfig>, partitions: Array<PartitionRuleConfig>,
+    protected static func of(nodes: Array<DatabaseNodeConfig>, partitions: Array<PartitionRuleConfig>,
         source: ConfigSource): LogicalCatalog {
         let all = sortedPhysicals(nodes)
         let mapping = HashMap<String, Array<String>>()
@@ -93,12 +93,12 @@ protected class LogicalCatalog {
     }
 
     /** 逻辑库名（排序，跨进程确定）。 */
-    public func names(): Array<String> {
+    protected func names(): Array<String> {
         sortedNames
     }
 
     /** 逻辑库 → 物理库；未知逻辑库 → `None`。 */
-    public func physicals(name: String): ?Array<String> {
+    protected func physicals(name: String): ?Array<String> {
         match (mapping.get(name)) {
             case Some(value) => Some(value)
             case None => None<Array<String>>
@@ -106,21 +106,21 @@ protected class LogicalCatalog {
     }
 
     /** 会话默认逻辑库。 */
-    public func default(): String {
+    protected func default(): String {
         defaultName
     }
 
     /** 部署内全部物理库（排序去重）。 */
-    public func allPhysicals(): Array<String> {
+    protected func allPhysicals(): Array<String> {
         physicalsAll
     }
 
-    public func contains(name: String): Bool {
+    protected func contains(name: String): Bool {
         mapping.get(name).isSome()
     }
 
     /** 兼容 `FdbmSettings.logicalDatabases` 的字段类型（内部由本类产出）。 */
-    public func toMap(): HashMap<String, Array<String>> {
+    protected func toMap(): HashMap<String, Array<String>> {
         let copy = HashMap<String, Array<String>>()
         for ((name, value) in mapping) {
             copy[name] = value

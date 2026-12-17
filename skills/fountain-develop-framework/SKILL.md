@@ -31,7 +31,7 @@ description: 当开发对象就是 fountain 仓库自身（修改 `f_*` 模块�
 
 ## 通用规则
 
-执行前必须读 `references/common-rules.md` 并遵守（其中与当前工作流相关的 TDD / OpenSpec / 进度报告 / SDK BUG / fboot 规则，以及「编码约定」：字符串拼接用 `StringGenerator`、数组复制用 `copyTo`/`clone`、只读视图用 `unsafeData()`/`unsafeBytes()`、集合用 `add(all:)`/构造参数、SQL 一律占位符）。本技能已随包携带该文件，不依赖 `fountain-developer` 是否安装。
+执行前必须读 `references/common-rules.md` 并遵守（其中与当前工作流相关的 TDD / OpenSpec / 进度报告 / SDK BUG / fboot 规则，以及「编码约定」：字符串拼接用 `StringGenerator`、数组复制用 `copyTo`/`clone`、只读视图用 `unsafeData()`/`unsafeBytes()`、集合用 `add(all:)`/构造参数、SQL 一律占位符；杜绝 `String.fromUtf8(s.toArray())` 与 `String(otherString)` 冗余重建；仅对 `output-type = "executable"` 项目要求对象参数/返回/局部/构造参数尽量 `@local!`、模块自有构造尽量 `exclave`，不蔓延到其依赖模块；`unsafeData()`/`unsafeBytes()` 与 `@local!` 冲突时以视图 API 优先，禁止为凑 `@local!` 写 `String(otherString.toArray())` 或复制 `ArrayList`/`Array`）。本技能已随包携带该文件，不依赖 `fountain-developer` 是否安装。
 
 ## 随包资源
 

@@ -27,13 +27,12 @@ import fountain::fprobe.tui.{HistorySource, ProjectionCatalog}
  * 提示词包含节点摘要、相关告警与最近 N 个历史点，并明确要求模型只输出固定
  * JSON 结构，避免自由文本进入后续解析链路。
  */
-public class PromptBuilder {
-    public static func build(states: Array<NodeState>, events: Array<AlarmEvent>,
-        history: HistorySource, historyPoints!: Int64 = 20): String {
-        let lines = ArrayList<String>()
+protected class PromptBuilder {
+    protected static exclave func build(states: Array<NodeState>, events: Array<AlarmEvent>,
+        history: HistorySource, historyPoints!: Int64 = 20): String @ local! {
+        let lines: ArrayList<String> @ local! = ArrayList<String>() @ local!
         lines.add("你是 fprobe 的运维分析助手。请只输出一个 JSON 对象，不要输出 Markdown 或额外解释。")
-        lines.add("JSON 结构：{\"summary\":\"...\",\"problems\":[\"...\"]," +
-            "\"solutions\":[{\"title\":\"...\",\"action\":\"ack|mute|report|none\",\"risk\":\"...\"}]}")
+        lines.add("JSON 结构：{\"summary\":\"...\",\"problems\":[\"...\"],\"solutions\":[{\"title\":\"...\",\"action\":\"ack|mute|report|none\",\"risk\":\"...\"}]}")
         lines.add("")
         lines.add("节点摘要：")
 
@@ -46,14 +45,15 @@ public class PromptBuilder {
             lines.add('- ${state.node} (${status})')
             match (state.snapshot) {
                 case Some(snapshot) =>
-                    var found = false
+                    var found: Bool = false
                     for (spec in ProjectionCatalog.all()) {
-                        let key = spec.projection.key()
+                        let key: String = String(spec.projection.key())
                         for (agent in snapshot.agents) {
                             if (agent.kind != spec.projection.kind || !agent.error.isEmpty()) {
                                 continue
                             }
-                            match (spec.projection.evaluate(agent.dataJson)) {
+                            let localData: String @ local! = "${agent.dataJson}"
+                            match (spec.projection.evaluate(localData)) {
                                 case Some(value) =>
                                     let unit = if (spec.projection.unit.isEmpty()) {
                                         ""
@@ -84,8 +84,7 @@ public class PromptBuilder {
                     case Some(value) => value.toString()
                     case None => "-"
                 }
-                lines.add('- 节点 ${event.node} 规则 ${event.rule} 级别 ${event.level} ' +
-                    '当前值 ${current} 阈值 ${event.threshold}')
+                lines.add('- 节点 ${event.node} 规则 ${event.rule} 级别 ${event.level} 当前值 ${current} 阈值 ${event.threshold}')
             }
         }
 
@@ -93,7 +92,7 @@ public class PromptBuilder {
         lines.add('历史点(最近 ${historyPoints})：')
         for (state in states) {
             for (spec in ProjectionCatalog.all()) {
-                let key = spec.projection.key()
+                let key: String = String(spec.projection.key())
                 let values = history.values(state.node, key)
                 if (values.isEmpty()) {
                     continue
@@ -106,29 +105,46 @@ public class PromptBuilder {
         joinLines(lines, "\n")
     }
 
-    private static func tail(values: Array<Float64>, limit: Int64): Array<Float64> {
+    private static exclave func tail(values: Array<Float64> @ local?, limit: Int64): Array<Float64> @ local! {
         if (limit <= 0) {
-            return Array<Float64>()
+            return Array<Float64>() @ local!
         }
-        if (values.size <= limit) {
-            return values
+        let count = if (values.size <= limit) {
+            values.size
+        } else {
+            limit
         }
-        let start = values.size - limit
-        values[start .. values.size]
+        let start = values.size - count
+        let out: Array<Float64> @ local! = Array<Float64>(count, repeat: 0.0) @ local!
+        for (i in 0..count) {
+            out[i] = values[start + i]
+        }
+        out
     }
 
-    private static func joinNumbers(values: Array<Float64>): String {
-        let result = StringGenerator()
+    private static exclave func joinNumbers(values: Array<Float64> @ local!): String @ local! {
+        let result: StringBuilder @ local! = StringBuilder() @ local!
+        var first = true
         for (value in values) {
-            if (result.size > 0) {
+            if (!first) {
                 result.append(", ")
             }
             result.append(value)
+            first = false
         }
         result.toString()
     }
 
-    private static func joinLines(lines: ArrayList<String>, separator: String): String {
-        String.join(lines.unsafeData(), delimiter: separator)
+    private static exclave func joinLines(lines: ArrayList<String> @ local!, separator: String @ local!): String @ local! {
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
+        var first = true
+        for (line in lines) {
+            if (!first) {
+                builder.append(separator)
+            }
+            builder.append(line)
+            first = false
+        }
+        builder.toString()
     }
 }

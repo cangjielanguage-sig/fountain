@@ -17,6 +17,7 @@ package fountain::fprobe.collect.hw
 
 import std.collection.ArrayList
 import std.convert.*
+import fountain::f_base.*
 
 /** 按空白切分一行；空字段丢弃，供硬件命令输出解析共用。 */
 func splitTokens(line: String): Array<String> {
@@ -27,15 +28,18 @@ func splitTokens(line: String): Array<String> {
             result.add(trimmed)
         }
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 /** 把 `tokens[start..]` 用单空格拼回，用于恢复带空格的单位或描述。 */
-func joinTokens(tokens: Array<String>, start: Int64): String {
+exclave func joinTokens(tokens: Array<String>, start: Int64): String @ local! {
     if (start >= tokens.size) {
         return ""
     }
-    String.join(tokens[start..tokens.size], delimiter: " ")
+    let joined = String.join(tokens[start..tokens.size], delimiter: " ")
+    let builder: StringBuilder @ local! = StringBuilder() @ local!
+    builder.append(joined)
+    builder.toString()
 }
 
 func tryFloat(token: String): ?Float64 {
@@ -44,14 +48,16 @@ func tryFloat(token: String): ?Float64 {
 
 /** 参数中任何空白都会破坏「参数数组直传」的边界。 */
 func hasWhitespace(value: String): Bool {
-    value.contains(' ') || value.contains('\t') || value.contains('\n') || value.contains('\r')
+    value.contains(' ') || value.contains('\t') || value.contains('\n') ||
+        value.contains('\r')
 }
 
 /** 拒绝会改变 shell 语义的字符，即使当前实现从不经过 shell。 */
 func hasShellMeta(value: String): Bool {
-    value.contains('`') || value.contains('$') || value.contains(';') || value.contains('&') ||
-        value.contains('|') || value.contains('<') || value.contains('>') || value.contains('\\') ||
-        value.contains('\'') || value.contains('"') || value.contains('(') || value.contains(')')
+    value.contains('`') || value.contains('$') || value.contains(';') ||
+        value.contains('&') || value.contains('|') || value.contains('<') ||
+        value.contains('>') || value.contains('\\') || value.contains('\'') ||
+        value.contains('"') || value.contains('(') || value.contains(')')
 }
 
 func stripQuotes(value: String): String {

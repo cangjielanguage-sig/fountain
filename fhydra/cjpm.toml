@@ -9,7 +9,7 @@
 
 [package]
   cjc-version = "1.2.0"
-  compile-option = "--dy-std"
+  compile-option = "--experimental --enable-local-mode --dy-std"
   override-compile-option = "--dy-std"
   link-option = ""
   name = "fhydra"

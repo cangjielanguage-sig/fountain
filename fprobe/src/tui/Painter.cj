@@ -21,7 +21,7 @@ package fountain::fprobe.tui
  * `RenderLoop` 只依赖该接口：用例注入假 painter 即可断言「resident 不初始化
  * TUI」「渲染慢不影响拉取」，无需真实终端。
  */
-public interface Painter {
+protected interface Painter {
     func start(): Unit
 
     func draw(plan: RenderPlan): Unit
@@ -33,6 +33,6 @@ public interface Painter {
 }
 
 /** 按键来源抽象；生产实现由终端薄层提供，用例可注入脚本化按键。 */
-public interface KeySource {
+protected interface KeySource {
     func readKey(timeoutMs: Int64): ?UiKey
 }

@@ -21,12 +21,12 @@ import fountain::f_data.{DataBool, DataNone, DataReal, DataString}
 
 /** 某列的范围约束：`None` 表示该侧无界；闭开由 `loInclusive` / `hiInclusive` 表示。 */
 protected class PartitionRange {
-    public let lo: ?Int64
-    public let loInclusive: Bool
-    public let hi: ?Int64
-    public let hiInclusive: Bool
+    protected let lo: ?Int64
+    protected let loInclusive: Bool
+    protected let hi: ?Int64
+    protected let hiInclusive: Bool
 
-    public init(lo: ?Int64, loInclusive: Bool, hi: ?Int64, hiInclusive: Bool) {
+    protected init(lo: ?Int64, loInclusive: Bool, hi: ?Int64, hiInclusive: Bool) {
         this.lo = lo
         this.loInclusive = loInclusive
         this.hi = hi
@@ -34,7 +34,7 @@ protected class PartitionRange {
     }
 
     /** 是否为空区间（`lo > hi`，或同值时有一侧开）。 */
-    public func isEmpty(): Bool {
+    protected func isEmpty(): Bool {
         match (lo) {
             case Some(low) =>
                 match (hi) {
@@ -62,7 +62,7 @@ protected class PartitionRange {
 protected struct PartitionKeyExtractor {
 
     /** 某列的字面量集合（等值/IN）。 */
-    public static func extract(expression: ?SqlExpression, table: ?String, column: String,
+    protected static func extract(expression: ?SqlExpression, table: ?String, column: String,
         qualifiers!: Array<String> = []): Array<String> {
         let context = ExtractContext(table, column, qualifiers: qualifiers)
         match (expression) {
@@ -76,7 +76,7 @@ protected struct PartitionKeyExtractor {
     }
 
     /** 某列的范围约束；不可判定（OR/NOT/非整数字面量）→ `None`。 */
-    public static func extractRange(expression: ?SqlExpression, table: ?String,
+    protected static func extractRange(expression: ?SqlExpression, table: ?String,
         column: String, qualifiers!: Array<String> = []): ?PartitionRange {
         let context = RangeContext(table, column, qualifiers: qualifiers)
         let result = match (expression) {
@@ -90,7 +90,7 @@ protected struct PartitionKeyExtractor {
     }
 
     /** 列是否命中目标（限定名可为表名或别名；ASCII 大小写不敏感；无限定视为命中）。 */
-    public static func matches(expression: SqlExpression, table: ?String, column: String,
+    protected static func matches(expression: SqlExpression, table: ?String, column: String,
         qualifiers!: Array<String> = []): Bool {
         match (expression) {
             case c: ColumnExpression =>
@@ -119,7 +119,7 @@ protected struct PartitionKeyExtractor {
     }
 
     /** 字面量 → 路由字符串；NULL 或无法表达 → `None`。 */
-    public static func literalString(expression: SqlExpression): ?String {
+    protected static func literalString(expression: SqlExpression): ?String {
         match (expression) {
             case l: LiteralExpression =>
                 match (l.data) {
@@ -134,7 +134,7 @@ protected struct PartitionKeyExtractor {
     }
 
     /** 字面量 → Int64（无损）；小数/越界/非数字 → `None`。 */
-    public static func literalInt64(expression: SqlExpression): ?Int64 {
+    protected static func literalInt64(expression: SqlExpression): ?Int64 {
         match (expression) {
             case l: LiteralExpression =>
                 let text = match (l.data) {

@@ -19,7 +19,7 @@ import std.collection.ArrayList
 import std.convert.*
 
 /** IF-MIB 的 ifDescr 子树。 */
-public const IF_MIB_WALK_OID = "1.3.6.1.2.1.2.2.1.2"
+protected const IF_MIB_WALK_OID = "1.3.6.1.2.1.2.2.1.2"
 
 class WalkEntry {
     let oid: String

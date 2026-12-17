@@ -97,7 +97,7 @@ protected class QueueLog <: Resource {
     protected func readAt(position: LogPosition, resume!: Bool = true): LogReadResult {
         if (!resume) {
             let segs = segmentsOrEmpty()
-            var present = false
+            var present: Bool = false
             for (meta in segs) {
                 if (meta.index == position.seq) {
                     present = true
@@ -247,7 +247,7 @@ protected class QueueLog <: Resource {
     private func scanFrom(start: LogPosition): (Int64, ?DateTime) {
         var count = 0i64
         var first: ?DateTime = None
-        var firstResolved = false
+        var firstResolved: Bool = false
         try {
             let reader = openRecordsFrom(start)
             try {
@@ -418,7 +418,7 @@ protected class QueueRecordReader {
         }
     }
 
-    public func close(): Unit {
+    protected func close(): Unit {
         if (closed) {
             return
         }

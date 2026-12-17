@@ -214,6 +214,18 @@ bash <skill-root>/scripts/install_fboot.sh version [--root DIR]   # 环境未配
   ```
 - **不要重复构造内容相同的字符串**：同一函数体内用插值串、`StringGenerator`、`StringBuilder`、`+` 算出的同一段文本构造一次存局部变量复用（循环 / 锁内再算同样内容尤其要改）。
 
+### 字符串直接使用与 executable 项目 local mode
+
+- **杜绝 `String.fromUtf8(s.toArray())`**（`s` 本身已是 `String`）：直接使用 `s`；`String.fromUtf8(...)` 只用于真的要把字节序列转成字符串。
+- **杜绝 `String(otherString)`**：直接使用 `otherString`，不要为「防御性拷贝 / 统一类型 / 凑模式」再构造一个内容相同的 `String`。
+- **适用范围（local mode）**：以下 `@local!` / `exclave` 要求**仅对 `cjpm.toml` 中 `output-type = "executable"` 的可执行项目生效**，不要蔓延到 executable 项目依赖的模块/库（被 executable 直接或间接依赖的模块不因此改成 `@local!` / `exclave`）。
+- **可执行项目内的对象类型尽量 local!**：`String`、`Array`、`Option`、模块自有 `class`/`struct`/`enum`、集合等对象类型的**函数参数类型、函数返回类型、局部变量声明、构造函数参数类型**尽量标 `@local!`；模块自有类型（非外部/标准接口强制堆边界）的**构造函数尽量声明为 `exclave`**（`exclave init(this @ local!, ...)`，参数同样尽量 `@local!`）。
+- **冲突优先级**：当 `unsafeData()` / `unsafeBytes()` / `toString()` 与 `@local!` 冲突时，**以 `unsafeData()` / `unsafeBytes()` 优先**——不要为保留 `@local!` 放弃只读视图 API 或退回 `toArray()`；让接收者不标 `@local!`、保持堆或只在最小边界转接，并放宽对应参数/返回模式使其可编译。
+- **禁止为凑 `@local!` 制造拷贝**：
+  - 不要写 `String(otherString.toArray())`；
+  - 不要为了满足 `@local!` 复制 `ArrayList` / `Array`（含 `let out = Array<String>(result.size, ...); for (...) { out[i] = String(result[i]) }` 这类逐元素复制）；
+  - 只读数组/字节视图优先 `list.unsafeData()` / `str.unsafeBytes()`；接收者模式冲突时按上一条处理，只在真正的外部边界做单点复制（如堆 DTO 字段、外部接口参数），不要为了 `@local!` 在内部链反复复制。
+
 ### 数组与集合
 
 - **复制数组用 `clone()` 或 `copyTo`**，不要 `Array<T>(n){i => src[i]}` 逐元素拷：

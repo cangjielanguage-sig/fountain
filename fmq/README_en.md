@@ -71,6 +71,51 @@ releases server → timers → anti-entropy → backup → cleaner → consume �
 → dead letters → metadata → node connections. A failing step does not block the others, and
 calling `close()` again retries only the failed steps.
 
+## Local mode and `cjLocalRegionMaxSize`
+
+This module enables `--experimental --enable-local-mode` in `cjpm.toml`'s `compile-option`. **Only non-Copyable objects use local mode**: primitive types (`Int64`, `Bool`, `Float64`, `UInt8`, `Rune`, `Unit`, etc.) are not annotated `@ local!`; for `String`, `Array<T>`, `ArrayList`/`HashMap`/`HashSet`, `StringBuilder` and module classes, function parameters, return types and local variables on localizable call chains use `@ local!` / `@ local?`, with `@ local!` at creation sites; objects are released as one region at function return without entering the GC heap.
+
+Implemented object-level changes:
+
+- `manager/MQManagerOutput.cj`: `topicList` / `stats` / `assignments` / `table` remain heap-returning public entry points; internal `topicListLocal` / `statsLocal` / `assignmentsLocal` / `tableLocal` / `renderRow` use local `StringBuilder` and local width arrays to build local results directly; `stats` keeps heap `split` results for TSV lines/fields instead of defensive `String(value)` copies, and public entry points copy once when returning heap `String`.
+- `meta/MQFileNames.cj`: `escape(name @ local?)` / `unescape(name @ local?)` use local `ArrayList<Byte>` / `Array<Byte>` and return local `String.fromUtf8(...)` directly; `BackupStore` performs the single `String(...)` copy at the heap filename boundary.
+- `cluster/BackupReplicator.cj`: `joinNodes(nodes @ local?)` uses a local `StringBuilder` and returns local `String` directly; `sendBatch` keeps failed `ArrayList<Int64>` local and copies it into a heap array before storing retry items.
+- `server/ConsumeService.cj`: `stats` is the heap-returning entry point; internal `statsLocal` uses a local `StringBuilder` and returns the local result directly, with one copy at the entry boundary.
+- `meta/MetaStore.cj`, `queue/CursorCatalog.cj`, `queue/GroupCursor.cj`, `queue/QueueLog.cj` only add explicit `Bool` local types; no `@ local!` annotations and no object copy changes.
+
+Escape boundaries: message-plane payloads and metadata (`MQMessageRecord`/`QueueLog`/`MetaStore`) cross threads or enter dependency heap structures and cannot be `@ local!`; public management APIs keep `@ ~local` signatures. `cjLocalRegionMaxSize` is sized mainly for manager/stats output chains.
+
+### `cjLocalRegionMaxSize`
+
+- Meaning: upper bound for **all active local regions across all threads combined** (including nested calls); default `256MB`.
+- Setting: set the environment variable before process start with an explicit unit (`KB` / `MB` / `GB`): `export cjLocalRegionMaxSize=64MB`.
+- On overflow: allocating a local object throws `LocalRegionOutOfMemoryError`; leave headroom for large tables/batch control-plane requests.
+- Observability: `std.runtime.getAllocatedLocalObjectSize()` returns the active local-region footprint (it pauses Cangjie threads, so use it only for benchmarks/diagnostics); local objects are released when the function returns.
+
+### Measurements and production recommendations (WSL Ubuntu 24.04 + Linux SDK 1.3.0-alpha.20261208001013)
+
+Workload: `MQManagerOutput.table` (7 columns × 3 rows, representing stats/list/manager output; `-O2` test binary, `LocalModeBench_test`, 1000 iterations per thread; `—` means `LocalRegionOutOfMemoryError`):
+
+| `cjLocalRegionMaxSize` | 1-thread QPS | 4-thread QPS | 16-thread QPS | Result |
+| --- | --- | --- | --- | --- |
+| 4KB | — | — | — | failure |
+| 16KB | 125000 | 363636 | — | 16-thread failure |
+| 64KB | 111111 | 444444 | 761904 | pass |
+| 256KB | 125000 | 400000 | 727272 | pass |
+| 1MB | 111111 | 250000 | 761904 | pass |
+| 16MB | 125000 | 307692 | 727272 | pass |
+
+Finding: peak active local size per control-plane render is about 1–4 KB (16-way concurrency fails at 16KB and passes at 64KB); from 64KB upward 16-way throughput is ~720k–760k QPS. The message data plane returns payloads to the GC heap at the `f_io`/protocol boundary and is not bounded by `cjLocalRegionMaxSize`. Size it from manager/stats output concurrency using `in-flight control-plane requests × 4 KB × 2`:
+
+| Target throughput (manager/stats output) | Recommended `cjLocalRegionMaxSize` |
+| --- | --- |
+| ≤ 1,000 QPS | 1MB |
+| ≤ 10,000 QPS | 4MB |
+| ≤ 50,000 QPS | 16MB |
+| > 50,000 QPS or large tables/batch manager requests | 64MB (default 256MB is also safe) |
+
+Note: when production traffic is mainly message pub/sub, the default 256MB or 16–64MB is enough; raise it only for heavy manager output or many concurrent management commands.
+
 ## Manager
 
 ```bash

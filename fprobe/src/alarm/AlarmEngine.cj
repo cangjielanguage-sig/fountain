@@ -34,7 +34,7 @@ private class RuleState {
  * 每个 tick 接收一批节点状态，逐条规则做 `DataPath` 取值与比较；`forSeconds`
  * 用状态机累计连续满足时长，冷却期内不重复发送，恢复时按配置发送恢复事件。
  */
-public class AlarmEngine {
+protected class AlarmEngine {
     private let rules: Array<AlarmRule>
     private let clock: Clock
     private let onEvent: (AlarmEvent) -> Unit
@@ -46,7 +46,7 @@ public class AlarmEngine {
     private let mutedUntil = HashMap<String, Int64>()
     private let missing = MissingDataTracker()
 
-    public init(rules: Array<AlarmRule>, clock: Clock, onEvent: (AlarmEvent) -> Unit,
+    protected init(rules: Array<AlarmRule>, clock: Clock, onEvent: (AlarmEvent) -> Unit,
         cooldownMs!: Int64 = 300000, recoverNotify!: Bool = true,
         missingThreshold!: Int64 = 2, expectKinds!: Array<String> = []) {
         this.rules = rules
@@ -59,7 +59,7 @@ public class AlarmEngine {
     }
 
     /** 静音某条规则直到给定时间；静音只影响发送，不影响状态机推进。 */
-    public func mute(rule: String, untilMs: Int64): Unit {
+    protected func mute(rule: String, untilMs: Int64): Unit {
         let previous = match (mutedUntil.get(rule)) {
             case Some(value) => value
             case None => 0
@@ -70,7 +70,7 @@ public class AlarmEngine {
     }
 
     /** 评估一批节点状态。 */
-    public func evaluate(nodes: Array<NodeState>): Unit {
+    protected func evaluate(nodes: Array<NodeState>): Unit {
         let now = clock.nowMs()
         let batchNodes = HashSet<String>()
         let currentMissing = HashSet<String>()
@@ -116,7 +116,7 @@ public class AlarmEngine {
         }
 
         for (kind in expectKinds) {
-            var found = false
+            var found: Bool = false
             for (agent in snapshot.agents) {
                 if (agent.kind == kind) {
                     found = true

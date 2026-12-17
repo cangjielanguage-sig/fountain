@@ -21,15 +21,15 @@ package fountain::fprobe.collect
  * 每个计数器实例对应一个指标；首次采样只建立基线，时间未推进时返回 None，
  * 计数回绕（当前值小于上次值）按 0 增量处理，避免出现负速率。
  */
-public class IntervalCounter {
+protected class IntervalCounter {
     private var hasBaseline = false
     private var lastValue: Int64 = 0
     private var lastTimestampMs: Int64 = 0
 
-    public init() {}
+    protected init() {}
 
     /** 返回自上次采样以来的每秒增量；无法计算时返回 None。 */
-    public func update(current: Int64, nowMs: Int64): ?Float64 {
+    protected func update(current: Int64, nowMs: Int64): ?Float64 {
         if (!hasBaseline) {
             hasBaseline = true
             lastValue = current

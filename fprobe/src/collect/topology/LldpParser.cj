@@ -19,7 +19,7 @@ import std.collection.{ArrayList, HashMap}
 import std.convert.*
 
 /** LLDP-MIB 的 remote table 根。 */
-public const LLDP_MIB_WALK_OID = "1.0.8802.1.1.2.1.4.1.1"
+protected const LLDP_MIB_WALK_OID = "1.0.8802.1.1.2.1.4.1.1"
 
 private const REM_PORT_ID_PREFIX = LLDP_MIB_WALK_OID + ".7."
 private const REM_SYS_NAME_PREFIX = LLDP_MIB_WALK_OID + ".9."

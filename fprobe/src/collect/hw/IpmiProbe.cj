@@ -21,7 +21,7 @@ import fountain::f_data.macros.*
 
 /** 一条 IPMI 传感器读数。 */
 @DataAssist[props fields]
-public class IpmiReading {
+protected class IpmiReading {
     private var sensorType: String = ""
     private var name: String = ""
     private var value: Float64 = 0.0
@@ -30,9 +30,9 @@ public class IpmiReading {
     private var available: Bool = true
     private var error: String = ""
 
-    public init() {}
+    protected init() {}
 
-    public init(sensorType: String, name: String, value: Float64, unit: String, status: String, available: Bool,
+    protected init(sensorType: String, name: String, value: Float64, unit: String, status: String, available: Bool,
         error: String) {
         this.sensorType = sensorType
         this.name = name
@@ -51,12 +51,12 @@ public class IpmiReading {
  * 需要把含空格的类型名作为单个参数，既违反参数模板的稳定性，也容易被不同版本的 ipmitool 误解析。
  * 工具缺失、超时或非零退出都降级为一条 `available=false` 的读数，不影响其它监控项。
  */
-public class IpmiProbe {
+protected class IpmiProbe {
     private let runner: CommandRunner
     private let enabled: Bool
     private let timeoutMs: Int64
 
-    public init(runner: CommandRunner, enabled!: Bool = true, timeoutMs!: Int64 = 3000) {
+    protected init(runner: CommandRunner, enabled!: Bool = true, timeoutMs!: Int64 = 3000) {
         this.runner = runner
         this.enabled = enabled
         this.timeoutMs = timeoutMs
@@ -104,7 +104,7 @@ private func parseSdr(text: String): Array<IpmiReading> {
             continue
         }
 
-        let unit = normalizeUnit(joinTokens(tokens, 1))
+        let unit = normalizeUnit(String(joinTokens(tokens, 1)))
         let sensorType = classifySensor(name, unit)
         if (sensorType.isEmpty()) {
             continue

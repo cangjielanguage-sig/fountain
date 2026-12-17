@@ -43,8 +43,8 @@ protected enum SqlDialect <: Equatable<SqlDialect> {
 protected struct SqlDialects {
 
     /** 大小写不敏感的子串匹配；`MariaDB` 按 MySQL、`openGauss` 按 PostgreSQL。 */
-    public static func ofDriver(driverName: String): SqlDialect {
-        let name = driverName.toLower()
+    protected static func ofDriver(driverName: String @ local?): SqlDialect {
+        let name = String(driverName).toLower()
         if (name.contains('postgres') || name.contains('pgsql') || name.contains('opengauss')) {
             return SqlDialect.Postgres
         }
@@ -55,10 +55,21 @@ protected struct SqlDialects {
     }
 
     /** 按方言族加引用符；未知方言按 SQL 标准用双引号（与 PostgreSQL 一致）。 */
-    public static func quoteIdentifier(name: String, dialect: SqlDialect): String {
-        match (dialect) {
-            case MySql => '`${name.replace('`', '``')}`'
-            case _ => '"${name.replace('"', '""')}"'
+    protected static exclave func quoteIdentifier(name: String @ local?, dialect: SqlDialect): String @ local! {
+        quoteIdentifierLocal(name, dialect)
+    }
+
+    static exclave func quoteIdentifierLocal(name: String @ local?, dialect: SqlDialect): String @ local! {
+        let quoteCh: Rune = if (dialect == SqlDialect.MySql) { r'`' } else { r'"' }
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
+        builder.append(quoteCh)
+        for (ch in name.runes()) {
+            if (ch == quoteCh) {
+                builder.append(quoteCh)
+            }
+            builder.append(ch)
         }
+        builder.append(quoteCh)
+        builder.toString()
     }
 }

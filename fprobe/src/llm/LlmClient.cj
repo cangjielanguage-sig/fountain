@@ -19,15 +19,15 @@ import std.collection.ArrayList
 import fountain::f_llm.llm.*
 
 /** LLM 调用端口；用例注入假实现，生产走 `f_llm`。 */
-public interface LlmClient {
+protected interface LlmClient {
     func chat(prompt: String): String
 }
 
 /** 生产实现：`LLM.chatByName` + 单条用户消息。 */
-public class FLlmClient <: LlmClient {
+protected class FLlmClient <: LlmClient {
     private let model: String
 
-    public init(model: String) {
+    protected init(model: String) {
         this.model = model
     }
 

@@ -373,7 +373,7 @@ protected struct FdbmConfig {
      * 跨项校验（设计 §11）：在 `CustomLoader` 之后调用，`customAlgorithms` / `customIdGenerators`
      * 是自定义扩展已注册的 `name`。
      */
-    public static func validate(confs: FdbmSettings, customAlgorithms: Array<String>,
+    protected static func validate(confs: FdbmSettings, customAlgorithms: Array<String>,
         customIdGenerators: Array<String>, source!: ConfigSource = EnvConfigSource()): Unit {
         validateNodes(confs)
 
@@ -703,7 +703,7 @@ protected struct FdbmConfig {
     }
 
     private static func parseWeight(key: String, value: String): NodeWeight {
-        let slots = WeightSlots()
+        let slots: WeightSlots @ local! = WeightSlots()
         var pending: ?String = None
         for (chunk in value.split(';')) {
             for (raw in chunk.split('/')) {
@@ -765,7 +765,7 @@ protected struct FdbmConfig {
         amount
     }
 
-    private static func assignWeight(slots: WeightSlots, marker: String, amount: Int64,
+    private static func assignWeight(slots: WeightSlots @ local?, marker: String, amount: Int64,
         key: String, value: String): Unit {
         if (marker == 'w') {
             slots.write = amount
@@ -829,4 +829,7 @@ protected struct FdbmConfig {
 class WeightSlots {
     var write: Int64 = 1
     var read: Int64 = 1
+
+    exclave init(this @ local!) {
+    }
 }

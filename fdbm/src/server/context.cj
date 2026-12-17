@@ -20,12 +20,12 @@ import fountain::fdbm.execute.ExecutorDispatcher
 
 /** 服务端依赖容器（设计 §10.2）：handler 只从这里取依赖，便于用例替换。 */
 protected class ServerContext {
-    public let sessions: SessionRegistry
-    public let dispatcher: ExecutorDispatcher
-    public let custom: CustomExtensions
-    public let logger: AbstractLogger
+    protected let sessions: SessionRegistry
+    protected let dispatcher: ExecutorDispatcher
+    protected let custom: CustomExtensions
+    protected let logger: AbstractLogger
 
-    public init(sessions: SessionRegistry, dispatcher: ExecutorDispatcher,
+    protected init(sessions: SessionRegistry, dispatcher: ExecutorDispatcher,
         custom: CustomExtensions, logger: AbstractLogger) {
         this.sessions = sessions
         this.dispatcher = dispatcher

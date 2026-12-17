@@ -15,10 +15,9 @@ limitations under the License.
 */
 package fountain::fprobe.alarm
 
-import fountain::f_base.StringGenerator
 
 /** 告警事件类别；恢复与数据缺失各自独立，便于渠道决定展示语义。 */
-public enum AlarmEventType <: Equatable<AlarmEventType> {
+protected enum AlarmEventType <: Equatable<AlarmEventType> {
     | FIRING
     | RECOVERY
     | NODE_UNREACHABLE
@@ -40,18 +39,18 @@ public enum AlarmEventType <: Equatable<AlarmEventType> {
  * [message] 是一行摘要；[format] 生成渠道消息（标题 + `key: value` 行），
  * 邮件渠道据此把字段渲染成 HTML 表格。
  */
-public class AlarmEvent {
-    public let eventType: AlarmEventType
-    public let node: String
-    public let rule: String
-    public let kind: String
-    public let level: String
-    public let value: ?Float64
-    public let threshold: Float64
-    public let timestamp: Int64
-    public let message: String
+protected class AlarmEvent {
+    protected let eventType: AlarmEventType
+    protected let node: String
+    protected let rule: String
+    protected let kind: String
+    protected let level: String
+    protected let value: ?Float64
+    protected let threshold: Float64
+    protected let timestamp: Int64
+    protected let message: String
 
-    public init(eventType: AlarmEventType, node: String, rule: String, kind: String, level: String,
+    protected init(eventType: AlarmEventType, node: String, rule: String, kind: String, level: String,
         value: ?Float64, threshold: Float64, timestamp: Int64, message: String) {
         this.eventType = eventType
         this.node = node
@@ -64,7 +63,7 @@ public class AlarmEvent {
         this.message = message
     }
 
-    public func title(): String {
+    protected exclave func title(): String @ local! {
         match (eventType) {
             case FIRING => "【告警】"
             case RECOVERY => "【已恢复】"
@@ -74,36 +73,50 @@ public class AlarmEvent {
         }
     }
 
-    public func isRecovery(): Bool {
+    protected func isRecovery(): Bool {
         eventType == AlarmEventType.RECOVERY
     }
 
     /** 渠道消息：第一行是标题与摘要，之后是 `key: value` 字段行。 */
-    public func format(): String {
-        let text = StringGenerator()
-        text.append(title()).append(message)
-        text.append("\n节点: ").append(node)
+    protected func format(): String {
+        let localText: String @ local! = formatLocal()
+        "${localText}"
+    }
+
+    private exclave func formatLocal(): String @ local! {
+        let text = StringBuilder() @ local!
+        text.append(title())
+        text.append(message)
+        text.append("\n节点: ")
+        text.append(node)
         if (!rule.isEmpty()) {
-            text.append("\n规则: ").append(rule)
+            text.append("\n规则: ")
+            text.append(rule)
         }
         if (!kind.isEmpty()) {
-            text.append("\n监控项: ").append(kind)
+            text.append("\n监控项: ")
+            text.append(kind)
         }
         match (value) {
-            case Some(current) => text.append("\n当前值: ").append(number(current))
+            case Some(current) =>
+                text.append("\n当前值: ")
+                text.append(number(current))
             case None => ()
         }
         if (eventType == AlarmEventType.FIRING || eventType == AlarmEventType.RECOVERY) {
-            text.append("\n阈值: ").append(number(threshold))
+            text.append("\n阈值: ")
+            text.append(number(threshold))
         }
         if (!level.isEmpty()) {
-            text.append("\n级别: ").append(level)
+            text.append("\n级别: ")
+            text.append(level)
         }
-        text.append("\n时间: ").append(timestamp)
+        text.append("\n时间: ")
+        text.append(timestamp)
         text.toString()
     }
 
-    private func number(value: Float64): String {
-        value.toString()
+    private exclave func number(value: Float64): String @ local! {
+        "${value}"
     }
 }

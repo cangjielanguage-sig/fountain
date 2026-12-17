@@ -29,24 +29,29 @@ import fountain::fdbm.exception.FdbmException
  * - 二元/IN/NOT 一律加括号，渲染结果可能与原文不同，但语义等价、可再次解析。
  */
 protected struct SqlRenderer {
-    public static func render(statement: SqlStatement, dialect!: SqlDialect = SqlDialect.Unknown,
+    protected static func render(statement: SqlStatement, dialect!: SqlDialect = SqlDialect.Unknown,
         unqualified!: Bool = false): String {
+        String(renderLocal(statement, dialect, unqualified))
+    }
+
+    protected static exclave func renderLocal(statement: SqlStatement, dialect: SqlDialect,
+        unqualified: Bool): String @ local! {
         match (statement) {
             case s: SelectStatement => renderSelect(s, dialect, unqualified)
             case s: InsertStatement => renderInsert(s, dialect, unqualified)
             case s: UpdateStatement => renderUpdate(s, dialect, unqualified)
             case s: DeleteStatement => renderDelete(s, dialect, unqualified)
             case s: ShowStatement => renderShow(s, dialect)
-            case s: DdlStatement => s.sql
+            case s: DdlStatement => String(s.sql) @ local!
             case s: ExportStatement => 'export ${s.key}=${quoteText(s.value, dialect)}'
-            case s: SessionCtlStatement => s.sql
+            case s: SessionCtlStatement => String(s.sql) @ local!
             case _ => ''
         }
     }
 
-    private static func renderSelect(statement: SelectStatement, dialect: SqlDialect,
-        unqualified: Bool): String {
-        let builder = StringBuilder()
+    private static exclave func renderSelect(statement: SelectStatement, dialect: SqlDialect,
+        unqualified: Bool): String @ local! {
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
         builder.append('select ')
         if (statement.distinct) {
             builder.append('distinct ')
@@ -116,9 +121,9 @@ protected struct SqlRenderer {
         builder.toString()
     }
 
-    private static func renderInsert(statement: InsertStatement, dialect: SqlDialect,
-        unqualified: Bool): String {
-        let builder = StringBuilder()
+    private static exclave func renderInsert(statement: InsertStatement, dialect: SqlDialect,
+        unqualified: Bool): String @ local! {
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
         builder.append('insert into ${renderTable(statement.table, dialect, unqualified)}')
         if (!statement.columns.isEmpty()) {
             builder.append(' (')
@@ -183,9 +188,9 @@ protected struct SqlRenderer {
         builder.toString()
     }
 
-    private static func renderUpdate(statement: UpdateStatement, dialect: SqlDialect,
-        unqualified: Bool): String {
-        let builder = StringBuilder()
+    private static exclave func renderUpdate(statement: UpdateStatement, dialect: SqlDialect,
+        unqualified: Bool): String @ local! {
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
         builder.append('update ${renderTable(statement.table, dialect, unqualified)}')
         for (join in statement.joins) {
             builder.append(' ')
@@ -218,9 +223,9 @@ protected struct SqlRenderer {
         builder.toString()
     }
 
-    private static func renderDelete(statement: DeleteStatement, dialect: SqlDialect,
-        unqualified: Bool): String {
-        let builder = StringBuilder()
+    private static exclave func renderDelete(statement: DeleteStatement, dialect: SqlDialect,
+        unqualified: Bool): String @ local! {
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
         builder.append('delete from ${renderTable(statement.table, dialect, unqualified)}')
         for (join in statement.joins) {
             builder.append(' ')
@@ -242,11 +247,12 @@ protected struct SqlRenderer {
         builder.toString()
     }
 
-    private static func renderShow(statement: ShowStatement, dialect: SqlDialect): String {
+    private static exclave func renderShow(statement: ShowStatement, dialect: SqlDialect): String @ local! {
         match (statement.showKind) {
             case ShowKind.Databases => 'show databases'
             case ShowKind.Tables =>
-                let builder = StringBuilder('show tables')
+                let builder: StringBuilder @ local! = StringBuilder() @ local!
+                builder.append('show tables')
                 match (statement.database) {
                     case Some(database) => builder.append(' ${database}')
                     case None => ()
@@ -259,8 +265,8 @@ protected struct SqlRenderer {
         }
     }
 
-    static func renderTable(table: TableRef, dialect: SqlDialect,
-        unqualified: Bool): String {
+    static exclave func renderTable(table: TableRef, dialect: SqlDialect,
+        unqualified: Bool): String @ local? {
         match (table.derived) {
             case Some(inner) =>
                 let alias = match (table.alias) {
@@ -270,14 +276,18 @@ protected struct SqlRenderer {
                 return '(${renderSelect(inner, dialect, unqualified)}) as ${alias}'
             case None => ()
         }
-        let name = renderName(table.name, table.quoted, dialect)
-        let qualified = match (table.database) {
+        let name: String @ local? = renderName(table.name, table.quoted, dialect)
+        let qualified: String @ local? = match (table.database) {
             // G22：逻辑库限定名只用于选择逻辑库，下推时去掉，由目标连接的默认物理库定位
             case Some(database) =>
                 if (unqualified) {
                     name
                 } else {
-                    '${renderName(database, table.databaseQuoted, dialect)}.${name}'
+                    let builder: StringBuilder @ local! = StringBuilder() @ local!
+                    builder.append(renderName(database, table.databaseQuoted, dialect))
+                    builder.append('.')
+                    builder.append(name)
+                    builder.toString()
                 }
             case None => name
         }
@@ -288,23 +298,24 @@ protected struct SqlRenderer {
     }
 
     /** 只在原文引用了该部分时加引用符（G18：表名/库名/别名/列名各自独立）。 */
-    private static func renderName(name: String, quoted: Bool, dialect: SqlDialect): String {
+    private static exclave func renderName(name: String @ local?, quoted: Bool,
+        dialect: SqlDialect): String @ local? {
         if (quoted) {
-            SqlDialects.quoteIdentifier(name, dialect)
+            SqlDialects.quoteIdentifierLocal(name, dialect)
         } else {
             name
         }
     }
 
-    static func renderIdentifier(identifier: Identifier, dialect: SqlDialect): String {
+    static exclave func renderIdentifier(identifier: Identifier, dialect: SqlDialect): String @ local? {
         if (identifier.quoted) {
-            SqlDialects.quoteIdentifier(identifier.name, dialect)
+            SqlDialects.quoteIdentifierLocal(identifier.name, dialect)
         } else {
             identifier.name
         }
     }
 
-    static func renderExpression(expression: SqlExpression, dialect: SqlDialect): String {
+    static exclave func renderExpression(expression: SqlExpression, dialect: SqlDialect): String @ local? {
         match (expression) {
             case c: ColumnExpression =>
                 let column = renderName(c.column, c.quoted, dialect)
@@ -312,7 +323,7 @@ protected struct SqlRenderer {
                     case Some(table) => '${renderName(table, c.tableQuoted, dialect)}.${column}'
                     case None => column
                 }
-            case l: LiteralExpression => literal(l.data, dialect: dialect)
+            case l: LiteralExpression => literalLocal(l.data, dialect)
             case h: HexLiteralExpression =>
                 match (dialect) {
                     case SqlDialect.MySql => "X'${h.hex}'"
@@ -322,7 +333,10 @@ protected struct SqlRenderer {
             case b: BinaryExpression =>
                 '(${renderExpression(b.left, dialect)} ${b.op} ${renderExpression(b.right, dialect)})'
             case i: InExpression =>
-                let builder = StringBuilder('(${renderExpression(i.operand, dialect)} ')
+                let builder: StringBuilder @ local! = StringBuilder() @ local!
+                builder.append('(')
+                builder.append(renderExpression(i.operand, dialect))
+                builder.append(' ')
                 if (i.negated) {
                     builder.append('not ')
                 }
@@ -339,7 +353,8 @@ protected struct SqlRenderer {
                 builder.toString()
             case n: NotExpression => '(not ${renderExpression(n.operand, dialect)})'
             case f: FunctionExpression =>
-                let builder = StringBuilder('${f.name}(')
+                let builder: StringBuilder @ local! = StringBuilder() @ local!
+                builder.append('${f.name}(')
                 var index: Int64 = 0
                 while (index < f.args.size) {
                     if (index > 0) {
@@ -357,8 +372,8 @@ protected struct SqlRenderer {
     }
 
     /** 单参重载：等价于 `dialect = Unknown`（未知方言只翻倍单引号）。 */
-    public static func literal(data: Data): String {
-        literal(data, dialect: SqlDialect.Unknown)
+    protected static func literal(data: Data): String {
+        String(literalLocal(data, SqlDialect.Unknown))
     }
 
     /**
@@ -367,7 +382,11 @@ protected struct SqlRenderer {
      * 只接受 `String` / `Real` / `Bool` / `None` / `DateTime` / 字节序列；其它类型 fail-closed
      * （`CONVERSION`），绝不再用 `toString()` 拼出非法 SQL。
      */
-    public static func literal(data: Data, dialect!: SqlDialect): String {
+    protected static func literal(data: Data, dialect!: SqlDialect): String {
+        String(literalLocal(data, dialect))
+    }
+
+    private static exclave func literalLocal(data: Data, dialect: SqlDialect): String @ local? {
         match (data) {
             case s: DataString => quoteText(s.data, dialect)
             case d: DataReal => d.data.toString()
@@ -381,7 +400,7 @@ protected struct SqlRenderer {
     }
 
     /** 该值能否安全表示为 SQL 字面量（`ParameterBinder` 在渲染前用同一判定）。 */
-    public static func isLiteral(data: Data): Bool {
+    protected static func isLiteral(data: Data): Bool {
         match (data) {
             case _: DataString => true
             case _: DataReal => true
@@ -394,40 +413,48 @@ protected struct SqlRenderer {
     }
 
     /** `yyyy-MM-dd HH:mm:ss[.fffffffff]`（本地时区，不做时区转换）。 */
-    private static func dateTimeText(value: DateTime): String {
-        let base = value.format('yyyy-MM-dd HH:mm:ss')
+    private static exclave func dateTimeText(value: DateTime): String @ local! {
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
+        builder.append(value.format("yyyy-MM-dd HH:mm:ss"))
         let nanos = value.nanosecond
         if (nanos == 0) {
-            return base
+            return builder.toString()
         }
-        var text = nanos.toString()
+        var text: String @ local! = String(nanos.toString()) @ local!
         while (text.size < 9) {
             text = '0${text}'
         }
-        while (text.endsWith('0')) {
+        while (text.endsWith("0")) {
             text = text[0..text.size - 1]
         }
-        '${base}.${text}'
+        builder.append(".")
+        builder.append(text)
+        builder.toString()
     }
 
-    private static func byteLiteral(bytes: Array<Byte>, dialect: SqlDialect): String {
-        let hex = StringBuilder()
+    private static exclave func byteLiteral(bytes: Array<Byte> @ local?, dialect: SqlDialect): String @ local! {
+        let hex: StringBuilder @ local! = StringBuilder() @ local!
         for (byte in bytes) {
             hex.append(toHex(byte))
         }
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
         if (dialect == SqlDialect.MySql) {
-            "X'${hex}'"
+            builder.append("X'")
         } else {
-            "'\\x${hex}'"
+            builder.append("'\\x")
         }
+        builder.append(hex.toString())
+        builder.append("'")
+        builder.toString()
     }
 
     /**
      * 字符串字面量：MySQL 族先转义反斜杠（`\` → `\\`）再翻倍单引号（G21）；其它方言只翻倍单引号。
      */
-    private static func quoteText(value: String, dialect: SqlDialect): String {
-        let builder = StringBuilder()
-        for (ch in value.toRuneArray()) {
+    private static exclave func quoteText(value: String @ local?, dialect: SqlDialect): String @ local! {
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
+        builder.append("'")
+        for (ch in value.runes()) {
             if (ch == r'\\' && dialect == SqlDialect.MySql) {
                 builder.append("\\\\")
             } else if (ch == r'\'') {
@@ -436,6 +463,7 @@ protected struct SqlRenderer {
                 builder.append(ch)
             }
         }
-        "'${builder.toString()}'"
+        builder.append("'")
+        builder.toString()
     }
 }

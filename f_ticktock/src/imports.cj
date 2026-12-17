@@ -16,4 +16,5 @@ limitations under the License.
 package fountain::f_ticktock
 
 public import std.collection.HashMap
+public import fountain::f_aspect.*
 public import fountain::f_bean.*

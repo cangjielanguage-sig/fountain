@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::fmq.meta
 
 import std.collection.ArrayList
+import fountain::f_base.*
 
 /**
  * 主题 / 订阅组名到文件名的百分号编码。
@@ -49,7 +50,7 @@ protected class MQFileNames {
         }
     }
 
-    protected static func escape(name: String): String {
+    protected static exclave func escape(name: String @ local?): String @ local! {
         if (name.isEmpty()) {
             return "%00"
         }
@@ -63,14 +64,14 @@ protected class MQFileNames {
                 out.add(hexOf(Int64(b) % 16))
             }
         }
-        String.fromUtf8(out.toArray())
+        String.fromUtf8(out.unsafeData())
     }
 
-    protected static func unescape(name: String): String {
+    protected static exclave func unescape(name: String @ local?): String @ local! {
         if (name == "%00") {
             return ""
         }
-        let raw = name.toArray()
+        let raw: Array<Byte> @ local? = name.toArray()
         let out = ArrayList<Byte>()
         var i = 0i64
         while (i < raw.size) {
@@ -86,26 +87,27 @@ protected class MQFileNames {
             out.add(raw[i])
             i++
         }
-        String.fromUtf8(out.toArray())
+        String.fromUtf8(out.unsafeData())
     }
 
     /** `metas/topics/<topicEsc>.meta` */
-    protected static func topicFile(topic: String): String {
+    protected static exclave func topicFile(topic: String @ local?): String @ local! {
         "topics/${escape(topic)}.meta"
     }
 
     /** `metas/groups/<topicEsc>/<groupEsc>.meta` */
-    protected static func groupFile(topic: String, group: String): String {
+    protected static exclave func groupFile(topic: String @ local?, group: String @ local?): String @ local! {
         "groups/${escape(topic)}/${escape(group)}.meta"
     }
 
     /** `metas/offsets/<topicEsc>/<queueIndex>/<groupEsc>.cursor` */
-    protected static func cursorFile(topic: String, queueIndex: Int64, group: String): String {
+    protected static exclave func cursorFile(topic: String @ local?, queueIndex: Int64,
+        group: String @ local?): String @ local! {
         "offsets/${escape(topic)}/${queueIndex}/${escape(group)}.cursor"
     }
 
     /** 段日志目录：`<logRoot>/<topicEsc>/<queueIndex>` */
-    protected static func queueDir(logRoot: String, topic: String, queueIndex: Int64): String {
+    protected static func queueDir(logRoot: String @ local?, topic: String @ local?, queueIndex: Int64): String {
         "${logRoot}/${escape(topic)}/${queueIndex}"
     }
 }

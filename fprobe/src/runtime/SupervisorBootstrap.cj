@@ -27,9 +27,9 @@ import fountain::fprobe.tui.{FprobePainter, KeySource, Painter, StdTtyDetector, 
  * 终端对象只创建一次，`SupervisorApp` 负责 `start`/`restore`，`RenderLoop`
  * 只负责 `draw`，避免两个实例各自维护 raw mode 状态。
  */
-public class SupervisorBootstrap {
+protected class SupervisorBootstrap {
     /** 构建但不运行；用例可注入假 painter/假 detector 的入口由此复用。 */
-    public static func build(settings: SupervisorSettings, resident: Bool): SupervisorApp {
+    protected static func build(settings: SupervisorSettings, resident: Bool): SupervisorApp {
         settings.apply()
         let painter: Painter = if (resident) {
             NullPainter()

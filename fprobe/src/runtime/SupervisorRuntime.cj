@@ -29,7 +29,7 @@ import fountain::fprobe.config.SupervisorSettings
 import fountain::fprobe.llm.{ActionWhitelist, FLlmClient, LlmAdvice, LlmTrigger, ProbeAdvisor, ReplyDecision,
     ReplyMonitor, ReplyStateStore, WhitelistResult}
 import fountain::fprobe.report.{ChannelReportSender, ChartRenderer, ChartSelector, ReportBuilder,
-    ReportJob, TicktockJobScheduler}
+    ReportDraft, ReportDraftProvider, ReportJob, TicktockJobScheduler}
 import fountain::fprobe.rpc.{NodeEndpoint, NodeRpcTransport}
 import fountain::fprobe.snapshot.ProbeSnapshot
 import fountain::fprobe.supervisor.{NodeEvent, NodeSource, NodeState, NodeStateStore, PollLoop}
@@ -72,7 +72,7 @@ private class AdvisorParts {
     let intervalMs: Int64
     let replyPollMs: Int64
 
-    public init(advisor: ?ProbeAdvisor, replies: ?ReplyMonitor, intervalMs: Int64, replyPollMs: Int64) {
+    protected init(advisor: ?ProbeAdvisor, replies: ?ReplyMonitor, intervalMs: Int64, replyPollMs: Int64) {
         this.advisor = advisor
         this.replies = replies
         this.intervalMs = intervalMs
@@ -88,7 +88,7 @@ private class AdvisorParts {
  *
  * 装配逻辑只做接线：采集、告警、渲染、报告的语义都在各自模块里并有单测覆盖。
  */
-public class SupervisorRuntime <: SupervisorComponents {
+protected class SupervisorRuntime <: SupervisorComponents {
     private let settings: SupervisorSettings
     private let resident: Bool
     private let store = NodeStateStore()
@@ -306,21 +306,18 @@ public class SupervisorRuntime <: SupervisorComponents {
         }
         let receivers = Config.getStringArray("probe_reportReceivers")
         let builder = ReportBuilder(ChartSelector(), ChartRenderer(), SystemClock())
-        Some(ReportJob(
-            {=>
-                builder.build(store.all(), history, SupervisorRuntime.snapshotEvents(lock, events),
-                    SupervisorRuntime.topologyOf(store))
-            },
-            ChannelReportSender(dispatcher), TicktockJobScheduler(), cron, receivers: receivers))
+        let source = ReportDraftJobSource(builder, store, history, lock, events)
+        Some(ReportJob(source, ChannelReportSender(dispatcher), TicktockJobScheduler(), cron,
+            receivers: receivers))
     }
 
-    private static func snapshotEvents(lock: Mutex, events: ArrayList<AlarmEvent>): Array<AlarmEvent> {
+    protected static func snapshotEvents(lock: Mutex, events: ArrayList<AlarmEvent>): Array<AlarmEvent> {
         synchronized(lock) {
             events.toArray()
         }
     }
 
-    private static func topologyOf(store: NodeStateStore): ?TopologySample {
+    protected static func topologyOf(store: NodeStateStore): ?TopologySample {
         for (state in store.all()) {
             match (state.snapshot) {
                 case Some(snapshot) =>
@@ -382,19 +379,30 @@ public class SupervisorRuntime <: SupervisorComponents {
 
     /** 建议消息：摘要 + 问题 + 建议 + 回复格式说明。 */
     static func formatAdvice(advice: LlmAdvice): String {
-        let text = StringGenerator()
-        text.append("【智能体建议】").append(advice.summary)
+        String(formatAdviceLocal(advice))
+    }
+
+    private static exclave func formatAdviceLocal(advice: LlmAdvice): String @ local! {
+        let text = StringBuilder() @ local!
+        text.append("【智能体建议】")
+        text.append(advice.summary)
         if (!advice.problems.isEmpty()) {
             text.append("\n问题:")
             for (problem in advice.problems) {
-                text.append("\n- ").append(problem)
+                text.append("\n- ")
+                text.append(problem)
             }
         }
         if (!advice.solutions.isEmpty()) {
             text.append("\n建议:")
             for (solution in advice.solutions) {
-                text.append("\n- [").append(solution.action.toString()).append("] ")
-                    .append(solution.title.toString()).append("（风险: ").append(solution.risk.toString()).append("）")
+                text.append("\n- [")
+                text.append(solution.action.toString())
+                text.append("] ")
+                text.append(solution.title.toString())
+                text.append("（风险: ")
+                text.append(solution.risk.toString())
+                text.append("）")
             }
         }
         text.append("\n回复格式：同意 <action> <rule> / 拒绝 <action> <rule>；只有白名单动作会被执行。")
@@ -488,7 +496,7 @@ public class SupervisorRuntime <: SupervisorComponents {
             if (trimmed.isEmpty()) {
                 continue
             }
-            var built = false
+            var built: Bool = false
             for ((channelName, _) in channels) {
                 if (channelName == trimmed) {
                     built = true
@@ -536,5 +544,28 @@ public class SupervisorRuntime <: SupervisorComponents {
             eprintln("fprobe supervisor: 邮件渠道初始化失败: ${e.message}")
             None<EmailAlarmChannel>
         }
+    }
+}
+
+/** 周期任务的草稿来源适配：把 Supervisor 运行态交给 `ReportBuilder` 并保持 local 返回链。 */
+private class ReportDraftJobSource <: ReportDraftProvider {
+    private let generator: ReportBuilder
+    private let store: NodeStateStore
+    private let history: NodeHistoryStore
+    private let lock: Mutex
+    private let events: ArrayList<AlarmEvent>
+
+    protected init(generator: ReportBuilder, store: NodeStateStore, history: NodeHistoryStore,
+        lock: Mutex, events: ArrayList<AlarmEvent>) {
+        this.generator = generator
+        this.store = store
+        this.history = history
+        this.lock = lock
+        this.events = events
+    }
+
+    public exclave func draft(): ReportDraft @ local! {
+        generator.build(store.all(), history, SupervisorRuntime.snapshotEvents(lock, events),
+            SupervisorRuntime.topologyOf(store))
     }
 }

@@ -84,18 +84,18 @@ public class ReportBuilder_test {
             stateOf("db1", false, None<ProbeSnapshot>)
         ], history, [alarm], None<TopologySample>)
 
-        @Assert(draft.html.contains("web1"))
-        @Assert(draft.html.contains("db1"))
-        @Assert(draft.html.contains("无数据"))
-        @Assert(draft.html.contains("拓扑不可用"))
-        @Assert(draft.html.contains("CPU 使用率过高"))
-        @Assert(draft.html.contains("<svg"))
-        @Assert(draft.html.contains("<div class=\"fprobe-chart\">"))
-        @Assert(draft.html.contains("<h4>web1 使用率 (cpu.usagePercent)：30.000000 %</h4>"))
-        @Assert(!draft.html.contains("<?xml"))
-        @Assert(!draft.html.contains("web1-cpu_usagePercent.svg"))
-        @Assert(draft.text.contains("web1"))
-        @Assert(draft.text.contains("无数据"))
+        @Assert(String(draft.html).contains("web1"))
+        @Assert(String(draft.html).contains("db1"))
+        @Assert(String(draft.html).contains("无数据"))
+        @Assert(String(draft.html).contains("拓扑不可用"))
+        @Assert(String(draft.html).contains("CPU 使用率过高"))
+        @Assert(String(draft.html).contains("<svg"))
+        @Assert(String(draft.html).contains("<div class=\"fprobe-chart\">"))
+        @Assert(String(draft.html).contains("<h4>web1 使用率 (cpu.usagePercent)：30.000000 %</h4>"))
+        @Assert(!String(draft.html).contains("<?xml"))
+        @Assert(!String(draft.html).contains("web1-cpu_usagePercent.svg"))
+        @Assert(String(draft.text).contains("web1"))
+        @Assert(String(draft.text).contains("无数据"))
         @Assert(calls.size, 1)
     }
 
@@ -113,10 +113,10 @@ public class ReportBuilder_test {
                 [ProbeAgentData("cpu", "", "{\"usagePercent\":20.0}", 900, "")])))
         ], history, [], None<TopologySample>)
 
-        @Assert(draft.html.contains("<svg xmlns=\"http://www.w3.org/2000/svg\""))
-        @Assert(!draft.html.contains("<?xml"))
-        @Assert(!draft.html.contains("?>"))
-        @Assert(draft.html.contains("<rect width=\"10\" height=\"10\"/>"))
+        @Assert(String(draft.html).contains("<svg xmlns=\"http://www.w3.org/2000/svg\""))
+        @Assert(!String(draft.html).contains("<?xml"))
+        @Assert(!String(draft.html).contains("?>"))
+        @Assert(String(draft.html).contains("<rect width=\"10\" height=\"10\"/>"))
     }
 
     @TestCase
@@ -132,9 +132,9 @@ public class ReportBuilder_test {
                 [ProbeAgentData("cpu", "", "{\"usagePercent\":20.0}", 900, "")])))
         ], history, [], None<TopologySample>)
 
-        @Assert(draft.html.contains(FIXED_SVG))
-        @Assert(draft.html.contains("</h4>${FIXED_SVG}</div>"))
-        @Assert(!draft.html.contains("<?xml"))
+        @Assert(String(draft.html).contains(FIXED_SVG))
+        @Assert(String(draft.html).contains("</h4>${FIXED_SVG}</div>"))
+        @Assert(!String(draft.html).contains("<?xml"))
     }
 
     @TestCase
@@ -151,8 +151,8 @@ public class ReportBuilder_test {
                 [ProbeAgentData("cpu", "", "{\"usagePercent\":20.0}", 900, "")])))
         ], history, [], None<TopologySample>)
 
-        @Assert(draft.html.contains(broken))
-        @Assert(countOf(draft.html, "<div class=\"fprobe-chart\">"), 1)
+        @Assert(String(draft.html).contains(broken))
+        @Assert(countOf(String(draft.html), "<div class=\"fprobe-chart\">"), 1)
     }
 
     /** 1.3：每个成功图表一个 `div.fprobe-chart`，标题含节点、指标与当前值。 */
@@ -169,11 +169,11 @@ public class ReportBuilder_test {
                 [ProbeAgentData("cpu", "", "{\"usagePercent\":95.0}", 900, "")])))
         ], history, [], None<TopologySample>)
 
-        @Assert(countOf(draft.html, "<div class=\"fprobe-chart\">"), 1)
-        @Assert(draft.html.contains(
+        @Assert(countOf(String(draft.html), "<div class=\"fprobe-chart\">"), 1)
+        @Assert(String(draft.html).contains(
             "<h4>web1 使用率 (cpu.usagePercent)：95.000000 %</h4>"))
-        @Assert(!draft.html.contains("<p>使用率 (cpu.usagePercent): 95.000000 %</p>"))
-        @Assert(!draft.html.contains("web1-cpu_usagePercent.svg"))
+        @Assert(!String(draft.html).contains("<p>使用率 (cpu.usagePercent): 95.000000 %</p>"))
+        @Assert(!String(draft.html).contains("web1-cpu_usagePercent.svg"))
     }
 
     /** 1.4：单图失败退化为纯文本行，其余图表照常内联。 */
@@ -207,9 +207,9 @@ public class ReportBuilder_test {
                 [ProbeAgentData("cpu", "", "{\"usagePercent\":95.0}", 900, "")])))
         ], history, [], None<TopologySample>)
 
-        @Assert(draft.html.contains("<p>iowait (cpu.iowaitPercent): 5.000000 %</p>"))
-        @Assert(countOf(draft.html, "<div class=\"fprobe-chart\">"), 1)
-        @Assert(draft.html.contains("<h4>web1 使用率 (cpu.usagePercent)：95.000000 %</h4>"))
+        @Assert(String(draft.html).contains("<p>iowait (cpu.iowaitPercent): 5.000000 %</p>"))
+        @Assert(countOf(String(draft.html), "<div class=\"fprobe-chart\">"), 1)
+        @Assert(String(draft.html).contains("<h4>web1 使用率 (cpu.usagePercent)：95.000000 %</h4>"))
         @Assert(warnings.size, 1)
         @Assert(warnings[0].contains("图表生成失败 web1 cpu.iowaitPercent"))
         @Assert(calls.size, 1)
@@ -230,12 +230,12 @@ public class ReportBuilder_test {
                 [ProbeAgentData("cpu", "", "{\"usagePercent\":95.0}", 900, "")])))
         ], FakeHistory(), [], Some(sample))
 
-        @Assert(draft.html.contains("<h2>拓扑</h2>"))
-        @Assert(countOf(draft.html, "<div class=\"fprobe-topology\">"), 1)
-        @Assert(draft.html.contains("<svg"))
-        @Assert(draft.text.contains("拓扑: 已内联（2 个设备 / 1 条链路）"))
-        @Assert(!draft.html.contains("topology.svg"))
-        @Assert(!draft.text.contains("topology.svg"))
+        @Assert(String(draft.html).contains("<h2>拓扑</h2>"))
+        @Assert(countOf(String(draft.html), "<div class=\"fprobe-topology\">"), 1)
+        @Assert(String(draft.html).contains("<svg"))
+        @Assert(String(draft.text).contains("拓扑: 已内联（2 个设备 / 1 条链路）"))
+        @Assert(!String(draft.html).contains("topology.svg"))
+        @Assert(!String(draft.text).contains("topology.svg"))
     }
 
     @TestCase
@@ -248,9 +248,9 @@ public class ReportBuilder_test {
                 [ProbeAgentData("cpu", "", "{\"usagePercent\":95.0}", 900, "")])))
         ], FakeHistory(), [], None<TopologySample>)
 
-        @Assert(draft.html.contains("<p>拓扑不可用</p>"))
-        @Assert(draft.text.contains("拓扑不可用"))
-        @Assert(countOf(draft.html, "<div class=\"fprobe-topology\">"), 0)
+        @Assert(String(draft.html).contains("<p>拓扑不可用</p>"))
+        @Assert(String(draft.text).contains("拓扑不可用"))
+        @Assert(countOf(String(draft.html), "<div class=\"fprobe-topology\">"), 0)
     }
 
     /** 1.6：节点名只进入转义后的标题，不构成 HTML 标记。 */
@@ -267,9 +267,9 @@ public class ReportBuilder_test {
                 [ProbeAgentData("cpu", "", "{\"usagePercent\":95.0}", 900, "")])))
         ], history, [], None<TopologySample>)
 
-        @Assert(draft.html.contains("&lt;img src=x onerror=alert(1)&gt;"))
-        @Assert(!draft.html.contains("<img src=x"))
-        @Assert(countOf(draft.html, "<div class=\"fprobe-chart\">"), 1)
+        @Assert(String(draft.html).contains("&lt;img src=x onerror=alert(1)&gt;"))
+        @Assert(!String(draft.html).contains("<img src=x"))
+        @Assert(countOf(String(draft.html), "<div class=\"fprobe-chart\">"), 1)
     }
 
     /** 1.7：结尾日志给出图表数与 HTML 字节数，不再出现批次目录。 */
@@ -316,11 +316,11 @@ public class ReportBuilder_test {
                 [ProbeAgentData("cpu", "", "{\"usagePercent\":30.0}", 900, "")])))
         ], history, [], Some(topology))
 
-        @Assert(draft.html.contains("<div class=\"fprobe-chart\">"))
-        @Assert(draft.html.contains("<svg"))
-        @Assert(draft.html.contains("<div class=\"fprobe-topology\">"))
-        @Assert(!draft.html.contains("<?xml"))
-        @Assert(!draft.html.contains(".svg"))
+        @Assert(String(draft.html).contains("<div class=\"fprobe-chart\">"))
+        @Assert(String(draft.html).contains("<svg"))
+        @Assert(String(draft.html).contains("<div class=\"fprobe-topology\">"))
+        @Assert(!String(draft.html).contains("<?xml"))
+        @Assert(!String(draft.html).contains(".svg"))
     }
 
     /** 1.8：拓扑渲染抛异常按不可用处理，报告不中断。 */
@@ -337,9 +337,9 @@ public class ReportBuilder_test {
                 [ProbeAgentData("cpu", "", "{\"usagePercent\":10.0}", 900, "")])))
         ], history, [], Some(sample))
 
-        @Assert(draft.html.contains("<p>拓扑不可用</p>"))
-        @Assert(draft.text.contains("拓扑不可用"))
-        @Assert(draft.html.contains("<div class=\"fprobe-chart\">"))
+        @Assert(String(draft.html).contains("<p>拓扑不可用</p>"))
+        @Assert(String(draft.text).contains("拓扑不可用"))
+        @Assert(String(draft.html).contains("<div class=\"fprobe-chart\">"))
     }
 
     /** 1.9：历史为空时记录跳过原因。 */

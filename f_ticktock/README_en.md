@@ -132,6 +132,26 @@ Conventions:
 - `delay` is a **Duration string** (annotation arguments must be compile-time constants, so a `Duration` expression cannot be used): units `d/h/m/s/ms/us/ns` may be concatenated, e.g. `'1s'`, `'500ms'`, `'1m30s'`; parsing follows `Duration.parse` of `fountain::f_data`.
 - A delayed task is registered with a CRON expression derived from "now + delay"; its precision is one second.
 
+### Timer tasks with aspect weaving
+
+When aspects (from `f_aspect`) must be weaved into timer task functions, decorate the class with `@WeavedTicktockTasks`. It is equivalent to using `@Pointcut` and `@TicktockTasks` together:
+```cj
+import fountain::f_ticktock.*
+import fountain::f_ticktock.macros.*
+import fountain::f_bean.*
+
+@WeavedTicktockTasks
+public class WeavedReportTasks {
+    @CronTask[cron: '0 0 8 * * *']
+    public func dailyReport(): Unit {
+        ...//runs every day at 08:00, through the aspect chain
+    }
+}
+```
+- `@WeavedTicktockTasks` expands to `@Pointcut` + `@TicktockTasks`: every public instance member function of the class is weaved into the aspect chain (including the timer task functions themselves, so a timer firing also passes through the aspects); at the same time, following the `@TicktockTasks` conventions, the class gets `@Bean` injected and its `@CronTask` / `@DelayedTask` methods are registered as timer tasks.
+- The weaving rules are defined by the aspect developer (see `f_aspect`); tasks run normally when no aspect matches.
+- Like `@TicktockTasks`, it may only decorate a class, and task methods must still be public, non-static and parameterless; `@WeavedTicktockTasks` takes no attributes.
+
 ## Public API overview
 
 | Type | Description |
@@ -139,7 +159,7 @@ Conventions:
 | `TicktockTaskDef` / `TicktockTask` / `CronTicktockTask` / `DelayedTicktockTask` | Task contracts and three task base classes |
 | `FuncCronTicktockTask` / `FuncInvocationTask` / `FuncInvocationCronTask` | Tasks expressed with functions/closures |
 | `DelayedPeriodic` | Execution mode of delayed tasks (`FixedRate` fixed rate / `FixedDelay` fixed delay) |
-| `@TicktockTasks` / `@CronTask` / `@DelayedTask` (`fountain::f_ticktock.macros`) | Declare tasks with annotations: `@TicktockTasks` on the class, `@CronTask` or `@DelayedTask` on methods |
+| `@TicktockTasks` / `@WeavedTicktockTasks` / `@CronTask` / `@DelayedTask` (`fountain::f_ticktock.macros`) | Declare tasks with annotations: `@TicktockTasks` on the class (which also injects `@Bean`), `@CronTask` or `@DelayedTask` on methods; when aspects must also be weaved in, use `@WeavedTicktockTasks` on the class instead (equivalent to `@Pointcut` + `@TicktockTasks`) |
 | `TicktockTaskAnnotation` | Common base class of `@CronTask` / `@DelayedTask` (sealed abstract) providing the static methods used to collect and register tasks |
 | `CronTicktockTaskImpl` / `DelayedTicktockTaskImpl` | Task implementations produced for annotated methods (used by the macro, may also be constructed directly) |
 | `TicktockUnit` and `SecondlyTicktockUnit`, `MinutelyTicktockUnit`, `HourlyTicktockUnit`, `MonthDailyTicktockUnit`, `MonthlyTicktockUnit`, `WeekDailyTicktockUnit`, `YearlyTicktockUnit` | Parsing units for the CRON time units |

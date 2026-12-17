@@ -37,7 +37,7 @@ class ProbeSlot {
  * - 失败时保留上一次成功的数据与时间戳；
  * - `warmup()` 在首帧前先取一轮建立差分基线，CPU 使用率不会从 0 开始。
  */
-public class ProbeRunner {
+protected class ProbeRunner {
     private let slots: Array<ProbeSlot>
     private let store: SnapshotStore
     private let clock: Clock
@@ -45,7 +45,7 @@ public class ProbeRunner {
     private let host: String
     private let warmupMs: Int64
 
-    public init(agents: Array<ProbeAgent>, store: SnapshotStore, clock: Clock, node!: String = "",
+    protected init(agents: Array<ProbeAgent>, store: SnapshotStore, clock: Clock, node!: String = "",
         host!: String = "", warmupMs!: Int64 = 200) {
         this.slots = Array<ProbeSlot>(agents.size) {i => ProbeSlot(agents[i])}
         this.store = store
@@ -60,7 +60,7 @@ public class ProbeRunner {
      *
      * 预热结果不发布；CPU/磁盘/网络探针在第二次取数时才有有效速率。
      */
-    public func warmup(): Unit {
+    protected func warmup(): Unit {
         for (slot in slots) {
             try {
                 slot.agent.data
@@ -74,7 +74,7 @@ public class ProbeRunner {
     }
 
     /** 执行一轮采集并整体替换快照；返回刚发布的快照。 */
-    public func tick(): ProbeSnapshot {
+    protected func tick(): ProbeSnapshot {
         let collectedAt = clock.nowMs()
         let entries = Array<ProbeAgentData>(slots.size) {i =>
             let slot = slots[i]
@@ -100,7 +100,7 @@ public class ProbeRunner {
     }
 
     /** 最近一次发布的快照；不触发采集。 */
-    public func snapshot(): ProbeSnapshot {
+    protected func snapshot(): ProbeSnapshot {
         store.collect()
     }
 }

@@ -97,7 +97,7 @@ protected class BackupReplicator {
     }
 
     /** 当前待发送条目数（测试与运维观测用）。 */
-    public prop pendingCount: Int64 {
+    protected prop pendingCount: Int64 {
         get() {
             synchronized(lock) {
                 pending.size
@@ -191,7 +191,7 @@ protected class BackupReplicator {
             let payload = MQBackupPayload(transport.selfIndex, first.topic, first.queueIndex, records, states,
                 cursors: cursors)
             let message = MQProtocol.publishBackup(payload)
-            let failed = ArrayList<Int64>()
+            let failed: ArrayList<Int64> @ local! = ArrayList<Int64>() @ local!
             for (target in group.targets) {
                 match (transport.send(target, message)) {
                     case Some(_) => ()
@@ -201,7 +201,10 @@ protected class BackupReplicator {
                 }
             }
             if (failed.size > 0) {
-                let dest = failed.toArray()
+                let dest = Array<Int64>(failed.size, repeat: 0)
+                for (fi in 0..failed.size) {
+                    dest[fi] = failed[fi]
+                }
                 for (item in items) {
                     item.remainingTargets = dest
                     retry.add(item)
@@ -316,13 +319,13 @@ protected class BackupReplicator {
         log.warn(message)
     }
 
-    private static func joinNodes(nodes: Array<Int64>): String {
-        let buf = StringBuilder()
+    private static exclave func joinNodes(nodes: Array<Int64> @ local?): String @ local! {
+        let buf: StringBuilder @ local! = StringBuilder() @ local!
         for (i in 0..nodes.size) {
             if (i > 0) {
                 buf.append(",")
             }
-            buf.append(nodes[i].toString())
+            buf.append(nodes[i])
         }
         buf.toString()
     }

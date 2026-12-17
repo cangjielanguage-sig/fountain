@@ -28,31 +28,31 @@ import fountain::fprobe.rpc.NodeEndpoint
  * 解析与校验分离：`load` 只读取并保留原始错误，`validate` 一次返回全部问题，
  * 让进程能在监听端口之前打印完整原因并退出 2。
  */
-public class AgentSettings {
-    public var port: UInt16 = 12323
+protected class AgentSettings {
+    protected var port: UInt16 = 12323
     /** 集群内唯一的节点编号；0 会被 f_protocol 拒绝。 */
-    public var hostId: Int64 = 1
-    public var host: String = defaultHost()
-    public var intervalMs: Int64 = 5000
-    public var customDir: String = "./custom"
-    public var customFailFast: Bool = true
-    public var diskExcludeFs: Array<String> = ["tmpfs", "devtmpfs", "overlay", "squashfs"]
+    protected var hostId: Int64 = 1
+    protected var host: String = defaultHost()
+    protected var intervalMs: Int64 = 5000
+    protected var customDir: String = "./custom"
+    protected var customFailFast: Bool = true
+    protected var diskExcludeFs: Array<String> = ["tmpfs", "devtmpfs", "overlay", "squashfs"]
     /** `probe_serviceTargets` 的原始 `name@url` 项，由服务探针逐项解析。 */
-    public var serviceTargets: Array<String> = []
-    public var mvcHealthUrl: String = ""
-    public var rpcHealthTargets: Array<NodeEndpoint> = []
-    public var snmpDevices: Array<SnmpDevice> = []
-    public var ipmiEnabled: Bool = false
-    public var smartDevices: Array<String> = []
-    public var networkInterfaces: Array<String> = []
-    public var httpTimeoutMs: Int64 = 2000
-    public var commandTimeoutMs: Int64 = 3000
+    protected var serviceTargets: Array<String> = []
+    protected var mvcHealthUrl: String = ""
+    protected var rpcHealthTargets: Array<NodeEndpoint> = []
+    protected var snmpDevices: Array<SnmpDevice> = []
+    protected var ipmiEnabled: Bool = false
+    protected var smartDevices: Array<String> = []
+    protected var networkInterfaces: Array<String> = []
+    protected var httpTimeoutMs: Int64 = 2000
+    protected var commandTimeoutMs: Int64 = 3000
 
     private var errors = ArrayList<String>()
 
     private init() {}
 
-    public static func load(): AgentSettings {
+    protected static func load(): AgentSettings {
         let settings = AgentSettings()
 
         match (configString("probe_port")) {
@@ -132,7 +132,7 @@ public class AgentSettings {
         settings
     }
 
-    public func validate(): Array<String> {
+    protected func validate(): Array<String> {
         errors.toArray()
     }
 
@@ -141,7 +141,7 @@ public class AgentSettings {
      *
      * 只能在 `validate()` 通过之后调用，避免把非法端口带进 RPC 初始化。
      */
-    public func apply(): Unit {
+    protected func apply(): Unit {
         Config.set([("rpcServer_port", port)])
         Config.set([("protocol_hostId", hostId)])
     }

@@ -22,7 +22,7 @@ import fountain::f_probe.{ProbeAgent, ProbeErrorCode, ProbeException}
 
 /** `cpu` 监控项的数据形状。 */
 @DataAssist[props fields]
-public class CpuSample {
+protected class CpuSample {
     private var usagePercent: Float64 = 0.0
     private var iowaitPercent: Float64 = 0.0
     private var load1: Float64 = 0.0
@@ -30,9 +30,9 @@ public class CpuSample {
     private var load15: Float64 = 0.0
     private var cores: Int64 = 0
 
-    public init() {}
+    protected init() {}
 
-    public init(usagePercent: Float64, iowaitPercent: Float64, load1: Float64, load5: Float64, load15: Float64,
+    protected init(usagePercent: Float64, iowaitPercent: Float64, load1: Float64, load5: Float64, load15: Float64,
         cores: Int64) {
         this.usagePercent = usagePercent
         this.iowaitPercent = iowaitPercent
@@ -49,14 +49,14 @@ public class CpuSample {
  * `/proc/stat` 是累计时间片，第一次采样只建立基线；之后按总时间片增量计算
  * 使用率，按 iowait 增量计算 iowait 占比。逻辑核数从每核 `cpuN` 行统计。
  */
-public class CpuProbe <: ProbeAgent {
+protected class CpuProbe <: ProbeAgent {
     private let reader: ProcReader
     private var hasBaseline = false
     private var lastTotal: Int64 = 0
     private var lastIdle: Int64 = 0
     private var lastIowait: Int64 = 0
 
-    public init(reader: ProcReader) {
+    protected init(reader: ProcReader) {
         this.reader = reader
     }
 
@@ -74,8 +74,8 @@ public class CpuProbe <: ProbeAgent {
             let (load1, load5, load15) = parseLoad(loadavg)
             let cores = countCores(stat)
 
-            var usage = 0.0
-            var iowaitPercent = 0.0
+            var usage: Float64 = 0.0
+            var iowaitPercent: Float64 = 0.0
             if (hasBaseline) {
                 let totalDelta = total - lastTotal
                 if (totalDelta > 0) {
@@ -115,13 +115,13 @@ private func parseAggregate(text: String): (Int64, Int64, Int64) {
         if (tokens.size < 6) {
             throw ProbeException(ProbeErrorCode.COLLECT, '/proc/stat 的 cpu 行字段不足: "${line.trimAscii()}"')
         }
-        let values = ArrayList<Int64>()
+        let values: ArrayList<Int64> @ local! = ArrayList<Int64>() @ local!
         let limit = if (tokens.size > 9) {
             9
         } else {
             tokens.size
         }
-        var index = 1
+        var index: Int64 = 1
         while (index < limit) {
             match (tryInt64(tokens[index])) {
                 case Some(value) => values.add(value)
@@ -133,7 +133,7 @@ private func parseAggregate(text: String): (Int64, Int64, Int64) {
         if (values.size < 5) {
             throw ProbeException(ProbeErrorCode.COLLECT, "/proc/stat 的 cpu 行字段不足")
         }
-        var total = 0
+        var total: Int64 = 0
         for (value in values) {
             total += value
         }
@@ -157,7 +157,7 @@ private func parseLoad(text: String): (Float64, Float64, Float64) {
 }
 
 private func countCores(text: String): Int64 {
-    var count = 0
+    var count: Int64 = 0
     for (line in text.split("\n")) {
         let tokens = splitWhitespace(line)
         if (tokens.isEmpty()) {
@@ -172,7 +172,7 @@ private func countCores(text: String): Int64 {
 }
 
 private func allDigits(name: String): Bool {
-    var index = 3
+    var index: Int64 = 3
     let runes = name.toRuneArray()
     while (index < runes.size) {
         let value = UInt32(runes[index])

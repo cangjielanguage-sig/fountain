@@ -17,7 +17,6 @@ package fountain::fhydra
 
 import std.collection.*
 
-import fountain::f_base.StringGenerator
 import fountain::f_data.*
 import fountain::f_hydra.*
 import fountain::f_jsonrpc.*
@@ -32,7 +31,7 @@ import fountain::f_jsonrpc.macros.*
  */
 @JsonRpc[namespace: hydra]
 public class HydraRpc {
-    private static let store = FStoreVectorStore(HydraConfig.dataPath())
+    private static let store = FStoreVectorStore(String(HydraConfig.dataPath()))
     private static let BAD_PARAMS: Int64 = -32602
 
     public init() {
@@ -44,7 +43,7 @@ public class HydraRpc {
      * 只影响新写入的记录；已有数据要换白名单时，需另调
      * `FStoreVectorStore.rebuildFilterEntries(collection)` 重建倒排。
      */
-    public static func configure(): Unit {
+    protected static func configure(): Unit {
         // 与上次持久化的白名单比对：变了就重建全部集合的倒排（返回重建条数，这里不关心）
         let rebuilt = store.applyFilterFields(HydraConfig.filterFields())
         let _ = rebuilt
@@ -214,10 +213,10 @@ public class HydraRpc {
                                  param: UpsertParam): VectorRecord {
         let vectors = HashMap<String, Array<Float64>>()
         if(!param.titleDense.isEmpty()){
-            vectors['title'] = param.titleDense.toArray()
+            vectors['title'] = param.titleDense.unsafeData()
         }
         if(!param.contentDense.isEmpty()){
-            vectors['content'] = param.contentDense.toArray()
+            vectors['content'] = param.contentDense.unsafeData()
         }
         let sparse = HashMap<Int64, Float64>()
         for(index in 0..param.tokenIds.size){
@@ -282,27 +281,6 @@ public class HydraRpc {
         dto
     }
 
-    private static func hitsJson(hits: ArrayList<VectorHit>): String {
-        let text = StringGenerator()
-        text.append('{"hits":[')
-        for(index in 0..hits.size){
-            if(index > 0){
-                text.append(r',')
-            }
-            let hit = hits[index]
-            text.append("{\"id\":")
-                .append(jsonQuote(hit.id))
-                .append(",\"payload\":")
-                .append(jsonQuote(hit.payload))
-                .append(",\"score\":")
-                .append(hit.score)
-                .append("}")
-        }
-        text.append(r']')
-        text.append(r'}')
-        text.toString()
-    }
-
     private static func recordDto(record: VectorRecord): RecordDto {
         let dto = RecordDto()
         dto.found = true
@@ -328,26 +306,4 @@ public class HydraRpc {
         dto
     }
 
-    private static func jsonQuote(text: String): String {
-        let result = StringGenerator()
-        result.append(r'"')
-        for(byte in text.toArray()){
-            let ch = UInt8(byte)
-            if(ch == 34u8){
-                result.append('\\"')
-            }else if(ch == 92u8){
-                result.append('\\\\')
-            }else if(ch == 10u8){
-                result.append('\\n')
-            }else if(ch == 13u8){
-                result.append('\\r')
-            }else if(ch == 9u8){
-                result.append('\\t')
-            }else{
-                result.append(String.fromUtf8([ch]))
-            }
-        }
-        result.append(r'"')
-        result.toString()
-    }
 }

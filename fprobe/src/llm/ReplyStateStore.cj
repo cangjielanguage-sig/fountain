@@ -17,6 +17,7 @@ package fountain::fprobe.llm
 
 import std.collection.ArrayList
 import fountain::f_data.*
+import fountain::f_base.*
 import fountain::f_io.*
 
 /**
@@ -25,13 +26,13 @@ import fountain::f_io.*
  * 文件是 JSON 字符串数组，按处理顺序保存；只保留最近 `capacity` 条。文件损坏
  * 时记录 WARN 并以空集合启动，不阻止进程启动。
  */
-public class ReplyStateStore {
+protected class ReplyStateStore {
     private let path: Path
     private let capacity: Int64
     private let logWarning: (String) -> Unit
     private let ids = ArrayList<String>()
 
-    public init(path: String, capacity!: Int64 = 1000,
+    protected init(path: String, capacity!: Int64 = 1000,
         logWarning!: (String) -> Unit = {message => eprintln(message)}) {
         this.path = Path(path)
         this.capacity = capacity
@@ -39,7 +40,7 @@ public class ReplyStateStore {
         load()
     }
 
-    public func isHandled(id: String): Bool {
+    protected func isHandled(id: String): Bool {
         ids.contains(id)
     }
 
@@ -48,7 +49,7 @@ public class ReplyStateStore {
     }
 
     /** 记录已处理 id 并落盘；重复 id 不会重复写入。 */
-    public func markHandled(id: String): Unit {
+    protected func markHandled(id: String): Unit {
         if (id.isEmpty() || ids.contains(id)) {
             return
         }
@@ -68,7 +69,8 @@ public class ReplyStateStore {
                     let loaded = ArrayList<String>()
                     for (item in array) {
                         match (item) {
-                            case value: JsonString => loaded.add(value.value)
+                            case value: JsonString =>
+                                loaded.add(value.value)
                             case _ => throw Exception("回复状态文件包含非字符串项")
                         }
                     }
@@ -101,7 +103,7 @@ public class ReplyStateStore {
             for (id in ids) {
                 array.add(JsonString(id))
             }
-            File.writeTo(path, array.toString().toArray())
+            File.writeTo(path, array.toString().unsafeBytes())
         } catch (e: Exception) {
             logWarning('回复状态文件写入失败: ${path} (${e.message})')
         } catch (e: Error) {

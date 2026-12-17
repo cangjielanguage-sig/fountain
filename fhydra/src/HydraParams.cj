@@ -23,24 +23,24 @@ import fountain::f_data.macros.DataAssist
 /** upsert 参数：过滤字段用显式三件套，避免 JSON 嵌套映射的不确定性 */
 @DataAssist[fields props]
 public class UpsertParam {
-    public var collection: String = ''
-    public var id: String = ''
-    public var payload: String = ''
-    public var dense: Array<Float64> = Array<Float64>()
+    protected var collection: String = ''
+    protected var id: String = ''
+    protected var payload: String = ''
+    protected var dense: Array<Float64> = Array<Float64>()
     /** f32 小端原始字节的 Base64；非空时优先于 `dense` */
-    public var denseB64: String = ''
-    public var kind: String = ''
-    public var saveDay: String = ''
-    public var tags: String = ''
+    protected var denseB64: String = ''
+    protected var kind: String = ''
+    protected var saveDay: String = ''
+    protected var tags: String = ''
     /** 命名 dense（方案 C）：标题向量 */
-    public var titleDense: ArrayList<Float64> = ArrayList<Float64>()
+    protected var titleDense: ArrayList<Float64> = ArrayList<Float64>()
     /** 命名 dense（方案 C）：正文字向量 */
-    public var contentDense: ArrayList<Float64> = ArrayList<Float64>()
+    protected var contentDense: ArrayList<Float64> = ArrayList<Float64>()
     /** 业务时间（epoch 秒），ids 排序用 */
-    public var saveTime: Int64 = 0
+    protected var saveTime: Int64 = 0
     /** sparse：tokenIds 与 weights 一一对应 */
-    public var tokenIds: ArrayList<Int64> = ArrayList<Int64>()
-    public var weights: ArrayList<Float64> = ArrayList<Float64>()
+    protected var tokenIds: ArrayList<Int64> = ArrayList<Int64>()
+    protected var weights: ArrayList<Float64> = ArrayList<Float64>()
 
     public init() {
     }
@@ -48,8 +48,8 @@ public class UpsertParam {
 
 @DataAssist[fields props]
 public class GetParam {
-    public var collection: String = ''
-    public var id: String = ''
+    protected var collection: String = ''
+    protected var id: String = ''
 
     public init() {
     }
@@ -57,8 +57,8 @@ public class GetParam {
 
 @DataAssist[fields props]
 public class RemoveParam {
-    public var collection: String = ''
-    public var id: String = ''
+    protected var collection: String = ''
+    protected var id: String = ''
 
     public init() {
     }
@@ -66,16 +66,16 @@ public class RemoveParam {
 
 @DataAssist[fields props]
 public class SearchParam {
-    public var collection: String = ''
+    protected var collection: String = ''
     /** `dense`（默认）/ `title` / `content` */
-    public var field: String = 'dense'
-    public var dense: Array<Float64> = Array<Float64>()
+    protected var field: String = 'dense'
+    protected var dense: Array<Float64> = Array<Float64>()
     /** f32 小端原始字节的 Base64；非空时优先于 `dense` */
-    public var denseB64: String = ''
-    public var limit: Int64 = 10
-    public var kind: String = ''
-    public var saveDay: String = ''
-    public var tags: String = ''
+    protected var denseB64: String = ''
+    protected var limit: Int64 = 10
+    protected var kind: String = ''
+    protected var saveDay: String = ''
+    protected var tags: String = ''
 
     public init() {
     }
@@ -83,13 +83,13 @@ public class SearchParam {
 
 @DataAssist[fields props]
 public class SparseParam {
-    public var collection: String = ''
-    public var tokenIds: Array<Int64> = Array<Int64>()
-    public var weights: Array<Float64> = Array<Float64>()
-    public var limit: Int64 = 10
-    public var kind: String = ''
-    public var saveDay: String = ''
-    public var tags: String = ''
+    protected var collection: String = ''
+    protected var tokenIds: Array<Int64> = Array<Int64>()
+    protected var weights: Array<Float64> = Array<Float64>()
+    protected var limit: Int64 = 10
+    protected var kind: String = ''
+    protected var saveDay: String = ''
+    protected var tags: String = ''
 
     public init() {
     }
@@ -97,7 +97,7 @@ public class SparseParam {
 
 @DataAssist[fields props]
 public class CollectionParam {
-    public var collection: String = ''
+    protected var collection: String = ''
 
     public init() {
     }
@@ -105,11 +105,11 @@ public class CollectionParam {
 
 @DataAssist[fields props]
 public class IdsParam {
-    public var collection: String = ''
-    public var offset: Int64 = 0
-    public var limit: Int64 = 100
+    protected var collection: String = ''
+    protected var offset: Int64 = 0
+    protected var limit: Int64 = 100
     /** 元数据过滤：多字段 AND、单字段多值 OR；为空表示不过滤 */
-    public var filters: HashMap<String, String> = HashMap<String, String>()
+    protected var filters: HashMap<String, String> = HashMap<String, String>()
 
     public init() {
     }
@@ -117,8 +117,8 @@ public class IdsParam {
 
 @DataAssist[fields props]
 public class BuildIndexParam {
-    public var collection: String = ''
-    public var clusters: Int64 = 0
+    protected var collection: String = ''
+    protected var clusters: Int64 = 0
 
     public init() {
     }
@@ -126,9 +126,9 @@ public class BuildIndexParam {
 
 @DataAssist[fields props]
 public class RerankParam {
-    public var collection: String = ''
-    public var ids: ArrayList<String> = ArrayList<String>()
-    public var colbert: Array<Array<Float64>> = Array<Array<Float64>>()
+    protected var collection: String = ''
+    protected var ids: ArrayList<String> = ArrayList<String>()
+    protected var colbert: Array<Array<Float64>> = Array<Array<Float64>>()
 
     public init() {
     }
@@ -136,8 +136,8 @@ public class RerankParam {
 
 @DataAssist[fields props]
 public class ExportParam {
-    public var collection: String = ''
-    public var targetCollection: String = ''
+    protected var collection: String = ''
+    protected var targetCollection: String = ''
 
     public init() {
     }
@@ -145,8 +145,8 @@ public class ExportParam {
 
 @DataAssist[fields props]
 public class TtlParam {
-    public var collection: String = ''
-    public var seconds: Int64 = 0
+    protected var collection: String = ''
+    protected var seconds: Int64 = 0
 
     public init() {
     }

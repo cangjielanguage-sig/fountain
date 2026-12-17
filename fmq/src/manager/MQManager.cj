@@ -28,7 +28,7 @@ import fountain::f_protocol.default.{Message, Command}
 /**
  * `fmq manager`：七个子命令，每个命令「建连 → 单次请求 → 渲染 → 关闭」。
  */
-public class MQManager {
+protected class MQManager {
     private static let CONNECTION_FAILED = "无法连接消息队列服务"
     private static let TIMEOUT = Duration.second * 5
 
@@ -36,13 +36,13 @@ public class MQManager {
     /** 输出出口：CLI 默认打印，用例注入收集器后断言完整文本。 */
     private let sink: (String) -> Unit
 
-    public init(args: MQManagerArgs) {
+    protected init(args: MQManagerArgs) {
         this.args = args
         this.sink = {line => println(line)}
     }
 
     /** 注入输出出口（用例断言输出文案，不依赖 stdout 重定向）。 */
-    public init(args: MQManagerArgs, sink: (String) -> Unit) {
+    protected init(args: MQManagerArgs, sink: (String) -> Unit) {
         this.args = args
         this.sink = sink
     }
@@ -51,7 +51,7 @@ public class MQManager {
         sink(line)
     }
 
-    public func run(): Int64 {
+    protected func run(): Int64 {
         if (args.server.isEmpty()) {
             emit(MQManagerOutput.error(CONNECTION_FAILED))
             return 1
@@ -96,12 +96,12 @@ public class MQManager {
                     stats(args.operands[0])
                 }
             case _ =>
-                emit(MQManagerArgs.helpText())
+                emit(String(MQManagerArgs.helpText()))
                 2
         }
     }
 
-    public func registerTopic(topic: String, queueNum: Int64, delayingMs!: Int64 = 0): Int64 {
+    protected func registerTopic(topic: String, queueNum: Int64, delayingMs!: Int64 = 0): Int64 {
         if (!MQTopic.isValid(topic)) {
             return invalidTopic(topic)
         }
@@ -123,7 +123,7 @@ public class MQManager {
         }
     }
 
-    public func deleteTopic(topic: String): Int64 {
+    protected func deleteTopic(topic: String): Int64 {
         if (!MQTopic.isValid(topic)) {
             return invalidTopic(topic)
         }
@@ -133,7 +133,7 @@ public class MQManager {
         }
     }
 
-    public func registerSubscriber(topic: String, group: String): Int64 {
+    protected func registerSubscriber(topic: String, group: String): Int64 {
         if (!MQTopic.isValid(topic)) {
             return invalidTopic(topic)
         }
@@ -147,7 +147,7 @@ public class MQManager {
         }
     }
 
-    public func deleteSubscribeGroup(topic: String, group: String): Int64 {
+    protected func deleteSubscribeGroup(topic: String, group: String): Int64 {
         if (!MQTopic.isValid(topic)) {
             return invalidTopic(topic)
         }
@@ -161,7 +161,7 @@ public class MQManager {
         }
     }
 
-    public func listTopics(): Int64 {
+    protected func listTopics(): Int64 {
         withClient {client =>
             match (requestSnapshot(client)) {
                 case SnapshotOutcome.Unreachable => connectionFailed()
@@ -174,7 +174,7 @@ public class MQManager {
         }
     }
 
-    public func listSubscribeGroups(topic: String): Int64 {
+    protected func listSubscribeGroups(topic: String): Int64 {
         if (!MQTopic.isValid(topic)) {
             return invalidTopic(topic)
         }
@@ -201,7 +201,7 @@ public class MQManager {
         }
     }
 
-    public func stats(topic: String): Int64 {
+    protected func stats(topic: String): Int64 {
         // 空串表示「全部主题」，非空必须是绝对路径
         if (!topic.isEmpty() && !MQTopic.isValid(topic)) {
             return invalidTopic(topic)

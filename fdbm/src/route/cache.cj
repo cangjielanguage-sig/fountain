@@ -37,7 +37,7 @@ protected class PartitionCache <: Resource {
     private let closed_ = AtomicBool(false)
     private var capacityWarned: Bool = false
 
-    public init(path: String, expire: ?Duration, size: Int64) {
+    protected init(path: String, expire: ?Duration, size: Int64) {
         this.store = Store(path)
         this.expire = expire
         this.capacity = size
@@ -51,7 +51,7 @@ protected class PartitionCache <: Resource {
         this.count_ = existing
     }
 
-    public func get(logical: String, table: String, column: String, value: String): ?String {
+    protected func get(logical: String, table: String, column: String, value: String): ?String {
         synchronized(lock) {
             // 关闭与读写必须共用同一把锁：否则检查通过后 close() 关掉 store，读写会抛非 CACHE 异常（G15）
             if (closed_.load()) {
@@ -64,7 +64,7 @@ protected class PartitionCache <: Resource {
         }
     }
 
-    public func put(logical: String, table: String, column: String, value: String,
+    protected func put(logical: String, table: String, column: String, value: String,
         physical: String): Unit {
         let key = keyOf(logical, table, column, value)
         synchronized(lock) {
@@ -89,7 +89,7 @@ protected class PartitionCache <: Resource {
         }
     }
 
-    public func remove(logical: String, table: String, column: String, value: String): Unit {
+    protected func remove(logical: String, table: String, column: String, value: String): Unit {
         synchronized(lock) {
             if (closed_.load()) {
                 throw FdbmException(DbdErrorCode.CACHE, 'partition cache is closed')
@@ -100,7 +100,7 @@ protected class PartitionCache <: Resource {
         }
     }
 
-    public func count(): Int64 {
+    protected func count(): Int64 {
         synchronized(lock) {
             count_
         }

@@ -23,7 +23,7 @@ import fountain::f_probe.{ProbeAgent, ProbeErrorCode, ProbeException}
 
 /** 单个网卡的质量指标；字节数为累计值，速率为相邻采样差分。 */
 @DataAssist[props fields]
-public class NetworkInterface {
+protected class NetworkInterface {
     private var name: String = ""
     private var rxBytes: Int64 = 0
     private var txBytes: Int64 = 0
@@ -34,9 +34,9 @@ public class NetworkInterface {
     private var errorPercent: Float64 = 0.0
     private var tcpRetransPercent: Float64 = 0.0
 
-    public init() {}
+    protected init() {}
 
-    public init(name: String, rxBytes: Int64, txBytes: Int64, rxBytesPerSec: Float64, txBytesPerSec: Float64,
+    protected init(name: String, rxBytes: Int64, txBytes: Int64, rxBytesPerSec: Float64, txBytesPerSec: Float64,
         bandwidthPercent: Float64, dropPercent: Float64, errorPercent: Float64, tcpRetransPercent: Float64) {
         this.name = name
         this.rxBytes = rxBytes
@@ -52,12 +52,12 @@ public class NetworkInterface {
 
 /** `network` 监控项的数据形状。 */
 @DataAssist[props fields]
-public class NetworkSample {
+protected class NetworkSample {
     private var interfaces: Array<NetworkInterface> = []
 
-    public init() {}
+    protected init() {}
 
-    public init(interfaces: Array<NetworkInterface>) {
+    protected init(interfaces: Array<NetworkInterface>) {
         this.interfaces = interfaces
     }
 }
@@ -104,7 +104,7 @@ struct SnmpCounters {
  * 文件缺失或为 0 时带宽占比保持 0，不影响其它指标。`probe_networkInterfaces`
  * 非空时只保留白名单网卡。
  */
-public class NetworkProbe <: ProbeAgent {
+protected class NetworkProbe <: ProbeAgent {
     private let reader: ProcReader
     private let whitelist: HashSet<String>
     private let nowMs: () -> Int64
@@ -114,11 +114,11 @@ public class NetworkProbe <: ProbeAgent {
     private var hasSnmpBaseline = false
     private var previousSnmp = SnmpCounters(0, 0)
 
-    public init(reader: ProcReader, whitelist: Array<String>) {
+    protected init(reader: ProcReader, whitelist: Array<String>) {
         this(reader, whitelist, {=> networkNowMs()})
     }
 
-    public init(reader: ProcReader, whitelist: Array<String>, nowMs: () -> Int64) {
+    protected init(reader: ProcReader, whitelist: Array<String>, nowMs: () -> Int64) {
         this.reader = reader
         this.whitelist = HashSet<String>()
         for (name in whitelist) {
@@ -154,10 +154,10 @@ public class NetworkProbe <: ProbeAgent {
                     previous[current.name] = current
                     continue
                 }
-                var rxPerSec = 0.0
-                var txPerSec = 0.0
-                var dropPercent = 0.0
-                var errorPercent = 0.0
+                var rxPerSec: Float64 = 0.0
+                var txPerSec: Float64 = 0.0
+                var dropPercent: Float64 = 0.0
+                var errorPercent: Float64 = 0.0
                 match (previous.get(current.name)) {
                     case Some(last) =>
                         if (elapsed > 0) {
@@ -301,7 +301,7 @@ private func parseSnmp(text: String): SnmpCounters {
 }
 
 private func snmpValue(header: Array<String>, values: Array<String>, name: String): Int64 {
-    var index = 0
+    var index: Int64 = 0
     while (index < header.size) {
         if (header[index] == name && index < values.size) {
             match (tryInt64(values[index])) {

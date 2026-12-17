@@ -311,6 +311,10 @@
 | 用旧集合造新集合 | `let dst = ArrayList<T>(); for (x in src) { dst.add(x) }` | `ArrayList<T>(src)` / `HashSet<T>(src)`（旧集合作构造参数） |
 | 重复构造相同字符串 | 同一函数体内插值串、StringGenerator、StringBuilder、`+` 反复算出同一段文本 | 构造一次存局部变量复用（锁内/循环内再算同样内容尤其要提） |
 | 值拼进 SQL | SQL 文本里 `'${id}'`、`"=${name}"`、手工拼 `IN (${quoted})` | `RootDAO` 的 `arg(...)` / `IN(...)` / `meet(...).IN(...)`，或其他构造 SQL 的函数（天然占位符） |
+| 冗余 String 重建 | `String.fromUtf8(s.toArray())`（`s` 已是 String） | 直接使用 `s`（`fromUtf8` 只用于字节序列转字符串） |
+| 冗余 String 拷贝 | `String(otherString)`（内容相同、非类型转换） | 直接使用 `otherString`，禁止防御性/凑模式拷贝 |
+| 为凑 `@local!` 制造拷贝 | `String(otherString.toArray())`；`out[i] = String(result[i])` 复制 String 数组；复制 `ArrayList`/`Array` 仅为满足 `@local!` | 直接用原值；只读视图用 `unsafeData()`/`unsafeBytes()`；让接收者不标 `@local!` 或仅在外部边界单点复制；**禁止** `String(otherString.toArray())` 与容器复制 |
+| 可执行项目缺 local!/exclave | `output-type = "executable"` 项目的对象函数参数/返回/局部变量/构造函数参数未尽量 `@local!`，或模块自有构造函数未尽量 `exclave` | 按 §9.1 改；但**仅限该 executable 项目，不蔓延到其依赖模块** |
 
 改前 / 改后（判据与写法都以此为准）：
 
@@ -359,6 +363,19 @@ if (row.get('k') == 'b') { log.info('key=' + key + ' not found') }
 let msg = StringGenerator('key=').append(key).append(' not found').toString()
 if (row.get('k') == 'a') { log.info(msg) }
 if (row.get('k') == 'b') { log.info(msg) }
+```
+
+```cangjie
+// ⑤ 字符串直接使用 / 禁止为 local! 制造拷贝
+// ✗
+let s2 = String.fromUtf8(s.toArray())          // s 已是 String
+let copy = String(otherString)                 // 冗余拷贝
+let out = Array<String>(result.size, repeat: "")
+for (i in 0..result.size) { out[i] = String(result[i]) }   // 为凑 local! 复制 Array
+// ✓
+let s2 = s
+let copy = otherString
+let out = result.unsafeData()                  // 只读视图；接收者模式冲突时让接收者保持堆/不标 @local!
 ```
 
 SQL 判据补充：
@@ -433,6 +450,19 @@ local mode 用类型描述"对象不离开当前函数"，运行时把这类对�
 | 高频短生命周期临时对象的分配热点 | 需要分配量 / 峰值内存证据，不能只凭"临时对象多" |
 | 峰值内存高、GC 后 RSS 不回落 | 先按 `mem §1` 排除长期强引用与无界容器，再看 local region 是否受益 |
 | 已启用 local mode 的模块与未启用的模块混链 | 编译产物不保证跨 SDK 兼容；同包及其依赖须同版本 SDK 编译 |
+
+### 9.1 可执行项目的 `@local!` / `exclave` 硬约定（审查必查）
+
+> **适用范围仅为 `cjpm.toml` 中 `output-type = "executable"` 的项目**。**不要蔓延到 executable 项目依赖的模块/库**——被 executable 直接或间接依赖的模块不因本约定改成 `@local!` / `exclave`；审查时也不得要求这些依赖模块跟随改造。
+
+- 对象类型（`String`、`Array`、`Option`、模块自有 `class`/`struct`/`enum`、集合等）的**函数参数类型、函数返回类型、局部变量声明、构造函数参数类型**要尽量标 `@local!`。
+- 模块自有类型（非外部/标准接口强制堆边界）的构造函数尽量声明为 `exclave`（`exclave init(this @ local!, ...)`，参数尽量 `@local!`）。
+- **冲突优先级**：当 `unsafeData()` / `unsafeBytes()` / `toString()` 与 `@local!` 冲突时，**以 `unsafeData()` / `unsafeBytes()` 优先**——优先保留只读视图 API；放宽/去掉接收者及相关参数返回上的 `@local!`，必要时仅在最小外部边界单点转接，不要退回 `toArray()`。
+- **禁止为凑 `@local!` 制造拷贝**：
+  - 不得出现 `String(otherString.toArray())`；
+  - 不得为了满足 `@local!` 复制 `ArrayList` / `Array`（包括逐元素复制字符串数组 `for (...) { out[i] = String(result[i]) }`）；
+  - 只读集合/字符串转数组优先 `unsafeData()` / `unsafeBytes()`；模式冲突按上一条让接收者不标 `@local!`。
+- 上述违规按缺陷/一般或严重报告（按影响判级）；「local mode 优化收益」仍须按本节的性能测试数据要求，不能用「已经标了 `@local!`」替代数据。
 
 改造可行性必须写清的约束（缺一条就只能是「待验证假设」）：
 

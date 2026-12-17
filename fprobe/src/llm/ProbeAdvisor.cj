@@ -20,7 +20,7 @@ import fountain::fprobe.supervisor.NodeState
 import fountain::fprobe.tui.HistorySource
 
 /** 智能体触发方式。 */
-public enum LlmTrigger <: Equatable<LlmTrigger> {
+protected enum LlmTrigger <: Equatable<LlmTrigger> {
     | ALARM
     | INTERVAL
     | BOTH
@@ -32,7 +32,7 @@ public enum LlmTrigger <: Equatable<LlmTrigger> {
         }
     }
 
-    public static func parse(value: String): LlmTrigger {
+    protected static func parse(value: String): LlmTrigger {
         match (value.trimAscii().toAsciiLower()) {
             case "interval" => INTERVAL
             case "both" => BOTH
@@ -40,11 +40,11 @@ public enum LlmTrigger <: Equatable<LlmTrigger> {
         }
     }
 
-    public func includesAlarm(): Bool {
+    protected func includesAlarm(): Bool {
         this == ALARM || this == BOTH
     }
 
-    public func includesInterval(): Bool {
+    protected func includesInterval(): Bool {
         this == INTERVAL || this == BOTH
     }
 }
@@ -55,7 +55,7 @@ public enum LlmTrigger <: Equatable<LlmTrigger> {
  * 关闭时不构造提示词、不调用模型；模型异常/空响应只记录 ERROR，不影响调用方
  * 的拉取、告警与报告。
  */
-public class ProbeAdvisor {
+protected class ProbeAdvisor {
     private let enabled: Bool
     private let trigger: LlmTrigger
     private let client: LlmClient
@@ -63,7 +63,7 @@ public class ProbeAdvisor {
     private let historyPoints: Int64
     private let logError: (String) -> Unit
 
-    public init(enabled: Bool, trigger: LlmTrigger, client: LlmClient,
+    protected init(enabled: Bool, trigger: LlmTrigger, client: LlmClient,
         onAdvice!: (LlmAdvice) -> Unit = {_ => ()}, historyPoints!: Int64 = 20,
         logError!: (String) -> Unit = {message => eprintln(message)}) {
         this.enabled = enabled
@@ -74,14 +74,14 @@ public class ProbeAdvisor {
         this.logError = logError
     }
 
-    public func analyzeAlarm(event: AlarmEvent, states: Array<NodeState>, history: HistorySource): Unit {
+    protected func analyzeAlarm(event: AlarmEvent, states: Array<NodeState>, history: HistorySource): Unit {
         if (!enabled || !trigger.includesAlarm()) {
             return
         }
         analyze(states, [event], history)
     }
 
-    public func analyzeInterval(states: Array<NodeState>, history: HistorySource,
+    protected func analyzeInterval(states: Array<NodeState>, history: HistorySource,
         events!: Array<AlarmEvent> = []): Unit {
         if (!enabled || !trigger.includesInterval()) {
             return
@@ -93,7 +93,7 @@ public class ProbeAdvisor {
         history: HistorySource): Unit {
         let prompt = PromptBuilder.build(states, events, history, historyPoints: historyPoints)
         try {
-            let text = client.chat(prompt)
+            let text = client.chat(String(prompt))
             if (text.trimAscii().isEmpty()) {
                 logError("LLM 返回空内容，本次分析跳过")
                 return
