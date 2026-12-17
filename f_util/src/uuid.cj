@@ -46,13 +46,9 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     /** local 构造：HashBuilder 的泛型 append 在 local 上下文无法实例化，
         这里复用它的整型混合函数 HashBuilder.doHash 逐字节累积；
         与普通构造（对整段数组做 append）结果不同，相等比较走 localCompare，不依赖 h */
-    public exclave init(this @ local!, values: Array<Byte> @ local!) {
+    exclave init(this @ local!, values: Array<Byte> @ local!) {
         this.values = values
-        var hh = 0
-        for (b in values) {
-            hh = HashBuilder.doHash(hh, b.hashCode())
-        }
-        this.h = hh
+        this.h = HashBuilder().append<Byte, Array<Byte>>(values).build()
     }
 
 

@@ -46,7 +46,7 @@ public class HashBuilder <: Hashable {
         hashed = doHash(hashed, arg)
         this
     }
-    public func append<T>(arg: T): This where T <: Hashable {
+    public func append<T>(arg: T @local?): This where T <: Hashable {
         append(arg.hashCode())
     }
     // 注：无法用重载覆盖集合字段 —— `Array<T>`/`ArrayList<T>` 自身满足 `Hashable`，
@@ -89,7 +89,7 @@ public class HashBuilder <: Hashable {
         append(arg.hashCode())
     }
 
-    public func append<T, I>(args: I): This where T <: Hashable, I <: Iterable<T> {
+    public func append<T, I>(args: I @local?): This where T <: Hashable, I <: Iterable<T> {
         if (let x: Hashable <- args) {
             append(x.hashCode())
             return this
@@ -99,16 +99,17 @@ public class HashBuilder <: Hashable {
         }
         this
     }
-    public func append<T>(args: Range<T>): This where T <: Hashable & Countable<T> & Comparable<T> & Equatable<T> {
+    
+    public func append<T>(args: Range<T> @local?): This where T <: Hashable & Countable<T> & Comparable<T> & Equatable<T> {
         append(args.hashCode())
     }
-    public func append(arg: String): This {
+    public func append(arg: String @local?): This {
         append(arg.hashCode())
     }
-    public func append(arg: StringGenerator): This {
+    public func append(arg: StringGenerator @local?): This {
         append(arg.toString())
     }
-    public func append<K, V>(value: ConcurrentHashMap<K, V>): This where K <: Hashable & Equatable<K> {
+    public func append<K, V>(value: ConcurrentHashMap<K, V> @local?): This where K <: Hashable & Equatable<K> {
         for ((k, v) in value) {
             match ((k, v)) {
                 case (x: Hashable, y: Hashable) => append(x.hashCode()).append(y.hashCode())
@@ -124,7 +125,7 @@ public class HashBuilder <: Hashable {
         }
         this
     }
-    public func append(value: Any): This {
+    public func append(value: Any @local?): This {
         match (value) {
             case x: Hashable => append(x.hashCode())
             case x: ToString => append(x.toString())
@@ -133,7 +134,7 @@ public class HashBuilder <: Hashable {
         this
     }
 
-    private func append<K, V>(value: Map<K, V>): This where K <: Equatable<K> {
+    private func append<K, V>(value: Map<K, V> @local?): This where K <: Equatable<K> {
         if (let x: Hashable <- value) {
             append(x.hashCode())
             return this
