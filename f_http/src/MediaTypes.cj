@@ -18,6 +18,25 @@ package fountain::f_http
 import std.sync.{AtomicInt8, Mutex}
 import fountain::f_log.*
 
+private class BeanManagerMediaType <: MediaType {
+    BeanManagerMediaType(private let manager: BeanManager){
+        super('')
+    }
+    public override func make(mediaType: String): MediaType {
+        let mtBean = manager.getBean<MediaType>()
+        if (mtBean.mediaType == mediaType) {
+            mtBean
+        }else{
+            mtBean.make(mediaType)
+        }
+    }
+    public func fromData(data: Data): Array<Byte> {
+        manager.getBean<MediaType>().fromData(data)
+    }
+    public func toData(data: Array<Byte>): Data {
+        manager.getBean<MediaType>().toData(data)
+    }
+}
 public class MediaTypes {
     private static let log = LoggerFactory.getLogger<MediaTypes>()
     private static let mediaTypes = ConcurrentHashMap<String, MediaType>()
@@ -40,7 +59,7 @@ public class MediaTypes {
     }
     private static func registerFromBeanFactory() {
         if(mediaTypeBeansRegistered.compareAndSwap(0, -1)){
-            register(BeanFactory.instance.getList<MediaType>())
+            register(BeanFactory.instance.iterator<MediaType>())
             mediaTypeBeansRegistered.store(1)
             synchronized(mutex){
                 condition.notifyAll()
@@ -53,9 +72,9 @@ public class MediaTypes {
             }
         }
     }
-    private static func register(mediaTypes: ArrayList<MediaType>) {
+    private static func register(mediaTypes: Iterator<BeanManager>) {
         for (m in mediaTypes) {
-            register(m)
+            register(BeanManagerMediaType(m))
         }
     }
     private static func doTryParse(mediaType: String): ?MediaType{
