@@ -49,7 +49,17 @@ public enum CmpOp <: ToString{
         }
     }
 }
-public abstract class LogicalExpr <: SqlExpr & ToString {}
+public abstract class LogicalExpr <: SqlExpr & ToString {
+    public operator func &(expr: LogicalExpr): RelationExpr {
+        RelationExpr(RelationOp.AND, [this, expr])
+    }
+    public operator func |(expr: LogicalExpr): RelationExpr {
+        RelationExpr(RelationOp.OR, [this, expr])
+    }
+    public operator func !(): RelationExpr {
+        RelationExpr(RelationOp.NOT, [this])
+    }
+}
 public class EmptyExpr <: LogicalExpr {
     init(){}
     public func toString(): String {
@@ -225,15 +235,14 @@ public class RelationExpr <: LogicalExpr & ToString {
         private let exprs: Array<LogicalExpr>
     ){}
     public func toString(): String {
-        let builder = StringGenerator()
         if(let NOT <- op){
-            builder.append(op)
             if(exprs.size > 1){
                 throw SqlArgException('NOT only support one expr')
             }else{
-                builder.append(' (').append(exprs[0]).append(') ')
+                StringGenerator().append(op).append(' (').append(exprs[0]).append(') ').toString()
             }
         }else{
+            let builder = StringGenerator()
             for(expr in exprs){
                 let exprstr = expr.toString()
                 if(emptyLogicalExpr(exprstr)){
@@ -243,8 +252,8 @@ public class RelationExpr <: LogicalExpr & ToString {
                 }
                 builder.append(' ').append(exprstr).append(' ')
             }
+            builder.toString()
         }
-        return builder.toString()
     }
 }
 public class ParenExpr <: LogicalExpr & ToString {
