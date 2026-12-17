@@ -2,7 +2,7 @@
 
 ##### ——数据库中间件
 
-项目链接：https://gitcode.com/Cangjie-TPC/fountain
+项目链接：https://atomgit.com/Cangjie-TPC/fountain
 
 数据库中间件的介绍通常从分库分表算法开始，但决定它能不能落地的往往不是路由算法，而是：
 

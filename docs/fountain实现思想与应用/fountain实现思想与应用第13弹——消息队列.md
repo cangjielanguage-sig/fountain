@@ -2,7 +2,7 @@
 
 ##### ——消息队列
 
-项目链接：https://gitcode.com/Cangjie-TPC/fountain
+项目链接：https://atomgit.com/Cangjie-TPC/fountain
 
 消息队列的 API 通常只有两个：发和收。
 

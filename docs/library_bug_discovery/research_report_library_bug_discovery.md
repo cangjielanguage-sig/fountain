@@ -285,7 +285,7 @@ Google Project Zero 的 Big Sleep（2024-11-01 博文）在 SQLite 发现可利�
 5. [xz-utils 后门 CVE-2024-3094 分析（tarball ≠ Git 的关键结论）](https://blog.nsfocus.net/?p=31754)
 6. [360 漏洞研究院：CVE-2024-3094 深度分析（IFUNC 劫持与生效条件）](https://cn-sec.com/archives/2623827.html)
 7. [OSV.dev 官方（commit/版本精确匹配与 OSV schema）](https://osv.dev/)
-8. [OpenSSF Scorecard 检查清单与权重](https://blog.gitcode.com/57ed98996f410a5d7bf0928f2fe747d1.html)
+8. [OpenSSF Scorecard 检查清单与权重](https://blog.atomgit.com/57ed98996f410a5d7bf0928f2fe747d1.html)
 9. [Scorecard 预测力实证（arXiv 2210.14884，R² 9%–12%）](https://arxiv.deeppaper.ai/papers/2502.07395v2/similar?locale=zh-CN)
 10. [Scorecard 与漏洞数的因果分析（arXiv 2504.14026）](https://arxiv.deeppaper.ai/papers/2504.14026v1?locale=zh-CN)
 11. [Secret detection 工具横向实证（arXiv 2307.00714，gitleaks precision 46%/recall 88%）](https://arxiv.org/abs/2307.00714)

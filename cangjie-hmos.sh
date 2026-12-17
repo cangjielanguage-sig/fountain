@@ -2,7 +2,7 @@
 # 适配鸿蒙PC (HarmonyOS PC / OpenHarmony aarch64) 的仓颉环境脚本
 # 由 cangjie.sh 改写：
 #   - 路径 /mnt/d/docs/work/cangjie -> ~/Documents/cangjie
-#   - SDK/stdx 下载源改为 gitcode nightly 的 ohos-aarch64 产物
+#   - SDK/stdx 下载源改为 atomgit nightly 的 ohos-aarch64 产物
 #   - 去掉 lsb_release / /usr/local/openssl 等 Linux x64 依赖
 # Please copy this file to the location you need,
 # and add 'source /path/of/cangjie-hmos.sh' to the end of ~/.bashrc
@@ -34,7 +34,7 @@ cangjie_version(){
   echo '
 ### 问题描述
 ```bash
-git clone https://gitcode.com/Cangjie-TPC/fountain.git
+git clone https://atomgit.com/Cangjie-TPC/fountain.git
 cd fountain'
 echo "git checkout -t origin/issue/<CurrentIssueID>" \# '把<CurrentIssueID>换成当前issue的ID'
 echo 'cd fboot'
@@ -85,14 +85,14 @@ cangjie_env(){
 }
 
 cjsetup(){
-  # 在鸿蒙PC(aarch64)上下载安装仓颉 SDK 和 stdx（gitcode nightly ohos-aarch64 产物）
+  # 在鸿蒙PC(aarch64)上下载安装仓颉 SDK 和 stdx（atomgit nightly ohos-aarch64 产物）
   local arch=aarch64
   local platform=ohos
   local sdk_version=$1
   local stdx_version=$2
   local target=${CANGJIE_HOME:-$CANGJIE_ROOT/cangjie-bin}
-  local sdk_url="https://gitcode.com/Cangjie/nightly_build/releases/download/$sdk_version/cangjie-sdk-$platform-$arch-$sdk_version.tar.gz"
-  local stdx_url="https://gitcode.com/Cangjie/nightly_build/releases/download/$stdx_version/cangjie-stdx-$platform-$arch-$stdx_version.1.zip"
+  local sdk_url="https://atomgit.com/Cangjie/nightly_build/releases/download/$sdk_version/cangjie-sdk-$platform-$arch-$sdk_version.tar.gz"
+  local stdx_url="https://atomgit.com/Cangjie/nightly_build/releases/download/$stdx_version/cangjie-stdx-$platform-$arch-$stdx_version.1.zip"
 
   local path=$target/sdk/$sdk_version
   mkdir -p $path
@@ -171,6 +171,6 @@ cj(){
 }
 
 # 首次安装示例（tag 换成实际 nightly 版本，可先访问
-# https://gitcode.com/Cangjie/nightly_build/releases 查看）：
+# https://atomgit.com/Cangjie/nightly_build/releases 查看）：
 # cj setup 1.3.0-alpha.20261015001050 1.3.0-alpha.20261015001050
 cj env 1.3.0 1.3.0

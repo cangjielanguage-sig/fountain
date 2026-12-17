@@ -21,7 +21,7 @@ cangjie_version(){
   echo '
 ### 问题描述
 ```bash
-git clone https://gitcode.com/Cangjie-SIG/fountain.git
+git clone https://atomgit.com/Cangjie-SIG/fountain.git
 cd fountain
 git checkout -t origin/feature/<CurrentIssueID> # <CurrentIssueID> 换成当前ISSUE的ID
 cd fboot

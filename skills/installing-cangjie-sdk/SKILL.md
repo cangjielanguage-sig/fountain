@@ -1,6 +1,6 @@
 ---
 name: installing-cangjie-sdk
-description: Use when the user asks to install or update the Cangjie (仓颉) toolchain on WSL Ubuntu — nightly sdk/stdx/docs from gitcode.com/Cangjie/nightly_build, an official SDK version from cangjie-lang.cn, to update the version numbers in cangjie.sh, to query the latest nightly/STS/LTS versions, or to change the Cangjie install root directory. Triggers: 仓颉 nightly 更新、安装仓颉 SDK、更新 stdx、更新 cangjie-doc、改 cangjie.sh 版本号、cj env、nightly_build releases、cangjie-lang.cn 下载、查询最新版本、仓颉 LTS、仓颉 STS、最新 nightly 完整版本、配置/更换仓颉安装目录.
+description: Use when the user asks to install or update the Cangjie (仓颉) toolchain on WSL Ubuntu — nightly sdk/stdx/docs from atomgit.com/Cangjie/nightly_build, an official SDK version from cangjie-lang.cn, to update the version numbers in cangjie.sh, to query the latest nightly/STS/LTS versions, or to change the Cangjie install root directory. Triggers: 仓颉 nightly 更新、安装仓颉 SDK、更新 stdx、更新 cangjie-doc、改 cangjie.sh 版本号、cj env、nightly_build releases、cangjie-lang.cn 下载、查询最新版本、仓颉 LTS、仓颉 STS、最新 nightly 完整版本、配置/更换仓颉安装目录.
 ---
 
 # Installing Cangjie SDK (WSL Ubuntu)
@@ -52,7 +52,7 @@ Archives are **deleted right after successful extraction** — only the extracte
 Run: `install.sh nightly`
 
 - Arch auto-detected via `uname -m` (`x86_64`→`x64`, `aarch64`→`aarch64`).
-- Queries `https://gitcode.com/api/v5/repos/Cangjie/nightly_build/releases?per_page=30&direction=desc`. **`direction=desc` is mandatory** — the default order returns an old window of releases (verified pitfall 2026-10-15: "latest" resolved to a month-old build).
+- Queries `https://atomgit.com/api/v5/repos/Cangjie/nightly_build/releases?per_page=30&direction=desc`. **`direction=desc` is mandatory** — the default order returns an old window of releases (verified pitfall 2026-10-15: "latest" resolved to a month-old build).
 - Picks the newest release containing ALL four assets. Some releases are partial (e.g. `1.3.0-alpha.20260916010055` lacks stdx-linux-x64); the scan falls back to older complete releases automatically.
 - sdk asset excludes `-sanitizer` / `-android` / `-ohos` variants.
 - Idempotent: a `.installed-<archive>` marker skips re-download of an already-installed release.
@@ -90,7 +90,7 @@ Run: `install.sh setenv <sdk_ver> <stdx_ver>`
 | Mistake | Consequence |
 |---|---|
 | API without `direction=desc` | Installs a ~1-month-old nightly |
-| Scraping the gitcode releases page HTML | Empty SPA shell, no assets — use the `/api/v5/...` JSON API |
+| Scraping the atomgit releases page HTML | Empty SPA shell, no assets — use the `/api/v5/...` JSON API |
 | Guessing cangjie-lang.cn direct URLs | `objectKey` unpredictable — resolve from the JS chunk each time |
 | Trusting the newest release blindly | Partial releases exist (missing stdx-linux-x64); script scans for a complete one |
 | `python3 -m zipfile -e` for stdx | Loses executable bits — script restores permissions from zip metadata |

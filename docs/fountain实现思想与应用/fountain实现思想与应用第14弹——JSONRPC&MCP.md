@@ -2,7 +2,7 @@
 
 ##### ——JSONRPC & MCP
 
-项目链接：https://gitcode.com/Cangjie-TPC/fountain
+项目链接：https://atomgit.com/Cangjie-TPC/fountain
 
 JSON-RPC 2.0 的规范只有几页：请求是 `{jsonrpc, method, params, id}`，响应是 `{jsonrpc, result, id}` 或 `{jsonrpc, error, id}`。没有 schema、没有 IDL、没有代码生成、没有传输层规定。因为没有这些约束，它可以跑在 HTTP 上、stdio 上、WebSocket 上，可以被 `curl` 调、被脚本拼、被模型生成。
 

@@ -1,12 +1,12 @@
 ![LICENSE](https://img.shields.io/badge/License-ApacheV2.0-orange.svg?style=flat-square&logo=opensourceinitiative&logoSize=14)
-![stars](https://gitcode.com/Cangjie-TPC/fountain/star/badge.svg?style=flat-square&logoSize=14)
-![star](https://gitcode.com/Cangjie-TPC/fountain/star/2025top.svg)
+![stars](https://atomgit.com/Cangjie-TPC/fountain/star/badge.svg?style=flat-square&logoSize=14)
+![star](https://atomgit.com/Cangjie-TPC/fountain/star/2025top.svg)
 
 # fountain
 
 ## 介绍
 
-<img src="https://raw.gitcode.com/Cangjie-TPC/fountain/raw/master/.assets/README/fountain-openai.png" height="52" alt="fountain logo" /> **fountain 是面向仓颉（Cangjie）的应用基础设施全家桶**：60+ 个模块，Apache-2.0 开源。从 HTTP 接口、IoC / AOP / MVC / ORM，到 RPC、消息队列、存储引擎、规则引擎、SVG 渲染和大模型接入，一套依赖、一种风格，让仓颉项目「装上就能写业务」。
+<img src="https://raw.atomgit.com/Cangjie-TPC/fountain/raw/master/.assets/README/fountain-openai.png" height="52" alt="fountain logo" /> **fountain 是面向仓颉（Cangjie）的应用基础设施全家桶**：60+ 个模块，Apache-2.0 开源。从 HTTP 接口、IoC / AOP / MVC / ORM，到 RPC、消息队列、存储引擎、规则引擎、SVG 渲染和大模型接入，一套依赖、一种风格，让仓颉项目「装上就能写业务」。
 
 按场景选模块：
 
@@ -36,7 +36,7 @@ fboot build .
 fboot run . --dylibPattern='admin'
 ```
 
-- 安装与子命令详解：[`fountain::fboot`](#fountainfboot) ｜ [fboot/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/fboot/README.md)
+- 安装与子命令详解：[`fountain::fboot`](#fountainfboot) ｜ [fboot/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/fboot/README.md)
 - 上手视频：[B 站合集](https://space.bilibili.com/52589854/upload/video)（26 期）｜ 开发者问卷：[填写](https://wj.qq.com/s2/28815878/mwbj/)
 - 用 AI 编程助手开发或迁移项目：见 [`fountain-developer`](#fountain-developer)
 
@@ -62,7 +62,7 @@ a.b.c三位版本号，a.b 与仓颉SDK版本前两位严格一致，c的格式�
 
 依赖fountain的应用项目启动程序，应用项目只需要编译为动态链接库，fboot会调用`fountain::f_app`完成应用启动。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/fboot/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/fboot/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/fboot/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/fboot/README.md)
 
 ### 安装
 
@@ -106,13 +106,13 @@ fboot help # 显示fboot的其他功能
 
 下图是 fountain 各模块之间的依赖关系（箭头 `A → B` 表示 A 依赖 B；基础层为不依赖任何模块的模块，蓝框为被依赖次数最多的模块；只画「`cjpm.toml` 声明了、且源码里真的 import 了对方 API」的依赖，每个模块**调用次数前三**的依赖画彩色实线、其余依赖画灰色虚线；图中不含 `fdemo`、`fcoder`、`frpcdemo` 等示例应用）：
 
-![fountain 模块依赖关系](https://raw.gitcode.com/Cangjie-TPC/fountain/raw/master/.assets/README/module-dependencies.svg)
+![fountain 模块依赖关系](https://raw.atomgit.com/Cangjie-TPC/fountain/raw/master/.assets/README/module-dependencies.svg)
 
 下面这张矩阵图是同一份数据的另一种读法，适合按模块查「它依赖了谁 / 谁依赖了它」（行 = 依赖方，列 = 被依赖方，两轴按同一顺序排列，格子颜色 = 依赖方的颜色、深浅 = 该模块对该依赖的 API 调用次数；每行调用次数前三的依赖为彩色格，其余为浅灰格）：
 
-![fountain 模块依赖矩阵](https://raw.gitcode.com/Cangjie-TPC/fountain/raw/master/.assets/README/module-dependency-matrix.svg)
+![fountain 模块依赖矩阵](https://raw.atomgit.com/Cangjie-TPC/fountain/raw/master/.assets/README/module-dependency-matrix.svg)
 
-依赖图的生成脚本与重画方式见 [`docs/模块依赖图`](https://gitcode.com/Cangjie-TPC/fountain/blob/master/docs/%E6%A8%A1%E5%9D%97%E4%BE%9D%E8%B5%96%E5%9B%BE/README.md)。
+依赖图的生成脚本与重画方式见 [`docs/模块依赖图`](https://atomgit.com/Cangjie-TPC/fountain/blob/master/docs/%E6%A8%A1%E5%9D%97%E4%BE%9D%E8%B5%96%E5%9B%BE/README.md)。
 
 ## `fountain-developer`
 
@@ -134,89 +134,89 @@ fboot help # 显示fboot的其他功能
 
 Agent-to-Agent（A2A）协议动态库：任务模型、状态机、服务端与客户端，传输与协议复用 `f_jsonrpc`（JSON-RPC 2.0 over HTTP，流式走 SSE）。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_a2a/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_a2a/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_a2a/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_a2a/README.md)
 
 ### `fountain::f_app`
 
 应用进程管理模块，可以用本模块加载使用fountain开发的应用项目动态链接库。
 也可以使用`fountain::fountain.app`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_app/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_app/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_app/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_app/README.md)
 
 ### `fountain::f_aspect`
 
 AOP
 也可以使用`fountain::fountain.aspect`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_aspect/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_aspect/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_aspect/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_aspect/README.md)
 
 ### `fountain::f_base`
 
 一些Iterator扩展，enum OS, 不需要使用unsafe就能获得字符串原始字节数组的字符串扩展, 不需要使用unsafe就能得到ArrayList原始数组的ArrayList扩展, extend Option, extend Array, extend Range, extend Number, extend String, extend ThreadLocal, HashBuilder, StringGenerator，etc.
 也可以使用`fountain::fountain.base`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_base/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_base/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_base/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_base/README.md)
 
 ### `fountain::f_bean`
 
 IOC
 也可以使用`fountain::fountain.base`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_bean/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_bean/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_bean/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_bean/README.md)
 
 ### `fountain::f_cache`
 
 堆缓存
 也可以使用`fountain::fountain.cache`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_cache/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_cache/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_cache/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_cache/README.md)
 
 ### `fountain::f_chart`
 
 JSON 驱动的 SVG 图表：调用方用一份 JSON 描述数据与样式，运行期由 `f_svg` 生成 SVG；一个图一个源文件，统一实现 `Chart` 接口。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_chart/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_chart/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_chart/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_chart/README.md)
 
 ### `fountain::f_cmd`
 
 命令行工具
 也可以使用`fountain::fountain.cmd`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_cmd/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_cmd/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_cmd/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_cmd/README.md)
 
 ### `fountain::f_codec`
 
 编解码器
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_codec/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_codec/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_codec/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_codec/README.md)
 
 ### `fountain::f_collection`
 
 标准库尚不支持的集合以及一些标准库集合扩展
 也可以使用`fountain::fountain.collection`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_collection/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_collection/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_collection/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_collection/README.md)
 
 ### `fountain::f_concurrent`
 
 负载均衡、限流算法、标准库尚不支持的并发集合和标准库并发集合扩展
 也可以使用`fountain::fountain.concurrent`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_concurrent/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_concurrent/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_concurrent/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_concurrent/README.md)
 
 ### `fountain::f_config`
 
 配置模块
 也可以使用`fountain::fountain.config`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_config/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_config/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_config/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_config/README.md)
 
 ### `fountain::f_crypto`
 
 加密模块
 也可以使用`fountain::fountain.crypto`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_crypto/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_crypto/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_crypto/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_crypto/README.md)
 
 ### `fountain::f_data`
 
@@ -225,304 +225,304 @@ JSON 驱动的 SVG 图表：调用方用一份 JSON 描述数据与样式，运�
 有各种数据验证注解，这些注解可以修饰公共成员变量或属性，也可以修饰函数参数，实现了复制时数据验证，MVC传参时也可以验证controller函数实参。
 也可以使用`fountain::fountain.data`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_data/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_data/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_data/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_data/README.md)
 
 ### `fountain::f_dbpool`
 
 数据库连接池，基于f_pool实现Datasource连接池（`DatabasePool` 从 f_orm 迁出，由 f_orm 重导出）
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_dbpool/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_dbpool/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_dbpool/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_dbpool/README.md)
 
 ### `fountain::f_excel`
 
 Excel（xlsx / OOXML）读写：流式解析、流式生成、日期识别、合并单元格。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_excel/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_excel/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_excel/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_excel/README.md)
 
 ### `fountain::f_exception`
 
 异常模块
 也可以使用`fountain::fountain.exception`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_exception/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_exception/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_exception/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_exception/README.md)
 
 ### `fountain::f_http`
 
 HTTP，目前实现了HTTP数据格式MediaType的定义和json、multipart/form-data的实现。
 也可以使用`fountain::fountain.http`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_http/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_http/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_http/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_http/README.md)
 
 ### `fountain::f_httpclient`
 
 HTTP客户端
 也可以使用`fountain::fountain.httpclient`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_httpclient/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_httpclient/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_httpclient/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_httpclient/README.md)
 
 ### `fountain::f_hydra`
 
 进程内向量存储：`collection → record → 三路向量`，基于 `f_store` 落盘，不依赖任何数据库。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_hydra/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_hydra/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_hydra/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_hydra/README.md)
 
 ### `fountain::f_io`
 
 IO
 也可以使用`fountain::fountain.io`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_io/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_io/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_io/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_io/README.md)
 
 ### `fountain::f_jsonrpc`
 
 在 `f_mvc` 之上提供 JSON-RPC 2.0 over HTTP 的服务端与客户端：JSON-RPC 消息模型、运行期方法表与错误码。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_jsonrpc/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_jsonrpc/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_jsonrpc/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_jsonrpc/README.md)
 
 ### `fountain::f_jwt`
 
 JWT
 也可以使用`fountain::fountain.jwt`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_jwt/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_jwt/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_jwt/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_jwt/README.md)
 
 ### `fountain::f_log`
 
 日志
 也可以使用`fountain::fountain.log`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_log/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_log/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_log/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_log/README.md)
 
 ### `fountain::f_macros`
 
 宏工具API
 也可以使用`fountain::fountain.macros`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_macros/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_macros/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_macros/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_macros/README.md)
 
 ### `fountain::f_mcp`
 
 MCP（Model Context Protocol）客户端 / 服务端 SDK：消息层复用 `f_jsonrpc`，实现版本与能力、工具、资源、提示词、订阅与限流。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_mcp/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_mcp/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_mcp/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_mcp/README.md)
 
 ### `fountain::f_mockdb`
 
 mock database
 也可以使用`fountain::fountain.mockdb`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_mockdb/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_mockdb/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_mockdb/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_mockdb/README.md)
 
 ### `fountain::f_mvc`
 
 MVC
 也可以使用`fountain::fountain.mvc`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_mvc/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_mvc/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_mvc/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_mvc/README.md)
 
 ### `fountain::f_net`
 
 事件驱动的网络通讯模块
 也可以使用`fountain::fountain.net`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_net/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_net/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_net/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_net/README.md)
 
 ### `fountain::f_orm`
 
 ORM
 也可以使用`fountain::fountain.orm`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_orm/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_orm/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_orm/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_orm/README.md)
 
 ### `fountain::f_pool`
 
 一个池的实现，提供了对象池、数组池、ArrayList池
 也可以使用`fountain::fountain.pool`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_pool/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_pool/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_pool/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_pool/README.md)
 
 ### `fountain::f_process`
 
 进展扩展模块
 也可以使用`fountain::fountain.process`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_process/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_process/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_process/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_process/README.md)
 
 ### `fountain::f_protocol`
 
 一个网络通讯协议实现
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_protocol/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_protocol/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_protocol/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_protocol/README.md)
 
 ### `fountain::f_random`
 
 随机数扩展, ThreadLocalRandom, 蓄水池算法, 随机字符串
 也可以使用`fountain::fountain.random`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_random/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_random/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_random/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_random/README.md)
 
 ### `fountain::f_regex`
 
 正则表达式扩展、正则缓存、正则DSL
 也可以使用`fountain::fountain.regex`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_regex/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_regex/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_regex/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_regex/README.md)
 
 ### `fountain::f_rule`
 
 规则引擎：事实库、Rete 网络、议程、决策表与决策流，建立在 `f_egraph` 与 `f_jit` 之上。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_rule/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_rule/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_rule/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_rule/README.md)
 
 ### `fountain::f_rx`
 
 反应式编程API
 也可以使用`fountain::fountain.rx`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_rx/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_rx/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_rx/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_rx/README.md)
 
 ### `fountain::f_security`
 
 配合MVC使用的安全模块
 也可以使用`fountain::fountain.security`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_security/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_security/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_security/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_security/README.md)
 
 ### `fountain::f_ticktock`
 
 CRON定时器模块
 也可以使用`fountain::fountain.ticktock`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_ticktock/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_ticktock/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_ticktock/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_ticktock/README.md)
 
 ### `fountain::f_time`
 
 标准库的时间API扩展
 也可以使用`fountain::fountain.time`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_time/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_time/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_time/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_time/README.md)
 
 ### `fountain::f_util`
 
 crc16/密钥交换协议/命名风格转换/常用设计模式/geohash/snowflake/UUID/murmur_hash/路径匹配/文本模板/树结构转换
 也可以使用`fountain::fountain.util`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_util/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_util/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_util/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_util/README.md)
 
 ### `fountain::f_version`
 
 应用与fountain的版本信息和应用BANNER
 也可以使用`fountain::fountain.version`包使用本模块的同名API。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_version/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_version/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_version/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_version/README.md)
 
 ### `fountain::f_email`
 
 邮件客户端：SMTP / POP3 / IMAP4rev1 + MIME 解析与生成，统一 `Email` 门面（发信/列信/读正文/取附件/删信），流式附件、TLS 与凭据脱敏
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_email/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_email/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_email/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_email/README.md)
 
 ### `fountain::f_xml`
 
 通用 XML 1.0 解析与生成：流式事件（推 / 拉）、DOM、命名空间、DTD 内部实体、安全上限
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_xml/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_xml/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_xml/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_xml/README.md)
 
 ### `fountain::f_svg`
 
 SVG 1.1 静态文档：值类型、类型化 DOM、解析与生成、未知内容无损保留、安全过滤与规模上限
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_svg/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_svg/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_svg/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_svg/README.md)
 
 ### `fountain::f_zip`
 
 ZIP 容器读写：ZIP64 双向、流式写入（24 字节 ZIP64 descriptor）、大条目落盘、Zip Slip / 符号链接 / 炸弹防护
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_zip/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_zip/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_zip/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_zip/README.md)
 
 ### `fountain::f_egraph`
 
 事件驱动的流程库
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_egraph/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_egraph/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_egraph/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_egraph/README.md)
 
 ### `fountain::f_llm`
 
 基于`fountain::f_egraph`的大模型开发库
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_llm/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_llm/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_llm/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_llm/README.md)
 
 ### `fountain::f_store`
 
 基于`fountain::f_collection.ConcurrentSkipListMap`和`fountain::f_io.SegmentedLog`的LSM-TREE键值存储。
 确保增删改查每一个操作都是原子的。还支持KEY前缀遍历的迭代器。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_store/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_store/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_store/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_store/README.md)
 
 ### `fountain::fleet`
 
 基于`fountain::f_store`、`fountain::f_codec`、`fountain::f_net`、`fountain::f_protocol`的数据同步服务。
 可以用于服务注册、配置中心、元数据注册等。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/fleet/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/fleet/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/fleet/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/fleet/README.md)
 
 ### `fountain::f_rpc`
 
 RPC实现，服务自注册与发现，实现负载均衡、服务节点权重、心跳保活等
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_rpc/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_rpc/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_rpc/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_rpc/README.md)
 
 ### `fountain::f_bloom`
 
 布隆过滤器（Bloom Filter）实现
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_bloom/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_bloom/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_bloom/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_bloom/README.md)
 
 ### `fountain::f_health`
 
 进程健康检查
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_health/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_health/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_health/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_health/README.md)
 
 ### `fountain::f_uring`
 
 liburing 的 FFI 封装，所有 API 仅 Linux 可用
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_uring/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_uring/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_uring/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_uring/README.md)
 
 ### `fountain::f_mq`
 
 消息队列客户端与客户端/服务端共用 API：记录编解码、协议载荷、过滤器、主题校验与 `MQClient`。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_mq/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_mq/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_mq/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_mq/README.md)
 
 ### `fountain::fmq`
 
 消息队列服务端（`fmq server` / `fmq manager`）：多节点队列、消费组游标、超时重投与死信、
 元数据全量复制与备份副本。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/fmq/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/fmq/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/fmq/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/fmq/README.md)
 
 ### `fountain::f_dbd`
 
 `std.database.sql` 驱动实现：把 SQL 与参数发给 `fountain::fdbm` 中间件，按需把结果集拉回。
 本身不依赖任何物理数据库驱动，注册名由配置项 `dbd_driverName` 指定（多节点形态为 `multidbd`）。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_dbd/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_dbd/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_dbd/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_dbd/README.md)
 
 ### `fountain::f_dbm`
 
 数据库中间件的扩展接口库：分库算法 `PartitionAlgorithm` 与 ID 生成器 `IdGenerator` 的契约。
 第三方扩展只需依赖本模块，编译成动态库放进 fdbm 的 `custom/` 目录即可被发现。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_dbm/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_dbm/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_dbm/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_dbm/README.md)
 
 ### `fountain::fdbm`
 
 数据库中间件（可执行模块）：对应用暴露一个逻辑库，对内提供分库路由、读写分离、全局表广播、
 ID 生成与分库缓存。应用通过 `fountain::f_dbd` 驱动连接，物理数据库驱动只从部署目录的 `driver/` 加载。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/fdbm/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/fdbm/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/fdbm/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/fdbm/README.md)
 
 ### `fountain::f_jit`
 
@@ -530,14 +530,14 @@ ID 生成与分库缓存。应用通过 `fountain::f_dbd` 驱动连接，物理�
 x86_64 / aarch64 机器码后端执行，并以 `JitFunction.call<T>` 与宿主侧类、函数、闭包互通。
 语义以解释器为准，机器码仅支持 Linux，其余平台自动走解释器。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_jit/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_jit/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_jit/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_jit/README.md)
 
 ### `fountain::f_probe`
 
 服务器监控扩展契约：监控项 `ProbeAgent`、告警渠道 `AlarmMessageChannel`、线程安全注册表与
 稳定错误码。第三方扩展只需依赖本模块即可编译动态库，无需引入 RPC、邮件或 TUI 依赖。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_probe/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_probe/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_probe/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_probe/README.md)
 
 ### `fountain::f_tui`
 
@@ -545,7 +545,7 @@ Unix 终端后端：POSIX `termios` raw mode、终端尺寸、按键解码、ANS
 `ratatui_buffer.Buffer → ANSI` 渲染器。只依赖 `f_base` 与 ratatui 基础包，
 不引入 `crossterm` / `ratatui_backend` / `ratatui_terminal` / `ratatui_widgets`。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_tui/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_tui/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_tui/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_tui/README.md)
 
 ### `fountain::fprobe`
 
@@ -553,20 +553,20 @@ Unix 终端后端：POSIX `termios` raw mode、终端尺寸、按键解码、ANS
 暴露；监督端汇聚多节点数据，提供 TUI 与 resident 两种运行模式、告警、终端图表、SVG 内联的
 周期报告、可选 LLM 智能体与 `custom/` 动态库扩展。
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/fprobe/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/fprobe/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/fprobe/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/fprobe/README.md)
 
 ### `fountain::fboot`
 
 依赖fountain的应用项目启动程序
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/fboot/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/fboot/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/fboot/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/fboot/README.md)
 
 ### `fountain::f_redis`
 
 仓颉实现的redis客户端
 
-**详情请见：**[https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_redis/README.md](https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_redis/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_redis/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_redis/README.md)
 
 ## Stargazers over time
 
-![Stargazers over time](https://gitcode.com/Cangjie-TPC/fountain/starcharts.svg?variant=adaptive)
+![Stargazers over time](https://atomgit.com/Cangjie-TPC/fountain/starcharts.svg?variant=adaptive)

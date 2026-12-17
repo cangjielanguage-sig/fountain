@@ -2,7 +2,7 @@
 
 ##### ——RPC实现
 
-项目链接：https://gitcode.com/Cangjie-TPC/fountain
+项目链接：https://atomgit.com/Cangjie-TPC/fountain
 
 RPC 框架常用「像调用本地方法一样调用远程服务」介绍自己，这句话只覆盖 20% 的工作量。剩下 80% 是：
 
