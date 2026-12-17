@@ -2,7 +2,7 @@
 
 ##### ——大模型接入、工具闭环与记忆存储
 
-项目链接：https://gitcode.com/Cangjie-TPC/fountain
+项目链接：https://atomgit.com/Cangjie-TPC/fountain
 
 调用大模型的代码通常长这样：拼一个 HTTP 请求，把 `messages` 和 `model` 塞进去，拿回 `choices[0].message.content`。这段代码能跑通 demo，但上线前会撞上六类问题：
 

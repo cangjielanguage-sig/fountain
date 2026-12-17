@@ -28,7 +28,7 @@ cangjie_version(){
   echo '
 ### 问题描述
 ```bash
-git clone https://gitcode.com/Cangjie-TPC/fountain.git
+git clone https://atomgit.com/Cangjie-TPC/fountain.git
 cd fountain'
 echo "git checkout -t origin/issue/<CurrentIssueID>" \# '把<CurrentIssueID>换成当前issue的ID'
 echo 'cd fboot'
@@ -79,7 +79,7 @@ cangjie_env(){
 cjsetup(){
   declare -A map
   map['sdk_x64-1.1.0-beta.23']='https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-linux-x64-1.1.0-beta.23.tar.gz&objectKey=69b7a52a6e8ed61e6e07fd2c'
-  map['stdx_x64-1.1.0-beta.23.1']='https://gitcode.com/Cangjie/cangjie_stdx/releases/download/v1.1.0-beta.23.1/cangjie-stdx-linux-x64-1.1.0-beta.23.1.zip'
+  map['stdx_x64-1.1.0-beta.23.1']='https://atomgit.com/Cangjie/cangjie_stdx/releases/download/v1.1.0-beta.23.1/cangjie-stdx-linux-x64-1.1.0-beta.23.1.zip'
   arch=$1
   version=$2
   url=map["sdk_$arch-$version"]

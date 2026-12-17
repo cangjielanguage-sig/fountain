@@ -792,7 +792,109 @@ drwxrwxrwx 1 running running 4096 Sep 24 13:47 rpcdef
 drwxrwxrwx 1 running running 4096 Sep 24 13:47 rpcserver
 drwxrwxrwx 1 running running 4096 Sep 27 10:28 target
 ---GIT---
-Refresh index:   2% (39/1460)Refresh index:   3% (44/1460)Refresh index:   4% (59/1460)Refresh index:   5% (73/1460)Refresh index:   6% (88/1460)Refresh index:   7% (103/1460)Refresh index:   8% (117/1460)Refresh index:   9% (132/1460)Refresh index:  10% (146/1460)Refresh index:  11% (161/1460)Refresh index:  12% (176/1460)Refresh index:  13% (190/1460)Refresh index:  14% (205/1460)Refresh index:  15% (219/1460)Refresh index:  16% (234/1460)Refresh index:  17% (249/1460)Refresh index:  18% (263/1460)Refresh index:  19% (278/1460)Refresh index:  20% (292/1460)Refresh index:  21% (307/1460)Refresh index:  22% (322/1460)Refresh index:  23% (336/1460)Refresh index:  24% (351/1460)Refresh index:  25% (365/1460)Refresh index:  26% (380/1460)Refresh index:  27% (395/1460)Refresh index:  28% (409/1460)Refresh index:  29% (424/1460)Refresh index:  30% (438/1460)Refresh index:  31% (453/1460)Refresh index:  32% (468/1460)Refresh index:  33% (482/1460)Refresh index:  33% (494/1460)Refresh index:  34% (497/1460)Refresh index:  35% (511/1460)Refresh index:  36% (526/1460)Refresh index:  37% (541/1460)Refresh index:  38% (555/1460)Refresh index:  39% (570/1460)Refresh index:  40% (584/1460)Refresh index:  41% (599/1460)Refresh index:  42% (614/1460)Refresh index:  43% (628/1460)Refresh index:  44% (643/1460)Refresh index:  45% (657/1460)Refresh index:  46% (672/1460)Refresh index:  47% (687/1460)Refresh index:  48% (701/1460)Refresh index:  49% (716/1460)Refresh index:  50% (730/1460)Refresh index:  51% (745/1460)Refresh index:  52% (760/1460)Refresh index:  53% (774/1460)Refresh index:  54% (789/1460)Refresh index:  55% (803/1460)Refresh index:  56% (818/1460)Refresh index:  57% (833/1460)Refresh index:  58% (847/1460)Refresh index:  59% (862/1460)Refresh index:  60% (876/1460)Refresh index:  61% (891/1460)Refresh index:  62% (906/1460)Refresh index:  63% (920/1460)Refresh index:  64% (935/1460)Refresh index:  64% (947/1460)Refresh index:  65% (949/1460)Refresh index:  66% (964/1460)Refresh index:  67% (979/1460)Refresh index:  68% (993/1460)Refresh index:  69% (1008/1460)Refresh index:  70% (1022/1460)Refresh index:  71% (1037/1460)Refresh index:  72% (1052/1460)Refresh index:  73% (1066/1460)Refresh index:  74% (1081/1460)Refresh index:  75% (1095/1460)Refresh index:  76% (1110/1460)Refresh index:  77% (1125/1460)Refresh index:  78% (1139/1460)Refresh index:  79% (1154/1460)Refresh index:  80% (1168/1460)Refresh index:  81% (1183/1460)Refresh index:  82% (1198/1460)Refresh index:  83% (1212/1460)Refresh index:  84% (1227/1460)Refresh index:  85% (1241/1460)Refresh index:  86% (1256/1460)Refresh index:  87% (1271/1460)Refresh index:  88% (1285/1460)Refresh index:  89% (1300/1460)Refresh index:  90% (1314/1460)Refresh index:  91% (1329/1460)Refresh index:  92% (1344/1460)Refresh index:  93% (1358/1460)Refresh index:  94% (1373/1460)Refresh index:  95% (1387/1460)Refresh index:  95% (1388/1460)Refresh index:  96% (1402/1460)Refresh index:  97% (1417/1460)Refresh index:  98% (1431/1460)Refresh index:  99% (1446/1460)Refresh index: 100% (1460/1460)Refresh index: 100% (1460/1460), done.
+Refresh index:   2% (39/1460)
+Refresh index:   3% (44/1460)
+Refresh index:   4% (59/1460)
+Refresh index:   5% (73/1460)
+Refresh index:   6% (88/1460)
+Refresh index:   7% (103/1460)
+Refresh index:   8% (117/1460)
+Refresh index:   9% (132/1460)
+Refresh index:  10% (146/1460)
+Refresh index:  11% (161/1460)
+Refresh index:  12% (176/1460)
+Refresh index:  13% (190/1460)
+Refresh index:  14% (205/1460)
+Refresh index:  15% (219/1460)
+Refresh index:  16% (234/1460)
+Refresh index:  17% (249/1460)
+Refresh index:  18% (263/1460)
+Refresh index:  19% (278/1460)
+Refresh index:  20% (292/1460)
+Refresh index:  21% (307/1460)
+Refresh index:  22% (322/1460)
+Refresh index:  23% (336/1460)
+Refresh index:  24% (351/1460)
+Refresh index:  25% (365/1460)
+Refresh index:  26% (380/1460)
+Refresh index:  27% (395/1460)
+Refresh index:  28% (409/1460)
+Refresh index:  29% (424/1460)
+Refresh index:  30% (438/1460)
+Refresh index:  31% (453/1460)
+Refresh index:  32% (468/1460)
+Refresh index:  33% (482/1460)
+Refresh index:  33% (494/1460)
+Refresh index:  34% (497/1460)
+Refresh index:  35% (511/1460)
+Refresh index:  36% (526/1460)
+Refresh index:  37% (541/1460)
+Refresh index:  38% (555/1460)
+Refresh index:  39% (570/1460)
+Refresh index:  40% (584/1460)
+Refresh index:  41% (599/1460)
+Refresh index:  42% (614/1460)
+Refresh index:  43% (628/1460)
+Refresh index:  44% (643/1460)
+Refresh index:  45% (657/1460)
+Refresh index:  46% (672/1460)
+Refresh index:  47% (687/1460)
+Refresh index:  48% (701/1460)
+Refresh index:  49% (716/1460)
+Refresh index:  50% (730/1460)
+Refresh index:  51% (745/1460)
+Refresh index:  52% (760/1460)
+Refresh index:  53% (774/1460)
+Refresh index:  54% (789/1460)
+Refresh index:  55% (803/1460)
+Refresh index:  56% (818/1460)
+Refresh index:  57% (833/1460)
+Refresh index:  58% (847/1460)
+Refresh index:  59% (862/1460)
+Refresh index:  60% (876/1460)
+Refresh index:  61% (891/1460)
+Refresh index:  62% (906/1460)
+Refresh index:  63% (920/1460)
+Refresh index:  64% (935/1460)
+Refresh index:  64% (947/1460)
+Refresh index:  65% (949/1460)
+Refresh index:  66% (964/1460)
+Refresh index:  67% (979/1460)
+Refresh index:  68% (993/1460)
+Refresh index:  69% (1008/1460)
+Refresh index:  70% (1022/1460)
+Refresh index:  71% (1037/1460)
+Refresh index:  72% (1052/1460)
+Refresh index:  73% (1066/1460)
+Refresh index:  74% (1081/1460)
+Refresh index:  75% (1095/1460)
+Refresh index:  76% (1110/1460)
+Refresh index:  77% (1125/1460)
+Refresh index:  78% (1139/1460)
+Refresh index:  79% (1154/1460)
+Refresh index:  80% (1168/1460)
+Refresh index:  81% (1183/1460)
+Refresh index:  82% (1198/1460)
+Refresh index:  83% (1212/1460)
+Refresh index:  84% (1227/1460)
+Refresh index:  85% (1241/1460)
+Refresh index:  86% (1256/1460)
+Refresh index:  87% (1271/1460)
+Refresh index:  88% (1285/1460)
+Refresh index:  89% (1300/1460)
+Refresh index:  90% (1314/1460)
+Refresh index:  91% (1329/1460)
+Refresh index:  92% (1344/1460)
+Refresh index:  93% (1358/1460)
+Refresh index:  94% (1373/1460)
+Refresh index:  95% (1387/1460)
+Refresh index:  95% (1388/1460)
+Refresh index:  96% (1402/1460)
+Refresh index:  97% (1417/1460)
+Refresh index:  98% (1431/1460)
+Refresh index:  99% (1446/1460)
+Refresh index: 100% (1460/1460)
+Refresh index: 100% (1460/1460), done.
  M .autocode/bge-m3/service.py
  M ".autocode/bge-m3/\350\257\264\346\230\216\346\226\207\346\241\243.md"
  M agents.md
@@ -921,59 +1023,112 @@ drwxrwxrwx 1 running running  4096 Sep 27 12:36 .
 drwxrwxrwx 1 running running  4096 Sep 27 11:14 ..
 -rwxrwxrwx 1 running running 13531 Sep 27 12:36 frpcdemoserver-1203.log
 ===CJPM.TOML===
-[dependencies]
-  "fountain::f_bean" = {path = "../f_bean"}
-  "fountain::f_data" = {path = "../f_data"}
-  "fountain::f_rpc" = {path = "../f_rpc"}
-  "fountain::f_version" = {path = "../f_version"}
-  "fountain::rpcdef" = {path = "./rpcdef"}
-
-[workspace]
-  version = "1.3.2"
-  organization = "fountain"
-  description = "demo for how to develop by fountain::f_rpc"
-  members=["./rpcdef", "./rpcserver", "./rpcclient"]
-  compile-option = "-O2 --dy-std -Woff unused --debug-macro"
-  override-compile-option = "-O2 --dy-std -Woff unused --debug-macro"
-
-[profile.build]
-  incremental = true
-
-[target]
-[target.x86_64-unknown-linux-gnu]
-  compile-option = "-O2 --lto=full --dy-std -Woff unused"
-  override-compile-option = "-O2 --lto=full --dy-std -Woff unused"
-[target.x86_64-unknown-linux-gnu.bin-dependencies]
-  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
-[target.aarch64-unknown-linux-gnu]
-  compile-option = "-O2 --lto=full --dy-std -Woff unused"
-  override-compile-option = "-O2 --lto=full --dy-std -Woff unused"
-[target.aarch64-unknown-linux-gnu.bin-dependencies]
-  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
-[target.x86_64-w64-mingw32]
-  compile-option = "-O2 --dy-std -Woff unused"
-  override-compile-option = "-O2 --dy-std -Woff unused"
-[target.x86_64-w64-mingw32.bin-dependencies]
-  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
-[target.x86_64-apple-darwin]
-  compile-option = "-O2 --dy-std -Woff unused"
-  override-compile-option = "-O2 --dy-std -Woff unused"
-[target.x86_64-apple-darwin.bin-dependencies]
-  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
-[target.aarch64-apple-darwin]
-  compile-option = "-O2 --dy-std -Woff unused"
-  override-compile-option = "-O2 --dy-std -Woff unused"
-[target.aarch64-apple-darwin.bin-dependencies]
-  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
-[target.aarch64-linux-ohos]
-  compile-option = "-O2 --dy-std -ldl"
-  override-compile-option = "-O2 --dy-std -ldl"
-[target.aarch64-linux-ohos.bin-dependencies]
-  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
-[target.x86_64-linux-ohos]
-  compile-option = "-O2 --dy-std -ldl"
-  override-compile-option = "-O2 --dy-std -ldl"
-[target.x86_64-linux-ohos.bin-dependencies]
+[dependencies]
+
+  "fountain::f_bean" = {path = "../f_bean"}
+
+  "fountain::f_data" = {path = "../f_data"}
+
+  "fountain::f_rpc" = {path = "../f_rpc"}
+
+  "fountain::f_version" = {path = "../f_version"}
+
+  "fountain::rpcdef" = {path = "./rpcdef"}
+
+
+
+[workspace]
+
+  version = "1.3.2"
+
+  organization = "fountain"
+
+  description = "demo for how to develop by fountain::f_rpc"
+
+  members=["./rpcdef", "./rpcserver", "./rpcclient"]
+
+  compile-option = "-O2 --dy-std -Woff unused --debug-macro"
+
+  override-compile-option = "-O2 --dy-std -Woff unused --debug-macro"
+
+
+
+[profile.build]
+
+  incremental = true
+
+
+
+[target]
+
+[target.x86_64-unknown-linux-gnu]
+
+  compile-option = "-O2 --lto=full --dy-std -Woff unused"
+
+  override-compile-option = "-O2 --lto=full --dy-std -Woff unused"
+
+[target.x86_64-unknown-linux-gnu.bin-dependencies]
+
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+
+[target.aarch64-unknown-linux-gnu]
+
+  compile-option = "-O2 --lto=full --dy-std -Woff unused"
+
+  override-compile-option = "-O2 --lto=full --dy-std -Woff unused"
+
+[target.aarch64-unknown-linux-gnu.bin-dependencies]
+
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+
+[target.x86_64-w64-mingw32]
+
+  compile-option = "-O2 --dy-std -Woff unused"
+
+  override-compile-option = "-O2 --dy-std -Woff unused"
+
+[target.x86_64-w64-mingw32.bin-dependencies]
+
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+
+[target.x86_64-apple-darwin]
+
+  compile-option = "-O2 --dy-std -Woff unused"
+
+  override-compile-option = "-O2 --dy-std -Woff unused"
+
+[target.x86_64-apple-darwin.bin-dependencies]
+
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+
+[target.aarch64-apple-darwin]
+
+  compile-option = "-O2 --dy-std -Woff unused"
+
+  override-compile-option = "-O2 --dy-std -Woff unused"
+
+[target.aarch64-apple-darwin.bin-dependencies]
+
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+
+[target.aarch64-linux-ohos]
+
+  compile-option = "-O2 --dy-std -ldl"
+
+  override-compile-option = "-O2 --dy-std -ldl"
+
+[target.aarch64-linux-ohos.bin-dependencies]
+
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+
+[target.x86_64-linux-ohos]
+
+  compile-option = "-O2 --dy-std -ldl"
+
+  override-compile-option = "-O2 --dy-std -ldl"
+
+[target.x86_64-linux-ohos.bin-dependencies]
+
   path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
 Stderr: (empty)
 Exit Code: 0
@@ -2517,144 +2672,280 @@ Let me find the `checker` definition in f_rpc.
 [0050] 2026-09-27 12:40:24  [TOOL RESULT] Bash   (status=completed, callId=call_00_LeibjxmoFBGyjLwUVqiH7478)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && grep -rn "func checker\|checker =" f_rpc/src/ | head -20 && echo "===ServerConfig===" && cat f_rpc/src/server/ServerConfig.cj && echo "===rpcserver demo server.cj===" && cat frpcdemo/rpcserver/src/server.cj
-Stdout: f_rpc/src/base/imports.cj:64:protected func checker(): ?Message{
-f_rpc/src/client/ClientConfig.cj:174:        func checker(): ?Message {
+Stdout: f_rpc/src/base/imports.cj:64:protected func checker(): ?Message{
+
+f_rpc/src/client/ClientConfig.cj:174:        func checker(): ?Message {
+
 ===ServerConfig===
-/*
-Copyright (c) 2026 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-package fountain::f_rpc.server
-
-import fountain::f_concurrent.*
-
-internal class ServerConfig {
-    public static const RPC_SERVER_PREFIX = "rpcServer"
-    public static const RPC_SERVER_PREFIX_PORT = RPC_SERVER_PREFIX + "_port"
-    public static const RPC_SERVER_PORT = RPC_SERVER_PREFIX + '_port'
-    public static const RPC_SERVER_BUFFER_QUEUE_SIZE = RPC_SERVER_PREFIX + '_bufferQueueSize'
-    public static const RPC_SERVER_CONNECTION_CHECK_DURATION = RPC_SERVER_PREFIX + '_connectionCheckDuration'
-    public static const RPC_SERVER_BASE_ADDRESSES = RPC_SERVER_PREFIX + '_baseAddresses'
-    public static const RPC_SERVER_UNAVAILABLE_CHECKED = RPC_SERVER_PREFIX + '_unavailableChecked'
-
-    public static const RPC_SERVER_RATE_LIMITER_NAME = RPC_SERVER_PREFIX + '_rateLimiterName'
-    public static const RPC_SERVER_RATE_LIMITER_MAX_TOKENS = RPC_SERVER_PREFIX + '_maxTokens'
-    public static const RPC_SERVER_RATE_LIMITER_TIMEOUT = RPC_SERVER_PREFIX + '_timeout'
-    public static const RPC_SERVER_RATE_LIMITER_MAX_WAITINGS = RPC_SERVER_PREFIX + '_maxWaitings'
-    public static const RPC_SERVER_RATE_LIMITER_LEAKING_PER_DURATION = RPC_SERVER_PREFIX + '_leakingPerDuration'
-    public static const RPC_SERVER_RATE_LIMITER_LEAKING_DURATION = RPC_SERVER_PREFIX + '_leakingDuration'
-    public static const RPC_SERVER_RATE_LIMITER_WINDOW = RPC_SERVER_PREFIX + '_window'
-    public static const RPC_SERVER_RATE_LIMITER_LIMIT = RPC_SERVER_PREFIX + '_limit'
-    public static const RPC_SERVER_RATE_LIMITER_TOKENS = RPC_SERVER_PREFIX + '_tokens'
-    public static const RPC_SERVER_RATE_LIMITER_POPULATION_PERIOD = RPC_SERVER_PREFIX + '_populationPeriod'
-
-    public static const RPC_SERVER_EXACTLY_VERSION = RPC_SERVER_PREFIX + '_exactlyVersion'
-
-    public static const RPC_SERVER_EXECUTORS = RPC_SERVER_PREFIX + '_executors'
-
-    public static const RPC_SERVER_WEIGHT = RPC_SERVER_PREFIX + '_weight'
-
-    internal static prop executors: Int64 {
-        get(){
-            Config.getValue<Int64>(RPC_SERVER_EXECUTORS) ?? 200
-        }
-    }
-
-    internal static prop port: UInt16 {
-        get(){
-            Config.getValue<UInt16>(RPC_SERVER_PREFIX_PORT) ?? 1203u16
-        }
-    }
-    internal static prop bufferQueueSize: Int64 {
-        get(){
-            Config.getValue<Int64>(RPC_SERVER_BUFFER_QUEUE_SIZE) ?? 1000000
-        }
-    }
-    internal static prop connectionCheckDuration: Duration {
-        get(){
-            Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_CONNECTION_CHECK_DURATION) ?? 1000)
-        }
-    }
-    internal static prop baseAddresses: Array<String> {
-        get(){
-            Config.getStringArray(RPC_SERVER_BASE_ADDRESSES)
-        }
-    }
-    internal static prop unavailableChecked: Int64 {
-        get(){
-            Config.getValue<Int64>(RPC_SERVER_UNAVAILABLE_CHECKED) ?? 3
-        }
-    }
-    internal static prop exactlyVersion: Bool {
-        get(){
-            Config.getValue<Bool>(RPC_SERVER_EXACTLY_VERSION) ?? false
-
-        }
-    }
-    internal static func rateLimiter(): RateLimiter<Unit> {
-        if(let Some(l) <- Config.getString(RPC_SERVER_RATE_LIMITER_NAME)){
-            match(l){
-                case 'anyMomentRateLimiter' => 
-                    let maxTokens = Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_MAX_TOKENS) ?? 1024
-                    let timeout = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_TIMEOUT) ?? 100)
-                    AnyMomentRateLimiter<Unit>(maxTokens: maxTokens, timeout: timeout)
-                case 'leakingBucketRateLimiter' =>
-                    let timeout = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_TIMEOUT) ?? 1000)
-                    let maxWaitings = Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_MAX_WAITINGS) ?? 1024
-                    let leakingPerDuration = Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_LEAKING_PER_DURATION) ?? 1
-                    let leakingDuration = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_LEAKING_DURATION) ?? 50)
-                    LeakingBucketRateLimiter<Unit>(timeout: timeout,
-                        maxWaitings: maxWaitings,
-                        leakingPerDuration: leakingPerDuration,
-                        leakingDuration: leakingDuration)
-                case 'slidingWindowRateLimiter' =>
-                    let window = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_WINDOW) ?? 150)
-                    let limit = Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_LIMIT) ?? 1024
-                    let timeout = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_TIMEOUT) ?? 100)
-                    SlidingWindowRateLimiter<Unit>(window: window, limit: limit, timeout: timeout)
-                case 'tokenBucketRateLimiter' =>
-                    let tokens = Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_TOKENS) ?? 1024
-                    let timeout = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_TIMEOUT) ?? 100)
-                    let populationPeriod = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_POPULATION_PERIOD) ?? 150)
-                    TokenBucketRateLimiter<Unit>(tokens: tokens, timeout: timeout, populationPeriod: populationPeriod)
-                case _ => UnlimitedRateLimiter<Unit>()
-            }
-        }else{
-            UnlimitedRateLimiter<Unit>()
-        }
-    }
-    internal static prop weight: Float64 {
-        get(){
-            Config.getValue<Float64>(RPC_SERVER_WEIGHT) ?? 1.0
-        }
-    }
+/*
+
+Copyright (c) 2026 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+*/
+
+package fountain::f_rpc.server
+
+
+
+import fountain::f_concurrent.*
+
+
+
+internal class ServerConfig {
+
+    public static const RPC_SERVER_PREFIX = "rpcServer"
+
+    public static const RPC_SERVER_PREFIX_PORT = RPC_SERVER_PREFIX + "_port"
+
+    public static const RPC_SERVER_PORT = RPC_SERVER_PREFIX + '_port'
+
+    public static const RPC_SERVER_BUFFER_QUEUE_SIZE = RPC_SERVER_PREFIX + '_bufferQueueSize'
+
+    public static const RPC_SERVER_CONNECTION_CHECK_DURATION = RPC_SERVER_PREFIX + '_connectionCheckDuration'
+
+    public static const RPC_SERVER_BASE_ADDRESSES = RPC_SERVER_PREFIX + '_baseAddresses'
+
+    public static const RPC_SERVER_UNAVAILABLE_CHECKED = RPC_SERVER_PREFIX + '_unavailableChecked'
+
+
+
+    public static const RPC_SERVER_RATE_LIMITER_NAME = RPC_SERVER_PREFIX + '_rateLimiterName'
+
+    public static const RPC_SERVER_RATE_LIMITER_MAX_TOKENS = RPC_SERVER_PREFIX + '_maxTokens'
+
+    public static const RPC_SERVER_RATE_LIMITER_TIMEOUT = RPC_SERVER_PREFIX + '_timeout'
+
+    public static const RPC_SERVER_RATE_LIMITER_MAX_WAITINGS = RPC_SERVER_PREFIX + '_maxWaitings'
+
+    public static const RPC_SERVER_RATE_LIMITER_LEAKING_PER_DURATION = RPC_SERVER_PREFIX + '_leakingPerDuration'
+
+    public static const RPC_SERVER_RATE_LIMITER_LEAKING_DURATION = RPC_SERVER_PREFIX + '_leakingDuration'
+
+    public static const RPC_SERVER_RATE_LIMITER_WINDOW = RPC_SERVER_PREFIX + '_window'
+
+    public static const RPC_SERVER_RATE_LIMITER_LIMIT = RPC_SERVER_PREFIX + '_limit'
+
+    public static const RPC_SERVER_RATE_LIMITER_TOKENS = RPC_SERVER_PREFIX + '_tokens'
+
+    public static const RPC_SERVER_RATE_LIMITER_POPULATION_PERIOD = RPC_SERVER_PREFIX + '_populationPeriod'
+
+
+
+    public static const RPC_SERVER_EXACTLY_VERSION = RPC_SERVER_PREFIX + '_exactlyVersion'
+
+
+
+    public static const RPC_SERVER_EXECUTORS = RPC_SERVER_PREFIX + '_executors'
+
+
+
+    public static const RPC_SERVER_WEIGHT = RPC_SERVER_PREFIX + '_weight'
+
+
+
+    internal static prop executors: Int64 {
+
+        get(){
+
+            Config.getValue<Int64>(RPC_SERVER_EXECUTORS) ?? 200
+
+        }
+
+    }
+
+
+
+    internal static prop port: UInt16 {
+
+        get(){
+
+            Config.getValue<UInt16>(RPC_SERVER_PREFIX_PORT) ?? 1203u16
+
+        }
+
+    }
+
+    internal static prop bufferQueueSize: Int64 {
+
+        get(){
+
+            Config.getValue<Int64>(RPC_SERVER_BUFFER_QUEUE_SIZE) ?? 1000000
+
+        }
+
+    }
+
+    internal static prop connectionCheckDuration: Duration {
+
+        get(){
+
+            Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_CONNECTION_CHECK_DURATION) ?? 1000)
+
+        }
+
+    }
+
+    internal static prop baseAddresses: Array<String> {
+
+        get(){
+
+            Config.getStringArray(RPC_SERVER_BASE_ADDRESSES)
+
+        }
+
+    }
+
+    internal static prop unavailableChecked: Int64 {
+
+        get(){
+
+            Config.getValue<Int64>(RPC_SERVER_UNAVAILABLE_CHECKED) ?? 3
+
+        }
+
+    }
+
+    internal static prop exactlyVersion: Bool {
+
+        get(){
+
+            Config.getValue<Bool>(RPC_SERVER_EXACTLY_VERSION) ?? false
+
+
+
+        }
+
+    }
+
+    internal static func rateLimiter(): RateLimiter<Unit> {
+
+        if(let Some(l) <- Config.getString(RPC_SERVER_RATE_LIMITER_NAME)){
+
+            match(l){
+
+                case 'anyMomentRateLimiter' => 
+
+                    let maxTokens = Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_MAX_TOKENS) ?? 1024
+
+                    let timeout = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_TIMEOUT) ?? 100)
+
+                    AnyMomentRateLimiter<Unit>(maxTokens: maxTokens, timeout: timeout)
+
+                case 'leakingBucketRateLimiter' =>
+
+                    let timeout = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_TIMEOUT) ?? 1000)
+
+                    let maxWaitings = Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_MAX_WAITINGS) ?? 1024
+
+                    let leakingPerDuration = Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_LEAKING_PER_DURATION) ?? 1
+
+                    let leakingDuration = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_LEAKING_DURATION) ?? 50)
+
+                    LeakingBucketRateLimiter<Unit>(timeout: timeout,
+
+                        maxWaitings: maxWaitings,
+
+                        leakingPerDuration: leakingPerDuration,
+
+                        leakingDuration: leakingDuration)
+
+                case 'slidingWindowRateLimiter' =>
+
+                    let window = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_WINDOW) ?? 150)
+
+                    let limit = Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_LIMIT) ?? 1024
+
+                    let timeout = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_TIMEOUT) ?? 100)
+
+                    SlidingWindowRateLimiter<Unit>(window: window, limit: limit, timeout: timeout)
+
+                case 'tokenBucketRateLimiter' =>
+
+                    let tokens = Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_TOKENS) ?? 1024
+
+                    let timeout = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_TIMEOUT) ?? 100)
+
+                    let populationPeriod = Duration.millisecond * (Config.getValue<Int64>(RPC_SERVER_RATE_LIMITER_POPULATION_PERIOD) ?? 150)
+
+                    TokenBucketRateLimiter<Unit>(tokens: tokens, timeout: timeout, populationPeriod: populationPeriod)
+
+                case _ => UnlimitedRateLimiter<Unit>()
+
+            }
+
+        }else{
+
+            UnlimitedRateLimiter<Unit>()
+
+        }
+
+    }
+
+    internal static prop weight: Float64 {
+
+        get(){
+
+            Config.getValue<Float64>(RPC_SERVER_WEIGHT) ?? 1.0
+
+        }
+
+    }
+
 }===rpcserver demo server.cj===
-/*
-Copyright (c) 2026 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*
+
+Copyright (c) 2026 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+*/
+
 package fountain::rpcserver
 Stderr: (empty)
 Exit Code: 0
@@ -2678,103 +2969,198 @@ Let me read `checker` in f_rpc/src/base/imports.cj:64 and the demo server.cj (tr
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "===f_rpc base/imports.cj===" && cat f_rpc/src/base/imports.cj && echo "===demo rpcserver/src/server.cj full===" && cat frpcdemo/rpcserver/src/server.cj && echo "===demo rpcserver/src/rpc/server.cj===" && cat frpcdemo/rpcserver/src/rpc/server.cj
 Stdout: ===f_rpc base/imports.cj===
-/*
-Copyright (c) 2026 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-package fountain::f_rpc.base
-
-public import std.reflect.*
-protected import std.time.MonoTime
-
-protected import fountain::f_base.*
-protected import fountain::f_io.ByteBuffer
-protected import fountain::f_log.*
-protected import fountain::f_protocol.default.*
-
-public import fountain::f_bean.*
-public import fountain::f_config.*
-public import fountain::f_data.*
-public import fountain::f_data.convert as FountainDataConvert
-
-public const UNSUPPORTED_COMMAND = 'UnsupportedCommand'
-public const EXCEEDING = 'ServerExceeding'
-
-protected let rpclog = LoggerFactory.getLogger('rpc')
-
-private func logmsg(id: MessageID, label: String, command: Command, message: String){
-    '[FOUNTAIN_RPC.${label}.${command}] ${id}; ${message}'
-}
-private func logmsg<T>(id: MessageID, label: String, command: Command, message: T): String where T <: ToData {
-    logmsg(id, label, command, JsonValue.from(message.toData()).toString())
-}
-private func logmsg<T>(id: MessageID, label: String, command: Command, message: () -> T): String where T <: ToData {
-    logmsg(id, label, command, message())
-}
-protected func errorLog(id: MessageID, label: String, command: Command, message: String): Unit {
-    rpclog.error(logmsg(id, label, command, message))
-}
-protected func errorLog(id: MessageID, label: String, command: Command, e: Exception): Unit {
-    rpclog.error('[FOUNTAIN_RPC.${label}.${command}] ${id}', e)
-}
-protected func errorLog<T>(id: MessageID, label: String, command: Command, message: T, e: Exception): Unit where T <: ToData {
-    rpclog.error('[FOUNTAIN_RPC.${label}.${command}] ${id};${JsonValue.from(message.toData())}', e)
-}
-protected func errorLog<T>(id: MessageID, label: String, command: Command, message: T): Unit where T <: ToData {
-    rpclog.error(logmsg(id, label, command, message))
-}
-protected func debugLog<T>(id: MessageID, label: String, command: Command, message: () -> T): Unit where T <: ToData {
-    rpclog.debug{logmsg(id, label, command, message)}
-}
-protected func infoLog<T>(id: MessageID, label: String, command: Command, message: () -> T): Unit where T <: ToData {
-    rpclog.info{logmsg(id, label, command, message)}
-}
-
-protected func checker(): ?Message{
-    Message.ping()
+/*
+
+Copyright (c) 2026 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+*/
+
+package fountain::f_rpc.base
+
+
+
+public import std.reflect.*
+
+protected import std.time.MonoTime
+
+
+
+protected import fountain::f_base.*
+
+protected import fountain::f_io.ByteBuffer
+
+protected import fountain::f_log.*
+
+protected import fountain::f_protocol.default.*
+
+
+
+public import fountain::f_bean.*
+
+public import fountain::f_config.*
+
+public import fountain::f_data.*
+
+public import fountain::f_data.convert as FountainDataConvert
+
+
+
+public const UNSUPPORTED_COMMAND = 'UnsupportedCommand'
+
+public const EXCEEDING = 'ServerExceeding'
+
+
+
+protected let rpclog = LoggerFactory.getLogger('rpc')
+
+
+
+private func logmsg(id: MessageID, label: String, command: Command, message: String){
+
+    '[FOUNTAIN_RPC.${label}.${command}] ${id}; ${message}'
+
+}
+
+private func logmsg<T>(id: MessageID, label: String, command: Command, message: T): String where T <: ToData {
+
+    logmsg(id, label, command, JsonValue.from(message.toData()).toString())
+
+}
+
+private func logmsg<T>(id: MessageID, label: String, command: Command, message: () -> T): String where T <: ToData {
+
+    logmsg(id, label, command, message())
+
+}
+
+protected func errorLog(id: MessageID, label: String, command: Command, message: String): Unit {
+
+    rpclog.error(logmsg(id, label, command, message))
+
+}
+
+protected func errorLog(id: MessageID, label: String, command: Command, e: Exception): Unit {
+
+    rpclog.error('[FOUNTAIN_RPC.${label}.${command}] ${id}', e)
+
+}
+
+protected func errorLog<T>(id: MessageID, label: String, command: Command, message: T, e: Exception): Unit where T <: ToData {
+
+    rpclog.error('[FOUNTAIN_RPC.${label}.${command}] ${id};${JsonValue.from(message.toData())}', e)
+
+}
+
+protected func errorLog<T>(id: MessageID, label: String, command: Command, message: T): Unit where T <: ToData {
+
+    rpclog.error(logmsg(id, label, command, message))
+
+}
+
+protected func debugLog<T>(id: MessageID, label: String, command: Command, message: () -> T): Unit where T <: ToData {
+
+    rpclog.debug{logmsg(id, label, command, message)}
+
+}
+
+protected func infoLog<T>(id: MessageID, label: String, command: Command, message: () -> T): Unit where T <: ToData {
+
+    rpclog.info{logmsg(id, label, command, message)}
+
+}
+
+
+
+protected func checker(): ?Message{
+
+    Message.ping()
+
 }===demo rpcserver/src/server.cj full===
-/*
-Copyright (c) 2026 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*
+
+Copyright (c) 2026 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+*/
+
 package fountain::rpcserver===demo rpcserver/src/rpc/server.cj===
-/*
-Copyright (c) 2026 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*
+
+Copyright (c) 2026 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+*/
+
 package fountain::rpcserver.rpc
 Stderr: (empty)
 Exit Code: 0
@@ -2801,73 +3187,135 @@ Let me search.
 [0056] 2026-09-27 12:40:39  [TOOL RESULT] Bash   (status=completed, callId=call_00_k1LPZ2vjcVkr6XUjGSUN6136)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain/frpcdemo && grep -rn "RPCServer\|Skeleton\|main\|@RPC" rpcserver/src/ rpcdef/src/ rpcclient/src/ | head -40 && echo "===EchoRPC===" && cat rpcdef/src/EchoRPC.cj && echo "===EchoPOImpl===" && cat rpcserver/src/rpc/impl/EchoPOImpl.cj
-Stdout: rpcserver/src/rpc/impl/EchoPOImpl.cj:25:@RPCSkeleton
+Stdout: rpcserver/src/rpc/impl/EchoPOImpl.cj:25:@RPCSkeleton
+
 rpcserver/src/rpc/impl/EchoPOImpl.cj.macrocall:25:/* ===== Emitted by MacroCall @RPCSkeleton in EchoPOImpl.cj:25:1 ===== */
-rpcdef/src/EchoRPC.cj:23:@RPCStub
+rpcdef/src/EchoRPC.cj:23:@RPCStub
+
 rpcdef/src/EchoRPC.cj.macrocall:23:/* ===== Emitted by MacroCall @RPCStub in EchoRPC.cj:23:1 ===== */
 rpcdef/src/EchoRPC.cj.macrocall:44:    let skeleton = ClientConfig.currentSkeleton
 ===EchoRPC===
-/*
-Copyright (c) 2026 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-package fountain::rpcdef
-
-import fountain::f_rpc.client.*
-import fountain::f_rpc.macros.*
-
-import fountain::rpcdef.model.EchoPO
-
-@RPCStub
-public interface EchoRPC {
-    func echo(po: EchoPO): EchoPO
+/*
+
+Copyright (c) 2026 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+*/
+
+package fountain::rpcdef
+
+
+
+import fountain::f_rpc.client.*
+
+import fountain::f_rpc.macros.*
+
+
+
+import fountain::rpcdef.model.EchoPO
+
+
+
+@RPCStub
+
+public interface EchoRPC {
+
+    func echo(po: EchoPO): EchoPO
+
 }===EchoPOImpl===
-/*
-Copyright (c) 2026 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
- */
-package fountain::rpcserver.rpc.impl
-
-import fountain::f_data.*
-import fountain::f_rpc.server.*
-import fountain::f_rpc.macros.*
-import fountain::rpcdef.EchoRPC
-import fountain::rpcdef.model.EchoPO
-
-
-@RPCSkeleton
-public class EchoPOImpl <: EchoPO {
-    public func echo(po: EchoPO): EchoPO {
-        let obj = po.toData()
-        let json = JsonValue.from(obj)
-        println('===========================')
-        println(json.toString())
-        println('===========================')
-        po
-    }
-}
+/*
+
+Copyright (c) 2026 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+ */
+
+package fountain::rpcserver.rpc.impl
+
+
+
+import fountain::f_data.*
+
+import fountain::f_rpc.server.*
+
+import fountain::f_rpc.macros.*
+
+import fountain::rpcdef.EchoRPC
+
+import fountain::rpcdef.model.EchoPO
+
+
+
+
+
+@RPCSkeleton
+
+public class EchoPOImpl <: EchoPO {
+
+    public func echo(po: EchoPO): EchoPO {
+
+        let obj = po.toData()
+
+        let json = JsonValue.from(obj)
+
+        println('===========================')
+
+        println(json.toString())
+
+        println('===========================')
+
+        po
+
+    }
+
+}
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -4709,7 +5157,7 @@ Let me look at `net_test.cj` in f_net/src — it might be the current integratio
  100→        let _ = SocketParams()
  101→            .bindToDevice(None)
  102→            .readTimeout(None)
- 103→            .noDelay(true)
+ 103→            .noDelay(true)atomgit
  104→            .linger(None)
  105→    }
  106→
@@ -4840,7 +5288,7 @@ Let me grep.
 
 ----------------------------------------------------------------------------------------------------
 [0086] 2026-09-27 12:44:01  [TOOL CALL] Bash   (callId=call_00_JM1hsEz4ZfcqTtuJWcWb2966)
-----------------------------------------------------------------------------------------------------
+-----------------------------------atomgit----------------------------------------------------------
 {
   "command": "grep -a \"FOUNTAIN_RPC\\|register\\|Client reader\\|SocketBuffer\\|ping\\|PING\" /tmp/server_run.out | head -40",
   "description": "Grep run output for registration and errors"
@@ -5043,15 +5491,24 @@ index aa78d540..21bbc8da 100644
 --- a/f_net/src/SocketBuffer.cj
 +++ b/f_net/src/SocketBuffer.cj
 @@ -64,7 +64,8 @@ public class SocketBuffer <: IOStream & Resource {
-         })
-     }
-     public func read(bytes: Array<Byte>): Int64 {
--        return socket.read(bytes)
-+        let s = socket.read(bytes)
-+        s
-     }
-     public func write(bytes: Array<Byte>): Unit {
-         socket.write(bytes)
+         })
+
+     }
+
+     public func read(bytes: Array<Byte>): Int64 {
+
+-        return socket.read(bytes)
+
++        let s = socket.read(bytes)
+
++        s
+
+     }
+
+     public func write(bytes: Array<Byte>): Unit {
+
+         socket.write(bytes)
+
 
 commit d75e7c9fade24acc95ced6958efad027f6310c3c
 Author: runningW <744142084@qq.com>
@@ -5070,14 +5527,22 @@ index c1cea3b8..aa78d540 100644
 --- a/f_net/src/SocketBuffer.cj
 +++ b/f_net/src/SocketBuffer.cj
 @@ -92,7 +92,7 @@ public class SocketBuffer <: IOStream & Resource {
-             isStopped() && socket.isClosed()
-         }
-     }
--    public prop removeAddress: SocketAddress {
-+    public prop remoteAddress: SocketAddress {
-         get(){
-             socket.remoteAddress
-         }
+             isStopped() && socket.isClosed()
+
+         }
+
+     }
+
+-    public prop removeAddress: SocketAddress {
+
++    public prop remoteAddress: SocketAddress {
+
+         get(){
+
+             socket.remoteAddress
+
+         }
+
 
 commit 8d455daa57098a927f5b12447b035bb114c3a14e
 Author: runningW <744142084@qq.com>
@@ -5123,15 +5588,24 @@ index 6822ae42..c1cea3b8 100644
 --- a/f_net/src/SocketBuffer.cj
 +++ b/f_net/src/SocketBuffer.cj
 @@ -92,4 +92,9 @@ public class SocketBuffer <: IOStream & Resource {
-             isStopped() && socket.isClosed()
-         }
-     }
-+    public prop removeAddress: SocketAddress {
-+        get(){
-+            socket.remoteAddress
-+        }
-+    }
- }
+             isStopped() && socket.isClosed()
+
+         }
+
+     }
+
++    public prop removeAddress: SocketAddress {
+
++        get(){
+
++            socket.remoteAddress
+
++        }
+
++    }
+
+ }
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -5186,52 +5660,98 @@ index 105f8495..439ad577 100644
 --- a/f_net/src/SocketBuffer.cj
 +++ b/f_net/src/SocketBuffer.cj
 @@ -15,17 +15,42 @@ limitations under the License.
-  */
- package fountain::f_net
- 
--public struct SocketBuffer {
-+import std.io.InputStream
-+
-+internal class StopSignal {
-+    var stopped: Bool = false
-+}
-+
-+public struct SocketBuffer <: Resource {
-     let buffered: BufferedInputStream<TcpSocket>
-     let queue: ArrayBlockingQueue<() -> Unit>
--    SocketBuffer(queueSize: Int64, let socket: TcpSocket) {
-+    let socket: TcpSocket
-+    private let stop = StopSignal()
-+
-+    SocketBuffer(queueSize: Int64, socket: TcpSocket) {
-+        this.socket = socket
-         buffered = BufferedInputStream<TcpSocket>(socket)
-         let queue = ArrayBlockingQueue<() -> Unit>(queueSize)
-         this.queue = queue
-+        let stop = this.stop
-         spawn {
--            while (let fn <- queue.remove()) {
--                fn()
-+            while (!stop.stopped) {
-+                if (let Some(fn) <- queue.remove(Duration.millisecond * 50)) {
-+                    fn()
-+                }
-             }
-         }
-     }
-+
-+    public func close(): Unit {
-+        stop.stopped = true
-+        if (!socket.isClosed()) {
-+            socket.close()
-+        }
-+        buffered.close()
-+    }
-+
-+    public func isClosed(): Bool {
-+        stop.stopped
-+    }
- }
+  */
+
+ package fountain::f_net
+
+ 
+
+-public struct SocketBuffer {
+
++import std.io.InputStream
+
++
+
++internal class StopSignal {
+
++    var stopped: Bool = false
+
++}
+
++
+
++public struct SocketBuffer <: Resource {
+
+     let buffered: BufferedInputStream<TcpSocket>
+
+     let queue: ArrayBlockingQueue<() -> Unit>
+
+-    SocketBuffer(queueSize: Int64, let socket: TcpSocket) {
+
++    let socket: TcpSocket
+
++    private let stop = StopSignal()
+
++
+
++    SocketBuffer(queueSize: Int64, socket: TcpSocket) {
+
++        this.socket = socket
+
+         buffered = BufferedInputStream<TcpSocket>(socket)
+
+         let queue = ArrayBlockingQueue<() -> Unit>(queueSize)
+
+         this.queue = queue
+
++        let stop = this.stop
+
+         spawn {
+
+-            while (let fn <- queue.remove()) {
+
+-                fn()
+
++            while (!stop.stopped) {
+
++                if (let Some(fn) <- queue.remove(Duration.millisecond * 50)) {
+
++                    fn()
+
++                }
+
+             }
+
+         }
+
+     }
+
++
+
++    public func close(): Unit {
+
++        stop.stopped = true
+
++        if (!socket.isClosed()) {
+
++            socket.close()
+
++        }
+
++        buffered.close()
+
++    }
+
++
+
++    public func isClosed(): Bool {
+
++        stop.stopped
+
++    }
+
+ }
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -5302,43 +5822,77 @@ index 439ad577..762bcb01 100644
 --- a/f_net/src/SocketBuffer.cj
 +++ b/f_net/src/SocketBuffer.cj
 @@ -16,9 +16,10 @@ limitations under the License.
- package fountain::f_net
- 
- import std.io.InputStream
-+import std.sync.AtomicInt64
- 
- internal class StopSignal {
--    var stopped: Bool = false
-+    let stopped = AtomicInt64(0)
- }
- 
- public struct SocketBuffer <: Resource {
+ package fountain::f_net
+
+ 
+
+ import std.io.InputStream
+
++import std.sync.AtomicInt64
+
+ 
+
+ internal class StopSignal {
+
+-    var stopped: Bool = false
+
++    let stopped = AtomicInt64(0)
+
+ }
+
+ 
+
+ public struct SocketBuffer <: Resource {
+
 @@ -34,7 +35,7 @@ public struct SocketBuffer <: Resource {
-         this.queue = queue
-         let stop = this.stop
-         spawn {
--            while (!stop.stopped) {
-+            while (stop.stopped.load() == 0) {
-                 if (let Some(fn) <- queue.remove(Duration.millisecond * 50)) {
-                     fn()
-                 }
+         this.queue = queue
+
+         let stop = this.stop
+
+         spawn {
+
+-            while (!stop.stopped) {
+
++            while (stop.stopped.load() == 0) {
+
+                 if (let Some(fn) <- queue.remove(Duration.millisecond * 50)) {
+
+                     fn()
+
+                 }
+
 @@ -43,7 +44,7 @@ public struct SocketBuffer <: Resource {
-     }
- 
-     public func close(): Unit {
--        stop.stopped = true
-+        stop.stopped.store(1)
-         if (!socket.isClosed()) {
-             socket.close()
-         }
+     }
+
+ 
+
+     public func close(): Unit {
+
+-        stop.stopped = true
+
++        stop.stopped.store(1)
+
+         if (!socket.isClosed()) {
+
+             socket.close()
+
+         }
+
 @@ -51,6 +52,6 @@ public struct SocketBuffer <: Resource {
-     }
- 
-     public func isClosed(): Bool {
--        stop.stopped
-+        stop.stopped.load() == 1
-     }
- }
+     }
+
+ 
+
+     public func isClosed(): Bool {
+
+-        stop.stopped
+
++        stop.stopped.load() == 1
+
+     }
+
+ }
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -5415,24 +5969,42 @@ index 6223727e..7e922a3c 100644
 --- a/f_net/src/SocketBuffer.cj
 +++ b/f_net/src/SocketBuffer.cj
 @@ -37,13 +37,11 @@ public struct SocketBuffer <: Resource {
-         this.queue = queue
-         let stop = this.stop
-         spawn {
--            while (stop.stopped.load() == 0) {
--                if (let Some(fn) <- queue.remove(Duration.millisecond * 50)) {
--                    try {
--                        fn()
--                    } catch (e: Exception) {
--                        log.warn('SocketBuffer write error', e)
--                    }
-+            while (stop.stopped.load() == 0 && let Some(fn) <- queue.remove(Duration.millisecond * 50)) {
-+                try {
-+                    fn()
-+                } catch (e: Exception) {
-+                    log.warn('SocketBuffer write error', e)
-                 }
-             }
-         }
+         this.queue = queue
+
+         let stop = this.stop
+
+         spawn {
+
+-            while (stop.stopped.load() == 0) {
+
+-                if (let Some(fn) <- queue.remove(Duration.millisecond * 50)) {
+
+-                    try {
+
+-                        fn()
+
+-                    } catch (e: Exception) {
+
+-                        log.warn('SocketBuffer write error', e)
+
+-                    }
+
++            while (stop.stopped.load() == 0 && let Some(fn) <- queue.remove(Duration.millisecond * 50)) {
+
++                try {
+
++                    fn()
+
++                } catch (e: Exception) {
+
++                    log.warn('SocketBuffer write error', e)
+
+                 }
+
+             }
+
+         }
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -5648,7 +6220,7 @@ Successfully created and wrote to new file: /tmp/loop_test.cj
 [0112] 2026-09-27 12:45:44  [TOOL RESULT] Bash   (status=completed, callId=call_00_ET_njlno1hoPaOSQYTZW8LS0050)
 ----------------------------------------------------------------------------------------------------
 Command: cd /tmp && export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/mnt/d/docs/work/cangjie/cangjie-linux-bin/sdk/1.3.0/cangjie/runtime/lib/linux_x86_64_cjnative && /mnt/d/docs/work/cangjie/cangjie-linux-bin/sdk/1.3.0/cangjie/bin/cjc loop_test.cj -o loop_test 2>&1 | tail -20 && ./loop_test
-Stdout: error: 'spawn' expressions cannot capture mutable variables; consider using 'let' or boxing
+Stdout: error: 'spawn' expressions cannot capture mutable variaatomgitonsider using 'let' or boxing
   ==> loop_test.cj:27:11:
    | 
 27 |       spawn {
@@ -6663,14 +7235,22 @@ index 21bbc8da..bf3c0944 100644
 --- a/f_net/src/SocketBuffer.cj
 +++ b/f_net/src/SocketBuffer.cj
 @@ -38,7 +38,7 @@ public class SocketBuffer <: IOStream & Resource {
-         this.queue = queue
-         let stop = this.stop
-         spawn {
--            while (stop.stopped.load() == 0 && let Some(fn) <- queue.remove(Duration.millisecond * 50)) {
-+            while (stop.stopped.load() == 0 && let fn <- queue.remove()) {
-                 try {
-                     fn()
-                 } catch (e: Exception) {
+         this.queue = queue
+
+         let stop = this.stop
+
+         spawn {
+
+-            while (stop.stopped.load() == 0 && let Some(fn) <- queue.remove(Duration.millisecond * 50)) {
+
++            while (stop.stopped.load() == 0 && let fn <- queue.remove()) {
+
+                 try {
+
+                     fn()
+
+                 } catch (e: Exception) {
+
 diff --git a/f_net/src/client/ClientException.cj b/f_net/src/client/ClientException.cj
 index 6179aa7e..b4c0430e 100644
 --- a/f_net/src/client/ClientException.cj
@@ -6707,62 +7287,117 @@ index 6179aa7e..b4c0430e 100644
 -    public init(message: String, caused: Exception) {
 -        super(message, caused)
 -    }
-+/*
-+Copyright (c) 2026 WuJingrun（吴京润）
-+
-+Licensed under the Apache License, Version 2.0 (the "License");
-+you may not use this file except in compliance with the License.
-+You may obtain a copy of the License at
-+
-+    http://www.apache.org/licenses/LICENSE-2.0
-+
-+Unless required by applicable law or agreed to in writing, software
-+distributed under the License is distributed on an "AS IS" BASIS,
-+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-+See the License for the specific language governing permissions and
-+limitations under the License.
-+*/
-+package fountain::f_net.client
-+
-+import fountain::f_base.BaseException
-+
-+public class ClientException <: BaseException {
-+    public init() {}
-+
-+    public init(message: String) {
-+        super(message)
-+    }
-+    public init(caused: Exception) {
-+        super(caused)
-+    }
-+    public init(message: String, caused: Exception) {
-+        super(message, caused)
-+    }
++/*
+
++Copyright (c) 2026 WuJingrun（吴京润）
+
++
+
++Licensed under the Apache License, Version 2.0 (the "License");
+
++you may not use this file except in compliance with the License.
+
++You may obtain a copy of the License at
+
++
+
++    http://www.apache.org/licenses/LICENSE-2.0
+
++
+
++Unless required by applicable law or agreed to in writing, software
+
++distributed under the License is distributed on an "AS IS" BASIS,
+
++WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
++See the License for the specific language governing permissions and
+
++limitations under the License.
+
++*/
+
++package fountain::f_net.client
+
++
+
++import fountain::f_base.BaseException
+
++
+
++public class ClientException <: BaseException {
+
++    public init() {}
+
++
+
++    public init(message: String) {
+
++        super(message)
+
++    }
+
++    public init(caused: Exception) {
+
++        super(caused)
+
++    }
+
++    public init(message: String, caused: Exception) {
+
++        super(message, caused)
+
++    }
+
 === SocketBuffer writer loop ===
-public class SocketBuffer <: IOStream & Resource {
-    private static let log = LoggerFactory.getLogger('fountain::f_net.SocketBuffer')
-    private let queueSize: Int64
-    private let queue: ArrayBlockingQueue<() -> Unit>
-    private let socket: TcpSocket
-    private let stop = StopSignal()
-
-    SocketBuffer(queueSize: Int64, socket: TcpSocket) {
-        this.queueSize = queueSize
-        this.socket = socket
-        let queue = ArrayBlockingQueue<() -> Unit>(queueSize)
-        this.queue = queue
-        let stop = this.stop
-        spawn {
-            while (stop.stopped.load() == 0 && let fn <- queue.remove()) {
-                try {
-                    fn()
-                } catch (e: Exception) {
-                    log.warn('SocketBuffer write error', e)
-                }
-            }
-        }
-    }
-    func clone(): SocketBuffer{
+public class SocketBuffer <: IOStream & Resource {
+
+    private static let log = LoggerFactory.getLogger('fountain::f_net.SocketBuffer')
+
+    private let queueSize: Int64
+
+    private let queue: ArrayBlockingQueue<() -> Unit>
+
+    private let socket: TcpSocket
+
+    private let stop = StopSignal()
+
+
+
+    SocketBuffer(queueSize: Int64, socket: TcpSocket) {
+
+        this.queueSize = queueSize
+
+        this.socket = socket
+
+        let queue = ArrayBlockingQueue<() -> Unit>(queueSize)
+
+        this.queue = queue
+
+        let stop = this.stop
+
+        spawn {
+
+            while (stop.stopped.load() == 0 && let fn <- queue.remove()) {
+
+                try {
+
+                    fn()
+
+                } catch (e: Exception) {
+
+                    log.warn('SocketBuffer write error', e)
+
+                }
+
+            }
+
+        }
+
+    }
+
+    func clone(): SocketBuffer{
+
 === log ===
 total 16
 drwxrwxrwx 1 running running  4096 Sep 27 12:46 .
@@ -7104,57 +7739,107 @@ drwxrwxrwx 1 running running   4096 2026-09-26 18:25:24.171833800 +0800 ..
 -rwxrwxrwx 1 running running 329888 2026-09-26 18:25:24.105329700 +0800 libf_net.server@fountain.so
 -rwxrwxrwx 1 running running 210136 2026-09-26 18:25:17.831937000 +0800 libf_net@fountain.so
 === f_net cjpm.toml ===
-[dependencies]
-  "fountain::f_base" = {path = "../f_base"}
-  "fountain::f_concurrent" = {path = "../f_concurrent"}
-  "fountain::f_data" = {path = "../f_data"}
-  "fountain::f_log" = {path = "../f_log"}
-  "fountain::f_random" = {path = "../f_random"}
-  "fountain::f_protocol" = {path = "../f_protocol"}
-
-[package]
-  cjc-version = "1.2.0"
-  compile-option = "--dy-std"
-  override-compile-option = "--dy-std"
-  description = "事件驱动的网络通讯模块"
-  link-option = ""
-  name = "f_net"
-  organization="fountain"
-  output-type = "dynamic"
-  src-dir = ""
+[dependencies]
+
+  "fountain::f_base" = {path = "../f_base"}
+
+  "fountain::f_concurrent" = {path = "../f_concurrent"}
+
+  "fountain::f_data" = {path = "../f_data"}
+
+  "fountain::f_log" = {path = "../f_log"}
+
+  "fountain::f_random" = {path = "../f_random"}
+
+  "fountain::f_protocol" = {path = "../f_protocol"}
+
+
+
+[package]
+
+  cjc-version = "1.2.0"
+
+  compile-option = "--dy-std"
+
+  override-compile-option = "--dy-std"
+
+  description = "事件驱动的网络通讯模块"
+
+  link-option = ""
+
+  name = "f_net"
+
+  organization="fountain"
+
+  output-type = "dynamic"
+
+  src-dir = ""
+
   target-dir = ""
-  version = "1.3.2"
-  package-configuration = {}
-  category = ["Utility", "Developer Tools", "Network"]
-  license = ["Apache-2.0"]
-  include = ["src", "doc"]
-  exclude = ["cjpm.toml.bak", "cjpm.lock", "target"]
-  authors = ["吴京润"]
-
-[profile.build]
-  incremental = true
-
-[target]
-[target.x86_64-unknown-linux-gnu]
-  compile-option = "--dy-std -ldl"
-  override-compile-option = "--dy-std -ldl"
-[target.aarch64-unknown-linux-gnu]
-  compile-option = "--dy-std -ldl"
-  override-compile-option = "--dy-std -ldl"
-[target.x86_64-w64-mingw32]
-  compile-option = "--dy-std -lcrypt32"
-  override-compile-option = "--dy-std -lcrypt32"
-[target.x86_64-apple-darwin]
-  compile-option = "--dy-std"
-  override-compile-option = "--dy-std"
-[target.aarch64-apple-darwin]
-  compile-option = "--dy-std"
-  override-compile-option = "--dy-std"
-[target.aarch64-linux-ohos]
-  compile-option = "--dy-std -ldl"
-  override-compile-option = "--dy-std -ldl"
-[target.x86_64-linux-ohos]
-  compile-option = "--dy-std -ldl"
+  version = "1.3.2"
+
+  package-configuration = {}
+
+  category = ["Utility", "Developer Tools", "Network"]
+
+  license = ["Apache-2.0"]
+
+  include = ["src", "doc"]
+
+  exclude = ["cjpm.toml.bak", "cjpm.lock", "target"]
+
+  authors = ["吴京润"]
+
+
+
+[profile.build]
+
+  incremental = true
+
+
+
+[target]
+
+[target.x86_64-unknown-linux-gnu]
+
+  compile-option = "--dy-std -ldl"
+
+  override-compile-option = "--dy-std -ldl"
+
+[target.aarch64-unknown-linux-gnu]
+
+  compile-option = "--dy-std -ldl"
+
+  override-compile-option = "--dy-std -ldl"
+
+[target.x86_64-w64-mingw32]
+
+  compile-option = "--dy-std -lcrypt32"
+
+  override-compile-option = "--dy-std -lcrypt32"
+
+[target.x86_64-apple-darwin]
+
+  compile-option = "--dy-std"
+
+  override-compile-option = "--dy-std"
+
+[target.aarch64-apple-darwin]
+
+  compile-option = "--dy-std"
+
+  override-compile-option = "--dy-std"
+
+[target.aarch64-linux-ohos]
+
+  compile-option = "--dy-std -ldl"
+
+  override-compile-option = "--dy-std -ldl"
+
+[target.x86_64-linux-ohos]
+
+  compile-option = "--dy-std -ldl"
+
   override-compile-option = "--dy-std -ldl"
 Stderr: (empty)
 Exit Code: 0
@@ -7321,47 +8006,88 @@ Rebuild confirmed (lib rebuilt 12:57 after source 12:51), so the writer fix is i
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== MessageID ===" && find f_protocol/src -name 'MessageID*.cj' -exec cat {} \; && echo "=== Command ===" && find f_protocol/src -name '*Command*.cj' | head && echo "=== DefaultCodec files ===" && find f_protocol f_codec -name '*.cj' | grep -i codec
 Stdout: === MessageID ===
-/*
-Copyright (c) 2025 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-package fountain::f_protocol.default
-
-public class MessageID <: Hashable & Equatable<MessageID> & ToString {
-    public static let pidgen: ProcessID = CurrentProcessID.instance
-    private let hash: Int64
-    public MessageID(
-        public let time!: DateTime = DateTime.now(),
-        public let pid!: Int64 = pidgen.value,
-        public let tid!: Int64 = Thread.currentThread.id,
-        public let hostId!: Int64 = ProtocolConfig.getProtocolHostId()
-    ){
-        hash = HashBuilder().append(pid).append(tid).append(time).build()
-    }
-    public func hashCode(): Int64 {
-        hash
-    }
-    public operator func ==(other: MessageID): Bool {
-        this.hash == other.hash && 
-        this.pid == other.pid && 
-        this.tid == other.tid &&
-        this.time == other.time
-    }
-    public func toString(): String {
-        '${pid}_${tid}_${hostId}_${time.format("yyyyMMddHHmmssSSS")}'
-    }
-}
+/*
+
+Copyright (c) 2025 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+*/
+
+package fountain::f_protocol.default
+
+
+
+public class MessageID <: Hashable & Equatable<MessageID> & ToString {
+
+    public static let pidgen: ProcessID = CurrentProcessID.instance
+
+    private let hash: Int64
+
+    public MessageID(
+
+        public let time!: DateTime = DateTime.now(),
+
+        public let pid!: Int64 = pidgen.value,
+
+        public let tid!: Int64 = Thread.currentThread.id,
+
+        public let hostId!: Int64 = ProtocolConfig.getProtocolHostId()
+
+    ){
+
+        hash = HashBuilder().append(pid).append(tid).append(time).build()
+
+    }
+
+    public func hashCode(): Int64 {
+
+        hash
+
+    }
+
+    public operator func ==(other: MessageID): Bool {
+
+        this.hash == other.hash && 
+
+        this.pid == other.pid && 
+
+        this.tid == other.tid &&
+
+        this.time == other.time
+
+    }
+
+    public func toString(): String {
+
+        '${pid}_${tid}_${hostId}_${time.format("yyyyMMddHHmmssSSS")}'
+
+    }
+
+}
+
 === Command ===
 f_protocol/src/exception/CommandException.cj
 === DefaultCodec files ===
@@ -7397,38 +8123,69 @@ Let me check DefaultCodec's handling of DateTime.
 [0176] 2026-09-27 13:00:34  [TOOL RESULT] Bash   (status=completed, callId=call_00_6Rj20boOzQW26Mf8A0sA0299)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && grep -n "DateTime" f_codec/src/default/DefaultCodec.cj | head -30 && echo "=== dataTimeMethods ===" && grep -rn "DateTime" f_codec/src/default/*.cj | head -30
-Stdout: 31:| DateTime(t1)        | 10\|1010     |
-32:| DateTime(t2)        | 11\|1011     |
-94:            case x: DataDateTime => encode(x.data, lastBuffer())
-465:    private func encode(value: DateTime, buffer: BytesListOutputStream): Encoder {
-466:        let duration = value - DateTime.UnixEpoch
-478:    public func encode(value: DateTime): Encoder {
-787:            (DateTime.UnixEpoch + readDuration1(head, input)).toData()
-789:            (DateTime.UnixEpoch + readDuration2(head, input)).toData()
+Stdout: 31:| DateTime(t1)        | 10\|1010     |
+
+32:| DateTime(t2)        | 11\|1011     |
+
+94:            case x: DataDateTime => encode(x.data, lastBuffer())
+
+465:    private func encode(value: DateTime, buffer: BytesListOutputStream): Encoder {
+
+466:        let duration = value - DateTime.UnixEpoch
+
+478:    public func encode(value: DateTime): Encoder {
+
+787:            (DateTime.UnixEpoch + readDuration1(head, input)).toData()
+
+789:            (DateTime.UnixEpoch + readDuration2(head, input)).toData()
+
 === dataTimeMethods ===
-f_codec/src/default/DataType.cj:31:| DateTime(t1)        | 10\|1010     |
-f_codec/src/default/DataType.cj:32:| DateTime(t2)        | 11\|1011     |
-f_codec/src/default/DefaultCodec.cj:31:| DateTime(t1)        | 10\|1010     |
-f_codec/src/default/DefaultCodec.cj:32:| DateTime(t2)        | 11\|1011     |
-f_codec/src/default/DefaultCodec.cj:94:            case x: DataDateTime => encode(x.data, lastBuffer())
-f_codec/src/default/DefaultCodec.cj:465:    private func encode(value: DateTime, buffer: BytesListOutputStream): Encoder {
-f_codec/src/default/DefaultCodec.cj:466:        let duration = value - DateTime.UnixEpoch
-f_codec/src/default/DefaultCodec.cj:478:    public func encode(value: DateTime): Encoder {
-f_codec/src/default/DefaultCodec.cj:787:            (DateTime.UnixEpoch + readDuration1(head, input)).toData()
-f_codec/src/default/DefaultCodec.cj:789:            (DateTime.UnixEpoch + readDuration2(head, input)).toData()
-f_codec/src/default/DefaultCodec_test.cj:316:    public func testDateTime(): Unit {
-f_codec/src/default/DefaultCodec_test.cj:317:        let now = DateTime.now()
-f_codec/src/default/DefaultCodec_test.cj:321:                   .encode(DateTime.UnixEpoch)
-f_codec/src/default/DefaultCodec_test.cj:322:                   .encode(DateTime.UnixEpoch + Duration.nanosecond * 2411342152354)
-f_codec/src/default/DefaultCodec_test.cj:323:                   .encode(DateTime.UnixEpoch + Duration.nanosecond * -2411342152354)
-f_codec/src/default/DefaultCodec_test.cj:326:        var datetime = decoder.decode<DateTime>(input)
-f_codec/src/default/DefaultCodec_test.cj:328:        datetime = decoder.decode<DateTime>(input)
-f_codec/src/default/DefaultCodec_test.cj:329:        @Assert(datetime, DateTime.UnixEpoch)
-f_codec/src/default/DefaultCodec_test.cj:330:        datetime = decoder.decode<DateTime>(input)
-f_codec/src/default/DefaultCodec_test.cj:331:        @Assert(datetime, DateTime.UnixEpoch + Duration.nanosecond * 2411342152354)
-f_codec/src/default/DefaultCodec_test.cj:332:        datetime = decoder.decode<DateTime>(input)
-f_codec/src/default/DefaultCodec_test.cj:333:        @Assert(datetime, DateTime.UnixEpoch + Duration.nanosecond * -2411342152354)
-f_codec/src/default/imports.cj:23:internal import std.time.DateTime
+f_codec/src/default/DataType.cj:31:| DateTime(t1)        | 10\|1010     |
+
+f_codec/src/default/DataType.cj:32:| DateTime(t2)        | 11\|1011     |
+
+f_codec/src/default/DefaultCodec.cj:31:| DateTime(t1)        | 10\|1010     |
+
+f_codec/src/default/DefaultCodec.cj:32:| DateTime(t2)        | 11\|1011     |
+
+f_codec/src/default/DefaultCodec.cj:94:            case x: DataDateTime => encode(x.data, lastBuffer())
+
+f_codec/src/default/DefaultCodec.cj:465:    private func encode(value: DateTime, buffer: BytesListOutputStream): Encoder {
+
+f_codec/src/default/DefaultCodec.cj:466:        let duration = value - DateTime.UnixEpoch
+
+f_codec/src/default/DefaultCodec.cj:478:    public func encode(value: DateTime): Encoder {
+
+f_codec/src/default/DefaultCodec.cj:787:            (DateTime.UnixEpoch + readDuration1(head, input)).toData()
+
+f_codec/src/default/DefaultCodec.cj:789:            (DateTime.UnixEpoch + readDuration2(head, input)).toData()
+
+f_codec/src/default/DefaultCodec_test.cj:316:    public func testDateTime(): Unit {
+
+f_codec/src/default/DefaultCodec_test.cj:317:        let now = DateTime.now()
+
+f_codec/src/default/DefaultCodec_test.cj:321:                   .encode(DateTime.UnixEpoch)
+
+f_codec/src/default/DefaultCodec_test.cj:322:                   .encode(DateTime.UnixEpoch + Duration.nanosecond * 2411342152354)
+
+f_codec/src/default/DefaultCodec_test.cj:323:                   .encode(DateTime.UnixEpoch + Duration.nanosecond * -2411342152354)
+
+f_codec/src/default/DefaultCodec_test.cj:326:        var datetime = decoder.decode<DateTime>(input)
+
+f_codec/src/default/DefaultCodec_test.cj:328:        datetime = decoder.decode<DateTime>(input)
+
+f_codec/src/default/DefaultCodec_test.cj:329:        @Assert(datetime, DateTime.UnixEpoch)
+
+f_codec/src/default/DefaultCodec_test.cj:330:        datetime = decoder.decode<DateTime>(input)
+
+f_codec/src/default/DefaultCodec_test.cj:331:        @Assert(datetime, DateTime.UnixEpoch + Duration.nanosecond * 2411342152354)
+
+f_codec/src/default/DefaultCodec_test.cj:332:        datetime = decoder.decode<DateTime>(input)
+
+f_codec/src/default/DefaultCodec_test.cj:333:        @Assert(datetime, DateTime.UnixEpoch + Duration.nanosecond * -2411342152354)
+
+f_codec/src/default/imports.cj:23:internal import std.time.DateTime
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -8419,12 +9176,18 @@ This needs runtime evidence — I'll add temporary instrumentation to the client
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && cp f_net/src/client/client.cj /tmp/client.cj.orig && cp f_net/src/SocketBuffer.cj /tmp/SocketBuffer.cj.orig && cp f_net/src/server/server.cj /tmp/server.cj.orig && echo "backed up" && grep -n "checkTimer = Timer.repeat\|catch (e: Exception) {" f_net/src/client/client.cj | head
 Stdout: backed up
-71:                } catch (e: Exception) {
-90:        checkTimer = Timer.repeat(checkDuration, checkDuration, {
-100:                    } catch (e: Exception) {
-117:                } catch (e: Exception) {
-123:                    } catch (e: Exception) {
-155:                    } catch (e: Exception) {
+71:                } catch (e: Exception) {
+
+90:        checkTimer = Timer.repeat(checkDuration, checkDuration, {
+
+100:                    } catch (e: Exception) {
+
+117:                } catch (e: Exception) {
+
+123:                    } catch (e: Exception) {
+
+155:                    } catch (e: Exception) {
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -12500,44 +13263,81 @@ Let me check.
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== f_base UnsafeBytes.cj ===" && cat f_base/src/UnsafeBytes.cj 2>/dev/null | head -40; echo "=== usages of String->bytes ==="; grep -rn "\.toArray()" f_net/src f_log/src f_base/src 2>/dev/null | head -10
 Stdout: === f_base UnsafeBytes.cj ===
-/*
-Copyright (c) 2025 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
- */
-package fountain::f_base
-
-public interface UnsafeBytes {
-    func unsafeBytes(): Array<Byte>
-    static func unsafeUtf8(utf8: Array<Byte>): String
-}
-
-extend String <: UnsafeBytes {
-    public func unsafeBytes(): Array<Byte> {
-        unsafe {
-            this.rawData()
-        }
-    }
-    public static func unsafeUtf8(utf8: Array<Byte>): String {
-        unsafe{
-            String.withRawData(utf8)
-        }
-    }
-}
+/*
+
+Copyright (c) 2025 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+ */
+
+package fountain::f_base
+
+
+
+public interface UnsafeBytes {
+
+    func unsafeBytes(): Array<Byte>
+
+    static func unsafeUtf8(utf8: Array<Byte>): String
+
+}
+
+
+
+extend String <: UnsafeBytes {
+
+    public func unsafeBytes(): Array<Byte> {
+
+        unsafe {
+
+            this.rawData()
+
+        }
+
+    }
+
+    public static func unsafeUtf8(utf8: Array<Byte>): String {
+
+        unsafe{
+
+            String.withRawData(utf8)
+
+        }
+
+    }
+
+}
+
 === usages of String->bytes ===
-f_log/src/base/LogPattern.cj:54:                patterns.add(OriginLogPart(String.unsafeUtf8(origin.toArray())))
-f_log/src/output/LogWriterImpl.cj:41:        writer.write(v.toArray())
-f_log/src/output/RotatableFile_test.cj:35:                file.write('hello\n'.toArray())
+f_log/src/base/LogPattern.cj:54:                patterns.add(OriginLogPart(String.unsafeUtf8(origin.toArray())))
+
+f_log/src/output/LogWriterImpl.cj:41:        writer.write(v.toArray())
+
+f_log/src/output/RotatableFile_test.cj:35:                file.write('hello\n'.toArray())
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -13002,41 +13802,76 @@ Reliable now (mutex-guarded sink): **60 writers entered `encode()` but only 31 r
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== DefaultCodec ctor/finish/pool ===" && grep -n "pool\|Pool\|class DefaultCodec\|init(\|func finish\|ObjectPool\|BytesListOutputStream\|acquire" f_codec/src/default/DefaultCodec.cj | head -40
 Stdout: === DefaultCodec ctor/finish/pool ===
-39:public class DefaultCodec <: Codec {
-47:    private static var byteListOutputBuilder = BytesListOutputStream.builder(initSize: 1024, minSize: 1024, maxSize: 1024)
-49:    private static var bytesPool = ArrayPool<Byte>(initSize: 0, minSize: 1, maxSize: 1024, arraySize: 4096)
-57:    public static func setBytesPool(output: BytesListOutputStreamBuilder): Unit {
-60:    public static func setBytesPool(initSize!: Int64 = 0, minSize!: Int64 = 1, maxSize!: Int64 = 1024, arraySize!: Int64 = 4096): Unit {
-61:        bytesPool = ArrayPool<Byte>(initSize: initSize, minSize: minSize, maxSize: maxSize, arraySize: arraySize)
-77:    private func lastBuffer(): BytesListOutputStream {
-79:            case x: BytesListOutputStream => x
-173:    private func encodeNone(buffer: BytesListOutputStream): Encoder {
-181:    private func encode(value: Bool, buffer: BytesListOutputStream): Encoder {
-193:    private func encode(value: String, buffer: BytesListOutputStream): Encoder {
-210:    private func encode(value: Int8, buffer: BytesListOutputStream): Encoder {
-226:    private func encode(value: UInt8, buffer: BytesListOutputStream): Encoder {
-234:    private func encode(dataType: DataType, sign: Bool, value: UInt16, buffer: BytesListOutputStream): Encoder {
-254:    private func encode(value: Int16, buffer: BytesListOutputStream): Encoder {
-265:    private func encode(value: UInt16, buffer: BytesListOutputStream): Encoder {
-271:    private func encode(dataType: DataType, sign: Bool, value: UInt32, buffer: BytesListOutputStream): Encoder {
-295:    private func encode(value: Int32, buffer: BytesListOutputStream): Encoder {
-306:    private func encode(value: UInt32, buffer: BytesListOutputStream): Encoder {
-312:    private func encode(dataType: DataType, sign: Bool, value: UInt64, buffer: BytesListOutputStream): Encoder {
-350:    private func encode(value: Int64, buffer: BytesListOutputStream): Encoder {
-361:    private func encode(value: UInt64, buffer: BytesListOutputStream): Encoder {
-367:    private func encode(value: Float16, buffer: BytesListOutputStream): Encoder {
-377:    private func encode(value: Float32, buffer: BytesListOutputStream): Encoder {
-387:    private func encode(value: Float64, buffer: BytesListOutputStream): Encoder {
-397:    private func encodeBigInt2(dataType: DataType, value: BigInt, buffer: BytesListOutputStream): Encoder {
-406:    private func encodeBytes(dataType: DataType, value: Array<Byte>, buffer: BytesListOutputStream): Encoder {
-414:    private func encode(value: BigInt, buffer: BytesListOutputStream): Encoder {
-427:    private func encode(value: Decimal, buffer: BytesListOutputStream): Encoder {
-450:    private func encode(value: Duration, buffer: BytesListOutputStream): Encoder {
-465:    private func encode(value: DateTime, buffer: BytesListOutputStream): Encoder {
-497:        inputs.add(PooledBufferBytesCopyTo(data, bytesPool))
-618:    public func finish(): BytesCopyTo {
-879:            if(let Some(buffer) <- bytesPool.get()){
-892:                    bytesPool.giveBack(buffer)
+39:public class DefaultCodec <: Codec {
+
+47:    private static var byteListOutputBuilder = BytesListOutputStream.builder(initSize: 1024, minSize: 1024, maxSize: 1024)
+
+49:    private static var bytesPool = ArrayPool<Byte>(initSize: 0, minSize: 1, maxSize: 1024, arraySize: 4096)
+
+57:    public static func setBytesPool(output: BytesListOutputStreamBuilder): Unit {
+
+60:    public static func setBytesPool(initSize!: Int64 = 0, minSize!: Int64 = 1, maxSize!: Int64 = 1024, arraySize!: Int64 = 4096): Unit {
+
+61:        bytesPool = ArrayPool<Byte>(initSize: initSize, minSize: minSize, maxSize: maxSize, arraySize: arraySize)
+
+77:    private func lastBuffer(): BytesListOutputStream {
+
+79:            case x: BytesListOutputStream => x
+
+173:    private func encodeNone(buffer: BytesListOutputStream): Encoder {
+
+181:    private func encode(value: Bool, buffer: BytesListOutputStream): Encoder {
+
+193:    private func encode(value: String, buffer: BytesListOutputStream): Encoder {
+
+210:    private func encode(value: Int8, buffer: BytesListOutputStream): Encoder {
+
+226:    private func encode(value: UInt8, buffer: BytesListOutputStream): Encoder {
+
+234:    private func encode(dataType: DataType, sign: Bool, value: UInt16, buffer: BytesListOutputStream): Encoder {
+
+254:    private func encode(value: Int16, buffer: BytesListOutputStream): Encoder {
+
+265:    private func encode(value: UInt16, buffer: BytesListOutputStream): Encoder {
+
+271:    private func encode(dataType: DataType, sign: Bool, value: UInt32, buffer: BytesListOutputStream): Encoder {
+
+295:    private func encode(value: Int32, buffer: BytesListOutputStream): Encoder {
+
+306:    private func encode(value: UInt32, buffer: BytesListOutputStream): Encoder {
+
+312:    private func encode(dataType: DataType, sign: Bool, value: UInt64, buffer: BytesListOutputStream): Encoder {
+
+350:    private func encode(value: Int64, buffer: BytesListOutputStream): Encoder {
+
+361:    private func encode(value: UInt64, buffer: BytesListOutputStream): Encoder {
+
+367:    private func encode(value: Float16, buffer: BytesListOutputStream): Encoder {
+
+377:    private func encode(value: Float32, buffer: BytesListOutputStream): Encoder {
+
+387:    private func encode(value: Float64, buffer: BytesListOutputStream): Encoder {
+
+397:    private func encodeBigInt2(dataType: DataType, value: BigInt, buffer: BytesListOutputStream): Encoder {
+
+406:    private func encodeBytes(dataType: DataType, value: Array<Byte>, buffer: BytesListOutputStream): Encoder {
+
+414:    private func encode(value: BigInt, buffer: BytesListOutputStream): Encoder {
+
+427:    private func encode(value: Decimal, buffer: BytesListOutputStream): Encoder {
+
+450:    private func encode(value: Duration, buffer: BytesListOutputStream): Encoder {
+
+465:    private func encode(value: DateTime, buffer: BytesListOutputStream): Encoder {
+
+497:        inputs.add(PooledBufferBytesCopyTo(data, bytesPool))
+
+618:    public func finish(): BytesCopyTo {
+
+879:            if(let Some(buffer) <- bytesPool.get()){
+
+892:                    bytesPool.giveBack(buffer)
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -13185,9 +14020,12 @@ Let me run a grep.
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== imports of DefaultCodec ==="; sed -n '1,40p' f_codec/src/default/DefaultCodec.cj | grep -n "import"; echo "=== ArrayPool def ==="; grep -rn "class ArrayPool\|func get()\|giveBack" --include=*.cj f_util f_base f_codec 2>/dev/null | head -20; echo "=== BytesListOutputStreamBuilder ==="; grep -rln "class BytesListOutputStreamBuilder\|BytesListOutputStreamBuilder" --include=*.cj . 2>/dev/null | head
 Stdout: === imports of DefaultCodec ===
 === ArrayPool def ===
-f_base/src/FutureTask.cj:136:    public func get(): T {
-f_base/src/FutureTask.cj:177:    public func get(): ?T {
-f_codec/src/default/DefaultCodec.cj:892:                    bytesPool.giveBack(buffer)
+f_base/src/FutureTask.cj:136:    public func get(): T {
+
+f_base/src/FutureTask.cj:177:    public func get(): ?T {
+
+f_codec/src/default/DefaultCodec.cj:892:                    bytesPool.giveBack(buffer)
+
 === BytesListOutputStreamBuilder ===
 ./f_codec/src/default/DefaultCodec.cj
 ./f_pool/src/BytesListOutputStream.cj
@@ -13219,10 +14057,14 @@ Stdout: ArrayListPool.cj  BytesCopier.cj	    KeyPool.cj	     Ref.cj	     excepti
 ArrayPool.cj	  BytesListOutputStream.cj  KeyPool_test.cj  UnitKeyPool.cj  imports.cj			pool_test.cj
 BaseKeyPool.cj	  IKeyPool.cj		    Mode.cj	     base	     keypool_test.cj.macrocall
 === ArrayPool definition ===
-f_pool/src/ArrayPool.cj:20:public struct ArrayPool<T> {
-f_pool/src/ArrayPool.cj:22:    public ArrayPool(
-f_pool/src/BytesCopier.cj:31:                                    private let pool: ArrayPool<Byte>){}
-f_pool/src/BytesCopier.cj:61:                                        private let pool: ArrayPool<Byte>,
+f_pool/src/ArrayPool.cj:20:public struct ArrayPool<T> {
+
+f_pool/src/ArrayPool.cj:22:    public ArrayPool(
+
+f_pool/src/BytesCopier.cj:31:                                    private let pool: ArrayPool<Byte>){}
+
+f_pool/src/BytesCopier.cj:61:                                        private let pool: ArrayPool<Byte>,
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -13580,16 +14422,26 @@ Let me grep for "builder" and "build" and "Pool" in that file.
 [0407] 2026-09-27 13:27:46  [TOOL RESULT] Bash   (status=completed, callId=call_00_Ho7732fsI1McSBqVfJBC5848)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && grep -n "class BytesListOutputStreamBuilder\|func build\|Pool\|pool\|totalSize\|get(\|giveBack" f_pool/src/BytesListOutputStream.cj | head -40
-Stdout: 16:package fountain::f_pool
-22:    BytesListOutputStream(private let list: ArrayList<Array<Byte>>, private let pool: ArrayListPool<Array<Byte>>){}
-32:            pool.giveBack(list)
-38:    public static func builder(
-50:public class BytesListOutputStreamBuilder {
-51:    private let pool: ArrayListPool<Array<Byte>>
-55:        pool = ArrayListPool<Array<Byte>>(
-63:    public func build(timeout!: Duration = Duration.Max): ?BytesListOutputStream {
-64:        if(let Some(l) <- pool.get(timeout: timeout)){
-65:            BytesListOutputStream(l, pool)
+Stdout: 16:package fountain::f_pool
+
+22:    BytesListOutputStream(private let list: ArrayList<Array<Byte>>, private let pool: ArrayListPool<Array<Byte>>){}
+
+32:            pool.giveBack(list)
+
+38:    public static func builder(
+
+50:public class BytesListOutputStreamBuilder {
+
+51:    private let pool: ArrayListPool<Array<Byte>>
+
+55:        pool = ArrayListPool<Array<Byte>>(
+
+63:    public func build(timeout!: Duration = Duration.Max): ?BytesListOutputStream {
+
+64:        if(let Some(l) <- pool.get(timeout: timeout)){
+
+65:            BytesListOutputStream(l, pool)
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -13985,31 +14837,55 @@ Status: killed
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== KeyPool totalSize / get ===" && grep -n "totalSize\|func get\|condition.wait\|Duration.Max\|isClosed\|while" f_pool/src/KeyPool.cj | head -40; echo "=== BaseKeyPool ==="; grep -n "totalSize\|func get\|condition.wait\|while\|maxSize" f_pool/src/BaseKeyPool.cj | head -40
 Stdout: === KeyPool totalSize / get ===
-34:    private var totalSize: Int64 = maxSize
-63:            while(true){
-85:    public func setTotalSize(totalSize: Int64): This {
-86:        this.totalSize = totalSize
-145:            totalSize: totalSize,
-168:        private let totalSize!: Int64 = maxSize,
-184:        tasks = ArrayBlockingQueue<PoolTask<K>>(totalSize)
-187:        while(let Some(k) <- initKeys()){
-197:        totalSize!: Int64 = maxSize,
-211:            totalSize: totalSize,
-240:            while(running.load()){
-276:            while(running.load() && let task <- tasks.remove()){
-277:                while(running.load() && pool.size < totalSize && let k <- task.key && pool.keyedSize(k) < maxSize){
-299:    public func isClosed(): Bool {
-304:        while(let Some(_) <- tasks.tryRemove()){}
-334:    public func get(key: K, timeout!: Duration = Duration.Max): ?V {
-342:        }else if(timeout == Duration.Max){
-343:            while(running.load()) {
-346:                }else if (pool.size < totalSize && pool.keyedSize(key) < maxSize && 
-347:                    let Some(x) <- tryAddTask(key) && !x.wait(Duration.Max)) {
-353:            while(running.load() && MonoTime.now() < start + timeout) {
-356:                }else if (pool.size < totalSize && pool.keyedSize(key) < maxSize && 
-398:            condition.wait(timeout: timeout)
+34:    private var totalSize: Int64 = maxSize
+
+63:            while(true){
+
+85:    public func setTotalSize(totalSize: Int64): This {
+
+86:        this.totalSize = totalSize
+
+145:            totalSize: totalSize,
+
+168:        private let totalSize!: Int64 = maxSize,
+
+184:        tasks = ArrayBlockingQueue<PoolTask<K>>(totalSize)
+
+187:        while(let Some(k) <- initKeys()){
+
+197:        totalSize!: Int64 = maxSize,
+
+211:            totalSize: totalSize,
+
+240:            while(running.load()){
+
+276:            while(running.load() && let task <- tasks.remove()){
+
+277:                while(running.load() && pool.size < totalSize && let k <- task.key && pool.keyedSize(k) < maxSize){
+
+299:    public func isClosed(): Bool {
+
+304:        while(let Some(_) <- tasks.tryRemove()){}
+
+334:    public func get(key: K, timeout!: Duration = Duration.Max): ?V {
+
+342:        }else if(timeout == Duration.Max){
+
+343:            while(running.load()) {
+
+346:                }else if (pool.size < totalSize && pool.keyedSize(key) < maxSize && 
+
+347:                    let Some(x) <- tryAddTask(key) && !x.wait(Duration.Max)) {
+
+353:            while(running.load() && MonoTime.now() < start + timeout) {
+
+356:                }else if (pool.size < totalSize && pool.keyedSize(key) < maxSize && 
+
+398:            condition.wait(timeout: timeout)
+
 === BaseKeyPool ===
-51:    public func get(key: K, checker: (K, V) -> Bool, destroier: (K, V) -> Unit): ?V {
+51:    public func get(key: K, checker: (K, V) -> Bool, destroier: (K, V) -> Unit): ?V {
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -14705,32 +15581,56 @@ Now let me find all borrowers of this codec/pool to identify the leak driver.
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== DefaultCodec users ==="; grep -rn "DefaultCodec()" --include=*.cj f_net f_rpc f_protocol f_codec f_log f_data f_io 2>/dev/null | grep -v "_test\|DefaultCodec.cj" | head -30; echo "=== BytesListOutputStream users ==="; grep -rn "BytesListOutputStream\|byteListOutputBuilder\|bytesPool" --include=*.cj . 2>/dev/null | grep -v "f_pool/src/BytesListOutputStream.cj\|f_pool/src/ArrayPool.cj" | head -20; echo "=== setBytesPool calls ==="; grep -rn "setBytesPool" --include=*.cj . 2>/dev/null | head
 Stdout: === DefaultCodec users ===
-f_protocol/src/default/Message.cj:145:        let codec = DefaultCodec()
-f_protocol/src/default/Message.cj:165:        let decoder = DefaultCodec()
+f_protocol/src/default/Message.cj:145:        let codec = DefaultCodec()
+
+f_protocol/src/default/Message.cj:165:        let decoder = DefaultCodec()
+
 === BytesListOutputStream users ===
-./f_codec/src/default/DefaultCodec.cj:47:    private static var byteListOutputBuilder = BytesListOutputStream.builder(initSize: 1024, minSize: 1024, maxSize: 1024)
-./f_codec/src/default/DefaultCodec.cj:49:    private static var bytesPool = ArrayPool<Byte>(initSize: 0, minSize: 1, maxSize: 1024, arraySize: 4096)
-./f_codec/src/default/DefaultCodec.cj:53:        list.add(byteListOutputBuilder.build().getOrThrow())
-./f_codec/src/default/DefaultCodec.cj:57:    public static func setBytesPool(output: BytesListOutputStreamBuilder): Unit {
-./f_codec/src/default/DefaultCodec.cj:58:        byteListOutputBuilder = output
-./f_codec/src/default/DefaultCodec.cj:61:        bytesPool = ArrayPool<Byte>(initSize: initSize, minSize: minSize, maxSize: maxSize, arraySize: arraySize)
-./f_codec/src/default/DefaultCodec.cj:77:    private func lastBuffer(): BytesListOutputStream {
-./f_codec/src/default/DefaultCodec.cj:79:            case x: BytesListOutputStream => x
-./f_codec/src/default/DefaultCodec.cj:81:                let buf = byteListOutputBuilder.build().getOrThrow()
-./f_codec/src/default/DefaultCodec.cj:173:    private func encodeNone(buffer: BytesListOutputStream): Encoder {
-./f_codec/src/default/DefaultCodec.cj:181:    private func encode(value: Bool, buffer: BytesListOutputStream): Encoder {
-./f_codec/src/default/DefaultCodec.cj:193:    private func encode(value: String, buffer: BytesListOutputStream): Encoder {
-./f_codec/src/default/DefaultCodec.cj:210:    private func encode(value: Int8, buffer: BytesListOutputStream): Encoder {
-./f_codec/src/default/DefaultCodec.cj:226:    private func encode(value: UInt8, buffer: BytesListOutputStream): Encoder {
-./f_codec/src/default/DefaultCodec.cj:234:    private func encode(dataType: DataType, sign: Bool, value: UInt16, buffer: BytesListOutputStream): Encoder {
-./f_codec/src/default/DefaultCodec.cj:254:    private func encode(value: Int16, buffer: BytesListOutputStream): Encoder {
-./f_codec/src/default/DefaultCodec.cj:265:    private func encode(value: UInt16, buffer: BytesListOutputStream): Encoder {
-./f_codec/src/default/DefaultCodec.cj:271:    private func encode(dataType: DataType, sign: Bool, value: UInt32, buffer: BytesListOutputStream): Encoder {
-./f_codec/src/default/DefaultCodec.cj:295:    private func encode(value: Int32, buffer: BytesListOutputStream): Encoder {
-./f_codec/src/default/DefaultCodec.cj:306:    private func encode(value: UInt32, buffer: BytesListOutputStream): Encoder {
+./f_codec/src/default/DefaultCodec.cj:47:    private static var byteListOutputBuilder = BytesListOutputStream.builder(initSize: 1024, minSize: 1024, maxSize: 1024)
+
+./f_codec/src/default/DefaultCodec.cj:49:    private static var bytesPool = ArrayPool<Byte>(initSize: 0, minSize: 1, maxSize: 1024, arraySize: 4096)
+
+./f_codec/src/default/DefaultCodec.cj:53:        list.add(byteListOutputBuilder.build().getOrThrow())
+
+./f_codec/src/default/DefaultCodec.cj:57:    public static func setBytesPool(output: BytesListOutputStreamBuilder): Unit {
+
+./f_codec/src/default/DefaultCodec.cj:58:        byteListOutputBuilder = output
+
+./f_codec/src/default/DefaultCodec.cj:61:        bytesPool = ArrayPool<Byte>(initSize: initSize, minSize: minSize, maxSize: maxSize, arraySize: arraySize)
+
+./f_codec/src/default/DefaultCodec.cj:77:    private func lastBuffer(): BytesListOutputStream {
+
+./f_codec/src/default/DefaultCodec.cj:79:            case x: BytesListOutputStream => x
+
+./f_codec/src/default/DefaultCodec.cj:81:                let buf = byteListOutputBuilder.build().getOrThrow()
+
+./f_codec/src/default/DefaultCodec.cj:173:    private func encodeNone(buffer: BytesListOutputStream): Encoder {
+
+./f_codec/src/default/DefaultCodec.cj:181:    private func encode(value: Bool, buffer: BytesListOutputStream): Encoder {
+
+./f_codec/src/default/DefaultCodec.cj:193:    private func encode(value: String, buffer: BytesListOutputStream): Encoder {
+
+./f_codec/src/default/DefaultCodec.cj:210:    private func encode(value: Int8, buffer: BytesListOutputStream): Encoder {
+
+./f_codec/src/default/DefaultCodec.cj:226:    private func encode(value: UInt8, buffer: BytesListOutputStream): Encoder {
+
+./f_codec/src/default/DefaultCodec.cj:234:    private func encode(dataType: DataType, sign: Bool, value: UInt16, buffer: BytesListOutputStream): Encoder {
+
+./f_codec/src/default/DefaultCodec.cj:254:    private func encode(value: Int16, buffer: BytesListOutputStream): Encoder {
+
+./f_codec/src/default/DefaultCodec.cj:265:    private func encode(value: UInt16, buffer: BytesListOutputStream): Encoder {
+
+./f_codec/src/default/DefaultCodec.cj:271:    private func encode(dataType: DataType, sign: Bool, value: UInt32, buffer: BytesListOutputStream): Encoder {
+
+./f_codec/src/default/DefaultCodec.cj:295:    private func encode(value: Int32, buffer: BytesListOutputStream): Encoder {
+
+./f_codec/src/default/DefaultCodec.cj:306:    private func encode(value: UInt32, buffer: BytesListOutputStream): Encoder {
+
 === setBytesPool calls ===
-./f_codec/src/default/DefaultCodec.cj:57:    public static func setBytesPool(output: BytesListOutputStreamBuilder): Unit {
-./f_codec/src/default/DefaultCodec.cj:60:    public static func setBytesPool(initSize!: Int64 = 0, minSize!: Int64 = 1, maxSize!: Int64 = 1024, arraySize!: Int64 = 4096): Unit {
+./f_codec/src/default/DefaultCodec.cj:57:    public static func setBytesPool(output: BytesListOutputStreamBuilder): Unit {
+
+./f_codec/src/default/DefaultCodec.cj:60:    public static func setBytesPool(initSize!: Int64 = 0, minSize!: Int64 = 1, maxSize!: Int64 = 1024, arraySize!: Int64 = 4096): Unit {
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -15183,24 +16083,42 @@ Let me confirm the pool's effective capacity semantics in `UnitKeyPool`.
 [0461] 2026-09-27 13:35:55  [TOOL RESULT] Bash   (status=completed, callId=call_00_TsQhmSBxgIZc0zQdljpI3681)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && sed -n '1,120p' f_pool/src/UnitKeyPool.cj | grep -n "class\|func \|maxSize\|size\|add\|get\|remove" | head -40
-Stdout: 22:        let eternity = (() as K).getOrThrow()
-26:    public func add(_: K, value: V): Unit {
-27:        pool.add(value)
-29:    public func giveBack(_: K, value: V, checker: (K, V) -> Bool, destroier: (K, V) -> Unit): Unit{
-32:    private func keyedChecker(checker: (K, V) -> Bool) {
-35:    private func keyedDestroier(destroier: (K, V) -> Unit) {
-38:    public func get(_: K, checker: (K, V) -> Bool, destroier: (K, V) -> Unit): ?V {
-39:        pool.get(keyedChecker(checker), keyedDestroier(destroier))
-41:    public func check(running: () -> Bool, checker: (K, V) -> Bool, taskPusher: (K) -> Unit): Unit{
-42:        pool.check(running, {v => size < max && checker(eternity, v)}){taskPusher(eternity)}
-44:    public func destroy(fn: (K, V) -> Unit): Unit {
-47:    public prop size: Int64{
-48:        get(){
-49:            pool.size
-52:    public func keyedSize(_: K): Int64 {
-53:        size
-55:    public func entries(): Iterator<(K, Int64)>{
-56:        [(eternity, pool.size)].iterator()
+Stdout: 22:        let eternity = (() as K).getOrThrow()
+
+26:    public func add(_: K, value: V): Unit {
+
+27:        pool.add(value)
+
+29:    public func giveBack(_: K, value: V, checker: (K, V) -> Bool, destroier: (K, V) -> Unit): Unit{
+
+32:    private func keyedChecker(checker: (K, V) -> Bool) {
+
+35:    private func keyedDestroier(destroier: (K, V) -> Unit) {
+
+38:    public func get(_: K, checker: (K, V) -> Bool, destroier: (K, V) -> Unit): ?V {
+
+39:        pool.get(keyedChecker(checker), keyedDestroier(destroier))
+
+41:    public func check(running: () -> Bool, checker: (K, V) -> Bool, taskPusher: (K) -> Unit): Unit{
+
+42:        pool.check(running, {v => size < max && checker(eternity, v)}){taskPusher(eternity)}
+
+44:    public func destroy(fn: (K, V) -> Unit): Unit {
+
+47:    public prop size: Int64{
+
+48:        get(){
+
+49:            pool.size
+
+52:    public func keyedSize(_: K): Int64 {
+
+53:        size
+
+55:    public func entries(): Iterator<(K, Int64)>{
+
+56:        [(eternity, pool.size)].iterator()
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -15338,77 +16256,146 @@ The pool has capacity 1024 but only ~14 buffers were handed out before permanent
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain/f_pool && echo "=== cjpm.toml ==="; cat cjpm.toml | head -30; echo "=== pool_test.cj head ==="; sed -n '1,40p' src/pool_test.cj
 Stdout: === cjpm.toml ===
-[dependencies]
-  "fountain::f_base" = {path = "../f_base"}
-  "fountain::f_exception" = {path = "../f_exception"}
-  "fountain::f_log" = {path = "../f_log"}
-[package]
-  cjc-version = "1.2.0"
-  compile-option = "--dy-std"
-  override-compile-option = "--dy-std"
-  description = "一个池的实现，提供了对象池、数组池、ArrayList池"
-  link-option = ""
-  name = "f_pool"
-  organization="fountain"
-  output-type = "dynamic"
-  src-dir = ""
+[dependencies]
+
+  "fountain::f_base" = {path = "../f_base"}
+
+  "fountain::f_exception" = {path = "../f_exception"}
+
+  "fountain::f_log" = {path = "../f_log"}
+
+[package]
+
+  cjc-version = "1.2.0"
+
+  compile-option = "--dy-std"
+
+  override-compile-option = "--dy-std"
+
+  description = "一个池的实现，提供了对象池、数组池、ArrayList池"
+
+  link-option = ""
+
+  name = "f_pool"
+
+  organization="fountain"
+
+  output-type = "dynamic"
+
+  src-dir = ""
+
   target-dir = ""
-  version = "1.3.2"
-  package-configuration = {}
-  category = ["Utility", "Object Storage", "Developer Tools"]
-  license = ["Apache-2.0"]
-  include = ["src", "doc"]
-  exclude = ["cjpm.toml.bak", "cjpm.lock", "target"]
-  authors = ["吴京润"]
-
-[profile.build]
-  incremental = true
-
-[target]
-[target.x86_64-unknown-linux-gnu]
-  compile-option = "--dy-std -ldl"
-  override-compile-option = "--dy-std -ldl"
+  version = "1.3.2"
+
+  package-configuration = {}
+
+  category = ["Utility", "Object Storage", "Developer Tools"]
+
+  license = ["Apache-2.0"]
+
+  include = ["src", "doc"]
+
+  exclude = ["cjpm.toml.bak", "cjpm.lock", "target"]
+
+  authors = ["吴京润"]
+
+
+
+[profile.build]
+
+  incremental = true
+
+
+
+[target]
+
+[target.x86_64-unknown-linux-gnu]
+
+  compile-option = "--dy-std -ldl"
+
+  override-compile-option = "--dy-std -ldl"
+
 === pool_test.cj head ===
-/*
-Copyright (c) 2025 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-package fountain::f_pool
-
-import std.unittest.*
-import std.unittest.testmacro.*
-
-public class Test {
-    var valid = true
-    func destroy(): Unit {
-        println('destroy ${valid}')
-    }
-}
-
-@Test
-public class PoolTest {
-    @TestCase
-    public func test0(): Unit {
-        let pool = Pool<Test>(initSize: 1, minSize: 1, maxSize: 2, idleTimeout: Duration.second * 10,
-            checkInterval: Duration.second, creator: {=> Test()}, checker: {x: Test => x.valid},
-            destroier: {x => x.destroy()})
-        sleep(Duration.millisecond)
-        let o1 = pool.get(timeout: Duration.Zero)
-        let o2 = pool.get(timeout: Duration.second)
-        let o3 = pool.get(timeout: Duration.second)
-        @Assert(o1.isSome(),false)
-        @Assert(o2.isSome(),true)
+/*
+
+Copyright (c) 2025 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+*/
+
+package fountain::f_pool
+
+
+
+import std.unittest.*
+
+import std.unittest.testmacro.*
+
+
+
+public class Test {
+
+    var valid = true
+
+    func destroy(): Unit {
+
+        println('destroy ${valid}')
+
+    }
+
+}
+
+
+
+@Test
+
+public class PoolTest {
+
+    @TestCase
+
+    public func test0(): Unit {
+
+        let pool = Pool<Test>(initSize: 1, minSize: 1, maxSize: 2, idleTimeout: Duration.second * 10,
+
+            checkInterval: Duration.second, creator: {=> Test()}, checker: {x: Test => x.valid},
+
+            destroier: {x => x.destroy()})
+
+        sleep(Duration.millisecond)
+
+        let o1 = pool.get(timeout: Duration.Zero)
+
+        let o2 = pool.get(timeout: Duration.second)
+
+        let o3 = pool.get(timeout: Duration.second)
+
+        @Assert(o1.isSome(),false)
+
+        @Assert(o2.isSome(),true)
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -15961,28 +16948,49 @@ Decisive result: **the pool works correctly in isolation** — capacity is exact
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== all DefaultCodec( uses repo-wide ==="; grep -rn "DefaultCodec(" --include=*.cj . 2>/dev/null | grep -v "_test\|DefaultCodec.cj\|DefaultCodec_test" ; echo "=== Message.decode body ==="; sed -n '160,175p' f_protocol/src/default/Message.cj
 Stdout: === all DefaultCodec( uses repo-wide ===
-./fleet/src/base/FleetDataMessage.cj:59:        DefaultCodec().encode(data).finish().copy(to: input, closeFromOnEnd: true, closeToOnEnd: false)
-./fleet/src/client/Fleet.cj:39:                    DefaultCodec().decode<T>(ByteBuffer(x))
-./fleet/src/client/Fleet.cj:48:        DefaultCodec().encode(data).finish().copy(to: buf, closeFromOnEnd: true, closeToOnEnd: false)
-./f_protocol/src/default/Message.cj:145:        let codec = DefaultCodec()
-./f_protocol/src/default/Message.cj:165:        let decoder = DefaultCodec()
+./fleet/src/base/FleetDataMessage.cj:59:        DefaultCodec().encode(data).finish().copy(to: input, closeFromOnEnd: true, closeToOnEnd: false)
+
+./fleet/src/client/Fleet.cj:39:                    DefaultCodec().decode<T>(ByteBuffer(x))
+
+./fleet/src/client/Fleet.cj:48:        DefaultCodec().encode(data).finish().copy(to: buf, closeFromOnEnd: true, closeToOnEnd: false)
+
+./f_protocol/src/default/Message.cj:145:        let codec = DefaultCodec()
+
+./f_protocol/src/default/Message.cj:165:        let decoder = DefaultCodec()
+
 === Message.decode body ===
-        let l = input.read(b)
-        if (l == 0) {
-            throw InputClosedException('no readable byte in InputStream')
-        }
-        let command = Command.parse(b[0])
-        let decoder = DefaultCodec()
-        let time = decoder.decode<DateTime>(input).getOrThrow {IllegalArgumentException()}
-        let pid = decoder.decode<Int64>(input).getOrThrow {IllegalArgumentException()}
-        let tid = decoder.decode<Int64>(input).getOrThrow {IllegalArgumentException()}
-        let hostId = decoder.decode<Int64>(input).getOrThrow {IllegalArgumentException()}
-        let data = decoder.decode<T>(input)
-        build<T>(command, MessageID(time: time, pid: pid, tid: tid, hostId: hostId), data)
-    }
-}
-
-public struct EncodedMessage <: MessageCopier {
+        let l = input.read(b)
+
+        if (l == 0) {
+
+            throw InputClosedException('no readable byte in InputStream')
+
+        }
+
+        let command = Command.parse(b[0])
+
+        let decoder = DefaultCodec()
+
+        let time = decoder.decode<DateTime>(input).getOrThrow {IllegalArgumentException()}
+
+        let pid = decoder.decode<Int64>(input).getOrThrow {IllegalArgumentException()}
+
+        let tid = decoder.decode<Int64>(input).getOrThrow {IllegalArgumentException()}
+
+        let hostId = decoder.decode<Int64>(input).getOrThrow {IllegalArgumentException()}
+
+        let data = decoder.decode<T>(input)
+
+        build<T>(command, MessageID(time: time, pid: pid, tid: tid, hostId: hostId), data)
+
+    }
+
+}
+
+
+
+public struct EncodedMessage <: MessageCopier {
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -16080,9 +17088,12 @@ Stdout: -rwxr-xr-x 1 running running  3041 Sep 27 13:01 /tmp/SocketBuffer.cj.ori
 -rwxr-xr-x 1 running running 13168 Sep 27 13:01 /tmp/server.cj.orig
 restored f_net + removed added files
 === confirm user fix intact ===
-        spawn {
-            while (stop.stopped.load() == 0 && let fn <- queue.remove()) {
-                try {
+        spawn {
+
+            while (stop.stopped.load() == 0 && let fn <- queue.remove()) {
+
+                try {
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -16212,13 +17223,19 @@ b9296738 ``` refactor(net): 优化Client类泛型设计并改进消息处理逻�
 === status SocketBuffer ===
 === numstat ===
 === HEAD version line ===
-        spawn {
-            while (stop.stopped.load() == 0 && let fn <- queue.remove()) {
-                try {
+        spawn {
+
+            while (stop.stopped.load() == 0 && let fn <- queue.remove()) {
+
+                try {
+
 === worktree line ===
-        spawn {
-            while (stop.stopped.load() == 0 && let fn <- queue.remove()) {
-                try {
+        spawn {
+
+            while (stop.stopped.load() == 0 && let fn <- queue.remove()) {
+
+                try {
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -16619,63 +17636,118 @@ Let me do the reading first.
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== inputs / lastBuffer 定义 ==="; sed -n '50,56p;77,90p' f_codec/src/default/DefaultCodec.cj; echo "=== lastBuffer 调用点 ==="; grep -n "lastBuffer()" f_codec/src/default/DefaultCodec.cj; echo "=== decode 方法签名 ==="; grep -n "public func decode" f_codec/src/default/DefaultCodec.cj; echo "=== decode 里是否用 inputs/lastBuffer ==="; awk 'NR>=655 && NR<=800 && (/lastBuffer|inputs/)' f_codec/src/default/DefaultCodec.cj | head
 Stdout: === inputs / lastBuffer 定义 ===
-    private var size = 0
-    private let inputs = {=> 
-        let list = ArrayList<BytesCopyTo>()
-        list.add(byteListOutputBuilder.build().getOrThrow())
-        list
-    }()
-
-    private func lastBuffer(): BytesListOutputStream {
-        match (inputs[inputs.size - 1]) {
-            case x: BytesListOutputStream => x
-            case _ =>
-                let buf = byteListOutputBuilder.build().getOrThrow()
-                inputs.add(buf)
-                buf
-        }
-    }
-    public func encode(data: Data): Encoder {
-        match (data) {
-            case x: DataAny => encode(x.data)
-            case _: DataNone => encodeNone(lastBuffer())
-            case x: DataBool => encode(x.data, lastBuffer())
+    private var size = 0
+
+    private let inputs = {=> 
+
+        let list = ArrayList<BytesCopyTo>()
+
+        list.add(byteListOutputBuilder.build().getOrThrow())
+
+        list
+
+    }()
+
+
+
+    private func lastBuffer(): BytesListOutputStream {
+
+        match (inputs[inputs.size - 1]) {
+
+            case x: BytesListOutputStream => x
+
+            case _ =>
+
+                let buf = byteListOutputBuilder.build().getOrThrow()
+
+                inputs.add(buf)
+
+                buf
+
+        }
+
+    }
+
+    public func encode(data: Data): Encoder {
+
+        match (data) {
+
+            case x: DataAny => encode(x.data)
+
+            case _: DataNone => encodeNone(lastBuffer())
+
+            case x: DataBool => encode(x.data, lastBuffer())
+
 === lastBuffer 调用点 ===
-77:    private func lastBuffer(): BytesListOutputStream {
-89:            case _: DataNone => encodeNone(lastBuffer())
-90:            case x: DataBool => encode(x.data, lastBuffer())
-91:            case x: DataString => encode(x.data, lastBuffer())
-92:            case x: DataReal => encode(x.data, lastBuffer())
-93:            case x: DataDuration => encode(x.data, lastBuffer())
-94:            case x: DataDateTime => encode(x.data, lastBuffer())
-98:                let buffer = lastBuffer()
-115:                let buffer = lastBuffer()
-134:                let buffer = lastBuffer()
-147:                let buffer = lastBuffer()
-179:        encodeNone(lastBuffer())
-191:        encode(value, lastBuffer())
-208:        encode(value, lastBuffer())
-224:        encode(value, lastBuffer())
-232:        encode(value, lastBuffer())
-263:        encode(value, lastBuffer())
-269:        encode(value, lastBuffer())
-304:        encode(value, lastBuffer())
-310:        encode(value, lastBuffer())
-359:        encode(value, lastBuffer())
-365:        encode(value, lastBuffer())
-375:        encode(value, lastBuffer())
-385:        encode(value, lastBuffer())
-395:        encode(value, lastBuffer())
-425:        encode(value, lastBuffer())
-448:        encode(value, lastBuffer())
-463:        encode(value, lastBuffer())
-479:        encode(value, lastBuffer())
-484:        let buffer = lastBuffer()
-495:        let buffer = lastBuffer()
-505:        let buffer = lastBuffer()
+77:    private func lastBuffer(): BytesListOutputStream {
+
+89:            case _: DataNone => encodeNone(lastBuffer())
+
+90:            case x: DataBool => encode(x.data, lastBuffer())
+
+91:            case x: DataString => encode(x.data, lastBuffer())
+
+92:            case x: DataReal => encode(x.data, lastBuffer())
+
+93:            case x: DataDuration => encode(x.data, lastBuffer())
+
+94:            case x: DataDateTime => encode(x.data, lastBuffer())
+
+98:                let buffer = lastBuffer()
+
+115:                let buffer = lastBuffer()
+
+134:                let buffer = lastBuffer()
+
+147:                let buffer = lastBuffer()
+
+179:        encodeNone(lastBuffer())
+
+191:        encode(value, lastBuffer())
+
+208:        encode(value, lastBuffer())
+
+224:        encode(value, lastBuffer())
+
+232:        encode(value, lastBuffer())
+
+263:        encode(value, lastBuffer())
+
+269:        encode(value, lastBuffer())
+
+304:        encode(value, lastBuffer())
+
+310:        encode(value, lastBuffer())
+
+359:        encode(value, lastBuffer())
+
+365:        encode(value, lastBuffer())
+
+375:        encode(value, lastBuffer())
+
+385:        encode(value, lastBuffer())
+
+395:        encode(value, lastBuffer())
+
+425:        encode(value, lastBuffer())
+
+448:        encode(value, lastBuffer())
+
+463:        encode(value, lastBuffer())
+
+479:        encode(value, lastBuffer())
+
+484:        let buffer = lastBuffer()
+
+495:        let buffer = lastBuffer()
+
+505:        let buffer = lastBuffer()
+
 === decode 方法签名 ===
-655:    public func decodeData(input: InputStream): Data {
-915:    public func decode<T>(input: InputStream): ?T where T <: FromToData {
+655:    public func decodeData(input: InputStream): Data {
+
+915:    public func decode<T>(input: InputStream): ?T where T <: FromToData {
+
 === decode 里是否用 inputs/lastBuffer ===
 
 Stderr: (empty)
@@ -16798,23 +17870,38 @@ Let me go.
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== f_codec deps ==="; grep -A8 "\[dependencies\]" f_codec/cjpm.toml; echo "=== f_protocol deps ==="; grep -A8 "\[dependencies\]" f_protocol/cjpm.toml
 Stdout: === f_codec deps ===
-[dependencies]
-  "fountain::f_base" = {path = "../f_base"}
-  "fountain::f_collection" = {path = "../f_collection"}
-  "fountain::f_data" = {path = "../f_data"}
-  "fountain::f_exception" = {path = "../f_exception"}
-  "fountain::f_pool" = {path = "../f_pool"}
+[dependencies]
+
+  "fountain::f_base" = {path = "../f_base"}
+
+  "fountain::f_collection" = {path = "../f_collection"}
+
+  "fountain::f_data" = {path = "../f_data"}
+
+  "fountain::f_exception" = {path = "../f_exception"}
+
+  "fountain::f_pool" = {path = "../f_pool"}
+
   "fountain::f_util" = {path = "../f_util"}
 === f_protocol deps ===
-[dependencies]
-  "fountain::f_base" = {path = "../f_base"}
-  "fountain::f_codec" = {path = "../f_codec"}
-  "fountain::f_config" = {path = "../f_config"}
-  "fountain::f_data" = {path = "../f_data"}
-  "fountain::f_exception" = {path = "../f_exception"}
-  "fountain::f_pool" = {path = "../f_pool"}
-
-[profile.build]
+[dependencies]
+
+  "fountain::f_base" = {path = "../f_base"}
+
+  "fountain::f_codec" = {path = "../f_codec"}
+
+  "fountain::f_config" = {path = "../f_config"}
+
+  "fountain::f_data" = {path = "../f_data"}
+
+  "fountain::f_exception" = {path = "../f_exception"}
+
+  "fountain::f_pool" = {path = "../f_pool"}
+
+
+
+[profile.build]
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -18529,49 +19616,91 @@ Let me read its head.
 [0589] 2026-09-27 15:05:19  [TOOL RESULT] Bash   (status=completed, callId=call_00_6Uq3oVVTUMRoUwbnTZPZ7857)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && sed -n '1,40p' f_codec/src/default/DefaultCodec_test.cj && echo "=== setBytesPool 是否 public ===" && grep -n "public static func setBytesPool" f_codec/src/default/DefaultCodec.cj
-Stdout: /*
-Copyright (c) 2025 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-package fountain::f_codec.default
-
-import std.random.Random
-import std.unittest.*
-import std.unittest.testmacro.*
-
-@Test
-public class DefaultCodec_test {
-    @TestCase
-    public func testNone(): Unit {
-        let encoder = DefaultCodec()
-        let input = ByteBuffer()
-        encoder.encodeNone().encodeNone().finish().copy(to: input, closeFromOnEnd: true, closeToOnEnd: false)
-        let decoder = DefaultCodec()
-        let bool = decoder.decode<Bool>(input)
-        @Assert(bool, None<Bool>)
-        let int = decoder.decode<Int64>(input)
-        @Assert(int, None<Int64>)
-    }
-    @TestCase
-    public func testBool(): Unit {
-        let encoder = DefaultCodec()
-        let input = ByteBuffer()
-        encoder.encode(true).encode(false).finish().copy(to: input, closeFromOnEnd: true, closeToOnEnd: false)
-        let decoder = DefaultCodec()
+Stdout: /*
+
+Copyright (c) 2025 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+*/
+
+package fountain::f_codec.default
+
+
+
+import std.random.Random
+
+import std.unittest.*
+
+import std.unittest.testmacro.*
+
+
+
+@Test
+
+public class DefaultCodec_test {
+
+    @TestCase
+
+    public func testNone(): Unit {
+
+        let encoder = DefaultCodec()
+
+        let input = ByteBuffer()
+
+        encoder.encodeNone().encodeNone().finish().copy(to: input, closeFromOnEnd: true, closeToOnEnd: false)
+
+        let decoder = DefaultCodec()
+
+        let bool = decoder.decode<Bool>(input)
+
+        @Assert(bool, None<Bool>)
+
+        let int = decoder.decode<Int64>(input)
+
+        @Assert(int, None<Int64>)
+
+    }
+
+    @TestCase
+
+    public func testBool(): Unit {
+
+        let encoder = DefaultCodec()
+
+        let input = ByteBuffer()
+
+        encoder.encode(true).encode(false).finish().copy(to: input, closeFromOnEnd: true, closeToOnEnd: false)
+
+        let decoder = DefaultCodec()
+
 === setBytesPool 是否 public ===
-57:    public static func setBytesPool(output: BytesListOutputStreamBuilder): Unit {
-60:    public static func setBytesPool(initSize!: Int64 = 0, minSize!: Int64 = 1, maxSize!: Int64 = 1024, arraySize!: Int64 = 4096): Unit {
+57:    public static func setBytesPool(output: BytesListOutputStreamBuilder): Unit {
+
+60:    public static func setBytesPool(initSize!: Int64 = 0, minSize!: Int64 = 1, maxSize!: Int64 = 1024, arraySize!: Int64 = 4096): Unit {
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -18684,21 +19813,36 @@ Let me first check imports.
 [0592] 2026-09-27 15:05:52  [TOOL RESULT] Bash   (status=completed, callId=call_00_RIEZ9s6kFV4oSx9tCi802557)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && sed -n '16,30p' f_codec/src/default/DefaultCodec.cj
-Stdout: package fountain::f_codec.default
-
-/**
-```md
-| ------------------- | ------------ |
-| None(n)             | 0\|0000      |
-| 字符串(s)           | 1\|0001      |
-| Bool(b)             | 2\|0010      |
-| 整数(i)             | 3\|0011      |
-| 浮点数(f)           | 4\|0100      |
-| BigInt(bi1\|bi2)    | 5\|0101      |
-| Decimal(r1)         | 6\|0110      |
-| Decimal(r2)         | 7\|0111      |
-| Duration(d1)        | 8\|1000      |
-| Duration(d2)        | 9\|1001      |
+Stdout: package fountain::f_codec.default
+
+
+
+/**
+
+```md
+
+| ------------------- | ------------ |
+
+| None(n)             | 0\|0000      |
+
+| 字符串(s)           | 1\|0001      |
+
+| Bool(b)             | 2\|0010      |
+
+| 整数(i)             | 3\|0011      |
+
+| 浮点数(f)           | 4\|0100      |
+
+| BigInt(bi1\|bi2)    | 5\|0101      |
+
+| Decimal(r1)         | 6\|0110      |
+
+| Decimal(r2)         | 7\|0111      |
+
+| Duration(d1)        | 8\|1000      |
+
+| Duration(d2)        | 9\|1001      |
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -18752,57 +19896,107 @@ Let me check f_codec/src/default/imports.cj to see the import style and whether 
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== f_codec/src/default/imports.cj ==="; cat f_codec/src/default/imports.cj 2>/dev/null; echo "=== f_codec/src/imports.cj ==="; cat f_codec/src/imports.cj 2>/dev/null | head -30
 Stdout: === f_codec/src/default/imports.cj ===
-/*
-Copyright (c) 2025 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-package fountain::f_codec.default
-
-internal import std.collection.{ArrayList, Map, TreeMap}
-internal import std.collection.concurrent.ConcurrentHashMap
-internal import std.fs.{File, rename, Path, OpenMode, exists, Directory}
-internal import std.io.SeekPosition
-internal import std.math.numeric.{BigInt, Decimal}
-internal import std.time.DateTime
-internal import fountain::f_collection.*
-internal import fountain::f_codec.*
-internal import fountain::f_codec.exception.*
-internal import fountain::f_exception.UnreachableException
-internal import fountain::f_pool.*
+/*
+
+Copyright (c) 2025 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+*/
+
+package fountain::f_codec.default
+
+
+
+internal import std.collection.{ArrayList, Map, TreeMap}
+
+internal import std.collection.concurrent.ConcurrentHashMap
+
+internal import std.fs.{File, rename, Path, OpenMode, exists, Directory}
+
+internal import std.io.SeekPosition
+
+internal import std.math.numeric.{BigInt, Decimal}
+
+internal import std.time.DateTime
+
+internal import fountain::f_collection.*
+
+internal import fountain::f_codec.*
+
+internal import fountain::f_codec.exception.*
+
+internal import fountain::f_exception.UnreachableException
+
+internal import fountain::f_pool.*
+
 internal import fountain::f_util.*=== f_codec/src/imports.cj ===
-/*
-Copyright (c) 2025 WuJingrun（吴京润）
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-package fountain::f_codec
-
-internal import std.fs.File
-internal import std.io.*
-
-internal import fountain::f_base.*
-internal import fountain::f_data.*
+/*
+
+Copyright (c) 2025 WuJingrun（吴京润）
+
+
+
+Licensed under the Apache License, Version 2.0 (the "License");
+
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+
+Unless required by applicable law or agreed to in writing, software
+
+distributed under the License is distributed on an "AS IS" BASIS,
+
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and
+
+limitations under the License.
+
+*/
+
+package fountain::f_codec
+
+
+
+internal import std.fs.File
+
+internal import std.io.*
+
+
+
+internal import fountain::f_base.*
+
+internal import fountain::f_data.*
+
 internal import fountain::f_pool.*
 Stderr: (empty)
 Exit Code: 0
@@ -19471,22 +20665,37 @@ Let me first grep inputs.
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== inputs 全部使用点 ==="; grep -n "inputs" f_codec/src/default/DefaultCodec.cj; echo "=== lastBuffer 全文 ==="; sed -n '77,85p' f_codec/src/default/DefaultCodec.cj
 Stdout: === inputs 全部使用点 ===
-36:| inputstream(is)     | 15\|1111     |
-51:    private let inputs = {=> 
-78:        match (inputs[inputs.size - 1]) {
-82:                inputs.add(buf)
-497:        inputs.add(PooledBufferBytesCopyTo(data, bytesPool))
-619:        ChainedBytesCopyTo(inputs.unsafeData())
+36:| inputstream(is)     | 15\|1111     |
+
+51:    private let inputs = {=> 
+
+78:        match (inputs[inputs.size - 1]) {
+
+82:                inputs.add(buf)
+
+497:        inputs.add(PooledBufferBytesCopyTo(data, bytesPool))
+
+619:        ChainedBytesCopyTo(inputs.unsafeData())
+
 === lastBuffer 全文 ===
-    private func lastBuffer(): BytesListOutputStream {
-        match (inputs[inputs.size - 1]) {
-            case x: BytesListOutputStream => x
-            case _ =>
-                let buf = byteListOutputBuilder.build().getOrThrow()
-                inputs.add(buf)
-                buf
-        }
-    }
+    private func lastBuffer(): BytesListOutputStream {
+
+        match (inputs[inputs.size - 1]) {
+
+            case x: BytesListOutputStream => x
+
+            case _ =>
+
+                let buf = byteListOutputBuilder.build().getOrThrow()
+
+                inputs.add(buf)
+
+                buf
+
+        }
+
+    }
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -19677,11 +20886,16 @@ private func lastBuffer(): BytesListOutputStream {
 [0627] 2026-09-27 15:14:17  [TOOL RESULT] Bash   (status=completed, callId=call_00_LAgnTvJjSvJI1GOeOu9L0358)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && cp f_rpc/src/server/RPCServer.cj /tmp/RPCServer.cj.orig && grep -n "Client<RPCMessage>.builder" f_rpc/src/server/RPCServer.cj && grep -n "pingTimeout" f_rpc/src/client/ClientConfig.cj | head
-Stdout: 50:                let clientBuilder = Client<RPCMessage>.builder(address: address, checkDuration: Duration.second, checker: checker)
-41:    private static const RPC_CLIENT_PING_TIMEOUT = RPC_CLIENT_PREFIX + '_pingTimeout'
-158:    private static prop pingTimeout: ?Duration {
-209:        if(let Some(pt) <- pingTimeout){
-210:            builder.pingTimeout(pt)
+Stdout: 50:                let clientBuilder = Client<RPCMessage>.builder(address: address, checkDuration: Duration.second, checker: checker)
+
+41:    private static const RPC_CLIENT_PING_TIMEOUT = RPC_CLIENT_PREFIX + '_pingTimeout'
+
+158:    private static prop pingTimeout: ?Duration {
+
+209:        if(let Some(pt) <- pingTimeout){
+
+210:            builder.pingTimeout(pt)
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -20121,11 +21335,16 @@ Key insight: with `pingTimeout=5s`, the **server** is now the one closing (serve
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== Config.getValue / getStringArray 来源 ==="; grep -rn "func getValue\|func getStringArray\|getenv\|Environment" f_config/src/*.cj 2>/dev/null | head -20; echo "=== f_config 文件 ==="; ls f_config/src/
 Stdout: === Config.getValue / getStringArray 来源 ===
-f_config/src/Config.cj:129:    public static func getValue<T>(key: String, parser: (String) -> ?T): ?T {
-f_config/src/Config.cj:136:    public static func getValue<T>(key: String): ?T where T <: Parsable<T> {
-f_config/src/Config.cj:139:    public static func getStringArray(key: String, delim!: String = ','): Array<String> {
-f_config/src/Config.cj:147:    public static func getValues<T>(key: String, delim!: String = ',', parser!: (String) -> T): Array<T> {
-f_config/src/Config.cj:151:    public static func getValues<T>(key: String, delim!: String = ','): Array<T> where T <: Parsable<T> {
+f_config/src/Config.cj:129:    public static func getValue<T>(key: String, parser: (String) -> ?T): ?T {
+
+f_config/src/Config.cj:136:    public static func getValue<T>(key: String): ?T where T <: Parsable<T> {
+
+f_config/src/Config.cj:139:    public static func getStringArray(key: String, delim!: String = ','): Array<String> {
+
+f_config/src/Config.cj:147:    public static func getValues<T>(key: String, delim!: String = ',', parser!: (String) -> T): Array<T> {
+
+f_config/src/Config.cj:151:    public static func getValues<T>(key: String, delim!: String = ','): Array<T> where T <: Parsable<T> {
+
 === f_config 文件 ===
 Config.cj  DateTimeConfConverter.cj
 
@@ -20145,47 +21364,88 @@ Signal: (none)
 [0648] 2026-09-27 15:24:48  [TOOL RESULT] Bash   (status=completed, callId=call_00_ET_REIxJbE7ub420mdL6D165954)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && sed -n '110,150p' f_config/src/Config.cj
-Stdout:      */
-    public static func getAll(prefix: String): Map<String, String> {
-        let map = HashMap<String, String>()
-        for ((k, v) in ARGS where k.startsWith('${prefix}_') || k.startsWith('${Config.prefix}_${prefix}_')) {
-            map[k] = v
-        }
-        map
-    }
-    /**
-     * 得到名是key的配置项
-     */
-    public static func getString(key: String): ?String {
-        if (let Some(v) <- ARGS.get(key)) {
-            v
-        } else {
-            ARGS.get("${prefix}_${key}")
-        }
-    }
-
-    public static func getValue<T>(key: String, parser: (String) -> ?T): ?T {
-        if (let Some(x) <- getString(key)) {
-            parser(x)
-        } else {
-            None<T>
-        }
-    }
-    public static func getValue<T>(key: String): ?T where T <: Parsable<T> {
-        getValue<T>(key) {s => T.tryParse(s)}
-    }
-    public static func getStringArray(key: String, delim!: String = ','): Array<String> {
-        if (let Some(x) <- getString(key)) {
-            let arr = x.split(delim, removeEmpty: true)
-            Array<String>(arr.size) {i => arr[i].trimAscii()}
-        } else {
-            []
-        }
-    }
-    public static func getValues<T>(key: String, delim!: String = ',', parser!: (String) -> T): Array<T> {
-        let arr = getStringArray(key, delim: delim)
-        Array<T>(arr.size) {i => parser(arr[i])}
-    }
+Stdout:      */
+
+    public static func getAll(prefix: String): Map<String, String> {
+
+        let map = HashMap<String, String>()
+
+        for ((k, v) in ARGS where k.startsWith('${prefix}_') || k.startsWith('${Config.prefix}_${prefix}_')) {
+
+            map[k] = v
+
+        }
+
+        map
+
+    }
+
+    /**
+
+     * 得到名是key的配置项
+
+     */
+
+    public static func getString(key: String): ?String {
+
+        if (let Some(v) <- ARGS.get(key)) {
+
+            v
+
+        } else {
+
+            ARGS.get("${prefix}_${key}")
+
+        }
+
+    }
+
+
+
+    public static func getValue<T>(key: String, parser: (String) -> ?T): ?T {
+
+        if (let Some(x) <- getString(key)) {
+
+            parser(x)
+
+        } else {
+
+            None<T>
+
+        }
+
+    }
+
+    public static func getValue<T>(key: String): ?T where T <: Parsable<T> {
+
+        getValue<T>(key) {s => T.tryParse(s)}
+
+    }
+
+    public static func getStringArray(key: String, delim!: String = ','): Array<String> {
+
+        if (let Some(x) <- getString(key)) {
+
+            let arr = x.split(delim, removeEmpty: true)
+
+            Array<String>(arr.size) {i => arr[i].trimAscii()}
+
+        } else {
+
+            []
+
+        }
+
+    }
+
+    public static func getValues<T>(key: String, delim!: String = ',', parser!: (String) -> T): Array<T> {
+
+        let arr = getStringArray(key, delim: delim)
+
+        Array<T>(arr.size) {i => parser(arr[i])}
+
+    }
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -20249,8 +21509,10 @@ Actually let me just edit first.
 [0651] 2026-09-27 15:24:58  [TOOL RESULT] Bash   (status=completed, callId=call_00_M6Ft7XcQAUyn2DpKUQvJ1298)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && grep -n "prefix\s*=\|static let prefix\|ARGS =" f_config/src/Config.cj | head
-Stdout: 37:    private static let prefix = 'fountain'
-38:    private static let ARGS = ConcurrentHashMap<String, String>()
+Stdout: 37:    private static let prefix = 'fountain'
+
+38:    private static let ARGS = ConcurrentHashMap<String, String>()
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -20277,15 +21539,24 @@ Given the effort budget, let me just grep ARGS population.
 [0654] 2026-09-27 15:25:05  [TOOL RESULT] Bash   (status=completed, callId=call_00_WcQJqF1ixixAbetGlFC87009)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && grep -n "ARGS" f_config/src/Config.cj | head -20
-Stdout: 38:    private static let ARGS = ConcurrentHashMap<String, String>()
-42:            ARGS[k] = v
-58:                ARGS[key] = val
-72:                ARGS[key] = val
-90:                ARGS[name] = tpl[1].toString()
-91:            } else if(ARGS.addIfAbsent(name, tpl[1].toString()).isSome()) {
-113:        for ((k, v) in ARGS where k.startsWith('${prefix}_') || k.startsWith('${Config.prefix}_${prefix}_')) {
-122:        if (let Some(v) <- ARGS.get(key)) {
-125:            ARGS.get("${prefix}_${key}")
+Stdout: 38:    private static let ARGS = ConcurrentHashMap<String, String>()
+
+42:            ARGS[k] = v
+
+58:                ARGS[key] = val
+
+72:                ARGS[key] = val
+
+90:                ARGS[name] = tpl[1].toString()
+
+91:            } else if(ARGS.addIfAbsent(name, tpl[1].toString()).isSome()) {
+
+113:        for ((k, v) in ARGS where k.startsWith('${prefix}_') || k.startsWith('${Config.prefix}_${prefix}_')) {
+
+122:        if (let Some(v) <- ARGS.get(key)) {
+
+125:            ARGS.get("${prefix}_${key}")
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -20303,28 +21574,50 @@ Signal: (none)
 [0656] 2026-09-27 15:25:16  [TOOL RESULT] Bash   (status=completed, callId=call_00_ET_F41vYWq3LsFEvkY3EaTY6863)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && sed -n '39,60p' f_config/src/Config.cj
-Stdout:     private static let REFRESHER = ConcurrentHashMap<String, () -> Unit>()
-    static init() {
-        for ((k, v) in env.getVariables()) {
-            ARGS[k] = v
-        }
-        let args = env.getCommandLine()[1..]
-        var i = 0
-        while (i < args.size) {
-            let arg = args[i]
-            if (arg.startsWith('--')) {
-                let (key, val) = 
-                if (let Some(idx) <- arg.indexOf('=')) {
-                    let key = arg[2..idx].trimAscii()
-                    let val = arg[idx + 1..].trimAscii()
-                    (key, val)
-                } else {
-                    let key = arg[2..].trimAscii()
-                    (key, 'true')
-                }
-                ARGS[key] = val
-            } else if (arg.startsWith('-')) {
-                let key = arg[1..].trimAscii()
+Stdout:     private static let REFRESHER = ConcurrentHashMap<String, () -> Unit>()
+
+    static init() {
+
+        for ((k, v) in env.getVariables()) {
+
+            ARGS[k] = v
+
+        }
+
+        let args = env.getCommandLine()[1..]
+
+        var i = 0
+
+        while (i < args.size) {
+
+            let arg = args[i]
+
+            if (arg.startsWith('--')) {
+
+                let (key, val) = 
+
+                if (let Some(idx) <- arg.indexOf('=')) {
+
+                    let key = arg[2..idx].trimAscii()
+
+                    let val = arg[idx + 1..].trimAscii()
+
+                    (key, val)
+
+                } else {
+
+                    let key = arg[2..].trimAscii()
+
+                    (key, 'true')
+
+                }
+
+                ARGS[key] = val
+
+            } else if (arg.startsWith('-')) {
+
+                let key = arg[1..].trimAscii()
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -21111,7 +22404,8 @@ Stdout: === f_rpc diff (应仅行尾噪声) ===
 === untracked ===
 (none)
 === RPCServer 关键行 ===
-                let clientBuilder = Client<RPCMessage>.builder(address: address, checkDuration: Duration.second, checker: checker)
+                let clientBuilder = Client<RPCMessage>.builder(address: address, checkDuration: Duration.second, checker: checker)
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -21348,7 +22642,8 @@ Let me run the key discriminator: is it **latency** (>10ms) or **logic** (ACK lo
 [0694] 2026-09-27 15:34:01  [TOOL RESULT] Bash   (status=completed, callId=call_00_Vj9Ol7DnIVDaY9WZTfgv8342)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && sed -i "s/checker: checker)$/checker: checker).pingTimeout(Duration.millisecond * 50)/" f_rpc/src/server/RPCServer.cj && sed -n '50p' f_rpc/src/server/RPCServer.cj && cd frpcdemo && ./boot.sh build 2>&1 | grep -a "cjpm build success\|error:" | tail -2; ./boot.sh build 2>&1 | grep -a "cjpm build success\|error:" | tail -2
-Stdout:                 let clientBuilder = Client<RPCMessage>.builder(address: address, checkDuration: Duration.second, checker: checker)
+Stdout:                 let clientBuilder = Client<RPCMessage>.builder(address: address, checkDuration: Duration.second, checker: checker)
+
 cjpm build success
 cjpm build success
 
@@ -21394,7 +22689,8 @@ sed didn't match (CRLF). Let me target line 50 explicitly.
 [0698] 2026-09-27 15:35:15  [TOOL RESULT] Bash   (status=completed, callId=call_00_klVKNmn2qMH7iQvlJVHY7909)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && sed -i '50s/checker: checker)/checker: checker).pingTimeout(Duration.millisecond * 50)/' f_rpc/src/server/RPCServer.cj && sed -n '50p' f_rpc/src/server/RPCServer.cj && cd frpcdemo && ./boot.sh build 2>&1 | grep -a "cjpm build success\|error:" | tail -2; ./boot.sh build 2>&1 | grep -a "cjpm build success\|error:" | tail -2
-Stdout:                 let clientBuilder = Client<RPCMessage>.builder(address: address, checkDuration: Duration.second, checker: checker).pingTimeout(Duration.millisecond * 50)
+Stdout:                 let clientBuilder = Client<RPCMessage>.builder(address: address, checkDuration: Duration.second, checker: checker).pingTimeout(Duration.millisecond * 50)
+
 cjpm build success
 cjpm build success
 
@@ -21566,7 +22862,8 @@ Let me be efficient.
 [0707] 2026-09-27 15:36:27  [TOOL RESULT] Bash   (status=completed, callId=call_00_JxHWpBesk8um5c0x4bWH4818)
 ----------------------------------------------------------------------------------------------------
 Command: ps -ef | grep -iE "fboot|rpcserver" | grep -v grep | awk '{print $2}' | xargs -r kill -9 2>/dev/null; cd /mnt/d/docs/work/cangjie/projects/fountain && cp /tmp/RPCServer.cj.orig f_rpc/src/server/RPCServer.cj && sed -n '50p' f_rpc/src/server/RPCServer.cj && echo "=== untracked ===" && git status --short -- f_net f_rpc f_codec f_protocol f_pool | grep "^??" || echo "(none)"
-Stdout:                 let clientBuilder = Client<RPCMessage>.builder(address: address, checkDuration: Duration.second, checker: checker)
+Stdout:                 let clientBuilder = Client<RPCMessage>.builder(address: address, checkDuration: Duration.second, checker: checker)
+
 === untracked ===
 (none)
 
@@ -22478,33 +23775,59 @@ Actually, the earlier restored version (from /tmp/client.cj.orig) is the pristin
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== client check timer ==="; sed -n '104,122p' f_net/src/client/client.cj; echo "=== server check timer ==="; sed -n '54,60p' f_net/src/server/server.cj
 Stdout: === client check timer ===
-                }
-                let buffer = buffers[i]
-                try {
-                    if(buffer.isClosed()){
-                        continue
-                    }else if (let Some(m) <- checker() && let Some(res) <- transfer(buffer, m).tryGet(pingTimeout) && res.id == m.id && res.command == Command.ACK) {
-                        //do nothing
-                    }else{
-                        if(!buffer.isClosed()){
-                            buffer.close()
-                        }
-                        new()
-                    }
-                } catch (e: Exception) {
-                    log.error('SocketBuffer.checker', e)
-                    try {
-                        if (!buffer.isClosed()) {
-                            buffer.close()
-                        }
+                }
+
+                let buffer = buffers[i]
+
+                try {
+
+                    if(buffer.isClosed()){
+
+                        continue
+
+                    }else if (let Some(m) <- checker() && let Some(res) <- transfer(buffer, m).tryGet(pingTimeout) && res.id == m.id && res.command == Command.ACK) {
+
+                        //do nothing
+
+                    }else{
+
+                        if(!buffer.isClosed()){
+
+                            buffer.close()
+
+                        }
+
+                        new()
+
+                    }
+
+                } catch (e: Exception) {
+
+                    log.error('SocketBuffer.checker', e)
+
+                    try {
+
+                        if (!buffer.isClosed()) {
+
+                            buffer.close()
+
+                        }
+
 === server check timer ===
-                    spawn {
-                        let available = try {
-                            if(let Some(m) <- checker()){
-                                let counter = checkerId.entryView(buffer.remoteAddress){view => 
-                                    if(let Some(c) <- view.value){
-                                        c.id = m.id
-                                        c.count++
+                    spawn {
+
+                        let available = try {
+
+                            if(let Some(m) <- checker()){
+
+                                let counter = checkerId.entryView(buffer.remoteAddress){view => 
+
+                                    if(let Some(c) <- view.value){
+
+                                        c.id = m.id
+
+                                        c.count++
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -23511,63 +24834,120 @@ Let me first read the current DefaultCodec (their P1).
 [0782] 2026-09-27 15:58:56  [TOOL RESULT] Bash   (status=completed, callId=call_00_NFyI6ljDXUrnQdJhCi726731)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && sed -n '39,95p' f_codec/src/default/DefaultCodec.cj
-Stdout: public class DefaultCodec <: Codec {
-    private static let ZERO_DECIMAL = Decimal(0)
-    private static let ZERO_BIGINT = BigInt(0)
-    private static let MIN_INT = BigInt(Int64.Min)
-    private static let MAX_INT = BigInt(UInt64.Max)
-    private static let TEN_POW_NINE = BigInt(10 ** 9)
-    private static let typeMurmurHashs = ConcurrentHashMap<TypeInfo, UInt128>()
-    private static let typeMurmurCreators = ConcurrentHashMap<UInt128, () -> SimpleDataObject>()
-    private static var byteListOutputBuilder = BytesListOutputStream.builder(initSize: 1024, minSize: 1024, maxSize: 1024)
-    private static var fileThreshold = 4096
-    private static var bytesPool = ArrayPool<Byte>(initSize: 0, minSize: 1, maxSize: 1024, arraySize: 4096)
-    private var size = 0
-    private let inputs = ArrayList<BytesCopyTo>()
-
-    public static func setBytesPool(output: BytesListOutputStreamBuilder): Unit {
-        byteListOutputBuilder = output
-    }
-    public static func setBytesPool(initSize!: Int64 = 0, minSize!: Int64 = 1, maxSize!: Int64 = 1024, arraySize!: Int64 = 4096): Unit {
-        bytesPool = ArrayPool<Byte>(initSize: initSize, minSize: minSize, maxSize: maxSize, arraySize: arraySize)
-        fileThreshold = arraySize
-    }
-    public static func registerType<T>(): UInt128 where T <: Object & ObjectData<T> & DataFields<T> {
-        let typeInfo = ClassTypeInfo.of<T>()
-        let typeMurmur = typeMurmurHashs.computeIfAbsent(typeInfo) {murmurHash(typeInfo.qualifiedName)}
-        typeMurmurCreators.addIfAbsent(typeMurmur, {
-            => if (let o: T <- T.dataFields().create() && let x: SimpleDataObject <- o.toData()) {
-                x
-            } else {
-                throw UnreachableException()
-            }
-        })
-        typeMurmur
-    }
-
-    private func lastBuffer(): BytesListOutputStream {
-        func getBuf(){
-            let buf = byteListOutputBuilder.build().getOrThrow()
-            inputs.add(buf)
-            buf
-        }
-        if(inputs.size == 0){
-            return getBuf()
-        }
-        match (inputs[inputs.size - 1]) {
-            case x: BytesListOutputStream => x
-            case _ => getBuf()
-        }
-    }
-    public func encode(data: Data): Encoder {
-        match (data) {
-            case x: DataAny => encode(x.data)
-            case _: DataNone => encodeNone(lastBuffer())
-            case x: DataBool => encode(x.data, lastBuffer())
-            case x: DataString => encode(x.data, lastBuffer())
-            case x: DataReal => encode(x.data, lastBuffer())
-            case x: DataDuration => encode(x.data, lastBuffer())
-            case x: DataDateTime => encode(x.data, lastBuffer())
+Stdout: public class DefaultCodec <: Codec {
+
+    private static let ZERO_DECIMAL = Decimal(0)
+
+    private static let ZERO_BIGINT = BigInt(0)
+
+    private static let MIN_INT = BigInt(Int64.Min)
+
+    private static let MAX_INT = BigInt(UInt64.Max)
+
+    private static let TEN_POW_NINE = BigInt(10 ** 9)
+
+    private static let typeMurmurHashs = ConcurrentHashMap<TypeInfo, UInt128>()
+
+    private static let typeMurmurCreators = ConcurrentHashMap<UInt128, () -> SimpleDataObject>()
+
+    private static var byteListOutputBuilder = BytesListOutputStream.builder(initSize: 1024, minSize: 1024, maxSize: 1024)
+
+    private static var fileThreshold = 4096
+
+    private static var bytesPool = ArrayPool<Byte>(initSize: 0, minSize: 1, maxSize: 1024, arraySize: 4096)
+
+    private var size = 0
+
+    private let inputs = ArrayList<BytesCopyTo>()
+
+
+
+    public static func setBytesPool(output: BytesListOutputStreamBuilder): Unit {
+
+        byteListOutputBuilder = output
+
+    }
+
+    public static func setBytesPool(initSize!: Int64 = 0, minSize!: Int64 = 1, maxSize!: Int64 = 1024, arraySize!: Int64 = 4096): Unit {
+
+        bytesPool = ArrayPool<Byte>(initSize: initSize, minSize: minSize, maxSize: maxSize, arraySize: arraySize)
+
+        fileThreshold = arraySize
+
+    }
+
+    public static func registerType<T>(): UInt128 where T <: Object & ObjectData<T> & DataFields<T> {
+
+        let typeInfo = ClassTypeInfo.of<T>()
+
+        let typeMurmur = typeMurmurHashs.computeIfAbsent(typeInfo) {murmurHash(typeInfo.qualifiedName)}
+
+        typeMurmurCreators.addIfAbsent(typeMurmur, {
+
+            => if (let o: T <- T.dataFields().create() && let x: SimpleDataObject <- o.toData()) {
+
+                x
+
+            } else {
+
+                throw UnreachableException()
+
+            }
+
+        })
+
+        typeMurmur
+
+    }
+
+
+
+    private func lastBuffer(): BytesListOutputStream {
+
+        func getBuf(){
+
+            let buf = byteListOutputBuilder.build().getOrThrow()
+
+            inputs.add(buf)
+
+            buf
+
+        }
+
+        if(inputs.size == 0){
+
+            return getBuf()
+
+        }
+
+        match (inputs[inputs.size - 1]) {
+
+            case x: BytesListOutputStream => x
+
+            case _ => getBuf()
+
+        }
+
+    }
+
+    public func encode(data: Data): Encoder {
+
+        match (data) {
+
+            case x: DataAny => encode(x.data)
+
+            case _: DataNone => encodeNone(lastBuffer())
+
+            case x: DataBool => encode(x.data, lastBuffer())
+
+            case x: DataString => encode(x.data, lastBuffer())
+
+            case x: DataReal => encode(x.data, lastBuffer())
+
+            case x: DataDuration => encode(x.data, lastBuffer())
+
+            case x: DataDateTime => encode(x.data, lastBuffer())
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -23852,32 +25232,57 @@ Let me apply the edits.
 [0790] 2026-09-27 15:59:33  [TOOL RESULT] Bash   (status=completed, callId=call_00_jOcyOuYljyzRX7usCcUJ2823)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && sed -n '117,128p' f_net/src/server/server.cj && echo "=== client new ===" && sed -n '93,105p' f_net/src/client/client.cj
-Stdout:     }
-    public func start(executor: (SocketBuffer, Message) -> ?Message): Unit {
-        while (let socket <- server.accept()) {
-            params.populate(socket)
-            let buffer = SocketBuffer(bufferQueueSize, socket)
-            this.buffers.add(buffer)
-            spawn{
-                while (!buffer.isClosed()) {
-                    try{
-                        let m = try {
-                            let req = Message.decode<T>(buffer)
-                            if (let Command.PING(_) <- req.command) { diag('SRV got PING ${req.id}') }
+Stdout:     }
+
+    public func start(executor: (SocketBuffer, Message) -> ?Message): Unit {
+
+        while (let socket <- server.accept()) {
+
+            params.populate(socket)
+
+            let buffer = SocketBuffer(bufferQueueSize, socket)
+
+            this.buffers.add(buffer)
+
+            spawn{
+
+                while (!buffer.isClosed()) {
+
+                    try{
+
+                        let m = try {
+
+                            let req = Message.decode<T>(buffer)
+
+                            if (let Command.PING(_) <- req.command) { diag('SRV got PING ${req.id}') }
+
 === client new ===
-                    try {
-                        sockets[i] = socketCreator()
-                        let buffer = SocketBuffer(queueSize, sockets[i]) 
-                        buffers[i] = buffer
-                        spawn {
-                            loop(buffer)
-                        }
-                    } catch (e: Exception) {
-                        log.error('SocketBuffer.new', e)
-                        throw e
-                    }
-                }
-                let buffer = buffers[i]
+                    try {
+
+                        sockets[i] = socketCreator()
+
+                        let buffer = SocketBuffer(queueSize, sockets[i]) 
+
+                        buffers[i] = buffer
+
+                        spawn {
+
+                            loop(buffer)
+
+                        }
+
+                    } catch (e: Exception) {
+
+                        log.error('SocketBuffer.new', e)
+
+                        throw e
+
+                    }
+
+                }
+
+                let buffer = buffers[i]
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -25858,9 +27263,12 @@ target(1.3.2) started by fountain(1.2.2) in 783ms363us27ns
 2026/09/27,16:19:21.648552627
 target(1.3.2) started by fountain(1.2.2) in 721ms249us488ns
 === 确认 Config 键名 ===
-21:    public static const RPC_SERVER_PREFIX = "rpcServer"
-24:    public static const RPC_SERVER_BUFFER_QUEUE_SIZE = RPC_SERVER_PREFIX + '_bufferQueueSize'
-59:            Config.getValue<Int64>(RPC_SERVER_BUFFER_QUEUE_SIZE) ?? 1000000
+21:    public static const RPC_SERVER_PREFIX = "rpcServer"
+
+24:    public static const RPC_SERVER_BUFFER_QUEUE_SIZE = RPC_SERVER_PREFIX + '_bufferQueueSize'
+
+59:            Config.getValue<Int64>(RPC_SERVER_BUFFER_QUEUE_SIZE) ?? 1000000
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -27588,7 +28996,8 @@ Stdout: === 残留检查 ===
 === server.cj 是否与 HEAD 一致（空=一致，除行尾噪声外）===
 === untracked ===
 (none)
-                while (i < size && let buffer <- buffers.remove()) {
+                while (i < size && let buffer <- buffers.remove()) {
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -32598,39 +34007,71 @@ public struct EncodedMessage <: MessageCopier {
     }
 }
 === 服务端 reader catch ===
-                        }
-                        buffer.transfer(m)
-                    }catch(e: Exception){
-                        log.warn('error occurred on responding', e)
-                    }
-                }
-            }
-        }
-    }
-    //hasClosed doClose是为了在struct构造函数使用atExit而声明，struct构造函数不能访问实例函数
-    private static func hasClosed(server: TcpServerSocket) {
-        server.isClosed()
-    }
-    private static func doClose(server: TcpServerSocket, checkTimer: Timer, buffers: LinkedBlockingQueue<SocketBuffer>){
-        server.close()
-        checkTimer.cancel()
+                        }
+
+                        buffer.transfer(m)
+
+                    }catch(e: Exception){
+
+                        log.warn('error occurred on responding', e)
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    }
+
+    //hasClosed doClose是为了在struct构造函数使用atExit而声明，struct构造函数不能访问实例函数
+
+    private static func hasClosed(server: TcpServerSocket) {
+
+        server.isClosed()
+
+    }
+
+    private static func doClose(server: TcpServerSocket, checkTimer: Timer, buffers: LinkedBlockingQueue<SocketBuffer>){
+
+        server.close()
+
+        checkTimer.cancel()
+
 === 客户端 reader catch ===
-                } catch(e: InputClosedException){
-                    log.warn('Client reader closed', e)
-                    if(!buffer.isClosed()){
-                        try{
-                            buffer.close()
-                        }catch(_){}
-                    }
-                    break
-                } catch (e: Exception) {
-                    let mid = mid
-                    let cmd = cmd
-                    log.error(e){'Client reader error ${cmd}:${mid} ${buffer.isClosed()}'}
-                    if(buffer.isClosed()){
-                        break
-                    }
-                }
+                } catch(e: InputClosedException){
+
+                    log.warn('Client reader closed', e)
+
+                    if(!buffer.isClosed()){
+
+                        try{
+
+                            buffer.close()
+
+                        }catch(_){}
+
+                    }
+
+                    break
+
+                } catch (e: Exception) {
+
+                    let mid = mid
+
+                    let cmd = cmd
+
+                    log.error(e){'Client reader error ${cmd}:${mid} ${buffer.isClosed()}'}
+
+                    if(buffer.isClosed()){
+
+                        break
+
+                    }
+
+                }
+
          
 Stderr: (empty)
 Exit Code: 0
@@ -33387,48 +34828,89 @@ Stdout: === BytesListOutputStream.cj 全文 ===
 ./f_protocol/src/default/Message.cj:165:    EncodedMessage(
 === ChainedBytesCopyTo 使用点 ===
 ./f_codec/src/default/DefaultCodec.cj:620:        ChainedBytesCopyTo(inputs.unsafeData())
-./f_pool/src/BytesCopier.cj:89:public struct ChainedBytesCopyTo <: BytesCopyTo {
-./f_pool/src/BytesCopier.cj:90:    public ChainedBytesCopyTo(private let bytes: Array<BytesCopyTo>){}
+./f_pool/src/BytesCopier.cj:89:public struct ChainedBytesCopyTo <: BytesCopyTo {
+
+./f_pool/src/BytesCopier.cj:90:    public ChainedBytesCopyTo(private let bytes: Array<BytesCopyTo>){}
+
 === client reader loop ===
-        private let socketCreator: () -> TcpSocket, 
-        private let sockets: Array<TcpSocket>) {
-        let futures = this.futures
-        func loop(buffer: SocketBuffer){
-            while (!buffer.isClosed()) {
-                var mid = None<MessageID>
-                var cmd = None<Command>
-                try {
-                    let message: Message = Message.decode<T>(buffer)
-                    let id = message.id
-                    mid = id
-                    cmd = message.command
-                    if(let Command.PING(_) <- message.command){
-                        futures.remove(id)
-                        transfer(buffer, Message.ack(id))
-                    }else if (let Some(fut) <- futures.remove(id)) {
-                        var f = fut
-                        f.set(message)
-                    }
-                } catch(e: InputClosedException){
-                    log.warn('Client reader closed', e)
-                    if(!buffer.isClosed()){
-                        try{
-                            buffer.close()
-                        }catch(_){}
-                    }
-                    break
-                } catch (e: Exception) {
-                    let mid = mid
-                    let cmd = cmd
-                    log.error(e){'Client reader error ${cmd}:${mid} ${buffer.isClosed()}'}
-                    if(buffer.isClosed()){
-                        break
-                    }
-                }
-            }
-        }
-        let buffers = Array<SocketBuffer>(sockets.size) {
-            i =>
+        private let socketCreator: () -> TcpSocket, 
+
+        private let sockets: Array<TcpSocket>) {
+
+        let futures = this.futures
+
+        func loop(buffer: SocketBuffer){
+
+            while (!buffer.isClosed()) {
+
+                var mid = None<MessageID>
+
+                var cmd = None<Command>
+
+                try {
+
+                    let message: Message = Message.decode<T>(buffer)
+
+                    let id = message.id
+
+                    mid = id
+
+                    cmd = message.command
+
+                    if(let Command.PING(_) <- message.command){
+
+                        futures.remove(id)
+
+                        transfer(buffer, Message.ack(id))
+
+                    }else if (let Some(fut) <- futures.remove(id)) {
+
+                        var f = fut
+
+                        f.set(message)
+
+                    }
+
+                } catch(e: InputClosedException){
+
+                    log.warn('Client reader closed', e)
+
+                    if(!buffer.isClosed()){
+
+                        try{
+
+                            buffer.close()
+
+                        }catch(_){}
+
+                    }
+
+                    break
+
+                } catch (e: Exception) {
+
+                    let mid = mid
+
+                    let cmd = cmd
+
+                    log.error(e){'Client reader error ${cmd}:${mid} ${buffer.isClosed()}'}
+
+                    if(buffer.isClosed()){
+
+                        break
+
+                    }
+
+                }
+
+            }
+
+        }
+
+        let buffers = Array<SocketBuffer>(sockets.size) {
+
+            i =>
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -34711,28 +36193,48 @@ Let me look at it.
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== f_protocol deps ==="; grep -A9 "\[dependencies\]" f_protocol/cjpm.toml; echo "=== f_protocol/src/default/imports.cj ==="; cat f_protocol/src/default/imports.cj 2>/dev/null | grep -n "import"
 Stdout: === f_protocol deps ===
-[dependencies]
-  "fountain::f_base" = {path = "../f_base"}
-  "fountain::f_codec" = {path = "../f_codec"}
-  "fountain::f_config" = {path = "../f_config"}
-  "fountain::f_data" = {path = "../f_data"}
-  "fountain::f_exception" = {path = "../f_exception"}
-  "fountain::f_pool" = {path = "../f_pool"}
-
-[profile.build]
+[dependencies]
+
+  "fountain::f_base" = {path = "../f_base"}
+
+  "fountain::f_codec" = {path = "../f_codec"}
+
+  "fountain::f_config" = {path = "../f_config"}
+
+  "fountain::f_data" = {path = "../f_data"}
+
+  "fountain::f_exception" = {path = "../f_exception"}
+
+  "fountain::f_pool" = {path = "../f_pool"}
+
+
+
+[profile.build]
+
   incremental = true
 === f_protocol/src/default/imports.cj ===
-18:internal import std.env.getProcessId
-19:internal import std.io.{InputStream, OutputStream}
-20:internal import std.net.{IPAddress, TcpSocket, IPSocketAddress}
-21:internal import std.reflect.*
-22:internal import std.time.DateTime
-23:internal import fountain::f_base.*
-24:internal import fountain::f_codec.*
-25:internal import fountain::f_codec.default.*
-26:internal import fountain::f_data.*
-27:internal import fountain::f_pool.BytesCopyTo
-28:internal import fountain::f_protocol.exception.*
+18:internal import std.env.getProcessId
+
+19:internal import std.io.{InputStream, OutputStream}
+
+20:internal import std.net.{IPAddress, TcpSocket, IPSocketAddress}
+
+21:internal import std.reflect.*
+
+22:internal import std.time.DateTime
+
+23:internal import fountain::f_base.*
+
+24:internal import fountain::f_codec.*
+
+25:internal import fountain::f_codec.default.*
+
+26:internal import fountain::f_data.*
+
+27:internal import fountain::f_pool.BytesCopyTo
+
+28:internal import fountain::f_protocol.exception.*
+
 29:internal import fountain::f_protocol.*
 
 Stderr: (empty)
@@ -34847,79 +36349,150 @@ Let me read f_protocol/src/default/Protocol_test.cj.
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== f_protocol Protocol_test.cj ==="; sed -n '16,60p' f_protocol/src/default/Protocol_test.cj; echo "=== f_pool 测试的 import 风格 ==="; sed -n '16,24p' f_pool/src/pool_test.cj; echo "=== f_codec 测试 class 头 ==="; sed -n '16,32p' f_codec/src/default/DefaultCodec_test.cj
 Stdout: === f_protocol Protocol_test.cj ===
-package fountain::f_protocol.default
-
-import std.io.{BufferedInputStream, ByteBuffer, SeekPosition}
-import std.unittest.*
-import std.unittest.testmacro.*
-
-@Test
-public class ProtocolTest {
-    // ========== Command 枚举 ==========
-
-    @TestCase
-    public func commandRoundTripAll(): Unit {
-        let cases: Array<(Command, String)> = [
-            (Command.AUTH(0u8), "AUTH"),
-            (Command.AUTH(HASDATA | ACK), "AUTH(HASDATA|ACK)"),
-            (Command.SLAVEOF(REG | ACK), "SLAVEOF(REG|ACK)"),
-            (Command.SLAVEOF(0u8), "SLAVEOF"),
-            (Command.REGISTER, "REGISTER"),
-            (Command.PUBLISH(DUP | AT_MOST_ONCE | RETAIN), "PUBLISH(DUP|RETAIN)"),
-            (Command.PUBLISH(AT_LEAST_ONCE), "PUBLISH(QoS1)"),
-            (Command.PUBLISH(EXACTLY_ONCE), "PUBLISH(QoS2)"),
-            (Command.SUBSCRIBE, "SUBSCRIBE"),
-            (Command.UNSUBSCRIBE, "UNSUBSCRIBE"),
-            (Command.CONSUME(ONCE | AT_LEAST_ONCE), "CONSUME(ONCE|QoS1)"),
-            (Command.CONSUME(AT_MOST_ONCE), "CONSUME"),
-            (Command.RESP(AT_LEAST_ONCE | ACK), "RESP(ACK)"),
-            (Command.PING(WITHNODE | ACK), "PING"),
-            (Command.ELECT(VOTE | APPROVE | ASSUME | ACK), "ELECT"),
-            (Command.ACK, "ACK"),
-            (Command.DEREGISTER, "DEREGISTER")
-        ]
-        for ((cmd, _) in cases) {
-            let v = cmd.value
-            let decoded = Command.parse(v)
-            @Assert(decoded.value == cmd.value)
-        }
-    }
-
-    @TestCase
-    public func commandUnknownThrows(): Unit {
-        var threw = false
-        try {
-            Command.parse(0x40u8)  // 高 4 位 = 4（保留编号）
-        } catch (_: CommandException) {
-            threw = true
+package fountain::f_protocol.default
+
+
+
+import std.io.{BufferedInputStream, ByteBuffer, SeekPosition}
+
+import std.unittest.*
+
+import std.unittest.testmacro.*
+
+
+
+@Test
+
+public class ProtocolTest {
+
+    // ========== Command 枚举 ==========
+
+
+
+    @TestCase
+
+    public func commandRoundTripAll(): Unit {
+
+        let cases: Array<(Command, String)> = [
+
+            (Command.AUTH(0u8), "AUTH"),
+
+            (Command.AUTH(HASDATA | ACK), "AUTH(HASDATA|ACK)"),
+
+            (Command.SLAVEOF(REG | ACK), "SLAVEOF(REG|ACK)"),
+
+            (Command.SLAVEOF(0u8), "SLAVEOF"),
+
+            (Command.REGISTER, "REGISTER"),
+
+            (Command.PUBLISH(DUP | AT_MOST_ONCE | RETAIN), "PUBLISH(DUP|RETAIN)"),
+
+            (Command.PUBLISH(AT_LEAST_ONCE), "PUBLISH(QoS1)"),
+
+            (Command.PUBLISH(EXACTLY_ONCE), "PUBLISH(QoS2)"),
+
+            (Command.SUBSCRIBE, "SUBSCRIBE"),
+
+            (Command.UNSUBSCRIBE, "UNSUBSCRIBE"),
+
+            (Command.CONSUME(ONCE | AT_LEAST_ONCE), "CONSUME(ONCE|QoS1)"),
+
+            (Command.CONSUME(AT_MOST_ONCE), "CONSUME"),
+
+            (Command.RESP(AT_LEAST_ONCE | ACK), "RESP(ACK)"),
+
+            (Command.PING(WITHNODE | ACK), "PING"),
+
+            (Command.ELECT(VOTE | APPROVE | ASSUME | ACK), "ELECT"),
+
+            (Command.ACK, "ACK"),
+
+            (Command.DEREGISTER, "DEREGISTER")
+
+        ]
+
+        for ((cmd, _) in cases) {
+
+            let v = cmd.value
+
+            let decoded = Command.parse(v)
+
+            @Assert(decoded.value == cmd.value)
+
+        }
+
+    }
+
+
+
+    @TestCase
+
+    public func commandUnknownThrows(): Unit {
+
+        var threw = false
+
+        try {
+
+            Command.parse(0x40u8)  // 高 4 位 = 4（保留编号）
+
+        } catch (_: CommandException) {
+
+            threw = true
+
 === f_pool 测试的 import 风格 ===
-package fountain::f_pool
-
-import std.unittest.*
-import std.unittest.testmacro.*
-
-public class Test {
-    var valid = true
-    func destroy(): Unit {
-        println('destroy ${valid}')
+package fountain::f_pool
+
+
+
+import std.unittest.*
+
+import std.unittest.testmacro.*
+
+
+
+public class Test {
+
+    var valid = true
+
+    func destroy(): Unit {
+
+        println('destroy ${valid}')
+
 === f_codec 测试 class 头 ===
-package fountain::f_codec.default
-
-import std.random.Random
-import std.unittest.*
-import std.unittest.testmacro.*
-
-@Test
-public class DefaultCodec_test {
-    @TestCase
-    public func testNone(): Unit {
-        let encoder = DefaultCodec()
-        let input = ByteBuffer()
-        encoder.encodeNone().encodeNone().finish().copy(to: input, closeFromOnEnd: true, closeToOnEnd: false)
-        let decoder = DefaultCodec()
-        let bool = decoder.decode<Bool>(input)
-        @Assert(bool, None<Bool>)
-        let int = decoder.decode<Int64>(input)
+package fountain::f_codec.default
+
+
+
+import std.random.Random
+
+import std.unittest.*
+
+import std.unittest.testmacro.*
+
+
+
+@Test
+
+public class DefaultCodec_test {
+
+    @TestCase
+
+    public func testNone(): Unit {
+
+        let encoder = DefaultCodec()
+
+        let input = ByteBuffer()
+
+        encoder.encodeNone().encodeNone().finish().copy(to: input, closeFromOnEnd: true, closeToOnEnd: false)
+
+        let decoder = DefaultCodec()
+
+        let bool = decoder.decode<Bool>(input)
+
+        @Assert(bool, None<Bool>)
+
+        let int = decoder.decode<Int64>(input)
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -35177,22 +36750,37 @@ Let me do the grep.
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && echo "=== FromToData 定义与实现 ==="; grep -rn "FromToData" --include=*.cj f_protocol/src f_data/src | grep -v macrocall | head -12; echo "=== Message.decode 调用点 ==="; grep -rn "Message.decode<" --include=*.cj f_protocol f_net f_rpc | grep -v macrocall | head
 Stdout: === FromToData 定义与实现 ===
 f_protocol/src/default/Message.cj:147:    public static func decode<T>(input: InputStream): Message where T <: FromToData {
-f_protocol/src/Protocol.cj:19:import fountain::f_data.FromToData
-f_protocol/src/Protocol.cj:23:    static func decode<T>(input: InputStream): DE where T <: FromToData
-f_data/src/base/Data.cj:18:public interface Data <: FromToData & ToString & DataParsable<Data> {
-f_data/src/base/DataFields.cj:31:public interface FromToData <: FromData & ToData {}
-f_data/src/base/DataFields.cj:32:public interface DataFields<T> <: FromToData where T <: DataFields<T> {
+f_protocol/src/Protocol.cj:19:import fountain::f_data.FromToData
+
+f_protocol/src/Protocol.cj:23:    static func decode<T>(input: InputStream): DE where T <: FromToData
+
+f_data/src/base/Data.cj:18:public interface Data <: FromToData & ToString & DataParsable<Data> {
+
+f_data/src/base/DataFields.cj:31:public interface FromToData <: FromData & ToData {}
+
+f_data/src/base/DataFields.cj:32:public interface DataFields<T> <: FromToData where T <: DataFields<T> {
+
 === Message.decode 调用点 ===
-f_protocol/src/default/Protocol_test.cj:160:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
-f_protocol/src/default/Protocol_test.cj:172:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
-f_protocol/src/default/Protocol_test.cj:187:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
-f_protocol/src/default/Protocol_test.cj:215:            let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
-f_protocol/src/default/Protocol_test.cj:253:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
-f_protocol/src/default/Protocol_test.cj:263:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
-f_protocol/src/default/Protocol_test.cj:292:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
-f_protocol/src/default/Protocol_test.cj:302:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
-f_protocol/src/default/Protocol_test.cj:312:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
-f_protocol/src/default/Protocol_test.cj:324:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
+f_protocol/src/default/Protocol_test.cj:160:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
+
+f_protocol/src/default/Protocol_test.cj:172:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
+
+f_protocol/src/default/Protocol_test.cj:187:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
+
+f_protocol/src/default/Protocol_test.cj:215:            let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
+
+f_protocol/src/default/Protocol_test.cj:253:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
+
+f_protocol/src/default/Protocol_test.cj:263:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
+
+f_protocol/src/default/Protocol_test.cj:292:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
+
+f_protocol/src/default/Protocol_test.cj:302:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
+
+f_protocol/src/default/Protocol_test.cj:312:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
+
+f_protocol/src/default/Protocol_test.cj:324:        let decoded = Message.decode<ByteBuffer, DataAny>(BufferedInputStream(buf))
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -35517,17 +37105,28 @@ Let me first check f_rpc deps (needed to decide the landing spot).
 [1189] 2026-09-27 18:25:56  [TOOL RESULT] Bash   (status=completed, callId=call_00_GjqtMDpMvM9dPBxc5vMI7817)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && grep -A10 "\[dependencies\]" f_rpc/cjpm.toml
-Stdout: [dependencies]
-  "fountain::f_app" = {path = "../f_app"}
-  "fountain::f_aspect" = {path = "../f_aspect"}
-  "fountain::f_base" = {path = "../f_base"}
-  "fountain::f_bean" = {path = "../f_bean"}
-  "fountain::f_codec" = {path = "../f_codec"}
-  "fountain::f_collection" = {path = "../f_collection"}
-  "fountain::f_concurrent" = {path = "../f_concurrent"}
-  "fountain::f_config" = {path = "../f_config"}
-  "fountain::f_data" = {path = "../f_data"}
-  "fountain::f_health" = {path = "../f_health"}
+Stdout: [dependencies]
+
+  "fountain::f_app" = {path = "../f_app"}
+
+  "fountain::f_aspect" = {path = "../f_aspect"}
+
+  "fountain::f_base" = {path = "../f_base"}
+
+  "fountain::f_bean" = {path = "../f_bean"}
+
+  "fountain::f_codec" = {path = "../f_codec"}
+
+  "fountain::f_collection" = {path = "../f_collection"}
+
+  "fountain::f_concurrent" = {path = "../f_concurrent"}
+
+  "fountain::f_config" = {path = "../f_config"}
+
+  "fountain::f_data" = {path = "../f_data"}
+
+  "fountain::f_health" = {path = "../f_health"}
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -35687,8 +37286,10 @@ Let me do the grep first.
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && grep -rn "^package" f_rpc/src/rpc.cj f_rpc/src/base/imports.cj | head; grep -n "f_protocol" f_rpc/cjpm.toml
 Stdout: f_rpc/src/rpc.cj:16:package fountain::f_rpc
-f_rpc/src/base/imports.cj:16:package fountain::f_rpc.base
-32:  "fountain::f_protocol" = {path = "../f_protocol"}
+f_rpc/src/base/imports.cj:16:package fountain::f_rpc.base
+
+32:  "fountain::f_protocol" = {path = "../f_protocol"}
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -36037,81 +37638,156 @@ Stdout: === 行数 ===
 472 f_protocol/src/default/Protocol_test.cj
 === 全部编译错误 ===
 === 结构（@TestCase 名）===
-22:@Test
-26:    @TestCase
-27:    public func commandRoundTripAll(): Unit {
-54:    @TestCase
-55:    public func commandUnknownThrows(): Unit {
-65:    @TestCase
-66:    public func commandAuthFlags(): Unit {
-75:    @TestCase
-76:    public func commandPublishQoS(): Unit {
-93:    @TestCase
-94:    public func qosValues(): Unit {
-100:    @TestCase
-101:    public func qosFromCommandByte(): Unit {
-109:    @TestCase
-110:    public func currentProcessIDReturnsNonZero(): Unit {
-116:    @TestCase
-117:    public func messageIDUniqueness(): Unit {
-123:    @TestCase
-124:    public func messageIDEquals(): Unit {
-134:    @TestCase
-135:    public func messageFactoryAuth(): Unit {
-140:    @TestCase
-141:    public func messageFactoryPublish(): Unit {
-146:    @TestCase
-147:    public func messageFactoryPing(): Unit {
-154:    @TestCase
-155:    public func messageEncodeDecodeSimple(): Unit {
-165:    @TestCase
-166:    public func messageEncodeDecodeWithData(): Unit {
-180:    @TestCase
-181:    public func messageEncodeDecodeWithStringData(): Unit {
-195:    @TestCase
-196:    public func messageEncodeDecodeAllCommands(): Unit {
-222:    @TestCase
-223:    public func encodedMessageCopyWritesBytes(): Unit {
-238:    @TestCase
-239:    public func messageTryFromDataOnEmptyMessage(): Unit {
-246:    @TestCase
-247:    public func messageFactoryElectAllFlags(): Unit {
-257:    @TestCase
-258:    public func messageRoundTripWithNoneData(): Unit {
-270:    @TestCase
-271:    public func qosParseWithInvalidBits(): Unit {
-286:    @TestCase
-287:    public func messageFactorySubscribe(): Unit {
-296:    @TestCase
-297:    public func messageFactoryUnsubscribe(): Unit {
-306:    @TestCase
-307:    public func messageFactoryConsume(): Unit {
-318:    @TestCase
-319:    public func messageFactoryResp(): Unit {
-330:    @TestCase
-331:    public func messageFactoryAck(): Unit {
-340:    @TestCase
-341:    public func messageFactoryDeregister(): Unit {
-350:    @TestCase
-351:    public func messageFactorySlaveofWithHost(): Unit {
-362:    @TestCase
-363:    public func messageFactorySlaveofBare(): Unit {
-374:    @TestCase
-375:    public func commandSlaveofFlags(): Unit {
-388:    @TestCase
-389:    public func commandConsumeFlags(): Unit {
-397:    @TestCase
-398:    public func commandElectFlags(): Unit {
-412:    @TestCase
-413:    public func commandPingFlags(): Unit {
-421:    @TestCase
-422:    public func messageDecodeEmptyStreamThrows(): Unit {
-433:    @TestCase
-434:    public func commandDefaultAckValues(): Unit {
-444:    @TestCase
-445:    public func commandRoundTripAuthAllCombinations(): Unit {
-456:    @TestCase
-457:    public func commandRoundTripElectAllCombinations(): Unit {
+22:@Test
+
+26:    @TestCase
+
+27:    public func commandRoundTripAll(): Unit {
+
+54:    @TestCase
+
+55:    public func commandUnknownThrows(): Unit {
+
+65:    @TestCase
+
+66:    public func commandAuthFlags(): Unit {
+
+75:    @TestCase
+
+76:    public func commandPublishQoS(): Unit {
+
+93:    @TestCase
+
+94:    public func qosValues(): Unit {
+
+100:    @TestCase
+
+101:    public func qosFromCommandByte(): Unit {
+
+109:    @TestCase
+
+110:    public func currentProcessIDReturnsNonZero(): Unit {
+
+116:    @TestCase
+
+117:    public func messageIDUniqueness(): Unit {
+
+123:    @TestCase
+
+124:    public func messageIDEquals(): Unit {
+
+134:    @TestCase
+
+135:    public func messageFactoryAuth(): Unit {
+
+140:    @TestCase
+
+141:    public func messageFactoryPublish(): Unit {
+
+146:    @TestCase
+
+147:    public func messageFactoryPing(): Unit {
+
+154:    @TestCase
+
+155:    public func messageEncodeDecodeSimple(): Unit {
+
+165:    @TestCase
+
+166:    public func messageEncodeDecodeWithData(): Unit {
+
+180:    @TestCase
+
+181:    public func messageEncodeDecodeWithStringData(): Unit {
+
+195:    @TestCase
+
+196:    public func messageEncodeDecodeAllCommands(): Unit {
+
+222:    @TestCase
+
+223:    public func encodedMessageCopyWritesBytes(): Unit {
+
+238:    @TestCase
+
+239:    public func messageTryFromDataOnEmptyMessage(): Unit {
+
+246:    @TestCase
+
+247:    public func messageFactoryElectAllFlags(): Unit {
+
+257:    @TestCase
+
+258:    public func messageRoundTripWithNoneData(): Unit {
+
+270:    @TestCase
+
+271:    public func qosParseWithInvalidBits(): Unit {
+
+286:    @TestCase
+
+287:    public func messageFactorySubscribe(): Unit {
+
+296:    @TestCase
+
+297:    public func messageFactoryUnsubscribe(): Unit {
+
+306:    @TestCase
+
+307:    public func messageFactoryConsume(): Unit {
+
+318:    @TestCase
+
+319:    public func messageFactoryResp(): Unit {
+
+330:    @TestCase
+
+331:    public func messageFactoryAck(): Unit {
+
+340:    @TestCase
+
+341:    public func messageFactoryDeregister(): Unit {
+
+350:    @TestCase
+
+351:    public func messageFactorySlaveofWithHost(): Unit {
+
+362:    @TestCase
+
+363:    public func messageFactorySlaveofBare(): Unit {
+
+374:    @TestCase
+
+375:    public func commandSlaveofFlags(): Unit {
+
+388:    @TestCase
+
+389:    public func commandConsumeFlags(): Unit {
+
+397:    @TestCase
+
+398:    public func commandElectFlags(): Unit {
+
+412:    @TestCase
+
+413:    public func commandPingFlags(): Unit {
+
+421:    @TestCase
+
+422:    public func messageDecodeEmptyStreamThrows(): Unit {
+
+433:    @TestCase
+
+434:    public func commandDefaultAckValues(): Unit {
+
+444:    @TestCase
+
+445:    public func commandRoundTripAuthAllCombinations(): Unit {
+
+456:    @TestCase
+
+457:    public func commandRoundTripElectAllCombinations(): Unit {
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -36689,27 +38365,48 @@ Let me do that.
 [1238] 2026-09-27 18:41:02  [TOOL RESULT] Bash   (status=completed, callId=call_00_RmuD7lrOPLkdWAgBIbeA6194)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && grep -n "encoded.copy(\|let encoded = \|encoded\.encode()" f_protocol/src/default/Protocol_test.cj
-Stdout: 136:        let encoded = Message.auth(hasData: true, ack: true, authData: DataAny(DataReal(42.0)))
-142:        let encoded = Message.publish(dup: true, qos: QoS.AtLeastOnce, retain: false, data: DataAny(DataString("hello")))
-148:        let encoded = Message.ping()
-248:        let encoded = Message.elect(vote: true, approve: true, assume: true, ack: true,
-251:        encoded.copy(to: buf, closeToOnEnd: false)
-288:        let encoded = Message.subscribe(data: DataAny(DataReal(99.9)))
-290:        encoded.copy(to: buf, closeToOnEnd: false)
-298:        let encoded = Message.unsubscribe(data: DataAny(DataString("topic1")))
-300:        encoded.copy(to: buf, closeToOnEnd: false)
-308:        let encoded = Message.consume(once: true, qos: QoS.AtMostOnce, data: DataAny(DataString("test")))
-310:        encoded.copy(to: buf, closeToOnEnd: false)
-320:        let encoded = Message.resp(qos: QoS.AtLeastOnce, ack: true, data: DataAny(DataReal(1.0)))
-322:        encoded.copy(to: buf, closeToOnEnd: false)
-332:        let encoded = Message.ack(data: DataAny(DataString("ack-data")))
-334:        encoded.copy(to: buf, closeToOnEnd: false)
-342:        let encoded = Message.deregister(data: DataAny(DataString("topic1")))
-344:        encoded.copy(to: buf, closeToOnEnd: false)
-352:        let encoded = Message.slaveof(reg: true, ack: true, masterHost: "192.168.1.1", masterPort: 8080u16)
-354:        encoded.copy(to: buf, closeToOnEnd: false)
-364:        let encoded = Message.slaveof(reg: false, ack: false)
-366:        encoded.copy(to: buf, closeToOnEnd: false)
+Stdout: 136:        let encoded = Message.auth(hasData: true, ack: true, authData: DataAny(DataReal(42.0)))
+
+142:        let encoded = Message.publish(dup: true, qos: QoS.AtLeastOnce, retain: false, data: DataAny(DataString("hello")))
+
+148:        let encoded = Message.ping()
+
+248:        let encoded = Message.elect(vote: true, approve: true, assume: true, ack: true,
+
+251:        encoded.copy(to: buf, closeToOnEnd: false)
+
+288:        let encoded = Message.subscribe(data: DataAny(DataReal(99.9)))
+
+290:        encoded.copy(to: buf, closeToOnEnd: false)
+
+298:        let encoded = Message.unsubscribe(data: DataAny(DataString("topic1")))
+
+300:        encoded.copy(to: buf, closeToOnEnd: false)
+
+308:        let encoded = Message.consume(once: true, qos: QoS.AtMostOnce, data: DataAny(DataString("test")))
+
+310:        encoded.copy(to: buf, closeToOnEnd: false)
+
+320:        let encoded = Message.resp(qos: QoS.AtLeastOnce, ack: true, data: DataAny(DataReal(1.0)))
+
+322:        encoded.copy(to: buf, closeToOnEnd: false)
+
+332:        let encoded = Message.ack(data: DataAny(DataString("ack-data")))
+
+334:        encoded.copy(to: buf, closeToOnEnd: false)
+
+342:        let encoded = Message.deregister(data: DataAny(DataString("topic1")))
+
+344:        encoded.copy(to: buf, closeToOnEnd: false)
+
+352:        let encoded = Message.slaveof(reg: true, ack: true, masterHost: "192.168.1.1", masterPort: 8080u16)
+
+354:        encoded.copy(to: buf, closeToOnEnd: false)
+
+364:        let encoded = Message.slaveof(reg: false, ack: false)
+
+366:        encoded.copy(to: buf, closeToOnEnd: false)
+
 
 Stderr: (empty)
 Exit Code: 0
@@ -38138,35 +39835,64 @@ Then decide. Let me read.
 [1290] 2026-09-27 18:49:31  [TOOL RESULT] Bash   (status=completed, callId=call_00_4hOS7vMCrW9gz9zOE8l82054)
 ----------------------------------------------------------------------------------------------------
 Command: cd /mnt/d/docs/work/cangjie/projects/fountain && sed -n '25,60p' f_pool/src/pool_test.cj; echo "=== 失败断言 ==="; grep -a "Assert Failed" /tmp/pt_base.out
-Stdout:     }
-}
-
-@Test
-public class PoolTest {
-    @TestCase
-    public func test0(): Unit {
-        let pool = Pool<Test>(initSize: 1, minSize: 1, maxSize: 2, idleTimeout: Duration.second * 10,
-            checkInterval: Duration.second, creator: {=> Test()}, checker: {x: Test => x.valid},
-            destroier: {x => x.destroy()})
-        sleep(Duration.millisecond)
-        let o1 = pool.get(timeout: Duration.Zero)
-        let o2 = pool.get(timeout: Duration.second)
-        let o3 = pool.get(timeout: Duration.second)
-        @Assert(o1.isSome(),false)
-        @Assert(o2.isSome(),true)
-        @Assert(o3.isSome(),true)
-        let o4 = pool.get(timeout: Duration.millisecond)
-        @Assert(o4.isNone(),true)
-        pool.giveBack(o2.getOrThrow())
-        let o5 = pool.get(timeout: Duration.second)
-        @Assert(o5.isSome(),true)
-        pool.giveBack(o3.getOrThrow())
-        sleep(Duration.second * 10)
-        let o6 = pool.get(timeout: Duration.second)
-        @Assert(o6.isSome(),true)
-        pool.giveBack(o6.getOrThrow())
-    }
-}
+Stdout:     }
+
+}
+
+
+
+@Test
+
+public class PoolTest {
+
+    @TestCase
+
+    public func test0(): Unit {
+
+        let pool = Pool<Test>(initSize: 1, minSize: 1, maxSize: 2, idleTimeout: Duration.second * 10,
+
+            checkInterval: Duration.second, creator: {=> Test()}, checker: {x: Test => x.valid},
+
+            destroier: {x => x.destroy()})
+
+        sleep(Duration.millisecond)
+
+        let o1 = pool.get(timeout: Duration.Zero)
+
+        let o2 = pool.get(timeout: Duration.second)
+
+        let o3 = pool.get(timeout: Duration.second)
+
+        @Assert(o1.isSome(),false)
+
+        @Assert(o2.isSome(),true)
+
+        @Assert(o3.isSome(),true)
+
+        let o4 = pool.get(timeout: Duration.millisecond)
+
+        @Assert(o4.isNone(),true)
+
+        pool.giveBack(o2.getOrThrow())
+
+        let o5 = pool.get(timeout: Duration.second)
+
+        @Assert(o5.isSome(),true)
+
+        pool.giveBack(o3.getOrThrow())
+
+        sleep(Duration.second * 10)
+
+        let o6 = pool.get(timeout: Duration.second)
+
+        @Assert(o6.isSome(),true)
+
+        pool.giveBack(o6.getOrThrow())
+
+    }
+
+}
+
 === 失败断言 ===
     Assert Failed: `(o1.isSome() == false)`
 

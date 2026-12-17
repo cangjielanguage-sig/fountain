@@ -2,7 +2,7 @@
 
 ##### ——事务
 
-项目链接：https://gitcode.com/Cangjie-TPC/fountain
+项目链接：https://atomgit.com/Cangjie-TPC/fountain
 
 ## AOP
 

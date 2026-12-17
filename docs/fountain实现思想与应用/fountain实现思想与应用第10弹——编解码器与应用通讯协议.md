@@ -2,7 +2,7 @@
 
 ##### ——编解码器与应用通讯协议
 
-项目链接：https://gitcode.com/Cangjie-TPC/fountain
+项目链接：https://atomgit.com/Cangjie-TPC/fountain
 
 **fountain 的通讯栈只做三件事——把对象压成字节、把字节装进帧、把帧送上连接。** 这三件事分别由 `f_codec`、`f_protocol`、`f_net` 负责，三层之间靠两个极小的接口咬合，任何一层都可以单独换掉。
 
