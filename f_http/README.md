@@ -96,6 +96,13 @@ public class MediaTypes {
 }
 ```
 
+`MediaType` 实现类通过 `@Bean` / `@BeanMeta`（含 `scope: BeanScope.prototype`）注册到 `f_bean` 后，会被 `MediaTypes` 自动发现。`parse` / `tryParse` 每次调用都会从 `f_bean` 获得 `MediaType` 实例：singleton 每次得到同一个实例，prototype 每次得到新实例。
+
+对于 prototype 的 `MediaType`，如果有需要释放的资源，务必确保以下两点，否则会导致资源泄漏：
+
+1. 每次调用 `fromData(data: Data)` 或 `toData(data: Array<Byte>)` 这两个函数返回前务必释放资源。
+2. 调用它们的 `make` 函数返回的新实例务必与旧实例共享相同的资源。
+
 ### `MultipartFileBuilder`
 ```cj
 /**

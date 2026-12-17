@@ -140,6 +140,18 @@ public class HelloworldController {
 - `@PatchMapping` 请求方法PATCH
 
 
+## 数据格式（`MediaType`）
+
+`f_mvc` 复用 `f_http` 的 `MediaType` / `MediaTypes`：controller 的 `produces` / `consumes`、`@RequestBody` 请求体解析、`ToData` 响应体格式协商以及 WebSocket 帧数据转换都通过 `MediaTypes.parse` / `tryParse` 获取 `MediaType`。
+
+`MediaTypes` 每次调用都会从 `f_bean` 获得 `MediaType` 实例。对于 prototype 的 `MediaType`，如果有需要释放的资源，务必确保以下两点，否则会导致资源泄漏：
+
+1. 每次调用 `fromData(data: Data)` 或 `toData(data: Array<Byte>)` 这两个函数返回前务必释放资源。
+2. 调用它们的 `make` 函数返回的新实例务必与旧实例共享相同的资源。
+
+完整说明见 `f_http` 的 README。
+
+
 ## 安全注解
 
 只能修饰controller类的公共实例函数，修饰其它函数无效

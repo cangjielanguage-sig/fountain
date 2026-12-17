@@ -144,6 +144,18 @@ They may only decorate public instance functions of a controller class; decorati
 - `@PatchMapping` request method PATCH
 
 
+## Data formats (`MediaType`)
+
+`f_mvc` reuses `MediaType` / `MediaTypes` from `f_http`: controller `produces` / `consumes`, `@RequestBody` request body parsing, `ToData` response body format negotiation and WebSocket frame data conversion all obtain a `MediaType` via `MediaTypes.parse` / `tryParse`.
+
+Each call to `MediaTypes` obtains a `MediaType` instance from `f_bean`. For a prototype `MediaType`, if it holds resources that need to be released, be sure to satisfy the following two points; otherwise resources will leak:
+
+1. Release the resources before each call to `fromData(data: Data)` or `toData(data: Array<Byte>)` returns.
+2. The new instance returned by their `make` function must share the same resources as the old instance.
+
+See the `f_http` README for the full explanation.
+
+
 ## Security annotations
 
 They may only decorate public instance functions of a controller class; decorating other functions has no effect
