@@ -10,7 +10,7 @@
   "fountain::f_version" = {path = "../f_version"}
 [package]
   cjc-version = "1.2.0"
-  compile-option = "--dy-std"
+  compile-option = "--dy-std --experimental --enable-local-mode"
   override-compile-option = "--dy-std"
   description = "日志"
   link-option = ""
