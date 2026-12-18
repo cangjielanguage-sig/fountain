@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_app
 
+import std.sort.*
+
 public class CountCommand <: SubCommand {
     static init(){
         SubCommandMediator.register(CountCommand())
@@ -62,63 +64,170 @@ ignoreBrackets=${ignoreBrackets};
 ignoreComments=${ignoreComments};
 ignoreTests=${ignoreTests};
 ignoreDemos=${ignoreDemos}''')
-        let counter = CodeCounter()
         let start = MonoTime.now()
-        count(path, counter, ext, ignoreBrackets, ignoreComments, ignoreTests, ignoreDemos)
-        stdOut.writeln('modules: ${counter.modules}, packages: ${counter.packages}, files: ${counter.files}, lines: ${counter.lines}, consumes: ${MonoTime.now() - start}')
-        0
-    }
-    private func count(dir: Path, counter: CodeCounter, ext: String, ignoreBrackets: Bool, ignoreComments: Bool, ignoreTests: Bool, ignoreDemos: Bool): Unit {
-        Directory.walk(dir){fi =>
-            let path = fi.path.toString()
-            if(path.contains('/.worktrees/') || path.contains('/.autocode/')){
-                    return true
-            }else if (fi.isDirectory()) {
-                if(path.contains('/src/') && !(ignoreDemos && path.contains('demo'))){
-                    counter.packages++
-                }
-                count(fi.path, counter, ext, ignoreBrackets, ignoreComments, ignoreTests, ignoreDemos)
-            } else if (fi.path.extensionName == ext && !((ignoreTests && (fi.path.toString().endsWith('_test.cj') || fi.path.toString().endsWith('_bench.cj'))) || (ignoreDemos && fi.path.toString().contains('demo')))){
-                println('reading: ${fi.path}')
-                counter.files++
-                try(input = File(fi.path, Read)){
-                    let r = StringReader(input)
-                    var inComment = 0
-                    for(line in r.lines()){
-                        let l = line.trimAscii()
-                        if(ignoreComments){
-                            if(l.endsWith('*/') && inComment > 0){
-                                inComment--
-                                continue
-                            }else if(l.contains('*/') && inComment > 0){
-                                inComment--
-                            }else if(inComment > 0 || l.startsWith('//') || (l.startsWith('/*') && l.endsWith('*/'))){
-                                continue
-                            }else if(l.startsWith('/*')){
-                                inComment++
-                                continue
-                            }else if (let Some(s) <- l.lastIndexOf('/*') && let Some(e) <- l.indexOf('*/') && s > e + 1 && l[e + 2 .. s].trimAscii() == ''){
-                                continue
-                            }else if (l.contains('/*') && !l.contains('*/')) {
-                                inComment++
-                            }
-                        }
-                        if(l.size > 0 && !(ignoreBrackets && ')]}{[('.contains(l))){
-                            counter.lines++
-                        }
-                    }
-                }
-            } else if (fi.path.extensionName == 'toml' && !(ignoreDemos && fi.path.toString().contains('demo'))) {
-                counter.modules++
-            }
-            true
+        let modules = countModules(path, ext, ignoreBrackets, ignoreComments, ignoreTests, ignoreDemos)
+        var totalPackages = 0
+        var totalFiles = 0
+        var totalLines = 0
+        for (m in modules) {
+            stdOut.writeln('${m.name}: packages=${m.packages}, files=${m.files}, lines=${m.lines}')
+            totalPackages += m.packages
+            totalFiles += m.files
+            totalLines += m.lines
         }
+        stdOut.writeln('total: modules=${modules.size}, packages=${totalPackages}, files=${totalFiles}, lines=${totalLines}, consumes=${MonoTime.now() - start}')
+        0
     }
 }
 
-private class CodeCounter{
-    var modules = 0
+internal class ModuleCount {
+    let name: String
+    let root: Path
     var packages = 0
     var files = 0
     var lines = 0
+    init(name: String, root: Path) {
+        this.name = name
+        this.root = root
+    }
+}
+
+/**
+ * 按模块统计包数、文件数、行数，结果按行数降序排列（行数相同按模块名升序）。
+ * 模块根 = 含 `[package]` 的 `cjpm.toml` 所在目录；嵌套模块单独计数，不重复计入父模块。
+ * 给定目录下没有任何模块时，把该目录本身当作单个模块统计。
+ */
+internal func countModules(root: Path, ext: String, ignoreBrackets: Bool, ignoreComments: Bool, ignoreTests: Bool, ignoreDemos: Bool): ArrayList<ModuleCount> {
+    let rootPath = canonicalize(root)
+    let modules = ArrayList<ModuleCount>()
+    walkModuleCount(rootPath, rootPath, None<ModuleCount>, modules, ext, ignoreBrackets, ignoreComments, ignoreTests, ignoreDemos)
+    if (modules.size == 0) {
+        let fallback = ModuleCount(rootPath.fileName, rootPath)
+        walkModuleCount(rootPath, rootPath, Some(fallback), modules, ext, ignoreBrackets, ignoreComments, ignoreTests, ignoreDemos)
+        modules.add(fallback)
+    }
+    sort<ModuleCount, String>(modules, key: {m: ModuleCount => m.name}, stable: true, descending: false)
+    sort<ModuleCount, Int64>(modules, key: {m: ModuleCount => m.lines}, stable: true, descending: true)
+    modules
+}
+
+private func walkModuleCount(rootPath: Path, dir: Path, current: ?ModuleCount, modules: ArrayList<ModuleCount>, ext: String, ignoreBrackets: Bool, ignoreComments: Bool, ignoreTests: Bool, ignoreDemos: Bool): Unit {
+    var mod = current
+    if (isModuleRoot(dir, ignoreDemos)) {
+        let counter = ModuleCount(moduleName(rootPath, dir), dir)
+        modules.add(counter)
+        mod = Some(counter)
+    }
+    let active = mod
+    if (let Some(counter) <- active) {
+        if (isPackageDir(dir, counter.root) && !(ignoreDemos && dir.toString().contains('demo'))) {
+            counter.packages++
+        }
+    }
+    Directory.walk(dir) {fi =>
+        let child = fi.path
+        let path = child.toString()
+        if (path.contains('/.worktrees/') || path.contains('/.autocode/')) {
+            return true
+        }
+        if (fi.isDirectory()) {
+            walkModuleCount(rootPath, child, active, modules, ext, ignoreBrackets, ignoreComments, ignoreTests, ignoreDemos)
+        } else if (child.extensionName == ext && !((ignoreTests && (path.endsWith('_test.cj') || path.endsWith('_bench.cj'))) || (ignoreDemos && path.contains('demo')))) {
+            if (let Some(counter) <- active) {
+                counter.files++
+                counter.lines += countFileLines(child, ignoreBrackets, ignoreComments)
+            }
+        }
+        true
+    }
+}
+
+private func isModuleRoot(dir: Path, ignoreDemos: Bool): Bool {
+    let path = dir.toString()
+    if (ignoreDemos && path.contains('demo')) {
+        return false
+    }
+    let manifest = dir.join('cjpm.toml')
+    if (!exists(manifest)) {
+        return false
+    }
+    isPackageManifest(manifest)
+}
+
+private func isPackageManifest(path: Path): Bool {
+    var found = false
+    try {
+        for (line in entireFileText(path).lines()) {
+            if (line.trimAscii() == '[package]') {
+                found = true
+                break
+            }
+        }
+    } catch (_: Exception) {
+        found = false
+    }
+    found
+}
+
+private func moduleName(rootPath: Path, module: Path): String {
+    let rootStr = rootPath.toString()
+    let modStr = module.toString()
+    if (modStr == rootStr) {
+        return rootPath.fileName
+    }
+    if (modStr.startsWith(rootStr)) {
+        var rest = modStr[rootStr.size ..]
+        if (rest.startsWith('/') || rest.startsWith('\\')) {
+            rest = rest[1 ..]
+        }
+        if (!rest.isEmpty()) {
+            return rest
+        }
+    }
+    module.fileName
+}
+
+private func isPackageDir(dir: Path, moduleRoot: Path): Bool {
+    let dirStr = dir.toString()
+    let srcStr = moduleRoot.join('src').toString()
+    if (dirStr == srcStr) {
+        return true
+    }
+    if (dirStr.startsWith(srcStr)) {
+        let rest = dirStr[srcStr.size ..]
+        return rest.startsWith('/') || rest.startsWith('\\')
+    }
+    false
+}
+
+private func countFileLines(path: Path, ignoreBrackets: Bool, ignoreComments: Bool): Int64 {
+    var lines = 0
+    try (input = File(path, Read)) {
+        let r = StringReader(input)
+        var inComment = 0
+        for (line in r.lines()) {
+            let l = line.trimAscii()
+            if (ignoreComments) {
+                if (l.endsWith('*/') && inComment > 0) {
+                    inComment--
+                    continue
+                } else if (l.contains('*/') && inComment > 0) {
+                    inComment--
+                } else if (inComment > 0 || l.startsWith('//') || (l.startsWith('/*') && l.endsWith('*/'))) {
+                    continue
+                } else if (l.startsWith('/*')) {
+                    inComment++
+                    continue
+                } else if (let Some(s) <- l.lastIndexOf('/*') && let Some(e) <- l.indexOf('*/') && s > e + 1 && l[e + 2 .. s].trimAscii() == '') {
+                    continue
+                } else if (l.contains('/*') && !l.contains('*/')) {
+                    inComment++
+                }
+            }
+            if (l.size > 0 && !(ignoreBrackets && ')]}{[('.contains(l))) {
+                lines++
+            }
+        }
+    }
+    lines
 }
