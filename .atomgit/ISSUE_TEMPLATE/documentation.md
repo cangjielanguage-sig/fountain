@@ -1,7 +1,7 @@
 ---
 name: "文档问题 / Documentation Issue"
 about: "反馈文档缺失、错误或不清晰 / Report missing, incorrect or unclear documentation"
-title: '【文档】'
+title: 【文档】
 labels: 文档
 assignees: ''
 ---

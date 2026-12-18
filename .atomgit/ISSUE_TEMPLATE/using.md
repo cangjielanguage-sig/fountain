@@ -1,7 +1,7 @@
 ---
 name: "你在使用 fountain 吗？ / How are you using fountain?"
 about: "你使用 fountain 做什么项目？帮助我们了解真实用户 / Tell us what you build with fountain and help us understand real users"
-title: '【使用】'
+title: 【使用】
 labels: 使用
 assignees: ''
 ---

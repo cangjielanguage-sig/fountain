@@ -1,7 +1,7 @@
 ---
 name: "Bug 报告 / Bug Report"
 about: "报告一个问题，帮助我们一起改进 fountain / Report a problem to help us improve fountain"
-title: '【BUG】'
+title: 【BUG】
 labels: bug
 assignees: ''
 ---

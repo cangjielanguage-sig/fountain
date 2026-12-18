@@ -1,7 +1,7 @@
 ---
 name: "功能需求 / Feature Request"
 about: "提出一个新功能或改进建议 / Suggest a new feature or improvement"
-title: '【需求】'
+title: 【需求】
 labels: 需求
 assignees: ''
 ---
