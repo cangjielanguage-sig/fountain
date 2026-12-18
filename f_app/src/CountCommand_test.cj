@@ -19,7 +19,7 @@ import std.unittest.*
 import std.unittest.testmacro.*
 
 /**
- * CountCommand 按模块分别统计包数、文件数、行数，并按行数降序返回。
+ * CountCommand 按模块分别统计包数、文件数、行数，并按行数升序返回。
  */
 @Test
 public class CountCommand_test {
@@ -36,14 +36,14 @@ public class CountCommand_test {
 
             let modules = countModules(root, 'cj', false, false, false, false)
             @Assert(modules.size == 2)
-            @Assert(modules[0].name == 'modB')
-            @Assert(modules[0].packages == 1)
-            @Assert(modules[0].files == 1)
-            @Assert(modules[0].lines == 6)
-            @Assert(modules[1].name == 'modA')
-            @Assert(modules[1].packages == 2)
-            @Assert(modules[1].files == 2)
-            @Assert(modules[1].lines == 3)
+            @Assert(modules[0].name == 'modA')
+            @Assert(modules[0].packages == 2)
+            @Assert(modules[0].files == 2)
+            @Assert(modules[0].lines == 3)
+            @Assert(modules[1].name == 'modB')
+            @Assert(modules[1].packages == 1)
+            @Assert(modules[1].files == 1)
+            @Assert(modules[1].lines == 6)
         } finally {
             removeIfExists(root, recursive: true)
         }
@@ -61,14 +61,14 @@ public class CountCommand_test {
 
             let modules = countModules(root, 'cj', false, false, false, false)
             @Assert(modules.size == 2)
-            @Assert(modules[0].name == 'child')
+            @Assert(modules[0].name == 'count_cmd_test_tmp_nested')
             @Assert(modules[0].packages == 1)
             @Assert(modules[0].files == 1)
-            @Assert(modules[0].lines == 4)
-            @Assert(modules[1].name == 'count_cmd_test_tmp_nested')
+            @Assert(modules[0].lines == 2)
+            @Assert(modules[1].name == 'child')
             @Assert(modules[1].packages == 1)
             @Assert(modules[1].files == 1)
-            @Assert(modules[1].lines == 2)
+            @Assert(modules[1].lines == 4)
         } finally {
             removeIfExists(root, recursive: true)
         }

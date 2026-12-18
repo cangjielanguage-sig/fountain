@@ -77,7 +77,7 @@ main(args: Array<String>): Int64 {
 | `cleanUpdate` | `fboot cleanUpdate [PATH]` | 打印命令后依次执行 `cjpm clean --target-dir=<...>`、删除 `cjpm.lock`、`cjpm update` |
 | `build` | `fboot build [PATH] [args...]` | 见 3.6 |
 | `test` | `fboot test [PATH] [args...] --dylibPattern=<正则>` | 用 `PATH/test/cjpm.toml` 覆盖 `PATH/cjpm.toml`，先 `build` 再用 `run` 启动；缺少 `--dylibPattern` 时抛 `BootException("arg --dylibPattern='...' in command line is required")` |
-| `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments] [--ignoreTests] [--ignoreDemos]` | 按模块统计：模块根是含 `[package]` 的 `cjpm.toml` 所在目录（workspace 清单不计为模块；嵌套模块单独统计，不重复计入父模块）；每个模块统计 packages（模块 `src` 及其子目录）、files、lines（默认按 `--ext=cj`，可忽略纯括号行、注释、测试/demo），按 lines 降序输出（同数按模块名升序），最后输出所有模块的 packages/files/lines 总和、模块数与耗时；遍历时跳过路径含 `/.worktrees/` 或 `/.autocode/` 的目录；给定路径下没有模块时，把该路径本身当作单个模块统计 |
+| `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments] [--ignoreTests] [--ignoreDemos]` | 按模块统计：模块根是含 `[package]` 的 `cjpm.toml` 所在目录（workspace 清单不计为模块；嵌套模块单独统计，不重复计入父模块）；每个模块统计 packages（模块 `src` 及其子目录）、files、lines（默认按 `--ext=cj`，可忽略纯括号行、注释、测试/demo），按 lines 升序输出（同数按模块名升序），最后输出所有模块的 packages/files/lines 总和、模块数与耗时；遍历时跳过路径含 `/.worktrees/` 或 `/.autocode/` 的目录；给定路径下没有模块时，把该路径本身当作单个模块统计 |
 | `version` | `fboot version [x.y.z] [msg] [tag [tagmsg]]` | 见 3.7（用于管理 fountain 自身） |
 | `help` | `fboot help` | 打印帮助文本（内置命令的说明文本硬编码在 `App.cj`，与本节略有出入：不含 `test`，`module` 一条写的是"当前目录"而实际改的是上一层目录） |
 | `pub` | `fboot pub <x.y.z> [--skip-lint] [--skip-test]` | 由 `PublishCommand` 注册的子命令，见第 6 节 |

@@ -93,7 +93,7 @@ internal class ModuleCount {
 }
 
 /**
- * 按模块统计包数、文件数、行数，结果按行数降序排列（行数相同按模块名升序）。
+ * 按模块统计包数、文件数、行数，结果按行数升序排列（行数相同按模块名升序）。
  * 模块根 = 含 `[package]` 的 `cjpm.toml` 所在目录；嵌套模块单独计数，不重复计入父模块。
  * 给定目录下没有任何模块时，把该目录本身当作单个模块统计。
  */
@@ -107,7 +107,7 @@ internal func countModules(root: Path, ext: String, ignoreBrackets: Bool, ignore
         modules.add(fallback)
     }
     sort<ModuleCount, String>(modules, key: {m: ModuleCount => m.name}, stable: true, descending: false)
-    sort<ModuleCount, Int64>(modules, key: {m: ModuleCount => m.lines}, stable: true, descending: true)
+    sort<ModuleCount, Int64>(modules, key: {m: ModuleCount => m.lines}, stable: true, descending: false)
     modules
 }
 
