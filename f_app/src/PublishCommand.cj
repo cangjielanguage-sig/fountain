@@ -33,9 +33,6 @@ public class PublishCommand <: SubCommand {
     private var version = ''
     private var bundleArgs = Array<String>()
 
-    private func entireFile(path: String): String {
-        entireFile(Path(path))
-    }
     private func entireFile(path: Path): String {
         if(exists(path)){
             path |> File.readFrom |> String.fromUtf8
@@ -50,9 +47,6 @@ public class PublishCommand <: SubCommand {
         }else{
             false
         }}
-    }
-    private func lines(path: String): Iterator<String> {
-        path |> canonicalize |> lines
     }
     private func replaceVersion(){
         let dir = getWorkingDirectory()
@@ -88,82 +82,15 @@ public class PublishCommand <: SubCommand {
             throw Exception('version must be specified and command line must be like fboot pub <x.y.z> [--skip-lint] [--skip-test]')
         }
         replaceVersion()
-        let lines = this.lines('./.modules')
-        let includes = HashSet<String>()
-        let excludes = HashSet<String>()
-        const INCLUDING = 1
-        const EXCLUDING = 2
-        const DETENTION = 3
-        var section = 0
-        for (line in lines where line != '') {
-            if (line == '[include]') {
-                section = INCLUDING
-                continue
-            } else if (line == '[exclude]') {
-                section = EXCLUDING
-                continue
-            } else if (line == '[detention]') {
-                section = DETENTION
-                continue
-            }
-            let module = if(line == '.'){
-                canonicalize('./').fileName
-            }else{
-                line
-            }
-            if(section == INCLUDING){
-                includes.add(module)
-            }else if (section == EXCLUDING) {
-                excludes.add(module)
-            }
-        }
-        println('including modules: ${includes}')
-        println('excluding modules: ${excludes}')
+        let selection = parseModulesSelection(Path('./.modules'))
+        println('including modules: ${selection.includes}')
+        println('excluding modules: ${selection.excludes}')
         // [include] 与 [exclude] 同时出现时，exclude 优先：从 include 里剔除后再发布
-        if(includes.size > 0){
-            for(m in excludes){
-                includes.remove(m)
-            }
-            publishIncludes(includes)
-        }else if(excludes.size > 0){
-            publishExcludes(excludes)
-        }else{
-            publishAll()
-        }
+        let all = allModules(canonicalize('./'))
+        let includes = resolveModulesSelection(selection, all)
+        publish(includes, all)
         println('publish completed in ${MonoTime.now() - start}')
         0
-    }
-    private func allModules(path: Path, modules: HashMap<String, Path>): Unit{
-        // Directory.walk 自身递归，回调返回 false 会中断整次遍历，所以这里恒返回 true，
-        // 只用路径判定过滤隐藏目录（.git / .worktrees / .assets 等）的子树。
-        Directory.walk(path){fi => 
-            if(fi.isDirectory()){
-                var hidden = false
-                for(seg in fi.path.toString().split('/')){
-                    if(seg.startsWith('.')){
-                        hidden = true
-                    }
-                }
-                if(!hidden && exists(fi.path.join('cjpm.toml'))){
-                    modules[fi.path.fileName] = fi.path |> canonicalize
-                }
-            }
-            true
-        }
-    }
-    private func allModules(): HashMap<String, Path> {
-        let modules = HashMap<String, Path>()
-        let path = canonicalize('./')
-        if(exists(path.join('cjpm.toml'))){
-            modules[path.fileName] = path
-        }
-        allModules(path, modules)
-        modules
-    }
-    private func check(modules: HashSet<String>, all: HashMap<String, Path>): Unit {
-        for(m in modules where !all.contains(m)){
-            throw Exception('module ${m} which is in [include] does not exists')
-        }
     }
     private func extractCjpm(includes: HashSet<String>, modules: HashMap<String, Path>): HashMap<String, ModuleInfo> {
         let moduleInfos = HashMap<String, ModuleInfo>()
@@ -433,24 +360,6 @@ public class PublishCommand <: SubCommand {
             e.printStackTrace()
         }
         false
-    }
-    private func publishIncludes(includes: HashSet<String>): Unit {
-        let all = allModules()
-        check(includes, all)
-        publish(includes, all)
-    }
-    private func publishExcludes(excludes: HashSet<String>): Unit {
-        let all = allModules()
-        let includes = all.keys().iterator().filter{m => !excludes.contains(m)}.fold(HashSet<String>()){set, m => 
-            set.add(m)
-            set
-        }
-        check(includes, all)
-        publish(includes, all)
-    }
-    private func publishAll(): Unit {
-        let all = allModules()
-        publish(HashSet<String>(all.keys()), all)
     }
 }
 

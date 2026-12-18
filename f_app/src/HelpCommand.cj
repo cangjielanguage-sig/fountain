@@ -59,6 +59,7 @@ public class HelpCommand <: SubCommand {
     - fboot version x.y.z '提交的内容' tag '版本消息'
 12. fboot version 显示当前fountain版本号
 13. fboot help 显示命令列表
+14. fboot unittest 按.modules选择范围逐模块执行cjpm test
 '''
         stdOut.writeln(content)
         0

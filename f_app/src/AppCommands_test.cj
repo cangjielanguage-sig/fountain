@@ -74,7 +74,7 @@ public class AppCommands_test {
             } catch (e: BootException) {
                 e.message
             }
-            for (name in ['run', 'shutdown', 'restart', 'module', 'workspace', 'cleanUpdate', 'build', 'test', 'count', 'version', 'help']) {
+            for (name in ['run', 'shutdown', 'restart', 'module', 'workspace', 'cleanUpdate', 'build', 'test', 'count', 'version', 'help', 'unittest']) {
                 @Assert(message.contains(name))
             }
         } finally {

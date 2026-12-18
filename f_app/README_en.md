@@ -77,6 +77,7 @@ Application name and banner:
 | `cleanUpdate` | `fboot cleanUpdate [PATH]` | Print the command, then run `cjpm clean --target-dir=<...>`, delete `cjpm.lock`, and run `cjpm update` |
 | `build` | `fboot build [PATH] [args...]` | See 3.6 |
 | `test` | `fboot test [PATH] [args...] --dylibPattern=<regex>` | Overlay `PATH/cjpm.toml` with `PATH/test/cjpm.toml`, `build` first and then start with `run`; when `--dylibPattern` is missing it throws `BootException("arg --dylibPattern='...' in command line is required")` |
+| `unittest` | `fboot unittest` | Run `cjpm test` sequentially for every module under the working directory: if `.modules` exists, select modules from `[include]` (minus `[exclude]`); otherwise if `[include]` is absent, take all modules except `[exclude]`; if neither is specified or `.modules` is missing, run all modules. Modules run in ascending name order; after a module fails, the remaining modules still run, and the first non-zero exit code is returned |
 | `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments] [--ignoreTests] [--ignoreDemos]` | Count per module: a module root is a directory whose `cjpm.toml` contains `[package]` (workspace manifests are not modules; nested modules are counted separately and not included in their parent); each module reports packages (the module's `src` and its subdirectories), files and lines (by `--ext=cj` by default; pure bracket lines, comments, tests/demos can be ignored), printed in ascending order of lines (ties by module name ascending), followed by the totals of packages/files/lines, module count and elapsed time; directories whose path contains `/.worktrees/` or `/.autocode/` are skipped; when the given path contains no module, the path itself is counted as a single module |
 | `version` | `fboot version [x.y.z] [msg] [tag [tagmsg]]` | See 3.7 (used to manage fountain itself) |
 | `help` | `fboot help` | Print the help text (the descriptions of the built-in commands are hard-coded in `App.cj` and differ slightly from this section: it does not contain `test`, and the `module` entry says "the current directory" while it actually modifies the parent directory) |
@@ -243,7 +244,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 # once they are finished later, you will not forget to add them to include or exclude
 ```
 
-* `[include]` and `[exclude]` **must not be given at the same time** (otherwise an exception is thrown); you may also omit both (publish every module that is traversed). Empty lines and lines starting with `#` are ignored.
+* When `[include]` and `[exclude]` are both present, exclude wins (removed from include); you may also omit both (publish every module that is traversed). Empty lines and lines starting with `#` are ignored; a missing `.modules` file is equivalent to omitting both. The parsing and module selection logic of `.modules` is shared by `PublishCommand` and `UnitTestCommand` (`f_app/src/ModuleSelection.cj`).
 * Validation: the modules in `[include]` must exist in the module tree of the working directory; if a module to publish depends on a module of the same project that is **not part of the publishing scope**, an exception is thrown with a hint; a module depending on itself also throws.
 * Publishing order: automatically sorted by the dependencies between modules —— as long as there is a depended-on module "in the same project and not yet published completely", the current module is put back into the queue to wait.
 * Steps for each module:
@@ -265,6 +266,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 | `BootException <: Exception` | `init(message: String)`; used for unknown subcommands, a missing `--dylibPattern` in `test`, and similar cases |
 | `ModuleInfo` | Module metadata for `pub`: `public var dependenced: Int64` (number of dependents), `public var organization: String = 'default'`, `public let dependencing = ArrayList<String>()` (list of depended-on modules) |
 | `PublishCommand <: SubCommand` | The `pub` subcommand implementation, `command = 'pub'`, registered by `static init()` |
+| `UnitTestCommand <: SubCommand` | The `unittest` subcommand implementation, `command = 'unittest'`, registered by `static init()`; selects modules via `.modules` and runs `cjpm test` one by one |
 | `RandHexCommand <: SubCommand` | The `randhex` subcommand implementation, `command = 'randhex'`, registered by `static init()` |
 
 ## 8. Internal implementation
@@ -277,5 +279,6 @@ The following symbols are package-visible (internal) and are listed here to make
 | `internal const APP_STATIC_RESOURCE_SUFFIX = '_stAtIc__'` | Fixed suffix of the version module; the `<module name>_stAtIc__` generated during the `build` stage is loaded together with the main library to carry `AppVersion` |
 | `internal func confirmTargetPath(args: Array<String>): Path` | When `args[1]` does not start with `-` it is taken as the path (created if it does not exist), otherwise the current working directory is used; returns the normalized absolute path |
 | `internal let log` | `LoggerFactory.getLogger<App>()` |
+| `internal func parseModulesSelection / resolveModulesSelection / allModules` | `.modules` parsing (include/exclude/detention, `.` mapping, missing file yields an empty selection), include validation and module selection, and top-level module discovery under the working directory (directories containing `cjpm.toml`; hidden directories skipped); shared by `PublishCommand` and `UnitTestCommand` |
 
 > Behavior not covered by this document follows `f_app/src/**/*.cj` (the previous topic-based excerpts under `f_app/doc/*.md` have been deleted; this README is the only source).

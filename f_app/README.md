@@ -77,6 +77,7 @@ main(args: Array<String>): Int64 {
 | `cleanUpdate` | `fboot cleanUpdate [PATH]` | 打印命令后依次执行 `cjpm clean --target-dir=<...>`、删除 `cjpm.lock`、`cjpm update` |
 | `build` | `fboot build [PATH] [args...]` | 见 3.6 |
 | `test` | `fboot test [PATH] [args...] --dylibPattern=<正则>` | 用 `PATH/test/cjpm.toml` 覆盖 `PATH/cjpm.toml`，先 `build` 再用 `run` 启动；缺少 `--dylibPattern` 时抛 `BootException("arg --dylibPattern='...' in command line is required")` |
+| `unittest` | `fboot unittest` | 对工作目录下每个模块逐个执行 `cjpm test`：若存在 `.modules`，按 `[include]`（剔除 `[exclude]`）选择；无 `[include]` 时取全部模块排除 `[exclude]`；都未指定或没有 `.modules` 时执行全部模块。模块按名称升序执行；某模块失败后继续执行其余模块，最终返回首个非 0 退出码 |
 | `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments] [--ignoreTests] [--ignoreDemos]` | 按模块统计：模块根是含 `[package]` 的 `cjpm.toml` 所在目录（workspace 清单不计为模块；嵌套模块单独统计，不重复计入父模块）；每个模块统计 packages（模块 `src` 及其子目录）、files、lines（默认按 `--ext=cj`，可忽略纯括号行、注释、测试/demo），按 lines 升序输出（同数按模块名升序），最后输出所有模块的 packages/files/lines 总和、模块数与耗时；遍历时跳过路径含 `/.worktrees/` 或 `/.autocode/` 的目录；给定路径下没有模块时，把该路径本身当作单个模块统计 |
 | `version` | `fboot version [x.y.z] [msg] [tag [tagmsg]]` | 见 3.7（用于管理 fountain 自身） |
 | `help` | `fboot help` | 打印帮助文本（内置命令的说明文本硬编码在 `App.cj`，与本节略有出入：不含 `test`，`module` 一条写的是"当前目录"而实际改的是上一层目录） |
@@ -238,7 +239,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 # 这里的模块不发布，只是临时保留，未开发完成的模块名可放在此处，以免将来开发完成了忘记添加到include或exclude
 ```
 
-* `[include]` 与 `[exclude]` **不能同时指定**（否则抛异常）；也可以两者都不写（发布遍历到的全部模块）。空行与 `#` 开头的行会被忽略。
+* `[include]` 与 `[exclude]` 同时存在时 exclude 优先（从 include 中剔除）；也可以两者都不写（发布遍历到的全部模块）。空行与 `#` 开头的行会被忽略；没有 `.modules` 文件时等同于两者都不写。`.modules` 的解析与模块选择逻辑由 `PublishCommand` 与 `UnitTestCommand` 共用（`f_app/src/ModuleSelection.cj`）。
 * 校验：`[include]` 中的模块必须存在于工作目录的模块树中；若待发布模块依赖了同项目内**未包含在发布范围内**的模块，会抛异常提示；模块自依赖也会抛异常。
 * 发布顺序：按模块间依赖自动排序——只要还有“同项目内、且尚未发布完成”的被依赖模块，就把当前模块放回队列等待。
 * 每个模块的发布步骤：
@@ -260,6 +261,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 | `BootException <: Exception` | `init(message: String)`；用于子命令未知、`test` 缺少 `--dylibPattern` 等场景 |
 | `ModuleInfo` | `pub` 的模块元信息：`public var dependenced: Int64`（被依赖次数）、`public var organization: String = 'default'`、`public let dependencing = ArrayList<String>()`（依赖的模块列表） |
 | `PublishCommand <: SubCommand` | `pub` 子命令实现，`command = 'pub'`，由 `static init()` 注册 |
+| `UnitTestCommand <: SubCommand` | `unittest` 子命令实现，`command = 'unittest'`，由 `static init()` 注册；按 `.modules` 选择模块并逐个执行 `cjpm test` |
 | `RandHexCommand <: SubCommand` | `randhex` 子命令实现，`command = 'randhex'`，由 `static init()` 注册 |
 
 ## 8. 内部实现
@@ -272,5 +274,6 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 | `internal const APP_STATIC_RESOURCE_SUFFIX = '_stAtIc__'` | 版本模块的固定后缀，`build` 阶段生成的 `<模块名>_stAtIc__` 会随主库一起被加载，用于携带 `AppVersion` |
 | `internal func confirmTargetPath(args: Array<String>): Path` | `args[1]` 不以 `-` 开头时视为路径（不存在则创建），否则用当前工作目录；返回规范化后的绝对路径 |
 | `internal let log` | `LoggerFactory.getLogger<App>()` |
+| `internal func parseModulesSelection / resolveModulesSelection / allModules` | `.modules` 解析（include/exclude/detention、`.` 映射、缺失文件返回空选择）、include 存在校验与模块选择、工作目录顶层模块发现（含 `cjpm.toml` 的目录；跳过隐藏目录），由 `PublishCommand` 与 `UnitTestCommand` 共用 |
 
 > 本文档未覆盖的行为以 `f_app/src/**/*.cj` 为准（原 `f_app/doc/*.md` 的按主题摘录已删除，本 README 是唯一出处）。
