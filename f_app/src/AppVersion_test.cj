@@ -19,9 +19,9 @@ import std.unittest.*
 import std.unittest.testmacro.*
 
 /**
- * `fboot version` 的可测部分。
+ * `VersionCommand` 的可测部分。
  *
- * `App.version()` 本身带 stdout 输出与 git/文件系统调用，需要注入执行器才能整段跑；
+ * `VersionCommand.exec()` 本身带 stdout 输出与 git/文件系统调用，需要注入执行器才能整段跑；
  * 这里覆盖它真正做判断的两块：版本号文本校验、提交信息生成。
  */
 @Test
@@ -47,14 +47,14 @@ public class AppVersion_test {
 
     @TestCase
     public func commitMessageCarriesUserText(): Unit {
-        @Assert(versionCommitMessage(["version", "1.2.3", "fix bug"], "1.2.3"), "fix bug, version: 1.2.3")
+        @Assert(versionCommitMessage(["1.2.3", "fix bug"], "1.2.3"), "fix bug, version: 1.2.3")
     }
 
     @TestCase
     public func commitMessageDefaultsWithoutUserText(): Unit {
-        @Assert(versionCommitMessage(["version", "1.2.3"], "1.2.3"), "Some codes were changed, version: 1.2.3")
-        // 第三段是 `tag` 时，它是打标签开关，不是提交信息
-        @Assert(versionCommitMessage(["version", "1.2.3", "tag"], "1.2.3"),
+        @Assert(versionCommitMessage(["1.2.3"], "1.2.3"), "Some codes were changed, version: 1.2.3")
+        // 第二段是 `tag` 时，它是打标签开关，不是提交信息
+        @Assert(versionCommitMessage(["1.2.3", "tag"], "1.2.3"),
             "Some codes were changed, version: 1.2.3")
     }
 }

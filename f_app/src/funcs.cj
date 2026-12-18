@@ -17,9 +17,9 @@ package fountain::f_app
 
 import fountain::f_config.Config
 
-internal func confirmTargetPath(args: Array<String>){
-    let path = if(args.size > 1 && !args[1].startsWith('-')){
-        Path(args[1])
+internal func confirmTargetPath(args: Array<String>): Path {
+    let path = if(args.size > 0 && !args[0].startsWith('-')){
+        Path(args[0])
     }else{
         getWorkingDirectory()
     }
@@ -27,6 +27,63 @@ internal func confirmTargetPath(args: Array<String>){
         Directory.create(path)
     }
     canonicalize(path)
+}
+internal func directories(path: Path): (Path, Path) {
+    if(path == getWorkingDirectory()){
+        let p = Path('${path}/${path.fileName}')
+        if(!exists(p)){
+            Directory.create(p, recursive: true)
+        }
+        (path, p)
+    }else{
+        (getWorkingDirectory(), path)
+    }
+}
+internal func entireFileText(path: Path): String {
+    String.fromUtf8(File.readFrom(path))
+}
+internal func doInit(args: Array<String>, arg: String): (Int64, Path) {
+    let workingDir = if(args.size > 0){
+        var sub = ''
+        for(arg in args where !isVersionText(arg)){
+            sub = arg
+            break
+        }
+        func pathReplace(){
+            if(OS.current.isWindows){
+                sub.replace('/', '\\')
+            }else{
+                sub.replace('\\', '/')
+            }
+        }
+        let dir = if (sub.startsWith('/')){
+            Path(pathReplace())
+        }else if(sub.size > 0){
+            getWorkingDirectory().join(pathReplace())
+        }else{
+            getWorkingDirectory()
+        }
+        dir
+    }else{
+        getWorkingDirectory()
+    }
+    if(!exists(workingDir)){
+        Directory.create(workingDir, recursive: true)
+    }
+    let code = execute('cjpm', ['init', arg], workingDirectory: workingDir)
+    (code, workingDir)
+}
+internal func addModule(dir: Path, module: String): (String, String, Path) {
+    let tomlPath = dir.join('cjpm.toml')
+    let moduleMember = ', "./${module}"]'
+    let toml = entireFileText(tomlPath)
+    if(!toml.contains(moduleMember) && let Some(membersIdx) <- toml.indexOf('members') && let Some(idx) <- toml.indexOf(']', membersIdx)) {
+        let members = toml[membersIdx ..= idx]
+        let newMembers = members.replaceLast(']', moduleMember).replace('[, ', '[')
+        let newtoml = toml.replaceFirst(members, newMembers)
+        File.writeTo(tomlPath, newtoml.unsafeBytes())
+    }
+    (toml, moduleMember, tomlPath)
 }
 internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> Initializer>) {
     let path = confirmTargetPath(args)
