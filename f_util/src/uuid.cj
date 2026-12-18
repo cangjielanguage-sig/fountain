@@ -41,11 +41,16 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     public static let NAMESPACE_OID = parse('6ba7b812-9dad-11d1-80b4-00c04fd430c8')
     public static let NAMESPACE_X500 = parse('6ba7b814-9dad-11d1-80b4-00c04fd430c8')
     UUID(private let values!: Array<Byte> = Array<Byte>(16, repeat: 0)) {
-        h = HashBuilder().append<Byte, Array<Byte>>(values).build()
+        // 普通（非 local）上下文不能调用 append<T, I>(args: I @local?)，
+        // 否则运行期会报 alloc native local object without local object region；
+        // 这里逐字节调用非模态的 append(UInt8) 重载。
+        let hb = HashBuilder()
+        for (b in values) {
+            hb.append(b)
+        }
+        h = hb.build()
     }
-    /** local 构造：HashBuilder 的泛型 append 在 local 上下文无法实例化，
-        这里复用它的整型混合函数 HashBuilder.doHash 逐字节累积；
-        与普通构造（对整段数组做 append）结果不同，相等比较走 localCompare，不依赖 h */
+    /** local 构造：local 上下文走 HashBuilder 的 @local? 泛型重载 */
     exclave init(this @ local!, values: Array<Byte> @ local!) {
         this.values = values
         this.h = HashBuilder().append<Byte, Array<Byte>>(values).build()
