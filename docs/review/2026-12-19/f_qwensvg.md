@@ -464,3 +464,10 @@
 **轻微（16 条）与优化/待验证项**：死代码、重复遍历/分词/排序、`append` 插值串、`keyframes()` 可变集合外泄、设计 API 草案漏列成员、验收记录计数与口径偏差等，可排期清理；7 项性能/内存优化方案与 10 条待验证假设均无实测数据支撑，不计入缺陷修复范围。
 
 本轮只读审查未运行构建/测试；上一轮验收记录为 `cjpm test` 64/64 通过（本次未复跑）。
+
+## 修复记录
+
+- **修复变更**：`fix-f-qwensvg-review-findings`（OpenSpec 归档 `2026-12-19-fix-f-qwensvg-review-findings`）
+- **修复提交**：`688e870a1 fix(f_qwensvg): 修复审查发现的严重与一般问题`
+- **范围**：报告严重 3 项（#1、#12、#13）+ 一般 14 项（#2–#6、#14–#20、#25–#26），共 17 项；轻微项、优化可行性与待验证假设未纳入。
+- **验证**：`cjpm build` 成功、`cjpm test` 81/81 通过、`f_qwensvg/src` warning 0、`openspec validate --specs --strict` 10/10；详见 `f_qwensvg/doc/spec/fix-f-qwensvg-review-findings/verification.md`。
