@@ -319,7 +319,6 @@ VectorSetCommand	VRANGE	    func vrange( |         key: String, |         start:
 VectorSetCommand	VREM	    func vrem(key: String, element: String): Bool
 VectorSetCommand	VSETATTR	    func vsetattr(key: String, element: String, json: String): Bool
 VectorSetCommand	VSIM	    func vsim( |         key: String, |         ele!: Bool = false, |         fp32!: Bool = false, |         values!: Bool = false, |         vectorOrElement: String, |         withscores!: Bool = false, |         withattribs!: Bool = false, |         count!: ?Int64 = None, |         epsilonMaxDistance!: ?Float64 = None, |         efSearchExplorationFactor!: ?Int64 = None, |         filterExpression!: ?String = None, |         maxFilteringEffort!: ?Int64 = None, |         truth!: Bool = false, |         nothread!: Bool = false |     ): T  // 返回类型待核定
-PubSubCommand	PSUBSCRIBE	    func psubscribe(patterns: Array<String>): Unit
 PubSubCommand	PUBLISH	    func publish(channel: String, message: String): Int64
 PubSubCommand	PUBSUB	    // 容器命令兜底：子命令均已具名方法 |     func pubsub(args: Array<String>): T  // 返回类型待核定
 PubSubCommand	PUBSUB CHANNELS	    func pubsubChannels(pattern!: ?String = None): ArrayList<String>
@@ -328,12 +327,7 @@ PubSubCommand	PUBSUB NUMPAT	    func pubsubNumpat(): Int64
 PubSubCommand	PUBSUB NUMSUB	    func pubsubNumsub(channels!: Array<String> = []): ArrayList<(String, Int64)>
 PubSubCommand	PUBSUB SHARDCHANNELS	    func pubsubShardchannels(pattern!: ?String = None): ArrayList<String>
 PubSubCommand	PUBSUB SHARDNUMSUB	    func pubsubShardnumsub(shardchannels!: Array<String> = []): ArrayList<(String, Int64)>
-PubSubCommand	PUNSUBSCRIBE	    func punsubscribe(patterns!: Array<String> = []): Unit
 PubSubCommand	SPUBLISH	    func spublish(shardchannel: String, message: String): Int64
-PubSubCommand	SSUBSCRIBE	    func ssubscribe(shardchannels: Array<String>): Unit
-PubSubCommand	SUBSCRIBE	    func subscribe(channels: Array<String>): Unit
-PubSubCommand	SUNSUBSCRIBE	    func sunsubscribe(shardchannels!: Array<String> = []): Unit
-PubSubCommand	UNSUBSCRIBE	    func unsubscribe(channels!: Array<String> = []): Unit
 TransactionCommand	DISCARD	    func discard(): Bool
 TransactionCommand	EXEC	    func exec(): T  // 返回类型待核定
 TransactionCommand	MULTI	    func multi(): Bool
@@ -426,10 +420,8 @@ ServerCommand	CONFIG HELP	    func configHelp(): ArrayList<String>
 ServerCommand	CONFIG RESETSTAT	    func configResetstat(): Bool
 ServerCommand	CONFIG REWRITE	    func configRewrite(): Bool
 ServerCommand	CONFIG SET	    func configSet(parameters: Array<(String, String)>): Bool
-ServerCommand	DBSIZE	    func dbsize(): Int64
 ServerCommand	DEBUG	    // 容器命令兜底：子命令均已具名方法 |     func debug(args: Array<String>): T  // 返回类型待核定
 ServerCommand	FAILOVER	    func failover( |         toHost!: ?String = None, |         toPort!: ?Int64 = None, |         toForce!: Bool = false, |         abort!: Bool = false, |         timeoutMilliseconds!: ?Int64 = None |     ): Bool
-ServerCommand	FLUSHALL	    func flushall(async!: Bool = false, sync!: Bool = false): Bool
 ServerCommand	FLUSHDB	    func flushdb(async!: Bool = false, sync!: Bool = false): Bool
 ServerCommand	HOTKEYS	    // 容器命令兜底：子命令均已具名方法 |     func hotkeys(args: Array<String>): T  // 返回类型待核定
 ServerCommand	HOTKEYS GET	    func hotkeysGet(): ArrayList<(String, Int64)>

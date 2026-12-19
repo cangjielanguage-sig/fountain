@@ -68,24 +68,19 @@
 - **WHEN** 收到集群不可用类错误
 - **THEN** 触发一次槽表刷新后重试；仍失败则上报
 
-### Requirement: 多键与事务的槽约束
+### Requirement: 多键命令的槽约束与事务/脚本边界
 
-多键命令与事务 MUST 只在同一槽内执行，跨槽时不自动拆分。
+多键命令 MUST 只在同一槽内执行，跨槽时不自动拆分。集群客户端显式**不支持事务与脚本**（`MULTI`/`EXEC`/`DISCARD` 等事务命令及 `EVAL`/`EVALSHA`/`FCALL` 等脚本命令直接抛 `RedisErrorException("... is not supported on a cluster client")`），调用方如需要事务/脚本应使用单节点客户端或自行保证单槽单连接。
 
 #### Scenario: 跨槽多键
 
 - **WHEN** 一条命令的多个键落在不同槽
 - **THEN** 客户端拒绝执行并上报跨槽异常，不拆分成多条命令
 
-#### Scenario: 事务
+#### Scenario: 事务与脚本不支持
 
-- **WHEN** 事务内的命令全部键同槽
-- **THEN** 事务绑定同一连接连续执行；跨槽则拒绝
-
-#### Scenario: 脚本
-
-- **WHEN** 脚本声明的键跨槽或跨节点
-- **THEN** 交由服务端判定并上报跨槽错误，客户端不做键重写
+- **WHEN** 调用方在 `ClusterClient` 上调用 `MULTI`/`EXEC`/`DISCARD` 或 `EVAL`/`EVALSHA`/`FCALL`
+- **THEN** 客户端立即抛出 `RedisErrorException` 指明该命令在集群客户端不支持，不发送命令、不伪装成功（测试 `clusterRejectsTransactionsAndScripts` 覆盖）
 
 ### Requirement: 节点池组织
 

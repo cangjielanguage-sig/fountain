@@ -2123,6 +2123,8 @@ def collect_signatures():
     for group, fn, iface, title, blurb in GROUPS:
         aliases = (group,) + GROUP_ALIAS.get(group, ())
         for cmd, e in sorted((k, v) for k, v in data.items() if v.get('group') in aliases):
+            if cmd.upper() in EXCLUDED_COMMANDS:
+                continue
             sigs.append(f'{iface}\t{cmd}\t' + ' | '.join(signature(e, method_name(cmd), cmd, *return_type(group, cmd))))
         for e in EXTRA.get(group, []):
             rt, todo = return_type(group, e['name'])

@@ -40,7 +40,7 @@ public class MasterSlaves {
 }
 
 /**
- * 统一入口：所有拓扑返回同一个 `Command` 接口，调用方按 605 条命令直接使用，
+ * 统一入口：所有拓扑返回同一个 `Command` 接口，调用方按 599 条命令直接使用，
  * 不需要知道底层是 `ClientPool` / `MasterSlavePool` / `MultiPool` / `MultiMasterSlavePool` /
  * `ClusterClient` / `SentinelClient` 中的哪一种。
  *

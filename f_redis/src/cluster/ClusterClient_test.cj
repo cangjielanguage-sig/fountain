@@ -1,7 +1,7 @@
 package fountain::f_redis.cluster
 
 import fountain::f_redis.config.EndpointConfig
-import fountain::f_redis.exception.CrossSlotException
+import fountain::f_redis.exception.{CrossSlotException, RedisErrorException}
 import std.time.*
 import fountain::f_redis.pool.TestFakeRedis
 import std.collection.ArrayList
@@ -75,6 +75,35 @@ public class ClusterClient_test {
         let before = fakeA.accepted.load()
         @Assert(Some("bb"), client.get("bar"))
         @Assert(before, fakeA.accepted.load())
+        client.close()
+        fakeA.close()
+        fakeB.close()
+    }
+
+    @TestCase
+    public func clusterRejectsTransactionsAndScripts(): Unit {
+        let (client, fakeA, fakeB, _, _) = build()
+        var multiRejected = false
+        try {
+            let _ = client.multi()
+        } catch (e: RedisErrorException) {
+            multiRejected = true
+        }
+        @Assert(true, multiRejected)
+        var execRejected = false
+        try {
+            let _ = client.exec()
+        } catch (e: RedisErrorException) {
+            execRejected = true
+        }
+        @Assert(true, execRejected)
+        var evalRejected = false
+        try {
+            let _ = client.eval("return 1")
+        } catch (e: RedisErrorException) {
+            evalRejected = true
+        }
+        @Assert(true, evalRejected)
         client.close()
         fakeA.close()
         fakeB.close()

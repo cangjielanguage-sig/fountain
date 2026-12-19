@@ -2,7 +2,7 @@
 
 ## 1. 背景与约束
 
-`f_redis` 是纯仓颉实现的 Redis 客户端，覆盖 Redis 8.12 的 **607 条命令 / 22 个分类接口**，支持单节点、主从、一致性哈希环、Sentinel、集群与门面构造。设计文档已定稿于 `f_redis/docs/`（01~09），本设计的每个决策都能在文档中找到出处，冲突时**以文档为准**并回写。
+`f_redis` 是纯仓颉实现的 Redis 客户端，覆盖 Redis 8.12 的 **599 条命令 / 22 个分类接口**（另 8 条：DBSIZE/FLUSHALL 与 6 条订阅命令不在 Command，走 broadcast/Subscription），支持单节点、主从、一致性哈希环、Sentinel、集群与门面构造。设计文档已定稿于 `f_redis/docs/`（01~09），本设计的每个决策都能在文档中找到出处，冲突时**以文档为准**并回写。
 
 硬约束（`docs/07-待确认清单.md` 的 C1~C22 摘要）：
 
@@ -10,7 +10,7 @@
 | --- | --- |
 | C1 | 集群槽位 CRC16 复用 `f_util.Crc16.xmodem`，禁止用 `f_util` 顶层 `crc16()`（那是 MODBUS） |
 | C2 | 依赖一律相对路径：`f_base`/`f_exception`/`f_log`/`f_pool`/`f_util`/`f_data` |
-| C3 | 覆盖 607 条命令 / 22 接口；`module` 组 89 条遗留命令不在范围 |
+| C3 | 覆盖 599 条命令 / 22 接口（607 清单中 8 条不在 Command：DBSIZE/FLUSHALL 走 broadcast，6 条订阅命令走 Subscription）；`module` 组 89 条遗留命令不在范围 |
 | C4 | 连接池一律基于 `f_pool`，不自研 |
 | C5 | `SingleClient` = 1 连接（`SinglePool` 池化）；`MasterSlaveClient` = 主 1 + 每从 1（`MasterSlavePool` 池化），内部不再设池 |
 | C6 | 一致性哈希用 `f_util.murmurHash`，**完整 128 位**，160 虚拟节点/节点 |
@@ -82,7 +82,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 
 `Reply` 是协议无关中间表示；`Resp2Decoder`/`Resp3Decoder` 均产出它。**唯一允许"同一命令两种形状"的地方**是 `Resp` 的命令上下文归一：`HGETALL`/`CONFIG GET`（映射）、`SMEMBERS` 系（集合）、`ZRANGE … WITHSCORES`（成对序列）。`SingleClient` 再把它转成对外仓颉类型。
 
-转换表（`Reply` → 对外）在 `docs/01` §5.6 固化；实现时以 03 清单的「返回」列为准。**当前 607 条中 177 条已定，430 条标 `T`**——这些在本变更内按分类补齐（见 tasks 的 T0），未补齐的不得擅自猜类型。
+转换表（`Reply` → 对外）在 `docs/01` §5.6 固化；实现时以 03 清单的「返回」列为准。**原 607 条中 177 条已定，430 条标 `T`；最终 Command 599 条（8 条移出）**——这些在本变更内按分类补齐（见 tasks 的 T0），未补齐的不得擅自猜类型。
 
 ## 6. 并发与生命周期
 
@@ -102,8 +102,8 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 `scripts/gen_commands.py` 从 `scripts/commands.json`（redis/docs 命令库的 8.12 快照）生成 03 清单与接口签名。它是"接口签名唯一事实来源"，故随仓库维护：
 
 - `--check`：重新生成到临时目录并与 `docs/03-命令覆盖清单/` 逐字节比对，任何漂移退出码 1（CI 用）；
-- `--snapshot` / `--check-snapshot`：`scripts/signatures.baseline.txt` 记录 607 条签名的基线，签名变化必须显式更新基线（防止无意漂移）；
-- 内置校验：方法名唯一、形参名合法且方法内唯一、命令总数 607、分类接口 22、`Command` 继承列表逐项一致。
+- `--snapshot` / `--check-snapshot`：`scripts/signatures.baseline.txt` 记录 599 条签名的基线，签名变化必须显式更新基线（防止无意漂移）；
+- 内置校验：方法名唯一、形参名合法且方法内唯一、命令总数 599、分类接口 22、`Command` 继承列表逐项一致。
 
 生成器与手工修改冲突时以生成器为准。`commands.json` 随仓库固定，保证离线可重复生成。
 
@@ -136,7 +136,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 | `resp` | RESP2/3 双解码矩阵、14 种前缀、三种 null、分片到达（1/2/3/7/13 字节）、属性帧、推送插入、半包/超时 |
 | `ring` | 160 虚拟节点生成、路由稳定性、扩容迁移比例、残留项跳过 |
 | `cluster` | `slotOf` 与服务端 `CLUSTER KEYSLOT` 对齐（含哈希标签）、区间二分、槽表替换 |
-| `command` | 607 条签名快照（生成器产出）、参数展开合法性、`UnavailableNodeCommand` 全量抛异常 |
+| `command` | 599 条签名快照（生成器产出）、参数展开合法性、`UnavailableNodeCommand` 全量抛异常 |
 | `pool`/`client` | 借还模板、阻塞池 0/0、订阅独立连接、`switchMaster` 广播、重试矩阵 |
 | 集成 | 单节点、主从、环、Sentinel、集群、伪集群各一组冒烟命令 |
 
@@ -193,7 +193,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 
 ## 13. `SingleClient` 的代码生成方案（T5.1）
 
-607 个方法手写不现实，但"每个方法怎么拼参数、怎么转返回值"必须可机械推导。生成器在 `--emit-cj` 之外再产出 `src/client/single_client.cj`，规则如下。
+599 个方法手写不现实，但"每个方法怎么拼参数、怎么转返回值"必须可机械推导。生成器在 `--emit-cj` 之外再产出 `src/client/single_client.cj`，规则如下。
 
 ### 13.1 参数计划（arg plan）
 
@@ -493,7 +493,7 @@ public func get(key: String): ?String {
 }
 ```
 
-借还、判活、异常传播只存在一处；607 条命令本身没有各自逻辑。
+借还、判活、异常传播只存在一处；599 条命令本身没有各自逻辑。
 
 ### 17.2 路由规则
 

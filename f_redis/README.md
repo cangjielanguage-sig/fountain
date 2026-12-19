@@ -1,6 +1,6 @@
 # f_redis
 
-仓颉实现的 Redis 客户端：RESP3 协议、统一的 `Command` 命令接口（605 条）、六种部署拓扑与订阅。
+仓颉实现的 Redis 客户端：RESP3 协议、统一的 `Command` 命令接口（599 条）、六种部署拓扑与订阅。
 
 ## 能力
 
@@ -92,7 +92,7 @@ let multi = MultiSubscription([cfgA, cfgB])   // 每节点一条；任一断开 
 ## 测试
 
 ```bash
-cjpm test                                  # 231 条测试：213 假服务端单测 + 18 真实集成（集成在 F_REDIS_SMOKE≠1 时直接返回）
+cjpm test                                  # 232 条测试：214 假服务端单测 + 18 真实集成（集成在 F_REDIS_SMOKE≠1 时直接返回）
 bash scripts/smoke_real_redis.sh           # 真实 redis-server 8.12.2 全量：起实例 → F_REDIS_SMOKE=1 cjpm test → 清理
 ```
 

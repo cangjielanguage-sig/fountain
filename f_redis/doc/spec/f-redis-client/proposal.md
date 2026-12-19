@@ -2,13 +2,13 @@
 
 ## Why
 
-fountain 目前没有 Redis 客户端：业务接入 Redis 只能引第三方库，或在下游项目里手写 RESP 编解码与连接管理。需求已明确且设计文档已定稿（`f_redis/docs/`，22 个分类接口、607 条命令、P1~P20 全部定案），需要把设计固化成可评审、可验收的规格与任务，再进入实现，避免边写边改导致接口返工。
+fountain 目前没有 Redis 客户端：业务接入 Redis 只能引第三方库，或在下游项目里手写 RESP 编解码与连接管理。需求已明确且设计文档已定稿（`f_redis/docs/`，22 个分类接口、599 条命令、P1~P20 全部定案），需要把设计固化成可评审、可验收的规格与任务，再进入实现，避免边写边改导致接口返工。
 
 ## What Changes
 
 - 新建模块 `f_redis`（`fountain::f_redis`，`output-type = "dynamic"`），依赖 `f_base`、`f_exception`、`f_log`、`f_pool`、`f_util`、`f_data`（全部相对路径），并登记进 `.modules` 的 `[include]`。
 - 新增协议包 `fountain::f_redis.resp`：RESP2/RESP3 编解码、`HELLO` 握手协商、pipeline、推送帧分发；**不对外公开**，模块内仅以 `protected class Resp` 开放。
-- 新增命令层 `fountain::f_redis.command`：`Command` 组合根（`<: Resource & 22 个分类接口`）、22 个分类接口（共 607 条命令，逐参数展开）、`UnavailableNodeCommand`。
+- 新增命令层 `fountain::f_redis.command`：`Command` 组合根（`<: Resource & 22 个分类接口`）、22 个分类接口（共 599 条命令，逐参数展开）、`UnavailableNodeCommand`。
 - 新增池层 `fountain::f_redis.pool`：`SinglePool`、`MultiPool`、`MasterSlavePool`、`MultiMasterSlavePool`，以及阻塞命令独立小池与 `KeyIterator`。
 - 新增客户端层 `fountain::f_redis.client`：`SingleClient`、`MasterSlaveClient`、`SentinelClient`、`ClusterClient`。
 - 新增集群路由 `fountain::f_redis.cluster`：CRC16 槽表、`MOVED`/`ASK` 处理；整表原子替换。
@@ -21,7 +21,7 @@ fountain 目前没有 Redis 客户端：业务接入 Redis 只能引第三方库
 ### New Capabilities
 
 - `f-redis/resp-protocol`: RESP2/RESP3 线格式解码与编码、握手与协议协商、pipeline、推送帧分发、连接级错误分类
-- `f-redis/command-api`: 22 类命令接口与 607 条命令的签名契约（参数逐项展开、返回仓颉类型）、`Command` 组合根、无可用节点占位命令
+- `f-redis/command-api`: 22 类命令接口与 599 条命令的签名契约（参数逐项展开、返回仓颉类型）、`Command` 组合根、无可用节点占位命令
 - `f-redis/connection-pooling`: 四类连接池的复用/借还/健康检查语义、一致性哈希环、阻塞池、订阅连接、超时与错误语义（**不做自动重试**，见 design §15.4）
 - `f-redis/sentinel-topology`: 从 Sentinel 获取主从拓扑、按拓扑选择池、拓扑变更时的状态迁移与池替换
 - `f-redis/cluster-routing`: 槽表构建与查询、`MOVED`/`ASK` 重定向、四种集群拓扑的池组织
