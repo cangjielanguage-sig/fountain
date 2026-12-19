@@ -37,7 +37,7 @@ fboot run . --dylibPattern='admin'
 ```
 
 - Installation and subcommands: [`fountain::fboot`](#fountainfboot) | [fboot/README_en.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/fboot/README_en.md)
-- Videos: [Bilibili collection](https://space.bilibili.com/52589854/upload/video) (26 episodes) | Developer survey: [fill in](https://wj.qq.com/s2/28815878/mwbj/)
+- Videos: [Bilibili collection](https://space.bilibili.com/52589854/upload/video) (26 episodes) | Developer survey: please file an issue ["How are you using fountain?"](https://gitcode.com/Cangjie-TPC/fountain/issues/create?type=markdown&templateName=%22%E4%BD%A0%E5%9C%A8%E4%BD%BF%E7%94%A8+fountain+%E5%90%97%EF%BC%9F+%2F+How+are+you+using+fountain%3F%22&template=.atomgit%252FISSUE_TEMPLATE%252Fusing.md)
 - Building or migrating projects with an AI coding agent: see [`fountain-developer`](#fountain-developer)
 
 ## Version Number

@@ -37,7 +37,7 @@ fboot run . --dylibPattern='admin'
 ```
 
 - 安装与子命令详解：[`fountain::fboot`](#fountainfboot) ｜ [fboot/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/fboot/README.md)
-- 上手视频：[B 站合集](https://space.bilibili.com/52589854/upload/video)（26 期）｜ 开发者问卷：[填写](https://wj.qq.com/s2/28815878/mwbj/)
+- 上手视频：[B 站合集](https://space.bilibili.com/52589854/upload/video)（26 期）｜ 开发者问卷：恳请提 ISSUE [「你在使用 fountain 吗？」](https://gitcode.com/Cangjie-TPC/fountain/issues/create?type=markdown&templateName=%22%E4%BD%A0%E5%9C%A8%E4%BD%BF%E7%94%A8+fountain+%E5%90%97%EF%BC%9F+%2F+How+are+you+using+fountain%3F%22&template=.atomgit%252FISSUE_TEMPLATE%252Fusing.md)
 - 用 AI 编程助手开发或迁移项目：见 [`fountain-developer`](#fountain-developer)
 
 ## 版本号
