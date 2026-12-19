@@ -13,6 +13,7 @@ import std.collection.{ArrayList, HashMap}
 import std.convert.*
 import std.sync.*
 import std.time.*
+import fountain::f_redis.client.SingleClient
 import fountain::f_redis.command.Command
 import fountain::f_redis.config.{EndpointConfig, GroupOptions}
 import fountain::f_redis.exception.{CrossSlotException, RedisErrorException}
@@ -21,31 +22,38 @@ import fountain::f_redis.resp.Resp
 import fountain::f_redis.value.{ClusterSlot, asClusterSlots}
 
 /**
- * 集群客户端：**槽表路由 + `MOVED` 重定向**，整体实现 `Command`。
+ * 集群客户端：**不可变槽表路由 + MOVED/ASK/CLUSTERDOWN 修正**，整体实现 `Command`。
  *
  * 分片（每个槽归属节点）本身可能是 `ClientPool`（一主无从）或 `MasterSlavePool`（一主多从），
  * 两者都实现 `Command`，所以委派层统一调 `Command` 的同名方法，不需要知道分片拓扑。
  *
- * 重定向（`MOVED`/`ASK`）规则：
+ * 重定向规则：
  * - `MOVED`：刷新槽表 → 按新槽重试（上限 `maxRedirects`）；
- * - `ASK`：需要**同一连接**先发 `ASKING` 再发命令，`Command` 委派层拿不到"同连接"语义，
- *   因此**不处理**——抛回原异常（需要 ASK 迁移时用连接级 API）。
+ * - `ASK`：**不改槽表**，对目标节点借一条连接，同一连接先 `ASKING` 再执行原命令（一次性转向）；
+ * - `CLUSTERDOWN`：刷新槽表后按当前槽重试（上限 `maxRedirects`）；
+ * - 连接失败：仅触发一次拓扑刷新（不自动重试命令），随后原样上抛。
+ *
+ * 槽表不可变：每次刷新构造新 `SlotTable` 并原子替换；消失节点的连接池会被关闭。
  */
 public class ClusterClient {
     private let seeds: ArrayList<EndpointConfig>
     let pools: HashMap<String, Command>            // 分片：key = 主节点 host:port
-    private let table: ArrayList<String>           // 16384 项：槽 → 主节点 host:port
+    private let slotTable = AtomicReference<SlotTable>(SlotTable.empty())
     private let replicas: HashMap<String, ArrayList<EndpointConfig>>
     private let mutex = Mutex()
     let maxRedirects: Int64
     private let commandTimeout: ?Duration
+    /** 周期刷新间隔；`None`/零 = 不周期刷新（仅按需/MOVED/CLUSTERDOWN/连接失败触发）。 */
+    private let refreshInterval: ?Duration
+    private var lastRefreshAt: MonoTime = MonoTime.now()
     private var closed = false
     /** 门面下发的不可用节点摘除开关（仅内部多主分片池将来使用）。 */
     private let kickUnavailable: Bool
 
     public init(seeds: Array<EndpointConfig>, maxRedirects!: Int64 = 5,
                 commandTimeout!: ?Duration = None,
-                options!: ?GroupOptions = None, kickUnavailable!: Bool = false) {
+                options!: ?GroupOptions = None, kickUnavailable!: Bool = false,
+                refreshInterval!: ?Duration = Some(60 * Duration.second)) {
         this.kickUnavailable = kickUnavailable
         if (seeds.size == 0) {
             throw RedisErrorException("cluster seeds must not be empty")
@@ -55,74 +63,87 @@ public class ClusterClient {
             this.seeds.add(s)
         }
         this.pools = HashMap<String, Command>()
-        this.table = ArrayList<String>()
-        for (_ in 0..SLOT_COUNT) {
-            this.table.add("")
-        }
         this.replicas = HashMap<String, ArrayList<EndpointConfig>>()
         this.maxRedirects = maxRedirects
         this.commandTimeout = commandTimeout
+        this.refreshInterval = refreshInterval
         refreshSlots()
     }
 
-    /** 拉取 `CLUSTER SLOTS` 重建槽表（任一种子成功即可）。 */
+    /** 拉取 `CLUSTER SLOTS` 构造新槽表并原子替换（任一种子成功即可）；关闭消失节点的池。 */
     public func refreshSlots(): Unit {
         synchronized(mutex) {
             var lastError: ?Exception = None
+            var ok = false
             for (seed in seeds) {
                 try {
                     let resp = Resp(seed)
                     let reply = resp.execute("CLUSTER", ["SLOTS"])
                     resp.close()
-                    applySlots(asClusterSlots(reply))
-                    return
+                    applySlotsLocked(asClusterSlots(reply))
+                    ok = true
+                    break
                 } catch (e: Exception) {
                     lastError = e
                 }
             }
-            throw RedisErrorException("cannot refresh cluster slots: " +
-                (match (lastError) {
-                    case Some(e) => e.message
-                    case None => "no seed replied"
-                }))
+            if (!ok) {
+                throw RedisErrorException("cannot refresh cluster slots: " +
+                    (match (lastError) {
+                        case Some(e) => e.message
+                        case None => "no seed replied"
+                    }))
+            }
+            lastRefreshAt = MonoTime.now()
         }
     }
 
-    private func applySlots(slots: ArrayList<ClusterSlot>): Unit {
+    /** 将解析结果构建为不可变槽表，更新副本表并关闭消失节点的连接池（调用方持 mutex）。 */
+    private func applySlotsLocked(slots: ArrayList<ClusterSlot>): Unit {
+        let nextTable = SlotTable.fromSlots(slots)
+        let nextReplicas = HashMap<String, ArrayList<EndpointConfig>>()
         for (s in slots) {
             let node = s.master.endpoint()
             let slaves = ArrayList<EndpointConfig>()
             for (r in s.replicas) {
-                slaves.add(EndpointConfig(r.host, UInt16(r.port)))
+                slaves.add(resolvedEndpoint(r.host, UInt16(r.port)))
             }
-            replicas[node] = slaves
-            var i = s.start
-            while (i <= s.end && i < SLOT_COUNT) {
-                table[i] = node
-                i += 1
+            nextReplicas[node] = slaves
+        }
+        let newNodes = nextTable.allNodes()
+        let gone = ArrayList<String>()
+        for ((node, _) in pools) {
+            if (!newNodes.contains(node)) {
+                gone.add(node)
             }
         }
+        for (node in gone) {
+            match (pools.get(node)) {
+                case Some(p) => p.close()
+                case None => ()
+            }
+            pools.remove(node)
+        }
+        replicas.clear()
+        for ((k, v) in nextReplicas) {
+            replicas[k] = v
+        }
+        slotTable.store(nextTable)
     }
 
-    /** 槽 → 分片（`Command`）；未覆盖时刷新一次再查。 */
-    func shardAt(slot: Int64): Command {
-        var node = table[slot]
-        if (node.size == 0) {
-            refreshSlots()
-            node = table[slot]
-            if (node.size == 0) {
-                throw RedisErrorException("slot ${slot} is not covered by CLUSTER SLOTS")
+    /** 解析节点地址并继承种子连接配置（认证/DB/超时）。 */
+    private func resolvedEndpoint(host: String, port: UInt16): EndpointConfig {
+        for (s in seeds) {
+            if (s.host == host && s.port == port) {
+                return s
             }
         }
-        match (pools.get(node)) {
-            case Some(c) => return c
-            case None => ()
-        }
-        // 一主无从 → ClientPool；一主多从 → MasterSlavePool（从节点由槽表给出）
-        let slaves = match (replicas.get(node)) {
-            case Some(list) => list
-            case None => ArrayList<EndpointConfig>()
-        }
+        let base = seeds[0]
+        return EndpointConfig(host, port, user: base.user, password: base.password, db: base.db,
+                              clientName: base.clientName, connectTimeout: base.connectTimeout)
+    }
+
+    private func parseNode(node: String): EndpointConfig {
         let parts = splitBy(node, 58)   // ':'
         if (parts.size != 2) {
             throw RedisErrorException("invalid node address: " + node)
@@ -131,16 +152,124 @@ public class ClusterClient {
             case Some(v) => UInt16(v)
             case None => throw RedisErrorException("invalid node port: " + parts[1])
         }
-        let master = EndpointConfig(parts[0], port)
-        let shard: Command = if (slaves.size == 0) {
-            ClientPool.regular(master, initSize: 1, minSize: 1, maxSize: 8,
-                               commandTimeout: commandTimeout)
-        } else {
-            MasterSlavePool(master, slaves.toArray(), initSize: 1, minSize: 1, maxSize: 8, readFromReplicas: false,
-                            commandTimeout: commandTimeout)
+        return resolvedEndpoint(parts[0], port)
+    }
+
+    /** 槽 → 分片（`Command`）；未覆盖时刷新一次再查。 */
+    func shardAt(slot: Int64): Command {
+        var node = ""
+        match (slotTable.load().lookup(slot)) {
+            case Some(n) => node = n
+            case None => ()
         }
-        pools[node] = shard
-        return shard
+        if (node.size == 0) {
+            refreshSlots()
+            match (slotTable.load().lookup(slot)) {
+                case Some(n) => node = n
+                case None => ()
+            }
+            if (node.size == 0) {
+                throw RedisErrorException("slot ${slot} is not covered by CLUSTER SLOTS")
+            }
+        }
+        return poolForNode(node)
+    }
+
+    /** 某节点（`host:port`）的分片池；不存在则按槽表副本信息懒建（ASK 目标节点可不在槽表）。 */
+    func poolForNode(node: String): Command {
+        synchronized(mutex) {
+            match (pools.get(node)) {
+                case Some(c) => return c
+                case None => ()
+            }
+            let master = parseNode(node)
+            let slaveConfigs = ArrayList<EndpointConfig>()
+            match (replicas.get(node)) {
+                case Some(list) =>
+                    for (cfg in list) {
+                        slaveConfigs.add(cfg)
+                    }
+                case None => ()
+            }
+            let shard: Command = if (slaveConfigs.size == 0) {
+                ClientPool.regular(master, initSize: 1, minSize: 1, maxSize: 8,
+                                   commandTimeout: commandTimeout)
+            } else {
+                MasterSlavePool(master, slaveConfigs.toArray(), initSize: 1, minSize: 1, maxSize: 8,
+                                readFromReplicas: false, commandTimeout: commandTimeout)
+            }
+            pools[node] = shard
+            return shard
+        }
+    }
+
+    /**
+     * ASK 一次性转向：租目标节点一条连接，**同一连接**先发 `ASKING` 再执行原命令；不修改槽表。
+     * 命令通过 `SingleClient`（同时是 `Command`）执行，保证 ASKING 与原命令同连接。
+     */
+    func executeAsk<T>(node: String, body: (Command) -> T): T {
+        let shard = poolForNode(node)
+        if (let cp: ClientPool <- shard) {
+            let client = cp.borrowRaw()
+            try {
+                let _ = client.rawExecute("ASKING", [])
+                let r = body(client)
+                cp.releaseClient(client)
+                return r
+            } catch (e: Exception) {
+                cp.releaseClientAfterFailure(client)
+                throw e
+            }
+        }
+        if (let msp: MasterSlavePool <- shard) {
+            let (n, client) = msp.borrow()
+            try {
+                let _ = client.rawExecute("ASKING", [])
+                let r = body(client)
+                msp.release(n, client)
+                return r
+            } catch (e: Exception) {
+                msp.releaseAfterFailure(n, client)
+                throw e
+            }
+        }
+        throw RedisErrorException("unsupported cluster shard for ASK target: " + node)
+    }
+
+    /** 周期刷新检查（惰性触发，每命令一次时间比较；刷新失败保留旧表）。 */
+    func maybeRefreshSlots(): Unit {
+        let interval = match (refreshInterval) {
+            case Some(d) => d
+            case None => return
+        }
+        if (interval <= Duration.Zero) {
+            return
+        }
+        let now = MonoTime.now()
+        var due = false
+        synchronized(mutex) {
+            if (now - lastRefreshAt >= interval) {
+                due = true
+            }
+        }
+        if (due) {
+            try {
+                refreshSlots()
+            } catch (e: Exception) {
+                synchronized(mutex) {
+                    lastRefreshAt = now
+                }
+            }
+        }
+    }
+
+    /** 连接失败触发的拓扑刷新（尽力而为，不重试命令）。 */
+    func refreshSlotsQuietly(): Unit {
+        try {
+            refreshSlots()
+        } catch (e: Exception) {
+            ()
+        }
     }
 
     /** 多键命令：全部键必须同槽，否则抛 `CrossSlotException`。 */

@@ -97,10 +97,10 @@
 - [x] T7b `ClusterClient` 基础：`CLUSTER SLOTS` 建 16384 项槽表 → 按 key 路由 → `MOVED` 刷新槽表后重发（上限 5 次）；三主无从与三主三从真实集群、手工 `SETSLOT/MIGRATE` 迁槽触发真实 `MOVED` 冒烟通过；**当前不支持 `ASK`（同连接 `ASKING`）**
 - [x] T7.1 并入 T7a（`f_util.Crc16.xmodem`、哈希标签、与服务端 `CLUSTER KEYSLOT` 对齐用例）
 - [x] T7.3 并入 T7b（`ClusterClient <: Command`、单主/多主同构路由；删除 `ClientSource`）
-- [ ] T7c 待补：`ASK` 路径（同连接 `ASKING`）无用例；槽表刷新为全量替换无增量；`ASK` 未支持；跨槽拒绝已有 `slotOfKeys` 但缺集群用例
-- [ ] T7.2 `SlotTable`：区间二分、覆盖校验、`single(...)` 退化、`withRange` 不可变更新（未实现：现为槽表 + 全量替换；读路径原子替换见 verify WARNING#5）
-- [ ] T7.4 重定向：`MOVED` 刷新重发已实现；`ASK` 单次转向不改表未实现；`CLUSTERDOWN` 刷新后重试未实现
-- [ ] T7.5 拓扑刷新：四种触发时机（构造/按需/MOVED/周期或连接失败）、串行化、节点消失时关闭池——部分（构造/按需/MOVED 已有；周期、失败触发、消失清理缺）
+- [x] T7c 槽表与重定向补全：`SlotTable` 不可变区间表（区间二分 lookup、覆盖/重叠校验、single 退化、withRange 不可变拆分，`SlotTable_test` 3 用例）；`ClusterClient` 改用 `AtomicReference<SlotTable>` 原子替换；**ASK 路径实现**（`executeAsk`：目标节点租一条连接，同一连接先 `rawExecute("ASKING")` 再以该 `SingleClient`（同为实现 Command）执行原命令，不改槽表、一次性转向，单测验证 ASKING→GET 顺序且第二次仍回源节点）；跨槽拒绝新增集群用例 `mget` 跨槽抛 `CrossSlotException`
+- [x] T7.2 `SlotTable`（新 `src/cluster/slot_table.cj`）：`fromRanges`/`fromSlots` 按起点排序并校验边界、无重叠、完整覆盖 0..16383；`lookup` 区间二分；`single(node)` 退化全槽单节点；`withRange(start,end,node)` 返回新表（裁剪/切分旧区间，原表不变）；`ClusterClient.refreshSlots` 构建新表后原子替换并关闭消失节点池
+- [x] T7.4 重定向：`MOVED` 刷新槽表按 newSlot 重发；`ASK` 同连接 `ASKING`+原命令（不刷新槽表）；`CLUSTERDOWN` 刷新槽表后按当前槽重试（统一受 `maxRedirects` 上限）；连接失败仅尽力刷新拓扑（不重试命令）；单测 `askUsesAskingOnSameConnectionWithoutChangingTable`、`clusterDownRefreshesSlotsAndRetries` 通过
+- [x] T7.5 拓扑刷新：构造、按需（槽未覆盖）、`MOVED`/`CLUSTERDOWN`、周期（`refreshInterval` 默认 60s，惰性检查，失败保留旧表）与连接失败触发；`refreshSlots` 串行化（mutex）并原子替换槽表；新表不含的节点池关闭并从 `pools` 移除；测试 `disappearingNodePoolClosedAndPeriodicRefreshReroutes`（双节点→收敛单节点清 B 池→恢复双节点→周期刷新自动收敛路由）通过
 
 
 ## 8. 哨兵（`sentinel`）

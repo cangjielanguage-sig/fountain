@@ -95,7 +95,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 
 - 异常层级：`RedisException <: BaseException`；子类按 `docs/01` §5.5。
 - **（已由 §15.4 废止）** 原「重试判据只有一条…`retryOnWrite`」设计不再生效：任何命令（读/写）均不自动重试，`TRYAGAIN`/`CLUSTERDOWN` 与超时/断连一律立即抛错上报。
-- `MOVED`/`CLUSTERDOWN` 在集群路由层属于**槽表刷新/路由修正**（见 `cluster-routing`），不是命令层数据重试；`ASK` 尚未实现。借出超时立即失败。
+- `MOVED`/`CLUSTERDOWN` 在集群路由层属于**槽表刷新/路由修正**（见 `cluster-routing`），不是命令层数据重试；`ASK` 为一次性同连接转向（`ASKING`+原命令，不改槽表）。借出超时立即失败。
 
 ## 8. 生成与校验（开发期工具，不入库）
 
@@ -408,7 +408,7 @@ protected class MasterSlave {
 - `Resp.execute`/`pipeline` 在 `ensureNotError` 中把错误帧统一转成 `RedisErrorException(msg)`（`MOVED`/`ASK` 也不例外，message 保留原文前缀，需要时由上层按前缀判断）；
 - `SingleClient.dispatch` **不实现重试循环**，失败直接向上抛；`maxRetries`/`retryOnServerBusy` 等重试参数不再存在（避免留死旋钮）；
 - 管道语义随之变化：遇到错误**立即抛出**，不再"带着错误值继续读后续回复"（`Pipeline_test` 已按此改写）；
-- 集群 `MOVED`/`CLUSTERDOWN` 的槽表刷新属于**路由修正**（`cluster-routing` 范围），不属于命令重试；`ASK` 同连接转向尚未实现（见 verify）。
+- 集群 `MOVED`/`CLUSTERDOWN` 的槽表刷新属于**路由修正**（`cluster-routing` 范围），不属于命令重试；`ASK` 在目标节点同连接先 `ASKING` 再执行原命令、不修改槽表。
 
 ### 15.5 历史方向（已弃）
 
