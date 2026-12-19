@@ -8,7 +8,7 @@
 | Micro QR Code | `QrFamily.MicroQr` | M1–M4，全部合法模式与纠错组合 |
 | rMQR Code | `QrFamily.Rmqr` | ISO/IEC 23941:2022，32 个尺寸版本，M/H，单掩模 |
 | 异形 / 艺术化样式 | `QrStyle` / `QrRenderOptions` | 模块形状、定位图案、渐变、异形轮廓、Logo、框架、阴影/发光、预设 |
-| 圆形太阳码风格 | `QrStyle.sunCode()` + `QrLayout.Circular` | 微信小程序码形态：圆形画布/背景、同心圆环定位、圆点模块、中心 Logo |
+| 辐射状太阳码风格 | `QrStyle.sunCode()` + `QrLayout.Circular` | 微信小程序码形态：圆形画布/背景/裁剪、72 条径向射线（长短交替）、3 个圆形牛眼定位点（左上/右上/左下）+ 右下辅助定位点、中心 Logo |
 | 渲染输出 | `QrCode.toSvg` / `saveSvg` / `toPng` / `savePng` | SVG 经 `f_svg` 类型化 DOM 与 `SvgWriter` 生成；PNG 经 `f_svg::SvgRenderer` + `SvgPngEncoder` |
 
 > 设计、取舍与里程碑见 [`docs/需求文档.md`](docs/需求文档.md)、[`docs/技术文档.md`](docs/技术文档.md) 与 [`doc/spec/add-f-qrcode/`](doc/spec/add-f-qrcode/)。
@@ -43,7 +43,7 @@ f_qrcode
 
 不覆盖（详见需求文档 §2.2）：QR Model 1、iQR/FrameQR/SQRC/LogoQ 等专有码制、**官方微信小程序码（wxacode）协议**、Data Matrix/Aztec/PDF417/Han Xin 等非 QR 家族二维条码、位图识别/解码。
 
-> **关于「微信小程序码那种圆形二维码」**：微信官方小程序码（wxacode / 太阳码）的编码比特布局未公开，只能由微信服务端接口在线生成；`f_qrcode` 不伪造该专有协议，而是提供**圆形太阳码风格渲染**（`QrStyle.sunCode()` / `QrLayout.Circular`）：标准 QR 矩阵保持不变（仍可被通用扫码器识别），视觉上采用圆形画布与背景、同心圆环定位图案（外环 1 模块 + 间隙 1 模块 + 内芯 3 模块，保持 1:1:3:1:1 比例）、圆点数据模块与中心 Logo 留白。
+> **关于「微信小程序码那种圆形二维码」**：微信官方小程序码（wxacode / 太阳码）的编码比特布局未公开，只能由微信服务端接口在线生成；`f_qrcode` 不伪造该专有协议，而是提供**辐射状太阳码风格渲染**（`QrStyle.sunCode()` / `QrLayout.Circular`）：圆形画布/背景/裁剪；72 条 5° 间隔的径向射线（偶数长射线、奇数短射线，长度比例约 `1 : 0.62`）承载标准 QR 矩阵非定位区的位序列，深色位绘制为圆头径向短线段；3 个圆形“牛眼”定位点位于左上/右上/左下（组成等腰直角三角形，环宽比例 `0.8 : 1.2 : 1 : 1.2 : 0.8`），右下角为辅助定位点；中心为 Logo 留白区。该布局是艺术化视觉样式，改变了标准方形矩阵坐标，**不保证被通用 QR 扫码器或微信识别**。
 
 ## 快速开始
 
@@ -225,7 +225,7 @@ code.savePng("frame.png", options: renderOptions)
 
 - **生成结果**：![frame](docs/samples/frame.png)（[SVG](docs/samples/frame.svg)）
 
-### 8. 圆形太阳码风格（sunCode）
+### 8. 辐射状太阳码风格（sunCode）
 
 - **原文**：`https://fountain-framework.example/qrcode/suncode`
 - **生成代码**（使用上方 `logo`）：
@@ -335,7 +335,7 @@ cd f_qrcode
 cjpm test
 ```
 
-当前测试覆盖：GF(256)/Reed-Solomon、BCH 格式/版本信息、Model 2 全版本（1–40 × L/M/Q/H）、掩模评分/强制掩模、ECI/FNC1/Structured Append、Kanji/Hanzi、Micro QR M1–M4、rMQR 32 版本 × M/H、经典与异形 SVG、圆形太阳码风格、Logo/框架、PNG 输出、样式校验与严格模式（共 319 组黄金矩阵向量 + 渲染/校验用例，32 个测试用例）。
+当前测试覆盖：GF(256)/Reed-Solomon、BCH 格式/版本信息、Model 2 全版本（1–40 × L/M/Q/H）、掩模评分/强制掩模、ECI/FNC1/Structured Append、Kanji/Hanzi、Micro QR M1–M4、rMQR 32 版本 × M/H、经典与异形 SVG、辐射状太阳码风格（径向射线、牛眼/辅助定位点、圆形裁剪）、Logo/框架、PNG 输出、样式校验与严格模式（共 319 组黄金矩阵向量 + 渲染/校验用例，32 个测试用例）。
 
 ## 更多文档
 

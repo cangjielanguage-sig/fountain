@@ -8,7 +8,7 @@ A pure Cangjie implementation of the **QR Code family plus styled/artistic rende
 | Micro QR Code | `QrFamily.MicroQr` | M1–M4, all valid mode/error-correction combinations |
 | rMQR Code | `QrFamily.Rmqr` | ISO/IEC 23941:2022, all 32 sizes, M/H, single mask |
 | Styled rendering | `QrStyle` / `QrRenderOptions` | module shapes, finder styles, gradients, shaped backgrounds, logo, frame, shadow/glow, presets |
-| Circular sun-code style | `QrStyle.sunCode()` + `QrLayout.Circular` | WeChat Mini Program Code look: circular canvas/background, concentric-ring finders, dot modules, center logo |
+| Radial sun-code style | `QrStyle.sunCode()` + `QrLayout.Circular` | WeChat Mini Program Code look: circular canvas/background/clip, 72 radial rays (alternating long/short), three circular bullseye locators (top-left/top-right/bottom-left) + bottom-right auxiliary locator, center logo |
 | Output | `QrCode.toSvg` / `saveSvg` / `toPng` / `savePng` | SVG through `f_svg` typed DOM + `SvgWriter`; PNG through `f_svg::SvgRenderer` + `SvgPngEncoder` |
 
 > Requirements, design and milestones: [`docs/需求文档.md`](docs/需求文档.md), [`docs/技术文档.md`](docs/技术文档.md), and [`doc/spec/add-f-qrcode/`](doc/spec/add-f-qrcode/).
@@ -43,7 +43,7 @@ Use it from the fountain repo with a path dependency:
 
 Not covered: QR Model 1, proprietary formats (iQR / FrameQR / SQRC / LogoQ), the **official WeChat Mini Program Code (wxacode) protocol**, non-QR 2D symbologies (Data Matrix / Aztec / PDF417 / Han Xin) and bitmap decoding.
 
-> **About the circular "WeChat Mini Program Code" look**: the official wxacode bit layout is proprietary and can only be produced by WeChat's server APIs. `f_qrcode` does not fake that protocol; it provides a **circular sun-code style** (`QrStyle.sunCode()` / `QrLayout.Circular`): the standard QR matrix is unchanged (still readable by generic scanners), while visually it uses a circular canvas/background, concentric-ring finder patterns (outer ring 1 module + gap 1 module + core 3 modules, preserving 1:1:3:1:1), dot data modules and a center logo.
+> **About the circular "WeChat Mini Program Code" look**: the official wxacode bit layout is proprietary and can only be produced by WeChat's server APIs. `f_qrcode` does not fake that protocol; it provides a **radial sun-code style** (`QrStyle.sunCode()` / `QrLayout.Circular`): circular canvas/background/clip; 72 radial rays spaced by 5° (even rays long, odd rays short, length ratio about `1 : 0.62`) carry the bit sequence from the non-finder area of the standard QR matrix, drawing dark bits as round-capped radial dashes; three circular bullseye locators sit at top-left/top-right/bottom-left (forming an isosceles right triangle, ring thickness ratio `0.8 : 1.2 : 1 : 1.2 : 0.8`) with an auxiliary locator at bottom-right; the center is reserved for a logo. This is a stylized visual layout that changes the standard square grid, so it is **not guaranteed to be readable by generic QR scanners or WeChat**.
 
 ## Quick start
 
@@ -225,7 +225,7 @@ code.savePng("frame.png", options: renderOptions)
 
 - **Result**: ![frame](docs/samples/frame.png) ([SVG](docs/samples/frame.svg))
 
-### 8. Circular sun-code style
+### 8. Radial sun-code style
 
 - **Input text**: `https://fountain-framework.example/qrcode/suncode`
 - **Code** (uses `logo` from above):
@@ -335,7 +335,7 @@ cd f_qrcode
 cjpm test
 ```
 
-Coverage: GF(256)/Reed-Solomon, BCH format/version info, Model 2 versions 1–40 × L/M/Q/H, mask scoring/forced masks, ECI/FNC1/Structured Append, Kanji/Hanzi, Micro QR M1–M4, rMQR 32 versions × M/H, classic & styled SVG, circular sun-code style, logo/frame, PNG output, style validation and strict mode (319 golden matrix vectors plus rendering/validation cases; 32 test cases).
+Coverage: GF(256)/Reed-Solomon, BCH format/version info, Model 2 versions 1–40 × L/M/Q/H, mask scoring/forced masks, ECI/FNC1/Structured Append, Kanji/Hanzi, Micro QR M1–M4, rMQR 32 versions × M/H, classic & styled SVG, radial sun-code style (radial rays, bullseye/auxiliary locators, circular clip), logo/frame, PNG output, style validation and strict mode (319 golden matrix vectors plus rendering/validation cases; 32 test cases).
 
 ## More docs
 

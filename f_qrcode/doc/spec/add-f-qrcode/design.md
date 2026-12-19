@@ -7,7 +7,7 @@ fountain 已有 `f_base`（`BaseException`、字节/字符串工具）与 `f_svg
 本模块要解决两件事：
 
 1. **标准编码**：QR Code 家族现行标准——ISO/IEC 18004 的 QR Code Model 2（V1–40）与 Micro QR（M1–M4）、ISO/IEC 23941 的 rMQR（32 个尺寸），以及 GB/T 18284 汉字模式、JIS X 0510 Kanji、ECI、FNC1、Structured Append。
-2. **异形渲染**：在 `f_svg` 之上把矩阵渲染成经典或艺术化二维码（形状、定位样式、渐变、轮廓、Logo、框架、圆形太阳码风格），同时用校验器守护可扫描性；官方微信小程序码（wxacode）协议未公开，只实现其圆形可见形态（标准矩阵不变）。
+2. **异形渲染**：在 `f_svg` 之上把矩阵渲染成经典或艺术化二维码（形状、定位样式、渐变、轮廓、Logo、框架、辐射状太阳码风格），同时用校验器守护常规样式可扫描性；官方微信小程序码（wxacode）协议未公开，只实现其辐射状可见形态（非标准方形矩阵布局，不保证通用扫码器可识别）。
 
 ## Goals / Non-Goals
 
@@ -51,7 +51,7 @@ fountain 已有 `f_base`（`BaseException`、字节/字符串工具）与 `f_svg
 | 异形形状 | `QrModuleShape` / `QrFinderShape` 枚举 + 单位格路径模板（0..1 坐标）+ `moduleInset`；`Connected` 用连通域与桥接并集 | 表达力强、渲染确定性好；自定义模板由校验器检查占位符 |
 | Logo | `href` 仅 `data:image/png;base64,...`；`fromPng` 内部 Base64；`clearModules` 只清数据区并避让功能图案 | 与 `f_svg` 安全边界一致（不加载外部资源） |
 | 可扫描性 | `QrStyleValidator` 输出 `QrStyleWarning`；`QrRenderOptions.strict = true` 升级为 `QrException(StyleUnsafe)` | 默认不阻断创意样式，严格场景可控 |
-| 圆形太阳码风格 | `QrLayout.Circular` + `QrStyle.sunCode()`：圆形画布/背景、`clipPath` 圆形裁剪、同心圆环定位（外环 2.5–3.5 模块 + 内芯 1.5 模块，直径比例 1:1:3:1:1）、`Circle` 数据点、中心 Logo 留白 | 标准 QR 矩阵不变以保证可扫描；官方 wxacode 专有协议不伪造 |
+| 辐射状太阳码风格 | `QrLayout.Circular` + `QrStyle.sunCode()`：圆形画布/背景、`clipPath` 圆形裁剪、72 条径向射线（长短交替约 `1 : 0.62`，映射标准 QR 矩阵非定位区位序列）、3 个圆形“牛眼”主定位点（环宽 `0.8:1.2:1:1.2:0.8`，左上/右上/左下，组成等腰直角三角形）+ 右下辅助定位点、中心 Logo 留白 | 视觉形态贴近微信小程序码；改变标准方形矩阵布局，不保证通用扫码器/微信识别；官方 wxacode 专有协议不伪造 |
 | 字符集 | UTF-8/ISO-8859-1 自带；Shift_JIS/GB2312 复用仓库既有 `cangjie_tpc::charset4cj = "1.0.5"`（已确认并接入），否则 Kanji/Hanzi 只收预编码字节 | 避免手写巨表、不引入新第三方；仓库多模块已在用 |
 | 解码 | 非目标 | 编码/渲染是本次核心；交叉验证用参考实现离线生成黄金向量 |
 
@@ -71,7 +71,7 @@ fountain 已有 `f_base`（`BaseException`、字节/字符串工具）与 `f_svg
 5. 渐变/滤镜：`defs` 中构造 `SvgLinearGradient`/`SvgRadialGradient` + `SvgStop`、`SvgFilter`（`feDropShadow`、`feGaussianBlur` + `feMerge`），id 固定前缀保证确定性。
 6. Logo：居中矩形；`clearModules` 清除数据区（避开功能模块）；`SvgImage` 渲染并可按需 `clipPath` 圆角/圆形；告警 `LargeLogo` / `LowEccForLogo`。
 7. 框架/文字：`QrFrame` 容器、标题文字经 `SvgText`；`QrRenderOptions.title` 写 SVG `<title>`。
-8. 圆形太阳码：`layout = Circular` 时圆形裁剪/背景；定位图案用圆环+内芯路径（保持 1:1:3:1:1）；数据点用 `Circle`；`sunCode(logo)` 预设组合上述字段；矩形 rMQR 取外接圆不裁剪矩阵。
+8. 辐射状太阳码：`layout = Circular` 或 `sunCode()` 时圆形裁剪/背景；去除定位图案后的矩阵位序列按 72 条 5° 间隔径向射线（长/短交替约 `1 : 0.62`）投影为圆头径向线段；3 个圆形牛眼（环宽 `0.8:1.2:1:1.2:0.8`，左上/右上/左下）+ 右下辅助定位点，定位点与中心 Logo 区用背景色挖空；Logo 清空区扩大射线起始半径；矩形 rMQR 取外接圆。
 9. PNG：`QrPngRenderer` 复用内部 `SvgDocument`，经 `SvgRenderer` + `SvgPngEncoder` 输出。
 
 ## 边界与异常
@@ -85,7 +85,7 @@ fountain 已有 `f_base`（`BaseException`、字节/字符串工具）与 `f_svg
 - 数学：GF(256) 乘除/表、RS 生成多项式与标准码字、BCH 格式/版本信息全表、掩模惩罚函数。
 - 表：条目数与关键锚点（如 V1-L 152 bit、V40-L 23648 bit、R7x43 总码字 13、R17x139 M 数据 1216 bit）。
 - 矩阵黄金向量：Model 2 按模式×纠错×代表版本×掩模；Micro M1–M4 全合法组合；rMQR 32 版本×M/H；Kanji/Hanzi/ECI/FNC1/SA 专项。
-- 渲染：所有 SVG 过 `SvgParser.parse`；模块覆盖/静区/尺寸断言；渐变/Logo/框架/预设有结构断言；圆形太阳码断言圆形画布/同心圆环比例/圆点模块/三家族适配；PNG 魔数、尺寸、模块中心像素；确定性两次输出相等；样式校验逐告警与 strict。
+- 渲染：所有 SVG 过 `SvgParser.parse`；模块覆盖/静区/尺寸断言；渐变/Logo/框架/预设有结构断言；辐射状太阳码断言圆形裁剪、`0.82R` 圆周（超出方形矩阵外接范围）射线采样、牛眼环带与辅助定位点像素、Logo 扩大内半径及三家族适配；PNG 魔数、尺寸、模块中心像素；确定性两次输出相等；样式校验逐告警与 strict。
 - 文档：README 中英示例展示（代码 + 生成结果文件 + 原文）由模块实际生成，结果存 `f_qrcode/docs/samples/` 并核对三者一致。
 - 每个任务先 Red 后 Green，跑绿才勾选；交付前 `cd f_qrcode && cjpm test` 与全量回归、`fboot build`。
 

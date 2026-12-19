@@ -71,7 +71,7 @@
 - [x] 7.5 先写 `QrFrame`/文字/`<title>` 用例与各样式预设等价性用例（`classic`/`rounded`/`dots`/`liquid`/`gradient`/`neon`/`image`/`frame`）；实现预设与框架
 - [x] 7.6 先写 `QrStyleValidator_test.cj`：逐告警 kind 构造场景（SmallQuietZone/LowContrast/LargeLogo/LowEccForLogo/NonStandardModuleCoverage/InvalidColor/InvalidLogo/UnsupportedShape）、告警顺序稳定、合规样式无告警、`strict` 抛 `StyleUnsafe`；实现 `QrStyleValidator.cj`
 - [x] 7.7 异形样式 PNG 渲染用例：渐变/Logo/框架样式 `toPng` 成功且尺寸正确
-- [x] 7.8 先写圆形太阳码用例：`QrLayout.Circular` + `QrStyle.sunCode()` 生成圆形画布/背景/裁剪、同心圆环定位（半径 3.5/2.5/1.5 模块、直径比例 1:1:3:1:1）、圆点数据模块、中心圆形 Logo 留白（不清功能图案）、Model 2 / Micro QR / rMQR 适配与 `toPng`；实现 `QrLayout`、`QrRenderOptions.layout`、`QrStyle.sunCode()` 与圆形渲染分支
+- [x] 7.8 先写圆形太阳码用例：`QrLayout.Circular` + `QrStyle.sunCode()` 生成圆形画布/背景/裁剪、同心圆环定位（半径 3.5/2.5/1.5 模块、直径比例 1:1:3:1:1）、圆点数据模块、中心圆形 Logo 留白（不清功能图案）、Model 2 / Micro QR / rMQR 适配与 `toPng`；实现 `QrLayout`、`QrRenderOptions.layout`、`QrStyle.sunCode()` 与圆形渲染分支（初版圆形方阵样式，后由 §10 改为辐射状布局）
 - [x] 7.9 先写圆形太阳码校验用例：`sunCode()` 默认无告警；圆形留白不足/内缩过大触发对应告警；`strict` 抛 `StyleUnsafe`；在 README/文档中明确官方微信 wxacode 专有协议不实现
 
 ## 8. 文档、回归与 OpenSpec 收尾（M7）
@@ -91,6 +91,12 @@
 - [x] 9.3 扩充黄金向量：Model 2 v7/10/27/40 × L/M/Q/H × Alphanumeric/Byte/Kanji；Micro M1–M4 全合法模式/纠错组合（共 319 组）；显式混合分段参考矩阵
 - [x] 9.4 补自动版本 200-bit、混合分段最优性、结构化追加 parity、FNC1 第一/第二位置头部位、rMQR L/Q 纠错拒绝用例
 - [x] 9.5 补标准表完整性（40×4、4 版本、32 版本、对齐/余数位）与掩模惩罚分参考向量用例
-- [x] 9.6 补渲染测试：模块中心像素覆盖、Connected 桥接像素、异形背景轮廓外透明、阴影/发光确定性、Logo 清模块计数与功能图案保留、框架尺寸、预设等价/可修改/全预设、圆形太阳码 `clipPath` 与同心圆环径向采样、告警顺序稳定性
+- [x] 9.6 补渲染测试：模块中心像素覆盖、Connected 桥接像素、异形背景轮廓外透明、阴影/发光确定性、Logo 清模块计数与功能图案保留、框架尺寸、预设等价/可修改/全预设、圆形太阳码 `clipPath` 与同心圆环径向采样（后由 §10 改为辐射状射线/牛眼采样）、告警顺序稳定性
 - [x] 9.7 实现圆形布局内容 `clipPath`（`qr-circle-clip`）；修复 Connected 圆/桥重叠因填充方向相反导致镂空的问题；重生成 `docs/samples/liquid.*` 与 `docs/samples/suncode.*`
 - [x] 9.8 同步 design/技术文档命名（`NoBackground`、`frameStyle`）与 charset4cj 状态，更新 README 测试计数与混合分段 spec 表述
+
+## 10. sunCode 辐射状修正（2026-12-19）
+
+- [x] 10.1 将 `QrLayout.Circular` / `QrStyle.sunCode()` 改为辐射状太阳码布局：圆形画布/裁剪、72 条径向射线（长短交替约 1:0.62）映射标准 QR 非定位区位序列、3 个圆形牛眼（0.8:1.2:1:1.2:0.8，左上/右上/左下）+ 右下辅助定位点、中心 Logo 留白区
+- [x] 10.2 更新 `QrRender_test` sunCode 用例：径向分组/圆形裁剪、牛眼三环带像素采样、辅助定位点、`0.82R` 圆周（超出方形矩阵外接范围）深色射线采样、Logo 扩大内半径与定位点稳定、Model 2/Micro/rMQR 适配
+- [x] 10.3 同步 spec/design/需求/技术文档/README 对辐射状太阳码的描述与「非标准扫码器可识别」边界，重生成 `docs/samples/suncode.*`

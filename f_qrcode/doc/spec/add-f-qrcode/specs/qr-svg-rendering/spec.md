@@ -92,29 +92,29 @@
 - **WHEN** 基于 `rounded()` 修改 `finderShape` 后渲染
 - **THEN** 修改后的字段生效，生成 SVG 可解析
 
-### Requirement: 圆形太阳码风格（小程序码形态）
+### Requirement: 辐射状太阳码风格（小程序码形态）
 
-系统 SHALL 支持圆形太阳码风格渲染：`QrRenderOptions.layout = QrLayout.Circular` 与 `QrStyle.sunCode(...)` 预设 SHALL 启用圆形画布/背景、圆形裁剪、同心圆环定位图案（外环 1 模块、间隙 1 模块、内芯 3 模块直径，沿直径保持 1:1:3:1:1 明暗比例）与圆点数据模块；标准 QR 矩阵的模块位置与取值 SHALL 保持不变以便通用扫码器识别；SHALL 支持中心 Logo 留白（圆形裁切）并适用于 Model 2、Micro QR 与 rMQR（矩形符号按外接圆/胶囊自适应，不裁剪有效矩阵）。系统 SHALL 明确不实现微信官方 wxacode 专有协议。
+系统 SHALL 支持辐射状太阳码风格渲染：`QrLayout.Circular` 与 `QrStyle.sunCode(...)` SHALL 启用圆形画布/背景/裁剪，将标准 QR 矩阵非定位区的位序列投影到 72 条 5° 间隔径向射线（偶长奇短、约 1:0.62、共享径向步长），深色位绘制为圆头径向线段；SHALL 绘制左上/右上/左下 3 个圆形牛眼主定位点（环宽 0.8:1.2:1:1.2:0.8）与右下辅助定位点，并支持中心 Logo 留白区；SHALL 适用于 Model 2、Micro QR、rMQR。系统 SHALL 明确不实现微信官方 wxacode 专有协议；该样式改变标准方形矩阵布局，不保证被通用扫码器或微信识别。
 
-#### Scenario: 圆形太阳码默认结构
+#### Scenario: 辐射状太阳码默认结构
 
 - **WHEN** 使用 `QrStyle.sunCode()` 与 `QrLayout.Circular` 渲染 Model 2 符号
-- **THEN** SVG 可被 `SvgParser.parse` 解析，包含圆形背景/裁剪路径与三个同心圆环定位图案（每处外环 + 内芯），数据深色模块以圆形绘制，且连续两次输出字节一致
+- **THEN** SVG 可被 `SvgParser.parse` 解析，包含圆形裁剪 `qr-circle-clip`、径向射线分组 `qr-sun-rays` 与定位点分组 `qr-sun-locators`，且连续两次输出字节一致；PNG 在 `0.82 * 圆半径` 圆周上（超出原方形矩阵外接范围）采样仍出现深色射线（证明辐射排布而非方形网格）
 
-#### Scenario: 同心圆环比例与位置
+#### Scenario: 牛眼定位点比例与位置
 
-- **WHEN** 渲染 `sunCode()` 含定位图案的符号
-- **THEN** 每个定位图案的外环外半径、内半径与内芯半径分别为模块边长的 3.5、2.5、1.5 倍，圆心与对应 7×7 定位图案中心重合
+- **WHEN** 渲染 `sunCode()` 符号并解码 PNG
+- **THEN** 3 个牛眼位于画布中心周围 `(±0.52R, ±0.52R)` 的左上/右上/左下位置：中心深色、半径 `0.20R_b` 内深色、`0.20R_b..0.68R_b` 白色间隙、`0.68R_b..R_b` 深色外环；右下角存在深色辅助定位点
 
 #### Scenario: 跨符号家族与 Logo
 
 - **WHEN** 分别对 Model 2、Micro QR、rMQR 套用 `sunCode()`，并对 Model 2 传入圆形 `QrLogo`
-- **THEN** 三种符号均可生成可解析 SVG 并成功 `toPng`；rMQR 矩形矩阵所有模块位于圆形可见区域内；Logo 覆盖区域仅清除数据区模块、功能图案保持原值
+- **THEN** 三种符号均可生成可解析 SVG 并成功 `toPng`；rMQR 矩形矩阵所有模块位于圆形可见区域内；Logo 清空区外扩射线起始半径、定位点分组保持不变且 Logo 使用圆形裁切
 
 #### Scenario: 官方小程序码协议边界
 
 - **WHEN** 查阅模块文档/API 与不支持的微信 wxacode 协议请求
-- **THEN** 文档明确说明官方小程序码为专有协议不实现；`sunCode()` 仅提供标准 QR 的圆形视觉形态
+- **THEN** 文档明确说明官方小程序码为专有协议不实现；`sunCode()` 仅提供辐射状视觉风格，不保证被通用 QR 扫码器或微信识别
 
 ### Requirement: 样式校验与严格模式
 

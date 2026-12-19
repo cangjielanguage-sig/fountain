@@ -309,38 +309,56 @@ public class QrRender_test {
         let svg = code.toSvg(options: options)
         qrTestParseOk(svg)
         @Assert(svg == code.toSvg(options: options))
-        @Assert(svg.contains("qr-finder"))
-        @Assert(svg.contains("fill-rule=\"evenodd\""))
+        @Assert(svg.contains("qr-sun-rays"))
+        @Assert(svg.contains("qr-sun-locators"))
         @Assert(svg.contains("qr-circle-clip"))
         @Assert(svg.contains("clip-path=\"url(#qr-circle-clip)\""))
-        // moduleSize = 8: 外环半径 28（3.5 模块）、内孔 20（2.5）、内芯 12（1.5）
-        @Assert(svg.contains("A28 28"))
-        @Assert(svg.contains("A20 20"))
-        @Assert(svg.contains("A12 12"))
+        @Assert(!svg.contains("qr-finder"))
         let png = code.toPng(options: options)
         @Assert(png.size > 8)
         let bitmap = SvgPngDecoder.decode(png)
         @Assert(bitmap.width > 232 && bitmap.height == bitmap.width)
         @Assert(bitmap.pixel(0, 0).alpha < 0.01)
         let sunGeom = qrGeometry(code, options)
-        for (box in qrFinderBoxes(code)) {
-            let centerX = sunGeom.x0 + (Float64(box.fx) + Float64(box.size) / 2.0) * sunGeom.ms
-            let centerY = sunGeom.y0 + (Float64(box.fy) + Float64(box.size) / 2.0) * sunGeom.ms
-            @Assert(qrTestPixelDark(bitmap.pixel(Int64(centerX), Int64(centerY))))
-            @Assert(qrTestPixelLight(bitmap.pixel(Int64(centerX + 2.0 * sunGeom.ms), Int64(centerY))))
-            @Assert(qrTestPixelDark(bitmap.pixel(Int64(centerX + 3.0 * sunGeom.ms), Int64(centerY))))
-            @Assert(qrTestPixelLight(bitmap.pixel(Int64(centerX + 3.75 * sunGeom.ms), Int64(centerY))))
+        let cx = sunGeom.canvasW / 2.0
+        let cy = sunGeom.canvasH / 2.0
+        let outerR = sunGeom.circleR
+        @Assert(qrTestPixelLight(bitmap.pixel(Int64(cx), Int64(cy))))
+        let a = outerR * 0.52
+        let rb = outerR * 0.115
+        let locators: Array<Array<Float64>> = [
+            [cx - a, cy - a], [cx + a, cy - a], [cx - a, cy + a]
+        ]
+        for (loc in locators) {
+            let lx = loc[0]
+            let ly = loc[1]
+            @Assert(qrTestPixelDark(bitmap.pixel(Int64(lx), Int64(ly))))
+            @Assert(qrTestPixelLight(bitmap.pixel(Int64(lx + 0.44 * rb), Int64(ly))))
+            @Assert(qrTestPixelDark(bitmap.pixel(Int64(lx + 0.84 * rb), Int64(ly))))
+            @Assert(qrTestPixelLight(bitmap.pixel(Int64(lx + 1.12 * rb), Int64(ly))))
         }
-        // Logo 圆形裁切
+        let ax = cx + a
+        let ay = cy + a
+        @Assert(qrTestPixelDark(bitmap.pixel(Int64(ax), Int64(ay))))
+        @Assert(qrTestPixelLight(bitmap.pixel(Int64(ax + 0.40 * rb), Int64(ay))))
+        var darkSamples: Int64 = 0
+        for (deg in 0..360) {
+            let angle = Float64(deg) * 3.141592653589793 / 180.0
+            let px = Int64(cx + cos(angle) * outerR * 0.82)
+            let py = Int64(cy + sin(angle) * outerR * 0.82)
+            if (qrTestPixelDark(bitmap.pixel(px, py))) {
+                darkSamples += 1
+            }
+        }
+        @Assert(darkSamples > 8)
         let logoOptions = QrRenderOptions()
         logoOptions.style = QrStyle.sunCode(logo: Some(QrLogo(href: QR_TEST_PNG_DATA_URI, ratio: 0.2, rounding: 0.5)))
         let logoSvg = code.toSvg(options: logoOptions)
         qrTestParseOk(logoSvg)
         @Assert(logoSvg.contains("qr-logo-clip") && logoSvg.contains("data:image/png;base64,"))
         @Assert(code.toPng(options: logoOptions).size > 8)
-        @Assert(qrTestGroupPaths(logoSvg, "qr-finder") == qrTestGroupPaths(svg, "qr-finder"))
-        @Assert(qrTestGroupPathCount(logoSvg, "qr-data") < qrTestGroupPathCount(svg, "qr-data"))
-        // Micro QR
+        @Assert(qrTestGroupPaths(logoSvg, "qr-sun-locators") == qrTestGroupPaths(svg, "qr-sun-locators"))
+        @Assert(qrTestGroupPaths(logoSvg, "qr-sun-rays") != qrTestGroupPaths(svg, "qr-sun-rays"))
         let microOptions = QrEncodeOptions()
         microOptions.family = QrFamily.MicroQr
         microOptions.version = Some(QrVersion.Micro(2))
@@ -350,7 +368,6 @@ public class QrRender_test {
         microRender.style = QrStyle.sunCode()
         qrTestParseOk(micro.toSvg(options: microRender))
         @Assert(micro.toPng(options: microRender).size > 8)
-        // rMQR：矩形矩阵需完全落在圆形内
         let rmqrOptions = QrEncodeOptions()
         rmqrOptions.family = QrFamily.Rmqr
         rmqrOptions.version = Some(QrVersion.Rmqr(7, 43))

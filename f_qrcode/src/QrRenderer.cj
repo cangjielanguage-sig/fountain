@@ -686,6 +686,171 @@ func qrCellCleared(code: QrCode, x: Int64, y: Int64, geom: QrRenderGeometry, log
         cy >= logoBox.clearY && cy <= logoBox.clearY + logoBox.clearSize
 }
 
+
+func qrCollectSunBits(code: QrCode): Array<Bool> {
+    let boxes = qrFinderBoxes(code)
+    let bits = ArrayList<Bool>()
+    for (y in 0..code.height()) {
+        for (x in 0..code.width()) {
+            if (qrInFinderBox(x, y, boxes)) {
+                continue
+            }
+            bits.add(code.moduleAt(x, y))
+        }
+    }
+    bits.toArray()
+}
+
+func qrComputeSunRayLengths(totalCells: Int64, rayCount: Int64): Array<Int64> {
+    let weights = Array<Float64>(rayCount, repeat: 0.0)
+    var totalWeight = 0.0
+    for (i in 0..rayCount) {
+        let w = if ((i % 2) == 0) {
+            1.0
+        } else {
+            0.62
+        }
+        weights[i] = w
+        totalWeight += w
+    }
+    let base = Float64(totalCells) / totalWeight
+    let lengths = Array<Int64>(rayCount, repeat: 0)
+    let fractions = Array<Float64>(rayCount, repeat: 0.0)
+    var assigned: Int64 = 0
+    for (i in 0..rayCount) {
+        let raw = weights[i] * base
+        var count = Int64(raw)
+        if (count < 1) {
+            count = 1
+        }
+        lengths[i] = count
+        fractions[i] = raw - Float64(count)
+        assigned += count
+    }
+    var diff = totalCells - assigned
+    while (diff > 0) {
+        var best = 0
+        var bestFrac = -1000000.0
+        for (i in 0..rayCount) {
+            if (fractions[i] > bestFrac) {
+                bestFrac = fractions[i]
+                best = i
+            }
+        }
+        lengths[best] += 1
+        fractions[best] -= 1.0
+        diff -= 1
+    }
+    while (diff < 0) {
+        var worst = -1
+        var worstFrac = 1000000.0
+        for (i in 0..rayCount) {
+            if (lengths[i] > 1 && fractions[i] < worstFrac) {
+                worstFrac = fractions[i]
+                worst = i
+            }
+        }
+        if (worst < 0) {
+            break
+        }
+        lengths[worst] -= 1
+        fractions[worst] += 1.0
+        diff += 1
+    }
+    lengths
+}
+
+func qrDrawRadialSunCode(
+    builder: SvgBuilder, code: QrCode, geom: QrRenderGeometry, logoBox: QrLogoBox,
+    fgPaint: String, finderOuterPaint: String, finderInnerPaint: String, knockoutPaint: String
+): Unit {
+    let cx = geom.canvasW / 2.0
+    let cy = geom.canvasH / 2.0
+    let outerR = geom.circleR
+    let bits = qrCollectSunBits(code)
+    let rayCount: Int64 = 72
+    let lengths = qrComputeSunRayLengths(bits.size, rayCount)
+    var maxLen: Int64 = 1
+    for (length in lengths) {
+        if (length > maxLen) {
+            maxLen = length
+        }
+    }
+    var rIn = outerR * 0.12
+    if (logoBox.hasLogo) {
+        let logoClearR = logoBox.clearSize * 0.70710678
+        if (logoClearR > rIn) {
+            rIn = logoClearR
+        }
+    }
+    let rOut = outerR * 0.90
+    let span = rOut - rIn
+    let cellSize = span / Float64(maxLen)
+    let rayWidth = qrMinF(cellSize * 0.50, outerR * 0.030)
+    builder.group(id: "qr-sun-rays")
+    let raySb = StringBuilder()
+    var cursor = 0
+    let tau = 6.283185307179586
+    let half = 1.5707963267948966
+    for (ray in 0..rayCount) {
+        let len = lengths[ray]
+        let theta = -half + Float64(ray) * tau / Float64(rayCount)
+        let cosT = cos(theta)
+        let sinT = sin(theta)
+        for (k in 0..len) {
+            if (cursor >= bits.size) {
+                break
+            }
+            let dark = bits[cursor]
+            cursor += 1
+            if (!dark) {
+                continue
+            }
+            let r0 = rIn + Float64(k) * cellSize + cellSize * 0.18
+            let r1 = rIn + Float64(k + 1) * cellSize - cellSize * 0.18
+            if (r1 > r0) {
+                raySb.append("M${qrN(cx + cosT * r0)} ${qrN(cy + sinT * r0)} L${qrN(cx + cosT * r1)} ${qrN(cy + sinT * r1)} ")
+            }
+        }
+    }
+    if (raySb.toString().size > 0) {
+        let p = builder.path(d: raySb.toString())
+        p.stroke(fgPaint)
+        p.strokeWidth(rayWidth)
+        p.attr("stroke-linecap", "round")
+    }
+    builder.end()
+    builder.group(id: "qr-sun-locators")
+    let a = outerR * 0.52
+    let rb = outerR * 0.115
+    let locators: Array<Array<Float64>> = [
+        [cx - a, cy - a], [cx + a, cy - a], [cx - a, cy + a]
+    ]
+    for (loc in locators) {
+        let lx = loc[0]
+        let ly = loc[1]
+        let knock = StringBuilder()
+        qrAppendCircle(knock, lx, ly, rb * 1.28)
+        builder.path(d: knock.toString()).fill(knockoutPaint)
+        let ring = StringBuilder()
+        qrAppendCircle(ring, lx, ly, rb)
+        qrAppendCircle(ring, lx, ly, rb * 0.68)
+        builder.path(d: ring.toString()).attr("fill-rule", "evenodd").fill(finderOuterPaint)
+        let core = StringBuilder()
+        qrAppendCircle(core, lx, ly, rb * 0.20)
+        builder.path(d: core.toString()).fill(finderInnerPaint)
+    }
+    let ax = cx + a
+    let ay = cy + a
+    let auxKnock = StringBuilder()
+    qrAppendCircle(auxKnock, ax, ay, rb * 0.55)
+    builder.path(d: auxKnock.toString()).fill(knockoutPaint)
+    let auxDot = StringBuilder()
+    qrAppendCircle(auxDot, ax, ay, rb * 0.24)
+    builder.path(d: auxDot.toString()).fill(finderOuterPaint)
+    builder.end()
+}
+
 func qrBuildSvgDocument(code: QrCode, options: QrRenderOptions): SvgDocument {
     let warnings = QrStyleValidator.validate(code, options)
     if (options.strict && warnings.size > 0) {
@@ -783,89 +948,99 @@ func qrBuildSvgDocument(code: QrCode, options: QrRenderOptions): SvgDocument {
             qrRenderBackground(builder, innerBgShape, paint, geom.canvasW, geom.canvasH, 0.0, None)
         case None => ()
     }
-    // 模块分类
     let logoBox = qrLogoBox(code, options, geom)
-    let boxes = qrFinderBoxes(code)
-    let dataCells = ArrayList<QrCell>()
-    let alignmentCells = ArrayList<QrCell>()
-    let timingCells = ArrayList<QrCell>()
-    let finderExtraCells = ArrayList<QrCell>()
-    for (y in 0..code.height()) {
-        for (x in 0..code.width()) {
-            if (!code.moduleAt(x, y)) {
-                continue
-            }
-            let kind = qrModuleKind(code, x, y, boxes)
-            if (kind == 1) {
-                continue
-            }
-            if (qrCellCleared(code, x, y, geom, logoBox)) {
-                continue
-            }
-            let cell = QrCell(x: x, y: y)
-            if (kind == 2) {
-                alignmentCells.add(cell)
-            } else if (kind == 3) {
-                timingCells.add(cell)
-            } else if (kind == 4) {
-                finderExtraCells.add(cell)
-            } else {
-                dataCells.add(cell)
-            }
-        }
-    }
-    let dataShape = style.dataShape
-    let alignmentShape = match (style.alignmentShape) {
-        case Some(shape) => shape
-        case None => style.dataShape
-    }
-    let timingShape = match (style.timingShape) {
-        case Some(shape) => shape
-        case None => style.dataShape
-    }
-    let alignmentPaint = qrResolvePaint(style.alignmentColor, fgPaint, fgColor)
-    let timingPaint = qrResolvePaint(style.timingColor, fgPaint, fgColor)
     let finderOuterPaint = qrResolvePaint(style.finderOuterColor, fgPaint, fgColor)
     let finderInnerPaint = qrResolvePaint(style.finderInnerColor, fgPaint, fgColor)
-    // 数据模块
-    builder.group(id: "qr-data")
-    qrDrawCells(builder, dataCells, dataShape, fgPaint, geom, style.moduleInset, code.width(), code.height())
-    builder.end()
-    // 校正图案
-    if (alignmentCells.size > 0) {
-        builder.group(id: "qr-alignment")
-        qrDrawCells(builder, alignmentCells, alignmentShape, alignmentPaint, geom, style.moduleInset, code.width(), code.height())
-        builder.end()
-    }
-    // 时序图案
-    if (timingCells.size > 0) {
-        builder.group(id: "qr-timing")
-        qrDrawCells(builder, timingCells, timingShape, timingPaint, geom, style.moduleInset, code.width(), code.height())
-        builder.end()
-    }
-    // 定位图案（圆形布局强制使用同心圆环样式）
-    let finderShape = if (geom.circular) {
-        match (style.finderShape) {
-            case QrFinderShape.Square => QrFinderShape.Circle
-            case other => other
+    if (geom.circular) {
+        let bgSolidColor = match (bgOption) {
+            case Some(value) => qrValidColorOr(value, "#ffffff")
+            case None => "#ffffff"
         }
+        qrDrawRadialSunCode(
+            builder, code, geom, logoBox, fgPaint, finderOuterPaint, finderInnerPaint, bgSolidColor
+        )
     } else {
-        style.finderShape
+        // 模块分类
+        let boxes = qrFinderBoxes(code)
+        let dataCells = ArrayList<QrCell>()
+        let alignmentCells = ArrayList<QrCell>()
+        let timingCells = ArrayList<QrCell>()
+        let finderExtraCells = ArrayList<QrCell>()
+        for (y in 0..code.height()) {
+            for (x in 0..code.width()) {
+                if (!code.moduleAt(x, y)) {
+                    continue
+                }
+                let kind = qrModuleKind(code, x, y, boxes)
+                if (kind == 1) {
+                    continue
+                }
+                if (qrCellCleared(code, x, y, geom, logoBox)) {
+                    continue
+                }
+                let cell = QrCell(x: x, y: y)
+                if (kind == 2) {
+                    alignmentCells.add(cell)
+                } else if (kind == 3) {
+                    timingCells.add(cell)
+                } else if (kind == 4) {
+                    finderExtraCells.add(cell)
+                } else {
+                    dataCells.add(cell)
+                }
+            }
+        }
+        let dataShape = style.dataShape
+        let alignmentShape = match (style.alignmentShape) {
+            case Some(shape) => shape
+            case None => style.dataShape
+        }
+        let timingShape = match (style.timingShape) {
+            case Some(shape) => shape
+            case None => style.dataShape
+        }
+        let alignmentPaint = qrResolvePaint(style.alignmentColor, fgPaint, fgColor)
+        let timingPaint = qrResolvePaint(style.timingColor, fgPaint, fgColor)
+        // 数据模块
+        builder.group(id: "qr-data")
+        qrDrawCells(builder, dataCells, dataShape, fgPaint, geom, style.moduleInset, code.width(), code.height())
+        builder.end()
+        // 校正图案
+        if (alignmentCells.size > 0) {
+            builder.group(id: "qr-alignment")
+            qrDrawCells(builder, alignmentCells, alignmentShape, alignmentPaint, geom, style.moduleInset, code.width(), code.height())
+            builder.end()
+        }
+        // 时序图案
+        if (timingCells.size > 0) {
+            builder.group(id: "qr-timing")
+            qrDrawCells(builder, timingCells, timingShape, timingPaint, geom, style.moduleInset, code.width(), code.height())
+            builder.end()
+        }
+        // 定位图案（圆形布局强制使用同心圆环样式）
+        let finderShape = if (geom.circular) {
+            match (style.finderShape) {
+                case QrFinderShape.Square => QrFinderShape.Circle
+                case other => other
+            }
+        } else {
+            style.finderShape
+        }
+        builder.group(id: "qr-finder")
+        for (box in boxes) {
+            qrRenderFinder(
+                builder, finderShape, finderOuterPaint, finderInnerPaint,
+                Float64(box.fx), Float64(box.fy), Float64(box.size), geom
+            )
+        }
+        if (finderExtraCells.size > 0) {
+            qrDrawCells(
+                builder, finderExtraCells, dataShape, finderOuterPaint, geom,
+                style.moduleInset, code.width(), code.height()
+            )
+        }
+        builder.end()
     }
-    builder.group(id: "qr-finder")
-    for (box in boxes) {
-        qrRenderFinder(
-            builder, finderShape, finderOuterPaint, finderInnerPaint,
-            Float64(box.fx), Float64(box.fy), Float64(box.size), geom
-        )
-    }
-    if (finderExtraCells.size > 0) {
-        qrDrawCells(
-            builder, finderExtraCells, dataShape, finderOuterPaint, geom,
-            style.moduleInset, code.width(), code.height()
-        )
-    }
-    builder.end()
     // Logo
     match (style.logo) {
         case Some(logo) =>

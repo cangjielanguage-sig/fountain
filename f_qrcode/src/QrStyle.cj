@@ -288,6 +288,7 @@ public class QrStyle {
     public var frameStyle: ?QrFrame
     public var shadow: Bool
     public var glow: Bool
+    /** 是否启用辐射状太阳码布局（`sunCode()` 预设）；等同于 `QrLayout.Circular`。 */
     public var circular: Bool
 
     public init() {

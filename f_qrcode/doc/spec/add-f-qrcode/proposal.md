@@ -15,10 +15,10 @@ fountain 现有 `f_xml`、`f_svg`、`f_chart` 等文档与图形模块，却没�
 - 新增基于 `f_svg` 的渲染层：经典 SVG（`SvgBuilder`/`SvgDocument`/`SvgWriter` 生成，不手拼 XML）、PNG（`SvgRenderer` + `SvgPngEncoder`），以及异形/艺术化样式：
   - 模块形状（Square/RoundedSquare/Circle/Diamond/Triangle/Hexagon/Star/Leaf/Connected/CustomPath）、定位图案样式、对齐/时序样式、区域配色；
   - 线性/径向渐变、异形背景与轮廓（圆角/圆形/胶囊/六边形/自定义 clipPath）、阴影/发光；
-  - 中心 Logo（PNG data URI，清模块与纠错告警）、框架/标题文字（FrameQR 风格）、**圆形太阳码风格（`QrStyle.sunCode()`，微信小程序码形态：圆形画布/背景、同心圆环定位图案、圆点模块、中心 Logo 留白）**、样式预设；
+  - 中心 Logo（PNG data URI，清模块与纠错告警）、框架/标题文字（FrameQR 风格）、**辐射状太阳码风格（`QrStyle.sunCode()`，微信小程序码形态：圆形画布/裁剪、72 条长短交替径向射线承载非定位区位序列、3 个圆形牛眼 + 右下辅助定位点、中心 Logo 留白；非标准方形矩阵布局）**、样式预设；
   - `QrStyleValidator` 可扫描性告警与 `strict` 模式。
 - 新增文档与规格：`f_qrcode/docs/需求文档.md`、`f_qrcode/docs/技术文档.md`、README 中英成对（含**示例展示**：每种二维码的生成代码、仓库内生成结果文件 `f_qrcode/docs/samples/` 与生成原文）、根 README 模块表、本变更四件套落盘 `f_qrcode/doc/spec/add-f-qrcode/`。
-- 明确不覆盖：Model 1、iQR/FrameQR/SQRC/LogoQ 等专有加密码制、**官方微信小程序码（wxacode）协议（编码格式未公开，仅提供圆形太阳码风格视觉渲染，不伪造协议）**、Data Matrix/Aztec/PDF417/Han Xin 等非 QR 家族二维条码、位图识别解码（详见需求文档 §2.2）。
+- 明确不覆盖：Model 1、iQR/FrameQR/SQRC/LogoQ 等专有加密码制、**官方微信小程序码（wxacode）协议（编码格式未公开，仅提供辐射状太阳码视觉风格渲染，不保证通用扫码器/微信识别，不伪造协议）**、Data Matrix/Aztec/PDF417/Han Xin 等非 QR 家族二维条码、位图识别解码（详见需求文档 §2.2）。
 
 ## Capabilities
 
