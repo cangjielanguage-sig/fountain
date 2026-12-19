@@ -3,7 +3,7 @@
 与类型无关的键命令：`DEL`/`EXISTS`/`EXPIRE` 家族、`TYPE`、`OBJECT`、`SCAN`/`RANDOMKEY`、`COPY`/`MOVE`/`RENAME`/`MIGRATE`、`DUMP`/`RESTORE`/`TOUCH`/`UNLINK`、8.x 的 `BLESS` 系列。
 
 - Redis 命令组：`generic`
-- 返回类型：已定 **35** 条 / 待核定 **4** 条（`T`）
+- 返回类型：已定 **37** 条 / 待核定 **2** 条（`T`）
 - 命令数：**39**（含容器命令与子命令）
 - 数据来源：`redis/docs` 命令库（Redis 8.12），★ 标记表示 8.12 新增或变更
 
@@ -40,8 +40,8 @@
 | `RENAMENX` | `renamenx` | `RENAMENX key newkey` | O(1) | `W · 1,2` | `Bool` | 1.0.0 |
 | `RESTORE` | `restore` | `RESTORE key ttl serialized-value REPLACE ABSTTL [IDLETIME seconds] [FREQ frequency]` | O(1) to create the new key and additional O(… | `W · 1` | `Bool` | 2.6.0 |
 | `SCAN` | `scan` | `SCAN cursor [MATCH pattern] [COUNT count] [TYPE type]` | O(1) for every call | `R · —` | `(Int64, ArrayList<String>)` | 2.8.0 |
-| `SORT` | `sort` | `SORT key [BY pattern] [LIMIT offset count] [GET pattern ...] [ASC \| DESC] ALPHA [STORE destination]` | O(N+M*log(M) ) where N is the number of elem… | `W · 1,?` | `ArrayList<String>`（待核定） | 1.0.0 |
-| `SORT_RO` | `sortRo` | `SORT_RO key [BY pattern] [LIMIT offset count] [GET pattern ...] [ASC \| DESC] ALPHA` | O(N+M*log(M) ) where N is the number of elem… | `R · 1,?` | `ArrayList<String>`（待核定） | 7.0.0 |
+| `SORT` | `sort` | `SORT key [BY pattern] [LIMIT offset count] [GET pattern ...] [ASC \| DESC] ALPHA [STORE destination]` | O(N+M*log(M) ) where N is the number of elem… | `W · 1,?` | `ArrayList<String>` | 1.0.0 |
+| `SORT_RO` | `sortRo` | `SORT_RO key [BY pattern] [LIMIT offset count] [GET pattern ...] [ASC \| DESC] ALPHA` | O(N+M*log(M) ) where N is the number of elem… | `R · 1,?` | `ArrayList<String>` | 7.0.0 |
 | `TOUCH` | `touch` | `TOUCH key ...` | O(N) where N is the number of keys that will… | `R · 1..N` | `Int64` | 3.2.1 |
 | `TTL` | `ttl` | `TTL key` | O(1) | `R · 1` | `Int64` | 1.0.0 |
 | `TYPE` | `typeCmd` | `TYPE key` | O(1) | `R · 1` | `String` | 1.0.0 |
@@ -155,7 +155,7 @@ public interface GenericCommand {
         desc!: Bool = false,
         alphaSorting!: Bool = false,
         storeDestination!: ?String = None
-    ): ArrayList<String>  // 返回类型待核定
+    ): ArrayList<String>
     func sortRo(
         key: String,
         byPattern!: ?String = None,
@@ -165,7 +165,7 @@ public interface GenericCommand {
         asc!: Bool = false,
         desc!: Bool = false,
         alphaSorting!: Bool = false
-    ): ArrayList<String>  // 返回类型待核定
+    ): ArrayList<String>
     func touch(keys: Array<String>): Int64
     func ttl(key: String): Int64
     func typeCmd(key: String): String

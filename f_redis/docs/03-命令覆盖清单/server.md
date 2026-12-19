@@ -3,7 +3,7 @@
 实例管理命令：持久化（`BGSAVE`/`SAVE`/`BGREWRITEAOF`）、复制（`REPLICAOF`/`FAILOVER`）、配置（`CONFIG`）、ACL、`INFO`/`MONITOR`/`SLOWLOG` 等。多数命令无键、需管理员权限。
 
 - Redis 命令组：`server`
-- 返回类型：已定 **66** 条 / 待核定 **25** 条（`T`）
+- 返回类型：已定 **73** 条 / 待核定 **18** 条（`T`）
 - 命令数：**91**（含容器命令与子命令）
 - 数据来源：`redis/docs` 命令库（Redis 8.12），★ 标记表示 8.12 新增或变更
 
@@ -14,11 +14,11 @@
 | `ACL DELUSER` | `aclDeluser` | `ACL DELUSER username ...` | O(1) amortized time considering the typical… | `AS · —` | `Int64` | 6.0.0 |
 | `ACL DRYRUN` | `aclDryrun` | `ACL DRYRUN username command [arg ...]` | O(1) | `AS · —` | `String` | 7.0.0 |
 | `ACL GENPASS` | `aclGenpass` | `ACL GENPASS [bits]` | O(1) | `S · —` | `String` | 6.0.0 |
-| `ACL GETUSER` | `aclGetuser` | `ACL GETUSER username` | O(N) | `AS · —` | `?AclUser`（待核定） | 6.0.0 |
+| `ACL GETUSER` | `aclGetuser` | `ACL GETUSER username` | O(N) | `AS · —` | `?AclUser` | 6.0.0 |
 | `ACL HELP` | `aclHelp` | `ACL HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 6.0.0 |
 | `ACL LIST` | `aclList` | `ACL LIST <见官方文档>` | O(N) | `AS · —` | `ArrayList<String>` | 6.0.0 |
 | `ACL LOAD` | `aclLoad` | `ACL LOAD <见官方文档>` | O(N) | `AS · —` | `Bool` | 6.0.0 |
-| `ACL LOG` | `aclLog` | `ACL LOG [count \| RESET]` | O(N) with N being the number of entries shown | `AS · —` | `ArrayList<HashMap<String, String>>`（待核定） | 6.0.0 |
+| `ACL LOG` | `aclLog` | `ACL LOG [count \| RESET]` | O(N) with N being the number of entries shown | `AS · —` | `ArrayList<HashMap<String, String>>` | 6.0.0 |
 | `ACL SAVE` | `aclSave` | `ACL SAVE <见官方文档>` | O(N) | `AS · —` | `Bool` | 6.0.0 |
 | `ACL SETUSER` | `aclSetuser` | `ACL SETUSER username [rule ...]` | O(N) | `AS · —` | `Bool` | 6.0.0 |
 | `ACL USERS` | `aclUsers` | `ACL USERS <见官方文档>` | O(N) | `AS · —` | `ArrayList<String>` | 6.0.0 |
@@ -66,7 +66,7 @@
 | `LATENCY HELP` | `latencyHelp` | `LATENCY HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 2.8.13 |
 | `LATENCY HISTOGRAM` | `latencyHistogram` | `LATENCY HISTOGRAM [command ...]` | O(N) where N is the number of commands with… | `AS · —` | `T`（待核定） | 7.0.0 |
 | `LATENCY HISTORY` | `latencyHistory` | `LATENCY HISTORY event` | O(1) | `AS · —` | `ArrayList<(Int64, Int64)>` | 2.8.13 |
-| `LATENCY LATEST` | `latencyLatest` | `LATENCY LATEST <见官方文档>` | O(1) | `AS · —` | `ArrayList<LatencyEvent>`（待核定） | 2.8.13 |
+| `LATENCY LATEST` | `latencyLatest` | `LATENCY LATEST <见官方文档>` | O(1) | `AS · —` | `ArrayList<LatencyEvent>` | 2.8.13 |
 | `LATENCY RESET` | `latencyReset` | `LATENCY RESET [event ...]` | O(1) | `AS · —` | `Int64` | 2.8.13 |
 | `LOLWUT` | `lolwut` | `LOLWUT [VERSION version]` | — | `R · —` | `String` | 5.0.0 |
 | `MEMORY` | `memory` | `MEMORY <见官方文档>` | Depends on subcommand. | `— · —` | `T`（待核定） | 4.0.0 |
@@ -74,17 +74,17 @@
 | `MEMORY HELP` | `memoryHelp` | `MEMORY HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 4.0.0 |
 | `MEMORY MALLOC-STATS` | `memoryMallocStats` | `MEMORY MALLOC-STATS <见官方文档>` | Depends on how much memory is allocated, cou… | `— · —` | `String` | 4.0.0 |
 | `MEMORY PURGE` | `memoryPurge` | `MEMORY PURGE <见官方文档>` | Depends on how much memory is allocated, cou… | `— · —` | `Bool` | 4.0.0 |
-| `MEMORY STATS` | `memoryStats` | `MEMORY STATS <见官方文档>` | O(1) | `— · —` | `HashMap<String, String>`（待核定） | 4.0.0 |
+| `MEMORY STATS` | `memoryStats` | `MEMORY STATS <见官方文档>` | O(1) | `— · —` | `HashMap<String, String>` | 4.0.0 |
 | `MEMORY USAGE` | `memoryUsage` | `MEMORY USAGE key [SAMPLES count]` | O(N) where N is the number of samples | `R · 2` | `Int64` | 4.0.0 |
 | `MODULE` | `module` | `MODULE <见官方文档>` | Depends on subcommand. | `— · —` | `T`（待核定） | 4.0.0 |
 | `MODULE HELP` | `moduleHelp` | `MODULE HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 5.0.0 |
-| `MODULE LIST` | `moduleList` | `MODULE LIST <见官方文档>` | O(N) where N is the number of loaded modules | `AS · —` | `ArrayList<HashMap<String, String>>`（待核定） | 4.0.0 |
+| `MODULE LIST` | `moduleList` | `MODULE LIST <见官方文档>` | O(N) where N is the number of loaded modules | `AS · —` | `ArrayList<HashMap<String, String>>` | 4.0.0 |
 | `MODULE LOAD` | `moduleLoad` | `MODULE LOAD path [arg ...]` | O(1) | `AS · —` | `Bool` | 4.0.0 |
 | `MODULE LOADEX` | `moduleLoadex` | `MODULE LOADEX path [CONFIG name value ...] [ARGS args ...]` | O(1) | `AS · —` | `Bool` | 7.0.0 |
 | `MODULE UNLOAD` | `moduleUnload` | `MODULE UNLOAD name` | O(1) | `AS · —` | `Bool` | 4.0.0 |
 | `MONITOR` | `monitor` | `MONITOR <见官方文档>` | — | `AS · —` | `Bool` | 1.0.0 |
 | `PSYNC` | `psync` | `PSYNC replicationid offset` | — | `AS · —` | `String` | 2.8.0 |
-| `REPLCONF` | `replconf` | `REPLCONF <见官方文档>` | O(1) | `AS · —` | `String`（待核定） | 3.0.0 |
+| `REPLCONF` | `replconf` | `REPLCONF <见官方文档>` | O(1) | `AS · —` | `String` | 3.0.0 |
 | `REPLICAOF` | `replicaof` | `REPLICAOF host port \| NO ONE` | O(1) | `AS · —` | `Bool` | 5.0.0 |
 | `RESTORE-ASKING` | `restoreAsking` | `RESTORE-ASKING key ttl serialized-value REPLACE ABSTTL [IDLETIME seconds] [FREQ frequency]` | O(1) to create the new key and additional O(… | `W · 1` | `Bool` | 3.0.0 |
 | `ROLE` | `role` | `ROLE <见官方文档>` | O(1) | `S · —` | `T`（待核定） | 2.8.12 |
@@ -92,7 +92,7 @@
 | `SHUTDOWN` | `shutdown` | `SHUTDOWN [NOSAVE \| SAVE] NOW FORCE ABORT` | O(N) when saving, where N is the total numbe… | `AS · —` | `Bool` | 1.0.0 |
 | `SLAVEOF` | `slaveof` | `SLAVEOF host port \| NO ONE` | O(1) | `AS · —` | `Bool` | 1.0.0 |
 | `SLOWLOG` | `slowlog` | `SLOWLOG <见官方文档>` | Depends on subcommand. | `— · —` | `T`（待核定） | 2.2.12 |
-| `SLOWLOG GET` | `slowlogGet` | `SLOWLOG GET [count]` | O(N) where N is the number of entries returned | `A · —` | `ArrayList<SlowlogEntry>`（待核定） | 2.2.12 |
+| `SLOWLOG GET` | `slowlogGet` | `SLOWLOG GET [count]` | O(N) where N is the number of entries returned | `A · —` | `ArrayList<SlowlogEntry>` | 2.2.12 |
 | `SLOWLOG HELP` | `slowlogHelp` | `SLOWLOG HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 6.2.0 |
 | `SLOWLOG LEN` | `slowlogLen` | `SLOWLOG LEN <见官方文档>` | O(1) | `A · —` | `Int64` | 2.2.12 |
 | `SLOWLOG RESET` | `slowlogReset` | `SLOWLOG RESET <见官方文档>` | O(N) where N is the number of entries in the… | `A · —` | `Bool` | 2.2.12 |
@@ -111,11 +111,11 @@ public interface ServerCommand {
     func aclDeluser(usernames: Array<String>): Int64
     func aclDryrun(username: String, command: String, args!: Array<String> = []): String
     func aclGenpass(bits!: ?Int64 = None): String
-    func aclGetuser(username: String): ?AclUser  // 返回类型待核定
+    func aclGetuser(username: String): ?AclUser
     func aclHelp(): ArrayList<String>
     func aclList(): ArrayList<String>
     func aclLoad(): Bool
-    func aclLog(count!: ?Int64 = None, reset!: Bool = false): ArrayList<HashMap<String, String>>  // 返回类型待核定
+    func aclLog(count!: ?Int64 = None, reset!: Bool = false): ArrayList<HashMap<String, String>>
     func aclSave(): Bool
     func aclSetuser(username: String, rules!: Array<String> = []): Bool
     func aclUsers(): ArrayList<String>
@@ -187,7 +187,7 @@ public interface ServerCommand {
     func latencyHelp(): ArrayList<String>
     func latencyHistogram(commands!: Array<String> = []): T  // 返回类型待核定
     func latencyHistory(event: String): ArrayList<(Int64, Int64)>
-    func latencyLatest(): ArrayList<LatencyEvent>  // 返回类型待核定
+    func latencyLatest(): ArrayList<LatencyEvent>
     func latencyReset(events!: Array<String> = []): Int64
     func lolwut(version!: ?Int64 = None): String
     // 容器命令兜底：子命令均已具名方法
@@ -196,18 +196,18 @@ public interface ServerCommand {
     func memoryHelp(): ArrayList<String>
     func memoryMallocStats(): String
     func memoryPurge(): Bool
-    func memoryStats(): HashMap<String, String>  // 返回类型待核定
+    func memoryStats(): HashMap<String, String>
     func memoryUsage(key: String, samplesCount!: ?Int64 = None): Int64
     // 容器命令兜底：子命令均已具名方法
     func module(args: Array<String>): T  // 返回类型待核定
     func moduleHelp(): ArrayList<String>
-    func moduleList(): ArrayList<HashMap<String, String>>  // 返回类型待核定
+    func moduleList(): ArrayList<HashMap<String, String>>
     func moduleLoad(path: String, args!: Array<String> = []): Bool
     func moduleLoadex(path: String, names!: Array<(String, String)> = [], args!: Array<String> = []): Bool
     func moduleUnload(name: String): Bool
     func monitor(): Bool
     func psync(replicationid: String, offset: Int64): String
-    func replconf(): String  // 返回类型待核定
+    func replconf(): String
     func replicaof(
         host!: ?String = None,
         port!: ?Int64 = None,
@@ -240,7 +240,7 @@ public interface ServerCommand {
     ): Bool
     // 容器命令兜底：子命令均已具名方法
     func slowlog(args: Array<String>): T  // 返回类型待核定
-    func slowlogGet(count!: ?Int64 = None): ArrayList<SlowlogEntry>  // 返回类型待核定
+    func slowlogGet(count!: ?Int64 = None): ArrayList<SlowlogEntry>
     func slowlogHelp(): ArrayList<String>
     func slowlogLen(): Int64
     func slowlogReset(): Bool

@@ -83,6 +83,50 @@ protected class HashRing {
         return owner.get(h)
     }
 
+    /**
+     * 路由并跳过"不被 accept 接受"的残留节点（规范：环上残留条目）。
+     * 从键哈希位置按环序扫描，第一个被接受的 owner 胜出；沿途被拒绝的 peer 收进返回的 stale 列表，
+     * 供调用方在持锁下惰性清理（removeNode），不把命令发往对应池已不存在的节点。
+     */
+    protected func routeSkippingStale(key: String, accept: (String) -> Bool): (?(String), ArrayList<String>) {
+        let stale = ArrayList<String>()
+        if (vkeys.size == 0) {
+            return (None, stale)
+        }
+        let n = vkeys.size
+        let start = lowerBound(murmurHash(key))
+        var step: Int64 = 0
+        while (step < n) {
+            let idx = (start + step) % n
+            let h = vkeys[idx]
+            match (owner.get(h)) {
+                case Some(p) =>
+                    if (accept(p)) {
+                        return (Some(p), stale)
+                    }
+                    if (!stale.contains(p)) {
+                        stale.add(p)
+                    }
+                case None => ()
+            }
+            step += 1
+        }
+        return (None, stale)
+    }
+
+    /** 清理所有不被 accept 接受（如对应池已不存在）的节点及其全部虚拟节点（调用方持锁）。 */
+    protected func pruneMissing(accept: (String) -> Bool): Unit {
+        let bad = ArrayList<String>()
+        for ((p, _) in nodes) {
+            if (!accept(p)) {
+                bad.add(p)
+            }
+        }
+        for (p in bad) {
+            removeNode(p)
+        }
+    }
+
     protected func virtualNodeCount(): Int64 {
         return vkeys.size
     }

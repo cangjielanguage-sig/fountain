@@ -10,10 +10,11 @@ You may obtain a copy of the License at
 package fountain::f_redis.pool
 
 import std.collection.{ArrayList, HashMap, HashSet}
+import std.convert.*
 import std.sync.*
 import std.time.*
 import fountain::f_redis.config.EndpointConfig
-import fountain::f_redis.exception.{PoolExhaustedException, RedisErrorException}
+import fountain::f_redis.exception.{BroadcastException, PoolExhaustedException, RedisErrorException}
 import fountain::f_redis.ring.{HashRing, sameNodeOrThrow}
 
 /**
@@ -152,19 +153,22 @@ public class MultiMasterSlavePool {
         return downShards.contains(peer)
     }
 
-    /** 键所属分片（主节点 `host:port`）。 */
+    /** 键所属分片（主节点 `host:port`）。环上残留的无分片条目跳过并惰性清理。 */
     func peerOf(key: String): String {
-        match (ring.route(key)) {
-            case Some(p) => p
-            case None => throw RedisErrorException("hash ring is empty")
+        synchronized(mutex) {
+            let (found, stale) = ring.routeSkippingStale(key, { p: String => masters.contains(p) })
+            for (s in stale) {
+                ring.removeNode(s)
+            }
+            match (found) {
+                case Some(p) => return p
+                case None => throw RedisErrorException("hash ring is empty")
+            }
         }
     }
 
-    /** 无键命令广播到每个分片的 active 主节点（节点字典序；失败清单/allowPartial 语义同 MultiPool）。 */
-    public func broadcast(command: String, args: Array<String>, allowPartial!: Bool = false): BroadcastResult {
-        if (closed) {
-            throw PoolExhaustedException("multi master-slave pool is closed")
-        }
+    /** 分片名（主节点 host:port）字典序快照。 */
+    private func sortedMasters(): ArrayList<String> {
         let order = ArrayList<String>()
         for ((k, _) in masters) {
             order.add(k)
@@ -180,6 +184,34 @@ public class MultiMasterSlavePool {
             order[j + 1] = v
             i += 1
         }
+        return order
+    }
+
+    /** 扫描模式键遍历：逐分片推进 SCAN 游标链（每分片内 Keeps MasterSlavePool 的固定走主语义）。 */
+    public func keyIteratorByScan(matchPattern!: ?String = None, count!: Int64 = 10,
+                                  dedup!: Bool = true): KeyIterator {
+        let nodes = sortedMasters()
+        let shards = masters
+        let pat = matchPattern
+        return KeyIterator.byScan(nodes.toArray(), { n: String, cur: String, c: Int64 =>
+            let (next, ks) = shards[n].scan(Int64.parse(cur), matchCmdPattern: pat, count: c)
+            return (next.toString(), ks)
+        }, count: count, dedup: dedup)
+    }
+
+    /** 一次性模式键遍历：逐分片 KEYS 并去重（仅适合小库/离线任务）。 */
+    public func keyIteratorByKeys(pattern: String, dedup!: Bool = true): KeyIterator {
+        let nodes = sortedMasters()
+        let shards = masters
+        return KeyIterator.byKeys(nodes.toArray(), { n: String => shards[n].keys(pattern) }, dedup: dedup)
+    }
+
+    /** 无键命令广播到每个分片的 active 主节点（节点字典序；失败清单/allowPartial 语义同 MultiPool）。 */
+    public func broadcast(command: String, args: Array<String>, allowPartial!: Bool = false): BroadcastResult {
+        if (closed) {
+            throw PoolExhaustedException("multi master-slave pool is closed")
+        }
+        let order = sortedMasters()
         let succeeded = ArrayList<String>()
         let failed = ArrayList<(String, String)>()
         for (peer in order) {
@@ -199,7 +231,7 @@ public class MultiMasterSlavePool {
             for ((node, msg) in failed) {
                 parts.add(node + "=" + msg)
             }
-            throw RedisErrorException("broadcast ${command} failed on ${failed.size} shard(s): " +
+            throw BroadcastException("broadcast ${command} failed on ${failed.size} shard(s): " +
                 String.join(parts.toArray(), delimiter: "; "))
         }
         return BroadcastResult(succeeded, failed)
@@ -215,7 +247,10 @@ public class MultiMasterSlavePool {
 
     /** 多键命令要求同分片，返回该分片；否则抛错。 */
     func requireSameNode(keys: Array<String>): String {
-        return sameNodeOrThrow(ring, keys)
+        synchronized(mutex) {
+            ring.pruneMissing({ p: String => masters.contains(p) })
+            return sameNodeOrThrow(ring, keys)
+        }
     }
 
     public func isClosed(): Bool {

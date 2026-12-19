@@ -89,4 +89,19 @@ public class Ring_test {
         r.removeNode("zzz:1")
         @Assert(480, r.virtualNodeCount())
     }
+
+    @TestCase
+    public func routeSkippingStaleSkipsAndReportsOwner(): Unit {
+        let r = ring3()
+        let key = "stale:k"
+        let first = r.route(key).getOrThrow()
+        let (found, stale) = r.routeSkippingStale(key, { p: String => p != first })
+        @Assert(true, stale.contains(first))
+        @Assert(true, found.isSome())
+        @Assert(true, found.getOrThrow() != first)
+        for (s in stale) {
+            r.removeNode(s)
+        }
+        @Assert(320, r.virtualNodeCount())
+    }
 }

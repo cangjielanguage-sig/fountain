@@ -101,6 +101,21 @@ protected class Resp <: Resource {
         return ensureNotError(normalizeReply(command, args, reply))
     }
 
+    /** 二进制安全版本：参数按原始字节编码（不经过 String/UTF-8），用于含 0x00/0xFF 等非文本字节的场景。 */
+    protected func executeBytes(command: String, args: Array<Array<Byte>>, timeout!: ?Duration = None): Reply {
+        if (closed.load()) {
+            throw ConnectionException(peer + " is closed")
+        }
+        try {
+            this.socket.write(encodeCommandBytes(command, args))
+        } catch (e: Exception) {
+            closed.store(true)
+            throw ConnectionException(peer + " write failed: " + e.message)
+        }
+        let reply = readWithTimeout(timeout)
+        return ensureNotError(normalizeReply(command, Array<String>(), reply))
+    }
+
     /**
      * 带超时的读：超时由看门狗线程关闭 socket 触发（读操作本身没有超时开关）。
      *
@@ -135,8 +150,8 @@ protected class Resp <: Resource {
     /**
      * 流水线：一次写出全部命令，再按序收齐回复。
      *
-     * 某条回复是错误时**不中断**——错误作为该项的值返回（与 `EXEC` 内逐条错误的语义一致），
-     * 由调用方决定怎么处理。推送帧不占位（见 `onPush`）。
+     * 某条回复是错误时**遇错即止**：读到错误帧立即抛 `RedisErrorException`，不返回后续结果
+     * （与 design §15.4 一致）。推送帧不占位（见 `onPush`）。
      */
     /** 只写出命令、不等回复（订阅类命令的确认走推送帧，不能按普通回复等）。 */
     protected func submit(command: String, args: Array<String>): Unit {

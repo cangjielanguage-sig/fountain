@@ -10,6 +10,7 @@ You may obtain a copy of the License at
 package fountain::f_redis.facade
 
 import std.collection.ArrayList
+import std.sync.AtomicBool
 import std.time.*
 import fountain::f_redis.cluster.ClusterClient
 import fountain::f_redis.command.Command
@@ -48,6 +49,17 @@ public class MasterSlaves {
  * 不缓存、不复用实例：每次调用都创建新对象（连接池随对象生命周期）。
  * 调用方负责 `close()`。
  */
+/** 单主拓扑忽略 `kickUnavailable` 时全局只提示一次，避免每次构造刷屏。 */
+private let kickIgnoredNotified = AtomicBool(false)
+
+private func notifyKickIgnoredOnce(): Unit {
+    if (kickIgnoredNotified.load()) {
+        return
+    }
+    kickIgnoredNotified.store(true)
+    println("[f_redis] kickUnavailable 仅在多主拓扑生效，单主拓扑忽略")
+}
+
 public class Redis {
     /** 单节点：一个 `ClientPool`。 */
     public static func single(config: EndpointConfig, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
@@ -57,7 +69,7 @@ public class Redis {
                               checkOnReturning!: Bool = false,
                               kickUnavailable!: Bool = false): Command {
         if (kickUnavailable) {
-            println("[f_redis] kickUnavailable 仅在多主拓扑生效，单主拓扑忽略")
+            notifyKickIgnoredOnce()
         }
         return ClientPool.regular(config, initSize: initSize, minSize: minSize, maxSize: maxSize,
                                   borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
@@ -74,7 +86,7 @@ public class Redis {
                                    checkOnReturning!: Bool = false,
                                    kickUnavailable!: Bool = false): Command {
         if (kickUnavailable) {
-            println("[f_redis] kickUnavailable 仅在多主拓扑生效，单主拓扑忽略")
+            notifyKickIgnoredOnce()
         }
         return MasterSlavePool(master, replicas, initSize: initSize, minSize: minSize, maxSize: maxSize,
                                borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
@@ -133,6 +145,9 @@ public class Redis {
                                 borrowTimeout!: Duration = Duration.Max,
                                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
                                 checkOnReturning!: Bool = false): SentinelClient {
+        if (kickUnavailable) {
+            notifyKickIgnoredOnce()
+        }
         return SentinelClient(sentinel, masterName, timeout: commandTimeout, kickUnavailable: kickUnavailable,
                               initSize: initSize, minSize: minSize, maxSize: maxSize,
                               borrowTimeout: borrowTimeout, checkOnCreation: checkOnCreation,
@@ -147,6 +162,9 @@ public class Redis {
                                 borrowTimeout!: Duration = Duration.Max,
                                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
                                 checkOnReturning!: Bool = false): SentinelClient {
+        if (kickUnavailable) {
+            notifyKickIgnoredOnce()
+        }
         return SentinelClient(sentinels, masterName, timeout: commandTimeout, kickUnavailable: kickUnavailable,
                               initSize: initSize, minSize: minSize, maxSize: maxSize,
                               borrowTimeout: borrowTimeout, checkOnCreation: checkOnCreation,
@@ -161,6 +179,9 @@ public class Redis {
                                 borrowTimeout!: Duration = Duration.Max,
                                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
                                 checkOnReturning!: Bool = false): SentinelClient {
+        if (kickUnavailable && masterNames.size <= 1) {
+            notifyKickIgnoredOnce()
+        }
         return SentinelClient(sentinels, masterNames, timeout: commandTimeout, kickUnavailable: kickUnavailable,
                               initSize: initSize, minSize: minSize, maxSize: maxSize,
                               borrowTimeout: borrowTimeout, checkOnCreation: checkOnCreation,
@@ -182,6 +203,9 @@ public class Redis {
             throw RedisErrorException("static sentinel topology requires at least one shard")
         }
         if (shards.size == 1) {
+            if (kickUnavailable) {
+                notifyKickIgnoredOnce()
+            }
             let s = shards[0]
             if (s.replicas.size == 0) {
                 return ClientPool.regular(s.master, initSize: initSize, minSize: minSize, maxSize: maxSize,

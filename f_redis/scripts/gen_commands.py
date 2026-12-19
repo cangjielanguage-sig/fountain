@@ -1751,25 +1751,31 @@ def delegate_method(r, kind):
     if kind == 'cluster':
         pos = [d for d in parts if '!:' not in d]
         keys_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<String>'), None)
+        pair_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<(String, String)>'), None)
         KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'newkey', 'destkey', 'source', 'destination')
         key_names = [d.split(':')[0].strip() for d in pos
                      if d.split(':')[1].strip() in ('String', '?String')
                      and d.split(':')[0].strip() in KEY_PARAM_NAMES]
-        if keys_arr is not None and len(key_names) == 0:
-            out.append('        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.' + call + ' })')
-        elif keys_arr is None and len(key_names) == 1:
-            out.append('        return doExecuteKeyed(' + key_names[0] + ', { shard: Command => shard.' + call + ' })')
-        elif keys_arr is not None or len(key_names) > 1:
-            # 多键命令：所有键（含 destkey/destination/source 等）必须同槽，生成完整校验
-            if keys_arr is not None:
-                out.append('        let __allKeys = ArrayList<String>()')
-                out.append('        for (__k in keys) { __allKeys.add(__k) }')
-                for kn in key_names:
-                    out.append('        __allKeys.add(' + kn + ')')
-                expr = '__allKeys.toArray()'
+        has_keys = keys_arr is not None or pair_arr is not None
+        if has_keys and len(key_names) == 0:
+            if pair_arr is not None:
+                out.append('        let __pairKeys = ArrayList<String>()')
+                out.append('        for ((__k, _) in keys) { __pairKeys.add(__k) }')
+                out.append('        return doExecuteSlot(slotOfKeys(__pairKeys.toArray()), { shard: Command => shard.' + call + ' })')
             else:
-                expr = '[' + ', '.join(key_names) + ']'
-            out.append('        return doExecuteSlot(slotOfKeys(' + expr + '), { shard: Command => shard.' + call + ' })')
+                out.append('        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.' + call + ' })')
+        elif not has_keys and len(key_names) == 1:
+            out.append('        return doExecuteKeyed(' + key_names[0] + ', { shard: Command => shard.' + call + ' })')
+        elif has_keys or len(key_names) > 1:
+            # 多键命令：所有键（含 destkey/destination/source/成对键首项等）必须同槽，生成完整校验
+            out.append('        let __allKeys = ArrayList<String>()')
+            if keys_arr is not None:
+                out.append('        for (__k in keys) { __allKeys.add(__k) }')
+            if pair_arr is not None:
+                out.append('        for ((__k, _) in keys) { __allKeys.add(__k) }')
+            for kn in key_names:
+                out.append('        __allKeys.add(' + kn + ')')
+            out.append('        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.' + call + ' })')
         else:
             out.append('        throw RedisErrorException("' + cmd + ' is not supported on a cluster client")')
         out.append('    }')
@@ -1930,7 +1936,10 @@ def delegate_helpers(kind):
                 '                        case Some((moved, newSlot, node)) =>',
                 '                            redirects += 1',
                 '                            if (redirects > maxRedirects) {',
-                '                                throw re',
+                '                                if (moved) {',
+                '                                    throw MovedRedirectException(re.message)',
+                '                                }',
+                '                                throw AskRedirectException(re.message)',
                 '                            }',
                 '                            if (moved) {',
                 '                                refreshSlots()',
@@ -2158,6 +2167,11 @@ def emit_client():
     body.append('        return this.dispatch(command, args, false)')
     body.append('    }')
     body.append('')
+    body.append('    /** 二进制安全逃生口：参数按原始字节编码发送（不做 UTF-8 转换）。 */')
+    body.append('    public func rawExecuteBytes(command: String, args: Array<Array<Byte>>): Reply {')
+    body.append('        return resp.executeBytes(command, args, timeout: timeout)')
+    body.append('    }')
+    body.append('')
     body.append('    private func dispatch(command: String, args: Array<String>, isWrite: Bool): Reply {')
     body.append('        return resp.execute(command, args, timeout: timeout)')
     body.append('    }')
@@ -2241,6 +2255,8 @@ def main():
             syn = syntax_of(e)
             rt, todo = return_type(group, cmd)
             rt = norm_rt(rt, e, cmd)
+            if rt != 'T':
+                todo = False
             rows.append((cmd, m, (cmd + ' ' + syn).strip() if syn else cmd + ' <见官方文档>',
                          short_complexity(e.get('complexity') or ''),
                          flags_of(e) + ' · ' + key_of(e), e.get('since') or '—', rt, todo,

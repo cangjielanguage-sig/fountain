@@ -22,7 +22,7 @@ import fountain::f_redis.value.*
 
 
 import fountain::f_redis.command.*
-import fountain::f_redis.exception.{ConnectionException, RedisErrorException}
+import fountain::f_redis.exception.{AskRedirectException, ConnectionException, MovedRedirectException, RedisErrorException}
 
 extend ClusterClient <: Command {
     /** 有键命令：按槽定位分片（Command），MOVED/ASK/CLUSTERDOWN 按规则处理。 */
@@ -54,7 +54,10 @@ extend ClusterClient <: Command {
                         case Some((moved, newSlot, node)) =>
                             redirects += 1
                             if (redirects > maxRedirects) {
-                                throw re
+                                if (moved) {
+                                    throw MovedRedirectException(re.message)
+                                }
+                                throw AskRedirectException(re.message)
                             }
                             if (moved) {
                                 refreshSlots()
@@ -358,11 +361,17 @@ extend ClusterClient <: Command {
     }
 
     public func blmove(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false): ?String {
-        return doExecuteSlot(slotOfKeys([source, destination]), { shard: Command => shard.blmove(source, destination, timeout, left: left, right: right, left2: left2, right2: right2) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(source)
+        __allKeys.add(destination)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.blmove(source, destination, timeout, left: left, right: right, left2: left2, right2: right2) })
     }
 
     public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
-        return doExecuteSlot(slotOfKeys([source, destination]), { shard: Command => shard.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(source)
+        __allKeys.add(destination)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
     }
 
     public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
@@ -378,11 +387,17 @@ extend ClusterClient <: Command {
     }
 
     public func brpoplpush(source: String, destination: String, timeout: Duration): ?String {
-        return doExecuteSlot(slotOfKeys([source, destination]), { shard: Command => shard.brpoplpush(source, destination, timeout) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(source)
+        __allKeys.add(destination)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.brpoplpush(source, destination, timeout) })
     }
 
     public func bzmove(source: String, destination: String, timeout: Duration, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?String {
-        return doExecuteSlot(slotOfKeys([source, destination]), { shard: Command => shard.bzmove(source, destination, timeout, min: min, max: max, count: count) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(source)
+        __allKeys.add(destination)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.bzmove(source, destination, timeout, min: min, max: max, count: count) })
     }
 
     public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
@@ -738,7 +753,10 @@ extend ClusterClient <: Command {
     }
 
     public func copy(source: String, destination: String, dbDestinationDb!: ?Int64 = None, replace!: Bool = false): Bool {
-        return doExecuteSlot(slotOfKeys([source, destination]), { shard: Command => shard.copy(source, destination, dbDestinationDb: dbDestinationDb, replace: replace) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(source)
+        __allKeys.add(destination)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.copy(source, destination, dbDestinationDb: dbDestinationDb, replace: replace) })
     }
 
     public func debug(args: Array<String>): PendingReply {
@@ -1050,7 +1068,10 @@ extend ClusterClient <: Command {
     }
 
     public func geosearchstore(destination: String, source: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false, storedist!: Bool = false): Int64 {
-        return doExecuteSlot(slotOfKeys([destination, source]), { shard: Command => shard.geosearchstore(destination, source, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any, storedist: storedist) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(destination)
+        __allKeys.add(source)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.geosearchstore(destination, source, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any, storedist: storedist) })
     }
 
     public func get(key: String): ?String {
@@ -1398,7 +1419,10 @@ extend ClusterClient <: Command {
     }
 
     public func lcs(key1: String, key2: String, len!: Bool = false, idx!: Bool = false, minMatchLen!: ?Int64 = None, withmatchlen!: Bool = false): ?String {
-        return doExecuteSlot(slotOfKeys([key1, key2]), { shard: Command => shard.lcs(key1, key2, len: len, idx: idx, minMatchLen: minMatchLen, withmatchlen: withmatchlen) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(key1)
+        __allKeys.add(key2)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.lcs(key1, key2, len: len, idx: idx, minMatchLen: minMatchLen, withmatchlen: withmatchlen) })
     }
 
     public func lindex(key: String, index: Int64): ?String {
@@ -1414,11 +1438,17 @@ extend ClusterClient <: Command {
     }
 
     public func lmove(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false): ?String {
-        return doExecuteSlot(slotOfKeys([source, destination]), { shard: Command => shard.lmove(source, destination, left: left, right: right, left2: left2, right2: right2) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(source)
+        __allKeys.add(destination)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.lmove(source, destination, left: left, right: right, left2: left2, right2: right2) })
     }
 
     public func lmovem(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
-        return doExecuteSlot(slotOfKeys([source, destination]), { shard: Command => shard.lmovem(source, destination, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(source)
+        __allKeys.add(destination)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.lmovem(source, destination, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
     }
 
     public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
@@ -1530,15 +1560,21 @@ extend ClusterClient <: Command {
     }
 
     public func mset(keys: Array<(String, String)>): Bool {
-        throw RedisErrorException("MSET is not supported on a cluster client")
+        let __pairKeys = ArrayList<String>()
+        for ((__k, _) in keys) { __pairKeys.add(__k) }
+        return doExecuteSlot(slotOfKeys(__pairKeys.toArray()), { shard: Command => shard.mset(keys) })
     }
 
     public func msetex(keys: Array<(String, String)>, nx!: Bool = false, xx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
-        throw RedisErrorException("MSETEX is not supported on a cluster client")
+        let __pairKeys = ArrayList<String>()
+        for ((__k, _) in keys) { __pairKeys.add(__k) }
+        return doExecuteSlot(slotOfKeys(__pairKeys.toArray()), { shard: Command => shard.msetex(keys, nx: nx, xx: xx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
     }
 
     public func msetnx(keys: Array<(String, String)>): Bool {
-        throw RedisErrorException("MSETNX is not supported on a cluster client")
+        let __pairKeys = ArrayList<String>()
+        for ((__k, _) in keys) { __pairKeys.add(__k) }
+        return doExecuteSlot(slotOfKeys(__pairKeys.toArray()), { shard: Command => shard.msetnx(keys) })
     }
 
     public func multi(): Bool {
@@ -1670,11 +1706,17 @@ extend ClusterClient <: Command {
     }
 
     public func rename(key: String, newkey: String): Bool {
-        return doExecuteSlot(slotOfKeys([key, newkey]), { shard: Command => shard.rename(key, newkey) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(key)
+        __allKeys.add(newkey)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.rename(key, newkey) })
     }
 
     public func renamenx(key: String, newkey: String): Bool {
-        return doExecuteSlot(slotOfKeys([key, newkey]), { shard: Command => shard.renamenx(key, newkey) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(key)
+        __allKeys.add(newkey)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.renamenx(key, newkey) })
     }
 
     public func replconf(): String {
@@ -1706,7 +1748,10 @@ extend ClusterClient <: Command {
     }
 
     public func rpoplpush(source: String, destination: String): ?String {
-        return doExecuteSlot(slotOfKeys([source, destination]), { shard: Command => shard.rpoplpush(source, destination) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(source)
+        __allKeys.add(destination)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.rpoplpush(source, destination) })
     }
 
     public func rpush(key: String, elements: Array<String>): Int64 {
@@ -1872,7 +1917,10 @@ extend ClusterClient <: Command {
     }
 
     public func smove(source: String, destination: String, member: String): Bool {
-        return doExecuteSlot(slotOfKeys([source, destination]), { shard: Command => shard.smove(source, destination, member) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(source)
+        __allKeys.add(destination)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.smove(source, destination, member) })
     }
 
     public func sort(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): ArrayList<String> {
@@ -2385,11 +2433,17 @@ extend ClusterClient <: Command {
     }
 
     public func zmove(source: String, destination: String, min!: Bool = false, max!: Bool = false, byscore!: Bool = false, scoreMin!: ?Float64 = None, scoreMax!: ?Float64 = None, count!: ?Int64 = None): ?String {
-        return doExecuteSlot(slotOfKeys([source, destination]), { shard: Command => shard.zmove(source, destination, min: min, max: max, byscore: byscore, scoreMin: scoreMin, scoreMax: scoreMax, count: count) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(source)
+        __allKeys.add(destination)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.zmove(source, destination, min: min, max: max, byscore: byscore, scoreMin: scoreMin, scoreMax: scoreMax, count: count) })
     }
 
     public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false): ArrayList<?String> {
-        return doExecuteSlot(slotOfKeys([source, destination]), { shard: Command => shard.zmovemember(source, destination, membersMembers, nx: nx, xx: xx) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(source)
+        __allKeys.add(destination)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.zmovemember(source, destination, membersMembers, nx: nx, xx: xx) })
     }
 
     public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {

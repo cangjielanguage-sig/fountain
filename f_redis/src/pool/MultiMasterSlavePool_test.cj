@@ -81,4 +81,51 @@ public class MultiMasterSlavePool_test {
         mA.close()
         mB.close()
     }
+
+    @TestCase
+    public func keyIteratorsWalkAllShards(): Unit {
+        let mA = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "KEYS") { "*1\r\n$1\r\nA\r\n" }
+            else if (c == "SCAN") { "*2\r\n$1\r\n0\r\n*1\r\n$1\r\nA\r\n" }
+            else { "+OK\r\n" }
+        })
+        let mB = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "KEYS") { "*1\r\n$1\r\nB\r\n" }
+            else if (c == "SCAN") { "*2\r\n$1\r\n0\r\n*1\r\n$1\r\nB\r\n" }
+            else { "+OK\r\n" }
+        })
+        let shards: Array<(EndpointConfig, Array<EndpointConfig>)> = [
+            (EndpointConfig("127.0.0.1", mA.port), []),
+            (EndpointConfig("127.0.0.1", mB.port), [])
+        ]
+        let pool = MultiMasterSlavePool(shards, initSize: 1, minSize: 1, maxSize: 2,
+                                        commandTimeout: Some(1 * Duration.second))
+        let byKeys = pool.keyIteratorByKeys("*")
+        let ks = ArrayList<String>()
+        while (true) {
+            match (byKeys.next()) {
+                case Some(k) => ks.add(k)
+                case None => break
+            }
+        }
+        @Assert(2, ks.size)
+        @Assert(true, ks.contains("A") && ks.contains("B"))
+        let byScan = pool.keyIteratorByScan()
+        let ss = ArrayList<String>()
+        while (true) {
+            match (byScan.next()) {
+                case Some(k) => ss.add(k)
+                case None => break
+            }
+        }
+        @Assert(2, ss.size)
+        @Assert(true, ss.contains("A") && ss.contains("B"))
+        pool.close()
+        mA.close()
+        mB.close()
+    }
 }

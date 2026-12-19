@@ -82,6 +82,11 @@ public class SingleClient <: Command {
         return this.dispatch(command, args, false)
     }
 
+    /** 二进制安全逃生口：参数按原始字节编码发送（不做 UTF-8 转换）。 */
+    public func rawExecuteBytes(command: String, args: Array<Array<Byte>>): Reply {
+        return resp.executeBytes(command, args, timeout: timeout)
+    }
+
     private func dispatch(command: String, args: Array<String>, isWrite: Bool): Reply {
         return resp.execute(command, args, timeout: timeout)
     }

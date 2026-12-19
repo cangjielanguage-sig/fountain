@@ -21,7 +21,7 @@ import std.sync.*
 import std.time.*
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.config.EndpointConfig
-import fountain::f_redis.exception.{PoolExhaustedException, RedisErrorException, UnavailableNodeException}
+import fountain::f_redis.exception.{ConnectionException, PoolExhaustedException, RedisErrorException, UnavailableNodeException}
 
 /** 主从组里的一个节点。`isActive` 是**派生观测值**，真源是 `MasterSlavePool.active`。 */
 protected class MasterSlave {
@@ -72,8 +72,10 @@ public class MasterSlavePool {
     private let checkOnCreation: Bool
     private let checkOnBorrowing: Bool
     private let checkOnReturning: Bool
-    /** 是否启用读分流到从节点（集群分片默认关闭：从节点未 READONLY 会回 MOVED）。 */
+    /** 是否启用读分流到从节点。 */
     private let readFromReplicas: Bool
+    /** 读从前是否先向从连接发送 `READONLY`（集群从节点必须开启才允许在从节点执行读命令）。 */
+    private let readonlyOnReplicas: Bool
     /** 主节点是否被标记不可用（T9.4b）：写/固定走主立即失败，读降级到从。 */
     private let primaryDown: AtomicBool
 
@@ -83,6 +85,7 @@ public class MasterSlavePool {
                 borrowTimeout!: Duration = Duration.Max, commandTimeout!: ?Duration = None,
                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
                 checkOnReturning!: Bool = false, readFromReplicas!: Bool = true,
+                readonlyOnReplicas!: Bool = false,
                 primaryUnavailable!: Bool = false) {
         this.primaryDown = AtomicBool(primaryUnavailable)
         this.initSize = initSize
@@ -94,6 +97,7 @@ public class MasterSlavePool {
         this.checkOnBorrowing = checkOnBorrowing
         this.checkOnReturning = checkOnReturning
         this.readFromReplicas = readFromReplicas
+        this.readonlyOnReplicas = readonlyOnReplicas
 
         let hosts = HashMap<String, MasterSlave>()
         let configs = HashMap<String, EndpointConfig>()
@@ -223,11 +227,18 @@ public class MasterSlavePool {
             }
             let c = client.getOrThrow()
             try {
+                if (readonlyOnReplicas) {
+                    let _rk = c.rawExecute("READONLY", [])
+                }
                 let r = body(c)
                 rp.releaseClient(c)
                 return r
             } catch (e: Exception) {
                 rp.releaseClientAfterFailure(c)
+                // 连接/超时类失败：该从节点视为不可用，顺延下一个从节点；服务端语义错误直接上报，不改走他处重试
+                if (let ce: ConnectionException <- e) {
+                    continue
+                }
                 throw e
             }
         }
@@ -306,6 +317,7 @@ public class MasterSlavePool {
      */
     public func switchActive(host: String, port: UInt16): Unit {
         let key = host + ":" + port.toString()
+        var previous: ?ClientPool = None
         synchronized(mutex) {
             if (closed) {
                 throw PoolExhaustedException("master-slave pool is closed")
@@ -323,14 +335,17 @@ public class MasterSlavePool {
             }
             let target = hosts.get(key).getOrThrow()
             let next = buildPool(cfg)
-            let previous = pool.load()
+            previous = Some(pool.load())
             target.isActive = true
             pool.store(next)
             active.store(Box<String>(key))
             // 新 active 是经探测可达的提升节点：清除旧主不可用标记
             primaryDown.store(false)
-            // 旧池已无用（业务只访问 active），关闭以释放连接；放在锁外避免阻塞后续切换
-            previous.close()
+        }
+        // 旧池已无用（业务只访问 active），关闭以释放连接；放在锁外避免阻塞后续切换
+        match (previous) {
+            case Some(p) => p.close()
+            case None => ()
         }
     }
 

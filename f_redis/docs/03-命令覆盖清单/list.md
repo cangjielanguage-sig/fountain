@@ -3,7 +3,7 @@
 列表命令，含阻塞版 `BLPOP`/`BRPOP`/`BLMOVE`/`BLMPOP`/`BLMOVEM`。阻塞命令依赖连接级超时，连接池借还语义见 04 文档。
 
 - Redis 命令组：`list`
-- 返回类型：已定 **23** 条 / 待核定 **1** 条（`T`）
+- 返回类型：已定 **24** 条 / 待核定 **0** 条（`T`）
 - 命令数：**24**（含容器命令与子命令）
 - 数据来源：`redis/docs` 命令库（Redis 8.12），★ 标记表示 8.12 新增或变更
 
@@ -22,7 +22,7 @@
 | `LMOVEM` | `lmovem` | `LMOVEM source destination LEFT \| RIGHT LEFT \| RIGHT [COUNT count \| EXACTLY exactly OBO \| BULK]` | O(N) where N is the number of elements moved | `W · 1,2` | `ArrayList<?String>` | 8.10.0 |
 | `LMPOP` | `lmpop` | `LMPOP numkeys key ... LEFT \| RIGHT [COUNT count]` | O(N+M) where N is the number of provided key… | `W · num@1,key@2,+1` | `?(String, ArrayList<String>)` | 7.0.0 |
 | `LPOP` | `lpop` | `LPOP key [count]` | O(N) where N is the number of elements retur… | `W · 1` | `?String` | 1.0.0 |
-| `LPOS` | `lpos` | `LPOS key element [RANK rank] [COUNT num-matches] [MAXLEN len]` | O(N) where N is the number of elements in th… | `R · 1` | `?Int64`（待核定） | 6.0.6 |
+| `LPOS` | `lpos` | `LPOS key element [RANK rank] [COUNT num-matches] [MAXLEN len]` | O(N) where N is the number of elements in th… | `R · 1` | `?Int64` | 6.0.6 |
 | `LPUSH` | `lpush` | `LPUSH key element ...` | O(1) for each element added, so O(N) to add… | `W · 1` | `Int64` | 1.0.0 |
 | `LPUSHX` | `lpushx` | `LPUSHX key element ...` | O(1) for each element added, so O(N) to add… | `W · 1` | `Int64` | 2.2.0 |
 | `LRANGE` | `lrange` | `LRANGE key start stop` | O(S+N) where S is the distance of start offs… | `R · 1` | `ArrayList<String>` | 1.0.0 |
@@ -112,7 +112,7 @@ public interface ListCommand {
         rank!: ?Int64 = None,
         countNumMatches!: ?Int64 = None,
         maxlenLen!: ?Int64 = None
-    ): ?Int64  // 返回类型待核定
+    ): ?Int64
     func lpush(key: String, elements: Array<String>): Int64
     func lpushx(key: String, elements: Array<String>): Int64
     func lrange(key: String, start: Int64, stop: Int64): ArrayList<String>

@@ -36,8 +36,9 @@ import fountain::f_redis.resp.Resp
  * | [regular] | 5 / 5 | `Duration.Max` | 常规命令，允许在池口排队 |
  * | [blocking] | 0 / 0 | `100 ms` | `BLPOP` 等阻塞命令，借不到快速失败（留出建连+握手余量） |
  *
- * 三个检查开关两池一致：`checkOnCreation = false`（新建即已握手）、
- * `checkOnBorrowing = true`（借出时 `PING`）、`checkOnReturning = false`（归还不再多付一次 RTT）。
+ * 检查开关按连接池职责区分（connection-pooling 规格）：`checkOnCreation = false`（新建即已握手）、
+ * `checkOnBorrowing = true`（借出时 `PING`）；归还检查普通池默认 `false`（省一次 RTT）、
+ * 阻塞池默认 `true`（阻塞连接最易被服务端 timeout 掐断，归还前 `PING` 判活）。
  */
 public class ClientPool {
     private let pool: Pool<SingleClient>
@@ -104,7 +105,7 @@ public class ClientPool {
                     .setMaxSize(4)
                     .setCheckOnCreation(false)
                     .setCheckOnBorrowing(true)
-                    .setCheckOnReturning(false)
+                    .setCheckOnReturning(true)
                     .setChecker({ c: SingleClient => c.isAlive() })
                     .setCreator({ =>
                         SingleClient(Resp(cfg), timeout: commandTimeout)
@@ -185,6 +186,19 @@ public class ClientPool {
         let client = borrowRaw()
         try {
             let r = client.rawExecute(command, args)
+            releaseClient(client)
+            return r
+        } catch (e: Exception) {
+            releaseClientAfterFailure(client)
+            throw e
+        }
+    }
+
+    /** 二进制安全逃生口：参数按原始字节编码发送（含 0x00/0xFF 等非 UTF-8 字节时保持原样）。 */
+    public func rawExecuteBytes(command: String, args: Array<Array<Byte>>): Reply {
+        let client = borrowRaw()
+        try {
+            let r = client.rawExecuteBytes(command, args)
             releaseClient(client)
             return r
         } catch (e: Exception) {

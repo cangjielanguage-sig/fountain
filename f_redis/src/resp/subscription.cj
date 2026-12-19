@@ -39,7 +39,7 @@ public class PubSubMessage {
  * 注意：本类在自己包内直接读 `Resp` 内部帧——订阅的"确认"是推送帧而非回复，
  * 走普通 `execute` 会永远等不到非推送回复。
  */
-public class Subscription {
+public class Subscription <: Resource {
     private let resp: Resp
     private let mutex = Mutex()
     private let queue = ArrayList<PubSubMessage>()
@@ -196,8 +196,10 @@ public class Subscription {
             } catch (e: Exception) {
                 synchronized(mutex) {
                     readerStopped = true
-                    return
+                    closed = true
                 }
+                resp.close()
+                return
             }
             let f = frame.getOrThrow()
             match (f) {

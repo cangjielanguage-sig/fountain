@@ -1,8 +1,9 @@
 package fountain::f_redis.cluster
 
 import fountain::f_redis.config.EndpointConfig
-import fountain::f_redis.exception.{CrossSlotException, RedisErrorException}
+import fountain::f_redis.exception.{AskRedirectException, CrossSlotException, MovedRedirectException, RedisErrorException}
 import std.time.*
+import std.sync.*
 import fountain::f_redis.pool.TestFakeRedis
 import std.collection.ArrayList
 import std.unittest.*
@@ -266,6 +267,183 @@ public class ClusterClient_test {
         fakeA.close()
         fakeB.close()
     }
+
+    @TestCase
+    public func msetFamilySameSlotAcceptedAndCrossSlotRejected(): Unit {
+        let (client, fakeA, fakeB, _, _) = build()
+        let k1 = "ms:{tag}1"
+        let k2 = "ms:{tag}2"
+        @Assert(true, client.mset([(k1, "a"), (k2, "b")]))
+        @Assert(true, client.msetnx([(k1, "a"), (k2, "b")]))
+        @Assert(true, client.msetex([(k1, "a"), (k2, "b")]))
+        var pair: Array<String> = []
+        for (i in 0..100) {
+            for (j in i + 1..100) {
+                let a = "cs2:a" + i.toString()
+                let b = "cs2:b" + j.toString()
+                if (slotOf(a) != slotOf(b)) {
+                    pair = [a, b]
+                    break
+                }
+            }
+            if (pair.size == 2) {
+                break
+            }
+        }
+        @Assert(2, pair.size)
+        var rejected = false
+        try {
+            client.mset([(pair[0], "v1"), (pair[1], "v2")])
+        } catch (e: CrossSlotException) {
+            rejected = true
+        }
+        @Assert(true, rejected)
+        client.close()
+        fakeA.close()
+        fakeB.close()
+    }
+
+    @TestCase
+    public func redirectLimitsThrowDedicatedExceptions(): Unit {
+        let script = NodeScript()
+        let fake = TestFakeRedis({ c: String, ar: ArrayList<String> => script.handle(c, ar) })
+        script.port = fake.port
+        script.movedSlot = slotOf("foo")
+        script.movedTo = "127.0.0.1:" + fake.port.toString()
+        let client = ClusterClient([EndpointConfig("127.0.0.1", fake.port)], maxRedirects: 1,
+                                   commandTimeout: Some(1 * Duration.second))
+        var movedHit = false
+        try {
+            let _v = client.get("foo")
+        } catch (e: MovedRedirectException) {
+            movedHit = true
+        }
+        @Assert(true, movedHit)
+        client.close()
+        fake.close()
+        let target = AskTargetScript()
+        let fakeB = TestFakeRedis({ c: String, ar: ArrayList<String> => target.handle(c, ar) })
+        target.port = fakeB.port
+        let source = AskSourceScript()
+        let fakeA = TestFakeRedis({ c: String, ar: ArrayList<String> => source.handle(c, ar) })
+        source.port = fakeA.port
+        source.targetPort = fakeB.port
+        let c2 = ClusterClient([EndpointConfig("127.0.0.1", fakeA.port)], maxRedirects: 0,
+                               commandTimeout: Some(1 * Duration.second))
+        var askHit = false
+        try {
+            let _v = c2.get("foo")
+        } catch (e: AskRedirectException) {
+            askHit = true
+        }
+        @Assert(true, askHit)
+        c2.close()
+        fakeA.close()
+        fakeB.close()
+    }
+
+    @TestCase
+    public func concurrentRefreshSlotsIsCoalesced(): Unit {
+        let calls = AtomicInt64(0)
+        let portRef = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
+        let fake = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "CLUSTER") {
+                calls.fetchAdd(1)
+                sleep(300 * Duration.millisecond)
+                let p = portRef.load().value.toString()
+                "*1\r\n*3\r\n:0\r\n:16383\r\n*3\r\n$9\r\n127.0.0.1\r\n$" +
+                    p.size.toString() + "\r\n" + p + "\r\n$5\r\nid-a1\r\n"
+            } else {
+                "+OK\r\n"
+            }
+        })
+        portRef.store(Box<UInt16>(fake.port))
+        let client = ClusterClient([EndpointConfig("127.0.0.1", fake.port)],
+                                   commandTimeout: Some(2 * Duration.second))
+        let before = calls.load()
+        let ready = AtomicInt64(0)
+        let done = AtomicInt64(0)
+        for (_ in 0..4) {
+            spawn {
+                ready.fetchAdd(1)
+                client.refreshSlots()
+                done.fetchAdd(1)
+            }
+        }
+        while (ready.load() < 4) {
+            sleep(1 * Duration.millisecond)
+        }
+        while (done.load() < 4) {
+            sleep(5 * Duration.millisecond)
+        }
+        @Assert(before + 1, calls.load())
+        client.close()
+        fake.close()
+    }
+
+
+    @TestCase
+    public func readCommandsGoToReplicaAfterReadonlyAndWritesStayOnMaster(): Unit {
+        let replicaReadonly = AtomicInt64(0)
+        let replicaSawSet = AtomicBool(false)
+        let masterSawSet = AtomicBool(false)
+        let masterPortRef = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
+        let replicaPortRef = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
+        let master = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "CLUSTER") {
+                let mp = masterPortRef.load().value.toString()
+                let rp = replicaPortRef.load().value.toString()
+                "*1\r\n*4\r\n:0\r\n:16383\r\n" +
+                    "*3\r\n$9\r\n127.0.0.1\r\n$" + mp.size.toString() + "\r\n" + mp + "\r\n$5\r\nid-a1\r\n" +
+                    "*3\r\n$9\r\n127.0.0.1\r\n$" + rp.size.toString() + "\r\n" + rp + "\r\n$5\r\nid-b1\r\n"
+            } else if (c == "SET") {
+                masterSawSet.store(true)
+                "+OK\r\n"
+            } else if (c == "GET") {
+                "$1\r\nM\r\n"
+            } else {
+                "+OK\r\n"
+            }
+        })
+        masterPortRef.store(Box<UInt16>(master.port))
+        let replica = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "READONLY") {
+                replicaReadonly.fetchAdd(1)
+                "+OK\r\n"
+            } else if (c == "SET") {
+                replicaSawSet.store(true)
+                "+OK\r\n"
+            } else if (c == "GET") {
+                "$1\r\nR\r\n"
+            } else {
+                "+OK\r\n"
+            }
+        })
+        replicaPortRef.store(Box<UInt16>(replica.port))
+        let client = ClusterClient([EndpointConfig("127.0.0.1", master.port)],
+                                   commandTimeout: Some(1 * Duration.second))
+        @Assert(Some("R"), client.get("foo"))
+        @Assert(true, replicaReadonly.load() >= 1)
+        @Assert(true, client.set("foo", "v"))
+        @Assert(true, masterSawSet.load())
+        @Assert(false, replicaSawSet.load())
+        client.close()
+        master.close()
+        replica.close()
+    }
+
 }
 
 class AskTargetScript {

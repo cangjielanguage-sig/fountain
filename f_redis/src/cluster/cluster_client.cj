@@ -53,6 +53,8 @@ public class ClusterClient {
     /** 周期刷新间隔；`None`/零 = 不周期刷新（仅按需/MOVED/CLUSTERDOWN/连接失败触发）。 */
     private let refreshInterval: ?Duration
     private var lastRefreshAt: MonoTime = MonoTime.now()
+    /** 刷新代次：并发触发时后来者看到代次已变直接复用新表，不再重复拉取。 */
+    private let refreshGeneration = AtomicInt64(0)
     private var closed = false
     /** 门面下发的不可用节点摘除开关（仅内部多主分片池将来使用）。 */
     private let kickUnavailable: Bool
@@ -90,7 +92,18 @@ public class ClusterClient {
 
     /** 拉取 `CLUSTER SLOTS` 构造新槽表并原子替换（任一种子成功即可）；关闭消失节点的池。 */
     public func refreshSlots(): Unit {
+        refreshSlotsFrom(refreshGeneration.load())
+    }
+
+    /**
+     * 仅当刷新代次仍等于 `seen` 时执行一次刷新（调用方进入刷新前观察到的代次）。
+     * 并发触发时首个调用者完成刷新并推高代次，其余等待者进入后看到代次已变直接返回并读取新表。
+     */
+    private func refreshSlotsFrom(seen: Int64): Unit {
         synchronized(mutex) {
+            if (refreshGeneration.load() != seen) {
+                return
+            }
             var lastError: ?Exception = None
             var ok = false
             for (seed in seeds) {
@@ -112,6 +125,7 @@ public class ClusterClient {
                         case None => "no seed replied"
                     }))
             }
+            refreshGeneration.fetchAdd(1)
             lastRefreshAt = MonoTime.now()
         }
     }
@@ -219,7 +233,7 @@ public class ClusterClient {
                                 maxSize: maxSize, borrowTimeout: borrowTimeout,
                                 commandTimeout: commandTimeout, checkOnCreation: checkOnCreation,
                                 checkOnBorrowing: checkOnBorrowing, checkOnReturning: checkOnReturning,
-                                readFromReplicas: false)
+                                readFromReplicas: true, readonlyOnReplicas: true)
             }
             pools[node] = shard
             return shard
@@ -270,14 +284,16 @@ public class ClusterClient {
         }
         let now = MonoTime.now()
         var due = false
+        var seen: Int64 = 0
         synchronized(mutex) {
             if (now - lastRefreshAt >= interval) {
                 due = true
+                seen = refreshGeneration.load()
             }
         }
         if (due) {
             try {
-                refreshSlots()
+                refreshSlotsFrom(seen)
             } catch (e: Exception) {
                 synchronized(mutex) {
                     lastRefreshAt = now

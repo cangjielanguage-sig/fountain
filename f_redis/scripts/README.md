@@ -1,6 +1,6 @@
 # f_redis 命令层生成器
 
-`docs/03-命令覆盖清单/` 与 607 条接口签名由本目录的脚本从 `commands.json` 机械生成，**不手工编辑**。
+`docs/03-命令覆盖清单/` 与 599 条 `Command` 接口方法签名（607 条命令清单中 8 条不进 `Command`）由本目录的脚本从 `commands.json` 机械生成，**不手工编辑**。
 
 ## 数据来源
 
@@ -21,12 +21,12 @@ python3 scripts/gen_commands.py --check-cj      # 校验 src/command 与命令�
 
 - 命令按 `group` 归入 22 个分类接口；`suggestion` 并入 `SearchCommand`，`bf/cf/cms/topk/tdigest` 合并为 `BloomCommand`。
 - 参数**逐项展开**为具名形参：键/字符串 → `String`，整数/时间 → `Int64`，双精度 → `Float64`，阻塞时长 → `Duration`，token → `Bool = false`，可选 → `?T = None`，可重复 → `Array<T>`，成对重复 → `Array<(K, V)>`；`numkeys`/`numfields` 计数不生成形参。
-- 返回类型只用仓颉侧类型；尚未核定的写 `T` 并计入「待核定」（当前 430/607）。
+- 返回类型只用仓颉侧类型；尚未核定的标 `T`（接口中为 `PendingReply`）并计入「待核定」（当前 56/599）。
 - 20 个容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等）保留 `args: Array<String>` 兜底。
 
 ## 内置校验
 
 - 方法名在接口内唯一；
 - 形参名满足 `^[a-z][A-Za-z0-9]*$` 且方法内唯一；
-- 命令总数 607、分类接口 22、`Command` 继承列表与分类表逐项一致；
+- 命令清单总数 607、`Command` 方法 599、分类接口 22、`Command` 继承列表与分类表逐项一致；
 - `--check` 全量比对已生成文件，任何漂移都会暴露。

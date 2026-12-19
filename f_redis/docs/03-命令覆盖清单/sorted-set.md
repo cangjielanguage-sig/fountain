@@ -3,7 +3,7 @@
 有序集合命令，含按排名/分数/字典序三套区间接口、`ZADD` 的全部条件选项，以及 8.12 的跨集合移动（`ZMOVE`/`BZMOVE`/`ZMOVEMEMBER`）。
 
 - Redis 命令组：`sorted-set`
-- 返回类型：已定 **37** 条 / 待核定 **1** 条（`T`）
+- 返回类型：已定 **38** 条 / 待核定 **0** 条（`T`）
 - 命令数：**38**（含容器命令与子命令）
 - 数据来源：`redis/docs` 命令库（Redis 8.12），★ 标记表示 8.12 新增或变更
 
@@ -29,7 +29,7 @@
 | `ZMSCORE` | `zmscore` | `ZMSCORE key member ...` | O(N) where N is the number of members being… | `R · 1` | `ArrayList<?Float64>` | 6.2.0 |
 | `ZPOPMAX` | `zpopmax` | `ZPOPMAX key [count]` | O(log(N) *M) with N being the number of elem… | `W · 1` | `ArrayList<(String, Float64)>` | 5.0.0 |
 | `ZPOPMIN` | `zpopmin` | `ZPOPMIN key [count]` | O(log(N) *M) with N being the number of elem… | `W · 1` | `ArrayList<(String, Float64)>` | 5.0.0 |
-| `ZRANDMEMBER` | `zrandmember` | `ZRANDMEMBER key [count WITHSCORES]` | O(N) where N is the number of members returned | `R · 1` | `?String`（待核定） | 6.2.0 |
+| `ZRANDMEMBER` | `zrandmember` | `ZRANDMEMBER key [count WITHSCORES]` | O(N) where N is the number of members returned | `R · 1` | `?String` | 6.2.0 |
 | `ZRANGE` | `zrange` | `ZRANGE key start stop [BYSCORE \| BYLEX] REV [LIMIT offset count] WITHSCORES` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<String>` | 1.2.0 |
 | `ZRANGEBYLEX` | `zrangebylex` | `ZRANGEBYLEX key min max [LIMIT offset count]` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<String>` | 2.8.9 |
 | `ZRANGEBYSCORE` | `zrangebyscore` | `ZRANGEBYSCORE key min max WITHSCORES [LIMIT offset count]` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<String>` | 1.0.5 |
@@ -130,7 +130,7 @@ public interface SortedSetCommand {
     func zmscore(key: String, members: Array<String>): ArrayList<?Float64>
     func zpopmax(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)>
     func zpopmin(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)>
-    func zrandmember(key: String, count!: ?Int64 = None, withscores!: Bool = false): ?String  // 返回类型待核定
+    func zrandmember(key: String, count!: ?Int64 = None, withscores!: Bool = false): ?String
     func zrange(
         key: String,
         start: String,

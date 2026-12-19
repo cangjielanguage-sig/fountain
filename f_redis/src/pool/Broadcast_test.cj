@@ -2,6 +2,7 @@ package fountain::f_redis.pool
 
 import fountain::f_base.UnsafeBytes
 import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.exception.BroadcastException
 import std.collection.ArrayList
 import std.net.*
 import std.sync.*
@@ -80,7 +81,7 @@ public class Broadcast_test {
         var failed = false
         try {
             mp.broadcast("FLUSHALL", [])
-        } catch (e: Exception) {
+        } catch (e: BroadcastException) {
             failed = true
         }
         @Assert(true, failed)

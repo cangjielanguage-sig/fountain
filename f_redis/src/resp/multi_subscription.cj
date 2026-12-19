@@ -22,7 +22,7 @@ import fountain::f_redis.exception.RedisErrorException
  * 此后 `next` 返回 `None`、`isClosed()` 为 `true`。不做单节点降级（部分节点活着也返回
  * 全局关闭），因为调用方拿不到"少一个节点的消息流"却以为完整。
  */
-public class MultiSubscription {
+public class MultiSubscription <: Resource {
     private let subs = ArrayList<Subscription>()
     private let mutex = Mutex()
     private let queue = ArrayList<PubSubMessage>()

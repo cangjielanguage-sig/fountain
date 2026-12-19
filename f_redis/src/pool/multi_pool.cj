@@ -22,7 +22,7 @@ import std.convert.*
 import fountain::f_base.UnsafeData
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.config.{EndpointConfig, GroupOptions}
-import fountain::f_redis.exception.PoolExhaustedException
+import fountain::f_redis.exception.{BroadcastException, PoolExhaustedException}
 import fountain::f_redis.exception.RedisErrorException
 import fountain::f_redis.ring.{HashRing, MergeMode, KeyPartition, partitionByNode, mergeReplies, sameNodeOrThrow}
 import fountain::f_redis.resp.Reply
@@ -185,11 +185,17 @@ public class MultiPool {
         return downNodes.contains(peer)
     }
 
-    /** 键所属节点（不借连接，供路由与测试使用）。 */
+    /** 键所属节点（不借连接，供路由与测试使用）。环上残留的无池条目跳过并惰性清理。 */
     func peerOf(key: String): String {
-        match (ring.route(key)) {
-            case Some(p) => p
-            case None => throw RedisErrorException("hash ring is empty")
+        synchronized(mutex) {
+            let (found, stale) = ring.routeSkippingStale(key, { p: String => pools.contains(p) })
+            for (s in stale) {
+                ring.removeNode(s)
+            }
+            match (found) {
+                case Some(p) => return p
+                case None => throw RedisErrorException("hash ring is empty")
+            }
         }
     }
 
@@ -243,6 +249,9 @@ public class MultiPool {
     func executeMultiKey(command: String, keys: Array<String>, mode: MergeMode): Reply {
         if (closed) {
             throw PoolExhaustedException("multi pool is closed")
+        }
+        synchronized(mutex) {
+            ring.pruneMissing({ p: String => pools.contains(p) })
         }
         let parts = partitionByNode(ring, keys)
         let results = ArrayList<Reply>()
@@ -323,7 +332,7 @@ public class MultiPool {
             pools[node].releaseClient(client)
         }
         if (!allowPartial && failed.size > 0) {
-            throw RedisErrorException("broadcast ${command} failed on ${failed.size} node(s): " + failureText(failed))
+            throw BroadcastException("broadcast ${command} failed on ${failed.size} node(s): " + failureText(failed))
         }
         return BroadcastResult(succeeded, failed)
     }
@@ -373,7 +382,7 @@ public class MultiPool {
         }
         done.waitUntilZero()
         if (!allowPartial && failed.size > 0) {
-            throw RedisErrorException("broadcast ${command} failed on ${failed.size} node(s): " + failureText(failed))
+            throw BroadcastException("broadcast ${command} failed on ${failed.size} node(s): " + failureText(failed))
         }
         return BroadcastResult(succeeded, failed)
     }
@@ -408,7 +417,10 @@ public class MultiPool {
 
     /** 不可拆分的多键命令（`RENAME`/`SMOVE`/`BLPOP`）在发送前校验同节点。 */
     func requireSameNode(keys: Array<String>): String {
-        return sameNodeOrThrow(ring, keys)
+        synchronized(mutex) {
+            ring.pruneMissing({ p: String => pools.contains(p) })
+            return sameNodeOrThrow(ring, keys)
+        }
     }
 
     func nodes(): ArrayList<String> {

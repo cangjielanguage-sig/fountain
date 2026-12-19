@@ -12,7 +12,7 @@
 | C2 | 依赖一律相对路径：`f_base`/`f_exception`/`f_log`/`f_pool`/`f_util`/`f_data` |
 | C3 | 覆盖 599 条命令 / 22 接口（607 清单中 8 条不在 Command：DBSIZE/FLUSHALL 走 broadcast，6 条订阅命令走 Subscription）；`module` 组 89 条遗留命令不在范围 |
 | C4 | 连接池一律基于 `f_pool`，不自研 |
-| C5 | `SingleClient` = 1 连接（`SinglePool` 池化）；`MasterSlaveClient` = 主 1 + 每从 1（`MasterSlavePool` 池化），内部不再设池 |
+| C5 | `SingleClient` = 1 连接（`ClientPool` 池化）；`MasterSlavePool` = 主池 + 懒建从池（每个节点一个 `ClientPool`），不再有 `MasterSlaveClient` |
 | C6 | 一致性哈希用 `f_util.murmurHash`，**完整 128 位**，160 虚拟节点/节点 |
 | C7 | 无键命令广播全部节点；`KEYS`/`SCAN` 逐节点 + `KeyIterator` |
 | C8 | 异常全部在 `f_redis.exception` 且继承 `f_base.BaseException` |
@@ -23,34 +23,37 @@
 | C13 | 阻塞命令独立池，`initSize = minSize = 0` |
 | C14 | 订阅走独立连接，返回 `Subscription`，不入池 |
 | C15 | 不支持 TLS；`JsonCommand` 返回 `f_data.json.JsonValue` |
-| C16 | 对外 API 只用仓颉类型，`RedisValue`/`Reply` 仅内部 |
-| C17 | 版本随 fountain `1.3.2029` 首发 |
+| C16 | 普通命令方法对外只用仓颉类型；`RedisValue` 仅内部；`Reply` 仅作为原始逃生口（`rawExecute`/`rawExecuteBytes`）返回类型，类型化命令不暴露 |
+| C17 | 版本随 fountain `1.3.2028` 首发 |
 | C18 | 所有 `*Command` 只在 `f_redis.command` 声明；`Command` 为唯一组合根 |
 | C19 | 协议实现集中在 `f_redis.resp`，模块内唯一入口 `protected class Resp` |
 | C20 | 池参数与 `f_pool` 对齐：`checkOnReturning`、`Duration` 类型的超时 |
-| C21 | 门面 `Redis` 集中配置（**无 `retryOnWrite`**；含 `kickUnavailable` 待补）；`MasterSlaves` = 1 主 N 从 |
+| C21 | 门面 `Redis` 集中配置（**无 `retryOnWrite`**；含 `kickUnavailable`）；`MasterSlaves` = 1 主 N 从 |
 | C22 | 命令参数逐项展开，禁用 `args: Array<String>`（20 个容器命令除外） |
 
 ## 2. 包结构与依赖方向
 
 ```
-fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
+fountain::f_redis                    版本常量 VERSION
    ├─ fountain::f_redis.command      22 个分类接口 + Command + UnavailableNodeCommand
-   ├─ fountain::f_redis.client       SingleClient / MasterSlaveClient / SentinelClient / ClusterClient
-   ├─ fountain::f_redis.pool         SinglePool / MultiPool / MasterSlavePool / MultiMasterSlavePool / KeyIterator
-   ├─ fountain::f_redis.cluster      SlotTable / slotOf / ClusterTopology
-   ├─ fountain::f_redis.ring         HashRing（murmurHash 128 位 + 虚拟节点）
-   ├─ fountain::f_redis.sentinel     SentinelObserver / Topology
-   ├─ fountain::f_redis.pubsub       Subscription / PubSubMessage
-   ├─ fountain::f_redis.resp         Resp(protected) / Reply / PushFrame / 编解码器
+   ├─ fountain::f_redis.client       SingleClient
+   ├─ fountain::f_redis.pool         ClientPool / MasterSlavePool / MultiPool / MultiMasterSlavePool / KeyIterator
+   ├─ fountain::f_redis.cluster      SlotTable / ClusterClient / slotOf / crc16
+   ├─ fountain::f_redis.ring         HashRing（murmurHash 128 位 + 虚拟节点）/ 键聚合
+   ├─ fountain::f_redis.sentinel     SentinelClient
+   ├─ fountain::f_redis.resp         Resp(protected) / Reply / Subscription / MultiSubscription / PubSubMessage / 编解码器
+   ├─ fountain::f_redis.convert      Reply → 仓颉类型转换器
+   ├─ fountain::f_redis.value        值/结构体类型
+   ├─ fountain::f_redis.config       EndpointConfig / GroupOptions
+   ├─ fountain::f_redis.facade       Redis / MasterSlaves（门面）
    └─ fountain::f_redis.exception    全部异常（BaseException 子类）
 ```
 
-依赖方向**单向向下**：**门面 → pool → client → resp**。含义是：池持有并池化客户端（`SinglePool` 持 `SingleClient`，`MasterSlavePool` 持 `MasterSlaveClient`），客户端只向下依赖协议层，**客户端不感知池的存在**。因此 `MasterSlaveClient`（主 1 + 每从 1 连接）不需要引用 `MasterSlavePool`，也不存在"客户端与池互相依赖"的环。
+依赖方向**单向向下**：**门面 → 策略包(cluster/sentinel/pool) → client → resp**。含义是：池持有并池化 `SingleClient`（一条连接一个客户端），客户端只向下依赖协议层，**客户端不感知池的存在**；`MasterSlavePool` 通过 `ClientPool` 编排主/从连接，`ClusterClient`/`SentinelClient` 同样以 `Command` 委派到池，不存在"客户端与池互相依赖"的环。
 
 - `command` 是横切的**契约层**：被 `pool` 与 `client` 实现（两者都实现 `Command`），本身不依赖任何实现包。
 - `resp` 不依赖 `command`（只产出 `Reply`），是依赖链的最底层（`exception` 与 `command` 同级、可被任意层引用）。
-- `cluster`/`ring`/`sentinel` 属于**策略包**，被 `pool`/`client` 引用；`pubsub` 被 `client` 与 `pool` 引用。
+- `cluster`/`ring`/`sentinel` 属于**策略包**，被 `pool`/`client` 与门面引用；订阅类型（`Subscription`/`MultiSubscription`/`PubSubMessage`）位于 `resp` 包，由 `client`/`facade` 引用。
 - 门面是唯一知道全部拓扑装配顺序的包，故位于最上层；它只依赖 `pool`/`client` 的公开类型，不触碰 `resp`。
 
 ## 3. 关键类型与职责
@@ -76,13 +79,13 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 - **槽表**：`ArrayList<(start, end, host:port)>` + `HashMap<host:port, Command>`；区间有序、二分查询、覆盖 `0..16383` 校验。
 - **拓扑**：`Topology { masters: ArrayList<NodeInfo>, replicasOf: HashMap<String, ArrayList<NodeInfo>> }`，节点串统一 `host:port`。
 - **配置**：`EndpointConfig`（host/port/user/password/db/clientName/timeouts）+ `PoolOptions`（`Int64` 计数、`Duration` 超时、`Bool` 开关）。
-- **订阅**：`Subscription` 内部持 `Resp` + 订阅白名单状态；`PubSubMessage { kind, channel, payload: Array<Byte>, pattern }`。
+- **订阅**：`Subscription` 内部持 `Resp` + 订阅白名单状态；`PubSubMessage { kind, channel, payload: String, pattern }`（当前文本形态；二进制消息可经 `rawExecuteBytes` 逃生口处理）。
 
 ## 5. 协议与类型转换
 
 `Reply` 是协议无关中间表示；`Resp2Decoder`/`Resp3Decoder` 均产出它。**唯一允许"同一命令两种形状"的地方**是 `Resp` 的命令上下文归一：`HGETALL`/`CONFIG GET`（映射）、`SMEMBERS` 系（集合）、`ZRANGE … WITHSCORES`（成对序列）。`SingleClient` 再把它转成对外仓颉类型。
 
-转换表（`Reply` → 对外）在 `docs/01` §5.6 固化；实现时以 03 清单的「返回」列为准。**原 607 条中 177 条已定，430 条标 `T`；最终 Command 599 条（8 条移出）**——这些在本变更内按分类补齐（见 tasks 的 T0），未补齐的不得擅自猜类型。
+转换表（`Reply` → 对外）在 `docs/01` §5.6 固化；实现时以 03 清单的「返回」列为准。**Command 599 条（607 清单移出 8 条）中未定型为 `PendingReply` 的 56 条**——这些在本变更内按分类补齐（见 tasks 的 T0），未补齐的不得擅自猜类型。
 
 ## 6. 并发与生命周期
 
@@ -123,7 +126,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 
 ## 10. 风险与开放项
 
-1. **430 条返回类型待核定**（`SCAN` 族、`XREAD` 嵌套、`CLUSTER`/`COMMAND`/`ACL` 复合回复、`FT.*`）。必须在对应任务的 TDD 用例里先定类型，不允许"先猜后改"。
+1. **56 条返回类型待核定**（`PendingReply`，见 03 清单；主要为管理/运维/模块复合回复）。必须在对应任务的 TDD 用例里先定类型，不允许"先猜后改"。
 2. **测试依赖真实 Redis**：单测覆盖编解码与路由算法；集成测试需要 6 种部署形态的实例（建议容器化 + `docker compose`，或复用现有环境）。沙箱内 cjpm 无法完成 build（缺 `CANGJIE_STDX_DYNAMIC_PATH`/`stdx` 目录权限），构建须在融合引擎跑。
 3. **`f_pool` 的 `Pool<V>` 不透出池项枚举**：`switchMaster` 广播需池内自维护 `members` 列表，注意 `destroier` 时摘除，否则泄漏。
 4. **RESP3 推送与 pipeline 交错**：`pipeline` 实现必须处理"回复之间插入推送帧"的情形（已列为 spec 场景）。
@@ -146,7 +149,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 
 | 代码范围 | 修饰 | 理由 |
 | --- | --- | --- |
-| **对外公开**的类型（`Command`、各 `*Command`、`SinglePool`、`Resp`（模块内 `protected`）、`Redis`、`MasterSlaves`、`Subscription`、异常类…） | **不加 `@local`** | 公开/跨模块可见的类型必须能被外部持有与逃逸；加 `@local!` 会让外部无法使用 |
+| **对外公开**的类型（`Command`、各 `*Command`、`ClientPool`、`MasterSlavePool`、`Redis`、`MasterSlaves`、`Subscription`、异常类…；`Resp` 为模块内 `protected`） | **不加 `@local`** | 公开/跨模块可见的类型必须能被外部持有与逃逸；加 `@local!` 会让外部无法使用 |
 | **模块内部实现**、不对外暴露的类（解码器、编码器、哈希环节点、槽区间、拓扑快照、内部状态机等） | **`@local!`** | 生命周期不出模块，交给编译器做局部化优化 |
 | 仅在函数体内作为**局部变量**出现、且不逃逸的类 | **`@local!`** | 同上；这类对象禁止被存入全局/堆结构 |
 | **字符串与数组/集合**（`String`、`Array<T>`、`ArrayList<T>`、`HashMap<K,V>`、`HashSet<T>`），只要只作局部变量或不出模块 | **`@ local!`** | 这类值在 local mode 下同样可标注；解码缓冲、临时拼接串、批处理数组都属此类，标了才能与包内 `@local!` 对象互传 |
@@ -167,6 +170,8 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
    ```
 
 验证方式：`cjpm build` 必须零错误（`--enable-local-mode` 生效），且 `@local!` 相关错误在 review 时按"是否越界到公开签名"判读。
+
+> 实施状态：当前尚未启用 `@local!` 标注（tasks T1.4 已备注）；后续按本表分批补标并做上述构建验证。
 
 ### 12.1 哈希环的两处实现事实（编码期验证）
 
@@ -224,7 +229,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 `ClientPool.regular(config, initSize = 5, minSize = 5, maxSize = 64, borrowTimeout = Duration.Max, commandTimeout = None, checkOnCreation = false, checkOnBorrowing = true, checkOnReturning = false)`：
 
 - `initSize` / `minSize` 直接透传 `f_pool.PoolBuilder`（默认各 **5**），`maxSize` 默认 64；
-- 三个检查开关统一口径（两池一致）：`checkOnCreation = false`（新建即已握手）、`checkOnBorrowing = true`（借出时 `PING` 一次）、`checkOnReturning = false`（归还不再额外 `PING`）。代价是**每次借用多一个 RTT**，收益是坏连接在借出时即被淘汰；
+- 三个检查开关：`checkOnCreation = false`（新建即已握手）、`checkOnBorrowing = true`（借出时 `PING` 一次）、`checkOnReturning = false`（普通池归还不再额外 `PING`）。代价是**每次借用多一个 RTT**，收益是坏连接在借出时即被淘汰；阻塞池的 `checkOnReturning` 默认 `true`（见 §13.6）；
 - `checker` 不只看 `isClosed()`，还发一次 `PING` 并比对 `PONG`（异常视为不健康）；
 - 关闭后 `borrow()` **先判 `pool.isClosed()` 快速失败**，否则 `get(timeout = Duration.Max)` 会永久阻塞。
 
@@ -242,7 +247,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 `BlockingPool(config, maxSize = 64, borrowTimeout = Duration.Zero, commandTimeout = None, checkOnCreation = false, checkOnBorrowing = true, checkOnReturning = true)`：
 
 - `initSize = minSize = 0`：空闲不留连接，否则就是一堆谁也用不上的连接；
-- 三个检查开关都是构造参数，两池默认均为 `false` / `true` / `false`：阻塞连接最容易被服务端 `timeout` 掐掉，一次 PING 相对几十秒阻塞可忽略；
+- 三个检查开关都是构造参数：普通池默认 `false` / `true` / `false`，阻塞池默认 `false` / `true` / `true`（归还前 `PING` 判活，因为阻塞连接最容易被服务端 `timeout` 掐掉，一次 PING 相对几十秒阻塞可忽略）；
 - **已修正（T4.3a）**：默认值由 `Duration.Zero` 改为 **`100 * Duration.millisecond`**。原值让池空时首个借用永远失败（`get(timeout = 0)` 立即返回空，而建连 + 握手需要时间），实测表现为 `PoolExhaustedException`。100ms 是同机房取值；跨机房建议按 `3 × RTT` 放大，参数本身可配。
 
 ### 13.7 两池合并为 `ClientPool`（T4.2/T4.3 收口）
@@ -364,15 +369,13 @@ protected class MasterSlave {
 | `switchActive` 目标必须存在 | `host:port` 不在 `hosts` 内直接抛错，不做隐式建池 |
 | 重复切换到当前 active | 幂等：直接返回，不做无用替换（避免无谓的引用抖动） |
 
-### 14.4 读写路径（待定，需后续确认）
+### 14.4 读写路径（T5.3b 已实现）
 
-本次只定义"active 决定写目标"。**读是否走从节点**仍未定，涉及：
-
-1. 从节点可能有复制延迟，读到旧值；
-2. 读降级需要"从不可用则回主"的判定链；
-3. 事务/`MULTI`、阻塞命令、`SCAN` 都必须固定在同一节点，不能按读写分流。
-
-因此 `MasterSlavePool` 先把 `active` 当作**唯一可用节点**（读写都走它），读分流留到后续任务（T5.3b），避免现在就把错误语义固化进 API。
+- 写命令（含 `write` 标志）与固定走主集（`KEYS`/`SCAN`/`MULTI`/`EXEC`/`DISCARD`/`WATCH`/`UNWATCH`/`SELECT`/`PING`）一律走主；
+- 只读带键命令默认读从（不延迟等待复制）；同线程刚写过同一键（读己之写，记录最近 128 键）时该键回主读；
+- 事务、脚本、阻塞命令固定走主/阻塞池；集群分片从节点需先发 `READONLY` 才允许读从；
+- 读从按构造顺序尝试：借出失败或命令遇连接/超时异常时顺延下一从节点，全部不可用且主可用则回主；服务端语义错误（如 `WRONGTYPE`）直接上报，不改走他处重试；
+- 主被标记不可用时：写命令直接抛 `UnavailableNodeException`，读命令忽略读己之写标记并降级到从。
 
 ### 14.5 与 `MultiPool` 的关系
 
@@ -534,7 +537,7 @@ public func get(key: String): ?String {
 
 ## 18. 不可用节点摘除、占位与门面 `kickUnavailable`（verify CRITICAL#7/#15 设计）
 
-> 状态：**设计定稿，待实现**（对应 tasks.md T9.4 / T5.3b / T8.x）。本节统一 Sentinel、主从池、多主池与门面的"节点不可用"语义，避免各自造词。
+> 状态：**已实现**（对应 tasks.md T9.4 / T5.3b / T8.x）。本节统一 Sentinel、主从池、多主池与门面的"节点不可用"语义，避免各自造词。
 
 ### 18.1 统一原语
 
@@ -557,8 +560,8 @@ public static func cluster(seeds|shards, ..., kickUnavailable!: Bool = false)
 ```
 
 - 入口全部接收并原样下传给对应池/客户端；`single`/`masterSlave`（单主含单主多从）按规范**忽略并提示一次**。
-- `cluster`：槽表由服务端 `CLUSTER SLOTS` 决定，本参数仅当内部使用多主分片池（未来）时生效，当前记录并忽略。
-- `SentinelClient`：保存开关并在其内部多主/主从池上生效；当前 Sentinel 拓扑固定单主（见 §18.5 的已知边界）。
+- `cluster`：槽表由服务端 `CLUSTER SLOTS` 决定，本参数当前记录并忽略（分片由槽表决定，不使用哈希环摘除）。
+- `SentinelClient`：保存开关并在其内部多主/多主多从池上生效；单主拓扑忽略并提示一次。
 
 ### 18.3 状态迁移表（与 `sentinel-topology` / `facade` 规范逐条对应）
 
@@ -588,6 +591,6 @@ public static func cluster(seeds|shards, ..., kickUnavailable!: Bool = false)
 
 ### 18.5 已知边界与后续
 
-- Sentinel "多主/多主多从"（§拓扑获取场景）当前未实现（verify CRITICAL#8）：Sentinel 协议本身按 `masterName` 管一组主从；多主需支持多个 `masterName` 或分片列表——另立变更评估，不在本节硬造；`kickUnavailable` 在 Sentinel 内先对"多主环"（若外部以多个 Sentinel 客户端组合）无作用，记录并忽略一次。
-- 读/写分流（读降级从节点、写走主）是 `T5.3b` 前置：未实现前"主从池主不可用"只能先关闭整池或按现有 active-only 池行为报错；实现顺序：**T5.3b → 18.3 行 3 → 18.4 占位 → 18.2 门面参数**。
+- Sentinel "多主/多主多从"已实现：支持多个 `masterName` 发现并按主建多主/多主多从池；`kickUnavailable` 对多主环生效，单主拓扑忽略并提示一次。
+- 读/写分流（T5.3b）已实现：读命令按从节点顺序降级（连接/超时失败顺延下一候选）、写命令固定走主；集群分片读从时先发送 `READONLY`。
 - `UnavailableNodeCommand` 接入点：`SentinelClient.shard()` 占位替换与恢复（唯一对外可见场景）；其他池内部不暴露该类型，只暴露上述异常。

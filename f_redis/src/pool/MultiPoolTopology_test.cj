@@ -123,4 +123,66 @@ public class MultiPoolTopology_test {
         a.close()
         b.close()
     }
+
+    @TestCase
+    public func staleRingEntriesAreSkippedAndPruned(): Unit {
+        let a = serve("A")
+        let b = serve("B")
+        let cfgs = ArrayList<EndpointConfig>()
+        cfgs.add(EndpointConfig("127.0.0.1", a.port))
+        cfgs.add(EndpointConfig("127.0.0.1", b.port))
+        let mp = MultiPool(cfgs, initSize: 1, minSize: 1, maxSize: 2,
+                           commandTimeout: Some(2 * Duration.second))
+        let peerA = "127.0.0.1:" + a.port.toString()
+        let peerB = "127.0.0.1:" + b.port.toString()
+        var keyA = ""
+        for (i in 0..500) {
+            let k = "stale:" + i.toString()
+            if (mp.peerOf(k) == peerA) {
+                keyA = k
+                break
+            }
+        }
+        @Assert(true, keyA.size > 0)
+        // 人为制造环上残留：池表移除 A（环里仍保留 A 的虚拟节点）
+        let poolA = mp.pools[peerA]
+        mp.pools.remove(peerA)
+        @Assert(peerB, mp.peerOf(keyA))
+        @Assert(Some("B"), mp.get(keyA))
+        poolA.close()
+        mp.close()
+        a.close()
+        b.close()
+    }
+
+    @TestCase
+    public func staleShardEntriesAreSkippedAndPruned(): Unit {
+        let a = serve("A")
+        let b = serve("B")
+        let peerA = "127.0.0.1:" + a.port.toString()
+        let peerB = "127.0.0.1:" + b.port.toString()
+        let shards: Array<(EndpointConfig, Array<EndpointConfig>)> = [
+            (EndpointConfig("127.0.0.1", a.port), []),
+            (EndpointConfig("127.0.0.1", b.port), [])
+        ]
+        let mp = MultiMasterSlavePool(shards, initSize: 1, minSize: 1, maxSize: 2,
+                                      commandTimeout: Some(2 * Duration.second))
+        var keyA = ""
+        for (i in 0..500) {
+            let k = "staleshard:" + i.toString()
+            if (mp.peerOf(k) == peerA) {
+                keyA = k
+                break
+            }
+        }
+        @Assert(true, keyA.size > 0)
+        let shardA = mp.masters[peerA]
+        mp.masters.remove(peerA)
+        @Assert(peerB, mp.peerOf(keyA))
+        @Assert(Some("B"), mp.get(keyA))
+        shardA.close()
+        mp.close()
+        a.close()
+        b.close()
+    }
 }

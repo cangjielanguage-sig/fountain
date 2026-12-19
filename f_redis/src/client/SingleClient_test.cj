@@ -6,6 +6,7 @@ import fountain::f_redis.exception.ConnectionException
 import fountain::f_redis.resp.Resp
 import std.net.*
 import std.sync.*
+import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -120,6 +121,52 @@ public class SingleClient_test {
         @Assert(true, rs.isSome())
         @Assert(1, rs.getOrThrow()[0])
         @Assert(1.5, rs.getOrThrow()[1])
+        c.close()
+        server.close()
+    }
+
+    @TestCase
+    public func rawExecuteBytesPreservesNonUtf8Bytes(): Unit {
+        let server = TcpServerSocket(bindAt: 0)
+        server.bind()
+        let port = (server.localAddress as IPSocketAddress)?.port ?? 0
+        let captured = AtomicReference<Box<Array<Byte>>>(Box<Array<Byte>>(Array<Byte>()))
+        let done = AtomicBool(false)
+        spawn {
+            try (client = server.accept()) {
+                let buf = Array<Byte>(512, repeat: 0)
+                client.write("%1\r\n+proto\r\n:3\r\n".unsafeBytes())
+                let _h = client.read(buf)          // HELLO
+                client.write("+PONG\r\n".unsafeBytes())
+                let _p = client.read(buf)          // 探活 PING
+                let n = client.read(buf)           // SET 原始字节
+                captured.store(Box<Array<Byte>>(buf[0..n]))
+                client.write("+OK\r\n".unsafeBytes())
+                done.store(true)
+                sleep(100 * Duration.millisecond)
+            }
+        }
+        let c = SingleClient(Resp(EndpointConfig("127.0.0.1", port)))
+        let arg: Array<Byte> = [UInt8(0), UInt8(255), UInt8(65)]
+        let r = c.rawExecuteBytes("SET", [arg])
+        for (_ in 0..100) {
+            if (done.load()) {
+                break
+            }
+            sleep(10 * Duration.millisecond)
+        }
+        @Assert(true, done.load())
+        let bytes = captured.load().value
+        var found = false
+        var i = 0
+        while (i + 3 <= bytes.size) {
+            if (Int64(bytes[i]) == 0 && Int64(bytes[i + 1]) == 255 && Int64(bytes[i + 2]) == 65) {
+                found = true
+                break
+            }
+            i += 1
+        }
+        @Assert(true, found)
         c.close()
         server.close()
     }

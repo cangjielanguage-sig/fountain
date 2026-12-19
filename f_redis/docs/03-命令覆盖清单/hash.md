@@ -3,7 +3,7 @@
 哈希表命令，含 8.0 起的字段级 TTL（`HEXPIRE`/`HPEXPIRE`/`HPERSIST`）与 `HGETEX`/`HGETDEL`，以及 8.12 的 `HIMPORT` 家族（跨实例导入）。
 
 - Redis 命令组：`hash`
-- 返回类型：已定 **27** 条 / 待核定 **6** 条（`T`）
+- 返回类型：已定 **28** 条 / 待核定 **5** 条（`T`）
 - 命令数：**33**（含容器命令与子命令）
 - 数据来源：`redis/docs` 命令库（Redis 8.12），★ 标记表示 8.12 新增或变更
 
@@ -34,7 +34,7 @@
 | `HPEXPIREAT` | `hpexpireat` | `HPEXPIREAT key unix-time-milliseconds [NX \| XX \| GT \| LT] FIELDS numfields field ...` | O(N) where N is the number of specified fields | `W · 1` | `ArrayList<Int64>` | 7.4.0 |
 | `HPEXPIRETIME` | `hpexpiretime` | `HPEXPIRETIME key FIELDS numfields field ...` | O(N) where N is the number of specified fields | `R · 1` | `ArrayList<Int64>` | 7.4.0 |
 | `HPTTL` | `hpttl` | `HPTTL key FIELDS numfields field ...` | O(N) where N is the number of specified fields | `R · 1` | `ArrayList<Int64>` | 7.4.0 |
-| `HRANDFIELD` | `hrandfield` | `HRANDFIELD key [count WITHVALUES]` | O(N) where N is the number of fields returned | `R · 1` | `?String`（待核定） | 6.2.0 |
+| `HRANDFIELD` | `hrandfield` | `HRANDFIELD key [count WITHVALUES]` | O(N) where N is the number of fields returned | `R · 1` | `?String` | 6.2.0 |
 | `HSCAN` | `hscan` | `HSCAN key cursor [MATCH pattern] [COUNT count] NOVALUES` | O(1) for every call | `R · 1` | `(Int64, ArrayList<(String, String)>)` | 2.8.0 |
 | `HSET` | `hset` | `HSET key field value ...` | O(1) for each field/value pair added, so O(N… | `W · 1` | `Int64` | 2.0.0 |
 | `HSETEX` | `hsetex` | `HSETEX key [FNX \| FXX] [EX seconds \| PX milliseconds \| EXAT unix-time-seconds \| PXAT unix-time-milliseconds \| KEEPTTL] FIELDS numfields field value ...` | O(N) where N is the number of fields being set | `W · 1` | `Int64` | 8.0.0 |
@@ -113,7 +113,7 @@ public interface HashCommand {
     ): ArrayList<Int64>
     func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64>
     func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64>
-    func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): ?String  // 返回类型待核定
+    func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): ?String
     func hscan(
         key: String,
         cursor: Int64,

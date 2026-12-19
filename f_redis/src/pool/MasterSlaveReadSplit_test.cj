@@ -104,4 +104,27 @@ public class MasterSlaveReadSplit_test {
         master.close()
         replica.close()
     }
+
+    @TestCase
+    public func readFallsThroughToNextReplicaWhenCommandConnectionFails(): Unit {
+        let master = serve("M", "M")
+        let deadReplica = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "GET") { "" }   // 不回包：读超时 → ConnectionException
+            else { "+OK\r\n" }
+        })
+        let liveReplica = serve("L", "L")
+        let pool = MasterSlavePool(EndpointConfig("127.0.0.1", master.port),
+                                   [EndpointConfig("127.0.0.1", deadReplica.port),
+                                    EndpointConfig("127.0.0.1", liveReplica.port)],
+                                   initSize: 1, minSize: 1, maxSize: 2,
+                                   commandTimeout: Some(250 * Duration.millisecond),
+                                   checkOnBorrowing: false)
+        @Assert(Some("L"), pool.get("k"))
+        pool.close()
+        master.close()
+        deadReplica.close()
+        liveReplica.close()
+    }
 }

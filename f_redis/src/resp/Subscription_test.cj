@@ -153,6 +153,7 @@ public class Subscription_test {
         // 对端在收到 SUBSCRIBE 后断开：读线程遇 EOF 停止，next 返回 None 而非抛异常
         let m = sub.next(timeout: Some(2 * Duration.second))
         @Assert(true, m.isNone())
+        @Assert(true, sub.isClosed())
         sub.close()
         peer.close()
     }

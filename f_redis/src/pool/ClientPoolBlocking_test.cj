@@ -4,6 +4,7 @@ import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.exception.PoolExhaustedException
 import std.collection.ArrayList
+import std.sync.*
 import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -116,6 +117,37 @@ public class ClientPoolBlocking_test {
         for (c in held) {
             p.releaseBlocking(node1, c)
         }
+        p.close()
+        fake.close()
+    }
+
+    /** 规格：归还前检查默认对普通池关闭、对阻塞池开启（归还时 PING 一次）。 */
+    @TestCase
+    public func blockingPoolChecksHealthOnReturn(): Unit {
+        let pings = AtomicInt64(0)
+        let fake = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                pings.fetchAdd(1)
+                "+PONG\r\n"
+            } else {
+                "+OK\r\n"
+            }
+        })
+        let p = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 0, minSize: 0,
+                                   maxSize: 4, commandTimeout: Some(1 * Duration.second),
+                                   checkOnBorrowing: false)
+        let (node, c) = p.borrowBlocking()
+        let before = pings.load()
+        p.releaseBlocking(node, c)
+        for (_ in 0..50) {
+            if (pings.load() > before) {
+                break
+            }
+            sleep(10 * Duration.millisecond)
+        }
+        @Assert(true, pings.load() > before)
         p.close()
         fake.close()
     }
