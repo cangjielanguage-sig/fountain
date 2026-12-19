@@ -515,3 +515,18 @@ public func get(key: String): ?String {
 ### 17.4 `ClientSource` 的去向
 
 `ClientSource` 是"能借还连接"的临时抽象，只在 `ClusterClient` 使用。一旦 `ClusterClient` 改为实现 `Command`（槽定位到分片、分片本身可能是 `ClientPool` 或 `MasterSlavePool`，两者都是 `Command`），这层抽象就不再需要，届时删除。
+
+### 17.5 T9 门面用例挂死排查记录（未结）
+
+| 实验 | 结果 |
+|---|---|
+| 根包极简断言 | 通过（根包测试运行正常） |
+| 根包 `Redis_test`（4 例）、去掉 `ping` | 均挂死（排除 ping） |
+| 门面移 `pool` 子包 | 编译失败：`pool → root(Redis) → cluster/sentinel → pool` 循环依赖 |
+| 门面独立 `facade` 包 + `Facade_test` | 仍挂死 |
+| 门面独立 `facade` 包 + 仅 `get`（去掉 ping） | 仍挂死 |
+| 早先 `Probe_test.viaFacade`（几乎相同代码） | **通过**（174/174），说明**非确定性** |
+
+结论：不是包环境、不是 ping、不是必然复现；**同一代码曾通过**，倾向竞态 + 无超时等待。
+嫌疑点：`Redis.single`/`masterSlave` 工厂未暴露/未设 `commandTimeout`——若应答帧丢失，`read` 永远阻塞（池检查也无超时）。
+待办：给工厂补 `commandTimeout` 默认值；用同步假服务端/注入超时重试排查 `TestFakeRedis` 应答丢失竞态。
