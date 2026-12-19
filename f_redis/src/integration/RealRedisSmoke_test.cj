@@ -263,4 +263,34 @@ public class RealRedisSmoke_test {
         @Assert("c1", consumers[0]["name"])
         p.close()
     }
+
+    @TestCase
+    public func streamReadAndInfoOnRealRedis(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let p = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                   commandTimeout: Some(2 * Duration.second))
+        let k = "smoke:stream:read"
+        @Assert(true, p.xadd(k, [("f", "v1")], id: "*").isSome())
+        @Assert(true, p.xadd(k, [("g", "v2")], id: "*").isSome())
+        // XREAD：RESP3 map {stream: [entries]} → StreamRead 列表
+        let reads = p.xread([k], ["0"], count: 2)
+        @Assert(1, reads.size)
+        @Assert(k, reads[0].stream)
+        @Assert(2, reads[0].entries.size)
+        @Assert(Some("v1"), reads[0].entries[0].field("f"))
+        // XINFO STREAM：顶层标量 + 首尾条目
+        let info = p.xinfoStream(k)
+        @Assert(2, info.length)
+        @Assert(true, info.firstEntry.isSome())
+        @Assert(true, info.lastEntry.isSome())
+        @Assert(Some("v2"), info.lastEntry.getOrThrow().field("g"))
+        // XREADGROUP：消费组读到全部条目
+        p.xgroupCreate(k, "g2", id: "0")
+        let rd = p.xreadgroup("g2", "c1", [k], [">"], count: 2)
+        @Assert(1, rd.size)
+        @Assert(2, rd[0].entries.size)
+        p.close()
+    }
 }

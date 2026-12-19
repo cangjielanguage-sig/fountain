@@ -2306,7 +2306,7 @@ extend MultiPool <: Command {
         throw RedisErrorException("XINFO HELP is not supported on a multi-node pool")
     }
 
-    public func xinfoStream(key: String, full!: Bool = false, count!: ?Int64 = None): PendingReply {
+    public func xinfoStream(key: String, full!: Bool = false, count!: ?Int64 = None): StreamInfo {
         return doExecuteKeyed(key, { c: SingleClient => c.xinfoStream(key, full: full, count: count) })
     }
 
@@ -2326,11 +2326,11 @@ extend MultiPool <: Command {
         return doExecuteKeyed(key, { c: SingleClient => c.xrange(key, start, end, count: count) })
     }
 
-    public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): PendingReply {
+    public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): ArrayList<StreamRead> {
         throw RedisErrorException("XREAD is not supported on a multi-node pool")
     }
 
-    public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): PendingReply {
+    public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): ArrayList<StreamRead> {
         throw RedisErrorException("XREADGROUP is not supported on a multi-node pool")
     }
 

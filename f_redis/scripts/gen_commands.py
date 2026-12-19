@@ -797,6 +797,9 @@ RETURN_OVERRIDES = {
     'COMMAND COUNT': 'Int64',
     'XINFO GROUPS': 'ArrayList<HashMap<String, String>>',
     'XINFO CONSUMERS': 'ArrayList<HashMap<String, String>>',
+    'XREAD': 'ArrayList<StreamRead>',
+    'XREADGROUP': 'ArrayList<StreamRead>',
+    'XINFO STREAM': 'StreamInfo',
 }
 
 
@@ -1078,6 +1081,8 @@ CONV = {
     '?(String, String)': 'asOptStringString',
     '?(String, Float64)': 'asOptStringFloat',
     'ArrayList<StreamEntry>': 'asStreamEntries',
+    'ArrayList<StreamRead>': 'asStreamReads',
+    'StreamInfo': 'asStreamInfo',
     '?StreamEntry': 'asStreamEntryOpt',
     'ArrayList<TsSample>': 'asTsSamples',
     '?TsSample': 'asTsSampleOpt',

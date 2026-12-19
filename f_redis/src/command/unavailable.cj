@@ -544,7 +544,7 @@ public class UnavailableNodeCommand <: Command {
     public func xinfoHelp(): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
-    public func xinfoStream(key: String, full!: Bool, count!: ?Int64): PendingReply {
+    public func xinfoStream(key: String, full!: Bool, count!: ?Int64): StreamInfo {
         throw UnavailableNodeException(peer)
     }
     public func xlen(key: String): Int64 {
@@ -559,10 +559,10 @@ public class UnavailableNodeCommand <: Command {
     public func xrange(key: String, start: String, end: String, count!: ?Int64): ArrayList<StreamEntry> {
         throw UnavailableNodeException(peer)
     }
-    public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64, maxcount!: ?Int64, maxsize!: ?Int64, blockMilliseconds!: ?Int64): PendingReply {
+    public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64, maxcount!: ?Int64, maxsize!: ?Int64, blockMilliseconds!: ?Int64): ArrayList<StreamRead> {
         throw UnavailableNodeException(peer)
     }
-    public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64, maxcount!: ?Int64, maxsize!: ?Int64, blockMilliseconds!: ?Int64, claimMinIdleTime!: ?Int64, noack!: Bool): PendingReply {
+    public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64, maxcount!: ?Int64, maxsize!: ?Int64, blockMilliseconds!: ?Int64, claimMinIdleTime!: ?Int64, noack!: Bool): ArrayList<StreamRead> {
         throw UnavailableNodeException(peer)
     }
     public func xrevrange(key: String, end: String, start: String, count!: ?Int64): ArrayList<StreamEntry> {

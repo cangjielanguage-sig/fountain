@@ -318,3 +318,69 @@ protected func asOptGeoCoords(reply: Reply): ArrayList<?(Float64, Float64)> {
     }
     return out
 }
+
+/**
+ * `XREAD`/`XREADGROUP`：`{stream: entries}`。
+ * RESP3 为 map（`itemsOf` 已展平为 `[stream, entries, ...]`）；RESP2 为 `[[stream, entries], ...]`。
+ * 空回复（超时 nil）→ 空列表。
+ */
+protected func asStreamReads(reply: Reply): ArrayList<StreamRead> {
+    let out = ArrayList<StreamRead>()
+    if (reply.isNull()) {
+        return out
+    }
+    let flat = itemsOf(reply)
+    if (flat.size == 0) {
+        return out
+    }
+    // RESP2：数组元素本身是二元组 [stream, entries]
+    if (isArrayReply(flat[0])) {
+        for (item in flat) {
+            let pair = itemsOf(item)
+            if (pair.size != 2) {
+                throw RedisErrorException("XREAD stream entry must be [stream, entries], got ${pair.size} elements")
+            }
+            out.add(StreamRead(asString(pair[0]) ?? "", asStreamEntries(pair[1]), reply))
+        }
+        return out
+    }
+    // RESP3 map：展平后的 k, v, k, v ...
+    if (flat.size % 2 != 0) {
+        throw RedisErrorException("XREAD map reply must have even flat length, got ${flat.size}")
+    }
+    var i = 0
+    while (i + 1 < flat.size) {
+        out.add(StreamRead(lenientText(flat[i]), asStreamEntries(flat[i + 1]), reply))
+        i += 2
+    }
+    return out
+}
+
+/** `XINFO STREAM`：标量字段取 length/groups，嵌套的 first-entry/last-entry 解析为 StreamEntry。 */
+protected func asStreamInfo(reply: Reply): StreamInfo {
+    let flat = itemsOf(reply)
+    var length: Int64 = 0
+    var groups: Int64 = 0
+    var first: ?StreamEntry = None
+    var last: ?StreamEntry = None
+    var i = 0
+    while (i + 1 < flat.size) {
+        let key = lenientText(flat[i])
+        let v = flat[i + 1]
+        if (key == "length") {
+            length = asInt(v)
+        } else if (key == "groups") {
+            groups = asInt(v)
+        } else if (key == "first-entry") {
+            if (!v.isNull()) {
+                first = Some(parseStreamEntry(v))
+            }
+        } else if (key == "last-entry") {
+            if (!v.isNull()) {
+                last = Some(parseStreamEntry(v))
+            }
+        }
+        i += 2
+    }
+    return StreamInfo(length, groups, first, last, reply)
+}

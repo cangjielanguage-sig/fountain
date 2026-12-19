@@ -5791,14 +5791,14 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func xinfoStream(key: String, full!: Bool = false, count!: ?Int64 = None): PendingReply {
+    public func xinfoStream(key: String, full!: Bool = false, count!: ?Int64 = None): StreamInfo {
         let a = ArrayList<String>()
         a.add("STREAM")
         a.add(elem(key))
         if (full) { a.add("FULL") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("XINFO", a.toArray(), false)
-        return PendingReply(r)
+        return asStreamInfo(r)
     }
 
     public func xlen(key: String): Int64 {
@@ -5848,7 +5848,7 @@ public class SingleClient <: Command {
         return asStreamEntries(r)
     }
 
-    public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): PendingReply {
+    public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): ArrayList<StreamRead> {
         let a = ArrayList<String>()
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         if (let Some(x) <- maxcount) { a.add("MAXCOUNT"); a.add(elem(x)) }
@@ -5860,10 +5860,10 @@ public class SingleClient <: Command {
             for (x in streamsIds) { a.add(elem(x)) }
         }
         let r = this.dispatch("XREAD", a.toArray(), false)
-        return PendingReply(r)
+        return asStreamReads(r)
     }
 
-    public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): PendingReply {
+    public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): ArrayList<StreamRead> {
         let a = ArrayList<String>()
         a.add("GROUP")
         a.add(elem(group))
@@ -5880,7 +5880,7 @@ public class SingleClient <: Command {
             for (x in streamsIds) { a.add(elem(x)) }
         }
         let r = this.dispatch("XREADGROUP", a.toArray(), false)
-        return PendingReply(r)
+        return asStreamReads(r)
     }
 
     public func xrevrange(key: String, end: String, start: String, count!: ?Int64 = None): ArrayList<StreamEntry> {

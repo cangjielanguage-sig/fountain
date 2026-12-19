@@ -50,3 +50,48 @@ public class StreamEntry {
         return PendingReply(rawReply)
     }
 }
+
+/**
+ * `XREAD`/`XREADGROUP` 的单条流结果：流名 + 本批条目。
+ * RESP3 回复为 `{stream: [entries]}`（map），RESP2 为 `[[stream, [entries]], ...]`。
+ */
+public class StreamRead {
+    public let stream: String
+    public let entries: ArrayList<StreamEntry>
+    private let rawReply: Reply
+
+    protected init(stream: String, entries: ArrayList<StreamEntry>, rawReply: Reply) {
+        this.stream = stream
+        this.entries = entries
+        this.rawReply = rawReply
+    }
+
+    public func raw(): PendingReply {
+        return PendingReply(rawReply)
+    }
+}
+
+/**
+ * `XINFO STREAM`：顶层标量字段 + 首尾条目（`first-entry`/`last-entry`）。
+ * 其余嵌套细节（groups/FULL 等）走 `raw()`。
+ */
+public class StreamInfo {
+    public let length: Int64
+    public let groups: Int64
+    public let firstEntry: ?StreamEntry
+    public let lastEntry: ?StreamEntry
+    private let rawReply: Reply
+
+    protected init(length: Int64, groups: Int64, firstEntry: ?StreamEntry,
+                   lastEntry: ?StreamEntry, rawReply: Reply) {
+        this.length = length
+        this.groups = groups
+        this.firstEntry = firstEntry
+        this.lastEntry = lastEntry
+        this.rawReply = rawReply
+    }
+
+    public func raw(): PendingReply {
+        return PendingReply(rawReply)
+    }
+}
