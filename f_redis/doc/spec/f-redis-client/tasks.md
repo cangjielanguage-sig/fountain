@@ -156,3 +156,11 @@
 - [x] T10.3b 真实集群扩测：smoke 增加三主三从（7100-7105 --cluster-replicas 1）；ClusterClient 路由读写正常；用 CLUSTER SETSLOT IMPORTING/MIGRATING + MIGRATE + SETSLOT NODE 手工迁移槽后，缓存旧主的读取收到真实 MOVED→refreshSlots→新主重试成功（199/199）
 - [x] T10.3 真实 redis-server 8.12.2 集成冒烟（scripts/smoke_real_redis.sh + RealRedisSmoke_test，F_REDIS_SMOKE=1）：单机/主从+切 active/多主/哨兵发现+数据/三主集群 20 键/真实 pub-sub/多节点订阅，188/188 实测通过；修复 RESP3 map 解析缺陷
 - [ ] T10.4 `cjpm test` 全量绿 + `opsx:verify` 无 CRITICAL，再提交 / 建 tag
+
+## verify 修复记录（2026-12-19）
+
+- [x] CRITICAL#2 阻塞命令走独立阻塞池：BLPOP/BRPOP/BRPOPLPUSH/BLMOVE/BLMPOP/BZPOPMIN/BZPOPMAX/BZMPOP 的委派改为 doExecuteBlocking / doExecuteBlockingKeyed / doExecuteBlockingOn；补 ClientPool.releaseBlockingAfterFailure、MasterSlavePool.borrowBlocking/releaseBlocking/releaseBlockingAfterFailure、MultiPool.borrowBlockingOf/releaseBlockingAfterFailure
+- [x] 阻塞 timeout 编码修复：elem(Duration) 原发毫秒数（BLPOP 20ms 被当 20 秒 → 触发命令超时 watchdog 断连），改为秒（整数或三位小数）
+- [x] WARNING#9 容器兜底命令忽略 args 修复：无 arguments/无 entry 的容器命令（ACL/CONFIG/CLIENT 等）恢复透传 args；根因是 EVAL 特判补丁误删 `if e is None or not e.get('arguments')` 分支头导致死代码
+- [x] 真实冒烟 blockingAndContainerArgsOnRealRedis：BLPOP 20ms 空列表→None 且普通池 PING 仍正常；ACL WHOAMI→default
+- 剩余 verify 项待逐条处理（见校验报告）

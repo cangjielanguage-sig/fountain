@@ -451,4 +451,22 @@ public class RealRedisSmoke_test {
         pb.close()
         pc.close()
     }
+
+    @TestCase
+    public func blockingAndContainerArgsOnRealRedis(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let p = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                   commandTimeout: Some(2 * Duration.second))
+        // 阻塞命令走独立阻塞池（普通池连接不受影响）：空列表 BLPOP 超时返回 None
+        let bl = p.blpop(["smoke:bl:empty"], 20 * Duration.millisecond)
+        @Assert(true, bl.isNone())
+        @Assert("PONG", p.ping())
+        // 容器分派器透传 args：ACL WHOAMI → default
+        let who = p.acl(["WHOAMI"])
+        @Assert(false, who.isError())
+        @Assert(Some("default"), who.text())
+        p.close()
+    }
 }

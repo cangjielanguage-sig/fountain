@@ -40,6 +40,19 @@ extend ClientPool <: Command {
         }
     }
 
+    /** 阻塞命令：走独立阻塞池借还（不占普通池连接）。 */
+    private func doExecuteBlocking<T>(body: (SingleClient) -> T): T {
+        let (node, client) = borrowBlocking()
+        try {
+            let r = body(client)
+            releaseBlocking(node, client)
+            return r
+        } catch (e: Exception) {
+            releaseBlockingAfterFailure(node, client)
+            throw e
+        }
+    }
+
     public func acl(args: Array<String>): PendingReply {
         return doExecute({ c: SingleClient => c.acl(args) })
     }
@@ -317,7 +330,7 @@ extend ClientPool <: Command {
     }
 
     public func blmove(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false): ?String {
-        return doExecute({ c: SingleClient => c.blmove(source, destination, timeout, left: left, right: right, left2: left2, right2: right2) })
+        return doExecuteBlocking({ c: SingleClient => c.blmove(source, destination, timeout, left: left, right: right, left2: left2, right2: right2) })
     }
 
     public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
@@ -325,19 +338,19 @@ extend ClientPool <: Command {
     }
 
     public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
-        return doExecute({ c: SingleClient => c.blmpop(timeout, keys, left: left, right: right, count: count) })
+        return doExecuteBlocking({ c: SingleClient => c.blmpop(timeout, keys, left: left, right: right, count: count) })
     }
 
     public func blpop(keys: Array<String>, timeout: Duration): ?(String, String) {
-        return doExecute({ c: SingleClient => c.blpop(keys, timeout) })
+        return doExecuteBlocking({ c: SingleClient => c.blpop(keys, timeout) })
     }
 
     public func brpop(keys: Array<String>, timeout: Duration): ?(String, String) {
-        return doExecute({ c: SingleClient => c.brpop(keys, timeout) })
+        return doExecuteBlocking({ c: SingleClient => c.brpop(keys, timeout) })
     }
 
     public func brpoplpush(source: String, destination: String, timeout: Duration): ?String {
-        return doExecute({ c: SingleClient => c.brpoplpush(source, destination, timeout) })
+        return doExecuteBlocking({ c: SingleClient => c.brpoplpush(source, destination, timeout) })
     }
 
     public func bzmove(source: String, destination: String, timeout: Duration, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?String {
@@ -345,15 +358,15 @@ extend ClientPool <: Command {
     }
 
     public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
-        return doExecute({ c: SingleClient => c.bzmpop(timeout, keys, min: min, max: max, count: count) })
+        return doExecuteBlocking({ c: SingleClient => c.bzmpop(timeout, keys, min: min, max: max, count: count) })
     }
 
     public func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64) {
-        return doExecute({ c: SingleClient => c.bzpopmax(keys, timeout) })
+        return doExecuteBlocking({ c: SingleClient => c.bzpopmax(keys, timeout) })
     }
 
     public func bzpopmin(keys: Array<String>, timeout: Duration): ?(String, Float64) {
-        return doExecute({ c: SingleClient => c.bzpopmin(keys, timeout) })
+        return doExecuteBlocking({ c: SingleClient => c.bzpopmin(keys, timeout) })
     }
 
     public func cfAdd(key: String, item: String): Bool {

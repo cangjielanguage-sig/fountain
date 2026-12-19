@@ -1238,13 +1238,15 @@ def client_method(row):
         ]
         return client_body(m, params, ret, todo, cmd, body,
                            is_write=('write' in (e.get('flags') or [])))
-
-        params = 'args: Array<String>' if cmd.upper() in CONTAINERS else ''
-        body = ['        let a = args']
-        if not params:
-            body = ['        let a = Array<String>()']
+    if e is None or not e.get('arguments'):
+        if cmd.upper() in CONTAINERS:
+            # 容器/分派器命令：透传调用方给出的全部参数
+            params = 'args: Array<String>'
+            body = ['        let a = ArrayList<String>()',
+                    '        for (x in args) { a.add(x) }']
         else:
-            body = ['        let a = args']
+            params = ''
+            body = ['        let a = ArrayList<String>()']
         return client_body(m, params, ret, todo, cmd, body, is_write=False)
     if has_block_token(e):
         params = params_for_cj(row, with_defaults=True)
@@ -1491,6 +1493,9 @@ def split_params(params):
     return [x.strip() for x in out if x.strip()]
 
 
+BLOCKING_METHODS = {'blpop', 'brpop', 'brpoplpush', 'blmove', 'blmpop',
+                    'bzpopmin', 'bzpopmax', 'bzmpop'}
+
 def delegate_method(r, kind):
     """把一条命令生成为委派实现。multi 类：有键按哈希定位子池；无键显式不支持。"""
     cmd = r[0]
@@ -1523,22 +1528,27 @@ def delegate_method(r, kind):
             out.append('        throw RedisErrorException("' + cmd + ' is not supported on a cluster client")')
         out.append('    }')
         return out
+    blocking = r[1] in BLOCKING_METHODS
     if kind == 'single':
-        out.append('        return doExecute({ c: SingleClient => c.' + call + ' })')
+        fn = 'doExecuteBlocking' if blocking else 'doExecute'
+        out.append('        return ' + fn + '({ c: SingleClient => c.' + call + ' })')
     elif kind == 'master':
-        out.append('        return doExecuteMaster({ c: SingleClient => c.' + call + ' })')
+        fn = 'doExecuteBlocking' if blocking else 'doExecuteMaster'
+        out.append('        return ' + fn + '({ c: SingleClient => c.' + call + ' })')
     else:
         pos = [d for d in parts if '!:' not in d]
         keys_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<String>'), None)
         KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'source', 'destination')
         str_params = [d for d in pos if d.split(':')[1].strip() in ('String', '?String')
                       and d.split(':')[0].strip() in KEY_PARAM_NAMES]
+        on_fn = 'doExecuteBlockingOn' if blocking else 'doExecuteOn'
+        keyed_fn = 'doExecuteBlockingKeyed' if blocking else 'doExecuteKeyed'
         if keys_arr is not None:
             out.append('        let __peer = requireSameNode(keys)')
-            out.append('        return doExecuteOn(__peer, { c: SingleClient => c.' + call + ' })')
+            out.append('        return ' + on_fn + '(__peer, { c: SingleClient => c.' + call + ' })')
         elif str_params:
             key_name = str_params[0].split(':')[0].strip()
-            out.append('        return doExecuteKeyed(' + key_name + ', { c: SingleClient => c.' + call + ' })')
+            out.append('        return ' + keyed_fn + '(' + key_name + ', { c: SingleClient => c.' + call + ' })')
         else:
             out.append('        throw RedisErrorException("' + cmd + ' is not supported on a multi-node pool")')
     out.append('    }')
@@ -1647,6 +1657,68 @@ def delegate_helpers(kind):
             '    }']
 
 
+def blocking_helpers(kind):
+    if kind in ('single', 'master'):
+        return ['',
+                '    /** 阻塞命令：走独立阻塞池借还（不占普通池连接）。 */',
+                '    private func doExecuteBlocking<T>(body: (SingleClient) -> T): T {',
+                '        let (node, client) = borrowBlocking()',
+                '        try {',
+                '            let r = body(client)',
+                '            releaseBlocking(node, client)',
+                '            return r',
+                '        } catch (e: Exception) {',
+                '            releaseBlockingAfterFailure(node, client)',
+                '            throw e',
+                '        }',
+                '    }']
+    if kind == 'multi':
+        return ['',
+                '    /** 阻塞命令（单键）：按 key 定位后走对应节点的阻塞池。 */',
+                '    private func doExecuteBlockingKeyed<T>(key: String, body: (SingleClient) -> T): T {',
+                '        let (node, client) = borrowBlocking(key)',
+                '        try {',
+                '            let r = body(client)',
+                '            releaseBlocking(node, client)',
+                '            return r',
+                '        } catch (e: Exception) {',
+                '            releaseBlockingAfterFailure(node, client)',
+                '            throw e',
+                '        }',
+                '    }',
+                '',
+                '    /** 阻塞命令（已定位节点）：走该节点的阻塞池。 */',
+                '    private func doExecuteBlockingOn<T>(peer: String, body: (SingleClient) -> T): T {',
+                '        let (node, client) = borrowBlockingOf(peer)',
+                '        try {',
+                '            let r = body(client)',
+                '            releaseBlocking(node, client)',
+                '            return r',
+                '        } catch (e: Exception) {',
+                '            releaseBlockingAfterFailure(node, client)',
+                '            throw e',
+                '        }',
+                '    }']
+    if kind == 'multimaster':
+        return ['',
+                '    private func doExecuteBlockingKeyed<T>(key: String, body: (SingleClient) -> T): T {',
+                '        return doExecuteBlockingOn(peerOf(key), body)',
+                '    }',
+                '',
+                '    private func doExecuteBlockingOn<T>(peer: String, body: (SingleClient) -> T): T {',
+                '        let (node, client) = masters[peer].borrowBlocking()',
+                '        try {',
+                '            let r = body(client)',
+                '            masters[peer].releaseBlocking(node, client)',
+                '            return r',
+                '        } catch (e: Exception) {',
+                '            masters[peer].releaseBlockingAfterFailure(node, client)',
+                '            throw e',
+                '        }',
+                '    }']
+    return []
+
+
 def emit_delegate_class(cls, kind, filename, header_imports):
     rows = []
     for group, fn, iface, title, blurb in GROUPS:
@@ -1658,6 +1730,7 @@ def emit_delegate_class(cls, kind, filename, header_imports):
     body.append('')
     body.append('extend ' + cls + ' <: Command {')
     body.extend(delegate_helpers(kind))
+    body.extend(blocking_helpers(kind))
     body.append('')
     for r in rows:
         body.extend(delegate_method(r, kind))
@@ -1723,7 +1796,18 @@ def emit_client():
     body.append('')
     body.append('    private func elem(value: Float64): String { return value.toString() }')
     body.append('')
-    body.append('    private func elem(value: Duration): String { return millis(value).toString() }')
+    # 阻塞命令（BLPOP/BZPOPMIN 等）的 timeout 单位是**秒**（可为小数），不是毫秒
+    body.extend([
+        '    private func elem(value: Duration): String {',
+        '        let totalMs = millis(value)',
+        '        let whole = totalMs / 1000',
+        '        let frac = totalMs % 1000',
+        '        if (frac == 0) { return whole.toString() }',
+        '        var f = frac.toString()',
+        '        while (f.size < 3) { f = "0" + f }',
+        '        return whole.toString() + "." + f',
+        '    }',
+    ])
     body.append('')
     body.append('    /** 原样执行一条命令（内部用：多键聚合、裸命令、脚本调用）。 */')
     body.append('    public func rawExecute(command: String, args: Array<String>): Reply {')

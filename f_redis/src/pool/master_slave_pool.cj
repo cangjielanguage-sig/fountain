@@ -189,6 +189,31 @@ public class MasterSlavePool {
         }
     }
 
+    /** 借 active 分片的阻塞专用连接（独立阻塞池，不占普通连接）。 */
+    public func borrowBlocking(): (String, SingleClient) {
+        if (closed) {
+            throw PoolExhaustedException("master-slave pool is closed")
+        }
+        return pool.load().borrowBlocking()
+    }
+
+    /** 归还阻塞连接：节点不符（期间切换 active）或分片换了池则关闭。 */
+    public func releaseBlocking(node: String, client: SingleClient): Unit {
+        if (node == activeNode()) {
+            pool.load().releaseBlocking(node, client)
+        } else {
+            client.close()
+        }
+    }
+
+    public func releaseBlockingAfterFailure(node: String, client: SingleClient): Unit {
+        if (node == activeNode()) {
+            pool.load().releaseBlockingAfterFailure(node, client)
+        } else {
+            client.close()
+        }
+    }
+
     public func isClosed(): Bool {
         return closed
     }

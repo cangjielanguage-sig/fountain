@@ -148,6 +148,21 @@ public class MultiPool {
         pools[peer].releaseBlocking(peer, client)
     }
 
+    /** 已定位节点后的阻塞借出（多键阻塞命令经 requireSameNode 得到 peer）。 */
+    func borrowBlockingOf(peer: String): (String, SingleClient) {
+        if (closed) {
+            throw PoolExhaustedException("multi pool is closed")
+        }
+        return pools[peer].borrowBlocking()
+    }
+
+    func releaseBlockingAfterFailure(peer: String, client: SingleClient): Unit {
+        match (pools.get(peer)) {
+            case Some(p) => p.releaseBlockingAfterFailure(peer, client)
+            case None => client.close()
+        }
+    }
+
     /**
      * 可拆分的多键命令：按节点分片、逐节点下发、按 `mode` 合并。
      *

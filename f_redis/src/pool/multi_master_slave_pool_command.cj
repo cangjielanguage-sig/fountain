@@ -46,6 +46,22 @@ extend MultiMasterSlavePool <: Command {
         }
     }
 
+    private func doExecuteBlockingKeyed<T>(key: String, body: (SingleClient) -> T): T {
+        return doExecuteBlockingOn(peerOf(key), body)
+    }
+
+    private func doExecuteBlockingOn<T>(peer: String, body: (SingleClient) -> T): T {
+        let (node, client) = masters[peer].borrowBlocking()
+        try {
+            let r = body(client)
+            masters[peer].releaseBlocking(node, client)
+            return r
+        } catch (e: Exception) {
+            masters[peer].releaseBlockingAfterFailure(node, client)
+            throw e
+        }
+    }
+
     public func acl(args: Array<String>): PendingReply {
         throw RedisErrorException("ACL is not supported on a multi-node pool")
     }
@@ -325,7 +341,7 @@ extend MultiMasterSlavePool <: Command {
     }
 
     public func blmove(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false): ?String {
-        return doExecuteKeyed(source, { c: SingleClient => c.blmove(source, destination, timeout, left: left, right: right, left2: left2, right2: right2) })
+        return doExecuteBlockingKeyed(source, { c: SingleClient => c.blmove(source, destination, timeout, left: left, right: right, left2: left2, right2: right2) })
     }
 
     public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
@@ -334,21 +350,21 @@ extend MultiMasterSlavePool <: Command {
 
     public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
         let __peer = requireSameNode(keys)
-        return doExecuteOn(__peer, { c: SingleClient => c.blmpop(timeout, keys, left: left, right: right, count: count) })
+        return doExecuteBlockingOn(__peer, { c: SingleClient => c.blmpop(timeout, keys, left: left, right: right, count: count) })
     }
 
     public func blpop(keys: Array<String>, timeout: Duration): ?(String, String) {
         let __peer = requireSameNode(keys)
-        return doExecuteOn(__peer, { c: SingleClient => c.blpop(keys, timeout) })
+        return doExecuteBlockingOn(__peer, { c: SingleClient => c.blpop(keys, timeout) })
     }
 
     public func brpop(keys: Array<String>, timeout: Duration): ?(String, String) {
         let __peer = requireSameNode(keys)
-        return doExecuteOn(__peer, { c: SingleClient => c.brpop(keys, timeout) })
+        return doExecuteBlockingOn(__peer, { c: SingleClient => c.brpop(keys, timeout) })
     }
 
     public func brpoplpush(source: String, destination: String, timeout: Duration): ?String {
-        return doExecuteKeyed(source, { c: SingleClient => c.brpoplpush(source, destination, timeout) })
+        return doExecuteBlockingKeyed(source, { c: SingleClient => c.brpoplpush(source, destination, timeout) })
     }
 
     public func bzmove(source: String, destination: String, timeout: Duration, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?String {
@@ -357,17 +373,17 @@ extend MultiMasterSlavePool <: Command {
 
     public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
         let __peer = requireSameNode(keys)
-        return doExecuteOn(__peer, { c: SingleClient => c.bzmpop(timeout, keys, min: min, max: max, count: count) })
+        return doExecuteBlockingOn(__peer, { c: SingleClient => c.bzmpop(timeout, keys, min: min, max: max, count: count) })
     }
 
     public func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64) {
         let __peer = requireSameNode(keys)
-        return doExecuteOn(__peer, { c: SingleClient => c.bzpopmax(keys, timeout) })
+        return doExecuteBlockingOn(__peer, { c: SingleClient => c.bzpopmax(keys, timeout) })
     }
 
     public func bzpopmin(keys: Array<String>, timeout: Duration): ?(String, Float64) {
         let __peer = requireSameNode(keys)
-        return doExecuteOn(__peer, { c: SingleClient => c.bzpopmin(keys, timeout) })
+        return doExecuteBlockingOn(__peer, { c: SingleClient => c.bzpopmin(keys, timeout) })
     }
 
     public func cfAdd(key: String, item: String): Bool {

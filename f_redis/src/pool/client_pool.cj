@@ -140,6 +140,18 @@ public class ClientPool {
         blockingPool().giveBack(client)
     }
 
+    /** 阻塞命令抛错后的归还：节点不符或连接已死则关闭；否则交还阻塞池复用。 */
+    public func releaseBlockingAfterFailure(node: String, client: SingleClient): Unit {
+        if (node != endpoint) {
+            client.close()
+            return
+        }
+        if (!client.isAlive()) {
+            client.close()
+        }
+        blockingPool().giveBack(client)
+    }
+
     public func borrowRaw(): SingleClient {
         if (pool.isClosed()) {
             throw PoolExhaustedException(endpoint + " pool is closed")

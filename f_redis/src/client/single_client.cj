@@ -67,7 +67,15 @@ public class SingleClient <: Command {
 
     private func elem(value: Float64): String { return value.toString() }
 
-    private func elem(value: Duration): String { return millis(value).toString() }
+    private func elem(value: Duration): String {
+        let totalMs = millis(value)
+        let whole = totalMs / 1000
+        let frac = totalMs % 1000
+        if (frac == 0) { return whole.toString() }
+        var f = frac.toString()
+        while (f.size < 3) { f = "0" + f }
+        return whole.toString() + "." + f
+    }
 
     /** 原样执行一条命令（内部用：多键聚合、裸命令、脚本调用）。 */
     public func rawExecute(command: String, args: Array<String>): Reply {
@@ -80,6 +88,7 @@ public class SingleClient <: Command {
 
     public func acl(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("ACL", a.toArray(), false)
         return PendingReply(r)
     }
@@ -387,6 +396,7 @@ public class SingleClient <: Command {
 
     public func backup(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("BACKUP", a.toArray(), false)
         return PendingReply(r)
     }
@@ -661,6 +671,7 @@ public class SingleClient <: Command {
 
     public func bless(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("BLESS", a.toArray(), false)
         return PendingReply(r)
     }
@@ -929,6 +940,7 @@ public class SingleClient <: Command {
 
     public func client(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("CLIENT", a.toArray(), false)
         return PendingReply(r)
     }
@@ -1111,6 +1123,7 @@ public class SingleClient <: Command {
 
     public func cluster(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("CLUSTER", a.toArray(), false)
         return PendingReply(r)
     }
@@ -1462,6 +1475,7 @@ public class SingleClient <: Command {
 
     public func command(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("COMMAND", a.toArray(), false)
         return PendingReply(r)
     }
@@ -1526,6 +1540,7 @@ public class SingleClient <: Command {
 
     public func config(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("CONFIG", a.toArray(), false)
         return PendingReply(r)
     }
@@ -1582,6 +1597,7 @@ public class SingleClient <: Command {
 
     public func debug(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("DEBUG", a.toArray(), false)
         return PendingReply(r)
     }
@@ -2389,6 +2405,7 @@ public class SingleClient <: Command {
 
     public func function(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("FUNCTION", a.toArray(), false)
         return PendingReply(r)
     }
@@ -2804,6 +2821,7 @@ public class SingleClient <: Command {
 
     public func himport(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("HIMPORT", a.toArray(), false)
         return PendingReply(r)
     }
@@ -2895,6 +2913,7 @@ public class SingleClient <: Command {
 
     public func hotkeys(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("HOTKEYS", a.toArray(), false)
         return PendingReply(r)
     }
@@ -3394,6 +3413,7 @@ public class SingleClient <: Command {
 
     public func latency(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("LATENCY", a.toArray(), false)
         return PendingReply(r)
     }
@@ -3606,6 +3626,7 @@ public class SingleClient <: Command {
 
     public func memory(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("MEMORY", a.toArray(), false)
         return PendingReply(r)
     }
@@ -3687,6 +3708,7 @@ public class SingleClient <: Command {
 
     public func module(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("MODULE", a.toArray(), false)
         return PendingReply(r)
     }
@@ -3798,6 +3820,7 @@ public class SingleClient <: Command {
 
     public func object(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("OBJECT", a.toArray(), false)
         return PendingReply(r)
     }
@@ -3963,6 +3986,7 @@ public class SingleClient <: Command {
 
     public func pubsub(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("PUBSUB", a.toArray(), false)
         return PendingReply(r)
     }
@@ -4196,6 +4220,7 @@ public class SingleClient <: Command {
 
     public func script(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("SCRIPT", a.toArray(), false)
         return PendingReply(r)
     }
@@ -4431,6 +4456,7 @@ public class SingleClient <: Command {
 
     public func slowlog(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("SLOWLOG", a.toArray(), false)
         return PendingReply(r)
     }
@@ -5690,6 +5716,7 @@ public class SingleClient <: Command {
 
     public func xgroup(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("XGROUP", a.toArray(), false)
         return PendingReply(r)
     }
@@ -5767,6 +5794,7 @@ public class SingleClient <: Command {
 
     public func xinfo(args: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        for (x in args) { a.add(x) }
         let r = this.dispatch("XINFO", a.toArray(), false)
         return PendingReply(r)
     }
