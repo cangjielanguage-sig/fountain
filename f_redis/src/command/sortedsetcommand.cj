@@ -42,7 +42,7 @@ public interface SortedSetCommand {
     func zmscore(key: String, members: Array<String>): PendingReply
     func zpopmax(key: String, count!: ?Int64): ArrayList<(String, Float64)>
     func zpopmin(key: String, count!: ?Int64): ArrayList<(String, Float64)>
-    func zrandmember(key: String, count!: ?Int64, withscores!: Bool): PendingReply
+    func zrandmember(key: String): ?String
     func zrange(key: String, start: String, stop: String, byscore!: Bool, bylex!: Bool, rev!: Bool, limitOffset!: ?Int64, limitCount!: ?Int64, withscores!: Bool): ArrayList<String>
     func zrangebylex(key: String, min: String, max: String, limitOffset!: ?Int64, limitCount!: ?Int64): ArrayList<String>
     func zrangebyscore(key: String, min: Float64, max: Float64, withscores!: Bool, limitOffset!: ?Int64, limitCount!: ?Int64): ArrayList<String>

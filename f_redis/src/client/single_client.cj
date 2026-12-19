@@ -3002,13 +3002,11 @@ public class SingleClient <: Command {
         return asIntList(r)
     }
 
-    public func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): PendingReply {
+    public func hrandfield(key: String): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (let Some(x) <- count) { a.add(elem(x)) }
-        if (withvalues) { a.add("WITHVALUES") }
         let r = this.dispatch("HRANDFIELD", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
     public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, novalues!: Bool = false): PendingReply {
@@ -3536,15 +3534,14 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func lpos(key: String, element: String, rank!: ?Int64 = None, countNumMatches!: ?Int64 = None, maxlenLen!: ?Int64 = None): PendingReply {
+    public func lpos(key: String, element: String, rank!: ?Int64 = None, maxlenLen!: ?Int64 = None): ?Int64 {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(element))
         if (let Some(x) <- rank) { a.add("RANK"); a.add(elem(x)) }
-        if (let Some(x) <- countNumMatches) { a.add("COUNT"); a.add(elem(x)) }
         if (let Some(x) <- maxlenLen) { a.add("MAXLEN"); a.add(elem(x)) }
         let r = this.dispatch("LPOS", a.toArray(), false)
-        return PendingReply(r)
+        return asOptInt(r)
     }
 
     public func lpush(key: String, elements: Array<String>): Int64 {
@@ -6087,13 +6084,11 @@ public class SingleClient <: Command {
         return asScoredPairs(r)
     }
 
-    public func zrandmember(key: String, count!: ?Int64 = None, withscores!: Bool = false): PendingReply {
+    public func zrandmember(key: String): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (let Some(x) <- count) { a.add(elem(x)) }
-        if (withscores) { a.add("WITHSCORES") }
         let r = this.dispatch("ZRANDMEMBER", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
     public func zrange(key: String, start: String, stop: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, withscores!: Bool = false): ArrayList<String> {

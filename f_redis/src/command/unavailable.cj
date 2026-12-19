@@ -187,7 +187,7 @@ public class UnavailableNodeCommand <: Command {
     public func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         throw UnavailableNodeException(peer)
     }
-    public func hrandfield(key: String, count!: ?Int64, withvalues!: Bool): PendingReply {
+    public func hrandfield(key: String): ?String {
         throw UnavailableNodeException(peer)
     }
     public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64, novalues!: Bool): PendingReply {
@@ -250,7 +250,7 @@ public class UnavailableNodeCommand <: Command {
     public func lpop(key: String, count!: ?Int64): ?String {
         throw UnavailableNodeException(peer)
     }
-    public func lpos(key: String, element: String, rank!: ?Int64, countNumMatches!: ?Int64, maxlenLen!: ?Int64): PendingReply {
+    public func lpos(key: String, element: String, rank!: ?Int64, maxlenLen!: ?Int64): ?Int64 {
         throw UnavailableNodeException(peer)
     }
     public func lpush(key: String, elements: Array<String>): Int64 {
@@ -430,7 +430,7 @@ public class UnavailableNodeCommand <: Command {
     public func zpopmin(key: String, count!: ?Int64): ArrayList<(String, Float64)> {
         throw UnavailableNodeException(peer)
     }
-    public func zrandmember(key: String, count!: ?Int64, withscores!: Bool): PendingReply {
+    public func zrandmember(key: String): ?String {
         throw UnavailableNodeException(peer)
     }
     public func zrange(key: String, start: String, stop: String, byscore!: Bool, bylex!: Bool, rev!: Bool, limitOffset!: ?Int64, limitCount!: ?Int64, withscores!: Bool): ArrayList<String> {

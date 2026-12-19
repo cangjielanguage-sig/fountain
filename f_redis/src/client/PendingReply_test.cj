@@ -44,9 +44,9 @@ public class PendingReply_test {
 
     @TestCase
     public func realReplyIsHeldAndReadable(): Unit {
-        // HRANDFIELD 返回类型未定型：命令照发，回复装进 PendingReply
+        // PFDEBUG 返回类型仍未定型：命令照发，回复装进 PendingReply
         let (c, server) = openClient("%1\r\n+proto\r\n:3\r\n+PONG\r\n$3\r\nfoo\r\n")
-        let r = c.hrandfield("h")
+        let r = c.pfdebug("sub", "h")
         @Assert(false, r.isError())
         @Assert(Some("foo"), r.text())
         c.close()
@@ -56,7 +56,7 @@ public class PendingReply_test {
     @TestCase
     public func nullReplyIsDistinguishable(): Unit {
         let (c, server) = openClient("%1\r\n+proto\r\n:3\r\n+PONG\r\n$-1\r\n")
-        let r = c.hrandfield("h")
+        let r = c.pfdebug("sub", "h")
         @Assert(true, r.isNull())
         @Assert(true, r.text().isNone())
         c.close()

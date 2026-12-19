@@ -35,7 +35,7 @@ public interface ListCommand {
     func lmovem(source: String, destination: String, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): ArrayList<?String>
     func lmpop(keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): PendingReply
     func lpop(key: String, count!: ?Int64): ?String
-    func lpos(key: String, element: String, rank!: ?Int64, countNumMatches!: ?Int64, maxlenLen!: ?Int64): PendingReply
+    func lpos(key: String, element: String, rank!: ?Int64, maxlenLen!: ?Int64): ?Int64
     func lpush(key: String, elements: Array<String>): Int64
     func lpushx(key: String, elements: Array<String>): Int64
     func lrange(key: String, start: Int64, stop: Int64): ArrayList<String>

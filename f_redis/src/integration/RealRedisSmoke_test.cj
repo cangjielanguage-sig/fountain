@@ -375,4 +375,25 @@ public class RealRedisSmoke_test {
         @Assert("3", sorted[2])
         p.close()
     }
+
+    @TestCase
+    public func randomMemberAndLposOnRealRedis(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let p = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                   commandTimeout: Some(2 * Duration.second))
+        p.hset("smoke:h", [("f1", "v1"), ("f2", "v2")])
+        let hf = p.hrandfield("smoke:h")
+        @Assert(true, hf.isSome())
+        @Assert(true, hf.getOrThrow() == "f1" || hf.getOrThrow() == "f2")
+        p.zadd("smoke:z", [(1.0, "a"), (2.0, "b")])
+        let zr = p.zrandmember("smoke:z")
+        @Assert(true, zr.isSome())
+        @Assert(true, zr.getOrThrow() == "a" || zr.getOrThrow() == "b")
+        p.rpush("smoke:l", ["x", "y", "x"])
+        @Assert(Some(0), p.lpos("smoke:l", "x"))
+        @Assert(true, p.lpos("smoke:l", "nope").isNone())
+        p.close()
+    }
 }

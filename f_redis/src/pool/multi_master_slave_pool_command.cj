@@ -1180,8 +1180,8 @@ extend MultiMasterSlavePool <: Command {
         return doExecuteKeyed(key, { c: SingleClient => c.hpttl(key, fieldsFields) })
     }
 
-    public func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): PendingReply {
-        return doExecuteKeyed(key, { c: SingleClient => c.hrandfield(key, count: count, withvalues: withvalues) })
+    public func hrandfield(key: String): ?String {
+        return doExecuteKeyed(key, { c: SingleClient => c.hrandfield(key) })
     }
 
     public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, novalues!: Bool = false): PendingReply {
@@ -1410,8 +1410,8 @@ extend MultiMasterSlavePool <: Command {
         return doExecuteKeyed(key, { c: SingleClient => c.lpop(key, count: count) })
     }
 
-    public func lpos(key: String, element: String, rank!: ?Int64 = None, countNumMatches!: ?Int64 = None, maxlenLen!: ?Int64 = None): PendingReply {
-        return doExecuteKeyed(key, { c: SingleClient => c.lpos(key, element, rank: rank, countNumMatches: countNumMatches, maxlenLen: maxlenLen) })
+    public func lpos(key: String, element: String, rank!: ?Int64 = None, maxlenLen!: ?Int64 = None): ?Int64 {
+        return doExecuteKeyed(key, { c: SingleClient => c.lpos(key, element, rank: rank, maxlenLen: maxlenLen) })
     }
 
     public func lpush(key: String, elements: Array<String>): Int64 {
@@ -2416,8 +2416,8 @@ extend MultiMasterSlavePool <: Command {
         return doExecuteKeyed(key, { c: SingleClient => c.zpopmin(key, count: count) })
     }
 
-    public func zrandmember(key: String, count!: ?Int64 = None, withscores!: Bool = false): PendingReply {
-        return doExecuteKeyed(key, { c: SingleClient => c.zrandmember(key, count: count, withscores: withscores) })
+    public func zrandmember(key: String): ?String {
+        return doExecuteKeyed(key, { c: SingleClient => c.zrandmember(key) })
     }
 
     public func zrange(key: String, start: String, stop: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, withscores!: Bool = false): ArrayList<String> {

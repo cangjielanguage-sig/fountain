@@ -763,6 +763,10 @@ EXCLUDE_PARAMS = {
     'VLINKS': {'withscores'},
     'VRANDMEMBER': {'count'},
     'VSIM': {'withscores', 'withattribs'},
+    # 带 COUNT 时单值变数组（WITHVALUES/WITHSCORES 又变 pairs）
+    'HRANDFIELD': {'count', 'withvalues'},
+    'ZRANDMEMBER': {'count', 'withscores'},
+    'LPOS': {'countNumMatches'},
 }
 
 # 不进入 Command 接口的命令：多节点池无法用单值表达，单节点池也不需要它们
@@ -817,6 +821,9 @@ RETURN_OVERRIDES = {
     'VLINKS': 'ArrayList<ArrayList<String>>',
     'VRANDMEMBER': '?String',
     'VSIM': 'ArrayList<String>',
+    'HRANDFIELD': '?String',
+    'ZRANDMEMBER': '?String',
+    'LPOS': '?Int64',
 }
 
 
