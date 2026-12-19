@@ -207,6 +207,9 @@ func qrSelectMicroVersion(
     ecc: QrEccLevel,
     versionOption: ?Int64
 ): Int64 {
+    if (ecc == QrEccLevel.H) {
+        throw QrException("Micro QR 不支持 H 纠错等级", kind: QrErrorKind.Unsupported)
+    }
     match (versionOption) {
         case Some(v) =>
             if (v < 1 || v > 4) {
@@ -230,9 +233,14 @@ func qrSelectMicroVersion(
             }
             v
         case None =>
-            var v = 2
+            var v = 1
             while (v <= 4) {
-                match (qrMicroLevel(v, Some(ecc))) {
+                let levelOpt: ?QrMicroLevel = if (v == 1) {
+                    qrMicroLevel(1, None)
+                } else {
+                    qrMicroLevel(v, Some(ecc))
+                }
+                match (levelOpt) {
                     case Some(level) =>
                         let bits = qrMicroSegmentsBits(segments, v)
                         if (bits >= 0 && bits <= level.dataBits) {
@@ -387,37 +395,143 @@ func qrBuildContentSegments(content: String, options: QrEncodeOptions): Array<Qr
     }
 }
 
-func qrSaSymbolCount(
-    splitMode: QrMode,
-    runeCount: Int64,
-    byteCount: Int64,
-    ecc: QrEccLevel,
-    version: Int64
-): Int64 {
-    let cc = qrModel2CharCountBits(splitMode, version)
-    var overhead: Int64 = 4 + cc + 20
-    if (splitMode == QrMode.Hanzi) {
-        overhead += 4
+let QR_LIMIT_SINGLE_UTF8: Int64 = 11812
+let QR_LIMIT_SINGLE_RUNES: Int64 = 7089
+let QR_LIMIT_BYTE_COUNT: Int64 = 2953
+let QR_LIMIT_STRUCTURED_UTF8: Int64 = 113424
+let QR_LIMIT_STRUCTURED_RUNES: Int64 = 113424
+
+func qrCountRunesUpTo(text: String, limit: Int64): Int64 {
+    var count = 0
+    for (_ in text.runes()) {
+        count += 1
+        if (count > limit) {
+            return -1
+        }
     }
-    var dataBits: Int64 = 0
-    if (splitMode == QrMode.Numeric) {
-        dataBits = qrNumericDataBits(runeCount)
-    } else if (splitMode == QrMode.Alphanumeric) {
-        dataBits = qrAlnumDataBits(runeCount)
-    } else if (splitMode == QrMode.Byte) {
-        dataBits = 8 * byteCount
-    } else {
-        dataBits = 13 * runeCount
+    count
+}
+
+func qrPrecheckSingleInput(content: String, options: QrEncodeOptions): Unit {
+    if (content.size > QR_LIMIT_SINGLE_UTF8) {
+        throw QrException("内容超出二维码容量上限", kind: QrErrorKind.DataTooLong)
+    }
+    match (options.mode) {
+        case Some(QrMode.Numeric) =>
+            if (content.size > 7089) {
+                throw QrException("Numeric 内容超过 7089 字符", kind: QrErrorKind.DataTooLong)
+            }
+        case Some(QrMode.Alphanumeric) =>
+            if (content.size > 4296) {
+                throw QrException("Alphanumeric 内容超过 4296 字符", kind: QrErrorKind.DataTooLong)
+            }
+        case Some(QrMode.Byte) =>
+            let limit = if (options.encoding == QrTextEncoding.Utf8) {
+                2953
+            } else {
+                5906
+            }
+            if (content.size > limit) {
+                throw QrException("Byte 内容超出容量上限", kind: QrErrorKind.DataTooLong)
+            }
+        case Some(QrMode.Kanji) =>
+            if (content.size > 5451) {
+                throw QrException("Kanji 内容超出容量上限", kind: QrErrorKind.DataTooLong)
+            }
+        case Some(QrMode.Hanzi) =>
+            if (content.size > 5451) {
+                throw QrException("Hanzi 内容超出容量上限", kind: QrErrorKind.DataTooLong)
+            }
+        case _ => ()
+    }
+    if (qrCountRunesUpTo(content, QR_LIMIT_SINGLE_RUNES) < 0) {
+        throw QrException("内容字符数超出上限", kind: QrErrorKind.DataTooLong)
+    }
+}
+
+func qrSaMakeSegment(splitMode: QrMode, chunk: String, options: QrEncodeOptions): QrSegment {
+    match (splitMode) {
+        case QrMode.Numeric => QrSegment.numeric(chunk)
+        case QrMode.Alphanumeric => QrSegment.alphanumeric(chunk)
+        case QrMode.Byte => QrSegment.text(chunk, encoding: options.encoding)
+        case QrMode.Kanji => QrSegment.kanji(chunk)
+        case QrMode.Hanzi => QrSegment.hanzi(chunk)
+        case _ => throw QrException("encodeStructured 不支持该模式", kind: QrErrorKind.Unsupported)
+    }
+}
+
+func qrSaCountFeasible(
+    splitMode: QrMode,
+    runes: Array<Rune>,
+    count: Int64,
+    version: Int64,
+    ecc: QrEccLevel,
+    parity: Int64,
+    options: QrEncodeOptions
+): Bool {
+    if (count < 2 || count > 16 || count > runes.size) {
+        return false
     }
     let capacity = qrModel2CapacityBits(version, ecc)
-    if (capacity <= 0) {
-        return 999
+    let baseLen = runes.size / count
+    let extra = runes.size % count
+    var start = 0
+    for (index in 0..count) {
+        var len = baseLen
+        if (index < extra) {
+            len += 1
+        }
+        let chunk = String(runes[start..(start + len)])
+        start += len
+        let seg = qrSaMakeSegment(splitMode, chunk, options)
+        let sa = QrStructuredAppendInfo(index: index, total: count, parity: parity)
+        let bits = qrModel2SegmentsBits([seg], version, Some(sa))
+        if (bits < 0 || bits > capacity) {
+            return false
+        }
     }
-    var total = overhead + dataBits
-    var cnt = (total + capacity - 1) / capacity
-    total += 20 * (cnt - 1)
-    cnt = (total + capacity - 1) / capacity
-    cnt
+    true
+}
+
+func qrSaFindPlan(
+    splitMode: QrMode,
+    runes: Array<Rune>,
+    explicit: ?Int64,
+    ecc: QrEccLevel,
+    parity: Int64,
+    lowerDataBits: Int64,
+    options: QrEncodeOptions
+): (Int64, Int64) {
+    match (explicit) {
+        case Some(v) =>
+            if (v < 1 || v > 40) {
+                throw QrException("QR Model 2 版本必须在 1..40：${v}", kind: QrErrorKind.InvalidVersion)
+            }
+            var count = 2
+            while (count <= 16) {
+                if (qrSaCountFeasible(splitMode, runes, count, v, ecc, parity, options)) {
+                    return (v, count)
+                }
+                count += 1
+            }
+            throw QrException("结构化追加分片超出指定版本容量", kind: QrErrorKind.DataTooLong)
+        case None =>
+            var v = 1
+            while (v <= 40) {
+                let capacity = qrModel2CapacityBits(v, ecc)
+                if (capacity > 20 && 16 * (capacity - 20) >= lowerDataBits) {
+                    var count = 2
+                    while (count <= 16) {
+                        if (qrSaCountFeasible(splitMode, runes, count, v, ecc, parity, options)) {
+                            return (v, count)
+                        }
+                        count += 1
+                    }
+                }
+                v += 1
+            }
+            throw QrException("数据超出结构化追加容量", kind: QrErrorKind.DataTooLong)
+    }
 }
 
 public class QrEncoder {
@@ -475,6 +589,7 @@ public class QrEncoder {
         if (content.size == 0) {
             throw QrException("内容不能为空", kind: QrErrorKind.InvalidArgument)
         }
+        qrPrecheckSingleInput(content, options)
         var segments = qrBuildContentSegments(content, options)
         if (options.family == QrFamily.QrModel2 && options.mode.isNone() && options.optimizeSegments) {
             let prepared = qrApplyControlPrefix(segments, options)
@@ -503,6 +618,9 @@ public class QrEncoder {
             case Some(_) => throw QrException("encodeBytes 只支持 Byte 模式", kind: QrErrorKind.InvalidArgument)
             case None => ()
         }
+        if (data.size > QR_LIMIT_BYTE_COUNT) {
+            throw QrException("字节内容超过 2953 字节上限", kind: QrErrorKind.DataTooLong)
+        }
         qrEncodePrepared([QrSegment.bytes(data)], options)
     }
 
@@ -529,24 +647,32 @@ public class QrEncoder {
         if (content.size == 0) {
             throw QrException("内容不能为空", kind: QrErrorKind.InvalidArgument)
         }
+        if (content.size > QR_LIMIT_STRUCTURED_UTF8) {
+            throw QrException("结构化追加输入超出容量上限", kind: QrErrorKind.DataTooLong)
+        }
+        let runeCount = qrCountRunesUpTo(content, QR_LIMIT_STRUCTURED_RUNES)
+        if (runeCount < 0) {
+            throw QrException("结构化追加输入字符数超出上限", kind: QrErrorKind.DataTooLong)
+        }
         let explicit = qrVersionToModel2(options.version)
-        // 1. 先尝试单符号
-        var singleSegments = qrBuildContentSegments(content, options)
-        singleSegments = qrApplyControlPrefix(singleSegments, options)
-        try {
-            let singleVersion = qrSelectModel2Version(singleSegments, options.ecc, None, explicit)
-            return [qrEncodeModel2(singleSegments, singleVersion, options.ecc, options.mask, None)]
-        } catch (e: QrException) {
-            if (e.kind != QrErrorKind.DataTooLong) {
-                throw e
+        // 1. 先尝试单符号（输入未超过单符号绝对上限时）
+        if (content.size <= QR_LIMIT_SINGLE_UTF8 && runeCount <= QR_LIMIT_SINGLE_RUNES) {
+            let singleSegments = qrApplyControlPrefix(qrBuildContentSegments(content, options), options)
+            try {
+                let singleVersion = qrSelectModel2Version(singleSegments, options.ecc, None, explicit)
+                return [qrEncodeModel2(singleSegments, singleVersion, options.ecc, options.mask, None)]
+            } catch (e: QrException) {
+                if (e.kind != QrErrorKind.DataTooLong) {
+                    throw e
+                }
             }
         }
         // 2. 确定拆分模式
+        let runes = qrRuneArray(content)
         var splitMode = QrMode.Byte
         match (options.mode) {
             case Some(m) => splitMode = m
             case None =>
-                let runes = qrRuneArray(content)
                 var allDigits = true
                 var allAlnum = true
                 for (r in runes) {
@@ -568,42 +694,44 @@ public class QrEncoder {
             splitMode != QrMode.Kanji && splitMode != QrMode.Hanzi) {
             throw QrException("encodeStructured 不支持该模式", kind: QrErrorKind.Unsupported)
         }
-        let runes = qrRuneArray(content)
-        let contentBytes = qrEncodeCharset(content, options.encoding)
+        // 3. parity 与实际分片编码保持一致
+        let parityEncoding = if (splitMode == QrMode.Kanji) {
+            QrTextEncoding.ShiftJis
+        } else if (splitMode == QrMode.Hanzi) {
+            QrTextEncoding.Gb2312
+        } else {
+            options.encoding
+        }
+        let parityBytes = qrEncodeCharset(content, parityEncoding)
         var parity: Int64 = 0
-        for (b in contentBytes) {
+        for (b in parityBytes) {
             parity ^= Int64(b)
         }
-        var version: Int64 = 0
-        var count: Int64 = 0
-        match (explicit) {
-            case Some(v) =>
-                if (v < 1 || v > 40) {
-                    throw QrException("QR Model 2 版本必须在 1..40：${v}", kind: QrErrorKind.InvalidVersion)
-                }
-                version = v
-                count = qrSaSymbolCount(splitMode, runes.size, contentBytes.size, options.ecc, v)
-            case None =>
-                var v = 1
-                while (v <= 40) {
-                    let c = qrSaSymbolCount(splitMode, runes.size, contentBytes.size, options.ecc, v)
-                    if (c >= 2 && c <= 16) {
-                        version = v
-                        count = c
-                        break
-                    }
-                    v += 1
-                }
-                if (version == 0) {
-                    throw QrException("数据超出结构化追加容量", kind: QrErrorKind.DataTooLong)
-                }
+        var lowerDataBits: Int64 = 0
+        if (splitMode == QrMode.Numeric) {
+            if (runes.size > 16 * QR_LIMIT_SINGLE_RUNES) {
+                throw QrException("结构化追加输入字符数超出上限", kind: QrErrorKind.DataTooLong)
+            }
+            lowerDataBits = qrNumericDataBits(runes.size)
+        } else if (splitMode == QrMode.Alphanumeric) {
+            if (runes.size > 16 * 4296) {
+                throw QrException("结构化追加 Alphanumeric 输入超出上限", kind: QrErrorKind.DataTooLong)
+            }
+            lowerDataBits = qrAlnumDataBits(runes.size)
+        } else if (splitMode == QrMode.Byte) {
+            if (parityBytes.size > 16 * QR_LIMIT_BYTE_COUNT) {
+                throw QrException("结构化追加 Byte 输入超出上限", kind: QrErrorKind.DataTooLong)
+            }
+            lowerDataBits = 8 * parityBytes.size
+        } else {
+            if (runes.size > 16 * 1817) {
+                throw QrException("结构化追加 Kanji/Hanzi 输入超出上限", kind: QrErrorKind.DataTooLong)
+            }
+            lowerDataBits = 13 * runes.size
         }
-        if (count > 16) {
-            throw QrException("结构化追加符号数超过 16", kind: QrErrorKind.DataTooLong)
-        }
-        if (count < 2) {
-            throw QrException("数据无法拆分为多个符号", kind: QrErrorKind.DataTooLong)
-        }
+        let (version, count) = qrSaFindPlan(
+            splitMode, runes, explicit, options.ecc, parity, lowerDataBits, options
+        )
         let baseLen = runes.size / count
         let extra = runes.size % count
         let results = ArrayList<QrCode>()
@@ -616,21 +744,8 @@ public class QrEncoder {
             }
             let chunk = String(runes[start..(start + len)])
             start += len
-            var seg: QrSegment = QrSegment.text(chunk, encoding: options.encoding)
-            if (splitMode == QrMode.Numeric) {
-                seg = QrSegment.numeric(chunk)
-            } else if (splitMode == QrMode.Alphanumeric) {
-                seg = QrSegment.alphanumeric(chunk)
-            } else if (splitMode == QrMode.Kanji) {
-                seg = QrSegment.kanji(chunk)
-            } else if (splitMode == QrMode.Hanzi) {
-                seg = QrSegment.hanzi(chunk)
-            }
+            let seg = qrSaMakeSegment(splitMode, chunk, options)
             let sa = QrStructuredAppendInfo(index: index, total: count, parity: parity)
-            let bits = qrModel2SegmentsBits([seg], version, Some(sa))
-            if (bits < 0 || bits > qrModel2CapacityBits(version, options.ecc)) {
-                throw QrException("结构化追加分片超出容量", kind: QrErrorKind.DataTooLong)
-            }
             results.add(qrEncodeModel2([seg], version, options.ecc, options.mask, Some(sa)))
             index += 1
         }

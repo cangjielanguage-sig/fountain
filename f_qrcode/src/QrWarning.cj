@@ -20,6 +20,7 @@ public enum QrStyleWarningKind <: Equatable<QrStyleWarningKind> & ToString {
     | LowContrast
     | LargeLogo
     | LowEccForLogo
+    | LogoOverlapsFunctionPattern
     | NonStandardModuleCoverage
     | InvalidColor
     | InvalidLogo
@@ -35,6 +36,7 @@ public enum QrStyleWarningKind <: Equatable<QrStyleWarningKind> & ToString {
             case LowContrast => "LowContrast"
             case LargeLogo => "LargeLogo"
             case LowEccForLogo => "LowEccForLogo"
+            case LogoOverlapsFunctionPattern => "LogoOverlapsFunctionPattern"
             case NonStandardModuleCoverage => "NonStandardModuleCoverage"
             case InvalidColor => "InvalidColor"
             case InvalidLogo => "InvalidLogo"

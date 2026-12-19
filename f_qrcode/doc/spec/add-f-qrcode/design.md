@@ -57,7 +57,7 @@ fountain 已有 `f_base`（`BaseException`、字节/字符串工具）与 `f_svg
 
 ## 编码流程要点
 
-- **Model 2**：分段编码 → 结构化追加/FNC1/ECI 头 → 终结符/字节对齐/填充 `0xEC`/`0x11` → 按版本/纠错分块 → RS（GF(256) `0x11D`）→ 交织 → 矩阵功能图案（定位/分隔/时序/对齐/暗模块）→ Z 字形放置 → 8 掩模评分（N1–N4）→ 格式信息 BCH(15,5)+`0x5412` 双副本、版本 ≥ 7 写 18 位版本信息。
+- **Model 2**：分段编码 → 结构化追加/FNC1/ECI 头 → 终结符/按 `(8 - len % 8) % 8` 补位到字节边界/填充 `0xEC`/`0x11` → 按版本/纠错分块 → RS（GF(256) `0x11D`）→ 交织 → 矩阵功能图案（定位/分隔/时序/对齐/暗模块）→ Z 字形放置 → 8 掩模评分（N1–N4）→ 格式信息 BCH(15,5)+`0x5412` 双副本、版本 ≥ 7 写 18 位版本信息。
 - **Micro QR**：M1–M4 专用模式指示符/计数宽度/终止符（3/5/7/9 bit）/容量/单块 RS；单定位 + 时序 + 15 位格式信息；4 种 Micro 掩模评分。
 - **rMQR**：32 版本表（`version_indicator`/高宽/总码字/余数位/字符计数宽度/M/H 分块）；RS 专属生成多项式表；主/副定位 + 角部 + 对齐 + 水平/垂直时序；18 位格式信息两份不同掩模；数据从右下双列折返；单掩模 `(y/2 + x/3) % 2 == 0`。
 - **Structured Append**：按字节 XOR 求 parity；自动拆 2–16 片；每片头 `0011` + 4 bit 序号 + 4 bit 总数-1 + 8 bit parity。
@@ -69,7 +69,7 @@ fountain 已有 `f_base`（`BaseException`、字节/字符串工具）与 `f_svg
 3. 模块：按区域分组 `<g>`（数据/定位/对齐/时序）；`Square` 可合并水平游程为 `<path>`；其他形状为逐模块路径/图元；`Connected` 计算 4 邻接连通域与外轮廓；`moduleInset` 控制缩放。
 4. 定位图案：`QrFinderShape` 生成外环（7×7 减 5×5 内孔，even-odd）+ 3×3 内芯，外/内分别配色。
 5. 渐变/滤镜：`defs` 中构造 `SvgLinearGradient`/`SvgRadialGradient` + `SvgStop`、`SvgFilter`（`feDropShadow`、`feGaussianBlur` + `feMerge`），id 固定前缀保证确定性。
-6. Logo：居中矩形；`clearModules` 清除数据区（避开功能模块）；`SvgImage` 渲染并可按需 `clipPath` 圆角/圆形；告警 `LargeLogo` / `LowEccForLogo`。
+6. Logo：居中矩形；`clearModules` 清除数据区（避开功能模块）；`qrLogoFit` 在模块坐标检测与功能图案重叠，重叠时收缩/跳过并告警 `LogoOverlapsFunctionPattern`（圆形太阳码布局跳过检查）；`SvgImage` 渲染并可按需 `clipPath` 圆角/圆形；告警 `LargeLogo` / `LowEccForLogo`，`ratio <= 0` 不产生 Logo 告警。
 7. 框架/文字：`QrFrame` 容器、标题文字经 `SvgText`；`QrRenderOptions.title` 写 SVG `<title>`。
 8. 辐射状太阳码：`layout = Circular` 或 `sunCode()` 时圆形裁剪/背景；去除定位图案后的矩阵位序列按 72 条 5° 间隔径向射线（长/短交替约 `1 : 0.62`）投影为圆头径向线段；3 个圆形牛眼（环宽 `0.8:1.2:1:1.2:0.8`，左上/右上/左下）+ 右下辅助定位点，定位点与中心 Logo 区用背景色挖空；Logo 清空区扩大射线起始半径；矩形 rMQR 取外接圆。
 9. PNG：`QrPngRenderer` 复用内部 `SvgDocument`，经 `SvgRenderer` + `SvgPngEncoder` 输出。
@@ -77,8 +77,8 @@ fountain 已有 `f_base`（`BaseException`、字节/字符串工具）与 `f_svg
 ## 边界与异常
 
 - 空内容/非法参数/越界版本/非法掩模/不支持组合/非法字符/超容量/写出失败分别映射 `QrErrorKind`（见技术文档 §6）。
-- `QrStyleValidator` 规则：SmallQuietZone、LowContrast（对比度 < 3:1）、LargeLogo（ratio > 0.25）、LowEccForLogo（`clearModules` 且 ecc < Q）、NonStandardModuleCoverage、InvalidColor、InvalidLogo、UnsupportedShape；`strict = true` 抛 `StyleUnsafe`。
-- 结果对象与表数据只读；渲染不修改 `QrCode` / `QrMatrix`。
+- `QrStyleValidator` 规则：SmallQuietZone、LowContrast（对比度 < 3:1）、LargeLogo（ratio > 0.25）、LowEccForLogo（`clearModules` 且 ecc < Q）、LogoOverlapsFunctionPattern、NonStandardModuleCoverage、InvalidColor（含 `QrFrame` 颜色与 `QrLogo.background`）、InvalidLogo、UnsupportedShape；`strict = true` 抛 `StyleUnsafe`。
+- 结果对象与表数据只读；`segments()`/`warnings()` 返回防御性拷贝、`QrStructuredAppendInfo` 字段只读；渲染不修改 `QrCode` / `QrMatrix`。
 
 ## 测试策略
 

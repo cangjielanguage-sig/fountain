@@ -457,6 +457,93 @@ func qrPathTemplateValid(template: String): Bool {
     hasMove && hasClose
 }
 
+class QrLogoFit {
+    let enabled: Bool
+    let overlaps: Bool
+    let logoHalf: Float64
+    let clearHalf: Float64
+
+    init(enabled!: Bool, overlaps!: Bool, logoHalf!: Float64, clearHalf!: Float64) {
+        this.enabled = enabled
+        this.overlaps = overlaps
+        this.logoHalf = logoHalf
+        this.clearHalf = clearHalf
+    }
+}
+
+/** 在模块坐标下计算居中 Logo 的可用尺寸；与功能图案重叠时确定性收缩，无法容纳时禁用。 */
+func qrLogoFit(code: QrCode, logo: QrLogo): QrLogoFit {
+    if (logo.ratio <= 0.0) {
+        return QrLogoFit(enabled: false, overlaps: false, logoHalf: 0.0, clearHalf: 0.0)
+    }
+    let w = Float64(code.width())
+    let h = Float64(code.height())
+    let side = if (w < h) {
+        w
+    } else {
+        h
+    }
+    let ratio = if (logo.ratio > 1.5) {
+        1.5
+    } else {
+        logo.ratio
+    }
+    let padding = if (logo.padding < 0.0) {
+        0.0
+    } else {
+        logo.padding
+    }
+    let logoSize = ratio * side
+    let requestedClearHalf = (logoSize + 2.0 * padding) / 2.0
+    let cx = w / 2.0
+    let cy = h / 2.0
+    var maxClearHalf = 1000000.0
+    for (y in 0..code.height()) {
+        for (x in 0..code.width()) {
+            if (!code.isFunctionModule(x, y)) {
+                continue
+            }
+            let fx = Float64(x)
+            let fy = Float64(y)
+            let dx = if (cx < fx) {
+                fx - cx
+            } else if (cx > fx + 1.0) {
+                cx - (fx + 1.0)
+            } else {
+                0.0
+            }
+            let dy = if (cy < fy) {
+                fy - cy
+            } else if (cy > fy + 1.0) {
+                cy - (fy + 1.0)
+            } else {
+                0.0
+            }
+            let allowed = if (dx > dy) {
+                dx
+            } else {
+                dy
+            }
+            if (allowed < maxClearHalf) {
+                maxClearHalf = allowed
+            }
+        }
+    }
+    let overlaps = requestedClearHalf > maxClearHalf
+    var clearHalf = requestedClearHalf
+    if (overlaps) {
+        clearHalf = maxClearHalf - 0.000001
+        if (clearHalf < 0.0) {
+            clearHalf = 0.0
+        }
+    }
+    var logoHalf = clearHalf - padding
+    if (logoHalf < 0.0) {
+        logoHalf = 0.0
+    }
+    QrLogoFit(enabled: logoHalf > 0.000001, overlaps: overlaps, logoHalf: logoHalf, clearHalf: clearHalf)
+}
+
 public class QrStyleValidator {
     public static func contrastRatio(foreground: String, background: String): Float64 {
         let fg = match (SvgColor.tryParse(foreground)) {
@@ -549,6 +636,40 @@ public class QrStyleValidator {
                 case None => ()
             }
         }
+        match (style.logo) {
+            case Some(logo) =>
+                if (logo.ratio > 0.0) {
+                    match (logo.background) {
+                        case Some(value) =>
+                            if (SvgColor.tryParse(value).isNone()) {
+                                invalidColor = true
+                            }
+                        case None => ()
+                    }
+                }
+            case None => ()
+        }
+        match (style.frameStyle) {
+            case Some(frame) =>
+                if (SvgColor.tryParse(frame.foreground).isNone()) {
+                    invalidColor = true
+                }
+                match (frame.background) {
+                    case Some(value) =>
+                        if (SvgColor.tryParse(value).isNone()) {
+                            invalidColor = true
+                        }
+                    case None => ()
+                }
+                match (frame.borderColor) {
+                    case Some(value) =>
+                        if (SvgColor.tryParse(value).isNone()) {
+                            invalidColor = true
+                        }
+                    case None => ()
+                }
+            case None => ()
+        }
         if (invalidColor) {
             warnings.add(QrStyleWarning(kind: QrStyleWarningKind.InvalidColor, message: "存在无法解析的颜色值"))
         } else {
@@ -574,19 +695,31 @@ public class QrStyleValidator {
         // Logo 校验
         match (style.logo) {
             case Some(logo) =>
-                if (!logo.href.startsWith("data:image/png;base64,")) {
-                    warnings.add(QrStyleWarning(kind: QrStyleWarningKind.InvalidLogo, message: "Logo 仅支持 data:image/png;base64,"))
-                }
-                if (logo.ratio > 0.25) {
-                    warnings.add(QrStyleWarning(kind: QrStyleWarningKind.LargeLogo, message: "Logo 比例 ${logo.ratio} 超过 0.25"))
-                }
-                let lowEcc = match (code.ecc()) {
-                    case Some(QrEccLevel.Q) => false
-                    case Some(QrEccLevel.H) => false
-                    case _ => true
-                }
-                if (logo.clearModules && lowEcc) {
-                    warnings.add(QrStyleWarning(kind: QrStyleWarningKind.LowEccForLogo, message: "清模块 Logo 建议使用 Q/H 纠错等级"))
+                if (logo.ratio > 0.0) {
+                    if (!logo.href.startsWith("data:image/png;base64,")) {
+                        warnings.add(QrStyleWarning(kind: QrStyleWarningKind.InvalidLogo, message: "Logo 仅支持 data:image/png;base64,"))
+                    }
+                    if (logo.ratio > 0.25) {
+                        warnings.add(QrStyleWarning(kind: QrStyleWarningKind.LargeLogo, message: "Logo 比例 ${logo.ratio} 超过 0.25"))
+                    }
+                    let lowEcc = match (code.ecc()) {
+                        case Some(QrEccLevel.Q) => false
+                        case Some(QrEccLevel.H) => false
+                        case _ => true
+                    }
+                    if (logo.clearModules && lowEcc) {
+                        warnings.add(QrStyleWarning(kind: QrStyleWarningKind.LowEccForLogo, message: "清模块 Logo 建议使用 Q/H 纠错等级"))
+                    }
+                    let circular = options.layout == QrLayout.Circular || style.circular
+                    if (!circular) {
+                        let fit = qrLogoFit(code, logo)
+                        if (fit.overlaps) {
+                            warnings.add(QrStyleWarning(
+                                kind: QrStyleWarningKind.LogoOverlapsFunctionPattern,
+                                message: "Logo 与功能图案重叠，渲染时将收缩或跳过"
+                            ))
+                        }
+                    }
                 }
             case None => ()
         }

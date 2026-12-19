@@ -139,9 +139,9 @@ public enum QrTextEncoding <: Equatable<QrTextEncoding> & ToString {
 }
 
 public class QrStructuredAppendInfo {
-    public var index: Int64
-    public var total: Int64
-    public var parity: Int64
+    public let index: Int64
+    public let total: Int64
+    public let parity: Int64
 
     public init(index!: Int64 = 0, total!: Int64 = 1, parity!: Int64 = 0) {
         this.index = index

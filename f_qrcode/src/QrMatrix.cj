@@ -21,8 +21,8 @@ public class QrMatrix {
     private let cells: Array<Bool>
 
     public init(width: Int64, height: Int64) {
-        if (width <= 0 || height <= 0) {
-            throw QrException("矩阵尺寸必须为正数：${width}x${height}", kind: QrErrorKind.InvalidArgument)
+        if (width <= 0 || height <= 0 || width > 177 || height > 177) {
+            throw QrException("矩阵尺寸必须在 1..177：${width}x${height}", kind: QrErrorKind.InvalidArgument)
         }
         this.w = width
         this.h = height

@@ -405,29 +405,20 @@ func qrCopyBoolArray(source: Array<Bool>): Array<Bool> {
     result
 }
 
-func qrEncodeModel2(
-    segments: Array<QrSegment>,
-    version: Int64,
-    ecc: QrEccLevel,
-    maskOption: ?Int64,
-    saInfo: ?QrStructuredAppendInfo
-): QrCode {
-    let capacity = qrModel2CapacityBits(version, ecc)
-    let buffer = qrWriteModel2BitStream(segments, version, saInfo)
+/** 终止符、字节对齐补位与 `0xEC`/`0x11` 填充码字（ISO/IEC 18004 §7.4.10）。 */
+func qrModel2PadData(buffer: QrBitBuffer, capacity: Int64): Unit {
     if (buffer.size() > capacity) {
         throw QrException("数据超出容量：${buffer.size()} > ${capacity}", kind: QrErrorKind.DataTooLong)
     }
-    // 终止符
     let termSpace = capacity - buffer.size()
-    var term = 4
-    if (termSpace < term) {
-        term = termSpace
+    let term = if (termSpace < 4) {
+        termSpace
+    } else {
+        4
     }
     buffer.appendZeros(term)
-    // 补足到字节边界（与参考实现一致的 8 - len%8）
-    let padBits = 8 - (buffer.size() % 8)
+    let padBits = (8 - (buffer.size() % 8)) % 8
     buffer.appendZeros(padBits)
-    // 填充码字
     let padCount = capacity / 8 - buffer.size() / 8
     var p = 0
     while (p < padCount) {
@@ -438,6 +429,34 @@ func qrEncodeModel2(
         }
         p += 1
     }
+}
+
+/** 返回 8 个候选掩模的最小惩罚分下标；平局取较小掩模号。 */
+func qrPickBestMask(penalties: Array<Int64>): Int64 {
+    if (penalties.size == 0) {
+        return 0
+    }
+    var best = 0
+    var bestPenalty = penalties[0]
+    for (m in 1..penalties.size) {
+        if (penalties[m] < bestPenalty) {
+            bestPenalty = penalties[m]
+            best = m
+        }
+    }
+    best
+}
+
+func qrEncodeModel2(
+    segments: Array<QrSegment>,
+    version: Int64,
+    ecc: QrEccLevel,
+    maskOption: ?Int64,
+    saInfo: ?QrStructuredAppendInfo
+): QrCode {
+    let capacity = qrModel2CapacityBits(version, ecc)
+    let buffer = qrWriteModel2BitStream(segments, version, saInfo)
+    qrModel2PadData(buffer, capacity)
     let dataBytes = buffer.toInts()
     // 分块 + RS 纠错
     let blockDataList = ArrayList<Array<Int64>>()
@@ -506,19 +525,18 @@ func qrEncodeModel2(
                 m += 1
             }
     }
-    var bestMask: Int64 = -1
-    var bestPenalty: Int64 = 1 << 62
-    var bestMatrix = QrMatrix(state.matrix.width(), state.matrix.height())
-    for (m in candidates) {
-        let trial = qrCopyMatrix(state.matrix)
-        qrApplyMaskMatrix(trial, state.funcs, m, false)
-        let penalty = qrModel2Penalty(trial)
-        if (penalty < bestPenalty) {
-            bestPenalty = penalty
-            bestMask = m
-            bestMatrix = trial
+    var bestMask: Int64 = candidates[0]
+    if (candidates.size > 1) {
+        let penalties = Array<Int64>(8, repeat: 0)
+        for (m in 0..8) {
+            let trial = qrCopyMatrix(state.matrix)
+            qrApplyMaskMatrix(trial, state.funcs, m, false)
+            penalties[m] = qrModel2Penalty(trial)
         }
+        bestMask = qrPickBestMask(penalties)
     }
+    let bestMatrix = qrCopyMatrix(state.matrix)
+    qrApplyMaskMatrix(bestMatrix, state.funcs, bestMask, false)
     qrWriteModel2Format(bestMatrix, ecc, bestMask)
     qrWriteModel2Version(bestMatrix, version)
     QrCode(

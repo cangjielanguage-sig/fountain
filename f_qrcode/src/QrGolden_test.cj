@@ -41,39 +41,50 @@ internal func qrTestParseMode(mode: String): ?QrMode {
     }
 }
 
+internal func qrGoldenOptions(
+    family: String, versionNum: Int64, height: Int64, width: Int64,
+    ecc: String, mode: String, expectedMask: Int64, maskForced: Bool
+): QrEncodeOptions {
+    let options = QrEncodeOptions()
+    options.mode = qrTestParseMode(mode)
+    match (family) {
+        case "qr" =>
+            options.family = QrFamily.QrModel2
+            options.version = Some(QrVersion.Model2(versionNum))
+            options.ecc = qrTestParseEcc(ecc)
+        case "micro" =>
+            options.family = QrFamily.MicroQr
+            options.version = Some(QrVersion.Micro(versionNum))
+            if (ecc.size > 0) {
+                options.ecc = qrTestParseEcc(ecc)
+            }
+            options.encoding = QrTextEncoding.Utf8
+        case "rmqr" =>
+            options.family = QrFamily.Rmqr
+            options.version = Some(QrVersion.Rmqr(height, width))
+            options.ecc = qrTestParseEcc(ecc)
+        case _ => throw Exception("未知 family：${family}")
+    }
+    if (mode == "eci") {
+        options.mode = Some(QrMode.Byte)
+        options.encoding = QrTextEncoding.Utf8
+        options.eci = Some(26)
+    }
+    if (maskForced) {
+        options.mask = Some(expectedMask)
+    }
+    options
+}
+
 @Test
 public class QrGolden_test {
     @TestCase
     public func goldenVectors(): Unit {
         for (item in QR_GOLDEN_CASES) {
-            let options = QrEncodeOptions()
-            options.mode = qrTestParseMode(item.mode)
-            match (item.family) {
-                case "qr" =>
-                    options.family = QrFamily.QrModel2
-                    options.version = Some(QrVersion.Model2(item.versionNum))
-                    options.ecc = qrTestParseEcc(item.ecc)
-                case "micro" =>
-                    options.family = QrFamily.MicroQr
-                    options.version = Some(QrVersion.Micro(item.versionNum))
-                    if (item.ecc.size > 0) {
-                        options.ecc = qrTestParseEcc(item.ecc)
-                    }
-                    options.encoding = QrTextEncoding.Utf8
-                case "rmqr" =>
-                    options.family = QrFamily.Rmqr
-                    options.version = Some(QrVersion.Rmqr(item.height, item.width))
-                    options.ecc = qrTestParseEcc(item.ecc)
-                case _ => throw Exception("未知 family：${item.family}")
-            }
-            if (item.mode == "eci") {
-                options.mode = Some(QrMode.Byte)
-                options.encoding = QrTextEncoding.Utf8
-                options.eci = Some(26)
-            }
-            if (item.maskForced) {
-                options.mask = Some(item.expectedMask)
-            }
+            let options = qrGoldenOptions(
+                item.family, item.versionNum, item.height, item.width,
+                item.ecc, item.mode, item.expectedMask, item.maskForced
+            )
             let code = QrEncoder.encode(item.content, options: options)
             let lines = code.matrix().toLines()
             let fp = qrFingerprint(lines)
@@ -81,7 +92,8 @@ public class QrGolden_test {
                 throw Exception(
                     "golden 不匹配 family=${item.family} version=${item.versionNum} height=${item.height} width=${item.width} " +
                     "ecc=${item.ecc} mode=${item.mode} content=${item.content} " +
-                    "mask=${code.mask()} expectMask=${item.expectedMask} fp=${fp} expectFp=${item.expectedFingerprint}"
+                    "mask=${code.mask()} expectMask=${item.expectedMask} fp=${fp} expectFp=${item.expectedFingerprint} " +
+                    "rows=${lines.size} row0=${if (lines.size > 0) { lines[0] } else { "" }}"
                 )
             }
             let expectedW = if (item.family == "micro") {
@@ -97,6 +109,38 @@ public class QrGolden_test {
                 expectedW
             }
             @Assert(code.width() == expectedW && code.height() == expectedH)
+        }
+    }
+
+    @TestCase
+    public func goldenFullMatrices(): Unit {
+        for (item in QR_GOLDEN_FULL_CASES) {
+            let options = qrGoldenOptions(
+                item.family, item.versionNum, item.height, item.width,
+                item.ecc, item.mode, item.expectedMask, false
+            )
+            let code = QrEncoder.encode(item.content, options: options)
+            let lines = code.matrix().toLines()
+            if (code.mask() != item.expectedMask) {
+                throw Exception("full matrix mask 不匹配 ${item.family}/${item.content}: ${code.mask()} != ${item.expectedMask}")
+            }
+            if (lines.size != item.lines.size) {
+                throw Exception("full matrix 行数不匹配 ${item.family}/${item.content}: ${lines.size} != ${item.lines.size}")
+            }
+            for (y in 0..lines.size) {
+                if (lines[y] != item.lines[y]) {
+                    let actualBytes = lines[y].toArray()
+                    let expectedBytes = item.lines[y].toArray()
+                    var col = 0
+                    while (col < actualBytes.size && col < expectedBytes.size && actualBytes[col] == expectedBytes[col]) {
+                        col += 1
+                    }
+                    throw Exception(
+                        "full matrix 首处差异 ${item.family}/${item.content} row=${y} col=${col}: " +
+                        "expect=${item.lines[y]} actual=${lines[y]}"
+                    )
+                }
+            }
         }
     }
 

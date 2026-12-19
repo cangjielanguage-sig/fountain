@@ -99,22 +99,38 @@ func qrWriteMicroFormat(matrix: QrMatrix, microVersion: Int64, ecc: ?QrEccLevel,
     }
 }
 
-func qrEncodeMicro(
-    segments: Array<QrSegment>,
-    microVersion: Int64,
-    eccOption: ?QrEccLevel,
-    maskOption: ?Int64
-): QrCode {
-    let levelOpt: ?QrMicroLevel = if (microVersion == 1) {
-        qrMicroLevel(1, None)
+/** Micro QR 终止符与填充：M1/M3 以 0 补满（末码字 4 bit），M2/M4 按字节对齐后填 `0xEC`/`0x11`。 */
+func qrMicroPadData(buffer: QrBitBuffer, capacity: Int64, microVersion: Int64): Unit {
+    if (buffer.size() > capacity) {
+        throw QrException("Micro QR 数据超出容量", kind: QrErrorKind.DataTooLong)
+    }
+    let termFull = [3, 5, 7, 9][microVersion - 1]
+    let space = capacity - buffer.size()
+    let term = if (space < termFull) {
+        space
     } else {
-        qrMicroLevel(microVersion, eccOption)
+        termFull
     }
-    let level = match (levelOpt) {
-        case Some(l) => l
-        case None => throw QrException("Micro QR 纠错等级组合非法", kind: QrErrorKind.Unsupported)
+    buffer.appendZeros(term)
+    if (microVersion == 1 || microVersion == 3) {
+        buffer.appendZeros(capacity - buffer.size())
+    } else {
+        let padBits = (8 - (buffer.size() % 8)) % 8
+        buffer.appendZeros(padBits)
+        let padCount = capacity / 8 - buffer.size() / 8
+        var p = 0
+        while (p < padCount) {
+            if ((p % 2) == 0) {
+                buffer.appendByte(0xEC)
+            } else {
+                buffer.appendByte(0x11)
+            }
+            p += 1
+        }
     }
-    let capacity = level.dataBits
+}
+
+func qrWriteMicroBitStream(segments: Array<QrSegment>, microVersion: Int64): QrBitBuffer {
     let buffer = QrBitBuffer()
     for (seg in segments) {
         if (!qrMicroSegmentAllowed(seg, microVersion)) {
@@ -132,35 +148,30 @@ func qrEncodeMicro(
             buffer.appendBit(bit)
         }
     }
+    buffer
+}
+
+func qrEncodeMicro(
+    segments: Array<QrSegment>,
+    microVersion: Int64,
+    eccOption: ?QrEccLevel,
+    maskOption: ?Int64
+): QrCode {
+    let levelOpt: ?QrMicroLevel = if (microVersion == 1) {
+        qrMicroLevel(1, None)
+    } else {
+        qrMicroLevel(microVersion, eccOption)
+    }
+    let level = match (levelOpt) {
+        case Some(l) => l
+        case None => throw QrException("Micro QR 纠错等级组合非法", kind: QrErrorKind.Unsupported)
+    }
+    let capacity = level.dataBits
+    let buffer = qrWriteMicroBitStream(segments, microVersion)
     if (buffer.size() > capacity) {
         throw QrException("Micro QR 数据超出容量", kind: QrErrorKind.DataTooLong)
     }
-    let termFull = [3, 5, 7, 9][microVersion - 1]
-    let space = capacity - buffer.size()
-    let term = if (space < termFull) {
-        space
-    } else {
-        termFull
-    }
-    buffer.appendZeros(term)
-    if (microVersion != 1 && microVersion != 3) {
-        let padBits = 8 - (buffer.size() % 8)
-        buffer.appendZeros(padBits)
-    }
-    if (microVersion == 1 || microVersion == 3) {
-        buffer.appendZeros(capacity - buffer.size())
-    } else {
-        let padCount = capacity / 8 - buffer.size() / 8
-        var p = 0
-        while (p < padCount) {
-            if ((p % 2) == 0) {
-                buffer.appendByte(0xEC)
-            } else {
-                buffer.appendByte(0x11)
-            }
-            p += 1
-        }
-    }
+    qrMicroPadData(buffer, capacity, microVersion)
     let dataBytes = buffer.toInts()
     let group = level.groups[0]
     let dataBlock = Array<Int64>(group.data, repeat: 0)

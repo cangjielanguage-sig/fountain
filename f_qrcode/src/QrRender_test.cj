@@ -19,6 +19,8 @@ import std.unittest.*
 import std.unittest.testmacro.*
 import std.math.*
 import std.collection.ArrayList
+import std.fs.*
+import std.env.getProcessId
 import fountain::f_svg.{SvgParser, SvgPngDecoder, SvgBitmap, SvgColor}
 
 let QR_TEST_PNG_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lk3Q6wAAAABJRU5ErkJggg=="
@@ -465,8 +467,16 @@ public class QrRender_test {
         tooBig.pngWidth = Some(20000)
         tooBig.pngHeight = Some(20000)
         qrTestExpectKind({ => code.toPng(options: tooBig) }, QrErrorKind.RenderError)
-        code.saveSvg("/tmp/qr_test_render.svg", options: options)
-        code.savePng("/tmp/qr_test_render.png", options: options)
+        let tag = getProcessId().toString()
+        let svgPath = "/tmp/f_qrcode_test_${tag}.svg"
+        let pngPath = "/tmp/f_qrcode_test_${tag}.png"
+        code.saveSvg(svgPath, options: options)
+        code.savePng(pngPath, options: options)
+        @Assert(exists(svgPath) && exists(pngPath))
+        remove(svgPath)
+        remove(pngPath)
+        @Assert(!exists(svgPath) && !exists(pngPath))
+        qrTestExpectKind({ => code.saveSvg("/no/such/dir/qr_test.svg", options: options) }, QrErrorKind.RenderError)
         qrTestExpectKind({ => code.savePng("/no/such/dir/qr_test.png", options: options) }, QrErrorKind.RenderError)
     }
 
@@ -524,11 +534,150 @@ public class QrRender_test {
         for (warning in warnings) {
             kinds.add(warning.kind)
         }
-        @Assert(kinds.size == 5)
+        @Assert(kinds.size == 6)
         @Assert(kinds[0] == QrStyleWarningKind.SmallQuietZone)
         @Assert(kinds[1] == QrStyleWarningKind.LowContrast)
         @Assert(kinds[2] == QrStyleWarningKind.LargeLogo)
         @Assert(kinds[3] == QrStyleWarningKind.LowEccForLogo)
-        @Assert(kinds[4] == QrStyleWarningKind.NonStandardModuleCoverage)
+        @Assert(kinds[4] == QrStyleWarningKind.LogoOverlapsFunctionPattern)
+        @Assert(kinds[5] == QrStyleWarningKind.NonStandardModuleCoverage)
+    }
+
+    @TestCase
+    public func logoSafetyAndColorValidation(): Unit {
+        let code = qrTestMakeModel2()
+        // Frame / Logo 颜色字段校验
+        let frameBg = QrRenderOptions()
+        let badBgFrame = QrFrame()
+        badBgFrame.background = Some("bad-bg")
+        frameBg.style.frameStyle = Some(badBgFrame)
+        @Assert(qrTestWarnContains(QrStyleValidator.validate(code, frameBg), QrStyleWarningKind.InvalidColor))
+        let frameBorder = QrRenderOptions()
+        let badBorderFrame = QrFrame()
+        badBorderFrame.borderColor = Some("bad-border")
+        frameBorder.style.frameStyle = Some(badBorderFrame)
+        @Assert(qrTestWarnContains(QrStyleValidator.validate(code, frameBorder), QrStyleWarningKind.InvalidColor))
+        let frameFg = QrRenderOptions()
+        let badFgFrame = QrFrame()
+        badFgFrame.foreground = "bad-fg"
+        frameFg.style.frameStyle = Some(badFgFrame)
+        @Assert(qrTestWarnContains(QrStyleValidator.validate(code, frameFg), QrStyleWarningKind.InvalidColor))
+        let logoBg = QrRenderOptions()
+        logoBg.style.logo = Some(QrLogo(href: QR_TEST_PNG_DATA_URI, ratio: 0.2, background: Some("bad-logo-bg")))
+        @Assert(qrTestWarnContains(QrStyleValidator.validate(code, logoBg), QrStyleWarningKind.InvalidColor))
+        // ratio <= 0 不产生任何 Logo 告警
+        let zeroLogo = QrRenderOptions()
+        zeroLogo.style.logo = Some(QrLogo(href: "http://bad.example/logo.png", ratio: 0.0))
+        @Assert(QrStyleValidator.validate(code, zeroLogo).size == 0)
+        // Logo 与功能图案重叠：告警 + 确定性收缩 + strict 抛 StyleUnsafe
+        let overlapOptions = QrRenderOptions()
+        overlapOptions.style.logo = Some(QrLogo(href: QR_TEST_PNG_DATA_URI, ratio: 0.2))
+        @Assert(qrTestWarnContains(QrStyleValidator.validate(code, overlapOptions), QrStyleWarningKind.LogoOverlapsFunctionPattern))
+        let fit = qrLogoFit(code, QrLogo(href: QR_TEST_PNG_DATA_URI, ratio: 0.2))
+        @Assert(fit.overlaps && fit.enabled)
+        let overlapGeom = qrGeometry(code, overlapOptions)
+        let shrinkBox = qrLogoBox(code, overlapOptions, overlapGeom)
+        @Assert(shrinkBox.hasLogo && shrinkBox.size < 0.2 * 21.0 * overlapGeom.ms)
+        qrTestParseOk(code.toSvg(options: overlapOptions))
+        @Assert(code.toPng(options: overlapOptions).size > 8)
+        for (y in 0..code.height()) {
+            for (x in 0..code.width()) {
+                if (code.isFunctionModule(x, y)) {
+                    let centerX = overlapGeom.x0 + (Float64(x) + 0.5) * overlapGeom.ms
+                    let centerY = overlapGeom.y0 + (Float64(y) + 0.5) * overlapGeom.ms
+                    let insideClear = centerX > shrinkBox.clearX &&
+                        centerX < shrinkBox.clearX + shrinkBox.clearSize &&
+                        centerY > shrinkBox.clearY &&
+                        centerY < shrinkBox.clearY + shrinkBox.clearSize
+                    @Assert(!insideClear)
+                }
+            }
+        }
+        let strictOverlap = QrRenderOptions()
+        strictOverlap.style.logo = Some(QrLogo(href: QR_TEST_PNG_DATA_URI, ratio: 0.2))
+        strictOverlap.strict = true
+        qrTestExpectKind({ => code.toSvg(options: strictOverlap) }, QrErrorKind.StyleUnsafe)
+        // Micro M1：中心被功能图案占据，跳过 Logo
+        let microM1Options = QrEncodeOptions()
+        microM1Options.family = QrFamily.MicroQr
+        microM1Options.version = Some(QrVersion.Micro(1))
+        microM1Options.mode = Some(QrMode.Numeric)
+        let microM1 = QrEncoder.encode("1", options: microM1Options)
+        let microLogoSettings = QrLogo(href: QR_TEST_PNG_DATA_URI, ratio: 0.2)
+        let microFit = qrLogoFit(microM1, microLogoSettings)
+        @Assert(microFit.overlaps && !microFit.enabled)
+        let microRender = QrRenderOptions()
+        microRender.style.logo = Some(microLogoSettings)
+        @Assert(qrTestWarnContains(QrStyleValidator.validate(microM1, microRender), QrStyleWarningKind.LogoOverlapsFunctionPattern))
+        let microGeom = qrGeometry(microM1, microRender)
+        @Assert(!qrLogoBox(microM1, microRender, microGeom).hasLogo)
+        let microSvg = microM1.toSvg(options: microRender)
+        qrTestParseOk(microSvg)
+        @Assert(!microSvg.contains("qr-logo"))
+        @Assert(microM1.toPng(options: microRender).size > 8)
+        microRender.strict = true
+        qrTestExpectKind({ => microM1.toSvg(options: microRender) }, QrErrorKind.StyleUnsafe)
+        // rMQR R7x43：Logo 无法容纳 → 跳过
+        let rmqrOptions = QrEncodeOptions()
+        rmqrOptions.family = QrFamily.Rmqr
+        rmqrOptions.version = Some(QrVersion.Rmqr(7, 43))
+        rmqrOptions.ecc = QrEccLevel.M
+        let rmqrCode = QrEncoder.encode("12", options: rmqrOptions)
+        let rmqrLogo = QrLogo(href: QR_TEST_PNG_DATA_URI, ratio: 0.2)
+        let rmqrFit = qrLogoFit(rmqrCode, rmqrLogo)
+        @Assert(rmqrFit.overlaps && !rmqrFit.enabled)
+        let rmqrRender = QrRenderOptions()
+        rmqrRender.style.logo = Some(rmqrLogo)
+        @Assert(qrTestWarnContains(QrStyleValidator.validate(rmqrCode, rmqrRender), QrStyleWarningKind.LogoOverlapsFunctionPattern))
+        let rmqrSvg = rmqrCode.toSvg(options: rmqrRender)
+        qrTestParseOk(rmqrSvg)
+        @Assert(!rmqrSvg.contains("qr-logo"))
+        @Assert(rmqrCode.toPng(options: rmqrRender).size > 8)
+    }
+
+    @TestCase
+    public func sunCodeValidationAndStyleRegions(): Unit {
+        let code = qrTestMakeModel2()
+        let sunOptions = QrRenderOptions()
+        sunOptions.style = QrStyle.sunCode()
+        @Assert(QrStyleValidator.validate(code, sunOptions).size == 0)
+        qrTestParseOk(code.toSvg(options: sunOptions))
+        let badSun = QrRenderOptions()
+        badSun.style = QrStyle.sunCode(logo: Some(QrLogo(href: "http://bad.example/logo.png", ratio: 0.2)))
+        @Assert(qrTestWarnContains(QrStyleValidator.validate(code, badSun), QrStyleWarningKind.InvalidLogo))
+        badSun.strict = true
+        qrTestExpectKind({ => code.toSvg(options: badSun) }, QrErrorKind.StyleUnsafe)
+        // 圆形布局跳过 Logo 重叠检查（保持辐射行为）
+        let sunLogo = QrRenderOptions()
+        sunLogo.style = QrStyle.sunCode(logo: Some(QrLogo(href: QR_TEST_PNG_DATA_URI, ratio: 0.2)))
+        @Assert(!qrTestWarnContains(QrStyleValidator.validate(code, sunLogo), QrStyleWarningKind.LogoOverlapsFunctionPattern))
+        qrTestParseOk(code.toSvg(options: sunLogo))
+        // v2 Model 2：alignmentShape / timingShape / 区域配色 / moduleInset
+        let v2Options = QrEncodeOptions()
+        v2Options.version = Some(QrVersion.Model2(2))
+        v2Options.ecc = QrEccLevel.M
+        let v2 = QrEncoder.encode("HELLO WORLD", options: v2Options)
+        let styled = QrRenderOptions()
+        styled.style.alignmentShape = Some(QrModuleShape.Circle)
+        styled.style.timingShape = Some(QrModuleShape.Triangle)
+        styled.style.alignmentColor = Some("#ff0000")
+        styled.style.timingColor = Some("#00ff00")
+        styled.style.moduleInset = 0.1
+        let svg = v2.toSvg(options: styled)
+        qrTestParseOk(svg)
+        @Assert(svg.contains("qr-alignment") && svg.contains("qr-timing"))
+        @Assert(svg.contains("#ff0000") && svg.contains("#00ff00"))
+        let bitmap = SvgPngDecoder.decode(v2.toPng(options: styled))
+        let geom = qrGeometry(v2, styled)
+        let ax = Int64(geom.x0 + 18.5 * geom.ms)
+        let ay = Int64(geom.y0 + 18.5 * geom.ms)
+        let color = bitmap.pixel(ax, ay)
+        @Assert(color.red > 150 && color.green < 80 && color.blue < 80)
+        let inset = QrRenderOptions()
+        inset.style.moduleInset = 0.1
+        let insetSvg = code.toSvg(options: inset)
+        qrTestParseOk(insetSvg)
+        @Assert(insetSvg != code.toSvg())
+        qrTestAssertModuleCenters(code, inset)
     }
 }

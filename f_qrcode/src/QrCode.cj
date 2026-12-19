@@ -47,11 +47,11 @@ public class QrCode {
         this.maskValue = mask
         this.mat = matrix
         this.quiet = quietZone
-        this.segs = segments
+        this.segs = qrCopySegments(segments)
         this.eciValue = eci
         this.saVal = structuredAppend
-        this.fnFlags = functionFlags
-        this.warnValues = warnings
+        this.fnFlags = qrCopyBools(functionFlags)
+        this.warnValues = qrCopyWarnings(warnings)
     }
 
     public func family(): QrFamily {
@@ -97,20 +97,23 @@ public class QrCode {
         this.mat.withQuietZone(0)
     }
 
+    /** 返回分段列表的防御性拷贝；修改返回数组不影响符号内部状态。 */
     public func segments(): Array<QrSegment> {
-        this.segs
+        qrCopySegments(this.segs)
     }
 
     public func eci(): ?Int64 {
         this.eciValue
     }
 
+    /** 返回只读的结构化追加信息；字段均为 `let`，可安全共享。 */
     public func structuredAppend(): ?QrStructuredAppendInfo {
         this.saVal
     }
 
+    /** 返回编码/构造期告警的防御性拷贝（当前编码器不产生告警）；样式告警请用 `QrStyleValidator.validate`。 */
     public func warnings(): Array<QrStyleWarning> {
-        this.warnValues
+        qrCopyWarnings(this.warnValues)
     }
 
     public func toSvg(options!: QrRenderOptions = QrRenderOptions()): String {
@@ -128,20 +131,34 @@ public class QrCode {
     public func savePng(path: String, options!: QrRenderOptions = QrRenderOptions()): Unit {
         qrSavePng(this, path, options)
     }
+}
 
-    func rawMatrix(): QrMatrix {
-        this.mat
+func qrCopySegments(source: Array<QrSegment>): Array<QrSegment> {
+    if (source.size == 0) {
+        return []
     }
+    let result = Array<QrSegment>(source.size, repeat: source[0])
+    for (i in 0..source.size) {
+        result[i] = source[i]
+    }
+    result
+}
 
-    func rawFunctionFlags(): Array<Bool> {
-        this.fnFlags
+func qrCopyWarnings(source: Array<QrStyleWarning>): Array<QrStyleWarning> {
+    if (source.size == 0) {
+        return []
     }
+    let result = Array<QrStyleWarning>(source.size, repeat: source[0])
+    for (i in 0..source.size) {
+        result[i] = source[i]
+    }
+    result
+}
 
-    func withWarnings(warnings: Array<QrStyleWarning>): QrCode {
-        QrCode(
-            family: this.fam, version: this.ver, ecc: this.eccLevel, mask: this.maskValue,
-            matrix: this.mat, quietZone: this.quiet, segments: this.segs, eci: this.eciValue,
-            structuredAppend: this.saVal, functionFlags: this.fnFlags, warnings: warnings
-        )
+func qrCopyBools(source: Array<Bool>): Array<Bool> {
+    let result = Array<Bool>(source.size, repeat: false)
+    for (i in 0..source.size) {
+        result[i] = source[i]
     }
+    result
 }

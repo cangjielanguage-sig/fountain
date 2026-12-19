@@ -73,6 +73,44 @@ QrEncoder.supportedModes(version: QrVersion, ecc: ?QrEccLevel): Array<QrMode>
 
 `QrCode`：`family()` / `version()` / `ecc()` / `mask()` / `width()` / `height()` / `quietZone()` / `moduleAt(x, y)` / `isFunctionModule(x, y)` / `matrix()` / `segments()` / `eci()` / `structuredAppend()` / `warnings()` / `toSvg` / `saveSvg` / `toPng` / `savePng`。
 
+### 编码选项 `QrEncodeOptions`
+
+| 字段 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `family` | `QrFamily` | `QrModel2` | `QrModel2` / `MicroQr` / `Rmqr` |
+| `version` | `?QrVersion` | `None` | 不指定时自动选最小可行版本；便捷构造：`QrVersion.v(n)`、`m(n)`、`rmqr(h, w)` |
+| `ecc` | `QrEccLevel` | `M` | Model 2：L/M/Q/H；Micro：L/M/Q（H 抛 `Unsupported`，M1 忽略该值）；rMQR：M/H |
+| `mask` | `?Int64` | `None` | `None` 自动评分；Model 2 可设 0–7，Micro 0–3 |
+| `mode` | `?QrMode` | `None` | 强制单段模式（Numeric / Alphanumeric / Byte / Kanji / Hanzi）；`None` 自动分段/启发式 |
+| `encoding` | `QrTextEncoding` | `Utf8` | `Utf8` / `Iso8859_1` / `ShiftJis` / `Gb2312` |
+| `eci` | `?Int64` | `None` | 写入 ECI 头（0..999999，按 8/16/24 bit 编码） |
+| `gs1` | `Bool` | `false` | 在段首插入 FNC1 第一位置指示符；不自动转义 `%` |
+| `structuredAppend` | `?QrStructuredAppendInfo` | `None` | 单符号 SA 信息（`index` / `total` / `parity` 只读）；`encodeStructured` 自动切分 |
+| `optimizeSegments` | `Bool` | `true` | 仅 Model 2 且 `mode = None` 时自动混合分段 |
+| `boostEcc` | `Bool` | `false` | 指定版本下尽可能提升纠错等级（L→M→Q→H） |
+
+### 分段 `QrSegment`
+
+- 字段：`mode: QrMode`、`charCount: Int64`、`bitLength: Int64`（**仅数据位**，不含模式指示符、字符计数或 Hanzi 子集头）。
+- 工厂：`QrSegment.numeric(text)`、`alphanumeric(text)`、`bytes(data)`、`text(text, encoding!)`、`kanji(text)`、`hanzi(text)`、`eci(assignment)`、`fnc1FirstPosition()`、`fnc1SecondPosition(applicationIndicator)`。
+
+### 其他公开类型与工具
+
+- `QrMatrix(width, height)`：宽高限制 `1..177`（非法抛 `InvalidArgument`）；`width()`、`height()`、`get(x, y)`、`set(x, y, dark)`、`withQuietZone(modules)`（返回新矩阵）、`toLines()`（`#` 深色 / `.` 浅色）。
+- `QrStructuredAppendInfo(index!, total!, parity!)`：字段均为只读 `let`，可安全共享。
+- `QrTextEncoding`：`Utf8`、`Iso8859_1`、`ShiftJis`、`Gb2312`。
+- `QrStyleValidator.contrastRatio(foreground, background)`：返回 WCAG 对比度，非法颜色抛 `InvalidArgument`。
+- `QrStyle.circular`（等价 `QrLayout.Circular`，启用辐射状太阳码布局）与 `moduleInset`（默认 0.0，推荐 `< 0.45`；`Connected` 建议 `<= 0.25`）。
+
+### 行为边界与版本变更（BREAKING）
+
+- **补位与黄金向量**：Model 2 / Micro M2/M4 在数据位流已按字节对齐时不再追加 8 个 `0` 位（补位数 `(8 - len % 8) % 8`），对齐输入的矩阵相对旧版会变化；黄金向量由 `f_qrcode/tools/gen_golden_vectors.py` 生成（对 `segno` 应用 ISO 补位补丁，文件头记录参考库版本与输入清单 SHA-256）。
+- **GS1/FNC1**：`gs1 = true` 仅写入 FNC1 第一位置指示符，不自动改写 `%`；调用方按 ISO/IEC 18004 自行转义（例如 Alphanumeric 字面 `%` 写作 `%%`）。
+- **`QrCode.warnings()` 契约**：仅返回编码/构造期告警的防御性拷贝（当前编码器不产生告警，恒为空数组）；样式告警统一通过 `QrStyleValidator.validate(code, options)` 获取，`strict = true` 时 `toSvg`/`toPng` 抛 `StyleUnsafe`。`segments()` / `warnings()` 返回防御性拷贝，`QrStructuredAppendInfo` 字段只读（BREAKING）。
+- **Logo 安全**：居中 Logo 的清空区/图片区与功能图案重叠时，校验器产生 `LogoOverlapsFunctionPattern` 告警；渲染确定性收缩至不覆盖功能图案（无法容纳则跳过），`strict = true` 抛 `StyleUnsafe`；`logo.ratio <= 0` 不产生 Logo 相关告警。圆形太阳码布局不做该重叠检查。
+- **输入上限**：`encode` 单符号上限 UTF-8 11812 字节 / 7089 字符（显式模式更紧：Numeric 7089、Alphanumeric 4296、Byte UTF-8 2953 / 其他 5906 字节、Kanji/Hanzi 5451 字节）；`encodeBytes` ≤ 2953 字节；`encodeStructured` 上限 UTF-8 113424 字节（16 符号）；超限在分配前抛 `DataTooLong`。
+- **`QrStyleWarningKind`**：新增 `LogoOverlapsFunctionPattern`，下游穷举匹配需补分支（BREAKING）。
+
 ## 异形 / 艺术化样式
 
 | 能力 | 入口 |
@@ -86,9 +124,11 @@ QrEncoder.supportedModes(version: QrVersion, ecc: ?QrEccLevel): Array<QrMode>
 | 框架 / 文字 | `QrFrame`（`frameStyle` 字段）：`shape`、`text`、`textPosition`、`padding`、`borderWidth`、`borderColor`、`background`、`foreground` |
 | 效果 | `shadow`（`feDropShadow`）、`glow`（发光） |
 | 预设 | `QrStyle.classic()`、`rounded(...)`、`dots()`、`liquid()`、`gradient(start, end)`、`neon(color)`、`image(logo)`、`frame(frame)`、`sunCode(logo?)` |
-| 可扫描性校验 | `QrStyleValidator.validate(code, options)`，告警 kind：`SmallQuietZone`、`LowContrast`、`LargeLogo`、`LowEccForLogo`、`NonStandardModuleCoverage`、`InvalidColor`、`InvalidLogo`、`UnsupportedShape`；`QrRenderOptions.strict = true` 时告警升级为 `QrException(kind: StyleUnsafe)` |
+| 可扫描性校验 | `QrStyleValidator.validate(code, options)`，告警 kind：`SmallQuietZone`、`LowContrast`、`LargeLogo`、`LowEccForLogo`、`LogoOverlapsFunctionPattern`、`NonStandardModuleCoverage`、`InvalidColor`、`InvalidLogo`、`UnsupportedShape`；`QrRenderOptions.strict = true` 时告警升级为 `QrException(kind: StyleUnsafe)` |
 
 `QrRenderOptions` 字段：`moduleSize`（默认 8.0）、`outputSize`、`margin`（默认标准静区：Model 2 = 4，Micro/rMQR = 2）、`foreground`、`background`、`style`、`layout`（`QrLayout.Square` / `Circular`）、`title`（SVG `<title>`）、`strict`、`pngWidth`、`pngHeight`。
+
+`QrStyle` 字段：`dataShape`、`alignmentShape`、`timingShape`、`finderShape`、`foreground`、`foregroundGradient`、`background`、`backgroundGradient`、`finderOuterColor`、`finderInnerColor`、`alignmentColor`、`timingColor`、`moduleInset`、`backgroundShape`、`logo`、`frameStyle`、`shadow`、`glow`、`circular`（`true` 等价于 `QrLayout.Circular`）。
 
 ## 示例展示
 
@@ -325,7 +365,7 @@ for (i in 0..codes.size) {
 ## 错误与告警
 
 - 所有非法输入抛 `QrException <: BaseException`，`kind` 为 `QrErrorKind`：`InvalidArgument`、`DataTooLong`、`InvalidCharacter`、`Unsupported`、`InvalidVersion`、`InvalidMask`、`EncodingError`、`RenderError`、`StyleUnsafe`。
-- 样式告警由 `QrStyleValidator.validate(code, options)` 或 `QrCode.warnings()` 返回；`strict = true` 时在 `toSvg` / `toPng` 抛 `StyleUnsafe`。
+- 样式告警由 `QrStyleValidator.validate(code, options)` 返回；`QrCode.warnings()` 仅返回编码/构造期告警（当前恒为空，防御性拷贝），`strict = true` 时在 `toSvg` / `toPng` 抛 `StyleUnsafe`。
 - 输出确定性：同一 `QrCode` + 同 `QrRenderOptions` 连续两次 `toSvg()` 逐字节一致；SVG 可被 `f_svg::SvgParser.parse` 解析。
 
 ## 测试
@@ -335,7 +375,7 @@ cd f_qrcode
 cjpm test
 ```
 
-当前测试覆盖：GF(256)/Reed-Solomon、BCH 格式/版本信息、Model 2 全版本（1–40 × L/M/Q/H）、掩模评分/强制掩模、ECI/FNC1/Structured Append、Kanji/Hanzi、Micro QR M1–M4、rMQR 32 版本 × M/H、经典与异形 SVG、辐射状太阳码风格（径向射线、牛眼/辅助定位点、圆形裁剪）、Logo/框架、PNG 输出、样式校验与严格模式（共 319 组黄金矩阵向量 + 渲染/校验用例，32 个测试用例）。
+当前测试覆盖：GF(256)/Reed-Solomon、BCH 格式/版本信息、Model 2 全版本（1–40 × L/M/Q/H）、补位对齐边界与白盒码字、掩模评分/强制掩模、自动分段/纠错提升、ECI/FNC1/Structured Append（含片数与 parity）、Kanji/Hanzi、Micro QR M1–M4、rMQR 32 版本 × M/H、输入上限、经典与异形 SVG、辐射状太阳码风格（径向射线、牛眼/辅助定位点、圆形裁剪）、Logo 重叠收缩/跳过、框架、PNG 输出、样式校验与严格模式（共 321 组黄金矩阵向量 + 5 组完整矩阵行 + 渲染/校验用例，44 个测试用例）。黄金向量由 `f_qrcode/tools/gen_golden_vectors.py` 生成（参考 `segno` 1.6.6 打 ISO 补位补丁 + `rmqrcode` 0.3.2）。
 
 ## 更多文档
 

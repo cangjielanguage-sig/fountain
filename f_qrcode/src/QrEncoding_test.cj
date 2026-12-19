@@ -18,6 +18,63 @@ package fountain::f_qrcode
 import std.unittest.*
 import std.unittest.testmacro.*
 
+internal func qrTestModel2Codewords(
+    segments: Array<QrSegment>, version: Int64, ecc: QrEccLevel,
+    sa: ?QrStructuredAppendInfo
+): Array<Int64> {
+    let capacity = qrModel2CapacityBits(version, ecc)
+    let buffer = qrWriteModel2BitStream(segments, version, sa)
+    qrModel2PadData(buffer, capacity)
+    @Assert(buffer.size() == capacity)
+    buffer.toInts()
+}
+
+internal func qrTestMicroCodewords(
+    segments: Array<QrSegment>, microVersion: Int64, ecc: ?QrEccLevel
+): Array<Int64> {
+    let levelOpt = if (microVersion == 1) {
+        qrMicroLevel(1, None)
+    } else {
+        qrMicroLevel(microVersion, ecc)
+    }
+    let level = match (levelOpt) {
+        case Some(l) => l
+        case None => throw Exception("非法 Micro level")
+    }
+    let buffer = qrWriteMicroBitStream(segments, microVersion)
+    qrMicroPadData(buffer, level.dataBits, microVersion)
+    @Assert(buffer.size() == level.dataBits)
+    buffer.toInts()
+}
+
+internal func qrTestAssertPadCodewords(bytes: Array<Int64>, firstPad: Int64): Unit {
+    for (i in firstPad..bytes.size) {
+        let expected = if (((i - firstPad) % 2) == 0) {
+            0xEC
+        } else {
+            0x11
+        }
+        @Assert(bytes[i] == expected)
+    }
+}
+
+internal func qrTestEciHeader(assignment: Int64, width: Int64): Unit {
+    let buf = qrWriteModel2BitStream([QrSegment.eci(assignment), QrSegment.alphanumeric("A")], 1, None)
+    @Assert(!buf.get(0) && buf.get(1) && buf.get(2) && buf.get(3))
+    let value: Int64 = if (width == 8) {
+        assignment
+    } else if (width == 16) {
+        0x8000 | assignment
+    } else {
+        0xC00000 | assignment
+    }
+    for (i in 0..width) {
+        let shift = width - 1 - i
+        @Assert(buf.get(4 + i) == (((value >> shift) & 1) == 1))
+    }
+    @Assert(buf.size() == 4 + width + 19)
+}
+
 @Test
 public class QrEncoding_test {
     @TestCase
@@ -254,5 +311,285 @@ public class QrEncoding_test {
         rmqrQ.version = Some(QrVersion.Rmqr(7, 43))
         rmqrQ.ecc = QrEccLevel.Q
         qrTestExpectKind({ => QrEncoder.encode("12", options: rmqrQ) }, QrErrorKind.Unsupported)
+    }
+
+    @TestCase
+    public func paddingAlignedBitStreams(): Unit {
+        // v10-M Numeric 6 位：4 + 12 + 20 + 4 = 40 bit 已对齐，不追加 0x00 码字
+        let v10 = qrTestModel2Codewords([QrSegment.numeric("123456")], 10, QrEccLevel.M, None)
+        @Assert(v10.size == QrEncoder.capacityBits(QrVersion.Model2(10), Some(QrEccLevel.M)) / 8)
+        @Assert(v10[5] == 0xEC)
+        qrTestAssertPadCodewords(v10, 5)
+        // v1-M Byte：单字节段始终对齐（4+8+8n+4 = 16+8n），覆盖 24/32/40/48 bit
+        for (n in [1, 2, 3, 4]) {
+            let content = String(Array<Rune>(n, repeat: Rune(UInt32(65))))
+            let bytes = qrTestModel2Codewords([QrSegment.text(content)], 1, QrEccLevel.M, None)
+            @Assert(bytes[2 + n] == 0xEC)
+            qrTestAssertPadCodewords(bytes, 2 + n)
+        }
+        // 未对齐：v1-M Numeric "12" 为 4+10+7+4=25 bit，补 7 bit 后 32 bit
+        let unaligned = qrTestModel2Codewords([QrSegment.numeric("12")], 1, QrEccLevel.M, None)
+        @Assert(unaligned.size == 16)
+        @Assert(unaligned[4] == 0xEC)
+        qrTestAssertPadCodewords(unaligned, 4)
+        // Micro M4-L Numeric "1234"：3+6+14+9=32 bit 已对齐
+        let m4 = qrTestMicroCodewords([QrSegment.numeric("1234")], 4, Some(QrEccLevel.L))
+        @Assert(m4.size == QrEncoder.capacityBits(QrVersion.Micro(4), Some(QrEccLevel.L)) / 8)
+        @Assert(m4[4] == 0xEC)
+        qrTestAssertPadCodewords(m4, 4)
+        // Micro M2-L Numeric "12345"：1+4+17+5=27 bit，补 5 bit 后 32 bit（4 字节），剩 1 填充码字
+        let m2 = qrTestMicroCodewords([QrSegment.numeric("12345")], 2, Some(QrEccLevel.L))
+        @Assert(m2.size == 5)
+        @Assert(m2[4] == 0xEC)
+        qrTestAssertPadCodewords(m2, 4)
+    }
+
+    @TestCase
+    public func microAutoVersionAndErrors(): Unit {
+        let auto = QrEncodeOptions()
+        auto.family = QrFamily.MicroQr
+        auto.ecc = QrEccLevel.M
+        let code = QrEncoder.encode("12345", options: auto)
+        @Assert(code.version() == QrVersion.Micro(1))
+        @Assert(code.width() == 11 && code.height() == 11)
+        @Assert(code.ecc().isNone())
+        @Assert(code.quietZone() == 2)
+        // M1 忽略 L/M/Q
+        let autoQ = QrEncodeOptions()
+        autoQ.family = QrFamily.MicroQr
+        autoQ.ecc = QrEccLevel.Q
+        let codeQ = QrEncoder.encode("12345", options: autoQ)
+        @Assert(codeQ.version() == QrVersion.Micro(1))
+        @Assert(codeQ.ecc().isNone())
+        // 非 Numeric 内容自动选更高版本
+        let abOptions = QrEncodeOptions()
+        abOptions.family = QrFamily.MicroQr
+        let abCode = QrEncoder.encode("AB", options: abOptions)
+        @Assert(abCode.version() == QrVersion.Micro(2))
+        // ecc = H 一律 Unsupported（自动与显式 M1/M2）
+        let hAuto = QrEncodeOptions()
+        hAuto.family = QrFamily.MicroQr
+        hAuto.ecc = QrEccLevel.H
+        qrTestExpectKind({ => QrEncoder.encode("12345", options: hAuto) }, QrErrorKind.Unsupported)
+        let hExplicit = QrEncodeOptions()
+        hExplicit.family = QrFamily.MicroQr
+        hExplicit.version = Some(QrVersion.Micro(2))
+        hExplicit.ecc = QrEccLevel.H
+        qrTestExpectKind({ => QrEncoder.encode("12", options: hExplicit) }, QrErrorKind.Unsupported)
+        let hM1 = QrEncodeOptions()
+        hM1.family = QrFamily.MicroQr
+        hM1.version = Some(QrVersion.Micro(1))
+        hM1.ecc = QrEccLevel.H
+        hM1.mode = Some(QrMode.Numeric)
+        qrTestExpectKind({ => QrEncoder.encode("1", options: hM1) }, QrErrorKind.Unsupported)
+        // 合法组合但容量不足 → DataTooLong
+        let m2Full = QrEncodeOptions()
+        m2Full.family = QrFamily.MicroQr
+        m2Full.version = Some(QrVersion.Micro(2))
+        m2Full.ecc = QrEccLevel.L
+        m2Full.mode = Some(QrMode.Numeric)
+        qrTestExpectKind({ => QrEncoder.encode("12345678901", options: m2Full) }, QrErrorKind.DataTooLong)
+    }
+
+    @TestCase
+    public func structuredAppendCountAndParity(): Unit {
+        let content = String(Array<Rune>(31, repeat: Rune(UInt32(97))))
+        let options = QrEncodeOptions()
+        options.version = Some(QrVersion.Model2(1))
+        options.ecc = QrEccLevel.L
+        options.mode = Some(QrMode.Byte)
+        let codes = QrEncoder.encodeStructured(content, options: options)
+        @Assert(codes.size == 3)
+        var expectedParity: Int64 = 0
+        for (b in content.toArray()) {
+            expectedParity ^= Int64(b)
+        }
+        for (i in 0..codes.size) {
+            match (codes[i].structuredAppend()) {
+                case Some(info) =>
+                    @Assert(info.total == 3 && info.index == i && info.parity == expectedParity)
+                    let bits = qrModel2SegmentsBits(codes[i].segments(), 1, Some(info))
+                    @Assert(bits > 0 && bits <= QrEncoder.capacityBits(QrVersion.Model2(1), Some(QrEccLevel.L)))
+                case None => throw Exception("缺少结构化追加信息")
+            }
+        }
+        // Kanji parity 按 Shift_JIS 字节计算
+        let kanjiContent = "点茗日本語漢字処理試験点茗日本語漢字処理試験点茗"
+        let kanjiOptions = QrEncodeOptions()
+        kanjiOptions.version = Some(QrVersion.Model2(1))
+        kanjiOptions.ecc = QrEccLevel.L
+        kanjiOptions.mode = Some(QrMode.Kanji)
+        let kanjiCodes = QrEncoder.encodeStructured(kanjiContent, options: kanjiOptions)
+        @Assert(kanjiCodes.size == 3)
+        var kanjiParity: Int64 = 0
+        for (b in qrEncodeCharset(kanjiContent, QrTextEncoding.ShiftJis)) {
+            kanjiParity ^= Int64(b)
+        }
+        var kanjiUtf8Parity: Int64 = 0
+        for (b in kanjiContent.toArray()) {
+            kanjiUtf8Parity ^= Int64(b)
+        }
+        @Assert(kanjiParity != kanjiUtf8Parity)
+        for (code in kanjiCodes) {
+            match (code.structuredAppend()) {
+                case Some(info) => @Assert(info.parity == kanjiParity)
+                case None => throw Exception("缺少结构化追加信息")
+            }
+        }
+        // Hanzi parity 按 GB2312 字节计算
+        let hanziContent = "书读百遍书读百遍书读百遍书读百遍书读百遍"
+        let hanziOptions = QrEncodeOptions()
+        hanziOptions.version = Some(QrVersion.Model2(1))
+        hanziOptions.ecc = QrEccLevel.L
+        hanziOptions.mode = Some(QrMode.Hanzi)
+        let hanziCodes = QrEncoder.encodeStructured(hanziContent, options: hanziOptions)
+        @Assert(hanziCodes.size == 3)
+        var hanziParity: Int64 = 0
+        for (b in qrEncodeCharset(hanziContent, QrTextEncoding.Gb2312)) {
+            hanziParity ^= Int64(b)
+        }
+        for (code in hanziCodes) {
+            match (code.structuredAppend()) {
+                case Some(info) => @Assert(info.parity == hanziParity)
+                case None => throw Exception("缺少结构化追加信息")
+            }
+        }
+    }
+
+    @TestCase
+    public func gs1LiteralPercent(): Unit {
+        let gs1 = QrEncodeOptions()
+        gs1.gs1 = true
+        gs1.mode = Some(QrMode.Alphanumeric)
+        gs1.version = Some(QrVersion.Model2(1))
+        let code = QrEncoder.encode("A%B", options: gs1)
+        @Assert(code.segments().size == 2)
+        @Assert(code.segments()[0].mode == QrMode.Fnc1First)
+        @Assert(code.segments()[1].mode == QrMode.Alphanumeric)
+        @Assert(code.segments()[1].charCount == 3)
+        let manual = QrEncodeOptions()
+        manual.version = Some(QrVersion.Model2(1))
+        manual.mode = Some(QrMode.Alphanumeric)
+        let manualCode = QrEncoder.encodeSegments(
+            [QrSegment.fnc1FirstPosition(), QrSegment.alphanumeric("A%B")], options: manual
+        )
+        @Assert(code.matrix().toLines() == manualCode.matrix().toLines())
+        @Assert(code.mask() == manualCode.mask())
+    }
+
+    @TestCase
+    public func boostEccAndEciHeaders(): Unit {
+        let boost = QrEncodeOptions()
+        boost.version = Some(QrVersion.Model2(1))
+        boost.ecc = QrEccLevel.L
+        boost.boostEcc = true
+        boost.mode = Some(QrMode.Alphanumeric)
+        let boosted = QrEncoder.encode("HELLO WORLD", options: boost)
+        match (boosted.ecc()) {
+            case Some(level) => @Assert(level == QrEccLevel.Q)
+            case None => throw Exception("Model 2 应带纠错等级")
+        }
+        let plain = QrEncodeOptions()
+        plain.version = Some(QrVersion.Model2(1))
+        plain.ecc = QrEccLevel.L
+        plain.mode = Some(QrMode.Alphanumeric)
+        let unboosted = QrEncoder.encode("HELLO WORLD", options: plain)
+        match (unboosted.ecc()) {
+            case Some(level) => @Assert(level == QrEccLevel.L)
+            case None => throw Exception("Model 2 应带纠错等级")
+        }
+        let stay = QrEncodeOptions()
+        stay.version = Some(QrVersion.Model2(1))
+        stay.ecc = QrEccLevel.L
+        stay.boostEcc = true
+        stay.mode = Some(QrMode.Byte)
+        let stayCode = QrEncoder.encode(String(Array<Rune>(15, repeat: Rune(UInt32(97)))), options: stay)
+        match (stayCode.ecc()) {
+            case Some(level) => @Assert(level == QrEccLevel.L)
+            case None => throw Exception("Model 2 应带纠错等级")
+        }
+        qrTestEciHeader(26, 8)
+        qrTestEciHeader(200, 16)
+        qrTestEciHeader(100000, 24)
+        @Assert(qrModel2SegmentsBits([QrSegment.eci(26)], 1, None) == 12)
+        @Assert(qrModel2SegmentsBits([QrSegment.eci(200)], 1, None) == 20)
+        @Assert(qrModel2SegmentsBits([QrSegment.eci(100000)], 1, None) == 28)
+    }
+
+    @TestCase
+    public func iso88591AndInvalidCharacters(): Unit {
+        let bytes = qrEncodeCharset("café", QrTextEncoding.Iso8859_1)
+        @Assert(bytes.size == 4)
+        @Assert(bytes[0] == UInt8(99) && bytes[1] == UInt8(97) && bytes[2] == UInt8(102) && bytes[3] == UInt8(233))
+        let iso = QrEncodeOptions()
+        iso.mode = Some(QrMode.Byte)
+        iso.encoding = QrTextEncoding.Iso8859_1
+        let code = QrEncoder.encode("café", options: iso)
+        @Assert(code.segments()[0].charCount == 4)
+        @Assert(code.segments()[0].bitLength == 32)
+        let bad = QrEncodeOptions()
+        bad.mode = Some(QrMode.Byte)
+        bad.encoding = QrTextEncoding.Iso8859_1
+        qrTestExpectKind({ => QrEncoder.encode("二维码", options: bad) }, QrErrorKind.InvalidCharacter)
+    }
+
+    @TestCase
+    public func structuredAppendSingleSymbolOption(): Unit {
+        let opts = QrEncodeOptions()
+        opts.version = Some(QrVersion.Model2(1))
+        opts.ecc = QrEccLevel.M
+        opts.mode = Some(QrMode.Alphanumeric)
+        opts.structuredAppend = Some(QrStructuredAppendInfo(index: 1, total: 3, parity: 0x5A))
+        let code = QrEncoder.encode("HELLO", options: opts)
+        let info = match (code.structuredAppend()) {
+            case Some(value) => value
+            case None => throw Exception("缺少结构化追加信息")
+        }
+        @Assert(info.index == 1 && info.total == 3 && info.parity == 0x5A)
+        let buf = qrWriteModel2BitStream(code.segments(), 1, code.structuredAppend())
+        // 0011 0001 0010 01011010
+        @Assert(!buf.get(0) && !buf.get(1) && buf.get(2) && buf.get(3))
+        @Assert(!buf.get(4) && !buf.get(5) && !buf.get(6) && buf.get(7))
+        @Assert(!buf.get(8) && !buf.get(9) && buf.get(10) && !buf.get(11))
+        let parityBits: Array<Bool> = [false, true, false, true, true, false, true, false]
+        for (i in 0..8) {
+            @Assert(buf.get(12 + i) == parityBits[i])
+        }
+        let bad = QrEncodeOptions()
+        bad.version = Some(QrVersion.Model2(1))
+        bad.ecc = QrEccLevel.M
+        bad.mode = Some(QrMode.Alphanumeric)
+        bad.structuredAppend = Some(QrStructuredAppendInfo(index: 0, total: 1, parity: 0))
+        qrTestExpectKind({ => QrEncoder.encode("HELLO", options: bad) }, QrErrorKind.InvalidArgument)
+    }
+
+    @TestCase
+    public func inputLimits(): Unit {
+        let digits = String(Array<Rune>(7089, repeat: Rune(UInt32(49))))
+        let numOpts = QrEncodeOptions()
+        numOpts.mode = Some(QrMode.Numeric)
+        numOpts.ecc = QrEccLevel.L
+        let code = QrEncoder.encode(digits, options: numOpts)
+        @Assert(code.version() == QrVersion.Model2(40))
+        match (code.ecc()) {
+            case Some(level) => @Assert(level == QrEccLevel.L)
+            case None => throw Exception("Model 2 应带纠错等级")
+        }
+        let tooMany = String(Array<Rune>(7090, repeat: Rune(UInt32(49))))
+        qrTestExpectKind({ => QrEncoder.encode(tooMany, options: numOpts) }, QrErrorKind.DataTooLong)
+        let okBytes = Array<Byte>(2953, repeat: UInt8(97))
+        let byteOpts = QrEncodeOptions()
+        byteOpts.ecc = QrEccLevel.L
+        let byteCode = QrEncoder.encodeBytes(okBytes, options: byteOpts)
+        @Assert(byteCode.version() == QrVersion.Model2(40))
+        let tooManyBytes = Array<Byte>(2954, repeat: UInt8(97))
+        qrTestExpectKind({ => QrEncoder.encodeBytes(tooManyBytes, options: byteOpts) }, QrErrorKind.DataTooLong)
+        let longText = String(Array<Rune>(11813, repeat: Rune(UInt32(97))))
+        let textOpts = QrEncodeOptions()
+        textOpts.mode = Some(QrMode.Byte)
+        textOpts.ecc = QrEccLevel.L
+        qrTestExpectKind({ => QrEncoder.encode(longText, options: textOpts) }, QrErrorKind.DataTooLong)
+        let huge = String(Array<Rune>(113425, repeat: Rune(UInt32(97))))
+        qrTestExpectKind({ => QrEncoder.encodeStructured(huge, options: QrEncodeOptions()) }, QrErrorKind.DataTooLong)
     }
 }

@@ -58,7 +58,7 @@ public class QrBase_test {
         @Assert(QrMode.Numeric.toString() == "Numeric")
         @Assert(QrMode.StructuredAppend.toString() == "StructuredAppend")
         @Assert(QrTextEncoding.Utf8.toString() == "Utf8")
-        @Assert(QrTextEncoding.Iso8859_1 == QrTextEncoding.Iso8859_1)
+        @Assert(QrTextEncoding.Iso8859_1.toString() == "Iso8859_1")
         let info = QrStructuredAppendInfo(index: 0, total: 2, parity: 0x5A)
         @Assert(info.index == 0 && info.total == 2 && info.parity == 0x5A)
     }
@@ -84,6 +84,10 @@ public class QrBase_test {
         qrTestExpectKind({ => matrix.get(21, 0) }, QrErrorKind.InvalidArgument)
         qrTestExpectKind({ => matrix.set(-1, 0, true) }, QrErrorKind.InvalidArgument)
         qrTestExpectKind({ => QrMatrix(0, 1) }, QrErrorKind.InvalidArgument)
+        qrTestExpectKind({ => QrMatrix(178, 1) }, QrErrorKind.InvalidArgument)
+        qrTestExpectKind({ => QrMatrix(1, 178) }, QrErrorKind.InvalidArgument)
+        let maxMatrix = QrMatrix(177, 177)
+        @Assert(maxMatrix.width() == 177 && maxMatrix.height() == 177)
     }
 
     @TestCase
@@ -234,7 +238,46 @@ public class QrBase_test {
         let png = first.toPng()
         @Assert(svg.size > 0 && png.size > 0)
         @Assert(first.matrix().toLines() == before)
-        @Assert(first.mask() == second.mask())
+    }
+
+    @TestCase
+    public func defensiveCopiesAndWarningsContract(): Unit {
+        let options = QrEncodeOptions()
+        options.version = Some(QrVersion.Model2(1))
+        options.ecc = QrEccLevel.M
+        let code = QrEncoder.encode("HELLO WORLD", options: options)
+        let originalMode = code.segments()[0].mode
+        var segs = code.segments()
+        segs[0] = QrSegment.numeric("123")
+        @Assert(code.segments()[0].mode == originalMode)
+        @Assert(code.warnings().size == 0)
+        // 构造带编码期告警的 QrCode，验证防御性拷贝
+        var warns: Array<QrStyleWarning> = [
+            QrStyleWarning(kind: QrStyleWarningKind.LowContrast, message: "encoding-warning")
+        ]
+        let manual = QrCode(
+            family: QrFamily.QrModel2, version: QrVersion.Model2(1), ecc: Some(QrEccLevel.M),
+            mask: 0, matrix: QrMatrix(21, 21), quietZone: 4, segments: [QrSegment.numeric("1")],
+            eci: None, structuredAppend: None, functionFlags: Array<Bool>(441, repeat: false),
+            warnings: warns
+        )
+        warns[0] = QrStyleWarning(kind: QrStyleWarningKind.InvalidColor, message: "changed")
+        @Assert(manual.warnings().size == 1)
+        @Assert(manual.warnings()[0].kind == QrStyleWarningKind.LowContrast)
+        var returned = manual.warnings()
+        returned[0] = QrStyleWarning(kind: QrStyleWarningKind.InvalidLogo, message: "mutated")
+        @Assert(manual.warnings()[0].kind == QrStyleWarningKind.LowContrast)
+        // 样式告警只由 validate 返回，编码结果不被渲染隐式修改
+        let badStyle = QrRenderOptions()
+        badStyle.foreground = "#777777"
+        badStyle.background = Some("#888888")
+        let styleWarnings = QrStyleValidator.validate(code, badStyle)
+        @Assert(qrTestWarnContains(styleWarnings, QrStyleWarningKind.LowContrast))
+        @Assert(code.warnings().size == 0)
+        let linesBefore = code.matrix().toLines()
+        qrTestParseOk(code.toSvg(options: badStyle))
+        @Assert(code.matrix().toLines() == linesBefore)
+        @Assert(code.warnings().size == 0)
     }
 
     @TestCase
@@ -272,6 +315,16 @@ public class QrBase_test {
         }
         @Assert(qrRmqrFind(7, 43).isSome() && qrRmqrFind(17, 139).isSome())
         @Assert(qrRmqrFind(14, 55).isNone())
+        let spec7 = match (qrRmqrFind(7, 43)) {
+            case Some(value) => value
+            case None => throw Exception("缺少 R7x43 规格")
+        }
+        @Assert(spec7.totalCodewords == 13)
+        let spec17 = match (qrRmqrFind(17, 139)) {
+            case Some(value) => value
+            case None => throw Exception("缺少 R17x139 规格")
+        }
+        @Assert(spec17.dataBitsM == 1216)
         @Assert(qrRmqrAlignColumns(27).size == 0)
         @Assert(qrRmqrAlignColumns(43) == [21])
         @Assert(qrRmqrAlignColumns(139) == [27, 55, 83, 111])

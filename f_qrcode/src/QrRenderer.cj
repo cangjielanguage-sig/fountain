@@ -155,7 +155,7 @@ func qrValidColorOr(value: String, fallback: String): String {
     }
 }
 
-func qrResolvePaint(specific: ?String, basePaint: String, fallback: String): String {
+func qrResolvePaint(specific: ?String, basePaint: String): String {
     match (specific) {
         case Some(value) =>
             if (SvgColor.tryParse(value).isSome()) {
@@ -654,12 +654,24 @@ func qrLogoBox(code: QrCode, options: QrRenderOptions, geom: QrRenderGeometry): 
             let side = qrMinF(symbolW, symbolH)
             let cx = geom.x0 + symbolW / 2.0
             let cy = geom.y0 + symbolH / 2.0
-            let logoSize = qrClampF(logo.ratio, 0.0, 1.5) * side
-            let clearSize = logoSize + 2.0 * logo.padding * geom.ms
-            QrLogoBox(
-                hasLogo: logoSize > 0.0, lx: cx - logoSize / 2.0, ly: cy - logoSize / 2.0, size: logoSize,
-                clearX: cx - clearSize / 2.0, clearY: cy - clearSize / 2.0, clearSize: clearSize, logo: Some(logo)
-            )
+            if (geom.circular) {
+                let logoSize = qrClampF(logo.ratio, 0.0, 1.5) * side
+                let padding = qrMaxF(logo.padding, 0.0)
+                let clearSize = logoSize + 2.0 * padding * geom.ms
+                QrLogoBox(
+                    hasLogo: logoSize > 0.0, lx: cx - logoSize / 2.0, ly: cy - logoSize / 2.0, size: logoSize,
+                    clearX: cx - clearSize / 2.0, clearY: cy - clearSize / 2.0, clearSize: clearSize, logo: Some(logo)
+                )
+            } else {
+                let fit = qrLogoFit(code, logo)
+                let logoSize = fit.logoHalf * 2.0 * geom.ms
+                let clearSize = fit.clearHalf * 2.0 * geom.ms
+                let hasLogo = fit.enabled && logoSize > 0.0
+                QrLogoBox(
+                    hasLogo: hasLogo, lx: cx - logoSize / 2.0, ly: cy - logoSize / 2.0, size: logoSize,
+                    clearX: cx - clearSize / 2.0, clearY: cy - clearSize / 2.0, clearSize: clearSize, logo: Some(logo)
+                )
+            }
         case None => QrLogoBox(
             hasLogo: false, lx: 0.0, ly: 0.0, size: 0.0, clearX: 0.0, clearY: 0.0, clearSize: 0.0, logo: None
         )
@@ -949,8 +961,8 @@ func qrBuildSvgDocument(code: QrCode, options: QrRenderOptions): SvgDocument {
         case None => ()
     }
     let logoBox = qrLogoBox(code, options, geom)
-    let finderOuterPaint = qrResolvePaint(style.finderOuterColor, fgPaint, fgColor)
-    let finderInnerPaint = qrResolvePaint(style.finderInnerColor, fgPaint, fgColor)
+    let finderOuterPaint = qrResolvePaint(style.finderOuterColor, fgPaint)
+    let finderInnerPaint = qrResolvePaint(style.finderInnerColor, fgPaint)
     if (geom.circular) {
         let bgSolidColor = match (bgOption) {
             case Some(value) => qrValidColorOr(value, "#ffffff")
@@ -999,8 +1011,8 @@ func qrBuildSvgDocument(code: QrCode, options: QrRenderOptions): SvgDocument {
             case Some(shape) => shape
             case None => style.dataShape
         }
-        let alignmentPaint = qrResolvePaint(style.alignmentColor, fgPaint, fgColor)
-        let timingPaint = qrResolvePaint(style.timingColor, fgPaint, fgColor)
+        let alignmentPaint = qrResolvePaint(style.alignmentColor, fgPaint)
+        let timingPaint = qrResolvePaint(style.timingColor, fgPaint)
         // 数据模块
         builder.group(id: "qr-data")
         qrDrawCells(builder, dataCells, dataShape, fgPaint, geom, style.moduleInset, code.width(), code.height())
