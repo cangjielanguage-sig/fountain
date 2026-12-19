@@ -997,9 +997,6 @@ public class UnavailableNodeCommand <: Command {
     public func vsim(key: String, vectorOrElement: String, ele!: Bool, fp32!: Bool, values!: Bool, count!: ?Int64, epsilonMaxDistance!: ?Float64, efSearchExplorationFactor!: ?Int64, filterExpression!: ?String, maxFilteringEffort!: ?Int64, truth!: Bool, nothread!: Bool): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
-    public func psubscribe(patterns: Array<String>): Unit {
-        throw UnavailableNodeException(peer)
-    }
     public func publish(channel: String, message: String): Int64 {
         throw UnavailableNodeException(peer)
     }
@@ -1024,22 +1021,7 @@ public class UnavailableNodeCommand <: Command {
     public func pubsubShardnumsub(shardchannels!: Array<String>): ArrayList<(String, Int64)> {
         throw UnavailableNodeException(peer)
     }
-    public func punsubscribe(patterns!: Array<String>): Unit {
-        throw UnavailableNodeException(peer)
-    }
     public func spublish(shardchannel: String, message: String): Int64 {
-        throw UnavailableNodeException(peer)
-    }
-    public func ssubscribe(shardchannels: Array<String>): Unit {
-        throw UnavailableNodeException(peer)
-    }
-    public func subscribe(channels: Array<String>): Unit {
-        throw UnavailableNodeException(peer)
-    }
-    public func sunsubscribe(shardchannels!: Array<String>): Unit {
-        throw UnavailableNodeException(peer)
-    }
-    public func unsubscribe(channels!: Array<String>): Unit {
         throw UnavailableNodeException(peer)
     }
     public func discard(): Bool {

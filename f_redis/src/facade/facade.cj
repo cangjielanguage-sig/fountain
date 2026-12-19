@@ -14,6 +14,7 @@ import std.time.*
 import fountain::f_redis.cluster.ClusterClient
 import fountain::f_redis.command.Command
 import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.resp.{Subscription, MultiSubscription}
 import fountain::f_redis.pool.{ClientPool, MasterSlavePool, MultiMasterSlavePool, MultiPool}
 import fountain::f_redis.sentinel.SentinelClient
 
@@ -87,6 +88,16 @@ public class Redis {
      * Sentinel：由 Sentinel 发现主从并建数据池。
      * 返回的 `SentinelClient` 同时保留了 `masterAddr()/replicas()/sentinels()/refreshShard()` 控制方法。
      */
+    /** 单节点订阅句柄：独立连接、不入池（订阅命令不进 `Command` 接口）。 */
+    public static func subscription(config: EndpointConfig): Subscription {
+        return Subscription(config)
+    }
+
+    /** 多节点订阅句柄：每个节点一条独立订阅连接，合并为单一消息流；任一断开整体关闭。 */
+    public static func multiSubscription(nodes: Array<EndpointConfig>): MultiSubscription {
+        return MultiSubscription(nodes)
+    }
+
     public static func sentinel(sentinel: EndpointConfig, masterName: String,
                                 commandTimeout!: ?Duration = Some(30 * Duration.second)): SentinelClient {
         return SentinelClient(sentinel, masterName, timeout: commandTimeout)

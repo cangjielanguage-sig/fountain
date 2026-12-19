@@ -3955,12 +3955,6 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func psubscribe(patterns: Array<String>): Unit {
-        let a = ArrayList<String>()
-        for (x in patterns) { a.add(elem(x)) }
-        let r = this.dispatch("PSUBSCRIBE", a.toArray(), false)
-    }
-
     public func psync(replicationid: String, offset: Int64): String {
         let a = ArrayList<String>()
         a.add(elem(replicationid))
@@ -4035,12 +4029,6 @@ public class SingleClient <: Command {
         for (x in shardchannels) { a.add(elem(x)) }
         let r = this.dispatch("PUBSUB", a.toArray(), false)
         return asStringIntPairs(r)
-    }
-
-    public func punsubscribe(patterns!: Array<String> = []): Unit {
-        let a = ArrayList<String>()
-        for (x in patterns) { a.add(elem(x)) }
-        let r = this.dispatch("PUNSUBSCRIBE", a.toArray(), false)
     }
 
     public func quit(): Bool {
@@ -4661,12 +4649,6 @@ public class SingleClient <: Command {
         return asCursorList(r)
     }
 
-    public func ssubscribe(shardchannels: Array<String>): Unit {
-        let a = ArrayList<String>()
-        for (x in shardchannels) { a.add(elem(x)) }
-        let r = this.dispatch("SSUBSCRIBE", a.toArray(), false)
-    }
-
     public func strlen(key: String): Int64 {
         let a = ArrayList<String>()
         a.add(elem(key))
@@ -4683,12 +4665,6 @@ public class SingleClient <: Command {
         }
         let r = this.dispatch("STTL", a.toArray(), false)
         return asIntList(r)
-    }
-
-    public func subscribe(channels: Array<String>): Unit {
-        let a = ArrayList<String>()
-        for (x in channels) { a.add(elem(x)) }
-        let r = this.dispatch("SUBSCRIBE", a.toArray(), false)
     }
 
     public func substr(key: String, start: Int64, end: Int64): ?String {
@@ -4722,12 +4698,6 @@ public class SingleClient <: Command {
         for (x in keys) { a.add(elem(x)) }
         let r = this.dispatch("SUNIONSTORE", a.toArray(), false)
         return asInt(r)
-    }
-
-    public func sunsubscribe(shardchannels!: Array<String> = []): Unit {
-        let a = ArrayList<String>()
-        for (x in shardchannels) { a.add(elem(x)) }
-        let r = this.dispatch("SUNSUBSCRIBE", a.toArray(), false)
     }
 
     public func swapdb(index1: Int64, index2: Int64): Bool {
@@ -5440,12 +5410,6 @@ public class SingleClient <: Command {
         for (x in keys) { a.add(elem(x)) }
         let r = this.dispatch("UNLINK", a.toArray(), false)
         return asInt(r)
-    }
-
-    public func unsubscribe(channels!: Array<String> = []): Unit {
-        let a = ArrayList<String>()
-        for (x in channels) { a.add(elem(x)) }
-        let r = this.dispatch("UNSUBSCRIBE", a.toArray(), false)
     }
 
     public func unwatch(): Bool {

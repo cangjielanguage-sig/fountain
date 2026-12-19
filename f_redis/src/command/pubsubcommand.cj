@@ -22,7 +22,6 @@ import fountain::f_redis.value.*
 
 
 public interface PubSubCommand {
-    func psubscribe(patterns: Array<String>): Unit
     func publish(channel: String, message: String): Int64
     func pubsub(args: Array<String>): PendingReply
     func pubsubChannels(pattern!: ?String): ArrayList<String>
@@ -31,10 +30,5 @@ public interface PubSubCommand {
     func pubsubNumsub(channels!: Array<String>): ArrayList<(String, Int64)>
     func pubsubShardchannels(pattern!: ?String): ArrayList<String>
     func pubsubShardnumsub(shardchannels!: Array<String>): ArrayList<(String, Int64)>
-    func punsubscribe(patterns!: Array<String>): Unit
     func spublish(shardchannel: String, message: String): Int64
-    func ssubscribe(shardchannels: Array<String>): Unit
-    func subscribe(channels: Array<String>): Unit
-    func sunsubscribe(shardchannels!: Array<String>): Unit
-    func unsubscribe(channels!: Array<String>): Unit
 }

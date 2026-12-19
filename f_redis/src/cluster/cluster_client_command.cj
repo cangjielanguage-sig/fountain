@@ -1592,10 +1592,6 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.psetex(key, milliseconds, value) })
     }
 
-    public func psubscribe(patterns: Array<String>): Unit {
-        throw RedisErrorException("PSUBSCRIBE is not supported on a cluster client")
-    }
-
     public func psync(replicationid: String, offset: Int64): String {
         throw RedisErrorException("PSYNC is not supported on a cluster client")
     }
@@ -1634,10 +1630,6 @@ extend ClusterClient <: Command {
 
     public func pubsubShardnumsub(shardchannels!: Array<String> = []): ArrayList<(String, Int64)> {
         throw RedisErrorException("PUBSUB SHARDNUMSUB is not supported on a cluster client")
-    }
-
-    public func punsubscribe(patterns!: Array<String> = []): Unit {
-        throw RedisErrorException("PUNSUBSCRIBE is not supported on a cluster client")
     }
 
     public func quit(): Bool {
@@ -1904,20 +1896,12 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.sscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count) })
     }
 
-    public func ssubscribe(shardchannels: Array<String>): Unit {
-        throw RedisErrorException("SSUBSCRIBE is not supported on a cluster client")
-    }
-
     public func strlen(key: String): Int64 {
         return doExecuteKeyed(key, { shard: Command => shard.strlen(key) })
     }
 
     public func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         return doExecuteKeyed(key, { shard: Command => shard.sttl(key, membersMembers) })
-    }
-
-    public func subscribe(channels: Array<String>): Unit {
-        throw RedisErrorException("SUBSCRIBE is not supported on a cluster client")
     }
 
     public func substr(key: String, start: Int64, end: Int64): ?String {
@@ -1934,10 +1918,6 @@ extend ClusterClient <: Command {
 
     public func sunionstore(destination: String, keys: Array<String>): Int64 {
         return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.sunionstore(destination, keys) })
-    }
-
-    public func sunsubscribe(shardchannels!: Array<String> = []): Unit {
-        throw RedisErrorException("SUNSUBSCRIBE is not supported on a cluster client")
     }
 
     public func swapdb(index1: Int64, index2: Int64): Bool {
@@ -2138,10 +2118,6 @@ extend ClusterClient <: Command {
 
     public func unlink(keys: Array<String>): Int64 {
         return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.unlink(keys) })
-    }
-
-    public func unsubscribe(channels!: Array<String> = []): Unit {
-        throw RedisErrorException("UNSUBSCRIBE is not supported on a cluster client")
     }
 
     public func unwatch(): Bool {

@@ -166,4 +166,5 @@
 - [x] CRITICAL#5 无键命令广播公开入口：`MultiPool.broadcast` 改 public（字典序节点、默认 allowPartial=false、全节点尝试后抛）；真实冒烟 `mb.broadcast("DBSIZE", [])` 两节点 br.isComplete/succeeded.size==2
 - [x] WARNING#14 订阅关闭先退订：Subscription 跟踪 subChannels/subPatterns（subscribe/psubscribe/unsubscribe/punsubscribe 维护，空数组清空全部）；close() 先 UNSUBSCRIBE/PUNSUBSCRIBE（尽力而为，写失败忽略）再关连接；RecordingPeer 单测验证收到 UNSUBSCRIBE+频道名
 - [x] CRITICAL#4 全库键遍历接入：KeyIterator 改 public，增 byScan/byKeys 工厂与默认去重（HashSet）、nodeIndex/next 公开；MultiPool 增 keyIteratorByScan/keyIteratorByKeys（逐节点 SCAN 游标链 / 逐节点 KEYS）；MultiPool/MultiMasterSlavePool 的 Command.keys 改逐节点聚合去重；真实冒烟双节点同键验证 KEYS、两种迭代器均去重为 1 条
+- [x] CRITICAL#3 订阅独立连接入口：SUBSCRIBE/PSUBSCRIBE/SSUBSCRIBE/UNSUBSCRIBE/PUNSUBSCRIBE/SUNSUBSCRIBE 移出 Command（EXCLUDED_COMMANDS，命令总数 605→599，杜绝经池化连接发订阅占死连接）；门面新增 `Redis.subscription(config): Subscription`、`Redis.multiSubscription(nodes): MultiSubscription`；真实冒烟改用门面入口通过
 - 剩余 verify 项待逐条处理（见校验报告）

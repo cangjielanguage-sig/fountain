@@ -1,17 +1,17 @@
 # f_redis
 
-Redis client in Cangjie: RESP3, a unified `Command` interface (605 commands), six deployment topologies, and pub/sub.
+Redis client in Cangjie: RESP3, a unified `Command` interface (599 commands), six deployment topologies, and pub/sub.
 
 ## Capabilities
 
 | Area | Notes |
 |---|---|
-| Commands | `Command` interface of 605 commands (implemented by `SingleClient` and every pool). `DBSIZE`/`FLUSHALL` are not in the interface; global operations go through `broadcast(rawExecute)`. Untyped/dispatcher commands forward raw commands wrapped in `PendingReply`; `ClientPool.rawExecute` is the general escape hatch |
+| Commands | `Command` interface of 599 commands (implemented by `SingleClient` and every pool). `DBSIZE`/`FLUSHALL` are not in the interface; global operations go through `broadcast(rawExecute)`. Untyped/dispatcher commands forward raw commands wrapped in `PendingReply`; `ClientPool.rawExecute` is the general escape hatch |
 | Protocol | RESP3 (handshake `HELLO 3` + `PING` check); RESP2 frames are also parsed |
 | Pools | Liveness check on borrow (`isAlive()`: `PING == "PONG"`); after a command throws, liveness decides reuse vs. close; blocking connections are created lazily |
 | Topologies | single / master-replica / multi-master (consistent hashing) / multi-master-multi-replica / Sentinel / Cluster |
 | Pub/Sub | `Subscription` (dedicated connection), `MultiSubscription` (one per node; any disconnect closes the whole group) |
-| Facade | `Redis` static factories (`fountain::f_redis.facade`) + `MasterSlaves` value type, all returning `Command` |
+| Facade | `Redis` static factories (`fountain::f_redis.facade`) + `MasterSlaves` value type, all returning `Command`; subscriptions use `Redis.subscription(cfg)` / `Redis.multiSubscription(nodes)` dedicated-connection handles |
 
 ### Semantics of the command layer
 

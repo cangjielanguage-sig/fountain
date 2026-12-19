@@ -8,6 +8,7 @@ import std.unittest.testmacro.*
 import fountain::f_redis.cluster.ClusterClient
 import fountain::f_redis.convert.{asInt, asString}
 import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.facade.Redis
 import fountain::f_redis.pool.{ClientPool, MasterSlavePool, MultiPool}
 import fountain::f_redis.resp.{MultiSubscription, Subscription}
 import fountain::f_redis.sentinel.SentinelClient
@@ -142,7 +143,7 @@ public class RealRedisSmoke_test {
         if (!enabled()) {
             return
         }
-        let sub = Subscription(cfg(6390))
+        let sub = Redis.subscription(cfg(6390))
         sub.subscribe(["smoke:chan"])
         let pub = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
                                      commandTimeout: Some(2 * Duration.second))
@@ -165,7 +166,7 @@ public class RealRedisSmoke_test {
         if (!enabled()) {
             return
         }
-        let ms = MultiSubscription([cfg(6390), cfg(6395)])
+        let ms = Redis.multiSubscription([cfg(6390), cfg(6395)])
         ms.subscribe(["smoke:mchan"])
         let p1 = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
                                     commandTimeout: Some(2 * Duration.second))

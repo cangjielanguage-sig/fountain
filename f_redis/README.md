@@ -6,12 +6,12 @@
 
 | 能力 | 说明 |
 |---|---|
-| 命令覆盖 | `Command` 接口 605 条命令（`SingleClient` 与各类池均实现）；`DBSIZE`/`FLUSHALL` 不在接口内，全局操作走 `broadcast(rawExecute)`；未定型/分派器命令照发原始命令并包 `PendingReply`（`ClientPool.rawExecute` 为通用逃生口） |
+| 命令覆盖 | `Command` 接口 599 条命令（`SingleClient` 与各类池均实现）；`DBSIZE`/`FLUSHALL` 不在接口内，全局操作走 `broadcast(rawExecute)`；未定型/分派器命令照发原始命令并包 `PendingReply`（`ClientPool.rawExecute` 为通用逃生口） |
 | 协议 | RESP3（握手 `HELLO 3` + `PING` 校验）；兼容 RESP2 帧解析 |
 | 连接池 | 借出判活（`isAlive()`：`PING == "PONG"`）、命令抛错后**判活决定复用或关闭**、阻塞连接按需懒创建 |
 | 拓扑 | 单节点 / 主从 / 多主（一致性哈希）/ 多主多从 / Sentinel / Cluster |
 | 订阅 | `Subscription`（独立连接）、`MultiSubscription`（每节点一条，任一断开整体关闭） |
-| 门面 | `Redis` 静态工厂（`fountain::f_redis.facade`）+ `MasterSlaves` 值对象，统一返回 `Command` |
+| 门面 | `Redis` 静态工厂（`fountain::f_redis.facade`）+ `MasterSlaves` 值对象，统一返回 `Command`；订阅走 `Redis.subscription(cfg)` / `Redis.multiSubscription(nodes)` 独立连接句柄 |
 
 ### 命令层语义约定
 

@@ -1563,10 +1563,6 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.psetex(key, milliseconds, value) })
     }
 
-    public func psubscribe(patterns: Array<String>): Unit {
-        return doExecute({ shard: Command => shard.psubscribe(patterns) })
-    }
-
     public func psync(replicationid: String, offset: Int64): String {
         return doExecute({ shard: Command => shard.psync(replicationid, offset) })
     }
@@ -1605,10 +1601,6 @@ extend SentinelClient <: Command {
 
     public func pubsubShardnumsub(shardchannels!: Array<String> = []): ArrayList<(String, Int64)> {
         return doExecute({ shard: Command => shard.pubsubShardnumsub(shardchannels: shardchannels) })
-    }
-
-    public func punsubscribe(patterns!: Array<String> = []): Unit {
-        return doExecute({ shard: Command => shard.punsubscribe(patterns: patterns) })
     }
 
     public func quit(): Bool {
@@ -1875,20 +1867,12 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.sscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count) })
     }
 
-    public func ssubscribe(shardchannels: Array<String>): Unit {
-        return doExecute({ shard: Command => shard.ssubscribe(shardchannels) })
-    }
-
     public func strlen(key: String): Int64 {
         return doExecute({ shard: Command => shard.strlen(key) })
     }
 
     public func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         return doExecute({ shard: Command => shard.sttl(key, membersMembers) })
-    }
-
-    public func subscribe(channels: Array<String>): Unit {
-        return doExecute({ shard: Command => shard.subscribe(channels) })
     }
 
     public func substr(key: String, start: Int64, end: Int64): ?String {
@@ -1905,10 +1889,6 @@ extend SentinelClient <: Command {
 
     public func sunionstore(destination: String, keys: Array<String>): Int64 {
         return doExecute({ shard: Command => shard.sunionstore(destination, keys) })
-    }
-
-    public func sunsubscribe(shardchannels!: Array<String> = []): Unit {
-        return doExecute({ shard: Command => shard.sunsubscribe(shardchannels: shardchannels) })
     }
 
     public func swapdb(index1: Int64, index2: Int64): Bool {
@@ -2109,10 +2089,6 @@ extend SentinelClient <: Command {
 
     public func unlink(keys: Array<String>): Int64 {
         return doExecute({ shard: Command => shard.unlink(keys) })
-    }
-
-    public func unsubscribe(channels!: Array<String> = []): Unit {
-        return doExecute({ shard: Command => shard.unsubscribe(channels: channels) })
     }
 
     public func unwatch(): Bool {

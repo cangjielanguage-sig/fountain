@@ -1585,10 +1585,6 @@ extend MasterSlavePool <: Command {
         return doExecuteMaster({ c: SingleClient => c.psetex(key, milliseconds, value) })
     }
 
-    public func psubscribe(patterns: Array<String>): Unit {
-        return doExecuteMaster({ c: SingleClient => c.psubscribe(patterns) })
-    }
-
     public func psync(replicationid: String, offset: Int64): String {
         return doExecuteMaster({ c: SingleClient => c.psync(replicationid, offset) })
     }
@@ -1627,10 +1623,6 @@ extend MasterSlavePool <: Command {
 
     public func pubsubShardnumsub(shardchannels!: Array<String> = []): ArrayList<(String, Int64)> {
         return doExecuteMaster({ c: SingleClient => c.pubsubShardnumsub(shardchannels: shardchannels) })
-    }
-
-    public func punsubscribe(patterns!: Array<String> = []): Unit {
-        return doExecuteMaster({ c: SingleClient => c.punsubscribe(patterns: patterns) })
     }
 
     public func quit(): Bool {
@@ -1897,20 +1889,12 @@ extend MasterSlavePool <: Command {
         return doExecuteMaster({ c: SingleClient => c.sscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count) })
     }
 
-    public func ssubscribe(shardchannels: Array<String>): Unit {
-        return doExecuteMaster({ c: SingleClient => c.ssubscribe(shardchannels) })
-    }
-
     public func strlen(key: String): Int64 {
         return doExecuteMaster({ c: SingleClient => c.strlen(key) })
     }
 
     public func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         return doExecuteMaster({ c: SingleClient => c.sttl(key, membersMembers) })
-    }
-
-    public func subscribe(channels: Array<String>): Unit {
-        return doExecuteMaster({ c: SingleClient => c.subscribe(channels) })
     }
 
     public func substr(key: String, start: Int64, end: Int64): ?String {
@@ -1927,10 +1911,6 @@ extend MasterSlavePool <: Command {
 
     public func sunionstore(destination: String, keys: Array<String>): Int64 {
         return doExecuteMaster({ c: SingleClient => c.sunionstore(destination, keys) })
-    }
-
-    public func sunsubscribe(shardchannels!: Array<String> = []): Unit {
-        return doExecuteMaster({ c: SingleClient => c.sunsubscribe(shardchannels: shardchannels) })
     }
 
     public func swapdb(index1: Int64, index2: Int64): Bool {
@@ -2131,10 +2111,6 @@ extend MasterSlavePool <: Command {
 
     public func unlink(keys: Array<String>): Int64 {
         return doExecuteMaster({ c: SingleClient => c.unlink(keys) })
-    }
-
-    public func unsubscribe(channels!: Array<String> = []): Unit {
-        return doExecuteMaster({ c: SingleClient => c.unsubscribe(channels: channels) })
     }
 
     public func unwatch(): Bool {

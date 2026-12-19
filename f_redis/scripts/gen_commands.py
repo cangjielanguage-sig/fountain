@@ -770,7 +770,10 @@ EXCLUDE_PARAMS = {
 }
 
 # 不进入 Command 接口的命令：多节点池无法用单值表达，单节点池也不需要它们
-EXCLUDED_COMMANDS = {'DBSIZE', 'FLUSHALL'}
+# 订阅类命令不进 Command：必须使用独立连接并返回可关闭订阅句柄（Subscription/MultiSubscription，
+# 经 Redis.subscription / Redis.multiSubscription 获取），经池化连接发 SUBSCRIBE 会占死连接/阻塞等待
+EXCLUDED_COMMANDS = {'DBSIZE', 'FLUSHALL', 'SUBSCRIBE', 'PSUBSCRIBE', 'SSUBSCRIBE',
+                     'UNSUBSCRIBE', 'PUNSUBSCRIBE', 'SUNSUBSCRIBE'}
 
 RETURN_OVERRIDES = {
     'XRANGE': 'ArrayList<StreamEntry>',

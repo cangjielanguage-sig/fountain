@@ -32,7 +32,7 @@ public class Command_test {
             hit += 1
         }
         try {
-            c.subscribe(Array<String>())
+            c.publish("ch", "m")
         } catch (e: UnavailableNodeException) {
             hit += 1
         }
