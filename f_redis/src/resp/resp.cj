@@ -56,7 +56,11 @@ protected class Resp <: Resource {
             let handshake = Handshake(config)
             while (!handshake.isDone()) {
                 if (let Some((command, args)) <- handshake.current()) {
-                    this.socket.write(encodeCommand(command, args))
+                    try {
+                        this.socket.write(encodeCommand(command, args))
+                    } catch (e: Exception) {
+                        throw ConnectionException(peer + " write failed: " + e.message)
+                    }
                     handshake.onReply(readWithTimeout(Some(config.connectTimeout)))
                 } else {
                     break
@@ -87,7 +91,12 @@ protected class Resp <: Resource {
         if (closed.load()) {
             throw ConnectionException(peer + " is closed")
         }
-        this.socket.write(encodeCommand(command, args))
+        try {
+            this.socket.write(encodeCommand(command, args))
+        } catch (e: Exception) {
+            closed.store(true)
+            throw ConnectionException(peer + " write failed: " + e.message)
+        }
         let reply = readWithTimeout(timeout)
         return ensureNotError(normalizeReply(command, args, reply))
     }
@@ -134,7 +143,12 @@ protected class Resp <: Resource {
         if (closed.load()) {
             throw ConnectionException(peer + " is closed")
         }
-        this.socket.write(encodeCommand(command, args))
+        try {
+            this.socket.write(encodeCommand(command, args))
+        } catch (e: Exception) {
+            closed.store(true)
+            throw ConnectionException(peer + " write failed: " + e.message)
+        }
     }
 
     /**

@@ -8,9 +8,43 @@ import std.unittest.*
 import std.unittest.testmacro.*
 
 /** T6.1 Subscription：独立连接、确认与消息分离、超时返回 None 且不杀连接、关闭后返回 None。 */
+/** 握手后等到收到 SUBSCRIBE 再断开的小服务端（模拟订阅建立后对端断线）。 */
+class MiniPeer {
+    let server: TcpServerSocket
+    let port: UInt16
+    init() {
+        this.server = TcpServerSocket(bindAt: 0)
+        this.server.bind()
+        this.port = (this.server.localAddress as IPSocketAddress)?.port ?? 0
+        let srv = this.server
+        spawn {
+            try (client = srv.accept()) {
+                let buf = Array<Byte>(512, repeat: 0)
+                while (true) {
+                    let n = client.read(buf)
+                    if (n <= 0) {
+                        return
+                    }
+                    let req = String.fromUtf8(buf[0..n])
+                    if (req.contains("HELLO")) {
+                        client.write("%1\r\n+proto\r\n:3\r\n".unsafeBytes())
+                    } else if (req.contains("PING")) {
+                        client.write("+PONG\r\n".unsafeBytes())
+                    } else if (req.contains("SUBSCRIBE")) {
+                        return
+                    }
+                }
+            }
+        }
+    }
+    func close(): Unit {
+        server.close()
+    }
+}
+
 @Test
 public class Subscription_test {
-    private func serve(script: String): (TcpServerSocket, UInt16) {
+    private func serve(script: String, holdOpen!: Bool = true): (TcpServerSocket, UInt16) {
         let server = TcpServerSocket(bindAt: 0)
         server.bind()
         let port = (server.localAddress as IPSocketAddress)?.port ?? 0
@@ -18,8 +52,11 @@ public class Subscription_test {
         spawn {
             try (client = server.accept()) {
                 client.write(payload)
-                let buf = Array<Byte>(256, repeat: 0)
-                while (client.read(buf) > 0) {}
+                if (holdOpen) {
+                    let buf = Array<Byte>(256, repeat: 0)
+                    while (client.read(buf) > 0) {}
+                }
+                // holdOpen=false：写完脚本即关闭连接（模拟对端断开）
             }
         }
         return (server, port)
@@ -71,14 +108,13 @@ public class Subscription_test {
 
     @TestCase
     public func peerCloseEndsSubscriptionWithNone(): Unit {
-        let script = "%1\r\n+proto\r\n:3\r\n+PONG\r\n"
-        let (server, port) = serve(script)
-        let sub = Subscription(EndpointConfig("127.0.0.1", port))
+        let peer = MiniPeer()
+        let sub = Subscription(EndpointConfig("127.0.0.1", peer.port))
         sub.subscribe(["ch"])
-        // 服务端脚本发完即关连接：读线程遇 EOF 停止，next 返回 None 而非抛异常
+        // 对端在收到 SUBSCRIBE 后断开：读线程遇 EOF 停止，next 返回 None 而非抛异常
         let m = sub.next(timeout: Some(2 * Duration.second))
         @Assert(true, m.isNone())
         sub.close()
-        server.close()
+        peer.close()
     }
 }
