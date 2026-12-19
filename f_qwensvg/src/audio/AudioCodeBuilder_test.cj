@@ -13,11 +13,12 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.audio
 
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.math.*
+import fountain::f_qwensvg.base.*
 
 private let BUILDER_FS: Int64 = 16000
 private let BUILDER_N: Int64 = 16
@@ -248,7 +249,7 @@ public class AudioCodeBuilder_test {
         @Assert(fragment.contains("from=\"2\""))
         @Assert(fragment.contains("to=\"5\""))
         let wrapped = "<svg xmlns=\"http://www.w3.org/2000/svg\">${fragment}</svg>"
-        let parsed = QwenSvgDocument.parse(wrapped).audio().getOrThrow()
+        let parsed = CodeAudio.parse(wrapped).getOrThrow()
         @Assert(parsed.bandCount() == 1)
         @Assert(parsed.bands()[0].knots().size == 2)
         @Assert(parsed.declaredSamples() == audio.declaredSamples())
@@ -265,7 +266,7 @@ public class AudioCodeBuilder_test {
         let fragment = builder.toSvg()
         @Assert(fragment == audio.toSvg())
         let wrapped = "<svg xmlns=\"http://www.w3.org/2000/svg\">${fragment}</svg>"
-        let parsed = QwenSvgDocument.parse(wrapped).audio().getOrThrow()
+        let parsed = CodeAudio.parse(wrapped).getOrThrow()
         @Assert(parsed.sampleRate() == audio.sampleRate())
         @Assert(parsed.windowN() == audio.windowN())
         @Assert(parsed.declaredSamples() == audio.declaredSamples())

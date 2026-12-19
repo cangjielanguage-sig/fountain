@@ -13,7 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.base
 
 /** 一份 Qwen-SVG 文档中各代码成分的数量摘要。 */
 public class QwenSvgSummary {
@@ -28,7 +28,7 @@ public class QwenSvgSummary {
     public let cosineFrames: Int64
     public let bands: Int64
 
-    internal init(
+    protected init(
         shapes!: Int64,
         groups!: Int64,
         gradients!: Int64,

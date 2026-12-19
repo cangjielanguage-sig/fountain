@@ -13,11 +13,13 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.language
 
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.*
+import fountain::f_svg.*
+import fountain::f_qwensvg.image.*
 
 @Test
 public class CodeLanguageReview_test {
@@ -31,12 +33,12 @@ public class CodeLanguageReview_test {
             "<path class=\"ink\" d=\"M0 0L1 1\"/>" +
             "<path class=\"median\" data-order=\"1\" d=\"${encoded}\"/>" +
             "</g></svg>"
-        let guide = QwenSvgDocument.parse(svg).language().strokeGuideSvg("g1").getOrThrow()
+        let guide = CodeLanguage(SvgParser.parse(svg)).strokeGuideSvg("g1").getOrThrow()
         @Assert(!guide.contains("\" /><script>"))
         @Assert(guide.contains("&quot;") || guide.contains("&amp;"))
         let wrapped = "<svg xmlns=\"http://www.w3.org/2000/svg\">${guide}</svg>"
-        let reparsed = QwenSvgDocument.parse(wrapped)
-        let paths = reparsed.image().paths()
+        let reparsed = CodeImage(SvgParser.parse(wrapped))
+        let paths = reparsed.paths()
         @Assert(paths.size == 1)
         @Assert(paths[0].attr("d").getOrThrow() == dangerous)
     }

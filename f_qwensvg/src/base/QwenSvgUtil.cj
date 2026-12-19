@@ -13,26 +13,54 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.base
 
 import std.collection.*
 import std.convert.*
+import std.fs.Path
 import std.math.*
 import fountain::f_svg.*
 
+/** 解析 SVG 文本；XML / SVG 语法错误包装为 `ParseError`。 */
+protected func qwenParseSvgText(text: String): SvgDocument {
+    try {
+        SvgParser.parse(text)
+    } catch (error: SvgException) {
+        throw QwenSvgException(error.message, kind: QwenSvgErrorKind.ParseError, path: "document.parse")
+    }
+}
+
+/** 解析 SVG 字节；XML / SVG 语法错误包装为 `ParseError`。 */
+protected func qwenParseSvgBytes(bytes: Array<Byte>): SvgDocument {
+    try {
+        SvgParser.parse(bytes)
+    } catch (error: SvgException) {
+        throw QwenSvgException(error.message, kind: QwenSvgErrorKind.ParseError, path: "document.parse")
+    }
+}
+
+/** 解析 SVG 文件；XML / SVG 语法错误包装为 `ParseError`。 */
+protected func qwenParseSvgPath(path: Path): SvgDocument {
+    try {
+        SvgParser.parse(path)
+    } catch (error: SvgException) {
+        throw QwenSvgException(error.message, kind: QwenSvgErrorKind.ParseError, path: "document.parse")
+    }
+}
+
 /** 音频/动画资源上限（审查修复 #1/#12/#18）。 */
-internal let MAX_AUDIO_SAMPLE_RATE: Int64 = 192000
-internal let MAX_AUDIO_WINDOW_N: Int64 = 2048
-internal let MAX_AUDIO_SAMPLES: Int64 = 8000000
-internal let MAX_CSS_STYLE_BYTES: Int64 = 1000000
-internal let MAX_CSS_KEYFRAME_OFFSETS: Int64 = 1024
-internal let MAX_CSS_DECLARATIONS: Int64 = 256
-internal let MAX_CSS_ITERATION_COUNT: Float64 = 1000000.0
-internal let MAX_CSS_TIME_SECONDS: Float64 = 1000000000.0
-internal let MIN_CSS_POSITIVE_DURATION: Float64 = 1.0e-9
+protected let MAX_AUDIO_SAMPLE_RATE: Int64 = 192000
+protected let MAX_AUDIO_WINDOW_N: Int64 = 2048
+protected let MAX_AUDIO_SAMPLES: Int64 = 8000000
+protected let MAX_CSS_STYLE_BYTES: Int64 = 1000000
+protected let MAX_CSS_KEYFRAME_OFFSETS: Int64 = 1024
+protected let MAX_CSS_DECLARATIONS: Int64 = 256
+protected let MAX_CSS_ITERATION_COUNT: Float64 = 1000000.0
+protected let MAX_CSS_TIME_SECONDS: Float64 = 1000000000.0
+protected let MIN_CSS_POSITIVE_DURATION: Float64 = 1.0e-9
 
 /** 解析有限浮点数；空白与 NaN / Inf 视为非法。 */
-internal func qwenParseFloat(text: String): ?Float64 {
+protected func qwenParseFloat(text: String): ?Float64 {
     let trimmed = text.trimAscii()
     if (trimmed.isEmpty()) {
         return None
@@ -49,7 +77,7 @@ internal func qwenParseFloat(text: String): ?Float64 {
 }
 
 /** 解析整数（十进制，可带正负号）；溢出（含 Int64.MIN）返回 None。 */
-internal func qwenParseInt(text: String): ?Int64 {
+protected func qwenParseInt(text: String): ?Int64 {
     let trimmed = text.trimAscii()
     if (trimmed.isEmpty()) {
         return None
@@ -89,7 +117,7 @@ internal func qwenParseInt(text: String): ?Int64 {
 }
 
 /** 解析无符号 64 位整数；负数/溢出/非法字符返回 None。 */
-internal func qwenParseUInt64(text: String): ?UInt64 {
+protected func qwenParseUInt64(text: String): ?UInt64 {
     let trimmed = text.trimAscii()
     if (trimmed.isEmpty()) {
         return None
@@ -111,7 +139,7 @@ internal func qwenParseUInt64(text: String): ?UInt64 {
 }
 
 /** 解析带 s / ms 后缀（或纯数字秒）的时间值，用于 CSS 与音频时间。 */
-internal func qwenParseTimeSeconds(text: String, allowNegative!: Bool = false): ?Float64 {
+protected func qwenParseTimeSeconds(text: String, allowNegative!: Bool = false): ?Float64 {
     let trimmed = text.trimAscii()
     if (trimmed.isEmpty()) {
         return None
@@ -139,7 +167,7 @@ internal func qwenParseTimeSeconds(text: String, allowNegative!: Bool = false): 
 }
 
 /** 解析长度类数值（去除 px / deg / % 等常见后缀）。 */
-internal func qwenParseNumberStripUnit(text: String): ?Float64 {
+protected func qwenParseNumberStripUnit(text: String): ?Float64 {
     let trimmed = text.trimAscii()
     if (trimmed.isEmpty()) {
         return None
@@ -158,7 +186,7 @@ internal func qwenParseNumberStripUnit(text: String): ?Float64 {
     qwenParseFloat(trimmed[0..end])
 }
 
-internal func qwenFirstNumber(text: String): Float64 {
+protected func qwenFirstNumber(text: String): Float64 {
     let trimmed = text.trimAscii()
     if (trimmed.isEmpty()) {
         return 0.0
@@ -178,7 +206,7 @@ internal func qwenFirstNumber(text: String): Float64 {
     }
 }
 
-internal func qwenClampFloat(value: Float64, low: Float64, high: Float64): Float64 {
+protected func qwenClampFloat(value: Float64, low: Float64, high: Float64): Float64 {
     if (value < low) {
         low
     } else if (value > high) {
@@ -188,19 +216,19 @@ internal func qwenClampFloat(value: Float64, low: Float64, high: Float64): Float
     }
 }
 
-internal func qwenFormatNumber(value: Float64): String {
+protected func qwenFormatNumber(value: Float64): String {
     if (value == 0.0) {
         return "0"
     }
     formatSvgNumber(value)
 }
 
-internal func qwenFormatTime(seconds: Float64): String {
+protected func qwenFormatTime(seconds: Float64): String {
     "${qwenFormatPreciseNumber(seconds)}s"
 }
 
 /** 音频序列化专用数值格式化：常规值走 formatSvgNumber，极小非零值保留科学计数法避免被折叠为 0。 */
-internal func qwenFormatPreciseNumber(value: Float64): String {
+protected func qwenFormatPreciseNumber(value: Float64): String {
     if (value == 0.0) {
         return "0"
     }
@@ -235,7 +263,7 @@ internal func qwenFormatPreciseNumber(value: Float64): String {
 }
 
 /** XML 属性转义：防止属性闭合/元素注入并保证输出良构。 */
-internal func qwenEscapeXmlAttr(text: String): String {
+protected func qwenEscapeXmlAttr(text: String): String {
     let builder = StringBuilder()
     for (i in 0..text.size) {
         let ch = text[i]
@@ -257,7 +285,7 @@ internal func qwenEscapeXmlAttr(text: String): String {
 }
 
 /** 按属性别名列表读取第一个存在的非空属性。 */
-internal func qwenAttrAny(element: SvgElement, names: Array<String>): ?String {
+protected func qwenAttrAny(element: SvgElement, names: Array<String>): ?String {
     for (name in names) {
         match (element.attr(name)) {
             case Some(value) =>
@@ -271,7 +299,7 @@ internal func qwenAttrAny(element: SvgElement, names: Array<String>): ?String {
 }
 
 /** 元素自身或祖先是否命中指定标签。 */
-internal func qwenInsideTag(element: SvgElement, tag: String): Bool {
+protected func qwenInsideTag(element: SvgElement, tag: String): Bool {
     if (element.tag == tag) {
         return true
     }
@@ -282,7 +310,7 @@ internal func qwenInsideTag(element: SvgElement, tag: String): Bool {
 }
 
 /** 深度优先收集所有满足谓词的后代元素（不含根自身，除非 includeRoot）。 */
-internal func qwenCollectDescendants(
+protected func qwenCollectDescendants(
     root: SvgElement,
     predicate: (SvgElement) -> Bool,
     includeRoot!: Bool = false
@@ -312,7 +340,7 @@ private func collectDescendantsDfs(
     }
 }
 
-internal func qwenClassTokens(element: SvgElement): Array<String> {
+protected func qwenClassTokens(element: SvgElement): Array<String> {
     match (element.attr("class")) {
         case Some(value) =>
             let tokens = ArrayList<String>()
@@ -337,7 +365,7 @@ internal func qwenClassTokens(element: SvgElement): Array<String> {
     }
 }
 
-internal func qwenHasClassToken(element: SvgElement, token: String): Bool {
+protected func qwenHasClassToken(element: SvgElement, token: String): Bool {
     for (item in qwenClassTokens(element)) {
         if (item == token) {
             return true

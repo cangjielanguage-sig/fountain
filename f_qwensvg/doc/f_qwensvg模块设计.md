@@ -20,12 +20,20 @@
 ## 2. 依赖与边界
 
 ```
-f_qwensvg → f_svg → f_xml → f_base
-          → f_base
+fountain::f_qwensvg (QwenSvgDocument)
+  ├── fountain::f_qwensvg.base ──> f_svg ──> f_xml
+  ├── fountain::f_qwensvg.image ─┘        └> f_base
+  ├── fountain::f_qwensvg.language
+  ├── fountain::f_qwensvg.audio
+  └── fountain::f_qwensvg.video
 ```
 
-- 包名 `fountain::f_qwensvg`，动态链接库（`output-type = "dynamic"`），编译选项与 `f_chart` 对齐（`--dy-std -O2`，不启用 local mode）。
-- `f_svg` 负责 XML/SVG 文档模型、解析、序列化、几何与渲染；`f_qwensvg` 只负责 Qwen-SVG 语义层。
+- 模块 `f_qwensvg` 为动态链接库（`output-type = "dynamic"`），编译选项与 `f_chart` 对齐（`--dy-std -O2`，不启用 local mode）。
+- 包边界：
+  - 根包 `fountain::f_qwensvg` 只承载统一入口 `QwenSvgDocument`，依赖四个视图子包与 `base`；
+  - `fountain::f_qwensvg.base` 承载统一异常、错误类别、摘要与共享解析/格式化/DOM 工具，不依赖根包或视图子包；
+  - `fountain::f_qwensvg.image` / `.language` / `.audio` / `.video` 各自拥有视图与实现，仅依赖 `base` 与 `f_svg` / `f_base` / 标准库，彼此不依赖。
+- 外部依赖仍为 `f_svg` 与 `f_base`：`f_svg` 负责 XML/SVG 文档模型、解析、序列化、几何与渲染；`f_qwensvg` 只负责 Qwen-SVG 语义层。
 - `f_svg` 的未知元素会原样保留，`<audio>` / `<cosine>` / `<band>` 与 `data-*` 属性可直接沿用该机制。
 
 ## 3. 目录结构
@@ -40,22 +48,41 @@ f_qwensvg/
 │   ├── f_qwensvg模块设计.md
 │   └── spec/<change-name>/        OpenSpec 四件套副本
 └── src/
-    ├── QwenSvgException.cj        异常与错误类别
-    ├── QwenSvgDocument.cj         统一解析入口与摘要
-    ├── QwenSvgSummary.cj          计数摘要
-    ├── CodeImage.cj               CodeImage 索引与编辑
-    ├── CodeVideo.cj               CodeVideo 采样（SMIL + CSS）
-    ├── CssAnimation.cj            CSS @keyframes / animation 解析与求值
-    ├── CssTransform.cj            CSS transform 解析与插值
-    ├── CodeLanguage.cj            CodeLanguage 文本与书法
-    ├── CodeAudio.cj               CodeAudio 解析、合成、WAV、编码
-    ├── CodeAudioParser.cj         <audio> / <cosine> / <band> 解析与序列化
-    ├── CodeAudioDct.cj            C-DCT 基函数、MDCT 分析、q9 量化
-    ├── AudioCodeBuilder.cj        纯计算构造 <audio> 代码（音调 / 和弦 / 频带噪声）
-    └── *_test.cj                  对应单元测试
+    ├── QwenSvgDocument.cj         根包：统一解析入口与摘要
+    ├── QwenSvgDocument_test.cj
+    ├── QwenSvgDocumentConcurrency_test.cj
+    ├── QwenSvgPackages_test.cj    显式导入六个包的公开类型契约测试
+    ├── QwenSvgTestSupport_test.cj 根包测试辅助
+    ├── base/
+    │   ├── QwenSvgException.cj    异常、错误类别与异常工厂
+    │   ├── QwenSvgSummary.cj      计数摘要
+    │   ├── QwenSvgUtil.cj         共享解析包装、数值/时间工具与资源上限
+    │   └── QwenSvgException_test.cj
+    ├── image/
+    │   ├── CodeImage.cj           CodeImage 索引与编辑
+    │   ├── CodeImage_test.cj
+    │   └── QwenSvgTestSupport_test.cj
+    ├── language/
+    │   ├── CodeLanguage.cj        CodeLanguage 文本与书法
+    │   ├── CodeLanguage_test.cj
+    │   ├── CodeLanguageReview_test.cj
+    │   └── QwenSvgTestSupport_test.cj
+    ├── audio/
+    │   ├── CodeAudio.cj           CodeAudio 解析、合成、WAV、编码
+    │   ├── CodeAudioParser.cj     <audio> / <cosine> / <band> 解析与序列化
+    │   ├── CodeAudioDct.cj        C-DCT 基函数、MDCT 分析、q9 量化
+    │   ├── AudioCodeBuilder.cj    纯计算构造 <audio> 代码
+    │   ├── *_test.cj
+    │   └── QwenSvgTestSupport_test.cj
+    └── video/
+        ├── CodeVideo.cj           CodeVideo 采样（SMIL + CSS）
+        ├── CssAnimation.cj        CSS @keyframes / animation 解析与求值
+        ├── CssTransform.cj        CSS transform 解析与插值
+        ├── *_test.cj
+        └── QwenSvgTestSupport_test.cj
 ```
 
-一个公开类型一个源文件；辅助实现保持 `internal`。
+一个公开类型一个源文件。仅本包内使用的辅助实现保持 `internal` 或 `private`；跨子包共享但不对模块外公开的符号使用 `protected`（见 D10）。
 
 ## 4. 关键设计决策
 
@@ -97,20 +124,27 @@ f_qwensvg/
 
 ### D8. 测试布局
 
-每个公开类配 `*_test.cj`，使用 `std.unittest` 的 `@Test` / `@TestCase` / `@Assert`；测试内嵌最小 SVG 字符串，构造 `<audio>` 样本验证 C-DCT 合成、重叠相加、增益、包络、限幅、WAV 头与编码往返。不依赖外部文件或网络。
+测试随所属包迁移：`base`、`image`、`language`、`audio`、`video` 各自在对应目录放置 `*_test.cj`，根包放置统一文档、并发与包契约测试。每个公开类配 `*_test.cj`，使用 `std.unittest` 的 `@Test` / `@TestCase` / `@Assert`；测试内嵌最小 SVG 字符串，不依赖外部文件或网络。视图单元测试直接经 `SvgParser.parse` 与受保护构造器（或 `CodeAudio.parse`）创建视图，不依赖根包以避免包循环；跨视图与统一入口行为由根包 `QwenSvgDocument_test` 覆盖。由于 `cjpm` 的库编译不会跨包导出 `_test.cj`，三个断言辅助函数（`qwenTestNear` / `qwenTestPNG` / `qwenTestExpectKind`）在各测试包内按需保留本地副本，不放入生产源码。
 
 ### D9. AudioCodeBuilder 直接解析投影
 
 `AudioCodeBuilder` 不经过 PCM 输入：它在 `build()` 内对目标解析信号 `x(t)` 逐帧投影 `a_k = (2/N)·Σ x(t_r)·ψ(r,k)`，预计算 `2N × N` 基函数表，再复用 q9 量化与 16 帧分组增益。音调带 5 ms 线性淡入淡出；和弦通过多音调叠加；频带噪声用空帧 + `<band>` 包络表达；`samples = 0` 时按音调终点与包络最大时间的较大值推断采样点数。选择解析投影而非“先算 PCM 再 encode”是为了让代码生成路径不分配 PCM 缓冲、语义更直接，结果与 `encode` 走同一量化规则。
 
+### D10. 子包拆分、依赖方向与可见性
+
+- **职责归属**：根包只保留 `QwenSvgDocument`；四个视图各自成包；`QwenSvgException`、`QwenSvgErrorKind`、`QwenSvgSummary` 与共享解析/格式化/DOM 工具迁入 `base`。`QwenSvgDocument` 同时返回四类视图，留在根包以避免 `base` 与视图子包循环依赖。
+- **无环依赖**：根包依赖 `base` 与四个视图子包；四个视图子包只依赖 `base`，彼此不依赖；`base` 不依赖根包或任何视图子包。`CodeAudio.parse(svgText)` 改调 `base` 的共享解析包装 `qwenParseSvgText`，不再经 `QwenSvgDocument.parse`，并保持 `SvgException -> QwenSvgException(ParseError, path: "document.parse")` 的既有语义。
+- **可见性**：`internal` 只覆盖本包及其子包，不能让兄弟子包访问；`protected` 在同一模块的所有包可见且不向模块外暴露。`base` 中跨子包使用的常量、工具函数、异常工厂、`QwenSvgSummary` 构造器，以及 `CodeImage` / `CodeLanguage` / `CodeVideo` 的文档构造器改为 `protected`；只在本包内使用的解析、量化与插值 helper 保持 `internal`。公共 API 仍为既有 `public` 类型与方法。
+- **不设兼容重导出**：根包不 `public import` 子包，调用方按 README 与本设计显式导入 `base` 与对应视图子包。`QwenSvgPackages_test` 在根包显式导入六个包并引用公开类型，回归导入路径与类型归属。
+
 ## 5. 公开 API 草案
 
 ```cangjie
-// 异常
+// fountain::f_qwensvg.base：异常与错误类别
 public enum QwenSvgErrorKind <: Equatable<QwenSvgErrorKind> & ToString { ParseError | InvalidAttribute | InvalidAudio | InvalidAnimation | InvalidLanguage | InvalidArgument }
 public class QwenSvgException <: BaseException { public let kind: QwenSvgErrorKind; public let path: String }
 
-// 统一文档
+// fountain::f_qwensvg：统一入口
 public class QwenSvgDocument {
     public static func parse(text: String): QwenSvgDocument
     public static func parse(bytes: Array<Byte>): QwenSvgDocument
@@ -126,11 +160,12 @@ public class QwenSvgDocument {
     public func renderFramePng(time: Float64, options!: SvgRenderOptions = SvgRenderOptions()): Array<Byte>
 }
 
+// fountain::f_qwensvg.base：文档摘要
 public class QwenSvgSummary {
     public let shapes, groups, gradients, animations, keyframeRules, texts, glyphs, audioElements, cosineFrames, bands: Int64
 }
 
-// CodeImage
+// fountain::f_qwensvg.image：CodeImage
 public class CodeImageShape { public let id: ?String; public let tag: String; public let fill: ?String; public let stroke: ?String; public let opacity: ?Float64; public let usesGradient: Bool; public let element: SvgElement }
 public class CodeImage {
     public func shapes(): ArrayList<CodeImageShape>
@@ -144,7 +179,7 @@ public class CodeImage {
     public func renderPng(width: Int64, height: Int64, background!: ?SvgColor = None): Array<Byte>
 }
 
-// CodeVideo
+// fountain::f_qwensvg.video：CodeVideo 与 CSS 动画
 public class CssKeyframeStop { public let offset: Float64; public let declarations: HashMap<String, String> }
 public class CssKeyframesRule { public let name: String; public let stops: ArrayList<CssKeyframeStop> }
 public class CssAnimation { public let selector: String; public let name: String; public let duration: Float64; public let delay: Float64; public let iterationCount: Float64; public let timingFunction: String; public let fillMode: String; public let direction: String }
@@ -158,7 +193,7 @@ public class CodeVideo {
     public func warnings(): ArrayList<String>
 }
 
-// CodeLanguage
+// fountain::f_qwensvg.language：CodeLanguage
 public class CodeLanguageText { public let content: String; public let x: Float64; public let y: Float64; public let fontSize: Float64; public let fontFamily: ?String; public let letterSpacing: ?Float64; public let fill: ?String }
 public class CodeLanguageStroke { public let order: Int64; public let path: String; public let width: ?Float64; public let region: ?String }
 public class CodeLanguageGlyph { public let id: ?String; public let character: String; public let transform: ?String; public func inkPath(): ?String; public func strokes(): ArrayList<CodeLanguageStroke>; public func inkElementOrNone(): ?SvgElement }
@@ -171,7 +206,7 @@ public class CodeLanguage {
     public func strokeGuideSvg(glyphId: String): ?String
 }
 
-// CodeAudio
+// fountain::f_qwensvg.audio：CodeAudio
 public class AudioBin { public let bin: Int64; public let q: Int64 }
 public class CosineFrame { public let at: Float64; public let gainOffsetDb: Float64; public let baseGainDb: Float64; public func entries(): ArrayList<AudioBin>; public func weight(bin: Int64): Float64; public func binFrequency(bin: Int64): Float64 }
 public class BandKnot { public let time: Float64; public let db: Float64 }
@@ -179,7 +214,7 @@ public class BandEnvelope { public let index: Int64; public func knots(): ArrayL
 public struct AudioDecodeOptions { public let peakLimit: Bool; public let peakThreshold: Float64; public let noiseSeed: UInt64 }
 public struct CodeAudioEncodeOptions { public let maxBins: Int64; public let windowN: Int64; public let groupSize: Int64 }
 public class CodeAudio {
-    public static func parse(svgText: String): ?CodeAudio  // via document
+    public static func parse(svgText: String): ?CodeAudio  // 经 base 共享解析包装，不依赖根包
     public static func encode(samples: Array<Float64>, sampleRate!: Int64 = 16000, options!: CodeAudioEncodeOptions = CodeAudioEncodeOptions()): CodeAudio
     public static func fromDocument(document: SvgDocument): ArrayList<CodeAudio>
     public func sampleRate(): Int64
@@ -200,7 +235,7 @@ public class CodeAudio {
     public func toSvg(): String
 }
 
-// 纯计算构造
+// fountain::f_qwensvg.audio：AudioCodeBuilder
 public class AudioCodeBuilder {
     public init(sampleRate!: Int64 = 16000, windowN!: Int64 = 512, samples!: Int64 = 0, maxBins!: Int64 = 32, peakLimit!: Bool = true, peakThreshold!: Float64 = 0.98, noiseSeed!: UInt64 = 0)
     public func addTone(frequency!: Float64, at!: Float64, duration!: Float64, gainDb!: Float64 = 0.0, amplitude!: Float64 = 1.0): AudioCodeBuilder
@@ -226,10 +261,11 @@ public class AudioCodeBuilder {
 - CodeLanguage：多语种 `<text>` 提取与改写；`data-glyph` 字形、`ink`、`median` 按 `data-order` 排序；`glyphByCharacter`；笔顺指引 SVG 含有序路径。
 - CodeAudio：`<audio>` / `<cosine>` / `<band>` 解析（含别名）；q9 权重公式；基函数中心频率；单帧合成与解析公式一致；两帧重叠相加；增益分组；包络 dB 插值；确定性噪声；峰值限幅；WAV RIFF 头与采样值；MDCT 编码往返误差；`bins` 连续频点打包与 16 个上限；序列化。
 - AudioCodeBuilder：默认/空构建、构造与 add 参数校验；单音调频点与正弦相关度；和弦双频点；幅度/增益电平比例；重复构建与序列化确定；仅频带噪声的时长推断与确定性解码；频带 from/to 边界；音调+噪声序列化往返与显式 samples 优先。
-- 全量 `cjpm test` 与 `cjpm build` 零失败。
+- 包布局：`QwenSvgPackages_test` 显式导入根包与五个子包并引用公开类型；四个视图子包生产源码不引用根包，依赖方向为 `root -> views -> base`；全量 `cjpm test` 与 `cjpm build` 零失败，`f_qwensvg/src` 零 warning。
 
 ## 7. 发布与文档
 
 - 根 `cjpm.toml` 增加 path 依赖；根 `.modules` `[include]` 登记 `f_qwensvg`；根 README 模块表补充简介（中英同步）。
-- 四件套规格副本落盘 `f_qwensvg/doc/spec/add-f-qwensvg/`（propose 后与 archive 后各一次）。
+- 四件套规格副本落盘 `f_qwensvg/doc/spec/<change-name>/`（propose 后与 archive 后各一次）；本轮拆包对应 `refactor-f-qwensvg-subpackages`。
+- README（中英）、技术文档与模块设计的包布局、导入示例和公开类型归属随源码同步维护。
 - 完成实现后按 `opsx:verify` 校验并归档；不自动创建发布 tag。

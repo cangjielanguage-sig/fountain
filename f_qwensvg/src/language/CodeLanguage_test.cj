@@ -13,10 +13,11 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.language
 
 import std.unittest.*
 import std.unittest.testmacro.*
+import fountain::f_svg.*
 
 let CODE_LANGUAGE_SVG: String = """
 <svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
@@ -42,7 +43,7 @@ public class CodeLanguage_test {
     /** 多语种排版文本提取。 */
     @TestCase
     public func extractsTexts(): Unit {
-        let language = QwenSvgDocument.parse(CODE_LANGUAGE_SVG).language()
+        let language = CodeLanguage(SvgParser.parse(CODE_LANGUAGE_SVG))
         let texts = language.texts()
         @Assert(texts.size == 2)
         @Assert(texts[0].content == "春眠不觉晓")
@@ -61,10 +62,10 @@ public class CodeLanguage_test {
     /** 改写文本内容并序列化。 */
     @TestCase
     public func rewritesText(): Unit {
-        let scene = QwenSvgDocument.parse(CODE_LANGUAGE_SVG)
-        let language = scene.language()
+        let document = SvgParser.parse(CODE_LANGUAGE_SVG)
+        let language = CodeLanguage(document)
         @Assert(language.setContent(0, "处处闻啼鸟"))
-        let text = scene.toSvg()
+        let text = writeSvgString(document)
         @Assert(text.contains("处处闻啼鸟"))
         @Assert(!text.contains("春眠不觉晓"))
         @Assert(!language.setContent(5, "x"))
@@ -74,7 +75,7 @@ public class CodeLanguage_test {
     /** 字形、轮廓与按 data-order 排序的笔顺。 */
     @TestCase
     public func extractsGlyphsAndStrokes(): Unit {
-        let language = QwenSvgDocument.parse(CODE_LANGUAGE_SVG).language()
+        let language = CodeLanguage(SvgParser.parse(CODE_LANGUAGE_SVG))
         let glyphs = language.glyphs()
         @Assert(glyphs.size == 2)
         let spring = glyphs[0]
@@ -99,7 +100,7 @@ public class CodeLanguage_test {
     /** 按字符与 id 查找。 */
     @TestCase
     public func lookupGlyphs(): Unit {
-        let language = QwenSvgDocument.parse(CODE_LANGUAGE_SVG).language()
+        let language = CodeLanguage(SvgParser.parse(CODE_LANGUAGE_SVG))
         @Assert(language.glyphByCharacter("春").getOrThrow().id.getOrThrow() == "glyph-01")
         @Assert(language.glyphByCharacter("眠").getOrThrow().id.getOrThrow() == "glyph-02")
         @Assert(language.glyphByCharacter("秋").isNone())
@@ -110,7 +111,7 @@ public class CodeLanguage_test {
     /** 笔顺指引 SVG。 */
     @TestCase
     public func strokeGuideSvg(): Unit {
-        let language = QwenSvgDocument.parse(CODE_LANGUAGE_SVG).language()
+        let language = CodeLanguage(SvgParser.parse(CODE_LANGUAGE_SVG))
         let guide = language.strokeGuideSvg("glyph-01").getOrThrow()
         let first = guide.indexOf("M1 1L3 3").getOrThrow()
         let second = guide.indexOf("M2 2L4 4").getOrThrow()

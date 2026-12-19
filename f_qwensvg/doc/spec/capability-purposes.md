@@ -6,6 +6,10 @@
 
 统一解析 Qwen-SVG 代码文档，提供 CodeImage / CodeVideo / CodeLanguage / CodeAudio 四类视图、摘要、序列化、帧渲染入口与统一异常模型。
 
+## qwensvg-packages
+
+规定 f_qwensvg 的子包拆分与类型归属、无环依赖方向、模块内跨包符号的 protected 可见性约束，以及显式导入契约。
+
 ## code-image
 
 以 f_svg 文档为底，索引与编辑 CodeImage 的 SVG 形状、分组与渐变，并按需渲染为 PNG。

@@ -13,11 +13,12 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.audio
 
 import std.collection.*
 import std.math.*
 import fountain::f_svg.*
+import fountain::f_qwensvg.base.*
 
 /** 一个 `(频点, 量化系数)` 对。 */
 public class AudioBin {
@@ -233,7 +234,12 @@ public class CodeAudio {
 
     /** 从 SVG 文本解析首个 `<audio>`。 */
     public static func parse(svgText: String): ?CodeAudio {
-        QwenSvgDocument.parse(svgText).audio()
+        let audios = parseAudioElements(qwenParseSvgText(svgText))
+        if (audios.isEmpty()) {
+            None
+        } else {
+            Some(audios[0])
+        }
     }
 
     /** 从已解析文档提取全部 `<audio>`。 */

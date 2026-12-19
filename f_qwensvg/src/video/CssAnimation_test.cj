@@ -13,10 +13,12 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.video
 
 import std.unittest.*
 import std.unittest.testmacro.*
+import fountain::f_svg.*
+import fountain::f_qwensvg.base.*
 
 private func cssDoc(style: String, body: String): String {
     "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><style>${style}</style>${body}</svg>"
@@ -28,7 +30,7 @@ public class CssAnimation_test {
     @TestCase
     public func parsesKeyframesAndShorthand(): Unit {
         let style = "@keyframes slide { from { transform: translate(0px, 0px); } 50% { transform: translate(10px, 0px); } to { transform: translate(20px, 0px); } } .mover { animation: slide 2s linear infinite; }"
-        let video = QwenSvgDocument.parse(cssDoc(style, "<rect class=\"mover\" width=\"5\" height=\"5\"/>")).video()
+        let video = CodeVideo(SvgParser.parse(cssDoc(style, "<rect class=\"mover\" width=\"5\" height=\"5\"/>")))
         @Assert(video.keyframeNames().size == 1)
         @Assert(video.keyframeNames()[0] == "slide")
         let rules = video.keyframes()
@@ -51,7 +53,7 @@ public class CssAnimation_test {
     @TestCase
     public func parsesLonghandAndMultiOffsets(): Unit {
         let style = "@keyframes pulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } } .p { animation-name: pulse; animation-duration: 500ms; animation-delay: 1s; animation-iteration-count: 3; animation-timing-function: ease-in; animation-fill-mode: forwards; }"
-        let video = QwenSvgDocument.parse(cssDoc(style, "<rect class=\"p\" width=\"5\" height=\"5\"/>")).video()
+        let video = CodeVideo(SvgParser.parse(cssDoc(style, "<rect class=\"p\" width=\"5\" height=\"5\"/>")))
         let rule = video.keyframes()[0]
         @Assert(rule.stops.size == 3)
         @Assert(qwenTestNear(rule.stops[0].offset, 0.0))
@@ -69,7 +71,7 @@ public class CssAnimation_test {
     @TestCase
     public func invalidOffsetThrows(): Unit {
         let svg = cssDoc("@keyframes bad { 120% { opacity: 1; } }", "<rect width=\"1\" height=\"1\"/>")
-        @Assert(qwenTestExpectKind({=> QwenSvgDocument.parse(svg).video()}, QwenSvgErrorKind.InvalidAnimation))
+        @Assert(qwenTestExpectKind({=> CodeVideo(SvgParser.parse(svg))}, QwenSvgErrorKind.InvalidAnimation))
     }
 
     /** 非法时间抛 InvalidAnimation。 */
@@ -79,7 +81,7 @@ public class CssAnimation_test {
             "@keyframes a { from { opacity: 0; } to { opacity: 1; } } .x { animation-name: a; animation-duration: abc; }",
             "<rect class=\"x\" width=\"1\" height=\"1\"/>"
         )
-        @Assert(qwenTestExpectKind({=> QwenSvgDocument.parse(svg).video()}, QwenSvgErrorKind.InvalidAnimation))
+        @Assert(qwenTestExpectKind({=> CodeVideo(SvgParser.parse(svg))}, QwenSvgErrorKind.InvalidAnimation))
     }
 
     /** 未知关键字记录 warnings 而不失败。 */
@@ -89,7 +91,7 @@ public class CssAnimation_test {
             "@keyframes a { from { opacity: 0; } to { opacity: 1; } } .x { animation: a 1s; animation-fill-mode: sideways; }",
             "<rect class=\"x\" width=\"1\" height=\"1\"/>"
         )
-        let video = QwenSvgDocument.parse(svg).video()
+        let video = CodeVideo(SvgParser.parse(svg))
         @Assert(video.warnings().size == 1)
         @Assert(video.animations().size == 1)
     }

@@ -13,10 +13,12 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.image
 
 import std.unittest.*
 import std.unittest.testmacro.*
+import fountain::f_svg.*
+import fountain::f_qwensvg.base.*
 
 let CODE_IMAGE_SVG: String = """
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
@@ -44,7 +46,7 @@ public class CodeImage_test {
     /** 形状 / 分组 / 渐变索引。 */
     @TestCase
     public func indexesShapesGroupsGradients(): Unit {
-        let image = QwenSvgDocument.parse(CODE_IMAGE_SVG).image()
+        let image = CodeImage(SvgParser.parse(CODE_IMAGE_SVG))
         @Assert(image.shapes().size == 2)
         let path = this.shapeById(image, "petal")
         @Assert(path.tag == "path")
@@ -65,12 +67,12 @@ public class CodeImage_test {
     /** 按 id 修改填充 / 透明度 / 变换并反映到序列化。 */
     @TestCase
     public func editsById(): Unit {
-        let scene = QwenSvgDocument.parse(CODE_IMAGE_SVG)
-        let image = scene.image()
+        let document = SvgParser.parse(CODE_IMAGE_SVG)
+        let image = CodeImage(document)
         @Assert(image.setFill("petal", "#8e6bbf"))
         @Assert(image.setOpacity("glass", 0.6))
         @Assert(image.setTransform("petal", "translate(2 3)"))
-        let text = scene.toSvg()
+        let text = writeSvgString(document)
         @Assert(text.contains("fill=\"#8e6bbf\""))
         @Assert(text.contains("opacity=\"0.6\""))
         @Assert(text.contains("translate(2 3)"))
@@ -82,7 +84,7 @@ public class CodeImage_test {
     /** 透明度越界抛 InvalidAttribute。 */
     @TestCase
     public func opacityOutOfRangeThrows(): Unit {
-        let image = QwenSvgDocument.parse(CODE_IMAGE_SVG).image()
+        let image = CodeImage(SvgParser.parse(CODE_IMAGE_SVG))
         @Assert(qwenTestExpectKind({=> image.setOpacity("glass", 1.5)}, QwenSvgErrorKind.InvalidAttribute))
         @Assert(qwenTestExpectKind({=> image.setOpacity("glass", -0.1)}, QwenSvgErrorKind.InvalidAttribute))
         @Assert(qwenTestExpectKind({=> image.setOpacity("glass", Float64.NaN)}, QwenSvgErrorKind.InvalidAttribute))
@@ -91,7 +93,7 @@ public class CodeImage_test {
     /** 渲染 PNG 且结果确定。 */
     @TestCase
     public func rendersPngDeterministically(): Unit {
-        let image = QwenSvgDocument.parse(CODE_IMAGE_SVG).image()
+        let image = CodeImage(SvgParser.parse(CODE_IMAGE_SVG))
         let first = image.renderPng(32, 32)
         let second = image.renderPng(32, 32)
         @Assert(qwenTestPNG(first))

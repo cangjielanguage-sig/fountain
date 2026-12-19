@@ -15,11 +15,7 @@ limitations under the License.
 */
 package fountain::f_qwensvg
 
-import std.math.*
-
-internal func qwenTestNear(actual: Float64, expected: Float64, tolerance!: Float64 = 1.0e-9): Bool {
-    abs(actual - expected) <= tolerance
-}
+import fountain::f_qwensvg.base.*
 
 internal func qwenTestPNG(bytes: Array<Byte>): Bool {
     bytes.size >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47

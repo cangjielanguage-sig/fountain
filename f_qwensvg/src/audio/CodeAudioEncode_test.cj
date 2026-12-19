@@ -13,12 +13,13 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.audio
 
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.math.*
+import fountain::f_qwensvg.base.*
 
 @Test
 public class CodeAudioEncode_test {
@@ -125,7 +126,7 @@ public class CodeAudioEncode_test {
         @Assert(fragment.contains("data-profile=\"q9\""))
         @Assert(fragment.contains("<cosine"))
         let wrapped = "<svg xmlns=\"http://www.w3.org/2000/svg\">${fragment}</svg>"
-        let parsed = QwenSvgDocument.parse(wrapped).audio().getOrThrow()
+        let parsed = CodeAudio.parse(wrapped).getOrThrow()
         @Assert(parsed.sampleRate() == 16000)
         @Assert(parsed.windowN() == n)
         @Assert(parsed.declaredSamples() == samples.size)

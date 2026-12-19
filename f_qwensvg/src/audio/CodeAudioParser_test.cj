@@ -13,11 +13,12 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.audio
 
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.math.*
+import fountain::f_qwensvg.base.*
 
 private func audioSvg(audioBody: String): String {
     "<svg xmlns=\"http://www.w3.org/2000/svg\">${audioBody}</svg>"
@@ -159,7 +160,7 @@ public class CodeAudioParser_test {
             "</audio>"
         )
         let audio = CodeAudio.parse(svg).getOrThrow()
-        let again = QwenSvgDocument.parse(audioSvg(audio.toSvg())).audio().getOrThrow()
+        let again = CodeAudio.parse(audioSvg(audio.toSvg())).getOrThrow()
         @Assert(again.sampleRate() == 8000)
         @Assert(again.windowN() == 4)
         @Assert(again.declaredSamples() == 16)

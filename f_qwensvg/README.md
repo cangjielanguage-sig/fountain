@@ -14,6 +14,8 @@ f_qwensvg
 └── f_base     BaseException
 ```
 
+模块内部：根包只放置统一入口 `QwenSvgDocument`，它依赖四个视图子包与 `base`；`image` / `language` / `audio` / `video` 只依赖 `base`，互不依赖。
+
 ## 安装
 
 模块随 fountain 仓库发布，版本与仓库一致（当前 `1.3.2029`）：
@@ -23,12 +25,27 @@ f_qwensvg
   "fountain::f_qwensvg" = { path = "../fountain/f_qwensvg" }
 ```
 
+## 包布局
+
+原单一的 `fountain::f_qwensvg` 包已按职责拆分，不保留根包重导出；请按所需能力显式导入对应子包：
+
+| 包 | 公开类型 | 职责 |
+|---|---|---|
+| `fountain::f_qwensvg` | `QwenSvgDocument` | 统一解析入口，聚合四类视图与摘要 |
+| `fountain::f_qwensvg.base` | `QwenSvgException`、`QwenSvgErrorKind`、`QwenSvgSummary` | 统一异常、错误类别、文档摘要与共享内部工具 |
+| `fountain::f_qwensvg.image` | `CodeImage`、`CodeImageShape` | 形状 / 分组 / 渐变索引、按 id 编辑与 PNG 渲染 |
+| `fountain::f_qwensvg.language` | `CodeLanguage`、`CodeLanguageText`、`CodeLanguageStroke`、`CodeLanguageGlyph` | 排版文本与书法字形 / 笔顺 |
+| `fountain::f_qwensvg.audio` | `CodeAudio`、`AudioCodeBuilder`、`AudioBin`、`BandKnot`、`BandEnvelope`、`CosineFrame`、`AudioDecodeOptions`、`CodeAudioEncodeOptions` | C-DCT 解码、WAV 输出、MDCT 编码与纯计算构造 |
+| `fountain::f_qwensvg.video` | `CodeVideo`、`CssAnimation`、`CssKeyframesRule`、`CssKeyframeStop` | SMIL + CSS `@keyframes` 采样与帧渲染 |
+
+跨子包共享但仅限模块内部使用的函数、常量与视图构造器声明为 `protected`，模块外部只能使用上表的 `public` 类型与方法。
+
 ## 快速开始
 
 ### 统一解析一份 SVG
 
 ```cangjie
-import fountain::f_qwensvg.*
+import fountain::f_qwensvg.QwenSvgDocument
 
 let scene = QwenSvgDocument.parse(svgText)
 let summary = scene.summary()
@@ -38,7 +55,9 @@ println("shapes=${summary.shapes}, glyphs=${summary.glyphs}, cosines=${summary.c
 ### CodeImage：查找与编辑
 
 ```cangjie
-let image = scene.image()
+import fountain::f_qwensvg.image.*
+
+let image: CodeImage = scene.image()
 image.setFill("petal", "#8e6bbf")
 image.setOpacity("glass", 0.6)
 let png = image.renderPng(800, 600)
@@ -47,25 +66,32 @@ let png = image.renderPng(800, 600)
 ### CodeVideo：按时刻采样（SMIL + CSS @keyframes）
 
 ```cangjie
+import fountain::f_qwensvg.video.*
 import fountain::f_svg.SvgRenderOptions
 
-let frame = scene.video().sample(0.4)
-let png = scene.video().renderFramePng(0.4, options: SvgRenderOptions(width: 400, height: 300))
+let video: CodeVideo = scene.video()
+let frame = video.sample(0.4)
+let png = video.renderFramePng(0.4, options: SvgRenderOptions(width: 400, height: 300))
 ```
 
 ### CodeLanguage：排版文本与书法笔顺
 
 ```cangjie
-let texts = scene.language().texts()
-scene.language().setContent(0, "春眠不觉晓")
-let glyph = scene.language().glyphByCharacter("春").getOrThrow()
+import fountain::f_qwensvg.language.*
+
+let language: CodeLanguage = scene.language()
+let texts = language.texts()
+language.setContent(0, "春眠不觉晓")
+let glyph = language.glyphByCharacter("春").getOrThrow()
 let strokes = glyph.strokes()
 ```
 
 ### CodeAudio：C-DCT 解码与 WAV 输出
 
 ```cangjie
-let audio = QwenSvgDocument.parse(audioSvg).audio().getOrThrow()
+import fountain::f_qwensvg.audio.*
+
+let audio = CodeAudio.parse(audioSvg).getOrThrow()
 let samples = audio.decode()
 let wav = audio.toWav()
 ```
@@ -73,6 +99,8 @@ let wav = audio.toWav()
 ### CodeAudio：从 PCM 编码为 `<audio>` 片段
 
 ```cangjie
+import fountain::f_qwensvg.audio.*
+
 let code = CodeAudio.encode(samples, sampleRate: 16000)
 let audioTag = code.toSvg()
 ```
@@ -80,6 +108,8 @@ let audioTag = code.toSvg()
 ### CodeAudio：纯计算生成 `<audio>` 代码（无需先有音频）
 
 ```cangjie
+import fountain::f_qwensvg.audio.*
+
 let code = AudioCodeBuilder(sampleRate: 16000, windowN: 512, samples: 24000)
     .addTone(frequency: 523.25, at: 0.0, duration: 0.3, gainDb: -6.0)
     .addChord(frequencies: [261.63, 329.63, 392.0], at: 0.4, duration: 0.6)

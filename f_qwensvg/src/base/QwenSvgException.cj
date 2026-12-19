@@ -13,7 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.base
 
 import fountain::f_base.BaseException
 
@@ -72,19 +72,19 @@ public class QwenSvgException <: BaseException {
     }
 }
 
-internal func qwenInvalidArgument(message: String, path!: String = ""): QwenSvgException {
+protected func qwenInvalidArgument(message: String, path!: String = ""): QwenSvgException {
     QwenSvgException(message, kind: QwenSvgErrorKind.InvalidArgument, path: path)
 }
 
-internal func qwenInvalidAttribute(message: String, path!: String = ""): QwenSvgException {
+protected func qwenInvalidAttribute(message: String, path!: String = ""): QwenSvgException {
     QwenSvgException(message, kind: QwenSvgErrorKind.InvalidAttribute, path: path)
 }
 
-internal func qwenInvalidAudio(message: String, path!: String = ""): QwenSvgException {
+protected func qwenInvalidAudio(message: String, path!: String = ""): QwenSvgException {
     QwenSvgException(message, kind: QwenSvgErrorKind.InvalidAudio, path: path)
 }
 
-internal func qwenInvalidAnimation(message: String, path!: String = ""): QwenSvgException {
+protected func qwenInvalidAnimation(message: String, path!: String = ""): QwenSvgException {
     QwenSvgException(message, kind: QwenSvgErrorKind.InvalidAnimation, path: path)
 }
 

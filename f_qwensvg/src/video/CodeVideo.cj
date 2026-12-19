@@ -13,10 +13,11 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.video
 
 import std.collection.*
 import fountain::f_svg.*
+import fountain::f_qwensvg.base.*
 
 private func collectCssText(document: SvgDocument): String {
     let builder = StringBuilder()
@@ -41,7 +42,7 @@ public class CodeVideo {
     private let smilDuration: Float64
     private let cssDuration: Float64
 
-    internal init(document: SvgDocument) {
+    protected init(document: SvgDocument) {
         this.document = document
         this.animationSet = CssAnimationSet.parse(collectCssText(document))
         let timeline = SvgTimeline(document)

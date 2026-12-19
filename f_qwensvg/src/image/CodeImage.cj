@@ -13,10 +13,11 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.image
 
 import std.collection.*
 import fountain::f_svg.*
+import fountain::f_qwensvg.base.*
 
 /** CodeImage 中一个可绘制形状的只读视图。 */
 public class CodeImageShape {
@@ -66,7 +67,7 @@ private func isShapeTag(tag: String): Bool {
 public class CodeImage {
     private let document: SvgDocument
 
-    internal init(document: SvgDocument) {
+    protected init(document: SvgDocument) {
         this.document = document
     }
 

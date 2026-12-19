@@ -19,6 +19,11 @@ import std.collection.*
 import std.fs.Path
 import std.sync.Mutex
 import fountain::f_svg.*
+import fountain::f_qwensvg.base.*
+import fountain::f_qwensvg.image.*
+import fountain::f_qwensvg.language.*
+import fountain::f_qwensvg.audio.*
+import fountain::f_qwensvg.video.*
 
 private let QWEN_SMIL_TAGS: Array<String> = ["animate", "animateTransform", "animateMotion", "set"]
 
@@ -45,29 +50,17 @@ public class QwenSvgDocument {
 
     /** 解析 SVG 文本；非法 XML / SVG 包装为 ParseError。 */
     public static func parse(text: String): QwenSvgDocument {
-        try {
-            QwenSvgDocument(SvgParser.parse(text))
-        } catch (error: SvgException) {
-            throw QwenSvgException(error.message, kind: QwenSvgErrorKind.ParseError, path: "document.parse")
-        }
+        QwenSvgDocument(qwenParseSvgText(text))
     }
 
     /** 解析 SVG 字节；非法 XML / SVG 包装为 ParseError。 */
     public static func parse(bytes: Array<Byte>): QwenSvgDocument {
-        try {
-            QwenSvgDocument(SvgParser.parse(bytes))
-        } catch (error: SvgException) {
-            throw QwenSvgException(error.message, kind: QwenSvgErrorKind.ParseError, path: "document.parse")
-        }
+        QwenSvgDocument(qwenParseSvgBytes(bytes))
     }
 
     /** 解析 SVG 文件；非法 XML / SVG 包装为 ParseError。 */
     public static func parse(path: Path): QwenSvgDocument {
-        try {
-            QwenSvgDocument(SvgParser.parse(path))
-        } catch (error: SvgException) {
-            throw QwenSvgException(error.message, kind: QwenSvgErrorKind.ParseError, path: "document.parse")
-        }
+        QwenSvgDocument(qwenParseSvgPath(path))
     }
 
     /** 底层 `f_svg` 文档对象。 */

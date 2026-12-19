@@ -18,6 +18,7 @@ package fountain::f_qwensvg
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_svg.*
+import fountain::f_qwensvg.base.*
 
 let QWEN_MIXED_SVG: String = """
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">

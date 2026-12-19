@@ -13,12 +13,13 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.video
 
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_svg.*
+import fountain::f_qwensvg.base.*
 
 private func reviewCssDoc(style: String, body: String): String {
     "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><style>${style}</style>${body}</svg>"
@@ -54,7 +55,7 @@ public class CssVideoReview_test {
         offsets.append("0%")
         let tooManyOffsets = "@keyframes many { ${offsets.toString()} { opacity: 0; } }"
         @Assert(qwenTestExpectKind(
-            {=> QwenSvgDocument.parse(reviewCssDoc(tooManyOffsets, "<rect width=\"1\" height=\"1\"/>")).video()},
+            {=> CodeVideo(SvgParser.parse(reviewCssDoc(tooManyOffsets, "<rect width=\"1\" height=\"1\"/>")))},
             QwenSvgErrorKind.InvalidAnimation
         ))
         let decls = StringBuilder()
@@ -66,7 +67,7 @@ public class CssVideoReview_test {
         }
         let tooManyDecls = "@keyframes manyDecls { from { ${decls.toString()} } to { opacity: 1; } }"
         @Assert(qwenTestExpectKind(
-            {=> QwenSvgDocument.parse(reviewCssDoc(tooManyDecls, "<rect width=\"1\" height=\"1\"/>")).video()},
+            {=> CodeVideo(SvgParser.parse(reviewCssDoc(tooManyDecls, "<rect width=\"1\" height=\"1\"/>")))},
             QwenSvgErrorKind.InvalidAnimation
         ))
         let padding = StringBuilder()
@@ -75,7 +76,7 @@ public class CssVideoReview_test {
         }
         let hugeStyle = "${padding.toString()}@keyframes a { from { opacity: 0; } to { opacity: 1; } }"
         @Assert(qwenTestExpectKind(
-            {=> QwenSvgDocument.parse(reviewCssDoc(hugeStyle, "<rect width=\"1\" height=\"1\"/>")).video()},
+            {=> CodeVideo(SvgParser.parse(reviewCssDoc(hugeStyle, "<rect width=\"1\" height=\"1\"/>")))},
             QwenSvgErrorKind.InvalidAnimation
         ))
         let hundred = StringBuilder()
@@ -84,7 +85,7 @@ public class CssVideoReview_test {
         }
         hundred.append("100%")
         let okStyle = "@keyframes ok { ${hundred.toString()} { opacity: 0.5; } } .x { animation: ok 1s linear; }"
-        let video = QwenSvgDocument.parse(reviewCssDoc(okStyle, "<rect class=\"x\" width=\"1\" height=\"1\"/>")).video()
+        let video = CodeVideo(SvgParser.parse(reviewCssDoc(okStyle, "<rect class=\"x\" width=\"1\" height=\"1\"/>")))
         @Assert(video.keyframes()[0].stops.size == 100)
     }
 
@@ -96,7 +97,7 @@ public class CssVideoReview_test {
             ".m { animation: moves 1s linear; } " +
             ".s { animation: spin 2 1s linear; }"
         let body = "<rect class=\"m\" width=\"1\" height=\"1\"/><rect class=\"s\" width=\"1\" height=\"1\"/>"
-        let video = QwenSvgDocument.parse(reviewCssDoc(style, body)).video()
+        let video = CodeVideo(SvgParser.parse(reviewCssDoc(style, body)))
         let moves = reviewFindAnimation(video, ".m")
         @Assert(moves.name == "moves")
         @Assert(qwenTestNear(moves.duration, 1.0))
@@ -114,7 +115,7 @@ public class CssVideoReview_test {
             ".missing { animation: a 1s linear; } " +
             ".y { animation: nope 1s linear; }"
         let body = "<rect class=\"x\" width=\"1\" height=\"1\"/>"
-        let video = QwenSvgDocument.parse(reviewCssDoc(style, body)).video()
+        let video = CodeVideo(SvgParser.parse(reviewCssDoc(style, body)))
         let warnings = video.warnings()
         @Assert(reviewWarningsContain(warnings, "foo-prop"))
         @Assert(reviewWarningsContain(warnings, ".missing"))
@@ -137,7 +138,7 @@ public class CssVideoReview_test {
             ".p { animation: px 1s linear; } " +
             ".m { animation: mixed 1s linear forwards; }"
         let body = "<rect class=\"p\" width=\"1\" height=\"1\"/><rect class=\"m\" width=\"1\" height=\"1\"/>"
-        let video = QwenSvgDocument.parse(reviewCssDoc(style, body)).video()
+        let video = CodeVideo(SvgParser.parse(reviewCssDoc(style, body)))
         let mid = video.sample(0.5).elementsByTag("rect")
         @Assert(mid[0].attr("stroke-width").getOrThrow() == "3px")
         @Assert(mid[1].attr("stroke-width").getOrThrow() == "2em")
@@ -152,7 +153,7 @@ public class CssVideoReview_test {
             "<rect width=\"5\" height=\"5\">" +
             "<animateTransform attributeName=\"transform\" type=\"translate\" from=\"0 0\" to=\"10 0\" dur=\"1s\" repeatCount=\"indefinite\"/>" +
             "</rect></svg>"
-        let video = QwenSvgDocument.parse(svg).video()
+        let video = CodeVideo(SvgParser.parse(svg))
         @Assert(video.duration().isInf() && video.duration() > 0.0)
     }
 
@@ -160,9 +161,9 @@ public class CssVideoReview_test {
     @TestCase
     public func sampleAndIterationBounds(): Unit {
         let infiniteStyle = "@keyframes a { from { opacity: 0; } to { opacity: 1; } } .x { animation: a 1s linear infinite; }"
-        let video = QwenSvgDocument.parse(
+        let video = CodeVideo(SvgParser.parse(
             reviewCssDoc(infiniteStyle, "<rect class=\"x\" width=\"1\" height=\"1\"/>")
-        ).video()
+        ))
         @Assert(qwenTestExpectKind(
             {=> video.sample(1.0e19)},
             QwenSvgErrorKind.InvalidArgument
@@ -174,19 +175,19 @@ public class CssVideoReview_test {
         let hugeIter = "@keyframes a { from { opacity: 0; } to { opacity: 1; } } " +
             ".x { animation-name: a; animation-duration: 1s; animation-iteration-count: 1e300; }"
         @Assert(qwenTestExpectKind(
-            {=> QwenSvgDocument.parse(reviewCssDoc(hugeIter, "<rect class=\"x\" width=\"1\" height=\"1\"/>")).video()},
+            {=> CodeVideo(SvgParser.parse(reviewCssDoc(hugeIter, "<rect class=\"x\" width=\"1\" height=\"1\"/>")))},
             QwenSvgErrorKind.InvalidAnimation
         ))
         let hugeDuration = "@keyframes a { from { opacity: 0; } to { opacity: 1; } } " +
             ".x { animation-name: a; animation-duration: 1e10s; }"
         @Assert(qwenTestExpectKind(
-            {=> QwenSvgDocument.parse(reviewCssDoc(hugeDuration, "<rect class=\"x\" width=\"1\" height=\"1\"/>")).video()},
+            {=> CodeVideo(SvgParser.parse(reviewCssDoc(hugeDuration, "<rect class=\"x\" width=\"1\" height=\"1\"/>")))},
             QwenSvgErrorKind.InvalidAnimation
         ))
         let tinyDuration = "@keyframes a { from { opacity: 0; } to { opacity: 1; } } " +
             ".x { animation-name: a; animation-duration: 1e-10s; }"
         @Assert(qwenTestExpectKind(
-            {=> QwenSvgDocument.parse(reviewCssDoc(tinyDuration, "<rect class=\"x\" width=\"1\" height=\"1\"/>")).video()},
+            {=> CodeVideo(SvgParser.parse(reviewCssDoc(tinyDuration, "<rect class=\"x\" width=\"1\" height=\"1\"/>")))},
             QwenSvgErrorKind.InvalidAnimation
         ))
     }
@@ -199,7 +200,7 @@ public class CssVideoReview_test {
             "<rect class=\"x\" width=\"5\" height=\"5\">" +
             "<animateTransform attributeName=\"transform\" type=\"translate\" values=\"0 0;10 0\" keyTimes=\"0;0.25;1\" dur=\"1s\" repeatCount=\"indefinite\"/>" +
             "</rect></svg>"
-        let video = QwenSvgDocument.parse(svg).video()
+        let video = CodeVideo(SvgParser.parse(svg))
         let baselineWarnings = video.warnings().size
         let first = writeSvgString(video.sample(0.5))
         for (_ in 0..30) {

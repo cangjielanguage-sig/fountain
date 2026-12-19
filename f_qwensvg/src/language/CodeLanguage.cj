@@ -13,10 +13,11 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.language
 
 import std.collection.*
 import fountain::f_svg.*
+import fountain::f_qwensvg.base.*
 
 /** CodeLanguage 中一个 `<text>` 排版元素的只读视图。 */
 public class CodeLanguageText {
@@ -139,7 +140,7 @@ public class CodeLanguageGlyph {
 public class CodeLanguage {
     private let document: SvgDocument
 
-    internal init(document: SvgDocument) {
+    protected init(document: SvgDocument) {
         this.document = document
     }
 

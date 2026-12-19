@@ -13,11 +13,12 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.video
 
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_svg.*
+import fountain::f_qwensvg.base.*
 
 let CODE_VIDEO_SVG: String = """
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
@@ -52,7 +53,7 @@ public class CodeVideo_test {
     /** transform 线性插值。 */
     @TestCase
     public func interpolatesTranslate(): Unit {
-        let video = QwenSvgDocument.parse(CODE_VIDEO_SVG).video()
+        let video = CodeVideo(SvgParser.parse(CODE_VIDEO_SVG))
         let frame = video.sample(0.5)
         let cup = this.rectByClass(frame, "kf_cup")
         @Assert(cup.attr("transform").getOrThrow() == "translate(2,-27)")
@@ -61,7 +62,7 @@ public class CodeVideo_test {
     /** steps(1,end) 离散切换。 */
     @TestCase
     public func stepsDiscreteSwitch(): Unit {
-        let video = QwenSvgDocument.parse(CODE_VIDEO_SVG).video()
+        let video = CodeVideo(SvgParser.parse(CODE_VIDEO_SVG))
         let before = this.rectByClass(video.sample(0.375), "kf_blink")
         @Assert(before.attr("opacity").getOrThrow() == "0")
         let start = this.rectByClass(video.sample(0.0), "kf_blink")
@@ -73,7 +74,7 @@ public class CodeVideo_test {
     /** steps(2,end) 中间值插值。 */
     @TestCase
     public func stepsTwoInterpolates(): Unit {
-        let video = QwenSvgDocument.parse(CODE_VIDEO_SVG).video()
+        let video = CodeVideo(SvgParser.parse(CODE_VIDEO_SVG))
         let stick = this.rectByClass(video.sample(0.3), "kf_stick")
         @Assert(stick.attr("opacity").getOrThrow() == "0.5")
     }
@@ -81,19 +82,19 @@ public class CodeVideo_test {
     /** 采样不修改原文档，且结果确定。 */
     @TestCase
     public func sampleDoesNotMutateOriginal(): Unit {
-        let scene = QwenSvgDocument.parse(CODE_VIDEO_SVG)
-        let before = scene.toSvg()
-        let video = scene.video()
+        let document = SvgParser.parse(CODE_VIDEO_SVG)
+        let before = writeSvgString(document)
+        let video = CodeVideo(document)
         let first = writeSvgString(video.sample(0.5))
         let second = writeSvgString(video.sample(0.5))
-        @Assert(scene.toSvg() == before)
+        @Assert(writeSvgString(document) == before)
         @Assert(first == second)
     }
 
     /** 与 SMIL animateTransform 叠加。 */
     @TestCase
     public func combinesSmilAnimation(): Unit {
-        let video = QwenSvgDocument.parse(CODE_VIDEO_SVG).video()
+        let video = CodeVideo(SvgParser.parse(CODE_VIDEO_SVG))
         let frame = video.sample(0.5)
         let smil = frame.elementById("smil").getOrThrow()
         let transform = smil.attr("transform").getOrThrow()
@@ -106,12 +107,12 @@ public class CodeVideo_test {
         let finiteSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><style>" +
             "@keyframes a { from { opacity: 0; } to { opacity: 1; } } " +
             ".x { animation: a 2s linear 1s 3; }</style><rect class=\"x\" width=\"5\" height=\"5\"/></svg>"
-        let finite = QwenSvgDocument.parse(finiteSvg).video()
+        let finite = CodeVideo(SvgParser.parse(finiteSvg))
         @Assert(qwenTestNear(finite.duration(), 7.0))
         let infiniteSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><style>" +
             "@keyframes a { from { opacity: 0; } to { opacity: 1; } } " +
             ".x { animation: a 2s linear infinite; }</style><rect class=\"x\" width=\"5\" height=\"5\"/></svg>"
-        let infinite = QwenSvgDocument.parse(infiniteSvg).video()
+        let infinite = CodeVideo(SvgParser.parse(infiniteSvg))
         @Assert(infinite.duration().isInf())
     }
 
@@ -122,7 +123,7 @@ public class CodeVideo_test {
             "@keyframes a { from { opacity: 0; } to { opacity: 1; } } " +
             ".x { animation: a 1s linear 1s 2 alternate both; }</style>" +
             "<rect class=\"x\" width=\"5\" height=\"5\"/></svg>"
-        let video = QwenSvgDocument.parse(svg).video()
+        let video = CodeVideo(SvgParser.parse(svg))
         // delay 前：backwards 填 0% 值
         let before = video.sample(0.5).elementsByTag("rect")[0]
         @Assert(before.attr("opacity").getOrThrow() == "0")
@@ -146,7 +147,7 @@ public class CodeVideo_test {
             "g > .child { animation: a 1s linear forwards; }</style>" +
             "<rect id=\"hero\" width=\"5\" height=\"5\"/>" +
             "<g><circle class=\"child\" cx=\"2\" cy=\"2\" r=\"2\"/></g></svg>"
-        let video = QwenSvgDocument.parse(svg).video()
+        let video = CodeVideo(SvgParser.parse(svg))
         let frame = video.sample(1.0)
         @Assert(frame.elementById("hero").getOrThrow().attr("opacity").getOrThrow() == "1")
         @Assert(frame.elementsByTag("circle")[0].attr("opacity").getOrThrow() == "1")
@@ -155,7 +156,7 @@ public class CodeVideo_test {
     /** 帧渲染 PNG。 */
     @TestCase
     public func renderFramePng(): Unit {
-        let video = QwenSvgDocument.parse(CODE_VIDEO_SVG).video()
+        let video = CodeVideo(SvgParser.parse(CODE_VIDEO_SVG))
         let png = video.renderFramePng(0.5, options: SvgRenderOptions(width: 32, height: 32))
         @Assert(qwenTestPNG(png))
     }

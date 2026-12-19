@@ -13,11 +13,12 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.audio
 
 import std.collection.*
 import std.math.*
 import fountain::f_svg.*
+import fountain::f_qwensvg.base.*
 
 internal func parseAudioElements(document: SvgDocument): ArrayList<CodeAudio> {
     let result = ArrayList<CodeAudio>()

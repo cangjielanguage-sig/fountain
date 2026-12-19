@@ -28,6 +28,32 @@ Qwen-SVG 把视觉、语言、音频统一到一份 SVG 代码文档中，使每
 
 一份代码文件可同时包含四类代码（如官方「喝茶对白」示例：CodeImage 画角色与茶杯，CodeVideo 举杯，CodeLanguage 字幕，CodeAudio 语音）。
 
+### 2.1 模块包布局与导入
+
+`f_qwensvg` 按职责拆分为根包与五个子包，根包只保留统一入口，不再重导出四类视图的公开类型；跨子包共享但仅限模块内部使用的工具、常量与构造器为 `protected`，不属于对外 API。
+
+| 包 | 公开类型 | 职责 |
+|---|---|---|
+| `fountain::f_qwensvg` | `QwenSvgDocument` | 统一解析入口、四类视图聚合与摘要、序列化与帧渲染入口 |
+| `fountain::f_qwensvg.base` | `QwenSvgException`、`QwenSvgErrorKind`、`QwenSvgSummary` | 统一异常、错误类别、摘要模型与共享内部工具 |
+| `fountain::f_qwensvg.image` | `CodeImage`、`CodeImageShape` | CodeImage 索引、按 id 编辑与 PNG 渲染 |
+| `fountain::f_qwensvg.language` | `CodeLanguage`、`CodeLanguageText`、`CodeLanguageStroke`、`CodeLanguageGlyph` | 排版文本与书法字形 / 笔顺 |
+| `fountain::f_qwensvg.audio` | `CodeAudio`、`AudioCodeBuilder`、`AudioBin`、`BandKnot`、`BandEnvelope`、`CosineFrame`、`AudioDecodeOptions`、`CodeAudioEncodeOptions` | C-DCT 解码、WAV 输出、MDCT 编码与纯计算构造 |
+| `fountain::f_qwensvg.video` | `CodeVideo`、`CssAnimation`、`CssKeyframesRule`、`CssKeyframeStop` | SMIL + CSS `@keyframes` 采样与帧渲染 |
+
+依赖方向为：根包依赖四个视图子包与 `base`；四个视图子包只依赖 `base` 与 `f_svg` / `f_base`，彼此不依赖；`base` 不依赖根包或视图子包。典型导入方式：
+
+```cangjie
+import fountain::f_qwensvg.QwenSvgDocument
+import fountain::f_qwensvg.base.*       // QwenSvgException / QwenSvgErrorKind / QwenSvgSummary
+import fountain::f_qwensvg.image.*      // CodeImage / CodeImageShape
+import fountain::f_qwensvg.language.*   // CodeLanguage 与文本 / 字形模型
+import fountain::f_qwensvg.audio.*      // CodeAudio / AudioCodeBuilder 等
+import fountain::f_qwensvg.video.*      // CodeVideo / CssAnimation 等
+```
+
+`CodeAudio.parse(svgText)` 直接经 `base` 的共享 SVG 解析包装解析，不依赖根包 `QwenSvgDocument`；解析失败同样抛出 `QwenSvgException(ParseError)` 且 `path == "document.parse"`。
+
 ## 3. CodeImage
 
 ### 3.1 官方描述
@@ -198,7 +224,7 @@ let wav = code.toWav()
 
 ## 7. 统一文档
 
-`QwenSvgDocument.parse(text | bytes | Path)` 基于 `f_svg::SvgParser` 解析同一份 SVG，并提供：
+`QwenSvgDocument` 位于根包 `fountain::f_qwensvg`（依赖 `base` 与 `image` / `language` / `audio` / `video` 四个子包）。`QwenSvgDocument.parse(text | bytes | Path)` 基于 `f_svg::SvgParser` 解析同一份 SVG，并提供：
 
 - `image(): CodeImage`、`video(): CodeVideo`、`language(): CodeLanguage`、`audio(): ?CodeAudio`、`audios(): ArrayList<CodeAudio>`；
 - `summary(): QwenSvgSummary`：记录形状数、分组数、渐变色数、动画数、关键帧规则数、文本数、字形数、音频元素数、余弦帧数、频带数；

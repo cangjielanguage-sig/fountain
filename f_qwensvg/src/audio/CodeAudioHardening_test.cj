@@ -13,12 +13,13 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_qwensvg
+package fountain::f_qwensvg.audio
 
 import std.collection.*
 import std.math.*
 import std.unittest.*
 import std.unittest.testmacro.*
+import fountain::f_qwensvg.base.*
 
 private func reviewAudioSvg(body: String): String {
     "<svg xmlns=\"http://www.w3.org/2000/svg\">${body}</svg>"
@@ -157,9 +158,7 @@ public class CodeAudioHardening_test {
             .addTone(frequency: 750.0, at: 0.0, duration: 0.08)
             .addBandNoise(index: 0, knots: [(0.0, -20.0), (1.0e-7, -20.0)])
         let audio = builder.build()
-        let parsed = QwenSvgDocument.parse(
-            reviewAudioSvg(builder.toSvg())
-        ).audio().getOrThrow()
+        let parsed = CodeAudio.parse(reviewAudioSvg(builder.toSvg())).getOrThrow()
         @Assert(qwenTestNear(parsed.peakThreshold(), 1.0e-7, tolerance: 1.0e-12))
         @Assert(parsed.noiseSeed() == UInt64.Max)
         @Assert(parsed.frameCount() == audio.frameCount())
@@ -172,9 +171,7 @@ public class CodeAudioHardening_test {
         frames.add(CosineFrame(0.001, -1.0e-7, 0.0, 1, entries, 16, 16000))
         let bands = ArrayList<BandEnvelope>()
         let direct = CodeAudio(16000, 16, 32, "q9", 0.0, true, 0.98, 0u64, frames, bands)
-        let parsedDirect = QwenSvgDocument.parse(
-            reviewAudioSvg(direct.toSvg())
-        ).audio().getOrThrow()
+        let parsedDirect = CodeAudio.parse(reviewAudioSvg(direct.toSvg())).getOrThrow()
         @Assert(qwenTestNear(parsedDirect.frames()[0].gainOffsetDb, -1.0e-7, tolerance: 1.0e-12))
         @Assert(parsedDirect.frames()[0].gainOffsetDb < 0.0)
         @Assert(qwenTestNear(parsedDirect.frames()[0].at, 0.001, tolerance: 1.0e-12))
