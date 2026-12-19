@@ -18,6 +18,7 @@ package fountain::f_redis.pool
 import std.collection.{ArrayList, HashMap}
 import std.sync.*
 import std.time.*
+import std.convert.*
 import fountain::f_base.UnsafeData
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.config.{EndpointConfig, GroupOptions}
@@ -203,6 +204,25 @@ public class MultiPool {
         }
     }
 
+    /** 扫描模式键遍历（逐节点 SCAN 游标链，默认去重）。 */
+    public func keyIteratorByScan(matchPattern!: ?String = None, count!: Int64 = 10,
+                                  dedup!: Bool = true): KeyIterator {
+        let nodes = sortedNodes()
+        let p = pools
+        let pat = matchPattern
+        return KeyIterator.byScan(nodes.toArray(), { n: String, cur: String, c: Int64 =>
+            let (next, ks) = p[n].scan(Int64.parse(cur), matchCmdPattern: pat, count: c)
+            return (next.toString(), ks)
+        }, count: count, dedup: dedup)
+    }
+
+    /** 一次性模式键遍历（逐节点 KEYS；仅适合小库/离线任务）。 */
+    public func keyIteratorByKeys(pattern: String, dedup!: Bool = true): KeyIterator {
+        let nodes = sortedNodes()
+        let p = pools
+        return KeyIterator.byKeys(nodes.toArray(), { n: String => p[n].keys(pattern) }, dedup: dedup)
+    }
+
     /**
      * 无键命令广播（`FLUSHALL`/`SCRIPT LOAD`/`CONFIG SET` 等）：依次发给**每个节点**。
      *
@@ -297,7 +317,7 @@ public class MultiPool {
     }
 
     /** 节点名的字典序快照：广播顺序必须确定，不能依赖 HashMap 迭代顺序。 */
-    private func sortedNodes(): ArrayList<String> {
+    func sortedNodes(): ArrayList<String> {
         let out = ArrayList<String>()
         for ((k, _) in pools) {
             out.add(k)

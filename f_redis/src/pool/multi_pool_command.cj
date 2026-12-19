@@ -1360,7 +1360,14 @@ extend MultiPool <: Command {
     }
 
     public func keys(pattern: String): ArrayList<String> {
-        throw RedisErrorException("KEYS is not supported on a multi-node pool")
+        let __nodes = sortedNodes()
+        let __out = ArrayList<String>()
+        for (__n in __nodes) {
+            for (__k in pools[__n].keys(pattern)) {
+                if (!__out.contains(__k)) { __out.add(__k) }
+            }
+        }
+        return __out
     }
 
     public func lastsave(): Int64 {

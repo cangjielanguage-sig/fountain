@@ -1536,6 +1536,26 @@ def delegate_method(r, kind):
         fn = 'doExecuteBlocking' if blocking else 'doExecuteMaster'
         out.append('        return ' + fn + '({ c: SingleClient => c.' + call + ' })')
     else:
+        if cmd == 'KEYS' and kind in ('multi', 'multimaster'):
+            # 全库键遍历（一次性模式）：逐节点 KEYS 并去重
+            if kind == 'multi':
+                out.append('        let __nodes = sortedNodes()')
+                out.append('        let __out = ArrayList<String>()')
+                out.append('        for (__n in __nodes) {')
+                out.append('            for (__k in pools[__n].keys(pattern)) {')
+                out.append('                if (!__out.contains(__k)) { __out.add(__k) }')
+                out.append('            }')
+                out.append('        }')
+            else:
+                out.append('        let __out = ArrayList<String>()')
+                out.append('        for ((_, __mp) in masters) {')
+                out.append('            for (__k in __mp.keys(pattern)) {')
+                out.append('                if (!__out.contains(__k)) { __out.add(__k) }')
+                out.append('            }')
+                out.append('        }')
+            out.append('        return __out')
+            out.append('    }')
+            return out
         pos = [d for d in parts if '!:' not in d]
         keys_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<String>'), None)
         KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'source', 'destination')

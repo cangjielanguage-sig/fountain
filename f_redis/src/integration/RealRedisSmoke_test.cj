@@ -473,4 +473,37 @@ public class RealRedisSmoke_test {
         @Assert(Some("default"), who.text())
         p.close()
     }
+
+    @TestCase
+    public func keyIteratorOnRealMultiPool(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let nodes = ArrayList<EndpointConfig>()
+        nodes.add(cfg(6390))
+        nodes.add(cfg(6395))
+        let mb = MultiPool(nodes, initSize: 1, minSize: 1, maxSize: 4,
+                           commandTimeout: Some(2 * Duration.second))
+        // 两个节点都放同一个键：验证 KEYS 与两种迭代器都去重为 1 条
+        let br = mb.broadcast("SET", ["smoke:iter:both", "1"])
+        @Assert(true, br.isComplete())
+        let ks = mb.keys("smoke:iter:*")
+        @Assert(1, ks.size)
+        @Assert("smoke:iter:both", ks[0])
+        let itKeys = mb.keyIteratorByKeys("smoke:iter:*")
+        @Assert(Some("smoke:iter:both"), itKeys.next())
+        @Assert(true, itKeys.next().isNone())
+        let itScan = mb.keyIteratorByScan(matchPattern: Some("smoke:iter:*"), count: 10)
+        var got = 0
+        while (true) {
+            match (itScan.next()) {
+                case Some(k) =>
+                    @Assert("smoke:iter:both", k)
+                    got += 1
+                case None => break
+            }
+        }
+        @Assert(1, got)
+        mb.close()
+    }
 }
