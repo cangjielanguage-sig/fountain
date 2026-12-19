@@ -3,6 +3,7 @@
 **Qwen-SVG 纯代码多模态表征**模块：用一份 SVG 代码文档承载 CodeImage、CodeVideo、CodeLanguage、CodeAudio 四类表征，提供统一解析、结构化检查、编辑、CSS 关键帧求值与 C-DCT 音频编解码。
 
 > 技术背景、公式与代码格式规范见 [`docs/Qwen-SVG技术文档.md`](docs/Qwen-SVG技术文档.md)。
+> 千问官方技术文档存档（中英文 README、技术报告 PDF、官方博客）见 [`docs/official/`](docs/official/)，文档索引见 [`docs/README.md`](docs/README.md)。
 > 模块设计见 [`doc/f_qwensvg模块设计.md`](doc/f_qwensvg模块设计.md)。
 
 ## 依赖

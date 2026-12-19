@@ -13,6 +13,8 @@
 | 项目主页 | https://qwen.ai/blog?id=qwen-svg&show-html=home | 交互式示例浏览 |
 | 示例源文件 | https://ofasys-vgen-shanghai.oss-cn-shanghai.aliyuncs.com/qwen-svg/... | 示例 SVG / PNG / MP4 / MP3；《春晓》SVG 可直接获取并用于解析验证 |
 
+> 本地存档：官方中英文 README、技术报告 PDF 与官方博客正文已保存在 [`official/`](official/)，索引与来源见 [`README.md`](README.md)。
+
 官方定位是「可执行的共享代码表征」的研究配方，而不是开箱即用的模型产品：仓库提供技术报告与展示样例，不包含训练好的权重、推理代码或完整的编解码库。`f_qwensvg` 因此实现的是**代码表征层**——解析、结构化访问、动画求值、音频合成与编码，不依赖模型权重。
 
 ## 2. 核心思想

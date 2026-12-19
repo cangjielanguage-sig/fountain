@@ -3,6 +3,7 @@
 **Qwen-SVG pure-code multimodal representation** for fountain: one SVG code document carries CodeImage, CodeVideo, CodeLanguage and CodeAudio. The module provides unified parsing, structured inspection, editing, CSS keyframe evaluation and C-DCT audio codec.
 
 > Background, formulas and the code format specification: [`docs/Qwen-SVG技术文档.md`](docs/Qwen-SVG技术文档.md).
+> Archived official Qwen documents (Chinese/English README, technical report PDF, official blog): [`docs/official/`](docs/official/); document index: [`docs/README.md`](docs/README.md).
 > Module design: [`doc/f_qwensvg模块设计.md`](doc/f_qwensvg模块设计.md).
 
 ## Dependencies
