@@ -1,0 +1,49 @@
+# f_qwensvg
+
+**Qwen-SVG pure-code multimodal representation** for fountain: one SVG code document carries CodeImage, CodeVideo, CodeLanguage and CodeAudio. The module provides unified parsing, structured inspection, editing, CSS keyframe evaluation and C-DCT audio codec.
+
+> Background, formulas and the code format specification: [`docs/Qwen-SVG技术文档.md`](docs/Qwen-SVG技术文档.md).
+> Module design: [`doc/f_qwensvg模块设计.md`](doc/f_qwensvg模块设计.md).
+
+## Dependencies
+
+```
+f_qwensvg
+├── f_svg      SVG document model, parser, writer, renderer and SMIL timeline
+└── f_base     BaseException
+```
+
+## Install
+
+The module ships with the fountain repository; its version tracks the repository (currently `1.3.2029`):
+
+```toml
+[dependencies]
+  "fountain::f_qwensvg" = { path = "../fountain/f_qwensvg" }
+```
+
+## Quick start
+
+```cangjie
+import fountain::f_qwensvg.*
+
+let scene = QwenSvgDocument.parse(svgText)
+let image = scene.image()
+image.setFill("petal", "#8e6bbf")
+let png = scene.image().renderPng(800, 600)
+
+let frame = scene.video().sample(0.4)
+let texts = scene.language().texts()
+let audio = scene.audio().getOrThrow()
+let samples = audio.decode()
+let wav = audio.toWav()
+```
+
+## Scope
+
+| Family | Capabilities |
+|---|---|
+| CodeImage | Shape / group / gradient index, id-based fill and opacity edits, PNG rendering |
+| CodeVideo | `<animateTransform>` via `f_svg::SvgTimeline`; CSS `@keyframes` parsing and sampling, `steps()` and easing, frame rendering |
+| CodeLanguage | `<text>` typography extraction and rewrite; `data-glyph` glyphs, `ink` outlines, `median` strokes and a stroke guide SVG |
+| CodeAudio | `<audio>` / `<cosine>` / `<band>` parsing, q9 weights, C-DCT overlap-add synthesis, deterministic band noise, peak limiting, WAV output, MDCT encoding and packing |

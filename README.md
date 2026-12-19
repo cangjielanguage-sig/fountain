@@ -15,7 +15,7 @@
 | 写后端服务 | `f_bean`（IoC）、`f_aspect`（AOP）、`f_mvc`、`f_orm`、`f_security`、`f_ticktock`、`f_http`、`f_net` |
 | 服务通信 | `f_rpc`、`f_mq` / `fmq`、`f_jsonrpc`、`f_mcp`、`f_a2a`、`f_httpclient`、`f_redis` |
 | 存储与数据 | `f_store`（LSM-Tree）、`f_io`、`f_cache`、`f_pool` / `f_dbpool` / `f_dbd` / `fdbm`、`f_hydra`（向量存储）、`f_bloom` |
-| 文档与格式 | `f_xml`、`f_svg`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
+| 文档与格式 | `f_xml`、`f_svg`、`f_qwensvg`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
 | 基础能力 | `f_base`、`f_collection`、`f_concurrent`、`f_util`、`f_log`、`f_config`、`f_jit`、`f_rule`、`f_llm` |
 
 ### 30 秒上手
@@ -433,6 +433,12 @@ crc16/密钥交换协议/命名风格转换/常用设计模式/geohash/snowflake
 SVG 1.1 静态文档：值类型、类型化 DOM、解析与生成、未知内容无损保留、安全过滤与规模上限
 
 **详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_svg/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_svg/README.md)
+
+### `fountain::f_qwensvg`
+
+Qwen-SVG 纯代码多模态表征：CodeImage / CodeVideo / CodeLanguage / CodeAudio 的统一解析、检查、编辑、CSS 关键帧求值与 C-DCT 音频编解码
+
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_qwensvg/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_qwensvg/README.md)
 
 ### `fountain::f_zip`
 

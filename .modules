@@ -61,6 +61,7 @@ fboot
 fmq
 fdbm
 f_svg
+f_qwensvg
 f_chart
 fprobe
 .
