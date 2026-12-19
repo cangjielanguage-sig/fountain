@@ -120,23 +120,27 @@ public class SentinelClient_test {
         let fakeS = TestFakeRedis({ c: String, a: ArrayList<String> => sc0.handle(c, a) })
         sc0.port = fakeS.port
         let fakeM1 = TestFakeRedis({ c: String, a: ArrayList<String> =>
-            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" } else if (c == "PING") { "+PONG\r\n" } else { "$2\r\nM1\r\n" }
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" } else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "SET") { "+OK\r\n" } else { "$2\r\nM1\r\n" }
         })
         let fakeM2 = TestFakeRedis({ c: String, a: ArrayList<String> =>
-            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" } else if (c == "PING") { "+PONG\r\n" } else { "$2\r\nM2\r\n" }
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" } else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "SET") { "+OK\r\n" } else { "$2\r\nM2\r\n" }
         })
         sc0.masterPort = fakeM1.port
         sc0.replicaPort = fakeM2.port
         let sc = SentinelClient(EndpointConfig("127.0.0.1", fakeS.port), "mymaster", timeout: Some(2 * Duration.second))
-        @Assert(Some("M1"), sc.get("k"))
-        // 主地址未变：syncMaster 返回 false 不重建
+        // 读分流：无写标记的读走从节点 M2（未切换 active 前）
+        @Assert(Some("M2"), sc.get("k"))
+        // 写走主 M1；主地址未变：syncMaster 返回 false 不重建
+        @Assert(true, sc.set("k", "v"))
         @Assert(false, sc.syncMaster())
-        // 从节点被提升为主：切换 active（切到 M2），不再命令 M1
+        // 从节点被提升为主：切换 active（切到 M2），后续写不再命令 M1
         sc0.masterPort = fakeM2.port
         @Assert(true, sc.syncMaster())
         @Assert(false, sc.syncMaster())
         let m1Before = fakeM1.accepted.load()
-        @Assert(Some("M2"), sc.get("k"))
+        @Assert(true, sc.set("k", "v"))
         @Assert(m1Before, fakeM1.accepted.load())
         sc.close()
         fakeS.close()

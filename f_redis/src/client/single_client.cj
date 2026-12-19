@@ -199,7 +199,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(value))
-        let r = this.dispatch("APPEND", a.toArray(), false)
+        let r = this.dispatch("APPEND", a.toArray(), true)
         return asInt(r)
     }
 
@@ -214,7 +214,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in indexs) { a.add(elem(x)) }
-        let r = this.dispatch("ARDEL", a.toArray(), false)
+        let r = this.dispatch("ARDEL", a.toArray(), true)
         return asInt(r)
     }
 
@@ -225,7 +225,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("ARDELRANGE", a.toArray(), false)
+        let r = this.dispatch("ARDELRANGE", a.toArray(), true)
         return asInt(r)
     }
 
@@ -280,7 +280,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in values) { a.add(elem(x)) }
-        let r = this.dispatch("ARINSERT", a.toArray(), false)
+        let r = this.dispatch("ARINSERT", a.toArray(), true)
         return asInt(r)
     }
 
@@ -315,7 +315,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("ARMSET", a.toArray(), false)
+        let r = this.dispatch("ARMSET", a.toArray(), true)
         return asInt(r)
     }
 
@@ -349,7 +349,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(size))
         for (x in values) { a.add(elem(x)) }
-        let r = this.dispatch("ARRING", a.toArray(), false)
+        let r = this.dispatch("ARRING", a.toArray(), true)
         return asInt(r)
     }
 
@@ -367,7 +367,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(index))
-        let r = this.dispatch("ARSEEK", a.toArray(), false)
+        let r = this.dispatch("ARSEEK", a.toArray(), true)
         return asInt(r)
     }
 
@@ -376,7 +376,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(index))
         for (x in values) { a.add(elem(x)) }
-        let r = this.dispatch("ARSET", a.toArray(), false)
+        let r = this.dispatch("ARSET", a.toArray(), true)
         return asInt(r)
     }
 
@@ -454,7 +454,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(item))
-        let r = this.dispatch("BF.ADD", a.toArray(), false)
+        let r = this.dispatch("BF.ADD", a.toArray(), true)
         return asBool(r)
     }
 
@@ -502,7 +502,7 @@ public class SingleClient <: Command {
         if (nonscaling) { a.add("NONSCALING") }
         if (items) { a.add("ITEMS") }
         for (x in items2) { a.add(elem(x)) }
-        let r = this.dispatch("BF.INSERT", a.toArray(), false)
+        let r = this.dispatch("BF.INSERT", a.toArray(), true)
         return asBoolList(r)
     }
 
@@ -511,7 +511,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(iterator))
         a.add(elem(data))
-        let r = this.dispatch("BF.LOADCHUNK", a.toArray(), false)
+        let r = this.dispatch("BF.LOADCHUNK", a.toArray(), true)
         return asBool(r)
     }
 
@@ -519,7 +519,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
-        let r = this.dispatch("BF.MADD", a.toArray(), false)
+        let r = this.dispatch("BF.MADD", a.toArray(), true)
         return asBoolList(r)
     }
 
@@ -538,7 +538,7 @@ public class SingleClient <: Command {
         a.add(elem(capacity))
         if (let Some(x) <- expansion) { a.add("EXPANSION"); a.add(elem(x)) }
         if (nonscaling) { a.add("NONSCALING") }
-        let r = this.dispatch("BF.RESERVE", a.toArray(), false)
+        let r = this.dispatch("BF.RESERVE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -604,7 +604,7 @@ public class SingleClient <: Command {
             if (let Some(x) <- incrbyOffset) { a.add(elem(x)) }
             if (let Some(x) <- incrbyIncrement) { a.add(elem(x)) }
         }
-        let r = this.dispatch("BITFIELD", a.toArray(), false)
+        let r = this.dispatch("BITFIELD", a.toArray(), true)
         return PendingReply(r)
     }
 
@@ -631,7 +631,7 @@ public class SingleClient <: Command {
         if (one) { a.add("ONE") }
         a.add(elem(destkey))
         for (x in keys) { a.add(elem(x)) }
-        let r = this.dispatch("BITOP", a.toArray(), false)
+        let r = this.dispatch("BITOP", a.toArray(), true)
         return asInt(r)
     }
 
@@ -681,7 +681,7 @@ public class SingleClient <: Command {
         a.add("CLEAR")
         a.add(elem(key))
         if (noEvict) { a.add("NO-EVICT") }
-        let r = this.dispatch("BLESS", a.toArray(), false)
+        let r = this.dispatch("BLESS", a.toArray(), true)
         return asBool(r)
     }
 
@@ -708,7 +708,7 @@ public class SingleClient <: Command {
         a.add("SET")
         a.add(elem(key))
         if (noEvict) { a.add("NO-EVICT") }
-        let r = this.dispatch("BLESS", a.toArray(), false)
+        let r = this.dispatch("BLESS", a.toArray(), true)
         return asBool(r)
     }
 
@@ -721,7 +721,7 @@ public class SingleClient <: Command {
         if (left2) { a.add("LEFT") }
         if (right2) { a.add("RIGHT") }
         a.add(elem(timeout))
-        let r = this.dispatch("BLMOVE", a.toArray(), false)
+        let r = this.dispatch("BLMOVE", a.toArray(), true)
         return asString(r)
     }
 
@@ -738,7 +738,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- exactly) { a.add("EXACTLY"); a.add(elem(x)) }
         if (obo) { a.add("OBO") }
         if (bulk) { a.add("BULK") }
-        let r = this.dispatch("BLMOVEM", a.toArray(), false)
+        let r = this.dispatch("BLMOVEM", a.toArray(), true)
         return asOptStringList(r)
     }
 
@@ -749,7 +749,7 @@ public class SingleClient <: Command {
         if (left) { a.add("LEFT") }
         if (right) { a.add("RIGHT") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        let r = this.dispatch("BLMPOP", a.toArray(), false)
+        let r = this.dispatch("BLMPOP", a.toArray(), true)
         return PendingReply(r)
     }
 
@@ -757,7 +757,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(timeout))
-        let r = this.dispatch("BLPOP", a.toArray(), false)
+        let r = this.dispatch("BLPOP", a.toArray(), true)
         return asOptStringString(r)
     }
 
@@ -765,7 +765,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(timeout))
-        let r = this.dispatch("BRPOP", a.toArray(), false)
+        let r = this.dispatch("BRPOP", a.toArray(), true)
         return asOptStringString(r)
     }
 
@@ -774,7 +774,7 @@ public class SingleClient <: Command {
         a.add(elem(source))
         a.add(elem(destination))
         a.add(elem(timeout))
-        let r = this.dispatch("BRPOPLPUSH", a.toArray(), false)
+        let r = this.dispatch("BRPOPLPUSH", a.toArray(), true)
         return asString(r)
     }
 
@@ -786,7 +786,7 @@ public class SingleClient <: Command {
         if (max) { a.add("MAX") }
         a.add(elem(timeout))
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        let r = this.dispatch("BZMOVE", a.toArray(), false)
+        let r = this.dispatch("BZMOVE", a.toArray(), true)
         return asString(r)
     }
 
@@ -797,7 +797,7 @@ public class SingleClient <: Command {
         if (min) { a.add("MIN") }
         if (max) { a.add("MAX") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        let r = this.dispatch("BZMPOP", a.toArray(), false)
+        let r = this.dispatch("BZMPOP", a.toArray(), true)
         return PendingReply(r)
     }
 
@@ -805,7 +805,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(timeout))
-        let r = this.dispatch("BZPOPMAX", a.toArray(), false)
+        let r = this.dispatch("BZPOPMAX", a.toArray(), true)
         return asOptStringFloat(r)
     }
 
@@ -813,7 +813,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(timeout))
-        let r = this.dispatch("BZPOPMIN", a.toArray(), false)
+        let r = this.dispatch("BZPOPMIN", a.toArray(), true)
         return asOptStringFloat(r)
     }
 
@@ -821,7 +821,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(item))
-        let r = this.dispatch("CF.ADD", a.toArray(), false)
+        let r = this.dispatch("CF.ADD", a.toArray(), true)
         return asBool(r)
     }
 
@@ -829,7 +829,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(item))
-        let r = this.dispatch("CF.ADDNX", a.toArray(), false)
+        let r = this.dispatch("CF.ADDNX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -859,7 +859,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(item))
-        let r = this.dispatch("CF.DEL", a.toArray(), false)
+        let r = this.dispatch("CF.DEL", a.toArray(), true)
         return asBool(r)
     }
 
@@ -886,7 +886,7 @@ public class SingleClient <: Command {
         if (nocreate) { a.add("NOCREATE") }
         if (items) { a.add("ITEMS") }
         for (x in items2) { a.add(elem(x)) }
-        let r = this.dispatch("CF.INSERT", a.toArray(), false)
+        let r = this.dispatch("CF.INSERT", a.toArray(), true)
         return asBoolList(r)
     }
 
@@ -898,7 +898,7 @@ public class SingleClient <: Command {
         if (nocreate) { a.add("NOCREATE") }
         if (items) { a.add("ITEMS") }
         for (x in items2) { a.add(elem(x)) }
-        let r = this.dispatch("CF.INSERTNX", a.toArray(), false)
+        let r = this.dispatch("CF.INSERTNX", a.toArray(), true)
         return asBoolList(r)
     }
 
@@ -907,7 +907,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(iterator))
         a.add(elem(data))
-        let r = this.dispatch("CF.LOADCHUNK", a.toArray(), false)
+        let r = this.dispatch("CF.LOADCHUNK", a.toArray(), true)
         return asBool(r)
     }
 
@@ -926,7 +926,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- bucketsize) { a.add("BUCKETSIZE"); a.add(elem(x)) }
         if (let Some(x) <- maxiterations) { a.add("MAXITERATIONS"); a.add(elem(x)) }
         if (let Some(x) <- expansion) { a.add("EXPANSION"); a.add(elem(x)) }
-        let r = this.dispatch("CF.RESERVE", a.toArray(), false)
+        let r = this.dispatch("CF.RESERVE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1422,7 +1422,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("CMS.INCRBY", a.toArray(), false)
+        let r = this.dispatch("CMS.INCRBY", a.toArray(), true)
         return asInt(r)
     }
 
@@ -1440,7 +1440,7 @@ public class SingleClient <: Command {
         a.add(elem(depth))
         if (cellSize) { a.add("CELL_SIZE") }
         if (let Some(x) <- size) { a.add(elem(x)) }
-        let r = this.dispatch("CMS.INITBYDIM", a.toArray(), false)
+        let r = this.dispatch("CMS.INITBYDIM", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1451,7 +1451,7 @@ public class SingleClient <: Command {
         a.add(elem(probability))
         if (cellSize) { a.add("CELL_SIZE") }
         if (let Some(x) <- size) { a.add(elem(x)) }
-        let r = this.dispatch("CMS.INITBYPROB", a.toArray(), false)
+        let r = this.dispatch("CMS.INITBYPROB", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1461,7 +1461,7 @@ public class SingleClient <: Command {
         for (x in sources) { a.add(elem(x)) }
         if (weights) { a.add("WEIGHTS") }
         for (x in weights2) { a.add(elem(x)) }
-        let r = this.dispatch("CMS.MERGE", a.toArray(), false)
+        let r = this.dispatch("CMS.MERGE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1591,7 +1591,7 @@ public class SingleClient <: Command {
         a.add(elem(destination))
         if (let Some(x) <- dbDestinationDb) { a.add("DB"); a.add(elem(x)) }
         if (replace) { a.add("REPLACE") }
-        let r = this.dispatch("COPY", a.toArray(), false)
+        let r = this.dispatch("COPY", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1605,7 +1605,7 @@ public class SingleClient <: Command {
     public func decr(key: String): Int64 {
         let a = ArrayList<String>()
         a.add(elem(key))
-        let r = this.dispatch("DECR", a.toArray(), false)
+        let r = this.dispatch("DECR", a.toArray(), true)
         return asInt(r)
     }
 
@@ -1613,14 +1613,14 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(decrement))
-        let r = this.dispatch("DECRBY", a.toArray(), false)
+        let r = this.dispatch("DECRBY", a.toArray(), true)
         return asInt(r)
     }
 
     public func del(keys: Array<String>): Int64 {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
-        let r = this.dispatch("DEL", a.toArray(), false)
+        let r = this.dispatch("DEL", a.toArray(), true)
         return asInt(r)
     }
 
@@ -1631,7 +1631,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- ifneValue) { a.add("IFNE"); a.add(elem(x)) }
         if (let Some(x) <- ifdeqDigest) { a.add("IFDEQ"); a.add(elem(x)) }
         if (let Some(x) <- ifdneDigest) { a.add("IFDNE"); a.add(elem(x)) }
-        let r = this.dispatch("DELEX", a.toArray(), false)
+        let r = this.dispatch("DELEX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1723,7 +1723,7 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        let r = this.dispatch("EXPIRE", a.toArray(), false)
+        let r = this.dispatch("EXPIRE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1735,7 +1735,7 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        let r = this.dispatch("EXPIREAT", a.toArray(), false)
+        let r = this.dispatch("EXPIREAT", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1784,7 +1784,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         if (async) { a.add("ASYNC") }
         if (sync) { a.add("SYNC") }
-        let r = this.dispatch("FLUSHDB", a.toArray(), false)
+        let r = this.dispatch("FLUSHDB", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1863,14 +1863,14 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(alias))
         a.add(elem(index))
-        let r = this.dispatch("FT.ALIASADD", a.toArray(), false)
+        let r = this.dispatch("FT.ALIASADD", a.toArray(), true)
         return asBool(r)
     }
 
     public func ftAliasdel(alias: String): Bool {
         let a = ArrayList<String>()
         a.add(elem(alias))
-        let r = this.dispatch("FT.ALIASDEL", a.toArray(), false)
+        let r = this.dispatch("FT.ALIASDEL", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1885,7 +1885,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(alias))
         a.add(elem(index))
-        let r = this.dispatch("FT.ALIASUPDATE", a.toArray(), false)
+        let r = this.dispatch("FT.ALIASUPDATE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1897,7 +1897,7 @@ public class SingleClient <: Command {
         if (add) { a.add("ADD") }
         a.add(elem(field))
         a.add(elem(options))
-        let r = this.dispatch("FT.ALTER", a.toArray(), false)
+        let r = this.dispatch("FT.ALTER", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1922,7 +1922,7 @@ public class SingleClient <: Command {
         a.add("SET")
         a.add(elem(option))
         a.add(elem(value))
-        let r = this.dispatch("FT.CONFIG", a.toArray(), false)
+        let r = this.dispatch("FT.CONFIG", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1966,7 +1966,7 @@ public class SingleClient <: Command {
         if (sortable) { a.add("SORTABLE") }
         if (uNF) { a.add("UNF") }
         if (noindex) { a.add("NOINDEX") }
-        let r = this.dispatch("FT.CREATE", a.toArray(), false)
+        let r = this.dispatch("FT.CREATE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -1993,7 +1993,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(dict))
         for (x in terms) { a.add(elem(x)) }
-        let r = this.dispatch("FT.DICTADD", a.toArray(), false)
+        let r = this.dispatch("FT.DICTADD", a.toArray(), true)
         return asInt(r)
     }
 
@@ -2001,7 +2001,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(dict))
         for (x in terms) { a.add(elem(x)) }
-        let r = this.dispatch("FT.DICTDEL", a.toArray(), false)
+        let r = this.dispatch("FT.DICTDEL", a.toArray(), true)
         return asInt(r)
     }
 
@@ -2016,7 +2016,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(index))
         if (ddDeleteDocs) { a.add("DD") }
-        let r = this.dispatch("FT.DROPINDEX", a.toArray(), false)
+        let r = this.dispatch("FT.DROPINDEX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -2261,7 +2261,7 @@ public class SingleClient <: Command {
         a.add(elem(score))
         if (incr) { a.add("INCR") }
         if (let Some(x) <- payload) { a.add("PAYLOAD"); a.add(elem(x)) }
-        let r = this.dispatch("FT.SUGADD", a.toArray(), false)
+        let r = this.dispatch("FT.SUGADD", a.toArray(), true)
         return PendingReply(r)
     }
 
@@ -2269,7 +2269,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(string))
-        let r = this.dispatch("FT.SUGDEL", a.toArray(), false)
+        let r = this.dispatch("FT.SUGDEL", a.toArray(), true)
         return PendingReply(r)
     }
 
@@ -2305,7 +2305,7 @@ public class SingleClient <: Command {
         a.add(elem(synonymGroupId))
         if (skipinitialscan) { a.add("SKIPINITIALSCAN") }
         for (x in terms) { a.add(elem(x)) }
-        let r = this.dispatch("FT.SYNUPDATE", a.toArray(), false)
+        let r = this.dispatch("FT.SYNUPDATE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -2321,14 +2321,14 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(alias))
         a.add(elem(index))
-        let r = this.dispatch("FT._ALIASADDIFNX", a.toArray(), false)
+        let r = this.dispatch("FT._ALIASADDIFNX", a.toArray(), true)
         return asBool(r)
     }
 
     public func ftAliasdelifx(alias: String): Bool {
         let a = ArrayList<String>()
         a.add(elem(alias))
-        let r = this.dispatch("FT._ALIASDELIFX", a.toArray(), false)
+        let r = this.dispatch("FT._ALIASDELIFX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -2340,7 +2340,7 @@ public class SingleClient <: Command {
         if (add) { a.add("ADD") }
         a.add(elem(field))
         a.add(elem(options))
-        let r = this.dispatch("FT._ALTERIFNX", a.toArray(), false)
+        let r = this.dispatch("FT._ALTERIFNX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -2384,7 +2384,7 @@ public class SingleClient <: Command {
         if (sortable) { a.add("SORTABLE") }
         if (uNF) { a.add("UNF") }
         if (noindex) { a.add("NOINDEX") }
-        let r = this.dispatch("FT._CREATEIFNX", a.toArray(), false)
+        let r = this.dispatch("FT._CREATEIFNX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -2392,7 +2392,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(index))
         if (ddDeleteDocs) { a.add("DD") }
-        let r = this.dispatch("FT._DROPINDEXIFX", a.toArray(), false)
+        let r = this.dispatch("FT._DROPINDEXIFX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -2414,7 +2414,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add("DELETE")
         a.add(elem(libraryName))
-        let r = this.dispatch("FUNCTION", a.toArray(), false)
+        let r = this.dispatch("FUNCTION", a.toArray(), true)
         return asBool(r)
     }
 
@@ -2430,7 +2430,7 @@ public class SingleClient <: Command {
         a.add("FLUSH")
         if (async) { a.add("ASYNC") }
         if (sync) { a.add("SYNC") }
-        let r = this.dispatch("FUNCTION", a.toArray(), false)
+        let r = this.dispatch("FUNCTION", a.toArray(), true)
         return asBool(r)
     }
 
@@ -2462,7 +2462,7 @@ public class SingleClient <: Command {
         a.add("LOAD")
         if (replace) { a.add("REPLACE") }
         a.add(elem(functionCode))
-        let r = this.dispatch("FUNCTION", a.toArray(), false)
+        let r = this.dispatch("FUNCTION", a.toArray(), true)
         return asStringOrEmpty(r)
     }
 
@@ -2473,7 +2473,7 @@ public class SingleClient <: Command {
         if (flush) { a.add("FLUSH") }
         if (append) { a.add("APPEND") }
         if (replace) { a.add("REPLACE") }
-        let r = this.dispatch("FUNCTION", a.toArray(), false)
+        let r = this.dispatch("FUNCTION", a.toArray(), true)
         return asBool(r)
     }
 
@@ -2493,7 +2493,7 @@ public class SingleClient <: Command {
         a.add(elem(longitude))
         a.add(elem(latitude))
         a.add(elem(member))
-        let r = this.dispatch("GEOADD", a.toArray(), false)
+        let r = this.dispatch("GEOADD", a.toArray(), true)
         return asInt(r)
     }
 
@@ -2540,7 +2540,7 @@ public class SingleClient <: Command {
         if (any) { a.add("ANY") }
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
-        let r = this.dispatch("GEORADIUS", a.toArray(), false)
+        let r = this.dispatch("GEORADIUS", a.toArray(), true)
         return asStringList(r)
     }
 
@@ -2557,7 +2557,7 @@ public class SingleClient <: Command {
         if (any) { a.add("ANY") }
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
-        let r = this.dispatch("GEORADIUSBYMEMBER", a.toArray(), false)
+        let r = this.dispatch("GEORADIUSBYMEMBER", a.toArray(), true)
         return asStringList(r)
     }
 
@@ -2650,7 +2650,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         if (any) { a.add("ANY") }
         if (storedist) { a.add("STOREDIST") }
-        let r = this.dispatch("GEOSEARCHSTORE", a.toArray(), false)
+        let r = this.dispatch("GEOSEARCHSTORE", a.toArray(), true)
         return asInt(r)
     }
 
@@ -2672,7 +2672,7 @@ public class SingleClient <: Command {
     public func getdel(key: String): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
-        let r = this.dispatch("GETDEL", a.toArray(), false)
+        let r = this.dispatch("GETDEL", a.toArray(), true)
         return asString(r)
     }
 
@@ -2684,7 +2684,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
         if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
         if (persist) { a.add("PERSIST") }
-        let r = this.dispatch("GETEX", a.toArray(), false)
+        let r = this.dispatch("GETEX", a.toArray(), true)
         return asString(r)
     }
 
@@ -2701,7 +2701,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(value))
-        let r = this.dispatch("GETSET", a.toArray(), false)
+        let r = this.dispatch("GETSET", a.toArray(), true)
         return asString(r)
     }
 
@@ -2709,7 +2709,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in fields) { a.add(elem(x)) }
-        let r = this.dispatch("HDEL", a.toArray(), false)
+        let r = this.dispatch("HDEL", a.toArray(), true)
         return asInt(r)
     }
 
@@ -2746,7 +2746,7 @@ public class SingleClient <: Command {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
-        let r = this.dispatch("HEXPIRE", a.toArray(), false)
+        let r = this.dispatch("HEXPIRE", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -2762,7 +2762,7 @@ public class SingleClient <: Command {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
-        let r = this.dispatch("HEXPIREAT", a.toArray(), false)
+        let r = this.dispatch("HEXPIREAT", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -2799,7 +2799,7 @@ public class SingleClient <: Command {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
-        let r = this.dispatch("HGETDEL", a.toArray(), false)
+        let r = this.dispatch("HGETDEL", a.toArray(), true)
         return asOptStringList(r)
     }
 
@@ -2815,7 +2815,7 @@ public class SingleClient <: Command {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
-        let r = this.dispatch("HGETEX", a.toArray(), false)
+        let r = this.dispatch("HGETEX", a.toArray(), true)
         return asOptStringList(r)
     }
 
@@ -2856,7 +2856,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(fieldsetName))
         for (x in values) { a.add(elem(x)) }
-        let r = this.dispatch("HIMPORT", a.toArray(), false)
+        let r = this.dispatch("HIMPORT", a.toArray(), true)
         return PendingReply(r)
     }
 
@@ -2865,7 +2865,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(field))
         a.add(elem(increment))
-        let r = this.dispatch("HINCRBY", a.toArray(), false)
+        let r = this.dispatch("HINCRBY", a.toArray(), true)
         return asInt(r)
     }
 
@@ -2874,7 +2874,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(field))
         a.add(elem(increment))
-        let r = this.dispatch("HINCRBYFLOAT", a.toArray(), false)
+        let r = this.dispatch("HINCRBYFLOAT", a.toArray(), true)
         return asFloat(r)
     }
 
@@ -2907,7 +2907,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("HMSET", a.toArray(), false)
+        let r = this.dispatch("HMSET", a.toArray(), true)
         return asBool(r)
     }
 
@@ -2971,7 +2971,7 @@ public class SingleClient <: Command {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
-        let r = this.dispatch("HPERSIST", a.toArray(), false)
+        let r = this.dispatch("HPERSIST", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -2987,7 +2987,7 @@ public class SingleClient <: Command {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
-        let r = this.dispatch("HPEXPIRE", a.toArray(), false)
+        let r = this.dispatch("HPEXPIRE", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -3003,7 +3003,7 @@ public class SingleClient <: Command {
             a.add("FIELDS")
             for (x in fieldsFields) { a.add(elem(x)) }
         }
-        let r = this.dispatch("HPEXPIREAT", a.toArray(), false)
+        let r = this.dispatch("HPEXPIREAT", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -3054,7 +3054,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("HSET", a.toArray(), false)
+        let r = this.dispatch("HSET", a.toArray(), true)
         return asInt(r)
     }
 
@@ -3072,7 +3072,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("HSETEX", a.toArray(), false)
+        let r = this.dispatch("HSETEX", a.toArray(), true)
         return asInt(r)
     }
 
@@ -3081,7 +3081,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(field))
         a.add(elem(value))
-        let r = this.dispatch("HSETNX", a.toArray(), false)
+        let r = this.dispatch("HSETNX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -3114,7 +3114,7 @@ public class SingleClient <: Command {
     public func incr(key: String): Int64 {
         let a = ArrayList<String>()
         a.add(elem(key))
-        let r = this.dispatch("INCR", a.toArray(), false)
+        let r = this.dispatch("INCR", a.toArray(), true)
         return asInt(r)
     }
 
@@ -3122,7 +3122,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(increment))
-        let r = this.dispatch("INCRBY", a.toArray(), false)
+        let r = this.dispatch("INCRBY", a.toArray(), true)
         return asInt(r)
     }
 
@@ -3130,7 +3130,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(increment))
-        let r = this.dispatch("INCRBYFLOAT", a.toArray(), false)
+        let r = this.dispatch("INCRBYFLOAT", a.toArray(), true)
         return asFloat(r)
     }
 
@@ -3148,7 +3148,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
         if (persist) { a.add("PERSIST") }
         if (enx) { a.add("ENX") }
-        let r = this.dispatch("INCREX", a.toArray(), false)
+        let r = this.dispatch("INCREX", a.toArray(), true)
         return asOptInt(r)
     }
 
@@ -3164,7 +3164,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(path))
         for (x in jsons) { a.add(elem(x)) }
-        let r = this.dispatch("JSON.ARRAPPEND", a.toArray(), false)
+        let r = this.dispatch("JSON.ARRAPPEND", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3185,7 +3185,7 @@ public class SingleClient <: Command {
         a.add(elem(path))
         a.add(elem(index))
         for (x in jsons) { a.add(elem(x)) }
-        let r = this.dispatch("JSON.ARRINSERT", a.toArray(), false)
+        let r = this.dispatch("JSON.ARRINSERT", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3205,7 +3205,7 @@ public class SingleClient <: Command {
         if (formatEXPAND) { a.add("EXPAND") }
         if (let Some(x) <- path) { a.add(elem(x)) }
         if (let Some(x) <- index) { a.add(elem(x)) }
-        let r = this.dispatch("JSON.ARRPOP", a.toArray(), false)
+        let r = this.dispatch("JSON.ARRPOP", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3215,7 +3215,7 @@ public class SingleClient <: Command {
         a.add(elem(path))
         a.add(elem(start))
         a.add(elem(stop))
-        let r = this.dispatch("JSON.ARRTRIM", a.toArray(), false)
+        let r = this.dispatch("JSON.ARRTRIM", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3223,7 +3223,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
-        let r = this.dispatch("JSON.CLEAR", a.toArray(), false)
+        let r = this.dispatch("JSON.CLEAR", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3241,7 +3241,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
-        let r = this.dispatch("JSON.DEL", a.toArray(), false)
+        let r = this.dispatch("JSON.DEL", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3249,7 +3249,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
-        let r = this.dispatch("JSON.FORGET", a.toArray(), false)
+        let r = this.dispatch("JSON.FORGET", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3275,7 +3275,7 @@ public class SingleClient <: Command {
         if (formatSTRING) { a.add("STRING") }
         if (formatJSON) { a.add("JSON") }
         if (formatBSON) { a.add("BSON") }
-        let r = this.dispatch("JSON.MERGE", a.toArray(), false)
+        let r = this.dispatch("JSON.MERGE", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3292,7 +3292,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(json))
-        let r = this.dispatch("JSON.MSET", a.toArray(), false)
+        let r = this.dispatch("JSON.MSET", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3301,7 +3301,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(number))
-        let r = this.dispatch("JSON.NUMINCRBY", a.toArray(), false)
+        let r = this.dispatch("JSON.NUMINCRBY", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3310,7 +3310,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(number))
-        let r = this.dispatch("JSON.NUMMULTBY", a.toArray(), false)
+        let r = this.dispatch("JSON.NUMMULTBY", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3319,7 +3319,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(path))
         a.add(elem(number))
-        let r = this.dispatch("JSON.NUMPOWBY", a.toArray(), false)
+        let r = this.dispatch("JSON.NUMPOWBY", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3361,7 +3361,7 @@ public class SingleClient <: Command {
         if (formatSTRING) { a.add("STRING") }
         if (formatJSON) { a.add("JSON") }
         if (formatBSON) { a.add("BSON") }
-        let r = this.dispatch("JSON.SET", a.toArray(), false)
+        let r = this.dispatch("JSON.SET", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3370,7 +3370,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         if (let Some(x) <- path) { a.add(elem(x)) }
         a.add(elem(jsonString))
-        let r = this.dispatch("JSON.STRAPPEND", a.toArray(), false)
+        let r = this.dispatch("JSON.STRAPPEND", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3386,7 +3386,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(path))
-        let r = this.dispatch("JSON.TOGGLE", a.toArray(), false)
+        let r = this.dispatch("JSON.TOGGLE", a.toArray(), true)
         return asJson(r)
     }
 
@@ -3498,7 +3498,7 @@ public class SingleClient <: Command {
         if (after) { a.add("AFTER") }
         a.add(elem(pivot))
         a.add(elem(element))
-        let r = this.dispatch("LINSERT", a.toArray(), false)
+        let r = this.dispatch("LINSERT", a.toArray(), true)
         return asInt(r)
     }
 
@@ -3517,7 +3517,7 @@ public class SingleClient <: Command {
         if (right) { a.add("RIGHT") }
         if (left2) { a.add("LEFT") }
         if (right2) { a.add("RIGHT") }
-        let r = this.dispatch("LMOVE", a.toArray(), false)
+        let r = this.dispatch("LMOVE", a.toArray(), true)
         return asString(r)
     }
 
@@ -3533,7 +3533,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- exactly) { a.add("EXACTLY"); a.add(elem(x)) }
         if (obo) { a.add("OBO") }
         if (bulk) { a.add("BULK") }
-        let r = this.dispatch("LMOVEM", a.toArray(), false)
+        let r = this.dispatch("LMOVEM", a.toArray(), true)
         return asOptStringList(r)
     }
 
@@ -3543,7 +3543,7 @@ public class SingleClient <: Command {
         if (left) { a.add("LEFT") }
         if (right) { a.add("RIGHT") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        let r = this.dispatch("LMPOP", a.toArray(), false)
+        let r = this.dispatch("LMPOP", a.toArray(), true)
         return PendingReply(r)
     }
 
@@ -3558,7 +3558,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- count) { a.add(elem(x)) }
-        let r = this.dispatch("LPOP", a.toArray(), false)
+        let r = this.dispatch("LPOP", a.toArray(), true)
         return asString(r)
     }
 
@@ -3576,7 +3576,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in elements) { a.add(elem(x)) }
-        let r = this.dispatch("LPUSH", a.toArray(), false)
+        let r = this.dispatch("LPUSH", a.toArray(), true)
         return asInt(r)
     }
 
@@ -3584,7 +3584,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in elements) { a.add(elem(x)) }
-        let r = this.dispatch("LPUSHX", a.toArray(), false)
+        let r = this.dispatch("LPUSHX", a.toArray(), true)
         return asInt(r)
     }
 
@@ -3602,7 +3602,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(count))
         a.add(elem(element))
-        let r = this.dispatch("LREM", a.toArray(), false)
+        let r = this.dispatch("LREM", a.toArray(), true)
         return asInt(r)
     }
 
@@ -3611,7 +3611,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(index))
         a.add(elem(element))
-        let r = this.dispatch("LSET", a.toArray(), false)
+        let r = this.dispatch("LSET", a.toArray(), true)
         return asBool(r)
     }
 
@@ -3620,7 +3620,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(start))
         a.add(elem(stop))
-        let r = this.dispatch("LTRIM", a.toArray(), false)
+        let r = this.dispatch("LTRIM", a.toArray(), true)
         return asBool(r)
     }
 
@@ -3702,7 +3702,7 @@ public class SingleClient <: Command {
             a.add("KEYS")
             for (x in keys) { a.add(elem(x)) }
         }
-        let r = this.dispatch("MIGRATE", a.toArray(), false)
+        let r = this.dispatch("MIGRATE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -3770,7 +3770,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(db))
-        let r = this.dispatch("MOVE", a.toArray(), false)
+        let r = this.dispatch("MOVE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -3780,7 +3780,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("MSET", a.toArray(), false)
+        let r = this.dispatch("MSET", a.toArray(), true)
         return asBool(r)
     }
 
@@ -3798,7 +3798,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
         if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
         if (keepttl) { a.add("KEEPTTL") }
-        let r = this.dispatch("MSETEX", a.toArray(), false)
+        let r = this.dispatch("MSETEX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -3808,7 +3808,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("MSETNX", a.toArray(), false)
+        let r = this.dispatch("MSETNX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -3867,7 +3867,7 @@ public class SingleClient <: Command {
     public func persist(key: String): Bool {
         let a = ArrayList<String>()
         a.add(elem(key))
-        let r = this.dispatch("PERSIST", a.toArray(), false)
+        let r = this.dispatch("PERSIST", a.toArray(), true)
         return asBool(r)
     }
 
@@ -3879,7 +3879,7 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        let r = this.dispatch("PEXPIRE", a.toArray(), false)
+        let r = this.dispatch("PEXPIRE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -3891,7 +3891,7 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        let r = this.dispatch("PEXPIREAT", a.toArray(), false)
+        let r = this.dispatch("PEXPIREAT", a.toArray(), true)
         return asBool(r)
     }
 
@@ -3906,7 +3906,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in elements) { a.add(elem(x)) }
-        let r = this.dispatch("PFADD", a.toArray(), false)
+        let r = this.dispatch("PFADD", a.toArray(), true)
         return asInt(r)
     }
 
@@ -3921,7 +3921,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(subcommand))
         a.add(elem(key))
-        let r = this.dispatch("PFDEBUG", a.toArray(), false)
+        let r = this.dispatch("PFDEBUG", a.toArray(), true)
         return PendingReply(r)
     }
 
@@ -3929,7 +3929,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(destkey))
         for (x in sourcekeys) { a.add(elem(x)) }
-        let r = this.dispatch("PFMERGE", a.toArray(), false)
+        let r = this.dispatch("PFMERGE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -3951,7 +3951,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(milliseconds))
         a.add(elem(value))
-        let r = this.dispatch("PSETEX", a.toArray(), false)
+        let r = this.dispatch("PSETEX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4059,7 +4059,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(newkey))
-        let r = this.dispatch("RENAME", a.toArray(), false)
+        let r = this.dispatch("RENAME", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4067,7 +4067,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(newkey))
-        let r = this.dispatch("RENAMENX", a.toArray(), false)
+        let r = this.dispatch("RENAMENX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4102,7 +4102,7 @@ public class SingleClient <: Command {
         if (absttl) { a.add("ABSTTL") }
         if (let Some(x) <- idletimeSeconds) { a.add("IDLETIME"); a.add(elem(x)) }
         if (let Some(x) <- frequency) { a.add("FREQ"); a.add(elem(x)) }
-        let r = this.dispatch("RESTORE", a.toArray(), false)
+        let r = this.dispatch("RESTORE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4115,7 +4115,7 @@ public class SingleClient <: Command {
         if (absttl) { a.add("ABSTTL") }
         if (let Some(x) <- idletimeSeconds) { a.add("IDLETIME"); a.add(elem(x)) }
         if (let Some(x) <- frequency) { a.add("FREQ"); a.add(elem(x)) }
-        let r = this.dispatch("RESTORE-ASKING", a.toArray(), false)
+        let r = this.dispatch("RESTORE-ASKING", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4129,7 +4129,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- count) { a.add(elem(x)) }
-        let r = this.dispatch("RPOP", a.toArray(), false)
+        let r = this.dispatch("RPOP", a.toArray(), true)
         return asString(r)
     }
 
@@ -4137,7 +4137,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(source))
         a.add(elem(destination))
-        let r = this.dispatch("RPOPLPUSH", a.toArray(), false)
+        let r = this.dispatch("RPOPLPUSH", a.toArray(), true)
         return asString(r)
     }
 
@@ -4145,7 +4145,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in elements) { a.add(elem(x)) }
-        let r = this.dispatch("RPUSH", a.toArray(), false)
+        let r = this.dispatch("RPUSH", a.toArray(), true)
         return asInt(r)
     }
 
@@ -4153,7 +4153,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in elements) { a.add(elem(x)) }
-        let r = this.dispatch("RPUSHX", a.toArray(), false)
+        let r = this.dispatch("RPUSHX", a.toArray(), true)
         return asInt(r)
     }
 
@@ -4161,7 +4161,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in members) { a.add(elem(x)) }
-        let r = this.dispatch("SADD", a.toArray(), false)
+        let r = this.dispatch("SADD", a.toArray(), true)
         return asInt(r)
     }
 
@@ -4179,7 +4179,7 @@ public class SingleClient <: Command {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
-        let r = this.dispatch("SADDEX", a.toArray(), false)
+        let r = this.dispatch("SADDEX", a.toArray(), true)
         return asInt(r)
     }
 
@@ -4281,7 +4281,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(destination))
         for (x in keys) { a.add(elem(x)) }
-        let r = this.dispatch("SDIFFSTORE", a.toArray(), false)
+        let r = this.dispatch("SDIFFSTORE", a.toArray(), true)
         return asInt(r)
     }
 
@@ -4308,7 +4308,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
         if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
         if (keepttl) { a.add("KEEPTTL") }
-        let r = this.dispatch("SET", a.toArray(), false)
+        let r = this.dispatch("SET", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4317,7 +4317,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(offset))
         a.add(elem(value))
-        let r = this.dispatch("SETBIT", a.toArray(), false)
+        let r = this.dispatch("SETBIT", a.toArray(), true)
         return asInt(r)
     }
 
@@ -4326,7 +4326,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(seconds))
         a.add(elem(value))
-        let r = this.dispatch("SETEX", a.toArray(), false)
+        let r = this.dispatch("SETEX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4334,7 +4334,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(value))
-        let r = this.dispatch("SETNX", a.toArray(), false)
+        let r = this.dispatch("SETNX", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4343,7 +4343,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(offset))
         a.add(elem(value))
-        let r = this.dispatch("SETRANGE", a.toArray(), false)
+        let r = this.dispatch("SETRANGE", a.toArray(), true)
         return asInt(r)
     }
 
@@ -4359,7 +4359,7 @@ public class SingleClient <: Command {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
-        let r = this.dispatch("SEXPIRE", a.toArray(), false)
+        let r = this.dispatch("SEXPIRE", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -4375,7 +4375,7 @@ public class SingleClient <: Command {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
-        let r = this.dispatch("SEXPIREAT", a.toArray(), false)
+        let r = this.dispatch("SEXPIREAT", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -4420,7 +4420,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(destination))
         for (x in keys) { a.add(elem(x)) }
-        let r = this.dispatch("SINTERSTORE", a.toArray(), false)
+        let r = this.dispatch("SINTERSTORE", a.toArray(), true)
         return asInt(r)
     }
 
@@ -4498,7 +4498,7 @@ public class SingleClient <: Command {
         a.add(elem(source))
         a.add(elem(destination))
         a.add(elem(member))
-        let r = this.dispatch("SMOVE", a.toArray(), false)
+        let r = this.dispatch("SMOVE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4518,7 +4518,7 @@ public class SingleClient <: Command {
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
         if (alphaSorting) { a.add("ALPHA") }
-        let r = this.dispatch("SORT", a.toArray(), false)
+        let r = this.dispatch("SORT", a.toArray(), true)
         return asStringList(r)
     }
 
@@ -4549,7 +4549,7 @@ public class SingleClient <: Command {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
-        let r = this.dispatch("SPERSIST", a.toArray(), false)
+        let r = this.dispatch("SPERSIST", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -4565,7 +4565,7 @@ public class SingleClient <: Command {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
-        let r = this.dispatch("SPEXPIRE", a.toArray(), false)
+        let r = this.dispatch("SPEXPIRE", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -4581,7 +4581,7 @@ public class SingleClient <: Command {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
-        let r = this.dispatch("SPEXPIREAT", a.toArray(), false)
+        let r = this.dispatch("SPEXPIREAT", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -4600,7 +4600,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- count) { a.add(elem(x)) }
-        let r = this.dispatch("SPOP", a.toArray(), false)
+        let r = this.dispatch("SPOP", a.toArray(), true)
         return asString(r)
     }
 
@@ -4635,7 +4635,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in members) { a.add(elem(x)) }
-        let r = this.dispatch("SREM", a.toArray(), false)
+        let r = this.dispatch("SREM", a.toArray(), true)
         return asInt(r)
     }
 
@@ -4696,7 +4696,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(destination))
         for (x in keys) { a.add(elem(x)) }
-        let r = this.dispatch("SUNIONSTORE", a.toArray(), false)
+        let r = this.dispatch("SUNIONSTORE", a.toArray(), true)
         return asInt(r)
     }
 
@@ -4704,7 +4704,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(index1))
         a.add(elem(index2))
-        let r = this.dispatch("SWAPDB", a.toArray(), false)
+        let r = this.dispatch("SWAPDB", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4718,7 +4718,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in values) { a.add(elem(x)) }
-        let r = this.dispatch("TDIGEST.ADD", a.toArray(), false)
+        let r = this.dispatch("TDIGEST.ADD", a.toArray(), true)
         return asInt(r)
     }
 
@@ -4751,7 +4751,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         if (compressionToken) { a.add("COMPRESSION") }
         if (let Some(x) <- compression) { a.add(elem(x)) }
-        let r = this.dispatch("TDIGEST.CREATE", a.toArray(), false)
+        let r = this.dispatch("TDIGEST.CREATE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4776,7 +4776,7 @@ public class SingleClient <: Command {
         if (compressionToken) { a.add("COMPRESSION") }
         if (let Some(x) <- compression) { a.add(elem(x)) }
         if (overrideCmd) { a.add("OVERRIDE") }
-        let r = this.dispatch("TDIGEST.MERGE", a.toArray(), false)
+        let r = this.dispatch("TDIGEST.MERGE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4806,7 +4806,7 @@ public class SingleClient <: Command {
     public func tdigestReset(key: String): Bool {
         let a = ArrayList<String>()
         a.add(elem(key))
-        let r = this.dispatch("TDIGEST.RESET", a.toArray(), false)
+        let r = this.dispatch("TDIGEST.RESET", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4837,7 +4837,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in items) { a.add(elem(x)) }
-        let r = this.dispatch("TOPK.ADD", a.toArray(), false)
+        let r = this.dispatch("TOPK.ADD", a.toArray(), true)
         return asOptStringList(r)
     }
 
@@ -4856,7 +4856,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("TOPK.INCRBY", a.toArray(), false)
+        let r = this.dispatch("TOPK.INCRBY", a.toArray(), true)
         return asOptStringList(r)
     }
 
@@ -4890,7 +4890,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- width) { a.add(elem(x)) }
         if (let Some(x) <- depth) { a.add(elem(x)) }
         if (let Some(x) <- decay) { a.add(elem(x)) }
-        let r = this.dispatch("TOPK.RESERVE", a.toArray(), false)
+        let r = this.dispatch("TOPK.RESERVE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4907,7 +4907,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("TRIMSLOTS", a.toArray(), false)
+        let r = this.dispatch("TRIMSLOTS", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4943,7 +4943,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("TS.ADD", a.toArray(), false)
+        let r = this.dispatch("TS.ADD", a.toArray(), true)
         return asInt(r)
     }
 
@@ -4967,7 +4967,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("TS.ALTER", a.toArray(), false)
+        let r = this.dispatch("TS.ALTER", a.toArray(), true)
         return asBool(r)
     }
 
@@ -4994,7 +4994,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("TS.CREATE", a.toArray(), false)
+        let r = this.dispatch("TS.CREATE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -5020,7 +5020,7 @@ public class SingleClient <: Command {
         if (countall) { a.add("countall") }
         a.add(elem(bucketDuration))
         if (let Some(x) <- alignTimestamp) { a.add(elem(x)) }
-        let r = this.dispatch("TS.CREATERULE", a.toArray(), false)
+        let r = this.dispatch("TS.CREATERULE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -5052,7 +5052,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("TS.DECRBY", a.toArray(), false)
+        let r = this.dispatch("TS.DECRBY", a.toArray(), true)
         return asInt(r)
     }
 
@@ -5061,7 +5061,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(fromTimestamp))
         a.add(elem(toTimestamp))
-        let r = this.dispatch("TS.DEL", a.toArray(), false)
+        let r = this.dispatch("TS.DEL", a.toArray(), true)
         return asInt(r)
     }
 
@@ -5069,7 +5069,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(sourceKey))
         a.add(elem(destKey))
-        let r = this.dispatch("TS.DELETERULE", a.toArray(), false)
+        let r = this.dispatch("TS.DELETERULE", a.toArray(), true)
         return asBool(r)
     }
 
@@ -5109,7 +5109,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("TS.INCRBY", a.toArray(), false)
+        let r = this.dispatch("TS.INCRBY", a.toArray(), true)
         return asInt(r)
     }
 
@@ -5126,7 +5126,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(timestamp))
         a.add(elem(value))
-        let r = this.dispatch("TS.MADD", a.toArray(), false)
+        let r = this.dispatch("TS.MADD", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -5408,7 +5408,7 @@ public class SingleClient <: Command {
     public func unlink(keys: Array<String>): Int64 {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
-        let r = this.dispatch("UNLINK", a.toArray(), false)
+        let r = this.dispatch("UNLINK", a.toArray(), true)
         return asInt(r)
     }
 
@@ -5433,7 +5433,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- efBuildExplorationFactor) { a.add("EF"); a.add(elem(x)) }
         if (let Some(x) <- setattrAttributes) { a.add("SETATTR"); a.add(elem(x)) }
         if (let Some(x) <- numlinks) { a.add("M"); a.add(elem(x)) }
-        let r = this.dispatch("VADD", a.toArray(), false)
+        let r = this.dispatch("VADD", a.toArray(), true)
         return asBool(r)
     }
 
@@ -5511,7 +5511,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(element))
-        let r = this.dispatch("VREM", a.toArray(), false)
+        let r = this.dispatch("VREM", a.toArray(), true)
         return asBool(r)
     }
 
@@ -5520,7 +5520,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(element))
         a.add(elem(json))
-        let r = this.dispatch("VSETATTR", a.toArray(), false)
+        let r = this.dispatch("VSETATTR", a.toArray(), true)
         return asBool(r)
     }
 
@@ -5571,7 +5571,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(group))
         for (x in ids) { a.add(elem(x)) }
-        let r = this.dispatch("XACK", a.toArray(), false)
+        let r = this.dispatch("XACK", a.toArray(), true)
         return asInt(r)
     }
 
@@ -5586,7 +5586,7 @@ public class SingleClient <: Command {
             a.add("IDS")
             for (x in idsIds) { a.add(elem(x)) }
         }
-        let r = this.dispatch("XACKDEL", a.toArray(), false)
+        let r = this.dispatch("XACKDEL", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -5615,7 +5615,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("XADD", a.toArray(), false)
+        let r = this.dispatch("XADD", a.toArray(), true)
         return asString(r)
     }
 
@@ -5627,7 +5627,7 @@ public class SingleClient <: Command {
         a.add(elem(minIdleTime))
         a.add(elem(start))
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        let r = this.dispatch("XAUTOCLAIM", a.toArray(), false)
+        let r = this.dispatch("XAUTOCLAIM", a.toArray(), true)
         return asAutoClaim(r)
     }
 
@@ -5636,7 +5636,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         if (let Some(x) <- idmpDuration) { a.add("IDMP-DURATION"); a.add(elem(x)) }
         if (let Some(x) <- idmpMaxsize) { a.add("IDMP-MAXSIZE"); a.add(elem(x)) }
-        let r = this.dispatch("XCFGSET", a.toArray(), false)
+        let r = this.dispatch("XCFGSET", a.toArray(), true)
         return asBool(r)
     }
 
@@ -5652,7 +5652,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- retrycountCount) { a.add("RETRYCOUNT"); a.add(elem(x)) }
         if (force) { a.add("FORCE") }
         if (let Some(x) <- lastid) { a.add("LASTID"); a.add(elem(x)) }
-        let r = this.dispatch("XCLAIM", a.toArray(), false)
+        let r = this.dispatch("XCLAIM", a.toArray(), true)
         return asStreamEntries(r)
     }
 
@@ -5660,7 +5660,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in ids) { a.add(elem(x)) }
-        let r = this.dispatch("XDEL", a.toArray(), false)
+        let r = this.dispatch("XDEL", a.toArray(), true)
         return asInt(r)
     }
 
@@ -5674,7 +5674,7 @@ public class SingleClient <: Command {
             a.add("IDS")
             for (x in idsIds) { a.add(elem(x)) }
         }
-        let r = this.dispatch("XDELEX", a.toArray(), false)
+        let r = this.dispatch("XDELEX", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -5694,7 +5694,7 @@ public class SingleClient <: Command {
         if (newId) { a.add("$") }
         if (mkstream) { a.add("MKSTREAM") }
         if (let Some(x) <- entriesread) { a.add("ENTRIESREAD"); a.add(elem(x)) }
-        let r = this.dispatch("XGROUP", a.toArray(), false)
+        let r = this.dispatch("XGROUP", a.toArray(), true)
         return asBool(r)
     }
 
@@ -5704,7 +5704,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(group))
         a.add(elem(consumer))
-        let r = this.dispatch("XGROUP", a.toArray(), false)
+        let r = this.dispatch("XGROUP", a.toArray(), true)
         return asInt(r)
     }
 
@@ -5714,7 +5714,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(group))
         a.add(elem(consumer))
-        let r = this.dispatch("XGROUP", a.toArray(), false)
+        let r = this.dispatch("XGROUP", a.toArray(), true)
         return asInt(r)
     }
 
@@ -5723,7 +5723,7 @@ public class SingleClient <: Command {
         a.add("DESTROY")
         a.add(elem(key))
         a.add(elem(group))
-        let r = this.dispatch("XGROUP", a.toArray(), false)
+        let r = this.dispatch("XGROUP", a.toArray(), true)
         return asBool(r)
     }
 
@@ -5742,7 +5742,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- id) { a.add(elem(x)) }
         if (newId) { a.add("$") }
         if (let Some(x) <- entriesread) { a.add("ENTRIESREAD"); a.add(elem(x)) }
-        let r = this.dispatch("XGROUP", a.toArray(), false)
+        let r = this.dispatch("XGROUP", a.toArray(), true)
         return asBool(r)
     }
 
@@ -5752,7 +5752,7 @@ public class SingleClient <: Command {
         a.add(elem(pid))
         a.add(elem(iid))
         a.add(elem(streamId))
-        let r = this.dispatch("XIDMPRECORD", a.toArray(), false)
+        let r = this.dispatch("XIDMPRECORD", a.toArray(), true)
         return asBool(r)
     }
 
@@ -5817,7 +5817,7 @@ public class SingleClient <: Command {
         }
         if (let Some(x) <- retrycountCount) { a.add("RETRYCOUNT"); a.add(elem(x)) }
         if (force) { a.add("FORCE") }
-        let r = this.dispatch("XNACK", a.toArray(), false)
+        let r = this.dispatch("XNACK", a.toArray(), true)
         return asIntList(r)
     }
 
@@ -5875,7 +5875,7 @@ public class SingleClient <: Command {
             for (x in streamsKeys) { a.add(elem(x)) }
             for (x in streamsIds) { a.add(elem(x)) }
         }
-        let r = this.dispatch("XREADGROUP", a.toArray(), false)
+        let r = this.dispatch("XREADGROUP", a.toArray(), true)
         return asStreamReads(r)
     }
 
@@ -5895,7 +5895,7 @@ public class SingleClient <: Command {
         a.add(elem(lastId))
         if (let Some(x) <- entriesAdded) { a.add("ENTRIESADDED"); a.add(elem(x)) }
         if (let Some(x) <- maxDeletedId) { a.add("MAXDELETEDID"); a.add(elem(x)) }
-        let r = this.dispatch("XSETID", a.toArray(), false)
+        let r = this.dispatch("XSETID", a.toArray(), true)
         return asBool(r)
     }
 
@@ -5911,7 +5911,7 @@ public class SingleClient <: Command {
         if (keepref) { a.add("KEEPREF") }
         if (delref) { a.add("DELREF") }
         if (acked) { a.add("ACKED") }
-        let r = this.dispatch("XTRIM", a.toArray(), false)
+        let r = this.dispatch("XTRIM", a.toArray(), true)
         return asInt(r)
     }
 
@@ -5928,7 +5928,7 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("ZADD", a.toArray(), false)
+        let r = this.dispatch("ZADD", a.toArray(), true)
         return asInt(r)
     }
 
@@ -5960,7 +5960,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(destination))
         for (x in keys) { a.add(elem(x)) }
-        let r = this.dispatch("ZDIFFSTORE", a.toArray(), false)
+        let r = this.dispatch("ZDIFFSTORE", a.toArray(), true)
         return asInt(r)
     }
 
@@ -5969,7 +5969,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(increment))
         a.add(elem(member))
-        let r = this.dispatch("ZINCRBY", a.toArray(), false)
+        let r = this.dispatch("ZINCRBY", a.toArray(), true)
         return asFloat(r)
     }
 
@@ -6009,7 +6009,7 @@ public class SingleClient <: Command {
         if (min) { a.add("MIN") }
         if (max) { a.add("MAX") }
         if (count) { a.add("COUNT") }
-        let r = this.dispatch("ZINTERSTORE", a.toArray(), false)
+        let r = this.dispatch("ZINTERSTORE", a.toArray(), true)
         return asInt(r)
     }
 
@@ -6032,7 +6032,7 @@ public class SingleClient <: Command {
         if (let Some(x) <- scoreMin) { a.add(elem(x)) }
         if (let Some(x) <- scoreMax) { a.add(elem(x)) }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        let r = this.dispatch("ZMOVE", a.toArray(), false)
+        let r = this.dispatch("ZMOVE", a.toArray(), true)
         return asString(r)
     }
 
@@ -6046,7 +6046,7 @@ public class SingleClient <: Command {
             a.add("MEMBERS")
             for (x in membersMembers) { a.add(elem(x)) }
         }
-        let r = this.dispatch("ZMOVEMEMBER", a.toArray(), false)
+        let r = this.dispatch("ZMOVEMEMBER", a.toArray(), true)
         return asOptStringList(r)
     }
 
@@ -6056,7 +6056,7 @@ public class SingleClient <: Command {
         if (min) { a.add("MIN") }
         if (max) { a.add("MAX") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        let r = this.dispatch("ZMPOP", a.toArray(), false)
+        let r = this.dispatch("ZMPOP", a.toArray(), true)
         return PendingReply(r)
     }
 
@@ -6072,7 +6072,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- count) { a.add(elem(x)) }
-        let r = this.dispatch("ZPOPMAX", a.toArray(), false)
+        let r = this.dispatch("ZPOPMAX", a.toArray(), true)
         return asScoredPairs(r)
     }
 
@@ -6080,7 +6080,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- count) { a.add(elem(x)) }
-        let r = this.dispatch("ZPOPMIN", a.toArray(), false)
+        let r = this.dispatch("ZPOPMIN", a.toArray(), true)
         return asScoredPairs(r)
     }
 
@@ -6152,7 +6152,7 @@ public class SingleClient <: Command {
             if (let Some(x) <- limitOffset) { a.add(elem(x)) }
             if (let Some(x) <- limitCount) { a.add(elem(x)) }
         }
-        let r = this.dispatch("ZRANGESTORE", a.toArray(), false)
+        let r = this.dispatch("ZRANGESTORE", a.toArray(), true)
         return asInt(r)
     }
 
@@ -6169,7 +6169,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in members) { a.add(elem(x)) }
-        let r = this.dispatch("ZREM", a.toArray(), false)
+        let r = this.dispatch("ZREM", a.toArray(), true)
         return asInt(r)
     }
 
@@ -6178,7 +6178,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(min))
         a.add(elem(max))
-        let r = this.dispatch("ZREMRANGEBYLEX", a.toArray(), false)
+        let r = this.dispatch("ZREMRANGEBYLEX", a.toArray(), true)
         return asInt(r)
     }
 
@@ -6187,7 +6187,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(start))
         a.add(elem(stop))
-        let r = this.dispatch("ZREMRANGEBYRANK", a.toArray(), false)
+        let r = this.dispatch("ZREMRANGEBYRANK", a.toArray(), true)
         return asInt(r)
     }
 
@@ -6196,7 +6196,7 @@ public class SingleClient <: Command {
         a.add(elem(key))
         a.add(elem(min))
         a.add(elem(max))
-        let r = this.dispatch("ZREMRANGEBYSCORE", a.toArray(), false)
+        let r = this.dispatch("ZREMRANGEBYSCORE", a.toArray(), true)
         return asInt(r)
     }
 
@@ -6294,7 +6294,7 @@ public class SingleClient <: Command {
         if (min) { a.add("MIN") }
         if (max) { a.add("MAX") }
         if (count) { a.add("COUNT") }
-        let r = this.dispatch("ZUNIONSTORE", a.toArray(), false)
+        let r = this.dispatch("ZUNIONSTORE", a.toArray(), true)
         return asInt(r)
     }
 
@@ -6319,7 +6319,7 @@ public class SingleClient <: Command {
         a.add("SET")
         a.add(elem(option))
         a.add(elem(value))
-        let r = this.dispatch("_FT.CONFIG", a.toArray(), false)
+        let r = this.dispatch("_FT.CONFIG", a.toArray(), true)
         return asBool(r)
     }
 

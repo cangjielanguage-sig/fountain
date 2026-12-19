@@ -1240,7 +1240,7 @@ def client_method(row):
             '        for (x in args) { a.add(elem(x)) }',
         ]
         return client_body(m, params, ret, todo, cmd, body,
-                           is_write=('write' in (e.get('flags') or [])))
+                           is_write=('write' in (e.get('command_flags') or [])))
     if e is None or not e.get('arguments'):
         if cmd.upper() in CONTAINERS:
             # 容器/分派器命令：透传调用方给出的全部参数
@@ -1277,7 +1277,7 @@ def client_method(row):
     except Unsupported:
         return ('    public func ' + m + '(' + params + '): PendingReply {\n'
                 + '        return PendingReply.error("参数拼装待完善（T5.1b3）：' + cmd + '")\n    }')
-    write = 'write' in (e.get('flags') or [])
+    write = 'write' in (e.get('command_flags') or [])
     return client_body(m, params, ret, todo, cmd, lines, is_write=write)
 
 
@@ -1536,8 +1536,48 @@ def delegate_method(r, kind):
         fn = 'doExecuteBlocking' if blocking else 'doExecute'
         out.append('        return ' + fn + '({ c: SingleClient => c.' + call + ' })')
     elif kind == 'master':
-        fn = 'doExecuteBlocking' if blocking else 'doExecuteMaster'
-        out.append('        return ' + fn + '({ c: SingleClient => c.' + call + ' })')
+        if blocking:
+            out.append('        return doExecuteBlocking({ c: SingleClient => c.' + call + ' })')
+            out.append('    }')
+            return out
+        e = EXTRA_CACHE['data'].get(cmd)
+        flags = (e.get('command_flags') or []) if e else []
+        is_write = 'write' in flags
+        is_readonly = ('readonly' in flags) and not is_write
+        FIXED_MASTER = {'KEYS', 'SCAN', 'MULTI', 'EXEC', 'DISCARD', 'WATCH', 'UNWATCH', 'SELECT', 'PING'}
+        pos = [d for d in parts if '!:' not in d]
+        KEY_NAMES = ('key', 'key1', 'key2', 'source', 'destination')
+        key_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys'
+                        and d.split(':')[1].strip() == 'Array<String>'), None)
+        key_single = next((d for d in pos if d.split(':')[1].strip() in ('String', '?String')
+                           and d.split(':')[0].strip() in KEY_NAMES), None)
+        if cmd in FIXED_MASTER or not (is_write or is_readonly):
+            out.append('        return doExecuteMaster({ c: SingleClient => c.' + call + ' })')
+        elif is_write:
+            out.append('        let __r = doExecuteMaster({ c: SingleClient => c.' + call + ' })')
+            if key_single is not None:
+                kn = key_single.split(':')[0].strip()
+                if '?String' in key_single:
+                    out.append('        if (let Some(__k) <- ' + kn + ') { markWriteKey(__k) }')
+                else:
+                    out.append('        markWriteKey(' + kn + ')')
+            elif key_arr is not None:
+                out.append('        markWriteKeys(keys)')
+            out.append('        return __r')
+        else:
+            # readonly：读从，主读回退由池内处理
+            if key_single is not None:
+                kn = key_single.split(':')[0].strip()
+                if '?String' in key_single:
+                    out.append('        return doExecuteRead(' + kn + ', { c: SingleClient => c.' + call + ' })')
+                else:
+                    out.append('        return doExecuteRead(Some(' + kn + '), { c: SingleClient => c.' + call + ' })')
+            elif key_arr is not None:
+                out.append('        return doExecuteReadKeys(keys, { c: SingleClient => c.' + call + ' })')
+            else:
+                out.append('        return doExecuteRead(None, { c: SingleClient => c.' + call + ' })')
+        out.append('    }')
+        return out
     else:
         if cmd == 'KEYS' and kind in ('multi', 'multimaster'):
             # 全库键遍历（一次性模式）：逐节点 KEYS 并去重

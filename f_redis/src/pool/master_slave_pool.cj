@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_redis.pool
 
 import std.collection.{ArrayList, HashMap}
+import fountain::f_base.ExtendThreadLocal
 import std.sync.*
 import std.time.*
 import fountain::f_redis.client.SingleClient
@@ -57,6 +58,11 @@ public class MasterSlavePool {
     private let hosts: HashMap<String, MasterSlave>
     private let configs: HashMap<String, EndpointConfig>
     private let mutex = Mutex()
+    /** 从节点池（按构造顺序；主动节点若在从列表中会被跳过）。懒建连接，构造不连。 */
+    private let replicaPools: HashMap<String, ClientPool>
+    private let replicaOrder: ArrayList<String>
+    /** 本线程刚写过的键（读己之写）：命中则同线程读同一键回主读；每条线程最多保留 128 个。 */
+    private let recentWrites = ThreadLocal<ArrayList<String>>()
     private var closed = false
     private let initSize: Int64
     private let minSize: Int64
@@ -66,13 +72,15 @@ public class MasterSlavePool {
     private let checkOnCreation: Bool
     private let checkOnBorrowing: Bool
     private let checkOnReturning: Bool
+    /** 是否启用读分流到从节点（集群分片默认关闭：从节点未 READONLY 会回 MOVED）。 */
+    private let readFromReplicas: Bool
 
     /** 第一个配置是主，其余为从；构造时只为主动节点建池。 */
     public init(master: EndpointConfig, slaves: Array<EndpointConfig>,
                 initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
                 borrowTimeout!: Duration = Duration.Max, commandTimeout!: ?Duration = None,
                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
-                checkOnReturning!: Bool = false) {
+                checkOnReturning!: Bool = false, readFromReplicas!: Bool = true) {
         this.initSize = initSize
         this.minSize = minSize
         this.maxSize = maxSize
@@ -81,6 +89,7 @@ public class MasterSlavePool {
         this.checkOnCreation = checkOnCreation
         this.checkOnBorrowing = checkOnBorrowing
         this.checkOnReturning = checkOnReturning
+        this.readFromReplicas = readFromReplicas
 
         let hosts = HashMap<String, MasterSlave>()
         let configs = HashMap<String, EndpointConfig>()
@@ -114,6 +123,126 @@ public class MasterSlavePool {
                                checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
                                checkOnReturning: checkOnReturning))
         this.active = AtomicReference<Box<String>>(Box<String>(firstKey))
+        // 从池**真懒建**：初始化不创建任何从池（也不建连接）；首次读分流借用时才创建
+        this.replicaPools = HashMap<String, ClientPool>()
+        let order = ArrayList<String>()
+        for (cfg in slaves) {
+            let rk = cfg.host + ":" + cfg.port.toString()
+            if (rk != firstKey && !order.contains(rk)) {
+                order.add(rk)
+            }
+        }
+        this.replicaOrder = order
+    }
+
+    /** 懒建某从节点池（加锁；初始化阶段不建从池）。 */
+    private func replicaPoolFor(rk: String): ClientPool {
+        synchronized(mutex) {
+            if (closed) {
+                throw PoolExhaustedException("master-slave pool is closed")
+            }
+            match (replicaPools.get(rk)) {
+                case Some(p) => return p
+                case None => ()
+            }
+            let cfg = configs[rk]
+            let p = ClientPool.regular(cfg, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                       borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
+                                       checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                                       checkOnReturning: checkOnReturning)
+            replicaPools[rk] = p
+            return p
+        }
+    }
+
+    /** 记录本线程写入的键（读己之写窗口；仅保留最近 128 个）。 */
+    public func markWriteKey(key: String): Unit {
+        let list = recentWrites.getOrCompute({ => ArrayList<String>() })
+        if (list.contains(key)) {
+            return
+        }
+        if (list.size >= 128) {
+            list.remove(at: 0)
+        }
+        list.add(key)
+    }
+
+    public func markWriteKeys(keys: Array<String>): Unit {
+        for (k in keys) {
+            markWriteKey(k)
+        }
+    }
+
+    public func hasPendingWrite(key: String): Bool {
+        match (recentWrites.get()) {
+            case Some(list) => return list.contains(key)
+            case None => return false
+        }
+    }
+
+    /**
+     * 只读命令读分流：有从节点且有键时优先从节点（轮询尝试可用从节点），否则主节点。
+     * - 延迟不等待：直接读从节点；
+     * - 同线程刚写过该键（读己之写）→ 回主读；
+     * - 从池借不出连接时顺延下一个从，全部失败回落到主；
+     * - 命令本身抛错（如 WRONGTYPE）直接上报，不偷偷改走主重试。
+     */
+    public func doExecuteRead<T>(key: ?String, body: (SingleClient) -> T): T {
+        if (closed) {
+            throw PoolExhaustedException("master-slave pool is closed")
+        }
+        if (!readFromReplicas) {
+            return execMaster(body)
+        }
+        if (let Some(k) <- key) {
+            if (hasPendingWrite(k)) {
+                return execMaster(body)
+            }
+        }
+        for (rk in replicaOrder) {
+            if (rk == activeNode()) {
+                continue
+            }
+            let rp = replicaPoolFor(rk)
+            var client: ?SingleClient = None
+            try {
+                client = Some(rp.borrowRaw())
+            } catch (e: Exception) {
+                continue
+            }
+            let c = client.getOrThrow()
+            try {
+                let r = body(c)
+                rp.releaseClient(c)
+                return r
+            } catch (e: Exception) {
+                rp.releaseClientAfterFailure(c)
+                throw e
+            }
+        }
+        return execMaster(body)
+    }
+
+    public func doExecuteReadKeys<T>(keys: Array<String>, body: (SingleClient) -> T): T {
+        for (k in keys) {
+            if (hasPendingWrite(k)) {
+                return execMaster(body)
+            }
+        }
+        return doExecuteRead(None, body)
+    }
+
+    /** 主节点执行（读分流回退与读己之写内部使用；生成侧的 doExecuteMaster 负责显式走主）。 */
+    private func execMaster<T>(body: (SingleClient) -> T): T {
+        let (node, client) = borrow()
+        try {
+            let r = body(client)
+            release(node, client)
+            return r
+        } catch (e: Exception) {
+            releaseAfterFailure(node, client)
+            throw e
+        }
     }
 
     private func buildPool(cfg: EndpointConfig): ClientPool {
@@ -226,5 +355,8 @@ public class MasterSlavePool {
             closed = true
         }
         pool.load().close()
+        for ((_, rp) in replicaPools) {
+            rp.close()
+        }
     }
 }

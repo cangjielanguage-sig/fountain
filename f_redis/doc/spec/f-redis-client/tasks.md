@@ -81,7 +81,7 @@
 - [x] T5.2a `MasterSlave` 值对象：`active: AtomicBool` + `mut prop isActive`（派生观测值，真源是 `active` 引用）
 - [x] T5.2b 并发规则：`hosts` 读写与 `active`/`pool` 双写同在 `synchronized(mutex)` 内；重复切换幂等；目标不存在即抛错
 - [x] T5.2c Sentinel 切换触发方：`SentinelClient.syncMaster()` 比对 Sentinel 主地址 → 变更且新主是已知从节点时调 `MasterSlavePool.switchActive`（不重建池）；新主陌生则关旧懒建；未变返回 false。ClusterClient 仍由 MOVED 刷新槽表（其分片按槽重建）。1 用例（M1→提升的 M2，M1 不再收命令）
-- [ ] T5.3b 读分流（主/从读写分离）待定：需先定复制延迟容忍度、事务/阻塞/SCAN 的固定节点规则
+- [x] T5.3b 读分流（主/从读写分离）：**口径（2026-12-19 用户拍板）延迟不等待；同线程刚写键后读同键回主（读己之写，线程本地最近 128 键）；事务/阻塞命令/SCAN/KEYS 固定走主**。实现：生成器按 `command_flags` 区分 write/readonly（原误读 `flags` 全 false），MasterSlavePool 从池懒建、只读带键读从（借不到顺延/全失败回主，命令错误直接抛不重试）、写走主并 markWriteKey(s)、固定走主集 KEYS/SCAN/MULTI/EXEC/DISCARD/WATCH/UNWATCH/SELECT/PING、阻塞走阻塞池；例如删除/多键 readonly 走 doExecuteReadKeys。ClusterClient 分片传 readFromReplicas=false（集群从节点未 READONLY 会回 MOVED，留待集群读从专项）；MultiMasterSlavePool 仍直借 SingleClient 未享受读分流（留待 T9.4b 一并）。新增 MasterSlaveReadSplit_test 假服务端（读从 R/写主/同线程读己之写 M/换线程回 R/KEYS 走主）；哨兵 syncMaster 测试改写为读切从+写切主
 - [x] T5.4b 抛错后连接处置：`SingleClient.isAlive()`（PING 判活）+ `ClientPool.releaseAfterFailure`（活则复用、死则关闭）；已接入 `executeMultiKey` 与 `broadcast`
 - [x] T5.4c 判活路径用例：`TestFakeRedis`（按命令名应答）+ 2 用例（错误后复用同一连接、关闭后重建）；`ClientPool.setChecker` 统一改用 `isAlive()`
 - [x] T5.4 失败语义（方向 B）：错误帧在 `Resp` 层统一转 `RedisErrorException`，**不重试**、立即抛出；管道遇错即抛；`dispatch` 无重试参数（3 用例：普通错误、MOVED、写超时不重试；均断言只建立一次连接）

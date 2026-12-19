@@ -110,79 +110,95 @@ extend MasterSlavePool <: Command {
     }
 
     public func append(key: String, value: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.append(key, value) })
+        let __r = doExecuteMaster({ c: SingleClient => c.append(key, value) })
+        markWriteKey(key)
+        return __r
     }
 
     public func arcount(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.arcount(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.arcount(key) })
     }
 
     public func ardel(key: String, indexs: Array<Int64>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.ardel(key, indexs) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ardel(key, indexs) })
+        markWriteKey(key)
+        return __r
     }
 
     public func ardelrange(key: String, starts: Array<(Int64, Int64)>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.ardelrange(key, starts) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ardelrange(key, starts) })
+        markWriteKey(key)
+        return __r
     }
 
     public func arget(key: String, index: Int64): ?String {
-        return doExecuteMaster({ c: SingleClient => c.arget(key, index) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.arget(key, index) })
     }
 
     public func argetrange(key: String, start: Int64, end: Int64): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.argetrange(key, start, end) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.argetrange(key, start, end) })
     }
 
     public func argrep(key: String, start: String, end: String, exact!: Bool = false, string!: ?String = None, matchCmd!: Bool = false, string2!: ?String = None, glob!: Bool = false, pattern!: ?String = None, re!: Bool = false, pattern2!: ?String = None, and!: Bool = false, or!: Bool = false, limit!: ?Int64 = None, withvalues!: Bool = false, nocase!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.argrep(key, start, end, exact: exact, string: string, matchCmd: matchCmd, string2: string2, glob: glob, pattern: pattern, re: re, pattern2: pattern2, and: and, or: or, limit: limit, withvalues: withvalues, nocase: nocase) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.argrep(key, start, end, exact: exact, string: string, matchCmd: matchCmd, string2: string2, glob: glob, pattern: pattern, re: re, pattern2: pattern2, and: and, or: or, limit: limit, withvalues: withvalues, nocase: nocase) })
     }
 
     public func arinfo(key: String, full!: Bool = false): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.arinfo(key, full: full) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.arinfo(key, full: full) })
     }
 
     public func arinsert(key: String, values: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.arinsert(key, values) })
+        let __r = doExecuteMaster({ c: SingleClient => c.arinsert(key, values) })
+        markWriteKey(key)
+        return __r
     }
 
     public func arlastitems(key: String, count: Int64, rev!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.arlastitems(key, count, rev: rev) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.arlastitems(key, count, rev: rev) })
     }
 
     public func arlen(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.arlen(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.arlen(key) })
     }
 
     public func armget(key: String, indexs: Array<Int64>): ArrayList<?String> {
-        return doExecuteMaster({ c: SingleClient => c.armget(key, indexs) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.armget(key, indexs) })
     }
 
     public func armset(key: String, indexs: Array<(Int64, String)>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.armset(key, indexs) })
+        let __r = doExecuteMaster({ c: SingleClient => c.armset(key, indexs) })
+        markWriteKey(key)
+        return __r
     }
 
     public func arnext(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.arnext(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.arnext(key) })
     }
 
     public func arop(key: String, start: Int64, end: Int64, sum!: Bool = false, min!: Bool = false, max!: Bool = false, and!: Bool = false, or!: Bool = false, xor!: Bool = false, matchCmd!: Bool = false, value!: ?String = None, used!: Bool = false): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.arop(key, start, end, sum: sum, min: min, max: max, and: and, or: or, xor: xor, matchCmd: matchCmd, value: value, used: used) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.arop(key, start, end, sum: sum, min: min, max: max, and: and, or: or, xor: xor, matchCmd: matchCmd, value: value, used: used) })
     }
 
     public func arring(key: String, size: Int64, values: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.arring(key, size, values) })
+        let __r = doExecuteMaster({ c: SingleClient => c.arring(key, size, values) })
+        markWriteKey(key)
+        return __r
     }
 
     public func arscan(key: String, start: Int64, end: Int64, limit!: ?Int64 = None): (Int64, ArrayList<String>) {
-        return doExecuteMaster({ c: SingleClient => c.arscan(key, start, end, limit: limit) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.arscan(key, start, end, limit: limit) })
     }
 
     public func arseek(key: String, index: Int64): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.arseek(key, index) })
+        let __r = doExecuteMaster({ c: SingleClient => c.arseek(key, index) })
+        markWriteKey(key)
+        return __r
     }
 
     public func arset(key: String, index: Int64, values: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.arset(key, index, values) })
+        let __r = doExecuteMaster({ c: SingleClient => c.arset(key, index, values) })
+        markWriteKey(key)
+        return __r
     }
 
     public func asking(): Bool {
@@ -226,47 +242,57 @@ extend MasterSlavePool <: Command {
     }
 
     public func bfAdd(key: String, item: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.bfAdd(key, item) })
+        let __r = doExecuteMaster({ c: SingleClient => c.bfAdd(key, item) })
+        markWriteKey(key)
+        return __r
     }
 
     public func bfCard(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.bfCard(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.bfCard(key) })
     }
 
     public func bfDebug(key: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.bfDebug(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.bfDebug(key) })
     }
 
     public func bfExists(key: String, item: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.bfExists(key, item) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.bfExists(key, item) })
     }
 
     public func bfInfo(key: String, capacityCapcaity!: Bool = false, sIZE!: Bool = false, fILTERS!: Bool = false, iTEMS!: Bool = false, eXPANSION!: Bool = false): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.bfInfo(key, capacityCapcaity: capacityCapcaity, sIZE: sIZE, fILTERS: fILTERS, iTEMS: iTEMS, eXPANSION: eXPANSION) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.bfInfo(key, capacityCapcaity: capacityCapcaity, sIZE: sIZE, fILTERS: fILTERS, iTEMS: iTEMS, eXPANSION: eXPANSION) })
     }
 
     public func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64 = None, error!: ?Float64 = None, expansion!: ?Int64 = None, nocreate!: Bool = false, nonscaling!: Bool = false, items!: Bool = false): ArrayList<Bool> {
-        return doExecuteMaster({ c: SingleClient => c.bfInsert(key, items2, capacity: capacity, error: error, expansion: expansion, nocreate: nocreate, nonscaling: nonscaling, items: items) })
+        let __r = doExecuteMaster({ c: SingleClient => c.bfInsert(key, items2, capacity: capacity, error: error, expansion: expansion, nocreate: nocreate, nonscaling: nonscaling, items: items) })
+        markWriteKey(key)
+        return __r
     }
 
     public func bfLoadchunk(key: String, iterator: Int64, data: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.bfLoadchunk(key, iterator, data) })
+        let __r = doExecuteMaster({ c: SingleClient => c.bfLoadchunk(key, iterator, data) })
+        markWriteKey(key)
+        return __r
     }
 
     public func bfMadd(key: String, items: Array<String>): ArrayList<Bool> {
-        return doExecuteMaster({ c: SingleClient => c.bfMadd(key, items) })
+        let __r = doExecuteMaster({ c: SingleClient => c.bfMadd(key, items) })
+        markWriteKey(key)
+        return __r
     }
 
     public func bfMexists(key: String, items: Array<String>): ArrayList<Bool> {
-        return doExecuteMaster({ c: SingleClient => c.bfMexists(key, items) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.bfMexists(key, items) })
     }
 
     public func bfReserve(key: String, errorRate: Float64, capacity: Int64, expansion!: ?Int64 = None, nonscaling!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.bfReserve(key, errorRate, capacity, expansion: expansion, nonscaling: nonscaling) })
+        let __r = doExecuteMaster({ c: SingleClient => c.bfReserve(key, errorRate, capacity, expansion: expansion, nonscaling: nonscaling) })
+        markWriteKey(key)
+        return __r
     }
 
     public func bfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
-        return doExecuteMaster({ c: SingleClient => c.bfScandump(key, iterator) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.bfScandump(key, iterator) })
     }
 
     public func bgrewriteaof(): Bool {
@@ -282,27 +308,31 @@ extend MasterSlavePool <: Command {
     }
 
     public func bitcount(key: String, start!: ?Int64 = None, end!: ?Int64 = None, byte!: Bool = false, bit!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.bitcount(key, start: start, end: end, byte: byte, bit: bit) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.bitcount(key, start: start, end: end, byte: byte, bit: bit) })
     }
 
     public func bitfield(key: String, getEncoding!: ?String = None, getOffset!: ?Int64 = None, wrap!: Bool = false, sat!: Bool = false, fail!: Bool = false, setEncoding!: ?String = None, setOffset!: ?Int64 = None, setValue!: ?Int64 = None, incrbyEncoding!: ?String = None, incrbyOffset!: ?Int64 = None, incrbyIncrement!: ?Int64 = None): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.bitfield(key, getEncoding: getEncoding, getOffset: getOffset, wrap: wrap, sat: sat, fail: fail, setEncoding: setEncoding, setOffset: setOffset, setValue: setValue, incrbyEncoding: incrbyEncoding, incrbyOffset: incrbyOffset, incrbyIncrement: incrbyIncrement) })
+        let __r = doExecuteMaster({ c: SingleClient => c.bitfield(key, getEncoding: getEncoding, getOffset: getOffset, wrap: wrap, sat: sat, fail: fail, setEncoding: setEncoding, setOffset: setOffset, setValue: setValue, incrbyEncoding: incrbyEncoding, incrbyOffset: incrbyOffset, incrbyIncrement: incrbyIncrement) })
+        markWriteKey(key)
+        return __r
     }
 
     public func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.bitfieldRo(key, encodings: encodings) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.bitfieldRo(key, encodings: encodings) })
     }
 
     public func bitop(destkey: String, keys: Array<String>, and!: Bool = false, or!: Bool = false, xor!: Bool = false, not!: Bool = false, diff!: Bool = false, diff1!: Bool = false, andor!: Bool = false, one!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.bitop(destkey, keys, and: and, or: or, xor: xor, not: not, diff: diff, diff1: diff1, andor: andor, one: one) })
+        let __r = doExecuteMaster({ c: SingleClient => c.bitop(destkey, keys, and: and, or: or, xor: xor, not: not, diff: diff, diff1: diff1, andor: andor, one: one) })
+        markWriteKeys(keys)
+        return __r
     }
 
     public func bitpos(key: String, bit: Int64, start!: ?Int64 = None, end!: ?Int64 = None, byte!: Bool = false, bit2!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.bitpos(key, bit, start: start, end: end, byte: byte, bit2: bit2) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.bitpos(key, bit, start: start, end: end, byte: byte, bit2: bit2) })
     }
 
     public func bitrangeintarray(key: String, start: Int64, end: Int64, byte!: Bool = false, bit!: Bool = false, limitCount!: ?Int64 = None, zeros!: Bool = false): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.bitrangeintarray(key, start, end, byte: byte, bit: bit, limitCount: limitCount, zeros: zeros) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.bitrangeintarray(key, start, end, byte: byte, bit: bit, limitCount: limitCount, zeros: zeros) })
     }
 
     public func bitroarop(op: String, destkey: String, keys: Array<String>): PendingReply {
@@ -314,7 +344,9 @@ extend MasterSlavePool <: Command {
     }
 
     public func blessClear(key: String, noEvict!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.blessClear(key, noEvict: noEvict) })
+        let __r = doExecuteMaster({ c: SingleClient => c.blessClear(key, noEvict: noEvict) })
+        markWriteKey(key)
+        return __r
     }
 
     public func blessGet(key: String): String {
@@ -326,7 +358,9 @@ extend MasterSlavePool <: Command {
     }
 
     public func blessSet(key: String, noEvict!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.blessSet(key, noEvict: noEvict) })
+        let __r = doExecuteMaster({ c: SingleClient => c.blessSet(key, noEvict: noEvict) })
+        markWriteKey(key)
+        return __r
     }
 
     public func blmove(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false): ?String {
@@ -334,7 +368,9 @@ extend MasterSlavePool <: Command {
     }
 
     public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
-        return doExecuteMaster({ c: SingleClient => c.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
+        let __r = doExecuteMaster({ c: SingleClient => c.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
+        markWriteKey(source)
+        return __r
     }
 
     public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
@@ -354,7 +390,9 @@ extend MasterSlavePool <: Command {
     }
 
     public func bzmove(source: String, destination: String, timeout: Duration, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?String {
-        return doExecuteMaster({ c: SingleClient => c.bzmove(source, destination, timeout, min: min, max: max, count: count) })
+        let __r = doExecuteMaster({ c: SingleClient => c.bzmove(source, destination, timeout, min: min, max: max, count: count) })
+        markWriteKey(source)
+        return __r
     }
 
     public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
@@ -370,59 +408,73 @@ extend MasterSlavePool <: Command {
     }
 
     public func cfAdd(key: String, item: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.cfAdd(key, item) })
+        let __r = doExecuteMaster({ c: SingleClient => c.cfAdd(key, item) })
+        markWriteKey(key)
+        return __r
     }
 
     public func cfAddnx(key: String, item: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.cfAddnx(key, item) })
+        let __r = doExecuteMaster({ c: SingleClient => c.cfAddnx(key, item) })
+        markWriteKey(key)
+        return __r
     }
 
     public func cfCompact(key: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.cfCompact(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.cfCompact(key) })
     }
 
     public func cfCount(key: String, item: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.cfCount(key, item) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.cfCount(key, item) })
     }
 
     public func cfDebug(key: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.cfDebug(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.cfDebug(key) })
     }
 
     public func cfDel(key: String, item: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.cfDel(key, item) })
+        let __r = doExecuteMaster({ c: SingleClient => c.cfDel(key, item) })
+        markWriteKey(key)
+        return __r
     }
 
     public func cfExists(key: String, item: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.cfExists(key, item) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.cfExists(key, item) })
     }
 
     public func cfInfo(key: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.cfInfo(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.cfInfo(key) })
     }
 
     public func cfInsert(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
-        return doExecuteMaster({ c: SingleClient => c.cfInsert(key, items2, capacity: capacity, capacity2: capacity2, nocreate: nocreate, items: items) })
+        let __r = doExecuteMaster({ c: SingleClient => c.cfInsert(key, items2, capacity: capacity, capacity2: capacity2, nocreate: nocreate, items: items) })
+        markWriteKey(key)
+        return __r
     }
 
     public func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
-        return doExecuteMaster({ c: SingleClient => c.cfInsertnx(key, items2, capacity: capacity, capacity2: capacity2, nocreate: nocreate, items: items) })
+        let __r = doExecuteMaster({ c: SingleClient => c.cfInsertnx(key, items2, capacity: capacity, capacity2: capacity2, nocreate: nocreate, items: items) })
+        markWriteKey(key)
+        return __r
     }
 
     public func cfLoadchunk(key: String, iterator: Int64, data: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.cfLoadchunk(key, iterator, data) })
+        let __r = doExecuteMaster({ c: SingleClient => c.cfLoadchunk(key, iterator, data) })
+        markWriteKey(key)
+        return __r
     }
 
     public func cfMexists(key: String, items: Array<String>): ArrayList<Bool> {
-        return doExecuteMaster({ c: SingleClient => c.cfMexists(key, items) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.cfMexists(key, items) })
     }
 
     public func cfReserve(key: String, capacity: Int64, bucketsize!: ?Int64 = None, maxiterations!: ?Int64 = None, expansion!: ?Int64 = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.cfReserve(key, capacity, bucketsize: bucketsize, maxiterations: maxiterations, expansion: expansion) })
+        let __r = doExecuteMaster({ c: SingleClient => c.cfReserve(key, capacity, bucketsize: bucketsize, maxiterations: maxiterations, expansion: expansion) })
+        markWriteKey(key)
+        return __r
     }
 
     public func cfScandump(key: String, iterator: Int64): (Int64, Array<Byte>) {
-        return doExecuteMaster({ c: SingleClient => c.cfScandump(key, iterator) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.cfScandump(key, iterator) })
     }
 
     public func client(args: Array<String>): PendingReply {
@@ -630,27 +682,35 @@ extend MasterSlavePool <: Command {
     }
 
     public func cmsIncrby(key: String, items: Array<(String, Int64)>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.cmsIncrby(key, items) })
+        let __r = doExecuteMaster({ c: SingleClient => c.cmsIncrby(key, items) })
+        markWriteKey(key)
+        return __r
     }
 
     public func cmsInfo(key: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.cmsInfo(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.cmsInfo(key) })
     }
 
     public func cmsInitbydim(key: String, width: Int64, depth: Int64, cellSize!: Bool = false, size!: ?Int64 = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.cmsInitbydim(key, width, depth, cellSize: cellSize, size: size) })
+        let __r = doExecuteMaster({ c: SingleClient => c.cmsInitbydim(key, width, depth, cellSize: cellSize, size: size) })
+        markWriteKey(key)
+        return __r
     }
 
     public func cmsInitbyprob(key: String, error: Float64, probability: Float64, cellSize!: Bool = false, size!: ?Int64 = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.cmsInitbyprob(key, error, probability, cellSize: cellSize, size: size) })
+        let __r = doExecuteMaster({ c: SingleClient => c.cmsInitbyprob(key, error, probability, cellSize: cellSize, size: size) })
+        markWriteKey(key)
+        return __r
     }
 
     public func cmsMerge(key: String, sources: Array<String>, weights!: Bool = false, weights2!: Array<Float64> = []): Bool {
-        return doExecuteMaster({ c: SingleClient => c.cmsMerge(key, sources, weights: weights, weights2: weights2) })
+        let __r = doExecuteMaster({ c: SingleClient => c.cmsMerge(key, sources, weights: weights, weights2: weights2) })
+        markWriteKey(key)
+        return __r
     }
 
     public func cmsQuery(key: String, items: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.cmsQuery(key, items) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.cmsQuery(key, items) })
     }
 
     public func command(args: Array<String>): PendingReply {
@@ -710,7 +770,9 @@ extend MasterSlavePool <: Command {
     }
 
     public func copy(source: String, destination: String, dbDestinationDb!: ?Int64 = None, replace!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.copy(source, destination, dbDestinationDb: dbDestinationDb, replace: replace) })
+        let __r = doExecuteMaster({ c: SingleClient => c.copy(source, destination, dbDestinationDb: dbDestinationDb, replace: replace) })
+        markWriteKey(source)
+        return __r
     }
 
     public func debug(args: Array<String>): PendingReply {
@@ -718,23 +780,31 @@ extend MasterSlavePool <: Command {
     }
 
     public func decr(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.decr(key) })
+        let __r = doExecuteMaster({ c: SingleClient => c.decr(key) })
+        markWriteKey(key)
+        return __r
     }
 
     public func decrby(key: String, decrement: Int64): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.decrby(key, decrement) })
+        let __r = doExecuteMaster({ c: SingleClient => c.decrby(key, decrement) })
+        markWriteKey(key)
+        return __r
     }
 
     public func del(keys: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.del(keys) })
+        let __r = doExecuteMaster({ c: SingleClient => c.del(keys) })
+        markWriteKeys(keys)
+        return __r
     }
 
     public func delex(key: String, ifeqValue!: ?String = None, ifneValue!: ?String = None, ifdeqDigest!: ?String = None, ifdneDigest!: ?String = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.delex(key, ifeqValue: ifeqValue, ifneValue: ifneValue, ifdeqDigest: ifdeqDigest, ifdneDigest: ifdneDigest) })
+        let __r = doExecuteMaster({ c: SingleClient => c.delex(key, ifeqValue: ifeqValue, ifneValue: ifneValue, ifdeqDigest: ifdeqDigest, ifdneDigest: ifdneDigest) })
+        markWriteKey(key)
+        return __r
     }
 
     public func digest(key: String): String {
-        return doExecuteMaster({ c: SingleClient => c.digest(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.digest(key) })
     }
 
     public func discard(): Bool {
@@ -742,7 +812,7 @@ extend MasterSlavePool <: Command {
     }
 
     public func dump(key: String): String {
-        return doExecuteMaster({ c: SingleClient => c.dump(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.dump(key) })
     }
 
     public func echo(message: String): String {
@@ -758,11 +828,11 @@ extend MasterSlavePool <: Command {
     }
 
     public func evalshaRo(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        return doExecuteMaster({ c: SingleClient => c.evalshaRo(sha1, keys: keys, args: args) })
+        return doExecuteRead(None, { c: SingleClient => c.evalshaRo(sha1, keys: keys, args: args) })
     }
 
     public func evalRo(script: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        return doExecuteMaster({ c: SingleClient => c.evalRo(script, keys: keys, args: args) })
+        return doExecuteRead(None, { c: SingleClient => c.evalRo(script, keys: keys, args: args) })
     }
 
     public func exec(): PendingReply {
@@ -770,19 +840,23 @@ extend MasterSlavePool <: Command {
     }
 
     public func exists(keys: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.exists(keys) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.exists(keys) })
     }
 
     public func expire(key: String, seconds: Int64, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.expire(key, seconds, nx: nx, xx: xx, gt: gt, lt: lt) })
+        let __r = doExecuteMaster({ c: SingleClient => c.expire(key, seconds, nx: nx, xx: xx, gt: gt, lt: lt) })
+        markWriteKey(key)
+        return __r
     }
 
     public func expireat(key: String, unixTimeSeconds: Int64, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.expireat(key, unixTimeSeconds, nx: nx, xx: xx, gt: gt, lt: lt) })
+        let __r = doExecuteMaster({ c: SingleClient => c.expireat(key, unixTimeSeconds, nx: nx, xx: xx, gt: gt, lt: lt) })
+        markWriteKey(key)
+        return __r
     }
 
     public func expiretime(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.expiretime(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.expiretime(key) })
     }
 
     public func failover(toHost!: ?String = None, toPort!: ?Int64 = None, toForce!: Bool = false, abort!: Bool = false, timeoutMilliseconds!: ?Int64 = None): Bool {
@@ -794,155 +868,175 @@ extend MasterSlavePool <: Command {
     }
 
     public func fcallRo(function: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        return doExecuteMaster({ c: SingleClient => c.fcallRo(function, keys: keys, args: args) })
+        return doExecuteRead(None, { c: SingleClient => c.fcallRo(function, keys: keys, args: args) })
     }
 
     public func flushdb(async!: Bool = false, sync!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.flushdb(async: async, sync: sync) })
+        let __r = doExecuteMaster({ c: SingleClient => c.flushdb(async: async, sync: sync) })
+        return __r
     }
 
     public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): ArrayList<HashMap<String, String>> {
-        return doExecuteMaster({ c: SingleClient => c.ftAggregate(index, query, verbatim: verbatim, counts: counts, timeout: timeout, loadall: loadall, groupbyNargs: groupbyNargs, propertys: propertys, reduceToken: reduceToken, count: count, countDistinct: countDistinct, countDistinctish: countDistinctish, sum: sum, min: min, max: max, avg: avg, stddev: stddev, quantile: quantile, tolist: tolist, firstValue: firstValue, randomSample: randomSample, nargs: nargs, args: args, collectToken: collectToken, nargs2: nargs2, fields: fields, fieldsall: fieldsall, sortbyToken: sortbyToken, nargs3: nargs3, fields2: fields2, limitToken: limitToken, offset: offset, count2: count2, distinct: distinct, asCmdName: asCmdName, sortbyNargs: sortbyNargs, propertys2: propertys2, maxNum: maxNum, expressions: expressions, limit: limit, offset2: offset2, num: num, filter: filter, withcursor: withcursor, countReadSize: countReadSize, maxidleIdleTime: maxidleIdleTime, params: params, nargs4: nargs4, names: names, dialect: dialect) })
+        return doExecuteRead(None, { c: SingleClient => c.ftAggregate(index, query, verbatim: verbatim, counts: counts, timeout: timeout, loadall: loadall, groupbyNargs: groupbyNargs, propertys: propertys, reduceToken: reduceToken, count: count, countDistinct: countDistinct, countDistinctish: countDistinctish, sum: sum, min: min, max: max, avg: avg, stddev: stddev, quantile: quantile, tolist: tolist, firstValue: firstValue, randomSample: randomSample, nargs: nargs, args: args, collectToken: collectToken, nargs2: nargs2, fields: fields, fieldsall: fieldsall, sortbyToken: sortbyToken, nargs3: nargs3, fields2: fields2, limitToken: limitToken, offset: offset, count2: count2, distinct: distinct, asCmdName: asCmdName, sortbyNargs: sortbyNargs, propertys2: propertys2, maxNum: maxNum, expressions: expressions, limit: limit, offset2: offset2, num: num, filter: filter, withcursor: withcursor, countReadSize: countReadSize, maxidleIdleTime: maxidleIdleTime, params: params, nargs4: nargs4, names: names, dialect: dialect) })
     }
 
     public func ftAliasadd(alias: String, index: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftAliasadd(alias, index) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftAliasadd(alias, index) })
+        return __r
     }
 
     public func ftAliasdel(alias: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftAliasdel(alias) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftAliasdel(alias) })
+        return __r
     }
 
     public func ftAliaslist(index: String): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.ftAliaslist(index) })
+        return doExecuteRead(None, { c: SingleClient => c.ftAliaslist(index) })
     }
 
     public func ftAliasupdate(alias: String, index: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftAliasupdate(alias, index) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftAliasupdate(alias, index) })
+        return __r
     }
 
     public func ftAlter(index: String, field: String, options: String, skipinitialscan!: Bool = false, schema!: Bool = false, add!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftAlter(index, field, options, skipinitialscan: skipinitialscan, schema: schema, add: add) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftAlter(index, field, options, skipinitialscan: skipinitialscan, schema: schema, add: add) })
+        return __r
     }
 
     public func ftConfigGet(option: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.ftConfigGet(option) })
+        return doExecuteRead(None, { c: SingleClient => c.ftConfigGet(option) })
     }
 
     public func ftConfigHelp(option: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.ftConfigHelp(option) })
+        return doExecuteRead(None, { c: SingleClient => c.ftConfigHelp(option) })
     }
 
     public func ftConfigSet(option: String, value: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftConfigSet(option, value) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftConfigSet(option, value) })
+        return __r
     }
 
     public func ftCreate(index: String, fieldName: String, hash!: Bool = false, json!: Bool = false, enable!: Bool = false, disable!: Bool = false, prefixs!: Array<String> = [], filter!: ?String = None, languageDefaultLang!: ?String = None, languageFieldLangAttribute!: ?String = None, scoreDefaultScore!: ?Float64 = None, scoreFieldScoreAttribute!: ?String = None, payloadFieldPayloadAttribute!: ?String = None, maxtextfields!: Bool = false, temporarySeconds!: ?Float64 = None, nooffsets!: Bool = false, nohl!: Bool = false, nofields!: Bool = false, nofreqs!: Bool = false, stopwordsStopwords!: Array<String> = [], skipinitialscan!: Bool = false, schema!: Bool = false, asCmdAlias!: ?String = None, text!: Bool = false, tag!: Bool = false, numeric!: Bool = false, geo!: Bool = false, geoshape!: Bool = false, vector!: Bool = false, withsuffixtrie!: Bool = false, iNDEXEMPTY!: Bool = false, indexmissing!: Bool = false, sortable!: Bool = false, uNF!: Bool = false, noindex!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftCreate(index, fieldName, hash: hash, json: json, enable: enable, disable: disable, prefixs: prefixs, filter: filter, languageDefaultLang: languageDefaultLang, languageFieldLangAttribute: languageFieldLangAttribute, scoreDefaultScore: scoreDefaultScore, scoreFieldScoreAttribute: scoreFieldScoreAttribute, payloadFieldPayloadAttribute: payloadFieldPayloadAttribute, maxtextfields: maxtextfields, temporarySeconds: temporarySeconds, nooffsets: nooffsets, nohl: nohl, nofields: nofields, nofreqs: nofreqs, stopwordsStopwords: stopwordsStopwords, skipinitialscan: skipinitialscan, schema: schema, asCmdAlias: asCmdAlias, text: text, tag: tag, numeric: numeric, geo: geo, geoshape: geoshape, vector: vector, withsuffixtrie: withsuffixtrie, iNDEXEMPTY: iNDEXEMPTY, indexmissing: indexmissing, sortable: sortable, uNF: uNF, noindex: noindex) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftCreate(index, fieldName, hash: hash, json: json, enable: enable, disable: disable, prefixs: prefixs, filter: filter, languageDefaultLang: languageDefaultLang, languageFieldLangAttribute: languageFieldLangAttribute, scoreDefaultScore: scoreDefaultScore, scoreFieldScoreAttribute: scoreFieldScoreAttribute, payloadFieldPayloadAttribute: payloadFieldPayloadAttribute, maxtextfields: maxtextfields, temporarySeconds: temporarySeconds, nooffsets: nooffsets, nohl: nohl, nofields: nofields, nofreqs: nofreqs, stopwordsStopwords: stopwordsStopwords, skipinitialscan: skipinitialscan, schema: schema, asCmdAlias: asCmdAlias, text: text, tag: tag, numeric: numeric, geo: geo, geoshape: geoshape, vector: vector, withsuffixtrie: withsuffixtrie, iNDEXEMPTY: iNDEXEMPTY, indexmissing: indexmissing, sortable: sortable, uNF: uNF, noindex: noindex) })
+        return __r
     }
 
     public func ftCursorDel(index: String, cursorId: Int64): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.ftCursorDel(index, cursorId) })
+        return doExecuteRead(None, { c: SingleClient => c.ftCursorDel(index, cursorId) })
     }
 
     public func ftCursorRead(index: String, cursorId: Int64, countReadSize!: ?Int64 = None): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.ftCursorRead(index, cursorId, countReadSize: countReadSize) })
+        return doExecuteRead(None, { c: SingleClient => c.ftCursorRead(index, cursorId, countReadSize: countReadSize) })
     }
 
     public func ftDictadd(dict: String, terms: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.ftDictadd(dict, terms) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftDictadd(dict, terms) })
+        return __r
     }
 
     public func ftDictdel(dict: String, terms: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.ftDictdel(dict, terms) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftDictdel(dict, terms) })
+        return __r
     }
 
     public func ftDictdump(dict: String): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.ftDictdump(dict) })
+        return doExecuteRead(None, { c: SingleClient => c.ftDictdump(dict) })
     }
 
     public func ftDropindex(index: String, ddDeleteDocs!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftDropindex(index, ddDeleteDocs: ddDeleteDocs) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftDropindex(index, ddDeleteDocs: ddDeleteDocs) })
+        return __r
     }
 
     public func ftExplain(index: String, query: String, dialect!: ?Int64 = None): String {
-        return doExecuteMaster({ c: SingleClient => c.ftExplain(index, query, dialect: dialect) })
+        return doExecuteRead(None, { c: SingleClient => c.ftExplain(index, query, dialect: dialect) })
     }
 
     public func ftExplaincli(index: String, query: String, dialect!: ?Int64 = None): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.ftExplaincli(index, query, dialect: dialect) })
+        return doExecuteRead(None, { c: SingleClient => c.ftExplaincli(index, query, dialect: dialect) })
     }
 
     public func ftHybrid(index: String, query: String, field: String, vector: String, search!: Bool = false, scorer!: ?String = None, yieldScoreAs!: ?String = None, vsim!: Bool = false, knn!: Bool = false, count!: ?Int64 = None, k!: ?Int64 = None, efRuntime!: ?Int64 = None, rerank!: ?String = None, shardKRatio!: ?Float64 = None, yieldScoreAs2!: ?String = None, range!: Bool = false, count2!: ?Int64 = None, radius!: ?Float64 = None, epsilon!: ?Float64 = None, rerank2!: ?String = None, yieldScoreAs3!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batches!: Bool = false, batchSizeValue!: ?Int64 = None, combine!: Bool = false, rrf!: Bool = false, count3!: ?Int64 = None, constant!: ?Float64 = None, window!: ?Int64 = None, linear!: Bool = false, count4!: ?Int64 = None, alpha!: ?Float64 = None, beta!: ?Float64 = None, window2!: ?Int64 = None, yieldScoreAs4!: ?String = None, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupby!: Bool = false, nproperties!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count5!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs2!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs3!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs4!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset2!: ?Int64 = None, count6!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, expressions!: Array<(String, String)> = [], filter!: ?String = None): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.ftHybrid(index, query, field, vector, search: search, scorer: scorer, yieldScoreAs: yieldScoreAs, vsim: vsim, knn: knn, count: count, k: k, efRuntime: efRuntime, rerank: rerank, shardKRatio: shardKRatio, yieldScoreAs2: yieldScoreAs2, range: range, count2: count2, radius: radius, epsilon: epsilon, rerank2: rerank2, yieldScoreAs3: yieldScoreAs3, filterCount: filterCount, filterExpression: filterExpression, filterAdhoc: filterAdhoc, batches: batches, batchSizeValue: batchSizeValue, combine: combine, rrf: rrf, count3: count3, constant: constant, window: window, linear: linear, count4: count4, alpha: alpha, beta: beta, window2: window2, yieldScoreAs4: yieldScoreAs4, limit: limit, offset: offset, num: num, sortby: sortby, asc: asc, desc: desc, nosort: nosort, explainscore: explainscore, params: params, nargs: nargs, names: names, timeout: timeout, format: format, counts: counts, loadall: loadall, groupby: groupby, nproperties: nproperties, propertys: propertys, reduceToken: reduceToken, count5: count5, countDistinct: countDistinct, countDistinctish: countDistinctish, sum: sum, min: min, max: max, avg: avg, stddev: stddev, quantile: quantile, tolist: tolist, firstValue: firstValue, randomSample: randomSample, nargs2: nargs2, args: args, collectToken: collectToken, nargs3: nargs3, fields: fields, fieldsall: fieldsall, sortbyToken: sortbyToken, nargs4: nargs4, fields2: fields2, limitToken: limitToken, offset2: offset2, count6: count6, distinct: distinct, asCmdName: asCmdName, expressions: expressions, filter: filter) })
+        return doExecuteRead(None, { c: SingleClient => c.ftHybrid(index, query, field, vector, search: search, scorer: scorer, yieldScoreAs: yieldScoreAs, vsim: vsim, knn: knn, count: count, k: k, efRuntime: efRuntime, rerank: rerank, shardKRatio: shardKRatio, yieldScoreAs2: yieldScoreAs2, range: range, count2: count2, radius: radius, epsilon: epsilon, rerank2: rerank2, yieldScoreAs3: yieldScoreAs3, filterCount: filterCount, filterExpression: filterExpression, filterAdhoc: filterAdhoc, batches: batches, batchSizeValue: batchSizeValue, combine: combine, rrf: rrf, count3: count3, constant: constant, window: window, linear: linear, count4: count4, alpha: alpha, beta: beta, window2: window2, yieldScoreAs4: yieldScoreAs4, limit: limit, offset: offset, num: num, sortby: sortby, asc: asc, desc: desc, nosort: nosort, explainscore: explainscore, params: params, nargs: nargs, names: names, timeout: timeout, format: format, counts: counts, loadall: loadall, groupby: groupby, nproperties: nproperties, propertys: propertys, reduceToken: reduceToken, count5: count5, countDistinct: countDistinct, countDistinctish: countDistinctish, sum: sum, min: min, max: max, avg: avg, stddev: stddev, quantile: quantile, tolist: tolist, firstValue: firstValue, randomSample: randomSample, nargs2: nargs2, args: args, collectToken: collectToken, nargs3: nargs3, fields: fields, fieldsall: fieldsall, sortbyToken: sortbyToken, nargs4: nargs4, fields2: fields2, limitToken: limitToken, offset2: offset2, count6: count6, distinct: distinct, asCmdName: asCmdName, expressions: expressions, filter: filter) })
     }
 
     public func ftInfo(index: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.ftInfo(index) })
+        return doExecuteRead(None, { c: SingleClient => c.ftInfo(index) })
     }
 
     public func ftProfile(index: String, query: String, search!: Bool = false, aggregate!: Bool = false, hybrid!: Bool = false, limited!: Bool = false, queryword!: Bool = false): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.ftProfile(index, query, search: search, aggregate: aggregate, hybrid: hybrid, limited: limited, queryword: queryword) })
+        return doExecuteRead(None, { c: SingleClient => c.ftProfile(index, query, search: search, aggregate: aggregate, hybrid: hybrid, limited: limited, queryword: queryword) })
     }
 
     public func ftSearch(index: String, query: String, nocontent!: Bool = false, verbatim!: Bool = false, nostopwords!: Bool = false, withscores!: Bool = false, withpayloads!: Bool = false, withsortkeys!: Bool = false, filterNumericField!: ?String = None, min!: ?Float64 = None, max!: ?Float64 = None, geofilterGeoField!: ?String = None, lon!: ?Float64 = None, lat!: ?Float64 = None, radius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, mi!: Bool = false, ft!: Bool = false, counts!: Array<(String, String)> = [], counts2!: Array<(String, String)> = [], counts3!: Array<(String, String)> = [], summarize!: Bool = false, counts4!: Array<(String, String)> = [], fragsNum!: ?Int64 = None, lenFragsize!: ?Int64 = None, separator!: ?String = None, highlight!: Bool = false, counts5!: Array<(String, String)> = [], tags!: Bool = false, openCmd!: ?String = None, close!: ?String = None, slop!: ?Int64 = None, timeout!: ?Duration = None, inorder!: Bool = false, language!: ?String = None, expander!: ?String = None, scorer!: ?String = None, explainscore!: Bool = false, payload!: ?String = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): SearchResult {
-        return doExecuteMaster({ c: SingleClient => c.ftSearch(index, query, nocontent: nocontent, verbatim: verbatim, nostopwords: nostopwords, withscores: withscores, withpayloads: withpayloads, withsortkeys: withsortkeys, filterNumericField: filterNumericField, min: min, max: max, geofilterGeoField: geofilterGeoField, lon: lon, lat: lat, radius: radius, m: m, km: km, mi: mi, ft: ft, counts: counts, counts2: counts2, counts3: counts3, summarize: summarize, counts4: counts4, fragsNum: fragsNum, lenFragsize: lenFragsize, separator: separator, highlight: highlight, counts5: counts5, tags: tags, openCmd: openCmd, close: close, slop: slop, timeout: timeout, inorder: inorder, language: language, expander: expander, scorer: scorer, explainscore: explainscore, payload: payload, sortby: sortby, asc: asc, desc: desc, limit: limit, offset: offset, num: num, params: params, nargs: nargs, names: names, dialect: dialect) })
+        return doExecuteRead(None, { c: SingleClient => c.ftSearch(index, query, nocontent: nocontent, verbatim: verbatim, nostopwords: nostopwords, withscores: withscores, withpayloads: withpayloads, withsortkeys: withsortkeys, filterNumericField: filterNumericField, min: min, max: max, geofilterGeoField: geofilterGeoField, lon: lon, lat: lat, radius: radius, m: m, km: km, mi: mi, ft: ft, counts: counts, counts2: counts2, counts3: counts3, summarize: summarize, counts4: counts4, fragsNum: fragsNum, lenFragsize: lenFragsize, separator: separator, highlight: highlight, counts5: counts5, tags: tags, openCmd: openCmd, close: close, slop: slop, timeout: timeout, inorder: inorder, language: language, expander: expander, scorer: scorer, explainscore: explainscore, payload: payload, sortby: sortby, asc: asc, desc: desc, limit: limit, offset: offset, num: num, params: params, nargs: nargs, names: names, dialect: dialect) })
     }
 
     public func ftSpellcheck(index: String, query: String, distance!: ?Int64 = None, termsInclude!: Bool = false, termsExclude!: Bool = false, termsDictionary!: ?String = None, terms!: Array<String> = [], dialect!: ?Int64 = None): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.ftSpellcheck(index, query, distance: distance, termsInclude: termsInclude, termsExclude: termsExclude, termsDictionary: termsDictionary, terms: terms, dialect: dialect) })
+        return doExecuteRead(None, { c: SingleClient => c.ftSpellcheck(index, query, distance: distance, termsInclude: termsInclude, termsExclude: termsExclude, termsDictionary: termsDictionary, terms: terms, dialect: dialect) })
     }
 
     public func ftSugadd(key: String, string: String, score: Float64, incr!: Bool = false, payload!: ?String = None): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.ftSugadd(key, string, score, incr: incr, payload: payload) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftSugadd(key, string, score, incr: incr, payload: payload) })
+        markWriteKey(key)
+        return __r
     }
 
     public func ftSugdel(key: String, string: String): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.ftSugdel(key, string) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftSugdel(key, string) })
+        markWriteKey(key)
+        return __r
     }
 
     public func ftSugget(key: String, prefix: String, fuzzy!: Bool = false, withscores!: Bool = false, withpayloads!: Bool = false, max!: ?Int64 = None): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.ftSugget(key, prefix, fuzzy: fuzzy, withscores: withscores, withpayloads: withpayloads, max: max) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.ftSugget(key, prefix, fuzzy: fuzzy, withscores: withscores, withpayloads: withpayloads, max: max) })
     }
 
     public func ftSuglen(key: String): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.ftSuglen(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.ftSuglen(key) })
     }
 
     public func ftSyndump(index: String): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.ftSyndump(index) })
+        return doExecuteRead(None, { c: SingleClient => c.ftSyndump(index) })
     }
 
     public func ftSynupdate(index: String, synonymGroupId: String, terms: Array<String>, skipinitialscan!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftSynupdate(index, synonymGroupId, terms, skipinitialscan: skipinitialscan) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftSynupdate(index, synonymGroupId, terms, skipinitialscan: skipinitialscan) })
+        return __r
     }
 
     public func ftTagvals(index: String, fieldName: String): String {
-        return doExecuteMaster({ c: SingleClient => c.ftTagvals(index, fieldName) })
+        return doExecuteRead(None, { c: SingleClient => c.ftTagvals(index, fieldName) })
     }
 
     public func ftAliasaddifnx(alias: String, index: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftAliasaddifnx(alias, index) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftAliasaddifnx(alias, index) })
+        return __r
     }
 
     public func ftAliasdelifx(alias: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftAliasdelifx(alias) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftAliasdelifx(alias) })
+        return __r
     }
 
     public func ftAlterifnx(index: String, field: String, options: String, skipinitialscan!: Bool = false, schema!: Bool = false, add!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftAlterifnx(index, field, options, skipinitialscan: skipinitialscan, schema: schema, add: add) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftAlterifnx(index, field, options, skipinitialscan: skipinitialscan, schema: schema, add: add) })
+        return __r
     }
 
     public func ftCreateifnx(index: String, fieldName: String, hash!: Bool = false, json!: Bool = false, enable!: Bool = false, disable!: Bool = false, prefixs!: Array<String> = [], filter!: ?String = None, languageDefaultLang!: ?String = None, languageFieldLangAttribute!: ?String = None, scoreDefaultScore!: ?Float64 = None, scoreFieldScoreAttribute!: ?String = None, payloadFieldPayloadAttribute!: ?String = None, maxtextfields!: Bool = false, temporarySeconds!: ?Float64 = None, nooffsets!: Bool = false, nohl!: Bool = false, nofields!: Bool = false, nofreqs!: Bool = false, stopwordsStopwords!: Array<String> = [], skipinitialscan!: Bool = false, schema!: Bool = false, asCmdAlias!: ?String = None, text!: Bool = false, tag!: Bool = false, numeric!: Bool = false, geo!: Bool = false, geoshape!: Bool = false, vector!: Bool = false, withsuffixtrie!: Bool = false, iNDEXEMPTY!: Bool = false, indexmissing!: Bool = false, sortable!: Bool = false, uNF!: Bool = false, noindex!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftCreateifnx(index, fieldName, hash: hash, json: json, enable: enable, disable: disable, prefixs: prefixs, filter: filter, languageDefaultLang: languageDefaultLang, languageFieldLangAttribute: languageFieldLangAttribute, scoreDefaultScore: scoreDefaultScore, scoreFieldScoreAttribute: scoreFieldScoreAttribute, payloadFieldPayloadAttribute: payloadFieldPayloadAttribute, maxtextfields: maxtextfields, temporarySeconds: temporarySeconds, nooffsets: nooffsets, nohl: nohl, nofields: nofields, nofreqs: nofreqs, stopwordsStopwords: stopwordsStopwords, skipinitialscan: skipinitialscan, schema: schema, asCmdAlias: asCmdAlias, text: text, tag: tag, numeric: numeric, geo: geo, geoshape: geoshape, vector: vector, withsuffixtrie: withsuffixtrie, iNDEXEMPTY: iNDEXEMPTY, indexmissing: indexmissing, sortable: sortable, uNF: uNF, noindex: noindex) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftCreateifnx(index, fieldName, hash: hash, json: json, enable: enable, disable: disable, prefixs: prefixs, filter: filter, languageDefaultLang: languageDefaultLang, languageFieldLangAttribute: languageFieldLangAttribute, scoreDefaultScore: scoreDefaultScore, scoreFieldScoreAttribute: scoreFieldScoreAttribute, payloadFieldPayloadAttribute: payloadFieldPayloadAttribute, maxtextfields: maxtextfields, temporarySeconds: temporarySeconds, nooffsets: nooffsets, nohl: nohl, nofields: nofields, nofreqs: nofreqs, stopwordsStopwords: stopwordsStopwords, skipinitialscan: skipinitialscan, schema: schema, asCmdAlias: asCmdAlias, text: text, tag: tag, numeric: numeric, geo: geo, geoshape: geoshape, vector: vector, withsuffixtrie: withsuffixtrie, iNDEXEMPTY: iNDEXEMPTY, indexmissing: indexmissing, sortable: sortable, uNF: uNF, noindex: noindex) })
+        return __r
     }
 
     public func ftDropindexifx(index: String, ddDeleteDocs!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftDropindexifx(index, ddDeleteDocs: ddDeleteDocs) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftDropindexifx(index, ddDeleteDocs: ddDeleteDocs) })
+        return __r
     }
 
     public func ftList(withclusterstate!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.ftList(withclusterstate: withclusterstate) })
+        return doExecuteRead(None, { c: SingleClient => c.ftList(withclusterstate: withclusterstate) })
     }
 
     public func function(args: Array<String>): PendingReply {
@@ -950,7 +1044,8 @@ extend MasterSlavePool <: Command {
     }
 
     public func functionDelete(libraryName: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.functionDelete(libraryName) })
+        let __r = doExecuteMaster({ c: SingleClient => c.functionDelete(libraryName) })
+        return __r
     }
 
     public func functionDump(): Array<Byte> {
@@ -958,7 +1053,8 @@ extend MasterSlavePool <: Command {
     }
 
     public func functionFlush(async!: Bool = false, sync!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.functionFlush(async: async, sync: sync) })
+        let __r = doExecuteMaster({ c: SingleClient => c.functionFlush(async: async, sync: sync) })
+        return __r
     }
 
     public func functionHelp(): ArrayList<String> {
@@ -974,11 +1070,13 @@ extend MasterSlavePool <: Command {
     }
 
     public func functionLoad(functionCode: String, replace!: Bool = false): String {
-        return doExecuteMaster({ c: SingleClient => c.functionLoad(functionCode, replace: replace) })
+        let __r = doExecuteMaster({ c: SingleClient => c.functionLoad(functionCode, replace: replace) })
+        return __r
     }
 
     public func functionRestore(serializedValue: String, flush!: Bool = false, append!: Bool = false, replace!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.functionRestore(serializedValue, flush: flush, append: append, replace: replace) })
+        let __r = doExecuteMaster({ c: SingleClient => c.functionRestore(serializedValue, flush: flush, append: append, replace: replace) })
+        return __r
     }
 
     public func functionStats(): HashMap<String, String> {
@@ -986,71 +1084,87 @@ extend MasterSlavePool <: Command {
     }
 
     public func geoadd(key: String, longitude: Float64, latitude: Float64, member: String, nx!: Bool = false, xx!: Bool = false, change!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.geoadd(key, longitude, latitude, member, nx: nx, xx: xx, change: change) })
+        let __r = doExecuteMaster({ c: SingleClient => c.geoadd(key, longitude, latitude, member, nx: nx, xx: xx, change: change) })
+        markWriteKey(key)
+        return __r
     }
 
     public func geodist(key: String, member1: String, member2: String, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false): ?Float64 {
-        return doExecuteMaster({ c: SingleClient => c.geodist(key, member1, member2, m: m, km: km, ft: ft, mi: mi) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.geodist(key, member1, member2, m: m, km: km, ft: ft, mi: mi) })
     }
 
     public func geohash(key: String, members!: Array<String> = []): ArrayList<?String> {
-        return doExecuteMaster({ c: SingleClient => c.geohash(key, members: members) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.geohash(key, members: members) })
     }
 
     public func geopos(key: String, members!: Array<String> = []): ArrayList<?(Float64, Float64)> {
-        return doExecuteMaster({ c: SingleClient => c.geopos(key, members: members) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.geopos(key, members: members) })
     }
 
     public func georadius(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.georadius(key, longitude, latitude, radius, m: m, km: km, ft: ft, mi: mi, count: count, any: any, asc: asc, desc: desc) })
+        let __r = doExecuteMaster({ c: SingleClient => c.georadius(key, longitude, latitude, radius, m: m, km: km, ft: ft, mi: mi, count: count, any: any, asc: asc, desc: desc) })
+        markWriteKey(key)
+        return __r
     }
 
     public func georadiusbymember(key: String, member: String, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.georadiusbymember(key, member, radius, m: m, km: km, ft: ft, mi: mi, count: count, any: any, asc: asc, desc: desc) })
+        let __r = doExecuteMaster({ c: SingleClient => c.georadiusbymember(key, member, radius, m: m, km: km, ft: ft, mi: mi, count: count, any: any, asc: asc, desc: desc) })
+        markWriteKey(key)
+        return __r
     }
 
     public func georadiusbymemberRo(key: String, member: String, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.georadiusbymemberRo(key, member, radius, m: m, km: km, ft: ft, mi: mi, count: count, any: any, asc: asc, desc: desc) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.georadiusbymemberRo(key, member, radius, m: m, km: km, ft: ft, mi: mi, count: count, any: any, asc: asc, desc: desc) })
     }
 
     public func georadiusRo(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.georadiusRo(key, longitude, latitude, radius, m: m, km: km, ft: ft, mi: mi, count: count, any: any, asc: asc, desc: desc) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.georadiusRo(key, longitude, latitude, radius, m: m, km: km, ft: ft, mi: mi, count: count, any: any, asc: asc, desc: desc) })
     }
 
     public func geosearch(key: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.geosearch(key, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.geosearch(key, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any) })
     }
 
     public func geosearchstore(destination: String, source: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false, storedist!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.geosearchstore(destination, source, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any, storedist: storedist) })
+        let __r = doExecuteMaster({ c: SingleClient => c.geosearchstore(destination, source, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any, storedist: storedist) })
+        markWriteKey(destination)
+        return __r
     }
 
     public func get(key: String): ?String {
-        return doExecuteMaster({ c: SingleClient => c.get(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.get(key) })
     }
 
     public func getbit(key: String, offset: Int64): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.getbit(key, offset) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.getbit(key, offset) })
     }
 
     public func getdel(key: String): ?String {
-        return doExecuteMaster({ c: SingleClient => c.getdel(key) })
+        let __r = doExecuteMaster({ c: SingleClient => c.getdel(key) })
+        markWriteKey(key)
+        return __r
     }
 
     public func getex(key: String, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false): ?String {
-        return doExecuteMaster({ c: SingleClient => c.getex(key, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, persist: persist) })
+        let __r = doExecuteMaster({ c: SingleClient => c.getex(key, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, persist: persist) })
+        markWriteKey(key)
+        return __r
     }
 
     public func getrange(key: String, start: Int64, end: Int64): ?String {
-        return doExecuteMaster({ c: SingleClient => c.getrange(key, start, end) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.getrange(key, start, end) })
     }
 
     public func getset(key: String, value: String): ?String {
-        return doExecuteMaster({ c: SingleClient => c.getset(key, value) })
+        let __r = doExecuteMaster({ c: SingleClient => c.getset(key, value) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hdel(key: String, fields: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.hdel(key, fields) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hdel(key, fields) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hello(protover!: ?Int64 = None, authUsername!: ?String = None, authPassword!: ?String = None, setnameClientname!: ?String = None): HashMap<String, String> {
@@ -1058,35 +1172,43 @@ extend MasterSlavePool <: Command {
     }
 
     public func hexists(key: String, field: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.hexists(key, field) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hexists(key, field) })
     }
 
     public func hexpire(key: String, seconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.hexpire(key, seconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hexpire(key, seconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hexpireat(key: String, unixTimeSeconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.hexpireat(key, unixTimeSeconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hexpireat(key, unixTimeSeconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.hexpiretime(key, fieldsFields) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hexpiretime(key, fieldsFields) })
     }
 
     public func hget(key: String, field: String): ?String {
-        return doExecuteMaster({ c: SingleClient => c.hget(key, field) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hget(key, field) })
     }
 
     public func hgetall(key: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.hgetall(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hgetall(key) })
     }
 
     public func hgetdel(key: String, fieldsFields: Array<String>): ArrayList<?String> {
-        return doExecuteMaster({ c: SingleClient => c.hgetdel(key, fieldsFields) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hgetdel(key, fieldsFields) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hgetex(key: String, fieldsFields: Array<String>, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false): ArrayList<?String> {
-        return doExecuteMaster({ c: SingleClient => c.hgetex(key, fieldsFields, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, persist: persist) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hgetex(key, fieldsFields, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, persist: persist) })
+        markWriteKey(key)
+        return __r
     }
 
     public func himport(args: Array<String>): PendingReply {
@@ -1106,31 +1228,39 @@ extend MasterSlavePool <: Command {
     }
 
     public func himportSet(key: String, fieldsetName: String, values: Array<String>): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.himportSet(key, fieldsetName, values) })
+        let __r = doExecuteMaster({ c: SingleClient => c.himportSet(key, fieldsetName, values) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hincrby(key: String, field: String, increment: Int64): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.hincrby(key, field, increment) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hincrby(key, field, increment) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hincrbyfloat(key: String, field: String, increment: Float64): Float64 {
-        return doExecuteMaster({ c: SingleClient => c.hincrbyfloat(key, field, increment) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hincrbyfloat(key, field, increment) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hkeys(key: String): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.hkeys(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hkeys(key) })
     }
 
     public func hlen(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.hlen(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hlen(key) })
     }
 
     public func hmget(key: String, fields: Array<String>): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.hmget(key, fields) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hmget(key, fields) })
     }
 
     public func hmset(key: String, fields: Array<(String, String)>): Bool {
-        return doExecuteMaster({ c: SingleClient => c.hmset(key, fields) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hmset(key, fields) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hotkeys(args: Array<String>): PendingReply {
@@ -1158,71 +1288,91 @@ extend MasterSlavePool <: Command {
     }
 
     public func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.hpersist(key, fieldsFields) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hpersist(key, fieldsFields) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.hpexpire(key, milliseconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hpexpire(key, milliseconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hpexpireat(key: String, unixTimeMilliseconds: Int64, fieldsFields: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.hpexpireat(key, unixTimeMilliseconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hpexpireat(key, unixTimeMilliseconds, fieldsFields, nx: nx, xx: xx, gt: gt, lt: lt) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.hpexpiretime(key, fieldsFields) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hpexpiretime(key, fieldsFields) })
     }
 
     public func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.hpttl(key, fieldsFields) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hpttl(key, fieldsFields) })
     }
 
     public func hrandfield(key: String): ?String {
-        return doExecuteMaster({ c: SingleClient => c.hrandfield(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hrandfield(key) })
     }
 
     public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, novalues!: Bool = false): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.hscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count, novalues: novalues) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count, novalues: novalues) })
     }
 
     public func hset(key: String, fields: Array<(String, String)>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.hset(key, fields) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hset(key, fields) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hsetex(key: String, numfields: Array<(Int64, String)>, fnx!: Bool = false, fxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.hsetex(key, numfields, fnx: fnx, fxx: fxx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hsetex(key, numfields, fnx: fnx, fxx: fxx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hsetnx(key: String, field: String, value: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.hsetnx(key, field, value) })
+        let __r = doExecuteMaster({ c: SingleClient => c.hsetnx(key, field, value) })
+        markWriteKey(key)
+        return __r
     }
 
     public func hstrlen(key: String, field: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.hstrlen(key, field) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hstrlen(key, field) })
     }
 
     public func httl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.httl(key, fieldsFields) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.httl(key, fieldsFields) })
     }
 
     public func hvals(key: String): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.hvals(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.hvals(key) })
     }
 
     public func incr(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.incr(key) })
+        let __r = doExecuteMaster({ c: SingleClient => c.incr(key) })
+        markWriteKey(key)
+        return __r
     }
 
     public func incrby(key: String, increment: Int64): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.incrby(key, increment) })
+        let __r = doExecuteMaster({ c: SingleClient => c.incrby(key, increment) })
+        markWriteKey(key)
+        return __r
     }
 
     public func incrbyfloat(key: String, increment: Float64): Float64 {
-        return doExecuteMaster({ c: SingleClient => c.incrbyfloat(key, increment) })
+        let __r = doExecuteMaster({ c: SingleClient => c.incrbyfloat(key, increment) })
+        markWriteKey(key)
+        return __r
     }
 
     public func increx(key: String, byfloatFloat!: ?Float64 = None, byintInteger!: ?Int64 = None, saturate!: Bool = false, lboundLowerbound!: ?String = None, uboundUpperbound!: ?String = None, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, persist!: Bool = false, enx!: Bool = false): ?Int64 {
-        return doExecuteMaster({ c: SingleClient => c.increx(key, byfloatFloat: byfloatFloat, byintInteger: byintInteger, saturate: saturate, lboundLowerbound: lboundLowerbound, uboundUpperbound: uboundUpperbound, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, persist: persist, enx: enx) })
+        let __r = doExecuteMaster({ c: SingleClient => c.increx(key, byfloatFloat: byfloatFloat, byintInteger: byintInteger, saturate: saturate, lboundLowerbound: lboundLowerbound, uboundUpperbound: uboundUpperbound, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, persist: persist, enx: enx) })
+        markWriteKey(key)
+        return __r
     }
 
     public func info(sections!: Array<String> = []): String {
@@ -1230,103 +1380,133 @@ extend MasterSlavePool <: Command {
     }
 
     public func jsonArrappend(key: String, path: String, jsons: Array<String>): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonArrappend(key, path, jsons) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonArrappend(key, path, jsons) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonArrindex(key: String, path: String, jsonValue: String, start!: ?Int64 = None, stop!: ?Int64 = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonArrindex(key, path, jsonValue, start: start, stop: stop) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.jsonArrindex(key, path, jsonValue, start: start, stop: stop) })
     }
 
     public func jsonArrinsert(key: String, path: String, index: Int64, jsons: Array<String>): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonArrinsert(key, path, index, jsons) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonArrinsert(key, path, index, jsons) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonArrlen(key: String, path!: ?String = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonArrlen(key, path: path) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.jsonArrlen(key, path: path) })
     }
 
     public func jsonArrpop(key: String, formatSTRINGS!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, path!: ?String = None, index!: ?Int64 = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonArrpop(key, formatSTRINGS: formatSTRINGS, formatEXPAND1: formatEXPAND1, formatEXPAND: formatEXPAND, path: path, index: index) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonArrpop(key, formatSTRINGS: formatSTRINGS, formatEXPAND1: formatEXPAND1, formatEXPAND: formatEXPAND, path: path, index: index) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonArrtrim(key: String, path: String, start: Int64, stop: Int64): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonArrtrim(key, path, start, stop) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonArrtrim(key, path, start, stop) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonClear(key: String, path!: ?String = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonClear(key, path: path) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonClear(key, path: path) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonDebug(memory!: Bool = false, help!: Bool = false, key!: ?String = None, path!: ?String = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonDebug(memory: memory, help: help, key: key, path: path) })
+        return doExecuteRead(None, { c: SingleClient => c.jsonDebug(memory: memory, help: help, key: key, path: path) })
     }
 
     public func jsonDel(key: String, path!: ?String = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonDel(key, path: path) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonDel(key, path: path) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonForget(key: String, path!: ?String = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonForget(key, path: path) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonForget(key, path: path) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonGet(key: String, indent!: ?String = None, newline!: ?String = None, space!: ?String = None, formatSTRING!: Bool = false, formatEXPAND1!: Bool = false, formatEXPAND!: Bool = false, paths!: Array<String> = []): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonGet(key, indent: indent, newline: newline, space: space, formatSTRING: formatSTRING, formatEXPAND1: formatEXPAND1, formatEXPAND: formatEXPAND, paths: paths) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.jsonGet(key, indent: indent, newline: newline, space: space, formatSTRING: formatSTRING, formatEXPAND1: formatEXPAND1, formatEXPAND: formatEXPAND, paths: paths) })
     }
 
     public func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonMerge(key, path, json, formatSTRING: formatSTRING, formatJSON: formatJSON, formatBSON: formatBSON) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonMerge(key, path, json, formatSTRING: formatSTRING, formatJSON: formatJSON, formatBSON: formatBSON) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonMget(keys: Array<String>, path: String): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonMget(keys, path) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.jsonMget(keys, path) })
     }
 
     public func jsonMset(key: String, path: String, json: String): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonMset(key, path, json) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonMset(key, path, json) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonNumincrby(key: String, path: String, number: Float64): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonNumincrby(key, path, number) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonNumincrby(key, path, number) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonNummultby(key: String, path: String, number: Float64): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonNummultby(key, path, number) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonNummultby(key, path, number) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonNumpowby(key: String, path: String, number: Float64): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonNumpowby(key, path, number) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonNumpowby(key, path, number) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonObjkeys(key: String, path!: ?String = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonObjkeys(key, path: path) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.jsonObjkeys(key, path: path) })
     }
 
     public func jsonObjlen(key: String, path!: ?String = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonObjlen(key, path: path) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.jsonObjlen(key, path: path) })
     }
 
     public func jsonResp(key: String, path!: ?String = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonResp(key, path: path) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.jsonResp(key, path: path) })
     }
 
     public func jsonSet(key: String, path: String, json: String, nx!: Bool = false, xx!: Bool = false, fphaBF16!: Bool = false, fphaFP16!: Bool = false, fphaFP32!: Bool = false, fphaFP64!: Bool = false, formatSTRING!: Bool = false, formatJSON!: Bool = false, formatBSON!: Bool = false): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonSet(key, path, json, nx: nx, xx: xx, fphaBF16: fphaBF16, fphaFP16: fphaFP16, fphaFP32: fphaFP32, fphaFP64: fphaFP64, formatSTRING: formatSTRING, formatJSON: formatJSON, formatBSON: formatBSON) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonSet(key, path, json, nx: nx, xx: xx, fphaBF16: fphaBF16, fphaFP16: fphaFP16, fphaFP32: fphaFP32, fphaFP64: fphaFP64, formatSTRING: formatSTRING, formatJSON: formatJSON, formatBSON: formatBSON) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonStrappend(key: String, jsonString: String, path!: ?String = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonStrappend(key, jsonString, path: path) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonStrappend(key, jsonString, path: path) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonStrlen(key: String, path!: ?String = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonStrlen(key, path: path) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.jsonStrlen(key, path: path) })
     }
 
     public func jsonToggle(key: String, path: String): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonToggle(key, path) })
+        let __r = doExecuteMaster({ c: SingleClient => c.jsonToggle(key, path) })
+        markWriteKey(key)
+        return __r
     }
 
     public func jsonType(key: String, path!: ?String = None): ?JsonValue {
-        return doExecuteMaster({ c: SingleClient => c.jsonType(key, path: path) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.jsonType(key, path: path) })
     }
 
     public func keys(pattern: String): ArrayList<String> {
@@ -1370,67 +1550,87 @@ extend MasterSlavePool <: Command {
     }
 
     public func lcs(key1: String, key2: String, len!: Bool = false, idx!: Bool = false, minMatchLen!: ?Int64 = None, withmatchlen!: Bool = false): ?String {
-        return doExecuteMaster({ c: SingleClient => c.lcs(key1, key2, len: len, idx: idx, minMatchLen: minMatchLen, withmatchlen: withmatchlen) })
+        return doExecuteRead(Some(key1), { c: SingleClient => c.lcs(key1, key2, len: len, idx: idx, minMatchLen: minMatchLen, withmatchlen: withmatchlen) })
     }
 
     public func lindex(key: String, index: Int64): ?String {
-        return doExecuteMaster({ c: SingleClient => c.lindex(key, index) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.lindex(key, index) })
     }
 
     public func linsert(key: String, pivot: String, element: String, before!: Bool = false, after!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.linsert(key, pivot, element, before: before, after: after) })
+        let __r = doExecuteMaster({ c: SingleClient => c.linsert(key, pivot, element, before: before, after: after) })
+        markWriteKey(key)
+        return __r
     }
 
     public func llen(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.llen(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.llen(key) })
     }
 
     public func lmove(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false): ?String {
-        return doExecuteMaster({ c: SingleClient => c.lmove(source, destination, left: left, right: right, left2: left2, right2: right2) })
+        let __r = doExecuteMaster({ c: SingleClient => c.lmove(source, destination, left: left, right: right, left2: left2, right2: right2) })
+        markWriteKey(source)
+        return __r
     }
 
     public func lmovem(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
-        return doExecuteMaster({ c: SingleClient => c.lmovem(source, destination, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
+        let __r = doExecuteMaster({ c: SingleClient => c.lmovem(source, destination, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
+        markWriteKey(source)
+        return __r
     }
 
     public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.lmpop(keys, left: left, right: right, count: count) })
+        let __r = doExecuteMaster({ c: SingleClient => c.lmpop(keys, left: left, right: right, count: count) })
+        markWriteKeys(keys)
+        return __r
     }
 
     public func lolwut(version!: ?Int64 = None): String {
-        return doExecuteMaster({ c: SingleClient => c.lolwut(version: version) })
+        return doExecuteRead(None, { c: SingleClient => c.lolwut(version: version) })
     }
 
     public func lpop(key: String, count!: ?Int64 = None): ?String {
-        return doExecuteMaster({ c: SingleClient => c.lpop(key, count: count) })
+        let __r = doExecuteMaster({ c: SingleClient => c.lpop(key, count: count) })
+        markWriteKey(key)
+        return __r
     }
 
     public func lpos(key: String, element: String, rank!: ?Int64 = None, maxlenLen!: ?Int64 = None): ?Int64 {
-        return doExecuteMaster({ c: SingleClient => c.lpos(key, element, rank: rank, maxlenLen: maxlenLen) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.lpos(key, element, rank: rank, maxlenLen: maxlenLen) })
     }
 
     public func lpush(key: String, elements: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.lpush(key, elements) })
+        let __r = doExecuteMaster({ c: SingleClient => c.lpush(key, elements) })
+        markWriteKey(key)
+        return __r
     }
 
     public func lpushx(key: String, elements: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.lpushx(key, elements) })
+        let __r = doExecuteMaster({ c: SingleClient => c.lpushx(key, elements) })
+        markWriteKey(key)
+        return __r
     }
 
     public func lrange(key: String, start: Int64, stop: Int64): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.lrange(key, start, stop) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.lrange(key, start, stop) })
     }
 
     public func lrem(key: String, count: Int64, element: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.lrem(key, count, element) })
+        let __r = doExecuteMaster({ c: SingleClient => c.lrem(key, count, element) })
+        markWriteKey(key)
+        return __r
     }
 
     public func lset(key: String, index: Int64, element: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.lset(key, index, element) })
+        let __r = doExecuteMaster({ c: SingleClient => c.lset(key, index, element) })
+        markWriteKey(key)
+        return __r
     }
 
     public func ltrim(key: String, start: Int64, stop: Int64): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ltrim(key, start, stop) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ltrim(key, start, stop) })
+        markWriteKey(key)
+        return __r
     }
 
     public func memory(args: Array<String>): PendingReply {
@@ -1458,15 +1658,16 @@ extend MasterSlavePool <: Command {
     }
 
     public func memoryUsage(key: String, samplesCount!: ?Int64 = None): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.memoryUsage(key, samplesCount: samplesCount) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.memoryUsage(key, samplesCount: samplesCount) })
     }
 
     public func mget(keys: Array<String>): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.mget(keys) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.mget(keys) })
     }
 
     public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String = None, emptyString!: Bool = false, copy!: Bool = false, replace!: Bool = false, auth!: ?String = None, auth2Username!: ?String = None, auth2Password!: ?String = None, keys!: Array<String> = []): Bool {
-        return doExecuteMaster({ c: SingleClient => c.migrate(host, port, destinationDb, timeout, key: key, emptyString: emptyString, copy: copy, replace: replace, auth: auth, auth2Username: auth2Username, auth2Password: auth2Password, keys: keys) })
+        let __r = doExecuteMaster({ c: SingleClient => c.migrate(host, port, destinationDb, timeout, key: key, emptyString: emptyString, copy: copy, replace: replace, auth: auth, auth2Username: auth2Username, auth2Password: auth2Password, keys: keys) })
+        return __r
     }
 
     public func module(args: Array<String>): PendingReply {
@@ -1498,19 +1699,24 @@ extend MasterSlavePool <: Command {
     }
 
     public func move(key: String, db: Int64): Bool {
-        return doExecuteMaster({ c: SingleClient => c.move(key, db) })
+        let __r = doExecuteMaster({ c: SingleClient => c.move(key, db) })
+        markWriteKey(key)
+        return __r
     }
 
     public func mset(keys: Array<(String, String)>): Bool {
-        return doExecuteMaster({ c: SingleClient => c.mset(keys) })
+        let __r = doExecuteMaster({ c: SingleClient => c.mset(keys) })
+        return __r
     }
 
     public func msetex(numkeys: Int64, keys: Array<(String, String)>, nx!: Bool = false, xx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.msetex(numkeys, keys, nx: nx, xx: xx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
+        let __r = doExecuteMaster({ c: SingleClient => c.msetex(numkeys, keys, nx: nx, xx: xx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
+        return __r
     }
 
     public func msetnx(keys: Array<(String, String)>): Bool {
-        return doExecuteMaster({ c: SingleClient => c.msetnx(keys) })
+        let __r = doExecuteMaster({ c: SingleClient => c.msetnx(keys) })
+        return __r
     }
 
     public func multi(): Bool {
@@ -1522,11 +1728,11 @@ extend MasterSlavePool <: Command {
     }
 
     public func objectEncoding(key: String): ?String {
-        return doExecuteMaster({ c: SingleClient => c.objectEncoding(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.objectEncoding(key) })
     }
 
     public func objectFreq(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.objectFreq(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.objectFreq(key) })
     }
 
     public func objectHelp(): ArrayList<String> {
@@ -1534,43 +1740,54 @@ extend MasterSlavePool <: Command {
     }
 
     public func objectIdletime(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.objectIdletime(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.objectIdletime(key) })
     }
 
     public func objectRefcount(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.objectRefcount(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.objectRefcount(key) })
     }
 
     public func persist(key: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.persist(key) })
+        let __r = doExecuteMaster({ c: SingleClient => c.persist(key) })
+        markWriteKey(key)
+        return __r
     }
 
     public func pexpire(key: String, milliseconds: Int64, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.pexpire(key, milliseconds, nx: nx, xx: xx, gt: gt, lt: lt) })
+        let __r = doExecuteMaster({ c: SingleClient => c.pexpire(key, milliseconds, nx: nx, xx: xx, gt: gt, lt: lt) })
+        markWriteKey(key)
+        return __r
     }
 
     public func pexpireat(key: String, unixTimeMilliseconds: Int64, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.pexpireat(key, unixTimeMilliseconds, nx: nx, xx: xx, gt: gt, lt: lt) })
+        let __r = doExecuteMaster({ c: SingleClient => c.pexpireat(key, unixTimeMilliseconds, nx: nx, xx: xx, gt: gt, lt: lt) })
+        markWriteKey(key)
+        return __r
     }
 
     public func pexpiretime(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.pexpiretime(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.pexpiretime(key) })
     }
 
     public func pfadd(key: String, elements!: Array<String> = []): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.pfadd(key, elements: elements) })
+        let __r = doExecuteMaster({ c: SingleClient => c.pfadd(key, elements: elements) })
+        markWriteKey(key)
+        return __r
     }
 
     public func pfcount(keys: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.pfcount(keys) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.pfcount(keys) })
     }
 
     public func pfdebug(subcommand: String, key: String): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.pfdebug(subcommand, key) })
+        let __r = doExecuteMaster({ c: SingleClient => c.pfdebug(subcommand, key) })
+        markWriteKey(key)
+        return __r
     }
 
     public func pfmerge(destkey: String, sourcekeys!: Array<String> = []): Bool {
-        return doExecuteMaster({ c: SingleClient => c.pfmerge(destkey, sourcekeys: sourcekeys) })
+        let __r = doExecuteMaster({ c: SingleClient => c.pfmerge(destkey, sourcekeys: sourcekeys) })
+        return __r
     }
 
     public func pfselftest(): Bool {
@@ -1582,7 +1799,9 @@ extend MasterSlavePool <: Command {
     }
 
     public func psetex(key: String, milliseconds: Int64, value: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.psetex(key, milliseconds, value) })
+        let __r = doExecuteMaster({ c: SingleClient => c.psetex(key, milliseconds, value) })
+        markWriteKey(key)
+        return __r
     }
 
     public func psync(replicationid: String, offset: Int64): String {
@@ -1590,7 +1809,7 @@ extend MasterSlavePool <: Command {
     }
 
     public func pttl(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.pttl(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.pttl(key) })
     }
 
     public func publish(channel: String, message: String): Int64 {
@@ -1630,7 +1849,7 @@ extend MasterSlavePool <: Command {
     }
 
     public func randomkey(): ?String {
-        return doExecuteMaster({ c: SingleClient => c.randomkey() })
+        return doExecuteRead(None, { c: SingleClient => c.randomkey() })
     }
 
     public func readonly(): Bool {
@@ -1642,11 +1861,15 @@ extend MasterSlavePool <: Command {
     }
 
     public func rename(key: String, newkey: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.rename(key, newkey) })
+        let __r = doExecuteMaster({ c: SingleClient => c.rename(key, newkey) })
+        markWriteKey(key)
+        return __r
     }
 
     public func renamenx(key: String, newkey: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.renamenx(key, newkey) })
+        let __r = doExecuteMaster({ c: SingleClient => c.renamenx(key, newkey) })
+        markWriteKey(key)
+        return __r
     }
 
     public func replconf(): String {
@@ -1662,11 +1885,15 @@ extend MasterSlavePool <: Command {
     }
 
     public func restore(key: String, ttl: Int64, serializedValue: String, replace!: Bool = false, absttl!: Bool = false, idletimeSeconds!: ?Int64 = None, frequency!: ?Int64 = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.restore(key, ttl, serializedValue, replace: replace, absttl: absttl, idletimeSeconds: idletimeSeconds, frequency: frequency) })
+        let __r = doExecuteMaster({ c: SingleClient => c.restore(key, ttl, serializedValue, replace: replace, absttl: absttl, idletimeSeconds: idletimeSeconds, frequency: frequency) })
+        markWriteKey(key)
+        return __r
     }
 
     public func restoreAsking(key: String, ttl: Int64, serializedValue: String, replace!: Bool = false, absttl!: Bool = false, idletimeSeconds!: ?Int64 = None, frequency!: ?Int64 = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.restoreAsking(key, ttl, serializedValue, replace: replace, absttl: absttl, idletimeSeconds: idletimeSeconds, frequency: frequency) })
+        let __r = doExecuteMaster({ c: SingleClient => c.restoreAsking(key, ttl, serializedValue, replace: replace, absttl: absttl, idletimeSeconds: idletimeSeconds, frequency: frequency) })
+        markWriteKey(key)
+        return __r
     }
 
     public func role(): PendingReply {
@@ -1674,27 +1901,39 @@ extend MasterSlavePool <: Command {
     }
 
     public func rpop(key: String, count!: ?Int64 = None): ?String {
-        return doExecuteMaster({ c: SingleClient => c.rpop(key, count: count) })
+        let __r = doExecuteMaster({ c: SingleClient => c.rpop(key, count: count) })
+        markWriteKey(key)
+        return __r
     }
 
     public func rpoplpush(source: String, destination: String): ?String {
-        return doExecuteMaster({ c: SingleClient => c.rpoplpush(source, destination) })
+        let __r = doExecuteMaster({ c: SingleClient => c.rpoplpush(source, destination) })
+        markWriteKey(source)
+        return __r
     }
 
     public func rpush(key: String, elements: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.rpush(key, elements) })
+        let __r = doExecuteMaster({ c: SingleClient => c.rpush(key, elements) })
+        markWriteKey(key)
+        return __r
     }
 
     public func rpushx(key: String, elements: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.rpushx(key, elements) })
+        let __r = doExecuteMaster({ c: SingleClient => c.rpushx(key, elements) })
+        markWriteKey(key)
+        return __r
     }
 
     public func sadd(key: String, members: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.sadd(key, members) })
+        let __r = doExecuteMaster({ c: SingleClient => c.sadd(key, members) })
+        markWriteKey(key)
+        return __r
     }
 
     public func saddex(key: String, membersMembers: Array<String>, mnx!: Bool = false, mxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.saddex(key, membersMembers, mnx: mnx, mxx: mxx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
+        let __r = doExecuteMaster({ c: SingleClient => c.saddex(key, membersMembers, mnx: mnx, mxx: mxx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
+        markWriteKey(key)
+        return __r
     }
 
     public func save(): Bool {
@@ -1706,7 +1945,7 @@ extend MasterSlavePool <: Command {
     }
 
     public func scard(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.scard(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.scard(key) })
     }
 
     public func script(args: Array<String>): PendingReply {
@@ -1738,15 +1977,17 @@ extend MasterSlavePool <: Command {
     }
 
     public func sdiff(keys: Array<String>): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.sdiff(keys) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.sdiff(keys) })
     }
 
     public func sdiffcard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.sdiffcard(keys, limit: limit) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.sdiffcard(keys, limit: limit) })
     }
 
     public func sdiffstore(destination: String, keys: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.sdiffstore(destination, keys) })
+        let __r = doExecuteMaster({ c: SingleClient => c.sdiffstore(destination, keys) })
+        markWriteKey(destination)
+        return __r
     }
 
     public func select(index: Int64): Bool {
@@ -1754,35 +1995,49 @@ extend MasterSlavePool <: Command {
     }
 
     public func set(key: String, value: String, nx!: Bool = false, xx!: Bool = false, ifeqValue!: ?String = None, ifneValue!: ?String = None, ifdeqDigest!: ?String = None, ifdneDigest!: ?String = None, get!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.set(key, value, nx: nx, xx: xx, ifeqValue: ifeqValue, ifneValue: ifneValue, ifdeqDigest: ifdeqDigest, ifdneDigest: ifdneDigest, get: get, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
+        let __r = doExecuteMaster({ c: SingleClient => c.set(key, value, nx: nx, xx: xx, ifeqValue: ifeqValue, ifneValue: ifneValue, ifdeqDigest: ifdeqDigest, ifdneDigest: ifdneDigest, get: get, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
+        markWriteKey(key)
+        return __r
     }
 
     public func setbit(key: String, offset: Int64, value: Int64): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.setbit(key, offset, value) })
+        let __r = doExecuteMaster({ c: SingleClient => c.setbit(key, offset, value) })
+        markWriteKey(key)
+        return __r
     }
 
     public func setex(key: String, seconds: Int64, value: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.setex(key, seconds, value) })
+        let __r = doExecuteMaster({ c: SingleClient => c.setex(key, seconds, value) })
+        markWriteKey(key)
+        return __r
     }
 
     public func setnx(key: String, value: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.setnx(key, value) })
+        let __r = doExecuteMaster({ c: SingleClient => c.setnx(key, value) })
+        markWriteKey(key)
+        return __r
     }
 
     public func setrange(key: String, offset: Int64, value: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.setrange(key, offset, value) })
+        let __r = doExecuteMaster({ c: SingleClient => c.setrange(key, offset, value) })
+        markWriteKey(key)
+        return __r
     }
 
     public func sexpire(key: String, seconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.sexpire(key, seconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt) })
+        let __r = doExecuteMaster({ c: SingleClient => c.sexpire(key, seconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt) })
+        markWriteKey(key)
+        return __r
     }
 
     public func sexpireat(key: String, unixTimeSeconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.sexpireat(key, unixTimeSeconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt) })
+        let __r = doExecuteMaster({ c: SingleClient => c.sexpireat(key, unixTimeSeconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt) })
+        markWriteKey(key)
+        return __r
     }
 
     public func sexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.sexpiretime(key, membersMembers) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.sexpiretime(key, membersMembers) })
     }
 
     public func shutdown(nosave!: Bool = false, save!: Bool = false, now!: Bool = false, force!: Bool = false, abort!: Bool = false): Bool {
@@ -1790,19 +2045,21 @@ extend MasterSlavePool <: Command {
     }
 
     public func sinter(keys: Array<String>): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.sinter(keys) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.sinter(keys) })
     }
 
     public func sintercard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.sintercard(keys, limit: limit) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.sintercard(keys, limit: limit) })
     }
 
     public func sinterstore(destination: String, keys: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.sinterstore(destination, keys) })
+        let __r = doExecuteMaster({ c: SingleClient => c.sinterstore(destination, keys) })
+        markWriteKey(destination)
+        return __r
     }
 
     public func sismember(key: String, member: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.sismember(key, member) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.sismember(key, member) })
     }
 
     public func slaveof(host!: ?String = None, port!: ?Int64 = None, no!: Bool = false, one!: Bool = false): Bool {
@@ -1830,47 +2087,59 @@ extend MasterSlavePool <: Command {
     }
 
     public func smembers(key: String): HashSet<String> {
-        return doExecuteMaster({ c: SingleClient => c.smembers(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.smembers(key) })
     }
 
     public func smismember(key: String, members: Array<String>): ArrayList<Bool> {
-        return doExecuteMaster({ c: SingleClient => c.smismember(key, members) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.smismember(key, members) })
     }
 
     public func smove(source: String, destination: String, member: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.smove(source, destination, member) })
+        let __r = doExecuteMaster({ c: SingleClient => c.smove(source, destination, member) })
+        markWriteKey(source)
+        return __r
     }
 
     public func sort(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.sort(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
+        let __r = doExecuteMaster({ c: SingleClient => c.sort(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
+        markWriteKey(key)
+        return __r
     }
 
     public func sortRo(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.sortRo(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.sortRo(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
     }
 
     public func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.spersist(key, membersMembers) })
+        let __r = doExecuteMaster({ c: SingleClient => c.spersist(key, membersMembers) })
+        markWriteKey(key)
+        return __r
     }
 
     public func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.spexpire(key, milliseconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt) })
+        let __r = doExecuteMaster({ c: SingleClient => c.spexpire(key, milliseconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt) })
+        markWriteKey(key)
+        return __r
     }
 
     public func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.spexpireat(key, unixTimeMilliseconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt) })
+        let __r = doExecuteMaster({ c: SingleClient => c.spexpireat(key, unixTimeMilliseconds, membersMembers, nx: nx, xx: xx, gt: gt, lt: lt) })
+        markWriteKey(key)
+        return __r
     }
 
     public func spexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.spexpiretime(key, membersMembers) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.spexpiretime(key, membersMembers) })
     }
 
     public func spop(key: String, count!: ?Int64 = None): ?String {
-        return doExecuteMaster({ c: SingleClient => c.spop(key, count: count) })
+        let __r = doExecuteMaster({ c: SingleClient => c.spop(key, count: count) })
+        markWriteKey(key)
+        return __r
     }
 
     public func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.spttl(key, membersMembers) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.spttl(key, membersMembers) })
     }
 
     public func spublish(shardchannel: String, message: String): Int64 {
@@ -1878,43 +2147,48 @@ extend MasterSlavePool <: Command {
     }
 
     public func srandmember(key: String, count!: ?Int64 = None): ?String {
-        return doExecuteMaster({ c: SingleClient => c.srandmember(key, count: count) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.srandmember(key, count: count) })
     }
 
     public func srem(key: String, members: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.srem(key, members) })
+        let __r = doExecuteMaster({ c: SingleClient => c.srem(key, members) })
+        markWriteKey(key)
+        return __r
     }
 
     public func sscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<String>) {
-        return doExecuteMaster({ c: SingleClient => c.sscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.sscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count) })
     }
 
     public func strlen(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.strlen(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.strlen(key) })
     }
 
     public func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.sttl(key, membersMembers) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.sttl(key, membersMembers) })
     }
 
     public func substr(key: String, start: Int64, end: Int64): ?String {
-        return doExecuteMaster({ c: SingleClient => c.substr(key, start, end) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.substr(key, start, end) })
     }
 
     public func sunion(keys: Array<String>): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.sunion(keys) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.sunion(keys) })
     }
 
     public func sunioncard(keys: Array<String>, approx!: Bool = false, limit!: ?Int64 = None): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.sunioncard(keys, approx: approx, limit: limit) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.sunioncard(keys, approx: approx, limit: limit) })
     }
 
     public func sunionstore(destination: String, keys: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.sunionstore(destination, keys) })
+        let __r = doExecuteMaster({ c: SingleClient => c.sunionstore(destination, keys) })
+        markWriteKey(destination)
+        return __r
     }
 
     public func swapdb(index1: Int64, index2: Int64): Bool {
-        return doExecuteMaster({ c: SingleClient => c.swapdb(index1, index2) })
+        let __r = doExecuteMaster({ c: SingleClient => c.swapdb(index1, index2) })
+        return __r
     }
 
     public func sync(): PendingReply {
@@ -1922,59 +2196,66 @@ extend MasterSlavePool <: Command {
     }
 
     public func tdigestAdd(key: String, values: Array<Float64>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.tdigestAdd(key, values) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tdigestAdd(key, values) })
+        markWriteKey(key)
+        return __r
     }
 
     public func tdigestByrank(key: String, ranks: Array<Float64>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.tdigestByrank(key, ranks) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tdigestByrank(key, ranks) })
     }
 
     public func tdigestByrevrank(key: String, reverseRanks: Array<Float64>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.tdigestByrevrank(key, reverseRanks) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tdigestByrevrank(key, reverseRanks) })
     }
 
     public func tdigestCdf(key: String, values: Array<Float64>): Float64 {
-        return doExecuteMaster({ c: SingleClient => c.tdigestCdf(key, values) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tdigestCdf(key, values) })
     }
 
     public func tdigestCreate(key: String, compressionToken!: Bool = false, compression!: ?Int64 = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.tdigestCreate(key, compressionToken: compressionToken, compression: compression) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tdigestCreate(key, compressionToken: compressionToken, compression: compression) })
+        markWriteKey(key)
+        return __r
     }
 
     public func tdigestInfo(key: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.tdigestInfo(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tdigestInfo(key) })
     }
 
     public func tdigestMax(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.tdigestMax(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tdigestMax(key) })
     }
 
     public func tdigestMerge(destinationKey: String, sourceKeys: Array<String>, compressionToken!: Bool = false, compression!: ?Int64 = None, overrideCmd!: Bool = false): Bool {
-        return doExecuteMaster({ c: SingleClient => c.tdigestMerge(destinationKey, sourceKeys, compressionToken: compressionToken, compression: compression, overrideCmd: overrideCmd) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tdigestMerge(destinationKey, sourceKeys, compressionToken: compressionToken, compression: compression, overrideCmd: overrideCmd) })
+        return __r
     }
 
     public func tdigestMin(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.tdigestMin(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tdigestMin(key) })
     }
 
     public func tdigestQuantile(key: String, quantiles: Array<Float64>): ArrayList<Float64> {
-        return doExecuteMaster({ c: SingleClient => c.tdigestQuantile(key, quantiles) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tdigestQuantile(key, quantiles) })
     }
 
     public func tdigestRank(key: String, values: Array<Float64>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.tdigestRank(key, values) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tdigestRank(key, values) })
     }
 
     public func tdigestReset(key: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.tdigestReset(key) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tdigestReset(key) })
+        markWriteKey(key)
+        return __r
     }
 
     public func tdigestRevrank(key: String, values: Array<Float64>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.tdigestRevrank(key, values) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tdigestRevrank(key, values) })
     }
 
     public func tdigestTrimmedMean(key: String, lowCutQuantile: Float64, highCutQuantile: Float64): Float64 {
-        return doExecuteMaster({ c: SingleClient => c.tdigestTrimmedMean(key, lowCutQuantile, highCutQuantile) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tdigestTrimmedMean(key, lowCutQuantile, highCutQuantile) })
     }
 
     public func time(): (Int64, Int64) {
@@ -1982,135 +2263,160 @@ extend MasterSlavePool <: Command {
     }
 
     public func topkAdd(key: String, items: Array<String>): ArrayList<?String> {
-        return doExecuteMaster({ c: SingleClient => c.topkAdd(key, items) })
+        let __r = doExecuteMaster({ c: SingleClient => c.topkAdd(key, items) })
+        markWriteKey(key)
+        return __r
     }
 
     public func topkCount(key: String, items: Array<String>): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.topkCount(key, items) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.topkCount(key, items) })
     }
 
     public func topkIncrby(key: String, items: Array<(String, Int64)>): ArrayList<?String> {
-        return doExecuteMaster({ c: SingleClient => c.topkIncrby(key, items) })
+        let __r = doExecuteMaster({ c: SingleClient => c.topkIncrby(key, items) })
+        markWriteKey(key)
+        return __r
     }
 
     public func topkInfo(key: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.topkInfo(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.topkInfo(key) })
     }
 
     public func topkList(key: String, withcount!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.topkList(key, withcount: withcount) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.topkList(key, withcount: withcount) })
     }
 
     public func topkQuery(key: String, items: Array<String>): ArrayList<Bool> {
-        return doExecuteMaster({ c: SingleClient => c.topkQuery(key, items) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.topkQuery(key, items) })
     }
 
     public func topkReserve(key: String, topk: Int64, width!: ?Int64 = None, depth!: ?Int64 = None, decay!: ?Float64 = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.topkReserve(key, topk, width: width, depth: depth, decay: decay) })
+        let __r = doExecuteMaster({ c: SingleClient => c.topkReserve(key, topk, width: width, depth: depth, decay: decay) })
+        markWriteKey(key)
+        return __r
     }
 
     public func touch(keys: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.touch(keys) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.touch(keys) })
     }
 
     public func trimslots(numranges: Array<(Int64, String)>): Bool {
-        return doExecuteMaster({ c: SingleClient => c.trimslots(numranges) })
+        let __r = doExecuteMaster({ c: SingleClient => c.trimslots(numranges) })
+        return __r
     }
 
     public func tsAdd(key: String, timestamp: String, value: Float64, retentionPeriod!: ?Int64 = None, eNCODING!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, oNDUPLICATE!: Bool = false, bLOCK2!: ?Duration = None, fIRST2!: Bool = false, lAST2!: Bool = false, mIN2!: Bool = false, mAX2!: Bool = false, sUM2!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.tsAdd(key, timestamp, value, retentionPeriod: retentionPeriod, eNCODING: eNCODING, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, oNDUPLICATE: oNDUPLICATE, bLOCK2: bLOCK2, fIRST2: fIRST2, lAST2: lAST2, mIN2: mIN2, mAX2: mAX2, sUM2: sUM2, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tsAdd(key, timestamp, value, retentionPeriod: retentionPeriod, eNCODING: eNCODING, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, oNDUPLICATE: oNDUPLICATE, bLOCK2: bLOCK2, fIRST2: fIRST2, lAST2: lAST2, mIN2: mIN2, mAX2: mAX2, sUM2: sUM2, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels) })
+        markWriteKey(key)
+        return __r
     }
 
     public func tsAlter(key: String, retentionPeriod!: ?Int64 = None, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Bool {
-        return doExecuteMaster({ c: SingleClient => c.tsAlter(key, retentionPeriod: retentionPeriod, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tsAlter(key, retentionPeriod: retentionPeriod, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels) })
+        markWriteKey(key)
+        return __r
     }
 
     public func tsCreate(key: String, retentionPeriod!: ?Int64 = None, eNCODING!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Bool {
-        return doExecuteMaster({ c: SingleClient => c.tsCreate(key, retentionPeriod: retentionPeriod, eNCODING: eNCODING, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tsCreate(key, retentionPeriod: retentionPeriod, eNCODING: eNCODING, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels) })
+        markWriteKey(key)
+        return __r
     }
 
     public func tsCreaterule(sourceKey: String, destKey: String, bucketDuration: Int64, aGGREGATION!: Bool = false, avg!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, range!: Bool = false, count!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, alignTimestamp!: ?Int64 = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.tsCreaterule(sourceKey, destKey, bucketDuration, aGGREGATION: aGGREGATION, avg: avg, sum: sum, min: min, max: max, range: range, count: count, first: first, last: last, stdP: stdP, stdS: stdS, varP: varP, varS: varS, twa: twa, countnan: countnan, countall: countall, alignTimestamp: alignTimestamp) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tsCreaterule(sourceKey, destKey, bucketDuration, aGGREGATION: aGGREGATION, avg: avg, sum: sum, min: min, max: max, range: range, count: count, first: first, last: last, stdP: stdP, stdS: stdS, varP: varP, varS: varS, twa: twa, countnan: countnan, countall: countall, alignTimestamp: alignTimestamp) })
+        return __r
     }
 
     public func tsDecrby(key: String, subtrahend: Float64, timestampToken!: Bool = false, timestamp!: ?String = None, retentionToken!: Bool = false, retentionPeriod!: ?Int64 = None, encodingToken!: Bool = false, compressed!: Bool = false, uncompressed!: Bool = false, chunkSizeToken!: Bool = false, size!: ?Int64 = None, duplicatePolicyToken!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, ignoreToken!: Bool = false, ignoreMaxTimeDiff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsToken!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.tsDecrby(key, subtrahend, timestampToken: timestampToken, timestamp: timestamp, retentionToken: retentionToken, retentionPeriod: retentionPeriod, encodingToken: encodingToken, compressed: compressed, uncompressed: uncompressed, chunkSizeToken: chunkSizeToken, size: size, duplicatePolicyToken: duplicatePolicyToken, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, ignoreToken: ignoreToken, ignoreMaxTimeDiff: ignoreMaxTimeDiff, ignoreMaxValDiff: ignoreMaxValDiff, labelsToken: labelsToken, labels: labels) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tsDecrby(key, subtrahend, timestampToken: timestampToken, timestamp: timestamp, retentionToken: retentionToken, retentionPeriod: retentionPeriod, encodingToken: encodingToken, compressed: compressed, uncompressed: uncompressed, chunkSizeToken: chunkSizeToken, size: size, duplicatePolicyToken: duplicatePolicyToken, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, ignoreToken: ignoreToken, ignoreMaxTimeDiff: ignoreMaxTimeDiff, ignoreMaxValDiff: ignoreMaxValDiff, labelsToken: labelsToken, labels: labels) })
+        markWriteKey(key)
+        return __r
     }
 
     public func tsDel(key: String, fromTimestamp: Int64, toTimestamp: Int64): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.tsDel(key, fromTimestamp, toTimestamp) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tsDel(key, fromTimestamp, toTimestamp) })
+        markWriteKey(key)
+        return __r
     }
 
     public func tsDeleterule(sourceKey: String, destKey: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.tsDeleterule(sourceKey, destKey) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tsDeleterule(sourceKey, destKey) })
+        return __r
     }
 
     public func tsGet(key: String, latest!: Bool = false): ?TsSample {
-        return doExecuteMaster({ c: SingleClient => c.tsGet(key, latest: latest) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tsGet(key, latest: latest) })
     }
 
     public func tsIncrby(key: String, addend: Float64, timestampToken!: Bool = false, timestamp!: ?String = None, retentionToken!: Bool = false, retentionPeriod!: ?Int64 = None, encodingToken!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeToken!: Bool = false, size!: ?Int64 = None, duplicatePolicyToken!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, ignoreToken!: Bool = false, ignoreMaxTimeDiff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsToken!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.tsIncrby(key, addend, timestampToken: timestampToken, timestamp: timestamp, retentionToken: retentionToken, retentionPeriod: retentionPeriod, encodingToken: encodingToken, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeToken: chunkSizeToken, size: size, duplicatePolicyToken: duplicatePolicyToken, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, ignoreToken: ignoreToken, ignoreMaxTimeDiff: ignoreMaxTimeDiff, ignoreMaxValDiff: ignoreMaxValDiff, labelsToken: labelsToken, labels: labels) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tsIncrby(key, addend, timestampToken: timestampToken, timestamp: timestamp, retentionToken: retentionToken, retentionPeriod: retentionPeriod, encodingToken: encodingToken, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeToken: chunkSizeToken, size: size, duplicatePolicyToken: duplicatePolicyToken, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, ignoreToken: ignoreToken, ignoreMaxTimeDiff: ignoreMaxTimeDiff, ignoreMaxValDiff: ignoreMaxValDiff, labelsToken: labelsToken, labels: labels) })
+        markWriteKey(key)
+        return __r
     }
 
     public func tsInfo(key: String, dEBUG!: Bool = false): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.tsInfo(key, dEBUG: dEBUG) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tsInfo(key, dEBUG: dEBUG) })
     }
 
     public func tsMadd(key: String, timestamp: String, value: Float64): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.tsMadd(key, timestamp, value) })
+        let __r = doExecuteMaster({ c: SingleClient => c.tsMadd(key, timestamp, value) })
+        markWriteKey(key)
+        return __r
     }
 
     public func tsMget(filterExprs: Array<String>, latest!: Bool = false, withlabels!: Bool = false, selectedLabelsToken!: Bool = false, labels!: Array<String> = [], filterToken!: Bool = false): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.tsMget(filterExprs, latest: latest, withlabels: withlabels, selectedLabelsToken: selectedLabelsToken, labels: labels, filterToken: filterToken) })
+        return doExecuteRead(None, { c: SingleClient => c.tsMget(filterExprs, latest: latest, withlabels: withlabels, selectedLabelsToken: selectedLabelsToken, labels: labels, filterToken: filterToken) })
     }
 
     public func tsMrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): ArrayList<TsSample> {
-        return doExecuteMaster({ c: SingleClient => c.tsMrange(fromTimestamp, toTimestamp, filterExprs, lATEST: lATEST, fILTERBYTS: fILTERBYTS, timestamps: timestamps, fILTERBYVALUE: fILTERBYVALUE, min: min, max: max, wITHLABELS: wITHLABELS, sELECTEDLABELS: sELECTEDLABELS, labels: labels, count: count, alignment: alignment, aGGREGATION: aGGREGATION, aggregators: aggregators, bucketDuration: bucketDuration, mid: mid, start: start, end: end, arg: arg, arg2: arg2, arg3: arg3, eMPTY: eMPTY, fILTER: fILTER, gROUPBY: gROUPBY, label: label, rEDUCE: rEDUCE, avg: avg, sum: sum, min2: min2, max2: max2, range: range, count2: count2, first: first, last: last, stdP: stdP, stdS: stdS, varP: varP, varS: varS, twa: twa, countnan: countnan, countall: countall, eXCLUDEEMPTY: eXCLUDEEMPTY) })
+        return doExecuteRead(None, { c: SingleClient => c.tsMrange(fromTimestamp, toTimestamp, filterExprs, lATEST: lATEST, fILTERBYTS: fILTERBYTS, timestamps: timestamps, fILTERBYVALUE: fILTERBYVALUE, min: min, max: max, wITHLABELS: wITHLABELS, sELECTEDLABELS: sELECTEDLABELS, labels: labels, count: count, alignment: alignment, aGGREGATION: aGGREGATION, aggregators: aggregators, bucketDuration: bucketDuration, mid: mid, start: start, end: end, arg: arg, arg2: arg2, arg3: arg3, eMPTY: eMPTY, fILTER: fILTER, gROUPBY: gROUPBY, label: label, rEDUCE: rEDUCE, avg: avg, sum: sum, min2: min2, max2: max2, range: range, count2: count2, first: first, last: last, stdP: stdP, stdS: stdS, varP: varP, varS: varS, twa: twa, countnan: countnan, countall: countall, eXCLUDEEMPTY: eXCLUDEEMPTY) })
     }
 
     public func tsMrevrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): ArrayList<TsSample> {
-        return doExecuteMaster({ c: SingleClient => c.tsMrevrange(fromTimestamp, toTimestamp, filterExprs, lATEST: lATEST, fILTERBYTS: fILTERBYTS, timestamps: timestamps, fILTERBYVALUE: fILTERBYVALUE, min: min, max: max, wITHLABELS: wITHLABELS, sELECTEDLABELS: sELECTEDLABELS, labels: labels, count: count, alignment: alignment, aGGREGATION: aGGREGATION, aggregators: aggregators, bucketDuration: bucketDuration, mid: mid, start: start, end: end, arg: arg, arg2: arg2, arg3: arg3, eMPTY: eMPTY, fILTER: fILTER, gROUPBY: gROUPBY, label: label, rEDUCE: rEDUCE, avg: avg, sum: sum, min2: min2, max2: max2, range: range, count2: count2, first: first, last: last, stdP: stdP, stdS: stdS, varP: varP, varS: varS, twa: twa, countnan: countnan, countall: countall, eXCLUDEEMPTY: eXCLUDEEMPTY) })
+        return doExecuteRead(None, { c: SingleClient => c.tsMrevrange(fromTimestamp, toTimestamp, filterExprs, lATEST: lATEST, fILTERBYTS: fILTERBYTS, timestamps: timestamps, fILTERBYVALUE: fILTERBYVALUE, min: min, max: max, wITHLABELS: wITHLABELS, sELECTEDLABELS: sELECTEDLABELS, labels: labels, count: count, alignment: alignment, aGGREGATION: aGGREGATION, aggregators: aggregators, bucketDuration: bucketDuration, mid: mid, start: start, end: end, arg: arg, arg2: arg2, arg3: arg3, eMPTY: eMPTY, fILTER: fILTER, gROUPBY: gROUPBY, label: label, rEDUCE: rEDUCE, avg: avg, sum: sum, min2: min2, max2: max2, range: range, count2: count2, first: first, last: last, stdP: stdP, stdS: stdS, varP: varP, varS: varS, twa: twa, countnan: countnan, countall: countall, eXCLUDEEMPTY: eXCLUDEEMPTY) })
     }
 
     public func tsNrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.tsNrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.tsNrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
     }
 
     public func tsNrevrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.tsNrevrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.tsNrevrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
     }
 
     public func tsQueryindex(filterExprs: Array<String>): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.tsQueryindex(filterExprs) })
+        return doExecuteRead(None, { c: SingleClient => c.tsQueryindex(filterExprs) })
     }
 
     public func tsQuerylabels(lABELS!: Bool = false, vALUES!: Bool = false, label!: ?String = None, fILTER!: Bool = false, filterExprs!: Array<String> = []): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.tsQuerylabels(lABELS: lABELS, vALUES: vALUES, label: label, fILTER: fILTER, filterExprs: filterExprs) })
+        return doExecuteRead(None, { c: SingleClient => c.tsQuerylabels(lABELS: lABELS, vALUES: vALUES, label: label, fILTER: fILTER, filterExprs: filterExprs) })
     }
 
     public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<TsSample> {
-        return doExecuteMaster({ c: SingleClient => c.tsRange(key, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tsRange(key, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
     }
 
     public func tsRead(key: String, timestamp: String, blockMilliseconds!: ?Int64 = None, minCount!: ?Int64 = None, maxCount!: ?Int64 = None): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.tsRead(key, timestamp, blockMilliseconds: blockMilliseconds, minCount: minCount, maxCount: maxCount) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tsRead(key, timestamp, blockMilliseconds: blockMilliseconds, minCount: minCount, maxCount: maxCount) })
     }
 
     public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<TsSample> {
-        return doExecuteMaster({ c: SingleClient => c.tsRevrange(key, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.tsRevrange(key, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
     }
 
     public func ttl(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.ttl(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.ttl(key) })
     }
 
     public func typeCmd(key: String): String {
-        return doExecuteMaster({ c: SingleClient => c.typeCmd(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.typeCmd(key) })
     }
 
     public func unlink(keys: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.unlink(keys) })
+        let __r = doExecuteMaster({ c: SingleClient => c.unlink(keys) })
+        markWriteKeys(keys)
+        return __r
     }
 
     public func unwatch(): Bool {
@@ -2118,55 +2424,61 @@ extend MasterSlavePool <: Command {
     }
 
     public func vadd(key: String, vector: String, element: String, reduceDim!: ?Int64 = None, fp32!: Bool = false, values!: Bool = false, cas!: Bool = false, noquant!: Bool = false, bin!: Bool = false, q8!: Bool = false, efBuildExplorationFactor!: ?Int64 = None, setattrAttributes!: ?String = None, numlinks!: ?Int64 = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.vadd(key, vector, element, reduceDim: reduceDim, fp32: fp32, values: values, cas: cas, noquant: noquant, bin: bin, q8: q8, efBuildExplorationFactor: efBuildExplorationFactor, setattrAttributes: setattrAttributes, numlinks: numlinks) })
+        let __r = doExecuteMaster({ c: SingleClient => c.vadd(key, vector, element, reduceDim: reduceDim, fp32: fp32, values: values, cas: cas, noquant: noquant, bin: bin, q8: q8, efBuildExplorationFactor: efBuildExplorationFactor, setattrAttributes: setattrAttributes, numlinks: numlinks) })
+        markWriteKey(key)
+        return __r
     }
 
     public func vcard(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.vcard(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.vcard(key) })
     }
 
     public func vdim(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.vdim(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.vdim(key) })
     }
 
     public func vemb(key: String, element: String): ArrayList<Float64> {
-        return doExecuteMaster({ c: SingleClient => c.vemb(key, element) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.vemb(key, element) })
     }
 
     public func vgetattr(key: String, element: String): ?String {
-        return doExecuteMaster({ c: SingleClient => c.vgetattr(key, element) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.vgetattr(key, element) })
     }
 
     public func vinfo(key: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.vinfo(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.vinfo(key) })
     }
 
     public func vismember(key: String, element: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.vismember(key, element) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.vismember(key, element) })
     }
 
     public func vlinks(key: String, element: String): ArrayList<ArrayList<String>> {
-        return doExecuteMaster({ c: SingleClient => c.vlinks(key, element) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.vlinks(key, element) })
     }
 
     public func vrandmember(key: String): ?String {
-        return doExecuteMaster({ c: SingleClient => c.vrandmember(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.vrandmember(key) })
     }
 
     public func vrange(key: String, start: String, end: String, count!: ?Int64 = None): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.vrange(key, start, end, count: count) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.vrange(key, start, end, count: count) })
     }
 
     public func vrem(key: String, element: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.vrem(key, element) })
+        let __r = doExecuteMaster({ c: SingleClient => c.vrem(key, element) })
+        markWriteKey(key)
+        return __r
     }
 
     public func vsetattr(key: String, element: String, json: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.vsetattr(key, element, json) })
+        let __r = doExecuteMaster({ c: SingleClient => c.vsetattr(key, element, json) })
+        markWriteKey(key)
+        return __r
     }
 
     public func vsim(key: String, vectorOrElement: String, ele!: Bool = false, fp32!: Bool = false, values!: Bool = false, count!: ?Int64 = None, epsilonMaxDistance!: ?Float64 = None, efSearchExplorationFactor!: ?Int64 = None, filterExpression!: ?String = None, maxFilteringEffort!: ?Int64 = None, truth!: Bool = false, nothread!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.vsim(key, vectorOrElement, ele: ele, fp32: fp32, values: values, count: count, epsilonMaxDistance: epsilonMaxDistance, efSearchExplorationFactor: efSearchExplorationFactor, filterExpression: filterExpression, maxFilteringEffort: maxFilteringEffort, truth: truth, nothread: nothread) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.vsim(key, vectorOrElement, ele: ele, fp32: fp32, values: values, count: count, epsilonMaxDistance: epsilonMaxDistance, efSearchExplorationFactor: efSearchExplorationFactor, filterExpression: filterExpression, maxFilteringEffort: maxFilteringEffort, truth: truth, nothread: nothread) })
     }
 
     public func wait(numreplicas: Int64, timeout: Duration): Int64 {
@@ -2182,35 +2494,51 @@ extend MasterSlavePool <: Command {
     }
 
     public func xack(key: String, group: String, ids: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.xack(key, group, ids) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xack(key, group, ids) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.xackdel(key, group, idsIds, keepref: keepref, delref: delref, acked: acked) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xackdel(key, group, idsIds, keepref: keepref, delref: delref, acked: acked) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xadd(key: String, fields: Array<(String, String)>, nomkstream!: Bool = false, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false, idmpautoPid!: ?String = None, idmpPid!: ?String = None, idmpIid!: ?String = None, maxlen!: Bool = false, minid!: Bool = false, equal!: Bool = false, approximately!: Bool = false, threshold!: ?String = None, limitCount!: ?Int64 = None, autoId!: Bool = false, id!: ?String = None): ?String {
-        return doExecuteMaster({ c: SingleClient => c.xadd(key, fields, nomkstream: nomkstream, keepref: keepref, delref: delref, acked: acked, idmpautoPid: idmpautoPid, idmpPid: idmpPid, idmpIid: idmpIid, maxlen: maxlen, minid: minid, equal: equal, approximately: approximately, threshold: threshold, limitCount: limitCount, autoId: autoId, id: id) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xadd(key, fields, nomkstream: nomkstream, keepref: keepref, delref: delref, acked: acked, idmpautoPid: idmpautoPid, idmpPid: idmpPid, idmpIid: idmpIid, maxlen: maxlen, minid: minid, equal: equal, approximately: approximately, threshold: threshold, limitCount: limitCount, autoId: autoId, id: id) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xautoclaim(key: String, group: String, consumer: String, minIdleTime: Int64, start: String, count!: ?Int64 = None): AutoClaimResult {
-        return doExecuteMaster({ c: SingleClient => c.xautoclaim(key, group, consumer, minIdleTime, start, count: count) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xautoclaim(key, group, consumer, minIdleTime, start, count: count) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xcfgset(key: String, idmpDuration!: ?Int64 = None, idmpMaxsize!: ?Int64 = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.xcfgset(key, idmpDuration: idmpDuration, idmpMaxsize: idmpMaxsize) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xcfgset(key, idmpDuration: idmpDuration, idmpMaxsize: idmpMaxsize) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xclaim(key: String, group: String, consumer: String, minIdleTime: Int64, ids: Array<String>, idleMs!: ?Int64 = None, timeUnixTimeMilliseconds!: ?Int64 = None, retrycountCount!: ?Int64 = None, force!: Bool = false, lastid!: ?String = None): ArrayList<StreamEntry> {
-        return doExecuteMaster({ c: SingleClient => c.xclaim(key, group, consumer, minIdleTime, ids, idleMs: idleMs, timeUnixTimeMilliseconds: timeUnixTimeMilliseconds, retrycountCount: retrycountCount, force: force, lastid: lastid) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xclaim(key, group, consumer, minIdleTime, ids, idleMs: idleMs, timeUnixTimeMilliseconds: timeUnixTimeMilliseconds, retrycountCount: retrycountCount, force: force, lastid: lastid) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xdel(key: String, ids: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.xdel(key, ids) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xdel(key, ids) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xdelex(key: String, idsIds: Array<String>, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.xdelex(key, idsIds, keepref: keepref, delref: delref, acked: acked) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xdelex(key, idsIds, keepref: keepref, delref: delref, acked: acked) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xgroup(args: Array<String>): PendingReply {
@@ -2218,19 +2546,27 @@ extend MasterSlavePool <: Command {
     }
 
     public func xgroupCreate(key: String, group: String, id!: ?String = None, newId!: Bool = false, mkstream!: Bool = false, entriesread!: ?Int64 = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.xgroupCreate(key, group, id: id, newId: newId, mkstream: mkstream, entriesread: entriesread) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xgroupCreate(key, group, id: id, newId: newId, mkstream: mkstream, entriesread: entriesread) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xgroupCreateconsumer(key: String, group: String, consumer: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.xgroupCreateconsumer(key, group, consumer) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xgroupCreateconsumer(key, group, consumer) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xgroupDelconsumer(key: String, group: String, consumer: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.xgroupDelconsumer(key, group, consumer) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xgroupDelconsumer(key, group, consumer) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xgroupDestroy(key: String, group: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.xgroupDestroy(key, group) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xgroupDestroy(key, group) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xgroupHelp(): ArrayList<String> {
@@ -2238,11 +2574,15 @@ extend MasterSlavePool <: Command {
     }
 
     public func xgroupSetid(key: String, group: String, id!: ?String = None, newId!: Bool = false, entriesread!: ?Int64 = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.xgroupSetid(key, group, id: id, newId: newId, entriesread: entriesread) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xgroupSetid(key, group, id: id, newId: newId, entriesread: entriesread) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xidmprecord(key: String, pid: String, iid: String, streamId: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.xidmprecord(key, pid, iid, streamId) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xidmprecord(key, pid, iid, streamId) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xinfo(args: Array<String>): PendingReply {
@@ -2250,11 +2590,11 @@ extend MasterSlavePool <: Command {
     }
 
     public func xinfoConsumers(key: String, group: String): ArrayList<HashMap<String, String>> {
-        return doExecuteMaster({ c: SingleClient => c.xinfoConsumers(key, group) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.xinfoConsumers(key, group) })
     }
 
     public func xinfoGroups(key: String): ArrayList<HashMap<String, String>> {
-        return doExecuteMaster({ c: SingleClient => c.xinfoGroups(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.xinfoGroups(key) })
     }
 
     public func xinfoHelp(): ArrayList<String> {
@@ -2262,191 +2602,228 @@ extend MasterSlavePool <: Command {
     }
 
     public func xinfoStream(key: String, full!: Bool = false, count!: ?Int64 = None): StreamInfo {
-        return doExecuteMaster({ c: SingleClient => c.xinfoStream(key, full: full, count: count) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.xinfoStream(key, full: full, count: count) })
     }
 
     public func xlen(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.xlen(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.xlen(key) })
     }
 
     public func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool = false, fail!: Bool = false, fatal!: Bool = false, retrycountCount!: ?Int64 = None, force!: Bool = false): ArrayList<Int64> {
-        return doExecuteMaster({ c: SingleClient => c.xnack(key, group, idsIds, silent: silent, fail: fail, fatal: fatal, retrycountCount: retrycountCount, force: force) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xnack(key, group, idsIds, silent: silent, fail: fail, fatal: fatal, retrycountCount: retrycountCount, force: force) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xpending(key: String, group: String, idleMinIdleTime!: ?Int64 = None, start!: ?String = None, end!: ?String = None, count!: ?Int64 = None, consumer!: ?String = None): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.xpending(key, group, idleMinIdleTime: idleMinIdleTime, start: start, end: end, count: count, consumer: consumer) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.xpending(key, group, idleMinIdleTime: idleMinIdleTime, start: start, end: end, count: count, consumer: consumer) })
     }
 
     public func xrange(key: String, start: String, end: String, count!: ?Int64 = None): ArrayList<StreamEntry> {
-        return doExecuteMaster({ c: SingleClient => c.xrange(key, start, end, count: count) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.xrange(key, start, end, count: count) })
     }
 
     public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): ArrayList<StreamRead> {
-        return doExecuteMaster({ c: SingleClient => c.xread(streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds) })
+        return doExecuteRead(None, { c: SingleClient => c.xread(streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds) })
     }
 
     public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): ArrayList<StreamRead> {
-        return doExecuteMaster({ c: SingleClient => c.xreadgroup(group, groupConsumer, streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds, claimMinIdleTime: claimMinIdleTime, noack: noack) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xreadgroup(group, groupConsumer, streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds, claimMinIdleTime: claimMinIdleTime, noack: noack) })
+        return __r
     }
 
     public func xrevrange(key: String, end: String, start: String, count!: ?Int64 = None): ArrayList<StreamEntry> {
-        return doExecuteMaster({ c: SingleClient => c.xrevrange(key, end, start, count: count) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.xrevrange(key, end, start, count: count) })
     }
 
     public func xsetid(key: String, lastId: String, entriesAdded!: ?Int64 = None, maxDeletedId!: ?String = None): Bool {
-        return doExecuteMaster({ c: SingleClient => c.xsetid(key, lastId, entriesAdded: entriesAdded, maxDeletedId: maxDeletedId) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xsetid(key, lastId, entriesAdded: entriesAdded, maxDeletedId: maxDeletedId) })
+        markWriteKey(key)
+        return __r
     }
 
     public func xtrim(key: String, threshold: String, maxlen!: Bool = false, minid!: Bool = false, equal!: Bool = false, approximately!: Bool = false, limitCount!: ?Int64 = None, keepref!: Bool = false, delref!: Bool = false, acked!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.xtrim(key, threshold, maxlen: maxlen, minid: minid, equal: equal, approximately: approximately, limitCount: limitCount, keepref: keepref, delref: delref, acked: acked) })
+        let __r = doExecuteMaster({ c: SingleClient => c.xtrim(key, threshold, maxlen: maxlen, minid: minid, equal: equal, approximately: approximately, limitCount: limitCount, keepref: keepref, delref: delref, acked: acked) })
+        markWriteKey(key)
+        return __r
     }
 
     public func zadd(key: String, scores: Array<(Float64, String)>, nx!: Bool = false, xx!: Bool = false, gt!: Bool = false, lt!: Bool = false, change!: Bool = false, increment!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zadd(key, scores, nx: nx, xx: xx, gt: gt, lt: lt, change: change, increment: increment) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zadd(key, scores, nx: nx, xx: xx, gt: gt, lt: lt, change: change, increment: increment) })
+        markWriteKey(key)
+        return __r
     }
 
     public func zcard(key: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zcard(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zcard(key) })
     }
 
     public func zcount(key: String, min: Float64, max: Float64): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zcount(key, min, max) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zcount(key, min, max) })
     }
 
     public func zdiff(keys: Array<String>, withscores!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.zdiff(keys, withscores: withscores) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.zdiff(keys, withscores: withscores) })
     }
 
     public func zdiffstore(destination: String, keys: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zdiffstore(destination, keys) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zdiffstore(destination, keys) })
+        markWriteKey(destination)
+        return __r
     }
 
     public func zincrby(key: String, increment: Int64, member: String): Float64 {
-        return doExecuteMaster({ c: SingleClient => c.zincrby(key, increment, member) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zincrby(key, increment, member) })
+        markWriteKey(key)
+        return __r
     }
 
     public func zinter(keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false, withscores!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.zinter(keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count, withscores: withscores) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.zinter(keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count, withscores: withscores) })
     }
 
     public func zintercard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zintercard(keys, limit: limit) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.zintercard(keys, limit: limit) })
     }
 
     public func zinterstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zinterstore(destination, keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zinterstore(destination, keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count) })
+        markWriteKey(destination)
+        return __r
     }
 
     public func zlexcount(key: String, min: String, max: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zlexcount(key, min, max) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zlexcount(key, min, max) })
     }
 
     public func zmove(source: String, destination: String, min!: Bool = false, max!: Bool = false, byscore!: Bool = false, scoreMin!: ?Float64 = None, scoreMax!: ?Float64 = None, count!: ?Int64 = None): ?String {
-        return doExecuteMaster({ c: SingleClient => c.zmove(source, destination, min: min, max: max, byscore: byscore, scoreMin: scoreMin, scoreMax: scoreMax, count: count) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zmove(source, destination, min: min, max: max, byscore: byscore, scoreMin: scoreMin, scoreMax: scoreMax, count: count) })
+        markWriteKey(source)
+        return __r
     }
 
     public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false): ArrayList<?String> {
-        return doExecuteMaster({ c: SingleClient => c.zmovemember(source, destination, membersMembers, nx: nx, xx: xx) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zmovemember(source, destination, membersMembers, nx: nx, xx: xx) })
+        markWriteKey(source)
+        return __r
     }
 
     public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.zmpop(keys, min: min, max: max, count: count) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zmpop(keys, min: min, max: max, count: count) })
+        markWriteKeys(keys)
+        return __r
     }
 
     public func zmscore(key: String, members: Array<String>): PendingReply {
-        return doExecuteMaster({ c: SingleClient => c.zmscore(key, members) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zmscore(key, members) })
     }
 
     public func zpopmax(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)> {
-        return doExecuteMaster({ c: SingleClient => c.zpopmax(key, count: count) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zpopmax(key, count: count) })
+        markWriteKey(key)
+        return __r
     }
 
     public func zpopmin(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)> {
-        return doExecuteMaster({ c: SingleClient => c.zpopmin(key, count: count) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zpopmin(key, count: count) })
+        markWriteKey(key)
+        return __r
     }
 
     public func zrandmember(key: String): ?String {
-        return doExecuteMaster({ c: SingleClient => c.zrandmember(key) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zrandmember(key) })
     }
 
     public func zrange(key: String, start: String, stop: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, withscores!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.zrange(key, start, stop, byscore: byscore, bylex: bylex, rev: rev, limitOffset: limitOffset, limitCount: limitCount, withscores: withscores) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zrange(key, start, stop, byscore: byscore, bylex: bylex, rev: rev, limitOffset: limitOffset, limitCount: limitCount, withscores: withscores) })
     }
 
     public func zrangebylex(key: String, min: String, max: String, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.zrangebylex(key, min, max, limitOffset: limitOffset, limitCount: limitCount) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zrangebylex(key, min, max, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
     public func zrangebyscore(key: String, min: Float64, max: Float64, withscores!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.zrangebyscore(key, min, max, withscores: withscores, limitOffset: limitOffset, limitCount: limitCount) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zrangebyscore(key, min, max, withscores: withscores, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
     public func zrangestore(dst: String, src: String, min: String, max: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zrangestore(dst, src, min, max, byscore: byscore, bylex: bylex, rev: rev, limitOffset: limitOffset, limitCount: limitCount) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zrangestore(dst, src, min, max, byscore: byscore, bylex: bylex, rev: rev, limitOffset: limitOffset, limitCount: limitCount) })
+        return __r
     }
 
     public func zrank(key: String, member: String, withscore!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zrank(key, member, withscore: withscore) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zrank(key, member, withscore: withscore) })
     }
 
     public func zrem(key: String, members: Array<String>): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zrem(key, members) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zrem(key, members) })
+        markWriteKey(key)
+        return __r
     }
 
     public func zremrangebylex(key: String, min: String, max: String): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zremrangebylex(key, min, max) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zremrangebylex(key, min, max) })
+        markWriteKey(key)
+        return __r
     }
 
     public func zremrangebyrank(key: String, start: Int64, stop: Int64): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zremrangebyrank(key, start, stop) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zremrangebyrank(key, start, stop) })
+        markWriteKey(key)
+        return __r
     }
 
     public func zremrangebyscore(key: String, min: Float64, max: Float64): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zremrangebyscore(key, min, max) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zremrangebyscore(key, min, max) })
+        markWriteKey(key)
+        return __r
     }
 
     public func zrevrange(key: String, start: Int64, stop: Int64, withscores!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.zrevrange(key, start, stop, withscores: withscores) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zrevrange(key, start, stop, withscores: withscores) })
     }
 
     public func zrevrangebylex(key: String, max: String, min: String, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.zrevrangebylex(key, max, min, limitOffset: limitOffset, limitCount: limitCount) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zrevrangebylex(key, max, min, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
     public func zrevrangebyscore(key: String, max: Float64, min: Float64, withscores!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.zrevrangebyscore(key, max, min, withscores: withscores, limitOffset: limitOffset, limitCount: limitCount) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zrevrangebyscore(key, max, min, withscores: withscores, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
     public func zrevrank(key: String, member: String, withscore!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zrevrank(key, member, withscore: withscore) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zrevrank(key, member, withscore: withscore) })
     }
 
     public func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<(String, Float64)>) {
-        return doExecuteMaster({ c: SingleClient => c.zscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count) })
     }
 
     public func zscore(key: String, member: String): Float64 {
-        return doExecuteMaster({ c: SingleClient => c.zscore(key, member) })
+        return doExecuteRead(Some(key), { c: SingleClient => c.zscore(key, member) })
     }
 
     public func zunion(keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false, withscores!: Bool = false): ArrayList<String> {
-        return doExecuteMaster({ c: SingleClient => c.zunion(keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count, withscores: withscores) })
+        return doExecuteReadKeys(keys, { c: SingleClient => c.zunion(keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count, withscores: withscores) })
     }
 
     public func zunionstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false): Int64 {
-        return doExecuteMaster({ c: SingleClient => c.zunionstore(destination, keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count) })
+        let __r = doExecuteMaster({ c: SingleClient => c.zunionstore(destination, keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count) })
+        markWriteKey(destination)
+        return __r
     }
 
     public func ftConfigGetLegacy(option: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.ftConfigGetLegacy(option) })
+        return doExecuteRead(None, { c: SingleClient => c.ftConfigGetLegacy(option) })
     }
 
     public func ftConfigHelpLegacy(option: String): HashMap<String, String> {
-        return doExecuteMaster({ c: SingleClient => c.ftConfigHelpLegacy(option) })
+        return doExecuteRead(None, { c: SingleClient => c.ftConfigHelpLegacy(option) })
     }
 
     public func ftConfigSetLegacy(option: String, value: String): Bool {
-        return doExecuteMaster({ c: SingleClient => c.ftConfigSetLegacy(option, value) })
+        let __r = doExecuteMaster({ c: SingleClient => c.ftConfigSetLegacy(option, value) })
+        return __r
     }
 
 }

@@ -136,7 +136,7 @@ public class ClusterClient {
             ClientPool.regular(master, initSize: 1, minSize: 1, maxSize: 8,
                                commandTimeout: commandTimeout)
         } else {
-            MasterSlavePool(master, slaves.toArray(), initSize: 1, minSize: 1, maxSize: 8,
+            MasterSlavePool(master, slaves.toArray(), initSize: 1, minSize: 1, maxSize: 8, readFromReplicas: false,
                             commandTimeout: commandTimeout)
         }
         pools[node] = shard
