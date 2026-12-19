@@ -12,16 +12,16 @@
 | `VADD` | `vadd` | `VADD key [REDUCE dim] FP32 \| VALUES vector element CAS [NOQUANT \| BIN \| Q8] [EF build-exploration-factor] [SETATTR attributes] [M numlinks]` | — | `W · 1` | `Bool` | 8.0.0 |
 | `VCARD` | `vcard` | `VCARD key` | — | `R · 1` | `Int64` | 8.0.0 |
 | `VDIM` | `vdim` | `VDIM key` | — | `R · 1` | `Int64` | 8.0.0 |
-| `VEMB` | `vemb` | `VEMB key element RAW` | — | `R · 1` | `T`（待核定） | 8.0.0 |
+| `VEMB` | `vemb` | `VEMB key element RAW` | — | `R · 1` | `ArrayList<Float64>`（待核定） | 8.0.0 |
 | `VGETATTR` | `vgetattr` | `VGETATTR key element` | — | `R · 1` | `?String` | 8.0.0 |
 | `VINFO` | `vinfo` | `VINFO key` | — | `R · 1` | `HashMap<String, String>` | 8.0.0 |
 | `VISMEMBER` | `vismember` | `VISMEMBER key element` | — | `R · 1` | `Bool` | 8.2.0 |
-| `VLINKS` | `vlinks` | `VLINKS key element WITHSCORES` | — | `R · 1` | `T`（待核定） | 8.0.0 |
-| `VRANDMEMBER` | `vrandmember` | `VRANDMEMBER key [count]` | — | `R · 1` | `T`（待核定） | 8.0.0 |
+| `VLINKS` | `vlinks` | `VLINKS key element WITHSCORES` | — | `R · 1` | `ArrayList<ArrayList<String>>`（待核定） | 8.0.0 |
+| `VRANDMEMBER` | `vrandmember` | `VRANDMEMBER key [count]` | — | `R · 1` | `?String`（待核定） | 8.0.0 |
 | `VRANGE` | `vrange` | `VRANGE key start end [count]` | — | `R · 1` | `ArrayList<String>` | 8.4.0 |
 | `VREM` | `vrem` | `VREM key element` | — | `W · 1` | `Bool` | 8.0.0 |
 | `VSETATTR` | `vsetattr` | `VSETATTR key element json` | — | `W · 1` | `Bool` | 8.0.0 |
-| `VSIM` | `vsim` | `VSIM key ELE \| FP32 \| VALUES vector_or_element WITHSCORES WITHATTRIBS [COUNT count] [EPSILON max_distance] [EF search-exploration-factor] [FILTER expression] [FILTER-EF max-filtering-effort] TRUTH NOTHREAD` | — | `R · 1` | `T`（待核定） | 8.0.0 |
+| `VSIM` | `vsim` | `VSIM key ELE \| FP32 \| VALUES vector_or_element WITHSCORES WITHATTRIBS [COUNT count] [EPSILON max_distance] [EF search-exploration-factor] [FILTER expression] [FILTER-EF max-filtering-effort] TRUTH NOTHREAD` | — | `R · 1` | `ArrayList<String>`（待核定） | 8.0.0 |
 
 ## 接口骨架（`fountain::f_redis.command`）
 
@@ -44,12 +44,16 @@ public interface VectorSetCommand {
     ): Bool
     func vcard(key: String): Int64
     func vdim(key: String): Int64
-    func vemb(key: String, element: String, raw!: Bool = false): T  // 返回类型待核定
+    func vemb(key: String, element: String, raw!: Bool = false): ArrayList<Float64>  // 返回类型待核定
     func vgetattr(key: String, element: String): ?String
     func vinfo(key: String): HashMap<String, String>
     func vismember(key: String, element: String): Bool
-    func vlinks(key: String, element: String, withscores!: Bool = false): T  // 返回类型待核定
-    func vrandmember(key: String, count!: ?Int64 = None): T  // 返回类型待核定
+    func vlinks(
+        key: String,
+        element: String,
+        withscores!: Bool = false
+    ): ArrayList<ArrayList<String>>  // 返回类型待核定
+    func vrandmember(key: String, count!: ?Int64 = None): ?String  // 返回类型待核定
     func vrange(
         key: String,
         start: String,
@@ -73,7 +77,7 @@ public interface VectorSetCommand {
         maxFilteringEffort!: ?Int64 = None,
         truth!: Bool = false,
         nothread!: Bool = false
-    ): T  // 返回类型待核定
+    ): ArrayList<String>  // 返回类型待核定
 }
 ```
 

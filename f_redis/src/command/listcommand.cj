@@ -34,7 +34,7 @@ public interface ListCommand {
     func lmove(source: String, destination: String, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool): ?String
     func lmovem(source: String, destination: String, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): ArrayList<?String>
     func lmpop(keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): ?(String, ArrayList<String>)
-    func lpop(key: String, count!: ?Int64): ?String
+    func lpop(key: String): ?String
     func lpos(key: String, element: String, rank!: ?Int64, maxlenLen!: ?Int64): ?Int64
     func lpush(key: String, elements: Array<String>): Int64
     func lpushx(key: String, elements: Array<String>): Int64
@@ -42,8 +42,10 @@ public interface ListCommand {
     func lrem(key: String, count: Int64, element: String): Int64
     func lset(key: String, index: Int64, element: String): Bool
     func ltrim(key: String, start: Int64, stop: Int64): Bool
-    func rpop(key: String, count!: ?Int64): ?String
+    func rpop(key: String): ?String
     func rpoplpush(source: String, destination: String): ?String
     func rpush(key: String, elements: Array<String>): Int64
     func rpushx(key: String, elements: Array<String>): Int64
+    func lpopCount(key: String, count: Int64): ArrayList<String>
+    func rpopCount(key: String, count: Int64): ArrayList<String>
 }

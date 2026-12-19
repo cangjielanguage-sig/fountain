@@ -1,7 +1,9 @@
 package fountain::f_redis.resp
 
 import fountain::f_base.UnsafeBytes
+import fountain::f_base.BaseException
 import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.exception.RedisErrorException
 import std.net.*
 import std.time.*
 import std.unittest.*
@@ -110,5 +112,27 @@ public class MultiSubscription_test {
         @Assert(true, multi.isClosed())
         good.close()
         dropping.close()
+    }
+
+    @TestCase
+    public func emptyNodesRejectedAsModuleException(): Unit {
+        let empty: Array<EndpointConfig> = []
+        var hit = false
+        var message = ""
+        try {
+            let _m = MultiSubscription(empty)
+        } catch (e: RedisErrorException) {
+            hit = true
+            message = e.message
+        }
+        @Assert(true, hit)
+        @Assert(true, message.contains("at least one node"))
+        var baseHit = false
+        try {
+            let _m = MultiSubscription(empty)
+        } catch (e: BaseException) {
+            baseHit = true
+        }
+        @Assert(true, baseHit)
     }
 }

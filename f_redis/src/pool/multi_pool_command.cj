@@ -24,8 +24,6 @@ import fountain::f_redis.value.*
 import fountain::f_redis.command.*
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.exception.RedisErrorException
-import fountain::f_data.json.JsonValue
-import fountain::f_redis.value.*
 
 extend MultiPool <: Command {
     /** 有键命令：哈希定位到子池后执行。 */
@@ -857,7 +855,7 @@ extend MultiPool <: Command {
         throw RedisErrorException("FLUSHDB is not supported on a multi-node pool")
     }
 
-    public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): ArrayList<HashMap<String, String>> {
+    public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fieldsFields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): ArrayList<HashMap<String, String>> {
         throw RedisErrorException("FT.AGGREGATE is not supported on a multi-node pool")
     }
 
@@ -929,7 +927,7 @@ extend MultiPool <: Command {
         throw RedisErrorException("FT.EXPLAINCLI is not supported on a multi-node pool")
     }
 
-    public func ftHybrid(index: String, query: String, field: String, vector: String, search!: Bool = false, scorer!: ?String = None, yieldScoreAs!: ?String = None, vsim!: Bool = false, knn!: Bool = false, count!: ?Int64 = None, k!: ?Int64 = None, efRuntime!: ?Int64 = None, rerank!: ?String = None, shardKRatio!: ?Float64 = None, yieldScoreAs2!: ?String = None, range!: Bool = false, count2!: ?Int64 = None, radius!: ?Float64 = None, epsilon!: ?Float64 = None, rerank2!: ?String = None, yieldScoreAs3!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batches!: Bool = false, batchSizeValue!: ?Int64 = None, combine!: Bool = false, rrf!: Bool = false, count3!: ?Int64 = None, constant!: ?Float64 = None, window!: ?Int64 = None, linear!: Bool = false, count4!: ?Int64 = None, alpha!: ?Float64 = None, beta!: ?Float64 = None, window2!: ?Int64 = None, yieldScoreAs4!: ?String = None, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupby!: Bool = false, nproperties!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count5!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs2!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs3!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs4!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset2!: ?Int64 = None, count6!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, expressions!: Array<(String, String)> = [], filter!: ?String = None): PendingReply {
+    public func ftHybrid(index: String, query: String, field: String, vector: String, search!: Bool = false, scorer!: ?String = None, yieldScoreAs!: ?String = None, vsim!: Bool = false, knn!: Bool = false, count!: ?Int64 = None, k!: ?Int64 = None, efRuntime!: ?Int64 = None, rerank!: ?String = None, shardKRatio!: ?Float64 = None, yieldScoreAs2!: ?String = None, range!: Bool = false, count2!: ?Int64 = None, radius!: ?Float64 = None, epsilon!: ?Float64 = None, rerank2!: ?String = None, yieldScoreAs3!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batches!: Bool = false, batchSizeValue!: ?Int64 = None, combine!: Bool = false, rrf!: Bool = false, count3!: ?Int64 = None, constant!: ?Float64 = None, window!: ?Int64 = None, linear!: Bool = false, count4!: ?Int64 = None, alpha!: ?Float64 = None, beta!: ?Float64 = None, window2!: ?Int64 = None, yieldScoreAs4!: ?String = None, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupby!: Bool = false, nproperties!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count5!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs2!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs3!: ?Int64 = None, fieldsFields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs4!: ?Int64 = None, fields!: Array<(String, String)> = [], limitToken!: Bool = false, offset2!: ?Int64 = None, count6!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, expressions!: Array<(String, String)> = [], filter!: ?String = None): PendingReply {
         throw RedisErrorException("FT.HYBRID is not supported on a multi-node pool")
     }
 
@@ -1182,7 +1180,7 @@ extend MultiPool <: Command {
         return doExecuteKeyed(key, { c: SingleClient => c.hlen(key) })
     }
 
-    public func hmget(key: String, fields: Array<String>): ArrayList<String> {
+    public func hmget(key: String, fields: Array<String>): ArrayList<?String> {
         return doExecuteKeyed(key, { c: SingleClient => c.hmget(key, fields) })
     }
 
@@ -1206,7 +1204,7 @@ extend MultiPool <: Command {
         throw RedisErrorException("HOTKEYS RESET is not supported on a multi-node pool")
     }
 
-    public func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool = false, metricsNet!: Bool = false, countK!: ?Int64 = None, durationSeconds!: ?Int64 = None, sampleRatio!: ?Int64 = None, counts!: Array<(Int64, Int64)> = []): Bool {
+    public func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool = false, metricsNet!: Bool = false, countK!: ?Int64 = None, durationSeconds!: ?Int64 = None, sampleRatio!: ?Int64 = None, slotsSlots!: Array<Int64> = []): Bool {
         throw RedisErrorException("HOTKEYS START is not supported on a multi-node pool")
     }
 
@@ -1246,8 +1244,8 @@ extend MultiPool <: Command {
         return doExecuteKeyed(key, { c: SingleClient => c.hset(key, fields) })
     }
 
-    public func hsetex(key: String, numfields: Array<(Int64, String)>, fnx!: Bool = false, fxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
-        return doExecuteKeyed(key, { c: SingleClient => c.hsetex(key, numfields, fnx: fnx, fxx: fxx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
+    public func hsetex(key: String, fields: Array<(String, String)>, fnx!: Bool = false, fxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
+        return doExecuteKeyed(key, { c: SingleClient => c.hsetex(key, fields, fnx: fnx, fxx: fxx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
     }
 
     public func hsetnx(key: String, field: String, value: String): Bool {
@@ -1474,8 +1472,8 @@ extend MultiPool <: Command {
         throw RedisErrorException("LOLWUT is not supported on a multi-node pool")
     }
 
-    public func lpop(key: String, count!: ?Int64 = None): ?String {
-        return doExecuteKeyed(key, { c: SingleClient => c.lpop(key, count: count) })
+    public func lpop(key: String): ?String {
+        return doExecuteKeyed(key, { c: SingleClient => c.lpop(key) })
     }
 
     public func lpos(key: String, element: String, rank!: ?Int64 = None, maxlenLen!: ?Int64 = None): ?Int64 {
@@ -1534,7 +1532,7 @@ extend MultiPool <: Command {
         return doExecuteKeyed(key, { c: SingleClient => c.memoryUsage(key, samplesCount: samplesCount) })
     }
 
-    public func mget(keys: Array<String>): ArrayList<String> {
+    public func mget(keys: Array<String>): ArrayList<?String> {
         let __allKeys = ArrayList<String>()
         for (__k in keys) { __allKeys.add(__k) }
         let __peer = requireSameNode(__allKeys.toArray())
@@ -1581,7 +1579,7 @@ extend MultiPool <: Command {
         throw RedisErrorException("MSET is not supported on a multi-node pool")
     }
 
-    public func msetex(numkeys: Int64, keys: Array<(String, String)>, nx!: Bool = false, xx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
+    public func msetex(keys: Array<(String, String)>, nx!: Bool = false, xx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
         throw RedisErrorException("MSETEX is not supported on a multi-node pool")
     }
 
@@ -1754,8 +1752,8 @@ extend MultiPool <: Command {
         throw RedisErrorException("ROLE is not supported on a multi-node pool")
     }
 
-    public func rpop(key: String, count!: ?Int64 = None): ?String {
-        return doExecuteKeyed(key, { c: SingleClient => c.rpop(key, count: count) })
+    public func rpop(key: String): ?String {
+        return doExecuteKeyed(key, { c: SingleClient => c.rpop(key) })
     }
 
     public func rpoplpush(source: String, destination: String): ?String {
@@ -1968,8 +1966,8 @@ extend MultiPool <: Command {
         return doExecuteKeyed(key, { c: SingleClient => c.spexpiretime(key, membersMembers) })
     }
 
-    public func spop(key: String, count!: ?Int64 = None): ?String {
-        return doExecuteKeyed(key, { c: SingleClient => c.spop(key, count: count) })
+    public func spop(key: String): ?String {
+        return doExecuteKeyed(key, { c: SingleClient => c.spop(key) })
     }
 
     public func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
@@ -1980,8 +1978,8 @@ extend MultiPool <: Command {
         throw RedisErrorException("SPUBLISH is not supported on a multi-node pool")
     }
 
-    public func srandmember(key: String, count!: ?Int64 = None): ?String {
-        return doExecuteKeyed(key, { c: SingleClient => c.srandmember(key, count: count) })
+    public func srandmember(key: String): ?String {
+        return doExecuteKeyed(key, { c: SingleClient => c.srandmember(key) })
     }
 
     public func srem(key: String, members: Array<String>): Int64 {
@@ -2129,7 +2127,7 @@ extend MultiPool <: Command {
         return doExecuteOn(__peer, { c: SingleClient => c.touch(keys) })
     }
 
-    public func trimslots(numranges: Array<(Int64, String)>): Bool {
+    public func trimslots(ranges: Array<(Int64, Int64)>): Bool {
         throw RedisErrorException("TRIMSLOTS is not supported on a multi-node pool")
     }
 
@@ -2535,8 +2533,8 @@ extend MultiPool <: Command {
         throw RedisErrorException("ZRANGESTORE is not supported on a multi-node pool")
     }
 
-    public func zrank(key: String, member: String, withscore!: Bool = false): Int64 {
-        return doExecuteKeyed(key, { c: SingleClient => c.zrank(key, member, withscore: withscore) })
+    public func zrank(key: String, member: String): ?Int64 {
+        return doExecuteKeyed(key, { c: SingleClient => c.zrank(key, member) })
     }
 
     public func zrem(key: String, members: Array<String>): Int64 {
@@ -2567,15 +2565,15 @@ extend MultiPool <: Command {
         return doExecuteKeyed(key, { c: SingleClient => c.zrevrangebyscore(key, max, min, withscores: withscores, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
-    public func zrevrank(key: String, member: String, withscore!: Bool = false): Int64 {
-        return doExecuteKeyed(key, { c: SingleClient => c.zrevrank(key, member, withscore: withscore) })
+    public func zrevrank(key: String, member: String): ?Int64 {
+        return doExecuteKeyed(key, { c: SingleClient => c.zrevrank(key, member) })
     }
 
     public func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<(String, Float64)>) {
         return doExecuteKeyed(key, { c: SingleClient => c.zscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count) })
     }
 
-    public func zscore(key: String, member: String): Float64 {
+    public func zscore(key: String, member: String): ?Float64 {
         return doExecuteKeyed(key, { c: SingleClient => c.zscore(key, member) })
     }
 
@@ -2604,6 +2602,66 @@ extend MultiPool <: Command {
 
     public func ftConfigSetLegacy(option: String, value: String): Bool {
         throw RedisErrorException("_FT.CONFIG SET is not supported on a multi-node pool")
+    }
+
+    public func sortStore(key: String, destination: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): Int64 {
+        return doExecuteKeyed(key, { c: SingleClient => c.sortStore(key, destination, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
+    }
+
+    public func georadiusWithDetail(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<GeoResult> {
+        return doExecuteKeyed(key, { c: SingleClient => c.georadiusWithDetail(key, longitude, latitude, radius, m: m, km: km, ft: ft, mi: mi, count: count, any: any, asc: asc, desc: desc) })
+    }
+
+    public func geosearchWithDetail(key: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false): ArrayList<GeoResult> {
+        return doExecuteKeyed(key, { c: SingleClient => c.geosearchWithDetail(key, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any) })
+    }
+
+    public func hrandfieldOne(key: String): ?String {
+        return doExecuteKeyed(key, { c: SingleClient => c.hrandfieldOne(key) })
+    }
+
+    public func srandmemberOne(key: String): ?String {
+        return doExecuteKeyed(key, { c: SingleClient => c.srandmemberOne(key) })
+    }
+
+    public func zrandmemberOne(key: String): ?String {
+        return doExecuteKeyed(key, { c: SingleClient => c.zrandmemberOne(key) })
+    }
+
+    public func lpopCount(key: String, count: Int64): ArrayList<String> {
+        return doExecuteKeyed(key, { c: SingleClient => c.lpopCount(key, count) })
+    }
+
+    public func rpopCount(key: String, count: Int64): ArrayList<String> {
+        return doExecuteKeyed(key, { c: SingleClient => c.rpopCount(key, count) })
+    }
+
+    public func spopCount(key: String, count: Int64): ArrayList<String> {
+        return doExecuteKeyed(key, { c: SingleClient => c.spopCount(key, count) })
+    }
+
+    public func srandmemberCount(key: String, count: Int64): ArrayList<String> {
+        return doExecuteKeyed(key, { c: SingleClient => c.srandmemberCount(key, count) })
+    }
+
+    public func hrandfieldCount(key: String, count: Int64): ArrayList<String> {
+        return doExecuteKeyed(key, { c: SingleClient => c.hrandfieldCount(key, count) })
+    }
+
+    public func zrandmemberCount(key: String, count: Int64): ArrayList<String> {
+        return doExecuteKeyed(key, { c: SingleClient => c.zrandmemberCount(key, count) })
+    }
+
+    public func zrankWithScore(key: String, member: String): ?(Int64, Float64) {
+        return doExecuteKeyed(key, { c: SingleClient => c.zrankWithScore(key, member) })
+    }
+
+    public func zrevrankWithScore(key: String, member: String): ?(Int64, Float64) {
+        return doExecuteKeyed(key, { c: SingleClient => c.zrevrankWithScore(key, member) })
+    }
+
+    public func bitfieldOps(key: String, ops: Array<BitfieldOp>): ArrayList<?Int64> {
+        return doExecuteKeyed(key, { c: SingleClient => c.bitfieldOps(key, ops) })
     }
 
 }

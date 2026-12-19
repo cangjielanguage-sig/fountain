@@ -37,9 +37,9 @@ public interface StringCommand {
     func incrbyfloat(key: String, increment: Float64): Float64
     func increx(key: String, byfloatFloat!: ?Float64, byintInteger!: ?Int64, saturate!: Bool, lboundLowerbound!: ?String, uboundUpperbound!: ?String, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, persist!: Bool, enx!: Bool): ?Int64
     func lcs(key1: String, key2: String, len!: Bool, idx!: Bool, minMatchLen!: ?Int64, withmatchlen!: Bool): ?String
-    func mget(keys: Array<String>): ArrayList<String>
+    func mget(keys: Array<String>): ArrayList<?String>
     func mset(keys: Array<(String, String)>): Bool
-    func msetex(numkeys: Int64, keys: Array<(String, String)>, nx!: Bool, xx!: Bool, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, keepttl!: Bool): Bool
+    func msetex(keys: Array<(String, String)>, nx!: Bool, xx!: Bool, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, keepttl!: Bool): Bool
     func msetnx(keys: Array<(String, String)>): Bool
     func psetex(key: String, milliseconds: Int64, value: String): Bool
     func set(key: String, value: String, nx!: Bool, xx!: Bool, ifeqValue!: ?String, ifneValue!: ?String, ifdeqDigest!: ?String, ifdneDigest!: ?String, get!: Bool, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, keepttl!: Bool): Bool

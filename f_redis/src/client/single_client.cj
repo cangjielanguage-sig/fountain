@@ -751,6 +751,7 @@ public class SingleClient <: Command {
     public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
         let a = ArrayList<String>()
         a.add(elem(timeout))
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (left) { a.add("LEFT") }
         if (right) { a.add("RIGHT") }
@@ -799,6 +800,7 @@ public class SingleClient <: Command {
     public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
         let a = ArrayList<String>()
         a.add(elem(timeout))
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (min) { a.add("MIN") }
         if (max) { a.add("MAX") }
@@ -1464,6 +1466,7 @@ public class SingleClient <: Command {
     public func cmsMerge(key: String, sources: Array<String>, weights!: Bool = false, weights2!: Array<Float64> = []): Bool {
         let a = ArrayList<String>()
         a.add(elem(key))
+        a.add(sources.size.toString())
         for (x in sources) { a.add(elem(x)) }
         if (weights) { a.add("WEIGHTS") }
         for (x in weights2) { a.add(elem(x)) }
@@ -1794,7 +1797,7 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): ArrayList<HashMap<String, String>> {
+    public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fieldsFields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): ArrayList<HashMap<String, String>> {
         let a = ArrayList<String>()
         a.add(elem(index))
         a.add(elem(query))
@@ -1824,11 +1827,15 @@ public class SingleClient <: Command {
         for (x in args) { a.add(elem(x)) }
         if (collectToken) { a.add("COLLECT") }
         if (let Some(x) <- nargs2) { a.add(elem(x)) }
-        for (x in fields) { a.add(elem(x)) }
+        if ((fieldsFields.size > 0 || fieldsFields.size > 0)) {
+            a.add("FIELDS")
+            a.add(fieldsFields.size.toString())
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
         if (fieldsall) { a.add("FIELDS *") }
         if (sortbyToken) { a.add("SORTBY") }
         if (let Some(x) <- nargs3) { a.add(elem(x)) }
-        for (kv in fields2) {
+        for (kv in fields) {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
@@ -1939,7 +1946,11 @@ public class SingleClient <: Command {
         if (json) { a.add("JSON") }
         if (enable) { a.add("ENABLE") }
         if (disable) { a.add("DISABLE") }
-        for (x in prefixs) { a.add(elem(x)) }
+        if ((prefixs.size > 0 || prefixs.size > 0)) {
+            a.add("PREFIX")
+            a.add(prefixs.size.toString())
+            for (x in prefixs) { a.add(elem(x)) }
+        }
         if (let Some(x) <- filter) { a.add("FILTER"); a.add(elem(x)) }
         if (let Some(x) <- languageDefaultLang) { a.add("LANGUAGE"); a.add(elem(x)) }
         if (let Some(x) <- languageFieldLangAttribute) { a.add("LANGUAGE_FIELD"); a.add(elem(x)) }
@@ -1952,8 +1963,9 @@ public class SingleClient <: Command {
         if (nohl) { a.add("NOHL") }
         if (nofields) { a.add("NOFIELDS") }
         if (nofreqs) { a.add("NOFREQS") }
-        if ((stopwordsStopwords.size > 0)) {
+        if ((stopwordsStopwords.size > 0 || stopwordsStopwords.size > 0)) {
             a.add("STOPWORDS")
+            a.add(stopwordsStopwords.size.toString())
             for (x in stopwordsStopwords) { a.add(elem(x)) }
         }
         if (skipinitialscan) { a.add("SKIPINITIALSCAN") }
@@ -2044,7 +2056,7 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func ftHybrid(index: String, query: String, field: String, vector: String, search!: Bool = false, scorer!: ?String = None, yieldScoreAs!: ?String = None, vsim!: Bool = false, knn!: Bool = false, count!: ?Int64 = None, k!: ?Int64 = None, efRuntime!: ?Int64 = None, rerank!: ?String = None, shardKRatio!: ?Float64 = None, yieldScoreAs2!: ?String = None, range!: Bool = false, count2!: ?Int64 = None, radius!: ?Float64 = None, epsilon!: ?Float64 = None, rerank2!: ?String = None, yieldScoreAs3!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batches!: Bool = false, batchSizeValue!: ?Int64 = None, combine!: Bool = false, rrf!: Bool = false, count3!: ?Int64 = None, constant!: ?Float64 = None, window!: ?Int64 = None, linear!: Bool = false, count4!: ?Int64 = None, alpha!: ?Float64 = None, beta!: ?Float64 = None, window2!: ?Int64 = None, yieldScoreAs4!: ?String = None, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupby!: Bool = false, nproperties!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count5!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs2!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs3!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs4!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset2!: ?Int64 = None, count6!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, expressions!: Array<(String, String)> = [], filter!: ?String = None): PendingReply {
+    public func ftHybrid(index: String, query: String, field: String, vector: String, search!: Bool = false, scorer!: ?String = None, yieldScoreAs!: ?String = None, vsim!: Bool = false, knn!: Bool = false, count!: ?Int64 = None, k!: ?Int64 = None, efRuntime!: ?Int64 = None, rerank!: ?String = None, shardKRatio!: ?Float64 = None, yieldScoreAs2!: ?String = None, range!: Bool = false, count2!: ?Int64 = None, radius!: ?Float64 = None, epsilon!: ?Float64 = None, rerank2!: ?String = None, yieldScoreAs3!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batches!: Bool = false, batchSizeValue!: ?Int64 = None, combine!: Bool = false, rrf!: Bool = false, count3!: ?Int64 = None, constant!: ?Float64 = None, window!: ?Int64 = None, linear!: Bool = false, count4!: ?Int64 = None, alpha!: ?Float64 = None, beta!: ?Float64 = None, window2!: ?Int64 = None, yieldScoreAs4!: ?String = None, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupby!: Bool = false, nproperties!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count5!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs2!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs3!: ?Int64 = None, fieldsFields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs4!: ?Int64 = None, fields!: Array<(String, String)> = [], limitToken!: Bool = false, offset2!: ?Int64 = None, count6!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, expressions!: Array<(String, String)> = [], filter!: ?String = None): PendingReply {
         let a = ArrayList<String>()
         a.add(elem(index))
         if (search) { a.add("SEARCH") }
@@ -2127,11 +2139,15 @@ public class SingleClient <: Command {
         for (x in args) { a.add(elem(x)) }
         if (collectToken) { a.add("COLLECT") }
         if (let Some(x) <- nargs3) { a.add(elem(x)) }
-        for (x in fields) { a.add(elem(x)) }
+        if ((fieldsFields.size > 0 || fieldsFields.size > 0)) {
+            a.add("FIELDS")
+            a.add(fieldsFields.size.toString())
+            for (x in fieldsFields) { a.add(elem(x)) }
+        }
         if (fieldsall) { a.add("FIELDS *") }
         if (sortbyToken) { a.add("SORTBY") }
         if (let Some(x) <- nargs4) { a.add(elem(x)) }
-        for (kv in fields2) {
+        for (kv in fields) {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
@@ -2357,7 +2373,11 @@ public class SingleClient <: Command {
         if (json) { a.add("JSON") }
         if (enable) { a.add("ENABLE") }
         if (disable) { a.add("DISABLE") }
-        for (x in prefixs) { a.add(elem(x)) }
+        if ((prefixs.size > 0 || prefixs.size > 0)) {
+            a.add("PREFIX")
+            a.add(prefixs.size.toString())
+            for (x in prefixs) { a.add(elem(x)) }
+        }
         if (let Some(x) <- filter) { a.add("FILTER"); a.add(elem(x)) }
         if (let Some(x) <- languageDefaultLang) { a.add("LANGUAGE"); a.add(elem(x)) }
         if (let Some(x) <- languageFieldLangAttribute) { a.add("LANGUAGE_FIELD"); a.add(elem(x)) }
@@ -2370,8 +2390,9 @@ public class SingleClient <: Command {
         if (nohl) { a.add("NOHL") }
         if (nofields) { a.add("NOFIELDS") }
         if (nofreqs) { a.add("NOFREQS") }
-        if ((stopwordsStopwords.size > 0)) {
+        if ((stopwordsStopwords.size > 0 || stopwordsStopwords.size > 0)) {
             a.add("STOPWORDS")
+            a.add(stopwordsStopwords.size.toString())
             for (x in stopwordsStopwords) { a.add(elem(x)) }
         }
         if (skipinitialscan) { a.add("SKIPINITIALSCAN") }
@@ -2748,10 +2769,9 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if ((fieldsFields.size > 0)) {
-            a.add("FIELDS")
-            for (x in fieldsFields) { a.add(elem(x)) }
-        }
+        a.add("FIELDS")
+        a.add(fieldsFields.size.toString())
+        for (x in fieldsFields) { a.add(elem(x)) }
         let r = this.dispatch("HEXPIRE", a.toArray(), true)
         return asIntList(r)
     }
@@ -2764,10 +2784,9 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if ((fieldsFields.size > 0)) {
-            a.add("FIELDS")
-            for (x in fieldsFields) { a.add(elem(x)) }
-        }
+        a.add("FIELDS")
+        a.add(fieldsFields.size.toString())
+        for (x in fieldsFields) { a.add(elem(x)) }
         let r = this.dispatch("HEXPIREAT", a.toArray(), true)
         return asIntList(r)
     }
@@ -2775,10 +2794,9 @@ public class SingleClient <: Command {
     public func hexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if ((fieldsFields.size > 0)) {
-            a.add("FIELDS")
-            for (x in fieldsFields) { a.add(elem(x)) }
-        }
+        a.add("FIELDS")
+        a.add(fieldsFields.size.toString())
+        for (x in fieldsFields) { a.add(elem(x)) }
         let r = this.dispatch("HEXPIRETIME", a.toArray(), false)
         return asIntList(r)
     }
@@ -2801,10 +2819,9 @@ public class SingleClient <: Command {
     public func hgetdel(key: String, fieldsFields: Array<String>): ArrayList<?String> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if ((fieldsFields.size > 0)) {
-            a.add("FIELDS")
-            for (x in fieldsFields) { a.add(elem(x)) }
-        }
+        a.add("FIELDS")
+        a.add(fieldsFields.size.toString())
+        for (x in fieldsFields) { a.add(elem(x)) }
         let r = this.dispatch("HGETDEL", a.toArray(), true)
         return asOptStringList(r)
     }
@@ -2817,10 +2834,9 @@ public class SingleClient <: Command {
         if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
         if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
         if (persist) { a.add("PERSIST") }
-        if ((fieldsFields.size > 0)) {
-            a.add("FIELDS")
-            for (x in fieldsFields) { a.add(elem(x)) }
-        }
+        a.add("FIELDS")
+        a.add(fieldsFields.size.toString())
+        for (x in fieldsFields) { a.add(elem(x)) }
         let r = this.dispatch("HGETEX", a.toArray(), true)
         return asOptStringList(r)
     }
@@ -2898,12 +2914,12 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func hmget(key: String, fields: Array<String>): ArrayList<String> {
+    public func hmget(key: String, fields: Array<String>): ArrayList<?String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in fields) { a.add(elem(x)) }
         let r = this.dispatch("HMGET", a.toArray(), false)
-        return asStringList(r)
+        return asOptStringList(r)
     }
 
     public func hmset(key: String, fields: Array<(String, String)>): Bool {
@@ -2945,7 +2961,7 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool = false, metricsNet!: Bool = false, countK!: ?Int64 = None, durationSeconds!: ?Int64 = None, sampleRatio!: ?Int64 = None, counts!: Array<(Int64, Int64)> = []): Bool {
+    public func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool = false, metricsNet!: Bool = false, countK!: ?Int64 = None, durationSeconds!: ?Int64 = None, sampleRatio!: ?Int64 = None, slotsSlots!: Array<Int64> = []): Bool {
         let a = ArrayList<String>()
         a.add("START")
         a.add("METRICS")
@@ -2955,9 +2971,10 @@ public class SingleClient <: Command {
         if (let Some(x) <- countK) { a.add("COUNT"); a.add(elem(x)) }
         if (let Some(x) <- durationSeconds) { a.add("DURATION"); a.add(elem(x)) }
         if (let Some(x) <- sampleRatio) { a.add("SAMPLE"); a.add(elem(x)) }
-        for (kv in counts) {
-            a.add(elem(kv[0]))
-            a.add(elem(kv[1]))
+        if ((slotsSlots.size > 0 || slotsSlots.size > 0)) {
+            a.add("SLOTS")
+            a.add(slotsSlots.size.toString())
+            for (x in slotsSlots) { a.add(elem(x)) }
         }
         let r = this.dispatch("HOTKEYS", a.toArray(), false)
         return asBool(r)
@@ -2973,10 +2990,9 @@ public class SingleClient <: Command {
     public func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if ((fieldsFields.size > 0)) {
-            a.add("FIELDS")
-            for (x in fieldsFields) { a.add(elem(x)) }
-        }
+        a.add("FIELDS")
+        a.add(fieldsFields.size.toString())
+        for (x in fieldsFields) { a.add(elem(x)) }
         let r = this.dispatch("HPERSIST", a.toArray(), true)
         return asIntList(r)
     }
@@ -2989,10 +3005,9 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if ((fieldsFields.size > 0)) {
-            a.add("FIELDS")
-            for (x in fieldsFields) { a.add(elem(x)) }
-        }
+        a.add("FIELDS")
+        a.add(fieldsFields.size.toString())
+        for (x in fieldsFields) { a.add(elem(x)) }
         let r = this.dispatch("HPEXPIRE", a.toArray(), true)
         return asIntList(r)
     }
@@ -3005,10 +3020,9 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if ((fieldsFields.size > 0)) {
-            a.add("FIELDS")
-            for (x in fieldsFields) { a.add(elem(x)) }
-        }
+        a.add("FIELDS")
+        a.add(fieldsFields.size.toString())
+        for (x in fieldsFields) { a.add(elem(x)) }
         let r = this.dispatch("HPEXPIREAT", a.toArray(), true)
         return asIntList(r)
     }
@@ -3016,10 +3030,9 @@ public class SingleClient <: Command {
     public func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if ((fieldsFields.size > 0)) {
-            a.add("FIELDS")
-            for (x in fieldsFields) { a.add(elem(x)) }
-        }
+        a.add("FIELDS")
+        a.add(fieldsFields.size.toString())
+        for (x in fieldsFields) { a.add(elem(x)) }
         let r = this.dispatch("HPEXPIRETIME", a.toArray(), false)
         return asIntList(r)
     }
@@ -3027,10 +3040,9 @@ public class SingleClient <: Command {
     public func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if ((fieldsFields.size > 0)) {
-            a.add("FIELDS")
-            for (x in fieldsFields) { a.add(elem(x)) }
-        }
+        a.add("FIELDS")
+        a.add(fieldsFields.size.toString())
+        for (x in fieldsFields) { a.add(elem(x)) }
         let r = this.dispatch("HPTTL", a.toArray(), false)
         return asIntList(r)
     }
@@ -3063,7 +3075,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func hsetex(key: String, numfields: Array<(Int64, String)>, fnx!: Bool = false, fxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
+    public func hsetex(key: String, fields: Array<(String, String)>, fnx!: Bool = false, fxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (fnx) { a.add("FNX") }
@@ -3073,7 +3085,9 @@ public class SingleClient <: Command {
         if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
         if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
         if (keepttl) { a.add("KEEPTTL") }
-        for (kv in numfields) {
+        a.add("FIELDS")
+        a.add(fields.size.toString())
+        for (kv in fields) {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
@@ -3101,10 +3115,9 @@ public class SingleClient <: Command {
     public func httl(key: String, fieldsFields: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if ((fieldsFields.size > 0)) {
-            a.add("FIELDS")
-            for (x in fieldsFields) { a.add(elem(x)) }
-        }
+        a.add("FIELDS")
+        a.add(fieldsFields.size.toString())
+        for (x in fieldsFields) { a.add(elem(x)) }
         let r = this.dispatch("HTTL", a.toArray(), false)
         return asIntList(r)
     }
@@ -3544,6 +3557,7 @@ public class SingleClient <: Command {
 
     public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
         let a = ArrayList<String>()
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (left) { a.add("LEFT") }
         if (right) { a.add("RIGHT") }
@@ -3559,10 +3573,9 @@ public class SingleClient <: Command {
         return asStringOrEmpty(r)
     }
 
-    public func lpop(key: String, count!: ?Int64 = None): ?String {
+    public func lpop(key: String): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (let Some(x) <- count) { a.add(elem(x)) }
         let r = this.dispatch("LPOP", a.toArray(), true)
         return asString(r)
     }
@@ -3680,11 +3693,11 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func mget(keys: Array<String>): ArrayList<String> {
+    public func mget(keys: Array<String>): ArrayList<?String> {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         let r = this.dispatch("MGET", a.toArray(), false)
-        return asStringList(r)
+        return asOptStringList(r)
     }
 
     public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String = None, emptyString!: Bool = false, copy!: Bool = false, replace!: Bool = false, auth!: ?String = None, auth2Username!: ?String = None, auth2Password!: ?String = None, keys!: Array<String> = []): Bool {
@@ -3789,9 +3802,9 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func msetex(numkeys: Int64, keys: Array<(String, String)>, nx!: Bool = false, xx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
+    public func msetex(keys: Array<(String, String)>, nx!: Bool = false, xx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
         let a = ArrayList<String>()
-        a.add(elem(numkeys))
+        a.add(keys.size.toString())
         for (kv in keys) {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
@@ -4130,10 +4143,9 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func rpop(key: String, count!: ?Int64 = None): ?String {
+    public func rpop(key: String): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (let Some(x) <- count) { a.add(elem(x)) }
         let r = this.dispatch("RPOP", a.toArray(), true)
         return asString(r)
     }
@@ -4180,10 +4192,9 @@ public class SingleClient <: Command {
         if (let Some(x) <- exatUnixTimeSeconds) { a.add("EXAT"); a.add(elem(x)) }
         if (let Some(x) <- pxatUnixTimeMilliseconds) { a.add("PXAT"); a.add(elem(x)) }
         if (keepttl) { a.add("KEEPTTL") }
-        if ((membersMembers.size > 0)) {
-            a.add("MEMBERS")
-            for (x in membersMembers) { a.add(elem(x)) }
-        }
+        a.add("MEMBERS")
+        a.add(membersMembers.size.toString())
+        for (x in membersMembers) { a.add(elem(x)) }
         let r = this.dispatch("SADDEX", a.toArray(), true)
         return asInt(r)
     }
@@ -4276,6 +4287,7 @@ public class SingleClient <: Command {
 
     public func sdiffcard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
         let a = ArrayList<String>()
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (let Some(x) <- limit) { a.add("LIMIT"); a.add(elem(x)) }
         let r = this.dispatch("SDIFFCARD", a.toArray(), false)
@@ -4360,10 +4372,9 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if ((membersMembers.size > 0)) {
-            a.add("MEMBERS")
-            for (x in membersMembers) { a.add(elem(x)) }
-        }
+        a.add("MEMBERS")
+        a.add(membersMembers.size.toString())
+        for (x in membersMembers) { a.add(elem(x)) }
         let r = this.dispatch("SEXPIRE", a.toArray(), true)
         return asIntList(r)
     }
@@ -4376,10 +4387,9 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if ((membersMembers.size > 0)) {
-            a.add("MEMBERS")
-            for (x in membersMembers) { a.add(elem(x)) }
-        }
+        a.add("MEMBERS")
+        a.add(membersMembers.size.toString())
+        for (x in membersMembers) { a.add(elem(x)) }
         let r = this.dispatch("SEXPIREAT", a.toArray(), true)
         return asIntList(r)
     }
@@ -4387,10 +4397,9 @@ public class SingleClient <: Command {
     public func sexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if ((membersMembers.size > 0)) {
-            a.add("MEMBERS")
-            for (x in membersMembers) { a.add(elem(x)) }
-        }
+        a.add("MEMBERS")
+        a.add(membersMembers.size.toString())
+        for (x in membersMembers) { a.add(elem(x)) }
         let r = this.dispatch("SEXPIRETIME", a.toArray(), false)
         return asIntList(r)
     }
@@ -4415,6 +4424,7 @@ public class SingleClient <: Command {
 
     public func sintercard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
         let a = ArrayList<String>()
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (let Some(x) <- limit) { a.add("LIMIT"); a.add(elem(x)) }
         let r = this.dispatch("SINTERCARD", a.toArray(), false)
@@ -4550,10 +4560,9 @@ public class SingleClient <: Command {
     public func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if ((membersMembers.size > 0)) {
-            a.add("MEMBERS")
-            for (x in membersMembers) { a.add(elem(x)) }
-        }
+        a.add("MEMBERS")
+        a.add(membersMembers.size.toString())
+        for (x in membersMembers) { a.add(elem(x)) }
         let r = this.dispatch("SPERSIST", a.toArray(), true)
         return asIntList(r)
     }
@@ -4566,10 +4575,9 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if ((membersMembers.size > 0)) {
-            a.add("MEMBERS")
-            for (x in membersMembers) { a.add(elem(x)) }
-        }
+        a.add("MEMBERS")
+        a.add(membersMembers.size.toString())
+        for (x in membersMembers) { a.add(elem(x)) }
         let r = this.dispatch("SPEXPIRE", a.toArray(), true)
         return asIntList(r)
     }
@@ -4582,10 +4590,9 @@ public class SingleClient <: Command {
         if (xx) { a.add("XX") }
         if (gt) { a.add("GT") }
         if (lt) { a.add("LT") }
-        if ((membersMembers.size > 0)) {
-            a.add("MEMBERS")
-            for (x in membersMembers) { a.add(elem(x)) }
-        }
+        a.add("MEMBERS")
+        a.add(membersMembers.size.toString())
+        for (x in membersMembers) { a.add(elem(x)) }
         let r = this.dispatch("SPEXPIREAT", a.toArray(), true)
         return asIntList(r)
     }
@@ -4593,18 +4600,16 @@ public class SingleClient <: Command {
     public func spexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if ((membersMembers.size > 0)) {
-            a.add("MEMBERS")
-            for (x in membersMembers) { a.add(elem(x)) }
-        }
+        a.add("MEMBERS")
+        a.add(membersMembers.size.toString())
+        for (x in membersMembers) { a.add(elem(x)) }
         let r = this.dispatch("SPEXPIRETIME", a.toArray(), false)
         return asIntList(r)
     }
 
-    public func spop(key: String, count!: ?Int64 = None): ?String {
+    public func spop(key: String): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (let Some(x) <- count) { a.add(elem(x)) }
         let r = this.dispatch("SPOP", a.toArray(), true)
         return asString(r)
     }
@@ -4612,10 +4617,9 @@ public class SingleClient <: Command {
     public func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if ((membersMembers.size > 0)) {
-            a.add("MEMBERS")
-            for (x in membersMembers) { a.add(elem(x)) }
-        }
+        a.add("MEMBERS")
+        a.add(membersMembers.size.toString())
+        for (x in membersMembers) { a.add(elem(x)) }
         let r = this.dispatch("SPTTL", a.toArray(), false)
         return asIntList(r)
     }
@@ -4628,10 +4632,9 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func srandmember(key: String, count!: ?Int64 = None): ?String {
+    public func srandmember(key: String): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (let Some(x) <- count) { a.add(elem(x)) }
         let r = this.dispatch("SRANDMEMBER", a.toArray(), false)
         return asString(r)
     }
@@ -4664,10 +4667,9 @@ public class SingleClient <: Command {
     public func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if ((membersMembers.size > 0)) {
-            a.add("MEMBERS")
-            for (x in membersMembers) { a.add(elem(x)) }
-        }
+        a.add("MEMBERS")
+        a.add(membersMembers.size.toString())
+        for (x in membersMembers) { a.add(elem(x)) }
         let r = this.dispatch("STTL", a.toArray(), false)
         return asIntList(r)
     }
@@ -4690,6 +4692,7 @@ public class SingleClient <: Command {
 
     public func sunioncard(keys: Array<String>, approx!: Bool = false, limit!: ?Int64 = None): Int64 {
         let a = ArrayList<String>()
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (approx) { a.add("APPROX") }
         if (let Some(x) <- limit) { a.add("LIMIT"); a.add(elem(x)) }
@@ -4777,6 +4780,7 @@ public class SingleClient <: Command {
     public func tdigestMerge(destinationKey: String, sourceKeys: Array<String>, compressionToken!: Bool = false, compression!: ?Int64 = None, overrideCmd!: Bool = false): Bool {
         let a = ArrayList<String>()
         a.add(elem(destinationKey))
+        a.add(sourceKeys.size.toString())
         for (x in sourceKeys) { a.add(elem(x)) }
         if (compressionToken) { a.add("COMPRESSION") }
         if (let Some(x) <- compression) { a.add(elem(x)) }
@@ -4906,9 +4910,11 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func trimslots(numranges: Array<(Int64, String)>): Bool {
+    public func trimslots(ranges: Array<(Int64, Int64)>): Bool {
         let a = ArrayList<String>()
-        for (kv in numranges) {
+        a.add("RANGES")
+        a.add(ranges.size.toString())
+        for (kv in ranges) {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
@@ -5249,6 +5255,7 @@ public class SingleClient <: Command {
 
     public func tsNrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
         let a = ArrayList<String>()
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(fromTimestamp))
         a.add(elem(toTimestamp))
@@ -5279,6 +5286,7 @@ public class SingleClient <: Command {
 
     public func tsNrevrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
         let a = ArrayList<String>()
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         a.add(elem(fromTimestamp))
         a.add(elem(toTimestamp))
@@ -5587,10 +5595,9 @@ public class SingleClient <: Command {
         if (keepref) { a.add("KEEPREF") }
         if (delref) { a.add("DELREF") }
         if (acked) { a.add("ACKED") }
-        if ((idsIds.size > 0)) {
-            a.add("IDS")
-            for (x in idsIds) { a.add(elem(x)) }
-        }
+        a.add("IDS")
+        a.add(idsIds.size.toString())
+        for (x in idsIds) { a.add(elem(x)) }
         let r = this.dispatch("XACKDEL", a.toArray(), true)
         return asIntList(r)
     }
@@ -5675,10 +5682,9 @@ public class SingleClient <: Command {
         if (keepref) { a.add("KEEPREF") }
         if (delref) { a.add("DELREF") }
         if (acked) { a.add("ACKED") }
-        if ((idsIds.size > 0)) {
-            a.add("IDS")
-            for (x in idsIds) { a.add(elem(x)) }
-        }
+        a.add("IDS")
+        a.add(idsIds.size.toString())
+        for (x in idsIds) { a.add(elem(x)) }
         let r = this.dispatch("XDELEX", a.toArray(), true)
         return asIntList(r)
     }
@@ -5816,10 +5822,9 @@ public class SingleClient <: Command {
         if (silent) { a.add("SILENT") }
         if (fail) { a.add("FAIL") }
         if (fatal) { a.add("FATAL") }
-        if ((idsIds.size > 0)) {
-            a.add("IDS")
-            for (x in idsIds) { a.add(elem(x)) }
-        }
+        a.add("IDS")
+        a.add(idsIds.size.toString())
+        for (x in idsIds) { a.add(elem(x)) }
         if (let Some(x) <- retrycountCount) { a.add("RETRYCOUNT"); a.add(elem(x)) }
         if (force) { a.add("FORCE") }
         let r = this.dispatch("XNACK", a.toArray(), true)
@@ -5955,6 +5960,7 @@ public class SingleClient <: Command {
 
     public func zdiff(keys: Array<String>, withscores!: Bool = false): ArrayList<String> {
         let a = ArrayList<String>()
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (withscores) { a.add("WITHSCORES") }
         let r = this.dispatch("ZDIFF", a.toArray(), false)
@@ -5964,6 +5970,7 @@ public class SingleClient <: Command {
     public func zdiffstore(destination: String, keys: Array<String>): Int64 {
         let a = ArrayList<String>()
         a.add(elem(destination))
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         let r = this.dispatch("ZDIFFSTORE", a.toArray(), true)
         return asInt(r)
@@ -5980,6 +5987,7 @@ public class SingleClient <: Command {
 
     public func zinter(keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false, withscores!: Bool = false): ArrayList<String> {
         let a = ArrayList<String>()
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (weightsWeights.size > 0) {
             a.add("WEIGHTS")
@@ -5996,6 +6004,7 @@ public class SingleClient <: Command {
 
     public func zintercard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
         let a = ArrayList<String>()
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (let Some(x) <- limit) { a.add("LIMIT"); a.add(elem(x)) }
         let r = this.dispatch("ZINTERCARD", a.toArray(), false)
@@ -6005,6 +6014,7 @@ public class SingleClient <: Command {
     public func zinterstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false): Int64 {
         let a = ArrayList<String>()
         a.add(elem(destination))
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (weightsWeights.size > 0) {
             a.add("WEIGHTS")
@@ -6047,16 +6057,16 @@ public class SingleClient <: Command {
         a.add(elem(destination))
         if (nx) { a.add("NX") }
         if (xx) { a.add("XX") }
-        if ((membersMembers.size > 0)) {
-            a.add("MEMBERS")
-            for (x in membersMembers) { a.add(elem(x)) }
-        }
+        a.add("MEMBERS")
+        a.add(membersMembers.size.toString())
+        for (x in membersMembers) { a.add(elem(x)) }
         let r = this.dispatch("ZMOVEMEMBER", a.toArray(), true)
         return asOptStringList(r)
     }
 
     public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
         let a = ArrayList<String>()
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (min) { a.add("MIN") }
         if (max) { a.add("MAX") }
@@ -6161,13 +6171,12 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func zrank(key: String, member: String, withscore!: Bool = false): Int64 {
+    public func zrank(key: String, member: String): ?Int64 {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(member))
-        if (withscore) { a.add("WITHSCORE") }
         let r = this.dispatch("ZRANK", a.toArray(), false)
-        return asInt(r)
+        return asOptInt(r)
     }
 
     public func zrem(key: String, members: Array<String>): Int64 {
@@ -6244,13 +6253,12 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func zrevrank(key: String, member: String, withscore!: Bool = false): Int64 {
+    public func zrevrank(key: String, member: String): ?Int64 {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(member))
-        if (withscore) { a.add("WITHSCORE") }
         let r = this.dispatch("ZREVRANK", a.toArray(), false)
-        return asInt(r)
+        return asOptInt(r)
     }
 
     public func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<(String, Float64)>) {
@@ -6263,16 +6271,17 @@ public class SingleClient <: Command {
         return asCursorScored(r)
     }
 
-    public func zscore(key: String, member: String): Float64 {
+    public func zscore(key: String, member: String): ?Float64 {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(member))
         let r = this.dispatch("ZSCORE", a.toArray(), false)
-        return asFloat(r)
+        return asOptFloat(r)
     }
 
     public func zunion(keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false, withscores!: Bool = false): ArrayList<String> {
         let a = ArrayList<String>()
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (weightsWeights.size > 0) {
             a.add("WEIGHTS")
@@ -6290,6 +6299,7 @@ public class SingleClient <: Command {
     public func zunionstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false): Int64 {
         let a = ArrayList<String>()
         a.add(elem(destination))
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         if (weightsWeights.size > 0) {
             a.add("WEIGHTS")
@@ -6332,7 +6342,7 @@ public class SingleClient <: Command {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (op in ops) { op.appendTo(a) }
-        let r = this.dispatch("BITFIELD", a.toArray(), false)
+        let r = this.dispatch("BITFIELD", a.toArray(), true)
         return asOptIntList(r)
     }
 
@@ -6404,14 +6414,14 @@ public class SingleClient <: Command {
         if (any) { a.add("ANY") }
         a.add("WITHDIST")
         a.add("WITHCOORD")
-        let r = this.dispatch("GEOSEARCH", a.toArray(), true)
+        let r = this.dispatch("GEOSEARCH", a.toArray(), false)
         return asGeoResults(r)
     }
 
-    public func zrandmemberOne(key: String): ?String {
+    public func hrandfieldOne(key: String): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
-        return asString(this.dispatch("ZRANDMEMBER", a.toArray(), false))
+        return asString(this.dispatch("HRANDFIELD", a.toArray(), false))
     }
 
     public func srandmemberOne(key: String): ?String {
@@ -6420,10 +6430,68 @@ public class SingleClient <: Command {
         return asString(this.dispatch("SRANDMEMBER", a.toArray(), false))
     }
 
-    public func hrandfieldOne(key: String): ?String {
+    public func zrandmemberOne(key: String): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
-        return asString(this.dispatch("HRANDFIELD", a.toArray(), false))
+        return asString(this.dispatch("ZRANDMEMBER", a.toArray(), false))
+    }
+
+    public func lpopCount(key: String, count: Int64): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(count))
+        return asStringList(this.dispatch("LPOP", a.toArray(), true))
+    }
+
+    public func rpopCount(key: String, count: Int64): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(count))
+        return asStringList(this.dispatch("RPOP", a.toArray(), true))
+    }
+
+    public func spopCount(key: String, count: Int64): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(count))
+        return asStringList(this.dispatch("SPOP", a.toArray(), true))
+    }
+
+    public func srandmemberCount(key: String, count: Int64): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(count))
+        return asStringList(this.dispatch("SRANDMEMBER", a.toArray(), false))
+    }
+
+    public func hrandfieldCount(key: String, count: Int64): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(count))
+        return asStringList(this.dispatch("HRANDFIELD", a.toArray(), false))
+    }
+
+    public func zrandmemberCount(key: String, count: Int64): ArrayList<String> {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(count))
+        return asStringList(this.dispatch("ZRANDMEMBER", a.toArray(), false))
+    }
+
+    public func zrankWithScore(key: String, member: String): ?(Int64, Float64) {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(member))
+        a.add("WITHSCORE")
+        return asOptIntFloat(this.dispatch("ZRANK", a.toArray(), false))
+    }
+
+    public func zrevrankWithScore(key: String, member: String): ?(Int64, Float64) {
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        a.add(elem(member))
+        a.add("WITHSCORE")
+        return asOptIntFloat(this.dispatch("ZREVRANK", a.toArray(), false))
     }
 
 }

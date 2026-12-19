@@ -40,7 +40,7 @@ public interface HashCommand {
     func hincrbyfloat(key: String, field: String, increment: Float64): Float64
     func hkeys(key: String): ArrayList<String>
     func hlen(key: String): Int64
-    func hmget(key: String, fields: Array<String>): ArrayList<String>
+    func hmget(key: String, fields: Array<String>): ArrayList<?String>
     func hmset(key: String, fields: Array<(String, String)>): Bool
     func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64>
     func hpexpire(key: String, milliseconds: Int64, fieldsFields: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64>
@@ -50,9 +50,11 @@ public interface HashCommand {
     func hrandfield(key: String): ?String
     func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): (Int64, ArrayList<(String, String)>)
     func hset(key: String, fields: Array<(String, String)>): Int64
-    func hsetex(key: String, numfields: Array<(Int64, String)>, fnx!: Bool, fxx!: Bool, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, keepttl!: Bool): Int64
+    func hsetex(key: String, fields: Array<(String, String)>, fnx!: Bool, fxx!: Bool, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, keepttl!: Bool): Int64
     func hsetnx(key: String, field: String, value: String): Bool
     func hstrlen(key: String, field: String): Int64
     func httl(key: String, fieldsFields: Array<String>): ArrayList<Int64>
     func hvals(key: String): ArrayList<String>
+    func hrandfieldOne(key: String): ?String
+    func hrandfieldCount(key: String, count: Int64): ArrayList<String>
 }

@@ -52,4 +52,17 @@ public class Command_test {
         c.close()
         @Assert(false, c.isClosed())
     }
+
+    @TestCase
+    public func unavailableCoverVariantMethods(): Unit {
+        let c: Command = UnavailableNodeCommand("h:4")
+        var hit = 0
+        try { c.sortStore("k", "dst", byPattern: None, limitOffset: None, limitCount: None, getPatterns: [], asc: false, desc: false, alphaSorting: false); } catch (e: UnavailableNodeException) { hit += 1 }
+        try { c.bitfieldOps("k", []); } catch (e: UnavailableNodeException) { hit += 1 }
+        try { c.zrandmemberOne("k"); } catch (e: UnavailableNodeException) { hit += 1 }
+        try { c.lpopCount("k", 2); } catch (e: UnavailableNodeException) { hit += 1 }
+        try { c.hrandfieldCount("k", 2); } catch (e: UnavailableNodeException) { hit += 1 }
+        try { c.zrankWithScore("k", "m"); } catch (e: UnavailableNodeException) { hit += 1 }
+        @Assert(6, hit)
+    }
 }

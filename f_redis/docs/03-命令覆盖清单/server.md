@@ -14,11 +14,11 @@
 | `ACL DELUSER` | `aclDeluser` | `ACL DELUSER username ...` | O(1) amortized time considering the typical… | `AS · —` | `Int64` | 6.0.0 |
 | `ACL DRYRUN` | `aclDryrun` | `ACL DRYRUN username command [arg ...]` | O(1) | `AS · —` | `String` | 7.0.0 |
 | `ACL GENPASS` | `aclGenpass` | `ACL GENPASS [bits]` | O(1) | `S · —` | `String` | 6.0.0 |
-| `ACL GETUSER` | `aclGetuser` | `ACL GETUSER username` | O(N) | `AS · —` | `T`（待核定） | 6.0.0 |
+| `ACL GETUSER` | `aclGetuser` | `ACL GETUSER username` | O(N) | `AS · —` | `?AclUser`（待核定） | 6.0.0 |
 | `ACL HELP` | `aclHelp` | `ACL HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 6.0.0 |
 | `ACL LIST` | `aclList` | `ACL LIST <见官方文档>` | O(N) | `AS · —` | `ArrayList<String>` | 6.0.0 |
 | `ACL LOAD` | `aclLoad` | `ACL LOAD <见官方文档>` | O(N) | `AS · —` | `Bool` | 6.0.0 |
-| `ACL LOG` | `aclLog` | `ACL LOG [count \| RESET]` | O(N) with N being the number of entries shown | `AS · —` | `T`（待核定） | 6.0.0 |
+| `ACL LOG` | `aclLog` | `ACL LOG [count \| RESET]` | O(N) with N being the number of entries shown | `AS · —` | `ArrayList<HashMap<String, String>>`（待核定） | 6.0.0 |
 | `ACL SAVE` | `aclSave` | `ACL SAVE <见官方文档>` | O(N) | `AS · —` | `Bool` | 6.0.0 |
 | `ACL SETUSER` | `aclSetuser` | `ACL SETUSER username [rule ...]` | O(N) | `AS · —` | `Bool` | 6.0.0 |
 | `ACL USERS` | `aclUsers` | `ACL USERS <见官方文档>` | O(N) | `AS · —` | `ArrayList<String>` | 6.0.0 |
@@ -65,8 +65,8 @@
 | `LATENCY GRAPH` | `latencyGraph` | `LATENCY GRAPH event` | O(1) | `AS · —` | `String` | 2.8.13 |
 | `LATENCY HELP` | `latencyHelp` | `LATENCY HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 2.8.13 |
 | `LATENCY HISTOGRAM` | `latencyHistogram` | `LATENCY HISTOGRAM [command ...]` | O(N) where N is the number of commands with… | `AS · —` | `T`（待核定） | 7.0.0 |
-| `LATENCY HISTORY` | `latencyHistory` | `LATENCY HISTORY event` | O(1) | `AS · —` | `T` | 2.8.13 |
-| `LATENCY LATEST` | `latencyLatest` | `LATENCY LATEST <见官方文档>` | O(1) | `AS · —` | `T`（待核定） | 2.8.13 |
+| `LATENCY HISTORY` | `latencyHistory` | `LATENCY HISTORY event` | O(1) | `AS · —` | `ArrayList<(Int64, Int64)>` | 2.8.13 |
+| `LATENCY LATEST` | `latencyLatest` | `LATENCY LATEST <见官方文档>` | O(1) | `AS · —` | `ArrayList<LatencyEvent>`（待核定） | 2.8.13 |
 | `LATENCY RESET` | `latencyReset` | `LATENCY RESET [event ...]` | O(1) | `AS · —` | `Int64` | 2.8.13 |
 | `LOLWUT` | `lolwut` | `LOLWUT [VERSION version]` | — | `R · —` | `String` | 5.0.0 |
 | `MEMORY` | `memory` | `MEMORY <见官方文档>` | Depends on subcommand. | `— · —` | `T`（待核定） | 4.0.0 |
@@ -74,7 +74,7 @@
 | `MEMORY HELP` | `memoryHelp` | `MEMORY HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 4.0.0 |
 | `MEMORY MALLOC-STATS` | `memoryMallocStats` | `MEMORY MALLOC-STATS <见官方文档>` | Depends on how much memory is allocated, cou… | `— · —` | `String` | 4.0.0 |
 | `MEMORY PURGE` | `memoryPurge` | `MEMORY PURGE <见官方文档>` | Depends on how much memory is allocated, cou… | `— · —` | `Bool` | 4.0.0 |
-| `MEMORY STATS` | `memoryStats` | `MEMORY STATS <见官方文档>` | O(1) | `— · —` | `T`（待核定） | 4.0.0 |
+| `MEMORY STATS` | `memoryStats` | `MEMORY STATS <见官方文档>` | O(1) | `— · —` | `HashMap<String, String>`（待核定） | 4.0.0 |
 | `MEMORY USAGE` | `memoryUsage` | `MEMORY USAGE key [SAMPLES count]` | O(N) where N is the number of samples | `R · 2` | `Int64` | 4.0.0 |
 | `MODULE` | `module` | `MODULE <见官方文档>` | Depends on subcommand. | `— · —` | `T`（待核定） | 4.0.0 |
 | `MODULE HELP` | `moduleHelp` | `MODULE HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 5.0.0 |
@@ -111,11 +111,11 @@ public interface ServerCommand {
     func aclDeluser(usernames: Array<String>): Int64
     func aclDryrun(username: String, command: String, args!: Array<String> = []): String
     func aclGenpass(bits!: ?Int64 = None): String
-    func aclGetuser(username: String): T  // 返回类型待核定
+    func aclGetuser(username: String): ?AclUser  // 返回类型待核定
     func aclHelp(): ArrayList<String>
     func aclList(): ArrayList<String>
     func aclLoad(): Bool
-    func aclLog(count!: ?Int64 = None, reset!: Bool = false): T  // 返回类型待核定
+    func aclLog(count!: ?Int64 = None, reset!: Bool = false): ArrayList<HashMap<String, String>>  // 返回类型待核定
     func aclSave(): Bool
     func aclSetuser(username: String, rules!: Array<String> = []): Bool
     func aclUsers(): ArrayList<String>
@@ -175,7 +175,7 @@ public interface ServerCommand {
         countK!: ?Int64 = None,
         durationSeconds!: ?Int64 = None,
         sampleRatio!: ?Int64 = None,
-        counts!: Array<(Int64, Int64)> = []
+        slotsSlots!: Array<Int64> = []
     ): Bool
     func hotkeysStop(): Bool
     func info(sections!: Array<String> = []): String
@@ -186,8 +186,8 @@ public interface ServerCommand {
     func latencyGraph(event: String): String
     func latencyHelp(): ArrayList<String>
     func latencyHistogram(commands!: Array<String> = []): T  // 返回类型待核定
-    func latencyHistory(event: String): T
-    func latencyLatest(): T  // 返回类型待核定
+    func latencyHistory(event: String): ArrayList<(Int64, Int64)>
+    func latencyLatest(): ArrayList<LatencyEvent>  // 返回类型待核定
     func latencyReset(events!: Array<String> = []): Int64
     func lolwut(version!: ?Int64 = None): String
     // 容器命令兜底：子命令均已具名方法
@@ -196,7 +196,7 @@ public interface ServerCommand {
     func memoryHelp(): ArrayList<String>
     func memoryMallocStats(): String
     func memoryPurge(): Bool
-    func memoryStats(): T  // 返回类型待核定
+    func memoryStats(): HashMap<String, String>  // 返回类型待核定
     func memoryUsage(key: String, samplesCount!: ?Int64 = None): Int64
     // 容器命令兜底：子命令均已具名方法
     func module(args: Array<String>): T  // 返回类型待核定
@@ -247,7 +247,7 @@ public interface ServerCommand {
     func swapdb(index1: Int64, index2: Int64): Bool
     func sync(): T  // 返回类型待核定
     func time(): (Int64, Int64)
-    func trimslots(numranges: Array<(Int64, String)>): Bool
+    func trimslots(ranges: Array<(Int64, Int64)>): Bool
 }
 ```
 

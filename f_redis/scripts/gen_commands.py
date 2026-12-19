@@ -611,11 +611,25 @@ def _plural(n):
     return n if n.endswith('s') else n + 's'
 
 
+COUNT_ARG_NAMES = {'numkeys', 'numfields', 'nummembers', 'numids', 'numranges',
+                   'count', 'numproperties', 'nproperties'}
+
+
+def _norm_arg_name(a):
+    n = (a.get('name') or a.get('display_text') or '').lower()
+    return n.replace('-', '').replace('_', '')
+
+
+def _is_count_arg(a):
+    return a.get('type') == 'integer' and _norm_arg_name(a) in COUNT_ARG_NAMES
+
+
 def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False, emit_tok=None, group=None):
     """把一个命令参数展开成若干具名形参（追加到 out）。"""
     t = a.get('type', '')
     multi = a.get('multiple', False)
     optional = a.get('optional', False) or inherit_optional
+    count_from = bool(a.get('_count_from'))
 
     def add(name, typ, opt, multi_, tok=None, kind='value', group=None):
         no_default = globals().get('SUPPRESS_DEFAULTS', False)
@@ -650,21 +664,51 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
                                                'token': tok, 'optional': opt, 'multi': multi_})
         return n
 
+    def insert_count_before(marker, node):
+        if globals().get('RECORDING') and marker >= 0 and node is not None and node.get('name'):
+            PLAN_STACK[-1]['children'].insert(marker, {'kind': 'count', 'name': node['name'],
+                                                        'optional': node.get('optional', False)})
+
+    count_marker = len(PLAN_STACK[-1]['children']) if (globals().get('RECORDING') and count_from) else -1
+
     if t == 'block':
         tok = a.get('token')
         kids = a.get('arguments', [])
         pre = camel(tok.lower() if tok.isupper() else tok) if (tok and len(tok) >= 2 and re.fullmatch(r'[A-Za-z0-9_]+', tok)) else ''
-        # 「FIELDS numfields field ...」这类带计数的块：计数由数组长度推导，不单独做形参
-        if len(kids) == 2 and kids[0].get('type') == 'integer' and kids[1].get('multiple') \
-                and kids[1].get('type') in ('key', 'string', 'pattern'):
-            # 「FIELDS numfields field ...」：计数由长度推导，但 token 必须发出去
-            node = None
-            if tok is not None and globals().get('RECORDING'):
-                node = {'kind': 'group', 'token': tok, 'children': []}
-                PLAN_STACK[-1]['children'].append(node)
-                PLAN_STACK.append(node)
-            _expand_arg(kids[1], out, used, prefix=pre, inherit_optional=optional)
-            if node is not None:
+        # 「FIELDS numfields field ...」「MEMBERS nummembers member ...」「FIELDS numfields field value ...」：
+        # 计数字段由后续集合长度推导、不生成形参；计数（必要时连同 token）在集合之前发出
+        if len(kids) >= 2 and _is_count_arg(kids[0]) and kids[1].get('multiple') and not kids[0].get('multiple'):
+            ck = kids[0]
+            gt = tok or ck.get('token')
+            cpre = pre
+            if gt and len(gt) >= 2 and re.fullmatch(r'[A-Za-z0-9_]+', gt):
+                cpre = camel(gt.lower() if gt.isupper() else gt)
+            group_node = None
+            if gt is not None and globals().get('RECORDING'):
+                group_node = {'kind': 'group', 'token': gt, 'children': []}
+                PLAN_STACK[-1]['children'].append(group_node)
+                PLAN_STACK.append(group_node)
+            marker = len(PLAN_STACK[-1]['children']) if globals().get('RECORDING') else -1
+            ch = kids[1]
+            if ch.get('type') == 'block':
+                gk = ch.get('arguments', [])
+                t1 = TYPE_MAP.get(gk[0].get('type')) if len(gk) == 2 and not gk[0].get('multiple') and not gk[1].get('multiple') else None
+                t2 = TYPE_MAP.get(gk[1].get('type')) if len(gk) == 2 and not gk[0].get('multiple') and not gk[1].get('multiple') else None
+                if t1 and t2 and t1 != 'Bool' and t2 != 'Bool':
+                    pname = a.get('name') or ck.get('name') or 'item'
+                    add(camel(pname), f'({t1}, {t2})', optional, True, kind='pair')
+                else:
+                    _expand_arg(ch, out, used, prefix=cpre, inherit_optional=optional)
+            else:
+                _expand_arg(ch, out, used, prefix=cpre, inherit_optional=optional)
+            if globals().get('RECORDING') and len(PLAN_STACK[-1]['children']) > marker:
+                first = PLAN_STACK[-1]['children'][marker]
+                if first.get('name'):
+                    PLAN_STACK[-1]['children'].insert(marker, {'kind': 'count', 'name': first['name'],
+                                                               'optional': first.get('optional', False)})
+            for x in kids[2:]:
+                _expand_arg(x, out, used, prefix=cpre, inherit_optional=optional)
+            if group_node is not None:
                 PLAN_STACK.pop()
             return
         # 「score member ...」这类成对参数：合并为 Array<(T1, T2)>
@@ -672,7 +716,10 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
             t1, t2 = TYPE_MAP.get(kids[0].get('type'), 'String'), TYPE_MAP.get(kids[1].get('type'), 'String')
             if t1 != 'Bool' and t2 != 'Bool':
                 pname = kids[0].get('name') or 'item'
-                add(pname, f'({t1}, {t2})', optional, True, kind='pair')
+                marker = len(PLAN_STACK[-1]['children']) if globals().get('RECORDING') else -1
+                n = add(pname, f'({t1}, {t2})', optional, True, kind='pair')
+                if globals().get('RECORDING') and count_from and marker >= 0:
+                    PLAN_STACK[-1]['children'].insert(marker, {'kind': 'count', 'name': n, 'optional': optional})
                 return
         # 带 token 且多子参数一律成组：整块要么一起发、要么都不发（含必填子参数的情形）
         need_group = tok is not None and len(kids) > 1
@@ -696,24 +743,29 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
     if raw_name in NAME_TYPE_OVERRIDE:
         typ = NAME_TYPE_OVERRIDE[raw_name]
     if typ is None:
-        add(_join_token(a), 'String', optional, multi)
-        return
-    add(_join_token(a), typ, optional, multi, tok=(a.get('token') if a.get('token') is not None else emit_tok),
-        kind='flag' if typ == 'Bool' else 'value', group=group)
+        n = add(_join_token(a), 'String', optional, multi)
+    else:
+        n = add(_join_token(a), typ, optional, multi, tok=(a.get('token') if a.get('token') is not None else emit_tok),
+                kind='flag' if typ == 'Bool' else 'value', group=group)
+    if count_marker >= 0:
+        insert_count_before(count_marker, {'name': n, 'optional': optional})
 
 
 def _drop_keynum(args):
-    """numkeys + key ... 形态：numkeys 由 keys 长度推导，不作为形参。"""
+    """计数参数（numkeys/numfields/...）+ 紧随其后的多值参数：计数不作为形参，由集合长度推导。
+    保留多值参数并打上 `_count_from` 标记，供参数计划在它前面发射计数。"""
     out = []
-    skip = set()
-    for i, a in enumerate(args):
-        if (a.get('type') == 'integer' and (a.get('name') or '').lower() == 'numkeys'):
-            nxt = args[i + 1] if i + 1 < len(args) else None
-            if nxt and nxt.get('multiple') and nxt.get('type') == 'key':
-                skip.add(i)
-    for i, a in enumerate(args):
-        if i not in skip:
-            out.append(a)
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if _is_count_arg(a) and i + 1 < len(args) and args[i + 1].get('multiple'):
+            nxt = dict(args[i + 1])
+            nxt['_count_from'] = True
+            out.append(nxt)
+            i += 2
+            continue
+        out.append(a)
+        i += 1
     return out
 
 
@@ -769,6 +821,14 @@ EXCLUDE_PARAMS = {
     'LPOS': {'countNumMatches'},
     # NOVALUES 只返回字段名（不是 field/value 对）
     'HSCAN': {'novalues'},
+    # 带 count 时单值变数组：base 保留无 count 单值形态，列表形态走 *Count 变体
+    'LPOP': {'count'},
+    'RPOP': {'count'},
+    'SPOP': {'count'},
+    'SRANDMEMBER': {'count'},
+    # 带 WITHSCORE 时返回 (rank, score) 对：base 返回 ?Int64，带分形态走 *WithScore 变体
+    'ZRANK': {'withscore'},
+    'ZREVRANK': {'withscore'},
 }
 
 # 不进入 Command 接口的命令：多节点池无法用单值表达，单节点池也不需要它们
@@ -829,6 +889,12 @@ RETURN_OVERRIDES = {
     'HRANDFIELD': '?String',
     'ZRANDMEMBER': '?String',
     'LPOS': '?Int64',
+    # 空值语义：nil 必须是 None，不能落成 0 / 0.0；MGET/HMGET 必须保留 nil 占位
+    'ZSCORE': '?Float64',
+    'ZRANK': '?Int64',
+    'ZREVRANK': '?Int64',
+    'MGET': 'ArrayList<?String>',
+    'HMGET': 'ArrayList<?String>',
 }
 
 
@@ -995,13 +1061,15 @@ def params_for_cj(row, with_defaults=False):
         globals()['SUPPRESS_DEFAULTS'] = False
 
 
-def iface_file(iface, rows):
+def iface_file(iface, rows, extra_lines=None):
     lines = [CJ_HEADER, '']
     lines.append('public interface ' + iface + ' {')
     for r in rows:
         ret = cj_type(r[6])
         params = params_for_cj(r)
         lines.append('    func ' + r[1] + '(' + params + '): ' + ret)
+    if extra_lines:
+        lines.extend(extra_lines)
     lines.append('}')
     return '\n'.join(lines) + '\n'
 
@@ -1034,6 +1102,7 @@ def unavailable_class(rows):
         lines.append('    public func ' + r[1] + '(' + params + '): ' + ret + ' {')
         lines.append('        throw UnavailableNodeException(peer)')
         lines.append('    }')
+    lines.extend(unavailable_variant_lines())
     lines.append('}')
     return '\n'.join(lines) + '\n'
 
@@ -1069,11 +1138,13 @@ def check_cj():
 
 def emit_cj():
     os.makedirs(CJ_SRC, exist_ok=True)
+    extra_decls = variant_declarations_by_iface()
     all_rows = []
     for group, fn, iface, title, blurb in GROUPS:
         rows = rows_of(group)
         all_rows.extend(rows)
-        open(os.path.join(CJ_SRC, iface.lower() + '.cj'), 'w', encoding='utf-8').write(iface_file(iface, rows))
+        open(os.path.join(CJ_SRC, iface.lower() + '.cj'), 'w', encoding='utf-8').write(
+            iface_file(iface, rows, extra_decls.get(iface, [])))
         print('emitted', iface, len(rows))
     open(os.path.join(CJ_SRC, 'command.cj'), 'w', encoding='utf-8').write(command_root(GROUPS))
     open(os.path.join(CJ_SRC, 'unavailable.cj'), 'w', encoding='utf-8').write(unavailable_class(all_rows))
@@ -1106,6 +1177,7 @@ CONV = {
     'ArrayList<?String>': 'asOptStringList',
     '?Int64': 'asOptInt',
     '?Float64': 'asOptFloat',
+    '?(Int64, Float64)': 'asOptIntFloat',
     'Array<Byte>': 'asBytes',
     '(Int64, ArrayList<String>)': 'asCursorList',
     '(Int64, ArrayList<(String, Float64)>)': 'asCursorScored',
@@ -1348,6 +1420,8 @@ def node_cond(n):
         return '(' + inner + ')'
     if k in ('list', 'pair'):
         return n['name'] + '.size > 0'
+    if k == 'count':
+        return n['name'] + '.size > 0' if n.get('optional') else 'true'
     if n.get('optional'):
         return n['name'] + '.isSome()'
     return 'true'
@@ -1356,7 +1430,7 @@ def node_cond(n):
 def emit_leaf(n, lines, indent, skip_token):
     kind = n['kind']
     name = n['name']
-    tok = n['token']
+    tok = n.get('token')
     if kind == 'flag':
         if skip_token:
             return
@@ -1379,6 +1453,8 @@ def emit_leaf(n, lines, indent, skip_token):
         lines.append(indent + '    a.add(elem(kv[0]))')
         lines.append(indent + '    a.add(elem(kv[1]))')
         lines.append(indent + '}')
+    elif kind == 'count':
+        lines.append(indent + 'a.add(' + name + '.size.toString())')
     else:
         if n.get('optional'):
             if tok is not None and not skip_token:
@@ -1508,27 +1584,37 @@ SUBCOMMAND_METHODS = [
 ]
 
 MANUAL_METHODS = [
-    ('    public func bitfieldOps(key: String, ops: Array<BitfieldOp>): ArrayList<?Int64> {',
+    ('bitmap', 'BitmapCommand', 'bitfieldOps', 'key: String, ops: Array<BitfieldOp>', 'ArrayList<?Int64>',
      ['        let a = ArrayList<String>()',
       '        a.add(elem(key))',
       '        for (op in ops) { op.appendTo(a) }',
-      '        let r = this.dispatch("BITFIELD", a.toArray(), false)',
-      '        return asOptIntList(r)']),
+      '        let r = this.dispatch("BITFIELD", a.toArray(), true)',
+      '        return asOptIntList(r)'], 'key', True),
 ]
 
+# 多态命令的“写库/详情”变体：(分组, 接口, 方法名, 基础命令, 额外位置形参, 额外参数行, 返回类型, 转换器, 是否写命令)
 VARIANT_SPECS = [
-    ('sortStore', 'SORT', 'destination: String',
-     ['        a.add("STORE")', '        a.add(elem(destination))'], 'Int64', 'asInt'),
-    ('georadiusWithDetail', 'GEORADIUS', '',
-     ['        a.add("WITHDIST")', '        a.add("WITHCOORD")'], 'ArrayList<GeoResult>', 'asGeoResults'),
-    ('geosearchWithDetail', 'GEOSEARCH', '',
-     ['        a.add("WITHDIST")', '        a.add("WITHCOORD")'], 'ArrayList<GeoResult>', 'asGeoResults'),
+    ('generic', 'GenericCommand', 'sortStore', 'SORT', 'destination: String',
+     ['        a.add("STORE")', '        a.add(elem(destination))'], 'Int64', 'asInt', True),
+    ('geo', 'GeospatialCommand', 'georadiusWithDetail', 'GEORADIUS', '',
+     ['        a.add("WITHDIST")', '        a.add("WITHCOORD")'], 'ArrayList<GeoResult>', 'asGeoResults', True),
+    ('geo', 'GeospatialCommand', 'geosearchWithDetail', 'GEOSEARCH', '',
+     ['        a.add("WITHDIST")', '        a.add("WITHCOORD")'], 'ArrayList<GeoResult>', 'asGeoResults', False),
 ]
 
-VARIANT_METHODS = [
-    ('zrandmemberOne', 'zrandmember', 'key: String', '?String', 'ZRANDMEMBER'),
-    ('srandmemberOne', 'srandmember', 'key: String', '?String', 'SRANDMEMBER'),
-    ('hrandfieldOne', 'hrandfield', 'key: String', '?String', 'HRANDFIELD'),
+# 简单参数变体：(分组, 接口, 方法名, 线命令名, 形参, 返回类型, 转换器, 是否写命令, 键形参名, 固定尾 token)
+SIMPLE_VARIANTS = [
+    ('hash', 'HashCommand', 'hrandfieldOne', 'HRANDFIELD', 'key: String', '?String', 'asString', False, 'key', []),
+    ('set', 'SetCommand', 'srandmemberOne', 'SRANDMEMBER', 'key: String', '?String', 'asString', False, 'key', []),
+    ('sorted-set', 'SortedSetCommand', 'zrandmemberOne', 'ZRANDMEMBER', 'key: String', '?String', 'asString', False, 'key', []),
+    ('list', 'ListCommand', 'lpopCount', 'LPOP', 'key: String, count: Int64', 'ArrayList<String>', 'asStringList', True, 'key', []),
+    ('list', 'ListCommand', 'rpopCount', 'RPOP', 'key: String, count: Int64', 'ArrayList<String>', 'asStringList', True, 'key', []),
+    ('set', 'SetCommand', 'spopCount', 'SPOP', 'key: String, count: Int64', 'ArrayList<String>', 'asStringList', True, 'key', []),
+    ('set', 'SetCommand', 'srandmemberCount', 'SRANDMEMBER', 'key: String, count: Int64', 'ArrayList<String>', 'asStringList', False, 'key', []),
+    ('hash', 'HashCommand', 'hrandfieldCount', 'HRANDFIELD', 'key: String, count: Int64', 'ArrayList<String>', 'asStringList', False, 'key', []),
+    ('sorted-set', 'SortedSetCommand', 'zrandmemberCount', 'ZRANDMEMBER', 'key: String, count: Int64', 'ArrayList<String>', 'asStringList', False, 'key', []),
+    ('sorted-set', 'SortedSetCommand', 'zrankWithScore', 'ZRANK', 'key: String, member: String', '?(Int64, Float64)', 'asOptIntFloat', False, 'key', ['WITHSCORE']),
+    ('sorted-set', 'SortedSetCommand', 'zrevrankWithScore', 'ZREVRANK', 'key: String, member: String', '?(Int64, Float64)', 'asOptIntFloat', False, 'key', ['WITHSCORE']),
 ]
 
 
@@ -1553,6 +1639,97 @@ def split_params(params):
 BLOCKING_METHODS = {'blpop', 'brpop', 'brpoplpush', 'blmove', 'blmpop',
                     'bzpopmin', 'bzpopmax', 'bzmpop', 'blmovem', 'bzmove',
                     'wait', 'waitaof'}
+
+def _variant_rows():
+    rows = []
+    for group, fn, iface, title, blurb in GROUPS:
+        rows.extend(rows_of(group))
+    return rows
+
+
+def _row_by_cmd(cmd):
+    for r in _variant_rows():
+        if r[0] == cmd:
+            return r
+    return None
+
+
+def _variant_spec_params(row, extra_param, with_defaults=True):
+    params = params_for_cj(row, with_defaults=with_defaults)
+    parts = split_params(params) if params else []
+    pos = [d for d in parts if '!:' not in d]
+    named = [d for d in parts if '!:' in d]
+    merged = pos + ([extra_param] if extra_param else []) + named
+    return ', '.join(merged)
+
+
+def _call_args(params):
+    out = []
+    for d in (split_params(params) if params else []):
+        nm = d.split(':')[0].replace('!', '').strip()
+        out.append(nm if '!:' not in d else nm + ': ' + nm)
+    return ', '.join(out)
+
+
+def _variant_meta():
+    out = []
+    for (group, iface, name, base_cmd, extra_param, extra_lines, ret, cast, is_write) in VARIANT_SPECS:
+        row = _row_by_cmd(base_cmd)
+        if row is None:
+            continue
+        out.append(dict(group=group, iface=iface, name=name,
+                        params=_variant_spec_params(row, extra_param, with_defaults=True),
+                        params_iface=_variant_spec_params(row, extra_param, with_defaults=False),
+                        ret=ret, cast=cast, is_write=is_write, key='key', tokens=[]))
+    for (group, iface, name, cmd, params, ret, cast, is_write, key_param, tokens) in SIMPLE_VARIANTS:
+        out.append(dict(group=group, iface=iface, name=name, params=params, params_iface=params,
+                        ret=ret, cast=cast, is_write=is_write, key=key_param, tokens=tokens))
+    for (group, iface, name, params, ret, body, key_param, is_write) in MANUAL_METHODS:
+        out.append(dict(group=group, iface=iface, name=name, params=params, params_iface=params,
+                        ret=ret, cast=None, is_write=is_write, key=key_param, tokens=[]))
+    return out
+
+
+def variant_declarations_by_iface():
+    out = {g[2]: [] for g in GROUPS}
+    for m in _variant_meta():
+        out.setdefault(m['iface'], []).append('    func ' + m['name'] + '(' + m['params_iface'] + '): ' + m['ret'])
+    return out
+
+
+def unavailable_variant_lines():
+    out = []
+    for m in _variant_meta():
+        out.append('    public func ' + m['name'] + '(' + m['params_iface'] + '): ' + m['ret'] + ' {')
+        out.append('        throw UnavailableNodeException(peer)')
+        out.append('    }')
+        out.append('')
+    return out
+
+
+def delegate_variant_lines(kind):
+    out = []
+    for m in _variant_meta():
+        call = m['name'] + '(' + _call_args(m['params']) + ')'
+        key = m['key'] or 'key'
+        out.append('    public func ' + m['name'] + '(' + m['params'] + '): ' + m['ret'] + ' {')
+        if kind == 'single':
+            out.append('        return doExecute({ c: SingleClient => c.' + call + ' })')
+        elif kind == 'master':
+            if m['is_write']:
+                out.append('        return doExecuteMaster({ c: SingleClient => c.' + call + ' })')
+            else:
+                out.append('        return doExecuteRead(Some(' + key + '), { c: SingleClient => c.' + call + ' })')
+        elif kind in ('multi', 'multimaster'):
+            out.append('        return doExecuteKeyed(' + key + ', { c: SingleClient => c.' + call + ' })')
+        elif kind == 'cluster':
+            out.append('        return doExecuteKeyed(' + key + ', { shard: Command => shard.' + call + ' })')
+        elif kind == 'sentinel':
+            out.append('        return doExecute({ shard: Command => shard.' + call + ' })')
+        out.append('    }')
+        out.append('')
+    return out
+
 
 def delegate_method(r, kind):
     """把一条命令生成为委派实现。multi 类：有键按哈希定位子池；无键显式不支持。"""
@@ -1901,6 +2078,7 @@ def emit_delegate_class(cls, kind, filename, header_imports):
     for r in rows:
         body.extend(delegate_method(r, kind))
         body.append('')
+    body.extend(delegate_variant_lines(kind))
     body.append('}')
     target_dir = {'cluster': 'cluster', 'sentinel': 'sentinel'}.get(kind, 'pool')
     target = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', target_dir, filename)
@@ -2008,39 +2186,38 @@ def emit_client():
         body.append('        return ' + cast + '(r)')
         body.append('    }')
         body.append('')
-    for (sig, body_lines) in MANUAL_METHODS:
-        body.append(sig)
+    for (group, iface, name, params, ret, body_lines, key_param, is_write) in MANUAL_METHODS:
+        body.append('    public func ' + name + '(' + params + '): ' + ret + ' {')
         body.extend(body_lines)
         body.append('    }')
         body.append('')
-    for (name, base_cmd, extra_param, extra_lines, ret, cast) in VARIANT_SPECS:
+    for (group, iface, name, base_cmd, extra_param, extra_lines, ret, cast, is_write) in VARIANT_SPECS:
         row = next((r for r in rows if r[0] == base_cmd), None)
         if row is None:
             continue
         globals()['RECORDING'] = True
         globals()['PLAN_TREE'] = {'kind': 'root', 'children': []}
         globals()['PLAN_STACK'] = [globals()['PLAN_TREE']]
-        params = params_for_cj(row, with_defaults=True)
+        merged = _variant_spec_params(row, extra_param, with_defaults=True)
         plan = globals()['PLAN_TREE']['children']
         globals()['RECORDING'] = False
-        pos = [d for d in params.split(', ') if '!:' not in d]
-        named = [d for d in params.split(', ') if '!:' in d]
-        merged = ', '.join(pos + ([extra_param] if extra_param else []) + named)
         body.append('    public func ' + name + '(' + merged + '): ' + ret + ' {')
         body.append('        let a = ArrayList<String>()')
         emit_nodes(prune_plan(plan, EXCLUDE_PARAMS.get(base_cmd, set())), body)
         body.extend(extra_lines)
-        body.append('        let r = this.dispatch("' + base_cmd + '", a.toArray(), true)')
+        body.append('        let r = this.dispatch("' + base_cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + ')')
         body.append('        return ' + cast + '(r)')
         body.append('    }')
         body.append('')
-    for (name, _base, params, ret, cmd) in VARIANT_METHODS:
+    for (group, iface, name, cmd, params, ret, cast, is_write, key_param, tokens) in SIMPLE_VARIANTS:
         body.append('    public func ' + name + '(' + params + '): ' + ret + ' {')
         body.append('        let a = ArrayList<String>()')
-        for p in [x.strip() for x in params.split(',')]:
-            pname = p.split(':')[0].strip()
+        for p in split_params(params):
+            pname = p.split(':')[0].replace('!', '').strip()
             body.append('        a.add(elem(' + pname + '))')
-        body.append('        return asString(this.dispatch("' + cmd + '", a.toArray(), false))')
+        for tok in tokens:
+            body.append('        a.add("' + tok + '")')
+        body.append('        return ' + cast + '(this.dispatch("' + cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + '))')
         body.append('    }')
         body.append('')
     body.append('}')

@@ -32,4 +32,5 @@ public interface BitmapCommand {
     func bitroarop(op: String, destkey: String, keys: Array<String>): PendingReply
     func getbit(key: String, offset: Int64): Int64
     func setbit(key: String, offset: Int64, value: Int64): Int64
+    func bitfieldOps(key: String, ops: Array<BitfieldOp>): ArrayList<?Int64>
 }

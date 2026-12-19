@@ -67,7 +67,7 @@ public interface ServerCommand {
     func hotkeysGet(): ArrayList<(String, Int64)>
     func hotkeysHelp(): ArrayList<String>
     func hotkeysReset(): Bool
-    func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool, metricsNet!: Bool, countK!: ?Int64, durationSeconds!: ?Int64, sampleRatio!: ?Int64, counts!: Array<(Int64, Int64)>): Bool
+    func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool, metricsNet!: Bool, countK!: ?Int64, durationSeconds!: ?Int64, sampleRatio!: ?Int64, slotsSlots!: Array<Int64>): Bool
     func hotkeysStop(): Bool
     func info(sections!: Array<String>): String
     func lastsave(): Int64
@@ -110,5 +110,5 @@ public interface ServerCommand {
     func swapdb(index1: Int64, index2: Int64): Bool
     func sync(): PendingReply
     func time(): (Int64, Int64)
-    func trimslots(numranges: Array<(Int64, String)>): Bool
+    func trimslots(ranges: Array<(Int64, Int64)>): Bool
 }

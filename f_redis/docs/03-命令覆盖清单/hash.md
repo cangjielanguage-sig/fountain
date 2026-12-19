@@ -27,15 +27,15 @@
 | `HINCRBYFLOAT` | `hincrbyfloat` | `HINCRBYFLOAT key field increment` | O(1) | `W · 1` | `Float64` | 2.6.0 |
 | `HKEYS` | `hkeys` | `HKEYS key` | O(N) where N is the size of the hash | `R · 1` | `ArrayList<String>` | 2.0.0 |
 | `HLEN` | `hlen` | `HLEN key` | O(1) | `R · 1` | `Int64` | 2.0.0 |
-| `HMGET` | `hmget` | `HMGET key field ...` | O(N) where N is the number of fields being r… | `R · 1` | `ArrayList<String>` | 2.0.0 |
+| `HMGET` | `hmget` | `HMGET key field ...` | O(N) where N is the number of fields being r… | `R · 1` | `ArrayList<?String>` | 2.0.0 |
 | `HMSET` | `hmset` | `HMSET key field value ...` | O(N) where N is the number of fields being set | `W · 1` | `Bool` | 2.0.0 |
 | `HPERSIST` | `hpersist` | `HPERSIST key FIELDS numfields field ...` | O(N) where N is the number of specified fields | `W · 1` | `ArrayList<Int64>` | 7.4.0 |
 | `HPEXPIRE` | `hpexpire` | `HPEXPIRE key milliseconds [NX \| XX \| GT \| LT] FIELDS numfields field ...` | O(N) where N is the number of specified fields | `W · 1` | `ArrayList<Int64>` | 7.4.0 |
 | `HPEXPIREAT` | `hpexpireat` | `HPEXPIREAT key unix-time-milliseconds [NX \| XX \| GT \| LT] FIELDS numfields field ...` | O(N) where N is the number of specified fields | `W · 1` | `ArrayList<Int64>` | 7.4.0 |
 | `HPEXPIRETIME` | `hpexpiretime` | `HPEXPIRETIME key FIELDS numfields field ...` | O(N) where N is the number of specified fields | `R · 1` | `ArrayList<Int64>` | 7.4.0 |
 | `HPTTL` | `hpttl` | `HPTTL key FIELDS numfields field ...` | O(N) where N is the number of specified fields | `R · 1` | `ArrayList<Int64>` | 7.4.0 |
-| `HRANDFIELD` | `hrandfield` | `HRANDFIELD key [count WITHVALUES]` | O(N) where N is the number of fields returned | `R · 1` | `T`（待核定） | 6.2.0 |
-| `HSCAN` | `hscan` | `HSCAN key cursor [MATCH pattern] [COUNT count] NOVALUES` | O(1) for every call | `R · 1` | `T` | 2.8.0 |
+| `HRANDFIELD` | `hrandfield` | `HRANDFIELD key [count WITHVALUES]` | O(N) where N is the number of fields returned | `R · 1` | `?String`（待核定） | 6.2.0 |
+| `HSCAN` | `hscan` | `HSCAN key cursor [MATCH pattern] [COUNT count] NOVALUES` | O(1) for every call | `R · 1` | `(Int64, ArrayList<(String, String)>)` | 2.8.0 |
 | `HSET` | `hset` | `HSET key field value ...` | O(1) for each field/value pair added, so O(N… | `W · 1` | `Int64` | 2.0.0 |
 | `HSETEX` | `hsetex` | `HSETEX key [FNX \| FXX] [EX seconds \| PX milliseconds \| EXAT unix-time-seconds \| PXAT unix-time-milliseconds \| KEEPTTL] FIELDS numfields field value ...` | O(N) where N is the number of fields being set | `W · 1` | `Int64` | 8.0.0 |
 | `HSETNX` | `hsetnx` | `HSETNX key field value` | O(1) | `W · 1` | `Bool` | 2.0.0 |
@@ -90,7 +90,7 @@ public interface HashCommand {
     func hincrbyfloat(key: String, field: String, increment: Float64): Float64
     func hkeys(key: String): ArrayList<String>
     func hlen(key: String): Int64
-    func hmget(key: String, fields: Array<String>): ArrayList<String>
+    func hmget(key: String, fields: Array<String>): ArrayList<?String>
     func hmset(key: String, fields: Array<(String, String)>): Bool
     func hpersist(key: String, fieldsFields: Array<String>): ArrayList<Int64>
     func hpexpire(
@@ -113,14 +113,14 @@ public interface HashCommand {
     ): ArrayList<Int64>
     func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64>
     func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64>
-    func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): T  // 返回类型待核定
+    func hrandfield(key: String, count!: ?Int64 = None, withvalues!: Bool = false): ?String  // 返回类型待核定
     func hscan(
         key: String,
         cursor: Int64,
         matchCmdPattern!: ?String = None,
         count!: ?Int64 = None,
         novalues!: Bool = false
-    ): T
+    ): (Int64, ArrayList<(String, String)>)
     func hset(key: String, fields: Array<(String, String)>): Int64
     func hsetex(
         key: String,
@@ -131,7 +131,7 @@ public interface HashCommand {
         exatUnixTimeSeconds!: ?Int64 = None,
         pxatUnixTimeMilliseconds!: ?Int64 = None,
         keepttl!: Bool = false,
-        numfields: Array<(Int64, String)>
+        fields: Array<(String, String)>
     ): Int64
     func hsetnx(key: String, field: String, value: String): Bool
     func hstrlen(key: String, field: String): Int64

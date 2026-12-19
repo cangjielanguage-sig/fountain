@@ -310,6 +310,18 @@ protected func asOptFloat(reply: Reply): Option<Float64> {
     return Some(asFloat(reply))
 }
 
+/** 可空 `(Int64, Float64)` 对（`ZRANK ... WITHSCORE`）。 */
+protected func asOptIntFloat(reply: Reply): Option<(Int64, Float64)> {
+    if (reply.isNull()) {
+        return None
+    }
+    let items = itemsOf(reply)
+    if (items.size != 2) {
+        throw RedisErrorException("rank/score reply must have 2 elements, got ${items.size}")
+    }
+    return Some((asInt(items[0]), asFloat(items[1])))
+}
+
 /** 二进制安全取值（`DUMP`/`GET` 原始字节）。 */
 protected func asBytes(reply: Reply): Array<Byte> {
     if (let b: ReplyBulk <- reply) {

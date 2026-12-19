@@ -22,8 +22,6 @@ import fountain::f_redis.value.*
 
 
 import fountain::f_redis.command.*
-import fountain::f_redis.value.*
-import fountain::f_data.json.JsonValue
 
 extend SentinelClient <: Command {
     /** 全部命令委派给内部数据池（主从池或单节点池）。 */
@@ -779,8 +777,8 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.flushdb(async: async, sync: sync) })
     }
 
-    public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): ArrayList<HashMap<String, String>> {
-        return doExecute({ shard: Command => shard.ftAggregate(index, query, verbatim: verbatim, counts: counts, timeout: timeout, loadall: loadall, groupbyNargs: groupbyNargs, propertys: propertys, reduceToken: reduceToken, count: count, countDistinct: countDistinct, countDistinctish: countDistinctish, sum: sum, min: min, max: max, avg: avg, stddev: stddev, quantile: quantile, tolist: tolist, firstValue: firstValue, randomSample: randomSample, nargs: nargs, args: args, collectToken: collectToken, nargs2: nargs2, fields: fields, fieldsall: fieldsall, sortbyToken: sortbyToken, nargs3: nargs3, fields2: fields2, limitToken: limitToken, offset: offset, count2: count2, distinct: distinct, asCmdName: asCmdName, sortbyNargs: sortbyNargs, propertys2: propertys2, maxNum: maxNum, expressions: expressions, limit: limit, offset2: offset2, num: num, filter: filter, withcursor: withcursor, countReadSize: countReadSize, maxidleIdleTime: maxidleIdleTime, params: params, nargs4: nargs4, names: names, dialect: dialect) })
+    public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fieldsFields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): ArrayList<HashMap<String, String>> {
+        return doExecute({ shard: Command => shard.ftAggregate(index, query, verbatim: verbatim, counts: counts, timeout: timeout, loadall: loadall, groupbyNargs: groupbyNargs, propertys: propertys, reduceToken: reduceToken, count: count, countDistinct: countDistinct, countDistinctish: countDistinctish, sum: sum, min: min, max: max, avg: avg, stddev: stddev, quantile: quantile, tolist: tolist, firstValue: firstValue, randomSample: randomSample, nargs: nargs, args: args, collectToken: collectToken, nargs2: nargs2, fieldsFields: fieldsFields, fieldsall: fieldsall, sortbyToken: sortbyToken, nargs3: nargs3, fields: fields, limitToken: limitToken, offset: offset, count2: count2, distinct: distinct, asCmdName: asCmdName, sortbyNargs: sortbyNargs, propertys2: propertys2, maxNum: maxNum, expressions: expressions, limit: limit, offset2: offset2, num: num, filter: filter, withcursor: withcursor, countReadSize: countReadSize, maxidleIdleTime: maxidleIdleTime, params: params, nargs4: nargs4, names: names, dialect: dialect) })
     }
 
     public func ftAliasadd(alias: String, index: String): Bool {
@@ -851,8 +849,8 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.ftExplaincli(index, query, dialect: dialect) })
     }
 
-    public func ftHybrid(index: String, query: String, field: String, vector: String, search!: Bool = false, scorer!: ?String = None, yieldScoreAs!: ?String = None, vsim!: Bool = false, knn!: Bool = false, count!: ?Int64 = None, k!: ?Int64 = None, efRuntime!: ?Int64 = None, rerank!: ?String = None, shardKRatio!: ?Float64 = None, yieldScoreAs2!: ?String = None, range!: Bool = false, count2!: ?Int64 = None, radius!: ?Float64 = None, epsilon!: ?Float64 = None, rerank2!: ?String = None, yieldScoreAs3!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batches!: Bool = false, batchSizeValue!: ?Int64 = None, combine!: Bool = false, rrf!: Bool = false, count3!: ?Int64 = None, constant!: ?Float64 = None, window!: ?Int64 = None, linear!: Bool = false, count4!: ?Int64 = None, alpha!: ?Float64 = None, beta!: ?Float64 = None, window2!: ?Int64 = None, yieldScoreAs4!: ?String = None, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupby!: Bool = false, nproperties!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count5!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs2!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs3!: ?Int64 = None, fields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs4!: ?Int64 = None, fields2!: Array<(String, String)> = [], limitToken!: Bool = false, offset2!: ?Int64 = None, count6!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, expressions!: Array<(String, String)> = [], filter!: ?String = None): PendingReply {
-        return doExecute({ shard: Command => shard.ftHybrid(index, query, field, vector, search: search, scorer: scorer, yieldScoreAs: yieldScoreAs, vsim: vsim, knn: knn, count: count, k: k, efRuntime: efRuntime, rerank: rerank, shardKRatio: shardKRatio, yieldScoreAs2: yieldScoreAs2, range: range, count2: count2, radius: radius, epsilon: epsilon, rerank2: rerank2, yieldScoreAs3: yieldScoreAs3, filterCount: filterCount, filterExpression: filterExpression, filterAdhoc: filterAdhoc, batches: batches, batchSizeValue: batchSizeValue, combine: combine, rrf: rrf, count3: count3, constant: constant, window: window, linear: linear, count4: count4, alpha: alpha, beta: beta, window2: window2, yieldScoreAs4: yieldScoreAs4, limit: limit, offset: offset, num: num, sortby: sortby, asc: asc, desc: desc, nosort: nosort, explainscore: explainscore, params: params, nargs: nargs, names: names, timeout: timeout, format: format, counts: counts, loadall: loadall, groupby: groupby, nproperties: nproperties, propertys: propertys, reduceToken: reduceToken, count5: count5, countDistinct: countDistinct, countDistinctish: countDistinctish, sum: sum, min: min, max: max, avg: avg, stddev: stddev, quantile: quantile, tolist: tolist, firstValue: firstValue, randomSample: randomSample, nargs2: nargs2, args: args, collectToken: collectToken, nargs3: nargs3, fields: fields, fieldsall: fieldsall, sortbyToken: sortbyToken, nargs4: nargs4, fields2: fields2, limitToken: limitToken, offset2: offset2, count6: count6, distinct: distinct, asCmdName: asCmdName, expressions: expressions, filter: filter) })
+    public func ftHybrid(index: String, query: String, field: String, vector: String, search!: Bool = false, scorer!: ?String = None, yieldScoreAs!: ?String = None, vsim!: Bool = false, knn!: Bool = false, count!: ?Int64 = None, k!: ?Int64 = None, efRuntime!: ?Int64 = None, rerank!: ?String = None, shardKRatio!: ?Float64 = None, yieldScoreAs2!: ?String = None, range!: Bool = false, count2!: ?Int64 = None, radius!: ?Float64 = None, epsilon!: ?Float64 = None, rerank2!: ?String = None, yieldScoreAs3!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batches!: Bool = false, batchSizeValue!: ?Int64 = None, combine!: Bool = false, rrf!: Bool = false, count3!: ?Int64 = None, constant!: ?Float64 = None, window!: ?Int64 = None, linear!: Bool = false, count4!: ?Int64 = None, alpha!: ?Float64 = None, beta!: ?Float64 = None, window2!: ?Int64 = None, yieldScoreAs4!: ?String = None, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupby!: Bool = false, nproperties!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count5!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs2!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs3!: ?Int64 = None, fieldsFields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs4!: ?Int64 = None, fields!: Array<(String, String)> = [], limitToken!: Bool = false, offset2!: ?Int64 = None, count6!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, expressions!: Array<(String, String)> = [], filter!: ?String = None): PendingReply {
+        return doExecute({ shard: Command => shard.ftHybrid(index, query, field, vector, search: search, scorer: scorer, yieldScoreAs: yieldScoreAs, vsim: vsim, knn: knn, count: count, k: k, efRuntime: efRuntime, rerank: rerank, shardKRatio: shardKRatio, yieldScoreAs2: yieldScoreAs2, range: range, count2: count2, radius: radius, epsilon: epsilon, rerank2: rerank2, yieldScoreAs3: yieldScoreAs3, filterCount: filterCount, filterExpression: filterExpression, filterAdhoc: filterAdhoc, batches: batches, batchSizeValue: batchSizeValue, combine: combine, rrf: rrf, count3: count3, constant: constant, window: window, linear: linear, count4: count4, alpha: alpha, beta: beta, window2: window2, yieldScoreAs4: yieldScoreAs4, limit: limit, offset: offset, num: num, sortby: sortby, asc: asc, desc: desc, nosort: nosort, explainscore: explainscore, params: params, nargs: nargs, names: names, timeout: timeout, format: format, counts: counts, loadall: loadall, groupby: groupby, nproperties: nproperties, propertys: propertys, reduceToken: reduceToken, count5: count5, countDistinct: countDistinct, countDistinctish: countDistinctish, sum: sum, min: min, max: max, avg: avg, stddev: stddev, quantile: quantile, tolist: tolist, firstValue: firstValue, randomSample: randomSample, nargs2: nargs2, args: args, collectToken: collectToken, nargs3: nargs3, fieldsFields: fieldsFields, fieldsall: fieldsall, sortbyToken: sortbyToken, nargs4: nargs4, fields: fields, limitToken: limitToken, offset2: offset2, count6: count6, distinct: distinct, asCmdName: asCmdName, expressions: expressions, filter: filter) })
     }
 
     public func ftInfo(index: String): HashMap<String, String> {
@@ -1103,7 +1101,7 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.hlen(key) })
     }
 
-    public func hmget(key: String, fields: Array<String>): ArrayList<String> {
+    public func hmget(key: String, fields: Array<String>): ArrayList<?String> {
         return doExecute({ shard: Command => shard.hmget(key, fields) })
     }
 
@@ -1127,8 +1125,8 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.hotkeysReset() })
     }
 
-    public func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool = false, metricsNet!: Bool = false, countK!: ?Int64 = None, durationSeconds!: ?Int64 = None, sampleRatio!: ?Int64 = None, counts!: Array<(Int64, Int64)> = []): Bool {
-        return doExecute({ shard: Command => shard.hotkeysStart(metricsCount, metricsCpu: metricsCpu, metricsNet: metricsNet, countK: countK, durationSeconds: durationSeconds, sampleRatio: sampleRatio, counts: counts) })
+    public func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool = false, metricsNet!: Bool = false, countK!: ?Int64 = None, durationSeconds!: ?Int64 = None, sampleRatio!: ?Int64 = None, slotsSlots!: Array<Int64> = []): Bool {
+        return doExecute({ shard: Command => shard.hotkeysStart(metricsCount, metricsCpu: metricsCpu, metricsNet: metricsNet, countK: countK, durationSeconds: durationSeconds, sampleRatio: sampleRatio, slotsSlots: slotsSlots) })
     }
 
     public func hotkeysStop(): Bool {
@@ -1167,8 +1165,8 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.hset(key, fields) })
     }
 
-    public func hsetex(key: String, numfields: Array<(Int64, String)>, fnx!: Bool = false, fxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
-        return doExecute({ shard: Command => shard.hsetex(key, numfields, fnx: fnx, fxx: fxx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
+    public func hsetex(key: String, fields: Array<(String, String)>, fnx!: Bool = false, fxx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Int64 {
+        return doExecute({ shard: Command => shard.hsetex(key, fields, fnx: fnx, fxx: fxx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
     }
 
     public func hsetnx(key: String, field: String, value: String): Bool {
@@ -1379,8 +1377,8 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.lolwut(version: version) })
     }
 
-    public func lpop(key: String, count!: ?Int64 = None): ?String {
-        return doExecute({ shard: Command => shard.lpop(key, count: count) })
+    public func lpop(key: String): ?String {
+        return doExecute({ shard: Command => shard.lpop(key) })
     }
 
     public func lpos(key: String, element: String, rank!: ?Int64 = None, maxlenLen!: ?Int64 = None): ?Int64 {
@@ -1439,7 +1437,7 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.memoryUsage(key, samplesCount: samplesCount) })
     }
 
-    public func mget(keys: Array<String>): ArrayList<String> {
+    public func mget(keys: Array<String>): ArrayList<?String> {
         return doExecute({ shard: Command => shard.mget(keys) })
     }
 
@@ -1483,8 +1481,8 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.mset(keys) })
     }
 
-    public func msetex(numkeys: Int64, keys: Array<(String, String)>, nx!: Bool = false, xx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
-        return doExecute({ shard: Command => shard.msetex(numkeys, keys, nx: nx, xx: xx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
+    public func msetex(keys: Array<(String, String)>, nx!: Bool = false, xx!: Bool = false, exSeconds!: ?Int64 = None, pxMilliseconds!: ?Int64 = None, exatUnixTimeSeconds!: ?Int64 = None, pxatUnixTimeMilliseconds!: ?Int64 = None, keepttl!: Bool = false): Bool {
+        return doExecute({ shard: Command => shard.msetex(keys, nx: nx, xx: xx, exSeconds: exSeconds, pxMilliseconds: pxMilliseconds, exatUnixTimeSeconds: exatUnixTimeSeconds, pxatUnixTimeMilliseconds: pxatUnixTimeMilliseconds, keepttl: keepttl) })
     }
 
     public func msetnx(keys: Array<(String, String)>): Bool {
@@ -1651,8 +1649,8 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.role() })
     }
 
-    public func rpop(key: String, count!: ?Int64 = None): ?String {
-        return doExecute({ shard: Command => shard.rpop(key, count: count) })
+    public func rpop(key: String): ?String {
+        return doExecute({ shard: Command => shard.rpop(key) })
     }
 
     public func rpoplpush(source: String, destination: String): ?String {
@@ -1843,8 +1841,8 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.spexpiretime(key, membersMembers) })
     }
 
-    public func spop(key: String, count!: ?Int64 = None): ?String {
-        return doExecute({ shard: Command => shard.spop(key, count: count) })
+    public func spop(key: String): ?String {
+        return doExecute({ shard: Command => shard.spop(key) })
     }
 
     public func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64> {
@@ -1855,8 +1853,8 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.spublish(shardchannel, message) })
     }
 
-    public func srandmember(key: String, count!: ?Int64 = None): ?String {
-        return doExecute({ shard: Command => shard.srandmember(key, count: count) })
+    public func srandmember(key: String): ?String {
+        return doExecute({ shard: Command => shard.srandmember(key) })
     }
 
     public func srem(key: String, members: Array<String>): Int64 {
@@ -1991,8 +1989,8 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.touch(keys) })
     }
 
-    public func trimslots(numranges: Array<(Int64, String)>): Bool {
-        return doExecute({ shard: Command => shard.trimslots(numranges) })
+    public func trimslots(ranges: Array<(Int64, Int64)>): Bool {
+        return doExecute({ shard: Command => shard.trimslots(ranges) })
     }
 
     public func tsAdd(key: String, timestamp: String, value: Float64, retentionPeriod!: ?Int64 = None, eNCODING!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, oNDUPLICATE!: Bool = false, bLOCK2!: ?Duration = None, fIRST2!: Bool = false, lAST2!: Bool = false, mIN2!: Bool = false, mAX2!: Bool = false, sUM2!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
@@ -2363,8 +2361,8 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.zrangestore(dst, src, min, max, byscore: byscore, bylex: bylex, rev: rev, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
-    public func zrank(key: String, member: String, withscore!: Bool = false): Int64 {
-        return doExecute({ shard: Command => shard.zrank(key, member, withscore: withscore) })
+    public func zrank(key: String, member: String): ?Int64 {
+        return doExecute({ shard: Command => shard.zrank(key, member) })
     }
 
     public func zrem(key: String, members: Array<String>): Int64 {
@@ -2395,15 +2393,15 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.zrevrangebyscore(key, max, min, withscores: withscores, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
-    public func zrevrank(key: String, member: String, withscore!: Bool = false): Int64 {
-        return doExecute({ shard: Command => shard.zrevrank(key, member, withscore: withscore) })
+    public func zrevrank(key: String, member: String): ?Int64 {
+        return doExecute({ shard: Command => shard.zrevrank(key, member) })
     }
 
     public func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<(String, Float64)>) {
         return doExecute({ shard: Command => shard.zscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count) })
     }
 
-    public func zscore(key: String, member: String): Float64 {
+    public func zscore(key: String, member: String): ?Float64 {
         return doExecute({ shard: Command => shard.zscore(key, member) })
     }
 
@@ -2425,6 +2423,66 @@ extend SentinelClient <: Command {
 
     public func ftConfigSetLegacy(option: String, value: String): Bool {
         return doExecute({ shard: Command => shard.ftConfigSetLegacy(option, value) })
+    }
+
+    public func sortStore(key: String, destination: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): Int64 {
+        return doExecute({ shard: Command => shard.sortStore(key, destination, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
+    }
+
+    public func georadiusWithDetail(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<GeoResult> {
+        return doExecute({ shard: Command => shard.georadiusWithDetail(key, longitude, latitude, radius, m: m, km: km, ft: ft, mi: mi, count: count, any: any, asc: asc, desc: desc) })
+    }
+
+    public func geosearchWithDetail(key: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false): ArrayList<GeoResult> {
+        return doExecute({ shard: Command => shard.geosearchWithDetail(key, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any) })
+    }
+
+    public func hrandfieldOne(key: String): ?String {
+        return doExecute({ shard: Command => shard.hrandfieldOne(key) })
+    }
+
+    public func srandmemberOne(key: String): ?String {
+        return doExecute({ shard: Command => shard.srandmemberOne(key) })
+    }
+
+    public func zrandmemberOne(key: String): ?String {
+        return doExecute({ shard: Command => shard.zrandmemberOne(key) })
+    }
+
+    public func lpopCount(key: String, count: Int64): ArrayList<String> {
+        return doExecute({ shard: Command => shard.lpopCount(key, count) })
+    }
+
+    public func rpopCount(key: String, count: Int64): ArrayList<String> {
+        return doExecute({ shard: Command => shard.rpopCount(key, count) })
+    }
+
+    public func spopCount(key: String, count: Int64): ArrayList<String> {
+        return doExecute({ shard: Command => shard.spopCount(key, count) })
+    }
+
+    public func srandmemberCount(key: String, count: Int64): ArrayList<String> {
+        return doExecute({ shard: Command => shard.srandmemberCount(key, count) })
+    }
+
+    public func hrandfieldCount(key: String, count: Int64): ArrayList<String> {
+        return doExecute({ shard: Command => shard.hrandfieldCount(key, count) })
+    }
+
+    public func zrandmemberCount(key: String, count: Int64): ArrayList<String> {
+        return doExecute({ shard: Command => shard.zrandmemberCount(key, count) })
+    }
+
+    public func zrankWithScore(key: String, member: String): ?(Int64, Float64) {
+        return doExecute({ shard: Command => shard.zrankWithScore(key, member) })
+    }
+
+    public func zrevrankWithScore(key: String, member: String): ?(Int64, Float64) {
+        return doExecute({ shard: Command => shard.zrevrankWithScore(key, member) })
+    }
+
+    public func bitfieldOps(key: String, ops: Array<BitfieldOp>): ArrayList<?Int64> {
+        return doExecute({ shard: Command => shard.bitfieldOps(key, ops) })
     }
 
 }

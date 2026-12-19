@@ -24,7 +24,7 @@
 | `INCRBYFLOAT` | `incrbyfloat` | `INCRBYFLOAT key increment` | O(1) | `W · 1` | `Float64` | 2.6.0 |
 | `INCREX` | `increx` | `INCREX key [BYFLOAT float \| BYINT integer] SATURATE [LBOUND lowerbound] [UBOUND upperbound] [EX seconds \| PX milliseconds \| EXAT unix-time-seconds \| PXAT unix-time-milliseconds \| PERSIST] ENX` | O(1) | `W · 1` | `?Int64` | 8.8.0 |
 | `LCS` | `lcs` | `LCS key1 key2 LEN IDX [MINMATCHLEN min-match-len] WITHMATCHLEN` | O(N*M) where N and M are the lengths of s1 a… | `R · 1,2` | `?String` | 7.0.0 |
-| `MGET` | `mget` | `MGET key ...` | O(N) where N is the number of keys to retrieve | `R · 1..N` | `ArrayList<String>` | 1.0.0 |
+| `MGET` | `mget` | `MGET key ...` | O(N) where N is the number of keys to retrieve | `R · 1..N` | `ArrayList<?String>` | 1.0.0 |
 | `MSET` | `mset` | `MSET key value ...` | O(N) where N is the number of keys to set | `W · 1,3,…` | `Bool` | 1.0.1 |
 | `MSETEX` | `msetex` | `MSETEX numkeys key value ... [NX \| XX] [EX seconds \| PX milliseconds \| EXAT unix-time-seconds \| PXAT unix-time-milliseconds \| KEEPTTL]` | O(N) where N is the number of keys to set | `W · num@1,key@2,+2` | `Bool` | 8.4.0 |
 | `MSETNX` | `msetnx` | `MSETNX key value ...` | O(N) where N is the number of keys to set | `W · 1,3,…` | `Bool` | 1.0.1 |
@@ -88,10 +88,9 @@ public interface StringCommand {
         minMatchLen!: ?Int64 = None,
         withmatchlen!: Bool = false
     ): ?String
-    func mget(keys: Array<String>): ArrayList<String>
+    func mget(keys: Array<String>): ArrayList<?String>
     func mset(keys: Array<(String, String)>): Bool
     func msetex(
-        numkeys: Int64,
         keys: Array<(String, String)>,
         nx!: Bool = false,
         xx!: Bool = false,

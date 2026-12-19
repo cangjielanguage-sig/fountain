@@ -13,6 +13,7 @@ import std.collection.ArrayList
 import std.sync.*
 import std.time.*
 import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.exception.RedisErrorException
 
 /**
  * 多节点订阅聚合（T6.2）：**每个节点一条独立 `Subscription`**，消息汇入同一个队列。
@@ -29,7 +30,7 @@ public class MultiSubscription {
 
     public init(nodes: Array<EndpointConfig>) {
         if (nodes.size == 0) {
-            throw IllegalArgumentException("multi subscription requires at least one node")
+            throw RedisErrorException("multi subscription requires at least one node")
         }
         for (n in nodes) {
             subs.add(Subscription(n))

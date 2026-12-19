@@ -61,4 +61,5 @@ public interface GenericCommand {
     func unlink(keys: Array<String>): Int64
     func wait(numreplicas: Int64, timeout: Duration): Int64
     func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): ArrayList<Int64>
+    func sortStore(key: String, destination: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool): Int64
 }

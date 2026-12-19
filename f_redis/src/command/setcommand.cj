@@ -42,13 +42,16 @@ public interface SetCommand {
     func spexpire(key: String, milliseconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64>
     func spexpireat(key: String, unixTimeMilliseconds: Int64, membersMembers: Array<String>, nx!: Bool, xx!: Bool, gt!: Bool, lt!: Bool): ArrayList<Int64>
     func spexpiretime(key: String, membersMembers: Array<String>): ArrayList<Int64>
-    func spop(key: String, count!: ?Int64): ?String
+    func spop(key: String): ?String
     func spttl(key: String, membersMembers: Array<String>): ArrayList<Int64>
-    func srandmember(key: String, count!: ?Int64): ?String
+    func srandmember(key: String): ?String
     func srem(key: String, members: Array<String>): Int64
     func sscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): (Int64, ArrayList<String>)
     func sttl(key: String, membersMembers: Array<String>): ArrayList<Int64>
     func sunion(keys: Array<String>): ArrayList<String>
     func sunioncard(keys: Array<String>, approx!: Bool, limit!: ?Int64): Int64
     func sunionstore(destination: String, keys: Array<String>): Int64
+    func srandmemberOne(key: String): ?String
+    func spopCount(key: String, count: Int64): ArrayList<String>
+    func srandmemberCount(key: String, count: Int64): ArrayList<String>
 }

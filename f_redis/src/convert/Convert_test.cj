@@ -168,4 +168,18 @@ public class Convert_test {
         @Assert(200, hist[1][0])
         @Assert(9, hist[1][1])
     }
+
+    @TestCase
+    public func optIntFloatAndOptStringListPreserveNulls(): Unit {
+        @Assert(true, asOptIntFloat(ReplyNull()).isNone())
+        let rs = asOptIntFloat(arr([ReplyInteger(2), bulk("1.25")]))
+        @Assert(true, rs.isSome())
+        @Assert(2, rs.getOrThrow()[0])
+        @Assert(1.25, rs.getOrThrow()[1])
+        let list = asOptStringList(arr([bulk("a"), ReplyNull(), bulk("c")]))
+        @Assert(3, list.size)
+        @Assert(Some("a"), list[0])
+        @Assert(true, list[1].isNone())
+        @Assert(Some("c"), list[2])
+    }
 }

@@ -71,4 +71,56 @@ public class SingleClient_test {
         @Assert(true, failed)
         server.close()
     }
+
+    @TestCase
+    public func mgetAndHmgetKeepNilPositions(): Unit {
+        let (c1, s1) = openClient("%1\r\n+proto\r\n:3\r\n+PONG\r\n" +
+            "*3\r\n$1\r\na\r\n$-1\r\n$1\r\nc\r\n")
+        let m = c1.mget(["k1", "k2", "k3"])
+        @Assert(3, m.size)
+        @Assert(Some("a"), m[0])
+        @Assert(true, m[1].isNone())
+        @Assert(Some("c"), m[2])
+        c1.close()
+        s1.close()
+        let (c2, s2) = openClient("%1\r\n+proto\r\n:3\r\n+PONG\r\n" +
+            "*2\r\n$-1\r\n$1\r\nv\r\n")
+        let h = c2.hmget("h", ["f1", "f2"])
+        @Assert(2, h.size)
+        @Assert(true, h[0].isNone())
+        @Assert(Some("v"), h[1])
+        c2.close()
+        s2.close()
+    }
+
+    @TestCase
+    public func zscoreAndRanksReturnNoneOnNil(): Unit {
+        let (c, server) = openClient("%1\r\n+proto\r\n:3\r\n+PONG\r\n" +
+            "$-1\r\n$-1\r\n$-1\r\n$3\r\n1.5\r\n:2\r\n:7\r\n")
+        @Assert(true, c.zscore("z", "m").isNone())
+        @Assert(true, c.zrank("z", "m").isNone())
+        @Assert(true, c.zrevrank("z", "m").isNone())
+        @Assert(Some(1.5), c.zscore("z", "m"))
+        @Assert(Some(2), c.zrank("z", "m"))
+        @Assert(Some(7), c.zrevrank("z", "m"))
+        c.close()
+        server.close()
+    }
+
+    @TestCase
+    public func listAndRankVariants(): Unit {
+        let (c, server) = openClient("%1\r\n+proto\r\n:3\r\n+PONG\r\n" +
+            "$1\r\nx\r\n*2\r\n$1\r\na\r\n$1\r\nb\r\n*2\r\n:1\r\n$3\r\n1.5\r\n")
+        @Assert(Some("x"), c.lpop("l"))
+        let picked = c.lpopCount("l", 2)
+        @Assert(2, picked.size)
+        @Assert("a", picked[0])
+        @Assert("b", picked[1])
+        let rs = c.zrankWithScore("z", "m")
+        @Assert(true, rs.isSome())
+        @Assert(1, rs.getOrThrow()[0])
+        @Assert(1.5, rs.getOrThrow()[1])
+        c.close()
+        server.close()
+    }
 }
