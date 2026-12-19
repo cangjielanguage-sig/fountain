@@ -36,11 +36,14 @@ public class MultiMasterSlavePool {
     private let checkOnBorrowing: Bool
     private let checkOnReturning: Bool
     private var closed = false
+    private let kickUnavailable: Bool
 
     public init(shards: Array<(EndpointConfig, Array<EndpointConfig>)>, initSize!: Int64 = 5, minSize!: Int64 = 5,
          maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
          commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
-         checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false) {
+         checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false,
+         kickUnavailable!: Bool = false) {
+        this.kickUnavailable = kickUnavailable
         this.initSize = initSize
         this.minSize = minSize
         this.maxSize = maxSize

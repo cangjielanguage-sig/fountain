@@ -40,10 +40,13 @@ public class ClusterClient {
     let maxRedirects: Int64
     private let commandTimeout: ?Duration
     private var closed = false
+    /** 门面下发的不可用节点摘除开关（仅内部多主分片池将来使用）。 */
+    private let kickUnavailable: Bool
 
     public init(seeds: Array<EndpointConfig>, maxRedirects!: Int64 = 5,
                 commandTimeout!: ?Duration = None,
-                options!: ?GroupOptions = None) {
+                options!: ?GroupOptions = None, kickUnavailable!: Bool = false) {
+        this.kickUnavailable = kickUnavailable
         if (seeds.size == 0) {
             throw RedisErrorException("cluster seeds must not be empty")
         }

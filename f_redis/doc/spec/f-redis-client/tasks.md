@@ -122,7 +122,7 @@
   - 备注：Redis_test 曾卡死已移出；`kickUnavailable` 仅在多主生效，单主忽略并提示
 - [ ] T9.3 静态拓扑哨兵（未做）（`sentinel(Array<MasterSlaves>)`）不建控制连接；`cluster(Array<MasterSlaves>)` 仍取槽表
 - [ ] T9.4 门面 `kickUnavailable` 与不可用占位（verify CRITICAL#7/#15，**设计见 design §18，待实现**）
-  - [ ] T9.4a 六入口增 `kickUnavailable!: Bool = false` 并下传；单主忽略并提示一次（§18.2）
+  - [x] T9.4a 六入口增 `kickUnavailable!: Bool = false` 并下传（MultiPool/MultiMasterSlavePool/ClusterClient/SentinelClient 构造接收并保存字段）；单主（single/masterSlave）忽略并提示一行；FacadeKickUnavailable_test + 真实哨兵冒烟传参通过（203/203）
   - [ ] T9.4b `MasterSlavePool` 可用性状态 `primaryUnavailable` + 读降级/写失败（依赖 T5.3b 读分流先做）
   - [ ] T9.4c `MultiPool`/`MultiMasterSlavePool` `markUnavailable/isUnavailable`：kick=true 摘环重建、kick=false 保留位置关池失败，恢复重建（§18.3）
   - [ ] T9.4d `SentinelClient` 初始化失败判定与占位：主从皆不可用 → `UnavailableNodeCommand(masterAddr)`；全部 Sentinel 不可达或无地址 → 抛异常不占位（§18.4）

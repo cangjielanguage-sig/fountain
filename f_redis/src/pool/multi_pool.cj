@@ -71,12 +71,16 @@ public class MultiPool {
     private let checkOnReturning: Bool
     private let broadcastConcurrent: Bool
     private var closed = false
+    /** 不可用主节点是否立即摘出哈希环（T9.4c 生效；仅多主拓扑）。 */
+    private let kickUnavailable: Bool
 
     public init(configs: ArrayList<EndpointConfig>, initSize!: Int64 = 5, minSize!: Int64 = 5,
          maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
          commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
          checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false,
-         broadcastConcurrent!: Bool = false, options!: ?GroupOptions = None) {
+         broadcastConcurrent!: Bool = false, options!: ?GroupOptions = None,
+         kickUnavailable!: Bool = false) {
+        this.kickUnavailable = kickUnavailable
         this.initSize = initSize
         this.minSize = minSize
         this.maxSize = maxSize

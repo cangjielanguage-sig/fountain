@@ -49,7 +49,11 @@ public class MasterSlaves {
 public class Redis {
     /** 单节点：一个 `ClientPool`。 */
     public static func single(config: EndpointConfig, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
-                              commandTimeout!: ?Duration = Some(30 * Duration.second)): Command {
+                              commandTimeout!: ?Duration = Some(30 * Duration.second),
+                              kickUnavailable!: Bool = false): Command {
+        if (kickUnavailable) {
+            println("[f_redis] kickUnavailable 仅在多主拓扑生效，单主拓扑忽略")
+        }
         return ClientPool.regular(config, initSize: initSize, minSize: minSize, maxSize: maxSize,
                                   commandTimeout: commandTimeout)
     }
@@ -57,31 +61,37 @@ public class Redis {
     /** 一主多从（或一主无从）：一个 `MasterSlavePool`；只为主节点建池。 */
     public static func masterSlave(master: EndpointConfig, replicas!: Array<EndpointConfig> = [],
                                    initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
-                                   commandTimeout!: ?Duration = Some(30 * Duration.second)): Command {
+                                   commandTimeout!: ?Duration = Some(30 * Duration.second),
+                                   kickUnavailable!: Bool = false): Command {
+        if (kickUnavailable) {
+            println("[f_redis] kickUnavailable 仅在多主拓扑生效，单主拓扑忽略")
+        }
         return MasterSlavePool(master, replicas, initSize: initSize, minSize: minSize, maxSize: maxSize,
                                commandTimeout: commandTimeout)
     }
 
     /** 多主（无主从）：按键哈希分片到 `ClientPool`。 */
     public static func multi(nodes: Array<EndpointConfig>, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
-                             commandTimeout!: ?Duration = Some(30 * Duration.second)): Command {
+                             commandTimeout!: ?Duration = Some(30 * Duration.second),
+                             kickUnavailable!: Bool = false): Command {
         let cfgs = ArrayList<EndpointConfig>()
         for (n in nodes) {
             cfgs.add(n)
         }
         return MultiPool(cfgs, initSize: initSize, minSize: minSize, maxSize: maxSize,
-                         commandTimeout: commandTimeout)
+                         commandTimeout: commandTimeout, kickUnavailable: kickUnavailable)
     }
 
     /** 多主多从：按键哈希分片到 `MasterSlavePool`。 */
     public static func multiMasterSlave(shards: Array<MasterSlaves>, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
-                                        commandTimeout!: ?Duration = Some(30 * Duration.second)): Command {
+                                        commandTimeout!: ?Duration = Some(30 * Duration.second),
+                                        kickUnavailable!: Bool = false): Command {
         let tuples = ArrayList<(EndpointConfig, Array<EndpointConfig>)>()
         for (s in shards) {
             tuples.add((s.master, s.replicas.toArray()))
         }
         return MultiMasterSlavePool(tuples.toArray(), initSize: initSize, minSize: minSize, maxSize: maxSize,
-                                    commandTimeout: commandTimeout)
+                                    commandTimeout: commandTimeout, kickUnavailable: kickUnavailable)
     }
 
     /**
@@ -99,23 +109,26 @@ public class Redis {
     }
 
     public static func sentinel(sentinel: EndpointConfig, masterName: String,
-                                commandTimeout!: ?Duration = Some(30 * Duration.second)): SentinelClient {
-        return SentinelClient(sentinel, masterName, timeout: commandTimeout)
+                                commandTimeout!: ?Duration = Some(30 * Duration.second),
+                                kickUnavailable!: Bool = false): SentinelClient {
+        return SentinelClient(sentinel, masterName, timeout: commandTimeout, kickUnavailable: kickUnavailable)
     }
 
     /** 静态种子集群：槽表仍由 `CLUSTER SLOTS` 获取。 */
     public static func cluster(seeds: Array<EndpointConfig>,
-                               commandTimeout!: ?Duration = Some(30 * Duration.second)): Command {
-        return ClusterClient(seeds, commandTimeout: commandTimeout)
+                               commandTimeout!: ?Duration = Some(30 * Duration.second),
+                               kickUnavailable!: Bool = false): Command {
+        return ClusterClient(seeds, commandTimeout: commandTimeout, kickUnavailable: kickUnavailable)
     }
 
     /** 静态拓扑集群：取 `MasterSlaves` 的主节点作种子（理由同上，槽表以 `CLUSTER SLOTS` 为准）。 */
     public static func cluster(shards: Array<MasterSlaves>,
-                               commandTimeout!: ?Duration = Some(30 * Duration.second)): Command {
+                               commandTimeout!: ?Duration = Some(30 * Duration.second),
+                               kickUnavailable!: Bool = false): Command {
         let seeds = ArrayList<EndpointConfig>()
         for (s in shards) {
             seeds.add(s.master)
         }
-        return ClusterClient(seeds.toArray(), commandTimeout: commandTimeout)
+        return ClusterClient(seeds.toArray(), commandTimeout: commandTimeout, kickUnavailable: kickUnavailable)
     }
 }

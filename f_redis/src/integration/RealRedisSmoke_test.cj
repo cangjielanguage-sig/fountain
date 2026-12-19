@@ -110,7 +110,7 @@ public class RealRedisSmoke_test {
         if (!enabled()) {
             return
         }
-        let sc = SentinelClient(cfg(26390), "mymaster", timeout: Some(2 * Duration.second))
+        let sc = SentinelClient(cfg(26390), "mymaster", timeout: Some(2 * Duration.second), kickUnavailable: true)
         let addr = sc.masterAddr()
         @Assert(6391, addr[1])
         let reps = sc.replicas()

@@ -37,6 +37,8 @@ public class SentinelClient {
     var dataPool: ?Command = None
     private let poolMutex = Mutex()
     private var closed = false
+    /** 不可用主节点摘除开关（T9.4d 生效）。 */
+    private let kickUnavailable: Bool
     /** 当前数据池主节点地址 `host:port`；在 `syncMaster` 时与 Sentinel 返回比对。 */
     private var activeAddr = ""
     /** 上次发现时的从节点地址集合（新主若是其中之一，切 active 而不是重建池）。 */
@@ -44,7 +46,9 @@ public class SentinelClient {
     /** 当前数据池若为主从池则记录（`syncMaster` 对新主执行 `switchActive`）。 */
     private var masterSlave: ?MasterSlavePool = None
 
-    public init(config: EndpointConfig, masterName: String, timeout!: ?Duration = None) {
+    public init(config: EndpointConfig, masterName: String, timeout!: ?Duration = None,
+                kickUnavailable!: Bool = false) {
+        this.kickUnavailable = kickUnavailable
         this.resp = Resp(config)
         this.masterName = masterName
         this.timeout = timeout
