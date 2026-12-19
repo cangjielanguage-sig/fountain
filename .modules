@@ -61,7 +61,9 @@ fboot
 fmq
 fdbm
 f_svg
+f_qwensvg
 f_chart
+f_qrcode
 fprobe
 .
 
