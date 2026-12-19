@@ -1207,6 +1207,17 @@ def _has_block_token_legacy(entry):
 
 def client_method(row):
     cmd, m, _, _, _, _, ret, todo, _sig = row
+    # 内部位图命令（EXTRA 元数据）：按已知实参直接发原始命令，返回 PendingReply（与其他未定型命令同为"照发"形态）
+    if cmd in ('BITCONVERT', 'BITROAROP'):
+        params = params_for_cj(row, with_defaults=True)
+        body = ['        let a = ArrayList<String>()']
+        if cmd == 'BITCONVERT':
+            body.append('        a.add(elem(key))')
+        else:
+            body.append('        a.add(elem(op))')
+            body.append('        a.add(elem(destkey))')
+            body.append('        for (x in keys) { a.add(elem(x)) }')
+        return client_body(m, params, ret, todo, cmd, body, is_write=False)
     entry = EXTRA_LOOKUP.get(cmd)
     if entry is not None:
         return ('    public func ' + m + '(' + ', '.join(entry['params']) + '): ' + cj_type(ret) + ' {\n'

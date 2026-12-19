@@ -554,7 +554,10 @@ public class SingleClient <: Command {
     }
 
     public func bitconvert(key: String): PendingReply {
-        return PendingReply.error("参数拼装待完善（T5.1b3）：BITCONVERT")
+        let a = ArrayList<String>()
+        a.add(elem(key))
+        let r = this.dispatch("BITCONVERT", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func bitcount(key: String, start!: ?Int64 = None, end!: ?Int64 = None, byte!: Bool = false, bit!: Bool = false): Int64 {
@@ -648,7 +651,12 @@ public class SingleClient <: Command {
     }
 
     public func bitroarop(op: String, destkey: String, keys: Array<String>): PendingReply {
-        return PendingReply.error("参数拼装待完善（T5.1b3）：BITROAROP")
+        let a = ArrayList<String>()
+        a.add(elem(op))
+        a.add(elem(destkey))
+        for (x in keys) { a.add(elem(x)) }
+        let r = this.dispatch("BITROAROP", a.toArray(), false)
+        return PendingReply(r)
     }
 
     public func bless(args: Array<String>): PendingReply {

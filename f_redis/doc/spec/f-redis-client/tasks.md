@@ -152,6 +152,7 @@
 
 - [x] T10.1 `f_redis/README.md` 与 `README_en.md` 中英成对：能力、六种拓扑示例、连接预算、不支持项（TLS/ASK/跨槽/无键多节点）
 - [x] T10.2 `f_redis/doc/spec/f-redis-client/` 落盘四件套（proposal / specs 六个能力 / design / tasks），自 openspec 同步
+- [x] T10.4b 裸分派器/未定型命令统一为"照发"形态：剩余 56 条中 54 条本已 dispatch 原始命令包 PendingReply，最后 2 个错误桩 BITCONVERT/BITROAROP（EXTRA 元数据，原直接 PendingReply.error）改按已知实参发送；生成器已无 PendingReply.error 桩；PendingReply_test 对应用例改为断言照发回包
 - [x] T10.3b 真实集群扩测：smoke 增加三主三从（7100-7105 --cluster-replicas 1）；ClusterClient 路由读写正常；用 CLUSTER SETSLOT IMPORTING/MIGRATING + MIGRATE + SETSLOT NODE 手工迁移槽后，缓存旧主的读取收到真实 MOVED→refreshSlots→新主重试成功（199/199）
 - [x] T10.3 真实 redis-server 8.12.2 集成冒烟（scripts/smoke_real_redis.sh + RealRedisSmoke_test，F_REDIS_SMOKE=1）：单机/主从+切 active/多主/哨兵发现+数据/三主集群 20 键/真实 pub-sub/多节点订阅，188/188 实测通过；修复 RESP3 map 解析缺陷
 - [ ] T10.4 `cjpm test` 全量绿 + `opsx:verify` 无 CRITICAL，再提交 / 建 tag

@@ -29,15 +29,12 @@ public class PendingReply_test {
     }
 
     @TestCase
-    public func unsupportedAssemblyReturnsErrorValue(): Unit {
-        // BITCONVERT 的参数拼装尚未支持：不发命令，返回带原因的错误值（不再抛异常）
-        let (c, server) = openClient("%1\r\n+proto\r\n:3\r\n+PONG\r\n")
+    public func internalBitmapCommandsForwardRawAndWrapPendingReply(): Unit {
+        // 内部位图命令（BITCONVERT/BITROAROP）已改为照发原始命令并把回复装进 PendingReply
+        let (c, server) = openClient("%1\r\n+proto\r\n:3\r\n+PONG\r\n$2\r\nok\r\n")
         let r = c.bitconvert("k")
-        @Assert(true, r.isError())
-        match (r.errorMessage()) {
-            case Some(m) => @Assert(true, m.contains("T5.1b3"))
-            case None => @Fail("错误值应带原因")
-        }
+        @Assert(false, r.isError())
+        @Assert(Some("ok"), r.text())
         c.close()
         server.close()
     }
