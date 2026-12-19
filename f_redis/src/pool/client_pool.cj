@@ -152,6 +152,21 @@ public class ClientPool {
         blockingPool().giveBack(client)
     }
 
+    /**
+     * 节点可达性探测（建池前使用）：新建一条临时连接完成 TCP 建连 + 握手 + `PING` 判活后关闭。
+     * 不创建任何池、不留后台创建任务；连接失败/超时/握手失败均返回 `false`。
+     */
+    public static func probe(config: EndpointConfig, timeout!: ?Duration = None): Bool {
+        try {
+            let client = SingleClient(Resp(config), timeout: timeout)
+            let ok = client.isAlive()
+            client.close()
+            return ok
+        } catch (e: Exception) {
+            return false
+        }
+    }
+
     public func borrowRaw(): SingleClient {
         if (pool.isClosed()) {
             throw PoolExhaustedException(endpoint + " pool is closed")

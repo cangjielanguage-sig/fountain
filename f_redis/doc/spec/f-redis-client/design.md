@@ -574,15 +574,17 @@ public static func cluster(seeds|shards, ..., kickUnavailable!: Bool = false)
 
 **广播开关**：主从池内"全部连接组（含空闲）"一并翻转——因为当前 `MasterSlavePool` 只为 active 建一个 `ClientPool`，降级状态作为池级字段（`primaryUnavailable`）读取；将来若改为多连接组，开关必须整组广播（禁止只翻在用连接）。
 
-### 18.4 Sentinel 初始化失败判定
+### 18.4 Sentinel 初始化失败判定与建池前探测
 
+- 可达性探测由池提供（`ClientPool.probe(config, timeout)`）：新建一条临时连接完成 TCP 建连 + 握手 + `PING` 判活后立即关闭，不创建池、不留后台创建任务；失败/超时返回 `false`。探测放在**建池前**：确认可达才建池，不可达节点不进池、不为它建连接。
 - 构造 `SentinelClient`：`Resp` 建连实现控制面握手；连不上任一 Sentinel → `ConnectionException` 直接抛（不建占位）。
-- 拓扑发现返回主地址：取不到/解析失败 → 抛异常（不建无地址占位）。
-- 健康探测（仅当需要真实数据池 `shard()`/`refreshShard()`）：
-  - 主节点 `PING` 成功 → 正常按从节点数建 `ClientPool` 或 `MasterSlavePool`；
-  - 主不可达、从节点可达 → 建 `MasterSlavePool` 并把主标记不可用（读降级/写失败，18.3 行 3）；
-  - 主从都不可达 → `UnavailableNodeCommand(masterAddr)` 占位，保持可刷新，等待监听/定时刷新恢复。
-- 探测使用 `commandTimeout`（默认门面 30s，可配小值）避免初始化挂死；探测失败不抛出（只有"无地址"才抛）。
+- 拓扑发现返回主地址：主机为空或端口 0/解析失败 → 抛 `RedisErrorException`（不建无地址占位）。
+- 首次 `shard()` / `refreshShard()` 按 Sentinel 上报拓扑逐个探测节点（探测使用 `commandTimeout`，连接/握手受 `connectTimeout` 约束）：
+  - 主可达：只把可达从节点放进池——无从 → `ClientPool`；有可达从 → `MasterSlavePool`（构造前已探测）；
+  - 主不可达、至少一个从可达 → `MasterSlavePool(..., primaryUnavailable: true)`：主池以 `initSize=0/minSize=0` 懒壳创建（不发起主节点建连，`borrow/borrowBlocking` 先因 `primaryDown` 抛 `UnavailableNodeException(masterAddr)`），读降级到可达从、写/固定走主命令失败（18.3 行 3）；
+  - 主从全不可达 → `UnavailableNodeCommand(masterAddr)` 占位，`degraded=true`，不抛异常。
+- 恢复：`refreshShard()` 重新发现并建池；`syncMaster()` 在主地址未变但 `degraded` 时重探测并重建（返回是否恢复），新主为探测可达的已知从时 `switchActive`；降级态下 `shard()` 按 1s 节流重探测，恢复后自动替换真实池。
+- 只有"Sentinel 不可达 / 无主地址"才抛异常，且不装占位。
 
 ### 18.5 已知边界与后续
 

@@ -75,14 +75,16 @@ public class MasterSlavePool {
     /** 是否启用读分流到从节点（集群分片默认关闭：从节点未 READONLY 会回 MOVED）。 */
     private let readFromReplicas: Bool
     /** 主节点是否被标记不可用（T9.4b）：写/固定走主立即失败，读降级到从。 */
-    private let primaryDown = AtomicBool(false)
+    private let primaryDown: AtomicBool
 
     /** 第一个配置是主，其余为从；构造时只为主动节点建池。 */
     public init(master: EndpointConfig, slaves: Array<EndpointConfig>,
                 initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
                 borrowTimeout!: Duration = Duration.Max, commandTimeout!: ?Duration = None,
                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
-                checkOnReturning!: Bool = false, readFromReplicas!: Bool = true) {
+                checkOnReturning!: Bool = false, readFromReplicas!: Bool = true,
+                primaryUnavailable!: Bool = false) {
+        this.primaryDown = AtomicBool(primaryUnavailable)
         this.initSize = initSize
         this.minSize = minSize
         this.maxSize = maxSize
@@ -119,8 +121,12 @@ public class MasterSlavePool {
         let firstKey = master.host + ":" + master.port.toString()
         this.hosts = hosts
         this.configs = configs
+        // 主不可用场景（Sentinel 探测主不可达、从可达）：主池以 0 预热 / 0 最小值懒壳创建，
+        // 不发起任何指向主节点的建连；borrow/borrowBlocking 会先因 primaryDown 直接失败。
+        let eagerInit = if (primaryUnavailable) { 0 } else { initSize }
+        let eagerMin = if (primaryUnavailable) { 0 } else { minSize }
         this.pool = AtomicReference<ClientPool>(
-            ClientPool.regular(master, initSize: initSize, minSize: minSize, maxSize: maxSize,
+            ClientPool.regular(master, initSize: eagerInit, minSize: eagerMin, maxSize: maxSize,
                                borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
                                checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
                                checkOnReturning: checkOnReturning))
@@ -321,6 +327,8 @@ public class MasterSlavePool {
             target.isActive = true
             pool.store(next)
             active.store(Box<String>(key))
+            // 新 active 是经探测可达的提升节点：清除旧主不可用标记
+            primaryDown.store(false)
             // 旧池已无用（业务只访问 active），关闭以释放连接；放在锁外避免阻塞后续切换
             previous.close()
         }

@@ -1,8 +1,10 @@
 package fountain::f_redis.sentinel
 
 import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.exception.{RedisErrorException, UnavailableNodeException}
 import fountain::f_redis.pool.TestFakeRedis
 import std.collection.ArrayList
+import std.sync.*
 import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -146,5 +148,163 @@ public class SentinelClient_test {
         fakeS.close()
         fakeM1.close()
         fakeM2.close()
+    }
+
+    private func deadPort(): UInt16 {
+        let tmp = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" } else { "+OK\r\n" }
+        })
+        let p = tmp.port
+        tmp.close()
+        sleep(80 * Duration.millisecond)
+        return p
+    }
+
+    private func sentinelReply(masterPort: UInt16, replicaPorts: Array<UInt16>): (String, ArrayList<String>) -> String {
+        return { c: String, a: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "SENTINEL" && a.size > 1 && a[1] == "GET-MASTER-ADDR-BY-NAME") {
+                let p = masterPort.toString()
+                "*2\r\n$9\r\n127.0.0.1\r\n$" + p.size.toString() + "\r\n" + p + "\r\n"
+            } else if (c == "SENTINEL" && a.size > 1 && a[1] == "REPLICAS") {
+                var buf = "*" + replicaPorts.size.toString() + "\r\n"
+                for (rp in replicaPorts) {
+                    let ps = rp.toString()
+                    buf += "*4\r\n$2\r\nip\r\n$9\r\n127.0.0.1\r\n$4\r\nport\r\n$" + ps.size.toString() + "\r\n" + ps + "\r\n"
+                }
+                buf
+            } else {
+                "*0\r\n"
+            }
+        }
+    }
+
+    /** T9.4d：主不可达、从可达 → 读降级从节点；写立即 UnavailableNodeException(主地址)；不为不可达主建连接。 */
+    @TestCase
+    public func masterDownReplicaUpDegradesReadsAndFailsWrites(): Unit {
+        let dead = deadPort()
+        let replica = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "GET") {
+                "$1\r\nR\r\n"
+            } else {
+                "+OK\r\n"
+            }
+        })
+        let fakeS = TestFakeRedis(sentinelReply(dead, [replica.port]))
+        let sc = SentinelClient(EndpointConfig("127.0.0.1", fakeS.port), "mymaster", timeout: Some(1 * Duration.second))
+        @Assert(Some("R"), sc.get("k"))
+        var failed = false
+        try {
+            sc.set("k", "v")
+        } catch (e: UnavailableNodeException) {
+            failed = e.message == ("127.0.0.1:" + dead.toString())
+        }
+        @Assert(true, failed)
+        sc.close()
+        fakeS.close()
+        replica.close()
+    }
+
+    /** T9.4d：主从全不可达 → UnavailableNodeCommand 占位（消息=master 地址）；refreshShard 后探测可达重建池。 */
+    @TestCase
+    public func allNodesDownInstallsPlaceholderAndRefreshRecovers(): Unit {
+        let deadMaster = deadPort()
+        let currentMaster = AtomicReference<Box<UInt16>>(Box<UInt16>(deadMaster))
+        let fakeS = TestFakeRedis({ c: String, a: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "SENTINEL" && a.size > 1 && a[1] == "GET-MASTER-ADDR-BY-NAME") {
+                let p = currentMaster.load().value.toString()
+                "*2\r\n$9\r\n127.0.0.1\r\n$" + p.size.toString() + "\r\n" + p + "\r\n"
+            } else {
+                "*0\r\n"
+            }
+        })
+        let sc = SentinelClient(EndpointConfig("127.0.0.1", fakeS.port), "mymaster", timeout: Some(1 * Duration.second))
+        var unavailable = false
+        try {
+            sc.get("k")
+        } catch (e: UnavailableNodeException) {
+            unavailable = e.message == ("127.0.0.1:" + deadMaster.toString())
+        }
+        @Assert(true, unavailable)
+        @Assert(false, sc.isClosed())
+        let live = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "GET") {
+                "$4\r\nback\r\n"
+            } else {
+                "+OK\r\n"
+            }
+        })
+        currentMaster.store(Box<UInt16>(live.port))
+        sc.refreshShard()
+        @Assert(Some("back"), sc.get("k"))
+        @Assert(true, sc.set("k", "v"))
+        sc.close()
+        fakeS.close()
+        live.close()
+    }
+
+    /** T9.4d：Sentinel 返回空主地址 → 抛异常，不装占位。 */
+    @TestCase
+    public func noMasterAddressThrowsWithoutPlaceholder(): Unit {
+        let fakeS = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "SENTINEL") {
+                "*2\r\n$0\r\n\r\n$1\r\n0\r\n"
+            } else {
+                "*0\r\n"
+            }
+        })
+        let sc = SentinelClient(EndpointConfig("127.0.0.1", fakeS.port), "mymaster", timeout: Some(1 * Duration.second))
+        var rejected = false
+        try {
+            sc.get("k")
+        } catch (e: RedisErrorException) {
+            rejected = true
+        }
+        @Assert(true, rejected)
+        sc.close()
+        fakeS.close()
+    }
+
+    /** T9.4d：主可达但从不可达 → 不可达从被排除在池外，命令直接走主成功。 */
+    @TestCase
+    public func unreachableReplicaIsExcludedFromPool(): Unit {
+        let deadReplica = deadPort()
+        let master = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "GET") {
+                "$1\r\nM\r\n"
+            } else {
+                "+OK\r\n"
+            }
+        })
+        let fakeS = TestFakeRedis(sentinelReply(master.port, [deadReplica]))
+        let sc = SentinelClient(EndpointConfig("127.0.0.1", fakeS.port), "mymaster", timeout: Some(1 * Duration.second))
+        @Assert(Some("M"), sc.get("k"))
+        @Assert(true, sc.set("k", "v"))
+        sc.close()
+        fakeS.close()
+        master.close()
     }
 }

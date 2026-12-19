@@ -13,7 +13,7 @@ import std.collection.ArrayList
 import std.convert.*
 import std.sync.*
 import std.time.*
-import fountain::f_redis.command.Command
+import fountain::f_redis.command.{Command, UnavailableNodeCommand}
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.convert.{asString, itemsOf}
 import fountain::f_redis.exception.RedisErrorException
@@ -45,6 +45,11 @@ public class SentinelClient {
     private let replicaAddrs = ArrayList<String>()
     /** 当前数据池若为主从池则记录（`syncMaster` 对新主执行 `switchActive`）。 */
     private var masterSlave: ?MasterSlavePool = None
+    /** 数据池处于降级状态（主不可达：占位或主从池主不可用），用于节流重探测。 */
+    private var degraded = false
+    /** 上次探测/刷新时间（降级态下 `shard()` 据此节流重探测）。 */
+    private var lastProbeAt = MonoTime.now()
+    private let reprobeInterval: Duration = 1 * Duration.second
 
     public init(config: EndpointConfig, masterName: String, timeout!: ?Duration = None,
                 kickUnavailable!: Bool = false) {
@@ -76,27 +81,26 @@ public class SentinelClient {
         return parseNodeList(resp.execute("SENTINEL", ["SENTINELS", masterName]))
     }
 
-    /** 重新发现拓扑并重建数据池（关闭旧池）。 */
+    /** 重新发现拓扑并重建数据池（关闭旧池）；探测后不可达节点不建池，全不可达则占位。 */
     public func refreshShard(): Unit {
         synchronized(poolMutex) {
-            match (dataPool) {
-                case Some(p) =>
-                    p.close()
-                    dataPool = None
-                case None => ()
-            }
-            masterSlave = None
-            activeAddr = ""
-            replicaAddrs.clear()
-            dataPool = Some(buildShard())
+            let _ = rebuildLocked()
         }
     }
 
-    /** 取数据池（懒创建）。 */
+    /** 取数据池（懒创建）。降级态（占位 / 主不可用）按节流间隔重探测，恢复后自动替换为真实池。 */
     func shard(): Command {
         synchronized(poolMutex) {
             match (dataPool) {
-                case Some(p) => return p
+                case Some(p) =>
+                    if (!degraded) {
+                        return p
+                    }
+                    let elapsed = MonoTime.now() - lastProbeAt
+                    if (elapsed < reprobeInterval) {
+                        return p
+                    }
+                    return rebuildLocked()
                 case None => ()
             }
             let p = buildShard()
@@ -105,58 +109,117 @@ public class SentinelClient {
         }
     }
 
-    private func buildShard(): Command {
-        let (host, port) = masterAddr()
-        let master = EndpointConfig(host, port)
-        activeAddr = host + ":" + port.toString()
+    /** 关闭旧池并按最新 Sentinel 拓扑重新探测建池（调用方持 poolMutex）。 */
+    private func rebuildLocked(): Command {
+        match (dataPool) {
+            case Some(p) => p.close()
+            case None => ()
+        }
+        dataPool = None
+        masterSlave = None
+        activeAddr = ""
         replicaAddrs.clear()
-        let slaves = ArrayList<EndpointConfig>()
-        for ((h, p) in replicas()) {
-            slaves.add(EndpointConfig(h, p))
-            replicaAddrs.add(h + ":" + p.toString())
-        }
-        if (slaves.size == 0) {
-            masterSlave = None
-            return ClientPool.regular(master, commandTimeout: timeout)
-        }
-        let msp = MasterSlavePool(master, slaves.toArray(), commandTimeout: timeout)
-        masterSlave = Some(msp)
-        return msp
+        let p = buildShard()
+        dataPool = Some(p)
+        return p
     }
 
     /**
-     * 探测 Sentinel 主地址是否变化（T5.2c）：变化时**通知池切换**，由调用方决定调用时机。
-     *
-     * - 新主是上次发现到的从节点 → 对已有 `MasterSlavePool` 调 `switchActive(host, port)`
-     *   （保留池与连接，不重建）；
-     * - 新主陌生（如新加入的节点）或无从判断 → 关旧池，下次命令按新拓扑懒建；
-     * - 主地址未变 → 返回 `false`，不动池。
+     * 发现拓扑后**先探测可达性，确认可达才建池**：
+     * - 主可达：只把可达从节点放进池（无从 → `ClientPool`；有可达从 → `MasterSlavePool`）；
+     * - 主不可达、有可达从：`MasterSlavePool(primaryUnavailable: true)`（不为主建连接；读降级到从、写/固定主失败）；
+     * - 主从全不可达：`UnavailableNodeCommand(masterAddr)` 占位（`degraded=true`，等待刷新恢复）。
+     * 只有 Sentinel 不可达 / 无有效主地址时抛异常，且不装占位。
+     */
+    private func buildShard(): Command {
+        let (host, port) = masterAddr()
+        if (host.size == 0 || port == 0) {
+            throw RedisErrorException("sentinel returned no master address for " + masterName)
+        }
+        let master = EndpointConfig(host, port)
+        activeAddr = master.peer()
+        replicaAddrs.clear()
+        let replicaConfigs = ArrayList<EndpointConfig>()
+        for ((h, p) in replicas()) {
+            let rk = h + ":" + p.toString()
+            replicaAddrs.add(rk)
+            // 从列表里若出现主自身则不再作为从节点放进池（避免重复节点）
+            if (rk != master.peer()) {
+                replicaConfigs.add(EndpointConfig(h, p))
+            }
+        }
+        let masterOk = ClientPool.probe(master, timeout: timeout)
+        let reachable = ArrayList<EndpointConfig>()
+        for (cfg in replicaConfigs) {
+            if (ClientPool.probe(cfg, timeout: timeout)) {
+                reachable.add(cfg)
+            }
+        }
+        lastProbeAt = MonoTime.now()
+        if (masterOk) {
+            degraded = false
+            if (reachable.size == 0) {
+                masterSlave = None
+                return ClientPool.regular(master, commandTimeout: timeout)
+            }
+            let msp = MasterSlavePool(master, reachable.toArray(), commandTimeout: timeout)
+            masterSlave = Some(msp)
+            return msp
+        }
+        degraded = true
+        if (reachable.size > 0) {
+            let msp = MasterSlavePool(master, reachable.toArray(), commandTimeout: timeout,
+                                      primaryUnavailable: true)
+            masterSlave = Some(msp)
+            return msp
+        }
+        masterSlave = None
+        return UnavailableNodeCommand(master.peer())
+    }
+
+    /**
+     * 探测 Sentinel 主地址是否变化（T5.2c / T9.4d）：
+     * - 主地址未变且未降级 → 返回 `false`，不动池；
+     * - 主地址未变但处于降级态（占位 / 主不可用）→ 重新探测；恢复则替换真实池并返回 `true`；
+     * - 新主是已知从节点且探测可达 → `MasterSlavePool.switchActive`（不重建）；
+     * - 否则关旧池清状态，下次命令按新拓扑重新探测建池。
      */
     public func syncMaster(): Bool {
         synchronized(poolMutex) {
             let (host, port) = masterAddr()
+            if (host.size == 0 || port == 0) {
+                throw RedisErrorException("sentinel returned no master address for " + masterName)
+            }
             let target = host + ":" + port.toString()
             if (target == activeAddr) {
-                return false
+                if (!degraded) {
+                    return false
+                }
+                let _ = rebuildLocked()
+                return !degraded
             }
             match (masterSlave) {
                 case Some(msp) =>
-                    if (replicaAddrs.contains(target)) {
+                    if (replicaAddrs.contains(target) &&
+                        ClientPool.probe(EndpointConfig(host, port), timeout: timeout)) {
                         msp.switchActive(host, port)
                         activeAddr = target
+                        degraded = false
+                        lastProbeAt = MonoTime.now()
                         return true
                     }
                 case None => ()
             }
-            // 新主不在已知从节点中：整池重建（懒建）
+            // 新主不可达或不在已知从节点中：关旧池，待下次命令按新拓扑重新探测建池
             match (dataPool) {
-                case Some(p) =>
-                    p.close()
-                    dataPool = None
+                case Some(p) => p.close()
                 case None => ()
             }
+            dataPool = None
             masterSlave = None
             activeAddr = ""
+            degraded = false
+            replicaAddrs.clear()
             return true
         }
     }
