@@ -1394,18 +1394,36 @@ def split_params(params):
 
 
 def delegate_method(r, kind):
-    """把一条命令生成为「调用统一私有的 doExecute 泛型」的薄壳。"""
+    """把一条命令生成为委派实现。multi 类：有键按哈希定位子池；无键显式不支持。"""
+    cmd = r[0]
     params = params_for_cj(r, with_defaults=True)
     ret = effective_ret(r[6], r[7])
+    parts = split_params(params) if params else []
     args = []
-    for d in split_params(params) if params else []:
+    for d in parts:
         name = d.split(':')[0].replace('!', '').strip()
         args.append(name if '!:' not in d else name + ': ' + name)
     call = r[1] + '(' + ', '.join(args) + ')'
-    helper = 'doExecute' if kind == 'single' else 'doExecuteMaster'
     out = []
     out.append('    public func ' + r[1] + '(' + params + '): ' + ret + ' {')
-    out.append('        return ' + helper + '({ c: SingleClient => c.' + call + ' })')
+    if kind == 'single':
+        out.append('        return doExecute({ c: SingleClient => c.' + call + ' })')
+    elif kind == 'master':
+        out.append('        return doExecuteMaster({ c: SingleClient => c.' + call + ' })')
+    else:
+        pos = [d for d in parts if '!:' not in d]
+        keys_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<String>'), None)
+        KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'source', 'destination')
+        str_params = [d for d in pos if d.split(':')[1].strip() in ('String', '?String')
+                      and d.split(':')[0].strip() in KEY_PARAM_NAMES]
+        if keys_arr is not None:
+            out.append('        let __peer = requireSameNode(keys)')
+            out.append('        return doExecuteOn(__peer, { c: SingleClient => c.' + call + ' })')
+        elif str_params:
+            key_name = str_params[0].split(':')[0].strip()
+            out.append('        return doExecuteKeyed(' + key_name + ', { c: SingleClient => c.' + call + ' })')
+        else:
+            out.append('        throw RedisErrorException("' + cmd + ' is not supported on a multi-node pool")')
     out.append('    }')
     return out
 
@@ -1421,6 +1439,24 @@ def delegate_helpers(kind):
                 '            return r',
                 '        } catch (e: Exception) {',
                 '            releaseClientAfterFailure(client)',
+                '            throw e',
+                '        }',
+                '    }']
+    if kind == 'multi':
+        return ['    /** 有键命令：哈希定位到子池后执行。 */',
+                '    private func doExecuteKeyed<T>(key: String, body: (SingleClient) -> T): T {',
+                '        return doExecuteOn(peerOf(key), body)',
+                '    }',
+                '',
+                '    /** 在已定位的子池上执行（多键同节点命令）。 */',
+                '    private func doExecuteOn<T>(peer: String, body: (SingleClient) -> T): T {',
+                '        let client = pools[peer].borrowRaw()',
+                '        try {',
+                '            let r = body(client)',
+                '            pools[peer].releaseClient(client)',
+                '            return r',
+                '        } catch (e: Exception) {',
+                '            pools[peer].releaseClientAfterFailure(client)',
                 '            throw e',
                 '        }',
                 '    }']

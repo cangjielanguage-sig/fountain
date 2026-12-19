@@ -57,9 +57,9 @@ public class BroadcastResult {
     }
 }
 
-internal class MultiPool {
+public class MultiPool {
     private let ring = HashRing()
-    private let pools = HashMap<String, ClientPool>()
+    let pools = HashMap<String, ClientPool>()
     private let initSize: Int64
     private let minSize: Int64
     private let maxSize: Int64
@@ -314,11 +314,11 @@ internal class MultiPool {
         return out
     }
 
-    func isClosed(): Bool {
+    public func isClosed(): Bool {
         return closed
     }
 
-    func close(): Unit {
+    public func close(): Unit {
         if (closed) {
             return
         }
