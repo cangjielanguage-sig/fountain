@@ -353,7 +353,7 @@ extend MultiMasterSlavePool <: Command {
 
     public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
         let __peer = requireSameNode([source, destination])
-        return doExecuteOn(__peer, { c: SingleClient => c.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
+        return doExecuteBlockingOn(__peer, { c: SingleClient => c.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
     }
 
     public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
@@ -384,7 +384,7 @@ extend MultiMasterSlavePool <: Command {
 
     public func bzmove(source: String, destination: String, timeout: Duration, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?String {
         let __peer = requireSameNode([source, destination])
-        return doExecuteOn(__peer, { c: SingleClient => c.bzmove(source, destination, timeout, min: min, max: max, count: count) })
+        return doExecuteBlockingOn(__peer, { c: SingleClient => c.bzmove(source, destination, timeout, min: min, max: max, count: count) })
     }
 
     public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {

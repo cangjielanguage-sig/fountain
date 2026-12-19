@@ -334,7 +334,7 @@ extend ClientPool <: Command {
     }
 
     public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
-        return doExecute({ c: SingleClient => c.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
+        return doExecuteBlocking({ c: SingleClient => c.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
     }
 
     public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
@@ -354,7 +354,7 @@ extend ClientPool <: Command {
     }
 
     public func bzmove(source: String, destination: String, timeout: Duration, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?String {
-        return doExecute({ c: SingleClient => c.bzmove(source, destination, timeout, min: min, max: max, count: count) })
+        return doExecuteBlocking({ c: SingleClient => c.bzmove(source, destination, timeout, min: min, max: max, count: count) })
     }
 
     public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
@@ -2170,11 +2170,11 @@ extend ClientPool <: Command {
     }
 
     public func wait(numreplicas: Int64, timeout: Duration): Int64 {
-        return doExecute({ c: SingleClient => c.wait(numreplicas, timeout) })
+        return doExecuteBlocking({ c: SingleClient => c.wait(numreplicas, timeout) })
     }
 
     public func waitaof(numlocal: Int64, numreplicas: Int64, timeout: Duration): ArrayList<Int64> {
-        return doExecute({ c: SingleClient => c.waitaof(numlocal, numreplicas, timeout) })
+        return doExecuteBlocking({ c: SingleClient => c.waitaof(numlocal, numreplicas, timeout) })
     }
 
     public func watch(keys: Array<String>): Bool {
@@ -2282,10 +2282,16 @@ extend ClientPool <: Command {
     }
 
     public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): ArrayList<StreamRead> {
+        if (blockMilliseconds.isSome()) {
+            return doExecuteBlocking({ c: SingleClient => c.xread(streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds) })
+        }
         return doExecute({ c: SingleClient => c.xread(streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds) })
     }
 
     public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): ArrayList<StreamRead> {
+        if (blockMilliseconds.isSome()) {
+            return doExecuteBlocking({ c: SingleClient => c.xreadgroup(group, groupConsumer, streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds, claimMinIdleTime: claimMinIdleTime, noack: noack) })
+        }
         return doExecute({ c: SingleClient => c.xreadgroup(group, groupConsumer, streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds, claimMinIdleTime: claimMinIdleTime, noack: noack) })
     }
 

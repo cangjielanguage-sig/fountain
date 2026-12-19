@@ -92,7 +92,7 @@ let multi = MultiSubscription([cfgA, cfgB])   // one connection per node; any di
 ## Testing
 
 ```bash
-cjpm test                                  # 239 tests: 221 fake-server unit tests + 18 real integration tests (integration returns early unless F_REDIS_SMOKE=1)
+cjpm test                                  # 240 tests: 222 fake-server unit tests + 18 real integration tests (integration returns early unless F_REDIS_SMOKE=1)
 bash scripts/smoke_real_redis.sh           # full real redis-server 8.12.2 run: start instances -> F_REDIS_SMOKE=1 cjpm test -> cleanup
 ```
 

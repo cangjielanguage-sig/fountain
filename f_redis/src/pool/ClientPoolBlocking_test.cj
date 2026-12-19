@@ -15,6 +15,12 @@ public class ClientPoolBlocking_test {
         if (command == "PING") {
             return "+PONG\r\n"
         }
+        if (command == "WAIT") {
+            return ":0\r\n"
+        }
+        if (command == "XREAD") {
+            return "%0\r\n"
+        }
         return "+OK\r\n"
     }
 
@@ -47,6 +53,28 @@ public class ClientPoolBlocking_test {
             thrown = true
         }
         @Assert(true, thrown)
+        fake.close()
+    }
+
+    /** 新增阻塞命令（WAIT/XREAD 带 block）走独立阻塞池：普通池被占满时仍可立即执行。 */
+    @TestCase
+    public func additionalBlockingCommandsUseDedicatedPool(): Unit {
+        let fake = TestFakeRedis(handler)
+        let p = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 0, minSize: 0,
+                                   maxSize: 1, borrowTimeout: 300 * Duration.millisecond,
+                                   commandTimeout: Some(1 * Duration.second),
+                                   checkOnBorrowing: false)
+        // 占满普通池唯一连接
+        let held = p.borrowRaw()
+        @Assert(0, p.wait(0, 1 * Duration.millisecond))
+        let stream = ArrayList<String>()
+        stream.add("s")
+        let xs = ArrayList<String>()
+        xs.add("0")
+        let empty = p.xread(stream.toArray(), xs.toArray(), blockMilliseconds: Some(1))
+        @Assert(0, empty.size)
+        p.releaseClient(held)
+        p.close()
         fake.close()
     }
 

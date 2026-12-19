@@ -1551,7 +1551,8 @@ def split_params(params):
 
 
 BLOCKING_METHODS = {'blpop', 'brpop', 'brpoplpush', 'blmove', 'blmpop',
-                    'bzpopmin', 'bzpopmax', 'bzmpop'}
+                    'bzpopmin', 'bzpopmax', 'bzmpop', 'blmovem', 'bzmove',
+                    'wait', 'waitaof'}
 
 def delegate_method(r, kind):
     """把一条命令生成为委派实现。multi 类：有键按哈希定位子池；无键显式不支持。"""
@@ -1597,10 +1598,21 @@ def delegate_method(r, kind):
         out.append('    }')
         return out
     blocking = r[1] in BLOCKING_METHODS
+    conditional_block = cmd in ('XREAD', 'XREADGROUP')
     if kind == 'single':
-        fn = 'doExecuteBlocking' if blocking else 'doExecute'
-        out.append('        return ' + fn + '({ c: SingleClient => c.' + call + ' })')
+        if conditional_block:
+            out.append('        if (blockMilliseconds.isSome()) {')
+            out.append('            return doExecuteBlocking({ c: SingleClient => c.' + call + ' })')
+            out.append('        }')
+            out.append('        return doExecute({ c: SingleClient => c.' + call + ' })')
+        else:
+            fn = 'doExecuteBlocking' if blocking else 'doExecute'
+            out.append('        return ' + fn + '({ c: SingleClient => c.' + call + ' })')
     elif kind == 'master':
+        if conditional_block:
+            out.append('        if (blockMilliseconds.isSome()) {')
+            out.append('            return doExecuteBlocking({ c: SingleClient => c.' + call + ' })')
+            out.append('        }')
         if blocking:
             out.append('        return doExecuteBlocking({ c: SingleClient => c.' + call + ' })')
             out.append('    }')
