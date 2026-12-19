@@ -1406,6 +1406,10 @@ def delegate_method(r, kind):
     call = r[1] + '(' + ', '.join(args) + ')'
     out = []
     out.append('    public func ' + r[1] + '(' + params + '): ' + ret + ' {')
+    if kind == 'sentinel':
+        out.append('        return doExecute({ shard: Command => shard.' + call + ' })')
+        out.append('    }')
+        return out
     if kind == 'cluster':
         pos = [d for d in parts if '!:' not in d]
         keys_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<String>'), None)
@@ -1456,6 +1460,11 @@ def delegate_helpers(kind):
                 '            releaseClientAfterFailure(client)',
                 '            throw e',
                 '        }',
+                '    }']
+    if kind == 'sentinel':
+        return ['    /** 全部命令委派给内部数据池（主从池或单节点池）。 */',
+                '    private func doExecute<T>(body: (Command) -> T): T {',
+                '        return body(shard())',
                 '    }']
     if kind == 'cluster':
         return ['    /** 有键命令：按槽定位分片（Command），MOVED 时刷新槽表并按新槽重试。 */',
@@ -1545,7 +1554,7 @@ def emit_delegate_class(cls, kind, filename, header_imports):
     for group, fn, iface, title, blurb in GROUPS:
         rows.extend(rows_of(group))
     rows.sort(key=lambda r: r[0])
-    _pkg = 'package fountain::f_redis.cluster' if kind == 'cluster' else 'package fountain::f_redis.pool'
+    _pkg = 'package fountain::f_redis.cluster' if kind == 'cluster' else ('package fountain::f_redis.sentinel' if kind == 'sentinel' else 'package fountain::f_redis.pool')
     body = [CJ_HEADER.replace('package fountain::f_redis.command', _pkg), '']
     body.extend(header_imports)
     body.append('')

@@ -11,30 +11,42 @@ package fountain::f_redis.sentinel
 
 import std.collection.ArrayList
 import std.convert.*
+import std.sync.*
 import std.time.*
+import fountain::f_redis.command.Command
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.convert.{asString, itemsOf}
 import fountain::f_redis.exception.RedisErrorException
+import fountain::f_redis.pool.{ClientPool, MasterSlavePool}
 import fountain::f_redis.resp.{Reply, Resp}
 
 /**
- * Sentinel 控制面客户端：**只做拓扑发现**，不承载业务命令。
+ * Sentinel 客户端：**拓扑发现 + 业务命令**。
  *
- * 与主从池的分工（design §14）：`SentinelClient` 探测到主变化后调用
- * `MasterSlavePool.switchActive`；池自身不探测、不择主。
+ * - 控制面：`masterAddr`/`replicas`/`sentinels` 直连 Sentinel 节点；
+ * - 数据面：按发现结果建一个主从池（一主多从 → `MasterSlavePool`，一主无从 → `ClientPool`），
+ *   605 条 `Command` 方法全部委派给它（`extend SentinelClient <: Command`）。
  *
- * 本类只实现发现用的三条命令；`SENTINEL FAILOVER` 等运维动作不在业务代码里做。
+ * 数据池**懒创建**：只做发现不触发建连；`refreshShard()` 可重新发现并重建（主切换后调用）。
  */
 public class SentinelClient {
     private let resp: Resp
+    private let masterName: String
+    private let timeout: ?Duration
+    /** 数据池（`Command`）：包内可见，`extend` 委派需要。 */
+    var dataPool: ?Command = None
+    private let poolMutex = Mutex()
+    private var closed = false
 
-    public init(config: EndpointConfig, timeout!: ?Duration = None) {
+    public init(config: EndpointConfig, masterName: String, timeout!: ?Duration = None) {
         this.resp = Resp(config)
+        this.masterName = masterName
+        this.timeout = timeout
     }
 
     /** `SENTINEL GET-MASTER-ADDR-BY-NAME <name>` → `(host, port)`。 */
-    public func masterAddr(name: String): (String, UInt16) {
-        let reply = resp.execute("SENTINEL", ["GET-MASTER-ADDR-BY-NAME", name])
+    public func masterAddr(): (String, UInt16) {
+        let reply = resp.execute("SENTINEL", ["GET-MASTER-ADDR-BY-NAME", masterName])
         let parts = itemsOf(reply)
         if (parts.size != 2) {
             throw RedisErrorException("sentinel master address must be [host, port], got ${parts.size} elements")
@@ -45,16 +57,67 @@ public class SentinelClient {
     }
 
     /** `SENTINEL REPLICAS <name>` → 从节点列表（取 `ip`/`port` 两字段）。 */
-    public func replicas(name: String): ArrayList<(String, UInt16)> {
-        return parseNodeList(resp.execute("SENTINEL", ["REPLICAS", name]))
+    public func replicas(): ArrayList<(String, UInt16)> {
+        return parseNodeList(resp.execute("SENTINEL", ["REPLICAS", masterName]))
     }
 
     /** `SENTINEL SENTINELS <name>` → 其他 Sentinel 列表。 */
-    public func sentinels(name: String): ArrayList<(String, UInt16)> {
-        return parseNodeList(resp.execute("SENTINEL", ["SENTINELS", name]))
+    public func sentinels(): ArrayList<(String, UInt16)> {
+        return parseNodeList(resp.execute("SENTINEL", ["SENTINELS", masterName]))
+    }
+
+    /** 重新发现拓扑并重建数据池（关闭旧池）。 */
+    public func refreshShard(): Unit {
+        synchronized(poolMutex) {
+            match (dataPool) {
+                case Some(p) =>
+                    p.close()
+                    dataPool = None
+                case None => ()
+            }
+            dataPool = Some(buildShard())
+        }
+    }
+
+    /** 取数据池（懒创建）。 */
+    func shard(): Command {
+        synchronized(poolMutex) {
+            match (dataPool) {
+                case Some(p) => return p
+                case None => ()
+            }
+            let p = buildShard()
+            dataPool = Some(p)
+            return p
+        }
+    }
+
+    private func buildShard(): Command {
+        let (host, port) = masterAddr()
+        let master = EndpointConfig(host, port)
+        let slaves = ArrayList<EndpointConfig>()
+        for ((h, p) in replicas()) {
+            slaves.add(EndpointConfig(h, p))
+        }
+        if (slaves.size == 0) {
+            return ClientPool.regular(master, commandTimeout: timeout)
+        }
+        return MasterSlavePool(master, slaves.toArray(), commandTimeout: timeout)
+    }
+
+    public func isClosed(): Bool {
+        return closed
     }
 
     public func close(): Unit {
+        if (closed) {
+            return
+        }
+        closed = true
+        match (dataPool) {
+            case Some(p) => p.close()
+            case None => ()
+        }
         resp.close()
     }
 

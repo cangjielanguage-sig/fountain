@@ -6,44 +6,62 @@ import std.collection.ArrayList
 import std.unittest.*
 import std.unittest.testmacro.*
 
-@Test
-public class SentinelClient_test {
-    private func handler(command: String, args: ArrayList<String>): String {
+private class Script {
+    var port: UInt16 = 0
+    var withReplica = false
+
+    func handle(command: String, args: ArrayList<String>): String {
         if (command == "HELLO") {
-            // RESP3 握手：map 只有一个键 proto
             return "%1\r\n+proto\r\n:3\r\n"
         }
         if (command == "PING") {
             return "+PONG\r\n"
         }
-        if (command != "SENTINEL" || args.size < 2) {
-            return "-ERR unknown\r\n"
+        if (command == "GET") {
+            return "$2\r\nok\r\n"
         }
-        if (args[1] == "GET-MASTER-ADDR-BY-NAME") {
-            return "*2\r\n$9\r\n127.0.0.1\r\n$4\r\n7000\r\n"
+        if (command == "SENTINEL" && args.size > 1) {
+            if (args[1] == "GET-MASTER-ADDR-BY-NAME") {
+                let p = port.toString()
+                return "*2\r\n$9\r\n127.0.0.1\r\n$" + p.size.toString() + "\r\n" + p + "\r\n"
+            }
+            if (args[1] == "REPLICAS") {
+                if (!withReplica) {
+                    return "*0\r\n"
+                }
+                return "*1\r\n*4\r\n$2\r\nip\r\n$9\r\n127.0.0.2\r\n$4\r\nport\r\n$4\r\n7001\r\n"
+            }
+            return "*0\r\n"
         }
-        if (args[1] == "REPLICAS") {
-            return "*1\r\n*4\r\n$2\r\nip\r\n$9\r\n127.0.0.2\r\n$4\r\nport\r\n$4\r\n7001\r\n"
-        }
-        return "*0\r\n"
+        return "-ERR unknown\r\n"
+    }
+}
+
+@Test
+public class SentinelClient_test {
+    private func start(withReplica: Bool): (SentinelClient, TestFakeRedis) {
+        let sc = Script()
+        sc.withReplica = withReplica
+        let fake = TestFakeRedis({ c: String, a: ArrayList<String> => sc.handle(c, a) })
+        sc.port = fake.port
+        let client = SentinelClient(EndpointConfig("127.0.0.1", fake.port), "mymaster")
+        return (client, fake)
     }
 
     @TestCase
     public func masterAddressIsParsed(): Unit {
-        let fake = TestFakeRedis(handler)
-        let client = SentinelClient(EndpointConfig("127.0.0.1", fake.port))
-        let addr = client.masterAddr("mymaster")
+        let (client, fake) = start(false)
+        let addr = client.masterAddr()
         @Assert("127.0.0.1", addr[0])
-        @Assert(7000, addr[1])
+        @Assert(fake.port, addr[1])
         client.close()
         fake.close()
     }
 
     @TestCase
     public func replicasTakeIpAndPortFields(): Unit {
-        let fake = TestFakeRedis(handler)
-        let client = SentinelClient(EndpointConfig("127.0.0.1", fake.port))
-        let replicas = client.replicas("mymaster")
+        let (client, fake) = start(true)
+        let replicas = client.replicas()
         @Assert(1, replicas.size)
         @Assert("127.0.0.2", replicas[0][0])
         @Assert(7001, replicas[0][1])
@@ -53,9 +71,19 @@ public class SentinelClient_test {
 
     @TestCase
     public func emptySentinelListIsNotError(): Unit {
-        let fake = TestFakeRedis(handler)
-        let client = SentinelClient(EndpointConfig("127.0.0.1", fake.port))
-        @Assert(0, client.sentinels("mymaster").size)
+        let (client, fake) = start(false)
+        @Assert(0, client.sentinels().size)
+        client.close()
+        fake.close()
+    }
+
+    @TestCase
+    public func commandsDelegateToDiscoveredShard(): Unit {
+        let (client, fake) = start(false)
+        // 一主无从 → ClientPool；懒创建：首次命令才建
+        @Assert(Some("ok"), client.get("k"))
+        @Assert("PONG", client.ping())
+        @Assert(true, fake.accepted.load() >= 2)   // 控制连接 + 数据连接
         client.close()
         fake.close()
     }
