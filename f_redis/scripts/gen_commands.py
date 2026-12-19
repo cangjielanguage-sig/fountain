@@ -1565,7 +1565,9 @@ def emit_delegate_class(cls, kind, filename, header_imports):
         body.extend(delegate_method(r, kind))
         body.append('')
     body.append('}')
-    with open(os.path.join(OUT, filename), 'w', encoding='utf-8') as f:
+    target_dir = {'cluster': 'cluster', 'sentinel': 'sentinel'}.get(kind, 'pool')
+    target = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', target_dir, filename)
+    with open(target, 'w', encoding='utf-8') as f:
         f.write('\n'.join(body) + '\n')
     print('emitted', cls, len(rows))
 
