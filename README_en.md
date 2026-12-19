@@ -15,7 +15,7 @@ Pick modules by scenario:
 | Backend services | `f_bean` (IoC), `f_aspect` (AOP), `f_mvc`, `f_orm`, `f_security`, `f_ticktock`, `f_http`, `f_net` |
 | Service communication | `f_rpc`, `f_mq` / `fmq`, `f_jsonrpc`, `f_mcp`, `f_a2a`, `f_httpclient`, `f_redis` |
 | Storage & data | `f_store` (LSM-Tree), `f_io`, `f_cache`, `f_pool` / `f_dbpool` / `f_dbd` / `fdbm`, `f_hydra` (vector store), `f_bloom` |
-| Documents & formats | `f_xml`, `f_svg`, `f_qrcode`, `f_chart`, `f_excel`, `f_zip`, `f_email` |
+| Documents & formats | `f_xml`, `f_svg`, `f_qwensvg`, `f_qrcode`, `f_chart`, `f_excel`, `f_zip`, `f_email` |
 | Foundations | `f_base`, `f_collection`, `f_concurrent`, `f_util`, `f_log`, `f_config`, `f_jit`, `f_rule`, `f_llm` |
 
 ### Quick start in 30 seconds
@@ -402,6 +402,12 @@ DTD internal entities, security limits.
 SVG 1.1 static documents: value types, typed DOM, parser and writer, lossless preservation of unknown content, security filtering and size limits
 
 **See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_svg/README_en.md>
+
+### `fountain::f_qwensvg`
+
+Qwen-SVG pure-code multimodal representation: unified parsing, inspection, editing, CSS keyframe evaluation and C-DCT audio codec for CodeImage, CodeVideo, CodeLanguage and CodeAudio
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_qwensvg/README_en.md>
 
 ### `fountain::f_zip`
 ZIP container reader/writer: ZIP64 in both directions, streaming writes (24-byte ZIP64 descriptor),
