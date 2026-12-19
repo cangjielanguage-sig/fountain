@@ -1,3 +1,99 @@
-# redis
+# f_redis
 
-仓颉实现的redis客户端
+仓颉实现的 Redis 客户端：RESP3 协议、统一的 `Command` 命令接口（605 条）、六种部署拓扑与订阅。
+
+## 能力
+
+| 能力 | 说明 |
+|---|---|
+| 命令覆盖 | `Command` 接口 605 条命令（`SingleClient` 与各类池均实现）；`DBSIZE`/`FLUSHALL` 不在接口内，全局操作走 `broadcast(rawExecute)` |
+| 协议 | RESP3（握手 `HELLO 3` + `PING` 校验）；兼容 RESP2 帧解析 |
+| 连接池 | 借出判活（`isAlive()`：`PING == "PONG"`）、命令抛错后**判活决定复用或关闭**、阻塞连接按需懒创建 |
+| 拓扑 | 单节点 / 主从 / 多主（一致性哈希）/ 多主多从 / Sentinel / Cluster |
+| 订阅 | `Subscription`（独立连接）、`MultiSubscription`（每节点一条，任一断开整体关闭） |
+| 门面 | `Redis` 静态工厂（`fountain::f_redis.facade`）+ `MasterSlaves` 值对象，统一返回 `Command` |
+
+### 命令层语义约定
+
+- **有键命令**：按哈希（或集群槽）定位节点/分片后执行；
+- **无键命令**：多节点池/集群客户端**显式不支持**（抛 `RedisErrorException("<CMD> is not supported on a multi-node pool")`）——单返回值无法表达"每节点结果"，返回任意一个节点的值会误导调用方；全局操作请用 `broadcast`（返回 `BroadcastResult`，含每节点成功/失败清单）；
+- **`PING`**：只在单节点池（`ClientPool`/`MasterSlavePool`）实现；多节点池的判活由内部各单节点池承担；
+- **超时**：门面工厂 `commandTimeout` 默认 `Some(30s)`；不设超时（`None`）时半包/丢帧会永久阻塞。
+
+## 六种拓扑示例
+
+```cangjie
+import fountain::f_redis.facade.{Redis, MasterSlaves}
+import fountain::f_redis.config.EndpointConfig
+
+let cfg = EndpointConfig("127.0.0.1", 6379)
+
+// 1. 单节点
+let single = Redis.single(cfg)
+
+// 2. 主从（一主多从；一主无从等价于单节点）
+let ms = Redis.masterSlave(cfg, replicas: [EndpointConfig("127.0.0.1", 6380)])
+
+// 3. 多主（无主从）
+let multi = Redis.multi([EndpointConfig("127.0.0.1", 7000), EndpointConfig("127.0.0.1", 7001)])
+
+// 4. 多主多从
+let mms = Redis.multiMasterSlave([
+    MasterSlaves(EndpointConfig("127.0.0.1", 7000), replicas: [EndpointConfig("127.0.0.1", 7001)])
+])
+
+// 5. Sentinel（自动发现主从）
+let sentinel = Redis.sentinel(EndpointConfig("127.0.0.1", 26379), "mymaster")
+sentinel.syncMaster()   // 主变更时通知主从池 switchActive
+
+// 6. Cluster（种子节点，槽表取 CLUSTER SLOTS）
+let cluster = Redis.cluster([EndpointConfig("127.0.0.1", 7000), EndpointConfig("127.0.0.1", 7001)])
+
+// 统一按 Command 使用；用完 close
+single.set("k", "v")
+let v: ?String = single.get("k")
+single.close()
+```
+
+> `Redis.*` 工厂返回 `Command` 接口；默认值参数（如 `set` 的可选参数）需经具体池类型调用，或按接口签名显式给出。
+
+### 订阅
+
+```cangjie
+import fountain::f_redis.resp.{Subscription, MultiSubscription}
+
+let sub = Subscription(cfg)
+sub.subscribe(["news"])                       // 确认帧以 kind="subscribe" 进入队列
+let m = sub.next(timeout: Some(2 * Duration.second))
+sub.close()
+
+let multi = MultiSubscription([cfgA, cfgB])   // 每节点一条；任一断开 → 全部关闭
+```
+
+## 连接预算
+
+| 对象 | 连接 |
+|---|---|
+| `ClientPool.regular(initSize, minSize, maxSize)` | 预热 `initSize`，上限 `maxSize`（默认 5/5/64） |
+| 阻塞连接 | 首次调用阻塞借用时懒创建独立阻塞池（不预热、上限 4、借不到 100ms 快速失败） |
+| `MasterSlavePool` | **只为 active 建池**；切换时为新 active 建池，旧池关闭 |
+| `ClusterClient` | 每个槽归属分片按其主节点建池（一主无从 `ClientPool`，一主多从 `MasterSlavePool`）；刷新槽表为整表替换 |
+| `SentinelClient` | 1 条控制连接 + 1 个数据池（懒建） |
+| `Subscription` / `MultiSubscription` | 每订阅独立 1 条连接，不占命令池 |
+| 门面工厂 | **不缓存实例**：每次调用新建，调用方负责 `close()` |
+
+## 不支持
+
+- **TLS**：未实现 `net.tls` 连接（`EndpointConfig` 仅 TCP）。
+- **`ASK` 重定向**：`ClusterClient` 的 `Command` 委派层只处理 `MOVED`（刷新槽表重试）；`ASK` 需要同连接先发 `ASKING`，委派层拿不到"同连接"语义，抛回原异常。
+- **多键跨槽**：集群客户端多键命令要求同槽（否则 `CrossSlotException`）；`MultiPool` 要求同节点。
+- **无键命令多节点执行**：见上。
+
+## 测试
+
+```bash
+cjpm test                                  # 189 条假服务端单测（默认）
+bash scripts/smoke_real_redis.sh           # 真实 redis-server 8.12.2 集成冒烟（单机/主从/Sentinel/集群/订阅）
+```
+
+真实集成需要本机有 `redis-server`/`redis-cli`/`redis-sentinel`（脚本起在 6390/6395/6391/6392/26390/7000-7002）；未设置 `F_REDIS_SMOKE=1` 时集成用例直接跳过。
