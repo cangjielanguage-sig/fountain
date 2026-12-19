@@ -1,0 +1,157 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+ */
+package fountain::f_redis.resp
+
+import std.collection.ArrayList
+import std.sync.*
+import std.time.*
+import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.exception.RedisErrorException
+
+/** 一条 pub/sub 消息（或订阅/退订确认）。 */
+public class PubSubMessage {
+    public let kind: String          // message / pmessage / subscribe / unsubscribe / ...
+    public let channel: String
+    public let payload: String
+    public let pattern: ?String      // 仅 pmessage
+
+    init(kind: String, channel: String, payload: String, pattern: ?String) {
+        this.kind = kind
+        this.channel = channel
+        this.payload = payload
+        this.pattern = pattern
+    }
+}
+
+/**
+ * 订阅连接：**独立连接**，与命令池完全隔离（订阅模式连接不能再发普通命令）。
+ *
+ * 工作方式：后台读线程持续 `readRawFrame()`，把推送帧转成 `PubSubMessage` 入队；
+ * `next(timeout)` 从队列取消息（1ms 轮询；超时或连接已关返回 `None`，**不关闭连接**）。
+ *
+ * 注意：本类在自己包内直接读 `Resp` 内部帧——订阅的"确认"是推送帧而非回复，
+ * 走普通 `execute` 会永远等不到非推送回复。
+ */
+public class Subscription {
+    private let resp: Resp
+    private let mutex = Mutex()
+    private let queue = ArrayList<PubSubMessage>()
+    private var closed = false
+    private var readerStopped = false
+
+    public init(config: EndpointConfig) {
+        this.resp = Resp(config)
+        spawn {
+            this.readLoop()
+        }
+    }
+
+    /** 订阅频道（确认帧以 `kind == "subscribe"` 进队列）。 */
+    public func subscribe(channels: Array<String>): Unit {
+        resp.submit("SUBSCRIBE", channels)
+    }
+
+    public func psubscribe(patterns: Array<String>): Unit {
+        resp.submit("PSUBSCRIBE", patterns)
+    }
+
+    public func unsubscribe(channels: Array<String>): Unit {
+        resp.submit("UNSUBSCRIBE", channels)
+    }
+
+    public func punsubscribe(patterns: Array<String>): Unit {
+        resp.submit("PUNSUBSCRIBE", patterns)
+    }
+
+    /** 取下一条消息；超时/已关闭返回 `None`。 */
+    public func next(timeout!: ?Duration = None): ?PubSubMessage {
+        let start = DateTime.now()
+        while (true) {
+            synchronized(mutex) {
+                if (queue.size > 0) {
+                    let m = queue[0]
+                    queue.remove(at: 0)
+                    return m
+                }
+                if (closed || readerStopped) {
+                    return None
+                }
+            }
+            match (timeout) {
+                case Some(d) =>
+                    if ((DateTime.now() - start).toMilliseconds() >= d.toMilliseconds()) {
+                        return None
+                    }
+                case None => ()
+            }
+            sleep(1 * Duration.millisecond)
+        }
+        return None
+    }
+
+    public func isClosed(): Bool {
+        return closed
+    }
+
+    public func close(): Unit {
+        synchronized(mutex) {
+            if (closed) {
+                return
+            }
+            closed = true
+        }
+        resp.close()
+    }
+
+    private func readLoop(): Unit {
+        while (true) {
+            var frame: ?Reply = None
+            try {
+                frame = Some(resp.readRawFrame())
+            } catch (e: Exception) {
+                synchronized(mutex) {
+                    readerStopped = true
+                    return
+                }
+            }
+            let f = frame.getOrThrow()
+            match (f) {
+                case push: ReplyPush =>
+                    translate(push)
+                case _ => ()   // 非推送帧忽略（不应出现）
+            }
+        }
+    }
+
+    private func translate(push: ReplyPush): Unit {
+        let parts = push.items.toArray()
+        if (parts.size == 0) {
+            return
+        }
+        let kind = parts[0].textValue() ?? ""
+        var channel = ""
+        var payload = ""
+        var pattern: ?String = None
+        if (kind == "message" && parts.size >= 3) {
+            channel = parts[1].textValue() ?? ""
+            payload = parts[2].textValue() ?? ""
+        } else if (kind == "pmessage" && parts.size >= 4) {
+            pattern = parts[1].textValue()
+            channel = parts[2].textValue() ?? ""
+            payload = parts[3].textValue() ?? ""
+        } else if (parts.size >= 2) {
+            // subscribe/unsubscribe 确认：第三项是整数计数，不做字符串转换
+            channel = parts[1].textValue() ?? ""
+        }
+        synchronized(mutex) {
+            queue.add(PubSubMessage(kind, channel, payload, pattern))
+        }
+    }
+}

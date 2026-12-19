@@ -129,6 +129,45 @@ protected class Resp <: Resource {
      * 某条回复是错误时**不中断**——错误作为该项的值返回（与 `EXEC` 内逐条错误的语义一致），
      * 由调用方决定怎么处理。推送帧不占位（见 `onPush`）。
      */
+    /** 只写出命令、不等回复（订阅类命令的确认走推送帧，不能按普通回复等）。 */
+    protected func submit(command: String, args: Array<String>): Unit {
+        if (closed.load()) {
+            throw ConnectionException(peer + " is closed")
+        }
+        this.socket.write(encodeCommand(command, args))
+    }
+
+    /**
+     * 读**一帧**（含推送帧，不派发给 onPush）——订阅读循环专用。
+     * 与 readReply 的区别：推送帧原样返回给调用方自行消费。
+     */
+    protected func readRawFrame(): Reply {
+        if (closed.load()) {
+            throw ConnectionException(peer + " is closed")
+        }
+        while (true) {
+            if (let Some(reply) <- decoder.next()) {
+                return reply
+            }
+            let buf = Array<Byte>(4096, repeat: 0)
+            var n: Int64 = 0
+            try {
+                n = this.socket.read(buf)
+            } catch (e: Exception) {
+                closed.store(true)
+                this.socket.close()
+                throw ConnectionException(peer + " read failed: " + e.message)
+            }
+            if (n <= 0) {
+                closed.store(true)
+                this.socket.close()
+                throw ConnectionException(peer + " closed by peer")
+            }
+            decoder.feed(buf[0..n])
+        }
+        throw RedisErrorException("unreachable")
+    }
+
     protected func pipeline(commands: Array<(String, Array<String>)>): Array<Reply> {
         if (closed.load()) {
             throw ConnectionException(peer + " is closed")

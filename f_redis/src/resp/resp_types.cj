@@ -45,6 +45,11 @@ protected enum RespProtocol <: Equatable<RespProtocol> {
  * 协议无关的回复中间表示。RESP2 与 RESP3 解码器都产出它，由命令层再转成仓颉侧类型。
  */
 public abstract class Reply {
+    /** 文本值（简单串/批量串/整数；其余 `None`）。订阅消息解析用，避免跨包 convert 依赖。 */
+    protected open func textValue(): ?String {
+        return None
+    }
+
     /** 是否为服务端错误帧（`ReplyError` 覆盖）。 */
     protected open func isError(): Bool {
         return false
@@ -85,6 +90,10 @@ protected class ReplyNull <: Reply {
 protected class ReplySimple <: Reply {
     protected let text: String
 
+    protected override func textValue(): ?String {
+        return Some(text)
+    }
+
     protected init(text: String) {
         this.text = text
     }
@@ -110,6 +119,10 @@ protected class ReplyError <: Reply {
 /** 整数（`:1`）。 */
 protected class ReplyInteger <: Reply {
     protected let value: Int64
+
+    protected override func textValue(): ?String {
+        return Some(value.toString())
+    }
 
     protected init(value: Int64) {
         this.value = value
@@ -137,6 +150,10 @@ protected class ReplyBool <: Reply {
 /** 批量字符串（`$len`），保留原始字节以实现二进制安全。 */
 protected class ReplyBulk <: Reply {
     protected let bytes: Array<Byte>
+
+    protected override func textValue(): ?String {
+        return Some(String.fromUtf8(bytes))
+    }
 
     protected init(bytes: Array<Byte>) {
         this.bytes = bytes
