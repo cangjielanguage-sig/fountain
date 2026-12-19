@@ -92,7 +92,7 @@ let multi = MultiSubscription([cfgA, cfgB])   // 每节点一条；任一断开 
 ## 测试
 
 ```bash
-cjpm test                                  # 213 条测试：195 假服务端单测 + 18 真实集成（集成在 F_REDIS_SMOKE≠1 时直接返回）
+cjpm test                                  # 218 条测试：200 假服务端单测 + 18 真实集成（集成在 F_REDIS_SMOKE≠1 时直接返回）
 bash scripts/smoke_real_redis.sh           # 真实 redis-server 8.12.2 全量：起实例 → F_REDIS_SMOKE=1 cjpm test → 清理
 ```
 

@@ -292,11 +292,11 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.bitcount(key, start: start, end: end, byte: byte, bit: bit) })
     }
 
-    public func bitfield(key: String, getEncoding!: ?String = None, getOffset!: ?Int64 = None, wrap!: Bool = false, sat!: Bool = false, fail!: Bool = false, setEncoding!: ?String = None, setOffset!: ?Int64 = None, setValue!: ?Int64 = None, incrbyEncoding!: ?String = None, incrbyOffset!: ?Int64 = None, incrbyIncrement!: ?Int64 = None): PendingReply {
+    public func bitfield(key: String, getEncoding!: ?String = None, getOffset!: ?Int64 = None, wrap!: Bool = false, sat!: Bool = false, fail!: Bool = false, setEncoding!: ?String = None, setOffset!: ?Int64 = None, setValue!: ?Int64 = None, incrbyEncoding!: ?String = None, incrbyOffset!: ?Int64 = None, incrbyIncrement!: ?Int64 = None): ArrayList<?Int64> {
         return doExecuteKeyed(key, { shard: Command => shard.bitfield(key, getEncoding: getEncoding, getOffset: getOffset, wrap: wrap, sat: sat, fail: fail, setEncoding: setEncoding, setOffset: setOffset, setValue: setValue, incrbyEncoding: incrbyEncoding, incrbyOffset: incrbyOffset, incrbyIncrement: incrbyIncrement) })
     }
 
-    public func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): PendingReply {
+    public func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): ArrayList<?Int64> {
         return doExecuteKeyed(key, { shard: Command => shard.bitfieldRo(key, encodings: encodings) })
     }
 
@@ -344,7 +344,7 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(source, { shard: Command => shard.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
     }
 
-    public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
+    public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
         return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.blmpop(timeout, keys, left: left, right: right, count: count) })
     }
 
@@ -364,7 +364,7 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(source, { shard: Command => shard.bzmove(source, destination, timeout, min: min, max: max, count: count) })
     }
 
-    public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
+    public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
         return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.bzmpop(timeout, keys, min: min, max: max, count: count) })
     }
 
@@ -1188,8 +1188,8 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.hrandfield(key) })
     }
 
-    public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, novalues!: Bool = false): PendingReply {
-        return doExecuteKeyed(key, { shard: Command => shard.hscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count, novalues: novalues) })
+    public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<(String, String)>) {
+        return doExecuteKeyed(key, { shard: Command => shard.hscan(key, cursor, matchCmdPattern: matchCmdPattern, count: count) })
     }
 
     public func hset(key: String, fields: Array<(String, String)>): Int64 {
@@ -1364,7 +1364,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("LATENCY HISTOGRAM is not supported on a cluster client")
     }
 
-    public func latencyHistory(event: String): PendingReply {
+    public func latencyHistory(event: String): ArrayList<(Int64, Int64)> {
         throw RedisErrorException("LATENCY HISTORY is not supported on a cluster client")
     }
 
@@ -1400,7 +1400,7 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(source, { shard: Command => shard.lmovem(source, destination, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
     }
 
-    public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
+    public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
         return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.lmpop(keys, left: left, right: right, count: count) })
     }
 
@@ -2356,11 +2356,11 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(source, { shard: Command => shard.zmovemember(source, destination, membersMembers, nx: nx, xx: xx) })
     }
 
-    public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
+    public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
         return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.zmpop(keys, min: min, max: max, count: count) })
     }
 
-    public func zmscore(key: String, members: Array<String>): PendingReply {
+    public func zmscore(key: String, members: Array<String>): ArrayList<?Float64> {
         return doExecuteKeyed(key, { shard: Command => shard.zmscore(key, members) })
     }
 

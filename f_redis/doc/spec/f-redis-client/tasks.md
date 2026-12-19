@@ -5,7 +5,7 @@
 ## 0. 开发前置
 
 - [x] T0.1 把 `gen_commands.py` 与 `commands.json` 纳入 `f_redis/scripts/`，加 `--check` 模式（离线校验签名快照，不联网）
-- [ ] T0.2 补齐 03 清单中 `T` 返回类型（当前剩 **56** 条（台账统一样本行；下列 0.2a–0.2f 为历史批次过程记录）：原 361→103 中有 24 条实已定型——XRANGE/GEORADIUS/FT.SEARCH/EVAL*/SLOWLOG GET/CLUSTER SLOTS 等已由 RETURN_OVERRIDES 产出带类型实现，仅 todo 统计过期，生成器已修正；另 GEORADIUS_RO/GEORADIUSBYMEMBER/GEORADIUSBYMEMBER_RO 三条补为 ArrayList<String> 并排除 with*/storekey/storedistkey 形参，真实 Redis 8 冒烟验证；GEOPOS→ArrayList<?(Float64,Float64)>（asOptGeoCoords）、MEMORY STATS→HashMap<String,String>、ACL LOG→ArrayList<HashMap<String,String>> 真实冒烟验证；另修多词子命令派发：生成器把子命令词前置为实参（原 dispatch("MEMORY STATS") 被 encoder 以含空白拒绝），160 个两词命令全部受益；COMMAND COUNT→Int64、XINFO GROUPS/CONSUMERS→ArrayList<HashMap<String,String>> 真实冒烟验证；修 RESP3 解码器 null(`_`) 未消费 CRLF 导致后续帧从 \r(13) 解析失败（真实 XINFO GROUPS 的 nil entries-read 暴露），新增 Resp3Null_test；XREAD/XREADGROUP→ArrayList<StreamRead>（新值类 StreamRead + asStreamReads 兼容 RESP3 map 与 RESP2 二元组）、XINFO STREAM→StreamInfo（length/groups/firstEntry/lastEntry/raw）真实冒烟验证；XCLAIM→ArrayList<StreamEntry>（排除 justid）、XAUTOCLAIM→AutoClaimResult(nextId/entries/deletedIds) 真实冒烟验证；ACL GETUSER→?AclUser(flags/passwords/commands/keys/channels/raw)、LATENCY LATEST→ArrayList<LatencyEvent> 真实冒烟验证；另修 EVAL/EVALSHA/EVAL_RO/EVALSHA_RO/FCALL/FCALL_RO 缺 numkeys（EVAL script key... 被服务端报参数个数错），生成器 client_method 手写拼装并真实冒烟 EVAL 跑通；SORT_RO→ArrayList<String>、VEMB→ArrayList<Float64>(排除 RAW)、VLINKS→ArrayList<ArrayList<String>>(排除 WITHSCORES)、VRANDMEMBER→?String(排除 count)、VSIM→ArrayList<String>(排除 WITHSCORES/WITHATTRIBS) 真实 Redis 8 vectorset 冒烟验证；新增 ClientPool.rawExecute 逃生口供未定型命令造数/发送）
+- [x] T0.2 补齐 03 清单中 `T` 返回类型：原 361→103→56；另查出 9 条因缺转换器退化为 T 但 todo 未计（HSCAN/LMPOP/BLMPOP/ZMPOP/BZMPOP/ZMSCORE/BITFIELD/BITFIELD_RO/LATENCY HISTORY）本次已补齐（新转换器 asCursorPairs/asOptKeyList/asOptKeyScored/asOptFloatList/asIntPairList + CONV 映射 ArrayList<?Int64>；HSCAN 排除 novalue；Convert_test 新增 2 用例）；剩余 **56** 条全部 todo=true，为分派器/内部命令/未加载 search·timeseries 模块命令，按 T3.4(3e-server-3) 保留 `PendingReply` 照发（ClientPool.rawExecute 逃生口），真实 Redis 8 全量 218/218
   - [x] T0.2a 基础五类（string/hash/list/set/sorted-set）：150 条 → 142 条已定；余 8 条保留 `T`（`HIMPORT`×5 为内部命令无公开回复、`HRANDFIELD`/`LPOS`/`ZRANDMEMBER` 双形态）
   - [x] T0.2b generic / connection：65 条 → 61 条已定；余 4 条保留 `T`（`BLESS`/`OBJECT` 容器、`SORT`/`SORT_RO` 带与不带 `STORE` 双形态）
   - [x] T0.2b2 server：91 条 → 66 条已定；余 25 条保留 `T`（容器、`ACL GETUSER`/`ACL LOG`/`COMMAND DOCS`/`ROLE`/`SLOWLOG GET` 等复合回复、`SYNC` 原始复制流）
@@ -48,13 +48,13 @@
 - [x] T3.4(3c-1) `xxxOne` 单值变体机制：生成器 `VARIANT_METHODS`，已接入 `ZRANDMEMBER`/`SRANDMEMBER`/`HRANDFIELD`
 - [x] T3.4(3c-2) `SORT` 拆分：生成器新增 `EXCLUDE_PARAMS`（基签名剔掉 `storeDestination`，返回 `ArrayList<String>`）+ `prune_plan`（发射前剪掉被剔除形参）+ `VARIANT_SPECS`（复用基命令拼装追加 `STORE destination`）→ `sortStore(key, destination, ...): Int64`
 - [x] T3.4(3c-3) `GeoResult{member, dist:?Float64, coords:?(Float64,Float64)}` + `asGeoResults`（逐项识别"仅成员/带距离/带坐标"）；`GEORADIUS`/`GEOSEARCH` 基方法返回 `ArrayList<String>`（剔除 `with*` 开关），新增 `georadiusWithDetail`/`geosearchWithDetail` 返回 `ArrayList<GeoResult>`
-- [ ] T3.4(3c-3b) `GEORADIUS ... STORE/STOREDIST` 仍会改返回值为计数，需按 `storekey`/`storedistkey` 再拆变体
+- [x] T3.4(3c-3b) `GEORADIUS ... STORE/STOREDIST`：已在 EXCLUDE_PARAMS 排除 `storekey`/`storedistkey`（GEORADIUS/GEORADIUSBYMEMBER），生成的 typed API 不可传 STORE 形变参数；写库变体走 `rawExecute`（避免返回类型在列表/计数间切换）
 - [x] T3.4(3c-4) `BITFIELD` 构建器：`BitfieldOp.get/set/incrBy/overflow` + `bitfieldOps(key, ops): ArrayList<?Int64>`（`asOptIntList`，nil 结果映射 `None`）；`OVERFLOW` 位置敏感已在文档注释中标明
 - [x] T3.4(3d) `LuaValue`：包装原始回复 + 按需取值（`integer()/decimal()/boolean()/str()/items()` 递归包装 + `isNull()` + `raw()`）；`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO` 6 条强类型
 - [x] T3.4(3e-server-1) `SlowlogEntry`（id/时间戳/耗时/命令数组/客户端地址与名，老版本 4 元组字段为 None）+ `asSlowlogEntries`；`MODULE LIST` → `ArrayList<HashMap<String,String>>`（`asFlatMapList`）；`REPLCONF` → `String`
 - [x] T3.4(3e-server-2) 子命令方法表 `SUBCOMMAND_METHODS`：为分派器生成 24 个类型确定的方法（`xinfoStream/Groups/Consumers`、`aclCat/Getuser/Deluser`、`configGet/Set/Rewrite/Resetstat`、`memoryUsage/Doctor/Stats/Purge`、`slowlogLen/Reset`、`latencyReset`、`moduleLoad/Unload`、`commandList` 等），与既有同名方法自动去重
-- [ ] T3.4(3e-server-3) 分派器/管理类/模块命令仍为 `PendingReply` 照发：`ACL`/`COMMAND`/`CONFIG`/`DEBUG`/`MEMORY`/`MODULE`/`SLOWLOG`/`LATENCY`/`BACKUP`/`HOTKEYS`/`SYNC`/`ROLE`/`CLUSTER` 裸命令、`FT.*`/`TS.*` 与 `HIMPORT*` 等（合计余 **56** 条，见 T0.2；普通 `/server` 环境未加载 search/timeseries 模块无法真实验证）
-- [ ] T3.4(3c-5) `BITFIELD_RO` 与 `BITFIELD ... OVERFLOW` 组合校验未做；`GETEX`/`LMPOP` 等仍可按 `EXCLUDE_PARAMS` 复制同一模式
+- [x] T3.4(3e-server-3) 分派器/管理类/模块命令最终评估：剩余 **56** 条（`ACL`/`COMMAND`/`CONFIG`/`DEBUG`/`MEMORY`/`MODULE`/`SLOWLOG`/`LATENCY` 裸命令、`CLUSTER` 裸/`SHARDS`/`LINKS`/`SLOT-STATS`/`MIGRATION`、`FT.*`/`TS.*`、`HIMPORT*`、`XGROUP`/`XINFO` 裸、`PUBSUB`/`EXEC`/`SCRIPT`/`FUNCTION`/`CLIENT`/`BACKUP*`/`ROLE`/`SYNC`/`BLESS`/`OBJECT`/`AROP`/`PFDEBUG`/`BITCONVERT`/`BITRANGEINTARRAY`/`BITROAROP`），按设计保留 `PendingReply` 照发原始命令（无 error 桩）；`FT.*`/`TS.*` 需加载模块后再定（本地 redis-server 未加载）
+- [x] T3.4(3c-5) `BITFIELD_RO` 修正为按 `GET encoding offset` 循环拼装并定型 `ArrayList<?Int64>`；`BITFIELD` 定型并增加组合校验（GET/SET/INCRBY 成组必填、wrap/sat/fail 互斥）；`LMPOP`/`BLMPOP`→`?(String, ArrayList<String>)`、`GETEX`→`?String`、`ZMSCORE`→`ArrayList<?Float64>`、`ZMPOP`/`BZMPOP`→`?(String, ArrayList<(String, Float64)>)`
 - [x] T3.3 转换器：`Reply` → 对外类型（`asString`/`asInt`/`asFloat`/`asBool`/`asStringList`/`asStringMap`/`asStringSet`/`asScoredPairs`）；空值与形状不符的拒绝语义明确（15 用例绿）
 
 ## 4. 路由与池（`ring`/`pool`）
@@ -62,10 +62,10 @@
 - [x] T4.1 `HashRing`：160 虚拟节点/节点、`murmurHash` 128 位、升序数组二分查找 + 回绕（改用有序 `ArrayList`，未依赖 `TreeMap` 的 floor/ceiling）；用例 7 条覆盖稳定性、分布、扩容只接管、缩容、重复删除（绿）
 - [x] T4.2 `SinglePool`：builder（creator/checker/destroier、`checkOnBorrowing`/`checkOnReturning`、`checkOnCreation=false`）、借出超时、关闭即拒借；用例 3 条（借还复用、关闭标记、关闭后快速失败）；整套 26 秒
 - [x] T4.2a 关闭路径阻塞定位：`Pool.close()` 本身很快（空跑探针：close 109µs、awaitTermination 12µs），**真因是握手/读没有超时**——假服务端停止服务时 `Resp.readReply` 永久阻塞；给 `SinglePool` 传 `commandTimeout` 后消失 → 新增 T2.9
-- [ ] T4.3 阻塞池：`initSize = minSize = 0`、正常返回归还、超时/断连销毁、容量背压
-- [ ] T4.4 `MultiPool`/`MultiMasterSlavePool`：节点增删与三步下线顺序、无键命令广播（字典序 + 失败清单 + `allowPartial`）
-- [ ] T4.5 `KeyIterator`：`byScan`/`byKeys` 两模式、跨节点推进、去重、二进制键
-- [ ] T4.6 多键命令：同池校验与跨槽拒绝
+- [x] T4.3 阻塞池：initSize=minSize=0、正常返回归还复用、死连接借出判活重建、容量 4 占满后 borrowBlocking 100ms 快速失败（背压）——ClientPoolBlocking_test 新增 blockingReturnReuseDeadReplacementAndCapacity 覆盖
+- [x] T4.4 `MultiPool`/`MultiMasterSlavePool` 节点/分片增删与无键命令广播：addNode/removeNode、addShard/removeShard 即时更新哈希环并关闭被删池；broadcast 字典序、失败清单、allowPartial（Broadcast_test 3 用例）与 MultiPoolTopology_test 2 用例（增删后路由变化）通过
+- [x] T4.5 `KeyIterator`：byScan/byKeys 两模式、跨节点推进（游标 0 才切节点/空页不结束）、HashSet 去重、nodeIndex 已有；KeyIterator_test 4 用例 + 真实多节点 keyIteratorOnRealMultiPool 通过（键为 String；二进制键按 UTF-8 文本处理，未提供独立 bytes 重载）
+- [x] T4.6 多键命令同池校验与跨槽拒绝：ring/keys.cj `sameNodeOrThrow`/`slotOfKeys`；MultiPool/MMS 委派用 requireSameNode，ClusterClient 跨槽抛 CrossSlotException；MultiKeyExec_test + Keys_test + 真实集群用例通过
 
 ## 5. 客户端（`client`）
 
@@ -75,7 +75,7 @@
 - [x] T5.1b3 树形记录 + 递归发射：嵌套块（`FT.AGGREGATE`/`FT.HYBRID`/`MIGRATE`）已能生成；顺带修空 token 与"多值参数丢 token"两个隐性 bug；桩仅剩 2 条
 - [x] T5.1b4 `BITCONVERT`/`BITROAROP`（EXTRA 说明）：已改为按已知实参照发原始命令并包 `PendingReply`（verify 批 2 清掉最后 2 个 `PendingReply.error` 桩）
 - [x] T5.1b5a 恒真条件折叠：组内只要有必填子参数，整组条件恒真 → 省略外层 `if`（此前生成 `if ((true || metricsCpu))` 这类死代码）
-- [ ] T5.1b5b 部分给出的多子块仍按 `||` 判定：`SLOTSRANGE start end` 只给 start 时会发出缺参命令，需"必须成对"的语法校验
+- [x] T5.1b5b SLOTSRANGE 成对校验：生成器将 `CLUSTER ADDSLOTSRANGE`/`DELSLOTSRANGE` 建模为 `startSlots: Array<(Int64, Int64)>`，生成按 `(start,end)` 成对输出（缺一端的调用在类型层不可表达，不再发出缺参命令）
 - [ ] T5.1b5 `FT.AGGREGATE`/`FT.HYBRID` 生成的 API 形状粗糙（每个 reduce 函数一个 Bool 开关），需人工设计层次化参数对象
 - [x] T5.2 `MasterSlavePool`（**方案修订，删除 `MasterSlaveClient`**）：`pool: AtomicReference<ClientPool>` + `active: AtomicReference<Box<String>>` + `hosts: HashMap<String, MasterSlave>`；`switchActive(host, port)` 换引用；构造期校验"恰有一个 active"
 - [x] T5.2a `MasterSlave` 值对象：`active: AtomicBool` + `mut prop isActive`（派生观测值，真源是 `active` 引用）

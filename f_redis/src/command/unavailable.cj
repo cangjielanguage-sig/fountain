@@ -190,7 +190,7 @@ public class UnavailableNodeCommand <: Command {
     public func hrandfield(key: String): ?String {
         throw UnavailableNodeException(peer)
     }
-    public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64, novalues!: Bool): PendingReply {
+    public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): (Int64, ArrayList<(String, String)>) {
         throw UnavailableNodeException(peer)
     }
     public func hset(key: String, fields: Array<(String, String)>): Int64 {
@@ -217,7 +217,7 @@ public class UnavailableNodeCommand <: Command {
     public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): ArrayList<?String> {
         throw UnavailableNodeException(peer)
     }
-    public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): PendingReply {
+    public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): ?(String, ArrayList<String>) {
         throw UnavailableNodeException(peer)
     }
     public func blpop(keys: Array<String>, timeout: Duration): ?(String, String) {
@@ -244,7 +244,7 @@ public class UnavailableNodeCommand <: Command {
     public func lmovem(source: String, destination: String, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): ArrayList<?String> {
         throw UnavailableNodeException(peer)
     }
-    public func lmpop(keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): PendingReply {
+    public func lmpop(keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): ?(String, ArrayList<String>) {
         throw UnavailableNodeException(peer)
     }
     public func lpop(key: String, count!: ?Int64): ?String {
@@ -373,7 +373,7 @@ public class UnavailableNodeCommand <: Command {
     public func bzmove(source: String, destination: String, timeout: Duration, min!: Bool, max!: Bool, count!: ?Int64): ?String {
         throw UnavailableNodeException(peer)
     }
-    public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): PendingReply {
+    public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): ?(String, ArrayList<(String, Float64)>) {
         throw UnavailableNodeException(peer)
     }
     public func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64) {
@@ -418,10 +418,10 @@ public class UnavailableNodeCommand <: Command {
     public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool, xx!: Bool): ArrayList<?String> {
         throw UnavailableNodeException(peer)
     }
-    public func zmpop(keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): PendingReply {
+    public func zmpop(keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): ?(String, ArrayList<(String, Float64)>) {
         throw UnavailableNodeException(peer)
     }
-    public func zmscore(key: String, members: Array<String>): PendingReply {
+    public func zmscore(key: String, members: Array<String>): ArrayList<?Float64> {
         throw UnavailableNodeException(peer)
     }
     public func zpopmax(key: String, count!: ?Int64): ArrayList<(String, Float64)> {
@@ -580,10 +580,10 @@ public class UnavailableNodeCommand <: Command {
     public func bitcount(key: String, start!: ?Int64, end!: ?Int64, byte!: Bool, bit!: Bool): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func bitfield(key: String, getEncoding!: ?String, getOffset!: ?Int64, wrap!: Bool, sat!: Bool, fail!: Bool, setEncoding!: ?String, setOffset!: ?Int64, setValue!: ?Int64, incrbyEncoding!: ?String, incrbyOffset!: ?Int64, incrbyIncrement!: ?Int64): PendingReply {
+    public func bitfield(key: String, getEncoding!: ?String, getOffset!: ?Int64, wrap!: Bool, sat!: Bool, fail!: Bool, setEncoding!: ?String, setOffset!: ?Int64, setValue!: ?Int64, incrbyEncoding!: ?String, incrbyOffset!: ?Int64, incrbyIncrement!: ?Int64): ArrayList<?Int64> {
         throw UnavailableNodeException(peer)
     }
-    public func bitfieldRo(key: String, encodings!: Array<(String, Int64)>): PendingReply {
+    public func bitfieldRo(key: String, encodings!: Array<(String, Int64)>): ArrayList<?Int64> {
         throw UnavailableNodeException(peer)
     }
     public func bitop(destkey: String, keys: Array<String>, and!: Bool, or!: Bool, xor!: Bool, not!: Bool, diff!: Bool, diff1!: Bool, andor!: Bool, one!: Bool): Int64 {
@@ -1348,7 +1348,7 @@ public class UnavailableNodeCommand <: Command {
     public func latencyHistogram(commands!: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func latencyHistory(event: String): PendingReply {
+    public func latencyHistory(event: String): ArrayList<(Int64, Int64)> {
         throw UnavailableNodeException(peer)
     }
     public func latencyLatest(): ArrayList<LatencyEvent> {

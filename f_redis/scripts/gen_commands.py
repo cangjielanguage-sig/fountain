@@ -767,6 +767,8 @@ EXCLUDE_PARAMS = {
     'HRANDFIELD': {'count', 'withvalues'},
     'ZRANDMEMBER': {'count', 'withscores'},
     'LPOS': {'countNumMatches'},
+    # NOVALUES 只返回字段名（不是 field/value 对）
+    'HSCAN': {'novalues'},
 }
 
 # 不进入 Command 接口的命令：多节点池无法用单值表达，单节点池也不需要它们
@@ -1089,6 +1091,12 @@ CONV = {
     'Float64': 'asFloat',
     'Bool': 'asBool',
     'ArrayList<String>': 'asStringList',
+    'ArrayList<?Int64>': 'asOptIntList',
+    'ArrayList<?Float64>': 'asOptFloatList',
+    'ArrayList<(Int64, Int64)>': 'asIntPairList',
+    '(Int64, ArrayList<(String, String)>)': 'asCursorPairs',
+    '?(String, ArrayList<String>)': 'asOptKeyList',
+    '?(String, ArrayList<(String, Float64)>)': 'asOptKeyScored',
     'HashMap<String, String>': 'asStringMap',
     'HashSet<String>': 'asStringSet',
     'ArrayList<(String, Float64)>': 'asScoredPairs',
@@ -1238,6 +1246,52 @@ def client_method(row):
             '        a.add(keys.size.toString())',
             '        for (x in keys) { a.add(elem(x)) }',
             '        for (x in args) { a.add(elem(x)) }',
+        ]
+        return client_body(m, params, ret, todo, cmd, body,
+                           is_write=('write' in (e.get('command_flags') or [])))
+    # BITFIELD 家族：子指令序列（GET/SET/INCRBY/OVERFLOW）不能按固定参数表摊平，手写拼装并做组合校验
+    if cmd == 'BITFIELD_RO' and e is not None:
+        params = params_for_cj(row, with_defaults=True)
+        body = [
+            '        let a = ArrayList<String>()',
+            '        a.add(elem(key))',
+            '        for (kv in encodings) {',
+            '            a.add("GET")',
+            '            a.add(elem(kv[0]))',
+            '            a.add(elem(kv[1]))',
+            '        }',
+        ]
+        return client_body(m, params, ret, todo, cmd, body, is_write=False)
+    if cmd == 'BITFIELD' and e is not None:
+        params = params_for_cj(row, with_defaults=True)
+        body = [
+            '        let a = ArrayList<String>()',
+            '        a.add(elem(key))',
+            '        let __ov = (if (wrap) { 1 } else { 0 }) + (if (sat) { 1 } else { 0 }) + (if (fail) { 1 } else { 0 })',
+            '        if (__ov > 1) { throw RedisErrorException("BITFIELD OVERFLOW accepts only one of wrap/sat/fail") }',
+            '        if (getEncoding.isSome() != getOffset.isSome()) { throw RedisErrorException("BITFIELD GET requires both encoding and offset") }',
+            '        if (setEncoding.isSome() != setOffset.isSome() || setEncoding.isSome() != setValue.isSome()) { throw RedisErrorException("BITFIELD SET requires encoding, offset and value") }',
+            '        if (incrbyEncoding.isSome() != incrbyOffset.isSome() || incrbyEncoding.isSome() != incrbyIncrement.isSome()) { throw RedisErrorException("BITFIELD INCRBY requires encoding, offset and increment") }',
+            '        if (let Some(x) <- getEncoding) {',
+            '            a.add("GET")',
+            '            a.add(elem(x))',
+            '            a.add(elem(getOffset.getOrThrow()))',
+            '        }',
+            '        if (wrap) { a.add("WRAP") }',
+            '        if (sat) { a.add("SAT") }',
+            '        if (fail) { a.add("FAIL") }',
+            '        if (let Some(x) <- setEncoding) {',
+            '            a.add("SET")',
+            '            a.add(elem(x))',
+            '            a.add(elem(setOffset.getOrThrow()))',
+            '            a.add(elem(setValue.getOrThrow()))',
+            '        }',
+            '        if (let Some(x) <- incrbyEncoding) {',
+            '            a.add("INCRBY")',
+            '            a.add(elem(x))',
+            '            a.add(elem(incrbyOffset.getOrThrow()))',
+            '            a.add(elem(incrbyIncrement.getOrThrow()))',
+            '        }',
         ]
         return client_body(m, params, ret, todo, cmd, body,
                            is_write=('write' in (e.get('command_flags') or [])))

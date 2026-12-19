@@ -24,7 +24,7 @@ import fountain::f_redis.value.*
 public interface ListCommand {
     func blmove(source: String, destination: String, timeout: Duration, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool): ?String
     func blmovem(source: String, destination: String, timeout: Duration, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): ArrayList<?String>
-    func blmpop(timeout: Duration, keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): PendingReply
+    func blmpop(timeout: Duration, keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): ?(String, ArrayList<String>)
     func blpop(keys: Array<String>, timeout: Duration): ?(String, String)
     func brpop(keys: Array<String>, timeout: Duration): ?(String, String)
     func brpoplpush(source: String, destination: String, timeout: Duration): ?String
@@ -33,7 +33,7 @@ public interface ListCommand {
     func llen(key: String): Int64
     func lmove(source: String, destination: String, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool): ?String
     func lmovem(source: String, destination: String, left!: Bool, right!: Bool, left2!: Bool, right2!: Bool, count!: ?Int64, exactly!: ?Int64, obo!: Bool, bulk!: Bool): ArrayList<?String>
-    func lmpop(keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): PendingReply
+    func lmpop(keys: Array<String>, left!: Bool, right!: Bool, count!: ?Int64): ?(String, ArrayList<String>)
     func lpop(key: String, count!: ?Int64): ?String
     func lpos(key: String, element: String, rank!: ?Int64, maxlenLen!: ?Int64): ?Int64
     func lpush(key: String, elements: Array<String>): Int64

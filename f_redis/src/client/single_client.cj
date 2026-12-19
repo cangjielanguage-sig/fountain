@@ -581,42 +581,48 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func bitfield(key: String, getEncoding!: ?String = None, getOffset!: ?Int64 = None, wrap!: Bool = false, sat!: Bool = false, fail!: Bool = false, setEncoding!: ?String = None, setOffset!: ?Int64 = None, setValue!: ?Int64 = None, incrbyEncoding!: ?String = None, incrbyOffset!: ?Int64 = None, incrbyIncrement!: ?Int64 = None): PendingReply {
+    public func bitfield(key: String, getEncoding!: ?String = None, getOffset!: ?Int64 = None, wrap!: Bool = false, sat!: Bool = false, fail!: Bool = false, setEncoding!: ?String = None, setOffset!: ?Int64 = None, setValue!: ?Int64 = None, incrbyEncoding!: ?String = None, incrbyOffset!: ?Int64 = None, incrbyIncrement!: ?Int64 = None): ArrayList<?Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if ((getEncoding.isSome() || getOffset.isSome())) {
+        let __ov = (if (wrap) { 1 } else { 0 }) + (if (sat) { 1 } else { 0 }) + (if (fail) { 1 } else { 0 })
+        if (__ov > 1) { throw RedisErrorException("BITFIELD OVERFLOW accepts only one of wrap/sat/fail") }
+        if (getEncoding.isSome() != getOffset.isSome()) { throw RedisErrorException("BITFIELD GET requires both encoding and offset") }
+        if (setEncoding.isSome() != setOffset.isSome() || setEncoding.isSome() != setValue.isSome()) { throw RedisErrorException("BITFIELD SET requires encoding, offset and value") }
+        if (incrbyEncoding.isSome() != incrbyOffset.isSome() || incrbyEncoding.isSome() != incrbyIncrement.isSome()) { throw RedisErrorException("BITFIELD INCRBY requires encoding, offset and increment") }
+        if (let Some(x) <- getEncoding) {
             a.add("GET")
-            if (let Some(x) <- getEncoding) { a.add(elem(x)) }
-            if (let Some(x) <- getOffset) { a.add(elem(x)) }
+            a.add(elem(x))
+            a.add(elem(getOffset.getOrThrow()))
         }
         if (wrap) { a.add("WRAP") }
         if (sat) { a.add("SAT") }
         if (fail) { a.add("FAIL") }
-        if ((setEncoding.isSome() || setOffset.isSome() || setValue.isSome())) {
+        if (let Some(x) <- setEncoding) {
             a.add("SET")
-            if (let Some(x) <- setEncoding) { a.add(elem(x)) }
-            if (let Some(x) <- setOffset) { a.add(elem(x)) }
-            if (let Some(x) <- setValue) { a.add(elem(x)) }
+            a.add(elem(x))
+            a.add(elem(setOffset.getOrThrow()))
+            a.add(elem(setValue.getOrThrow()))
         }
-        if ((incrbyEncoding.isSome() || incrbyOffset.isSome() || incrbyIncrement.isSome())) {
+        if (let Some(x) <- incrbyEncoding) {
             a.add("INCRBY")
-            if (let Some(x) <- incrbyEncoding) { a.add(elem(x)) }
-            if (let Some(x) <- incrbyOffset) { a.add(elem(x)) }
-            if (let Some(x) <- incrbyIncrement) { a.add(elem(x)) }
+            a.add(elem(x))
+            a.add(elem(incrbyOffset.getOrThrow()))
+            a.add(elem(incrbyIncrement.getOrThrow()))
         }
         let r = this.dispatch("BITFIELD", a.toArray(), true)
-        return PendingReply(r)
+        return asOptIntList(r)
     }
 
-    public func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): PendingReply {
+    public func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): ArrayList<?Int64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (kv in encodings) {
+            a.add("GET")
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
         let r = this.dispatch("BITFIELD_RO", a.toArray(), false)
-        return PendingReply(r)
+        return asOptIntList(r)
     }
 
     public func bitop(destkey: String, keys: Array<String>, and!: Bool = false, or!: Bool = false, xor!: Bool = false, not!: Bool = false, diff!: Bool = false, diff1!: Bool = false, andor!: Bool = false, one!: Bool = false): Int64 {
@@ -742,7 +748,7 @@ public class SingleClient <: Command {
         return asOptStringList(r)
     }
 
-    public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
+    public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
         let a = ArrayList<String>()
         a.add(elem(timeout))
         for (x in keys) { a.add(elem(x)) }
@@ -750,7 +756,7 @@ public class SingleClient <: Command {
         if (right) { a.add("RIGHT") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("BLMPOP", a.toArray(), true)
-        return PendingReply(r)
+        return asOptKeyList(r)
     }
 
     public func blpop(keys: Array<String>, timeout: Duration): ?(String, String) {
@@ -790,7 +796,7 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
+    public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
         let a = ArrayList<String>()
         a.add(elem(timeout))
         for (x in keys) { a.add(elem(x)) }
@@ -798,7 +804,7 @@ public class SingleClient <: Command {
         if (max) { a.add("MAX") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("BZMPOP", a.toArray(), true)
-        return PendingReply(r)
+        return asOptKeyScored(r)
     }
 
     public func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64) {
@@ -3036,15 +3042,14 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None, novalues!: Bool = false): PendingReply {
+    public func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String = None, count!: ?Int64 = None): (Int64, ArrayList<(String, String)>) {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(cursor))
         if (let Some(x) <- matchCmdPattern) { a.add("MATCH"); a.add(elem(x)) }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        if (novalues) { a.add("NOVALUES") }
         let r = this.dispatch("HSCAN", a.toArray(), false)
-        return PendingReply(r)
+        return asCursorPairs(r)
     }
 
     public func hset(key: String, fields: Array<(String, String)>): Int64 {
@@ -3448,12 +3453,12 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func latencyHistory(event: String): PendingReply {
+    public func latencyHistory(event: String): ArrayList<(Int64, Int64)> {
         let a = ArrayList<String>()
         a.add("HISTORY")
         a.add(elem(event))
         let r = this.dispatch("LATENCY", a.toArray(), false)
-        return PendingReply(r)
+        return asIntPairList(r)
     }
 
     public func latencyLatest(): ArrayList<LatencyEvent> {
@@ -3537,14 +3542,14 @@ public class SingleClient <: Command {
         return asOptStringList(r)
     }
 
-    public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): PendingReply {
+    public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         if (left) { a.add("LEFT") }
         if (right) { a.add("RIGHT") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("LMPOP", a.toArray(), true)
-        return PendingReply(r)
+        return asOptKeyList(r)
     }
 
     public func lolwut(version!: ?Int64 = None): String {
@@ -6050,22 +6055,22 @@ public class SingleClient <: Command {
         return asOptStringList(r)
     }
 
-    public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): PendingReply {
+    public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
         let a = ArrayList<String>()
         for (x in keys) { a.add(elem(x)) }
         if (min) { a.add("MIN") }
         if (max) { a.add("MAX") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         let r = this.dispatch("ZMPOP", a.toArray(), true)
-        return PendingReply(r)
+        return asOptKeyScored(r)
     }
 
-    public func zmscore(key: String, members: Array<String>): PendingReply {
+    public func zmscore(key: String, members: Array<String>): ArrayList<?Float64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in members) { a.add(elem(x)) }
         let r = this.dispatch("ZMSCORE", a.toArray(), false)
-        return PendingReply(r)
+        return asOptFloatList(r)
     }
 
     public func zpopmax(key: String, count!: ?Int64 = None): ArrayList<(String, Float64)> {

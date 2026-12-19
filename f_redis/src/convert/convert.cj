@@ -403,3 +403,68 @@ protected func asOptStringFloat(reply: Reply): Option<(String, Float64)> {
     }
     return Some((asString(items[0]) ?? "", asFloat(items[1])))
 }
+
+/** `HSCAN`：`[cursor, [field, value, ...]]` → `(Int64, ArrayList<(String, String)>)`。 */
+protected func asCursorPairs(reply: Reply): (Int64, ArrayList<(String, String)>) {
+    let items = itemsOf(reply)
+    if (items.size != 2) {
+        throw RedisErrorException("cursor reply must have 2 elements, got ${items.size}")
+    }
+    let arr = itemsOf(items[1])
+    if (arr.size % 2 != 0) {
+        throw RedisErrorException("HSCAN element list must have even length, got ${arr.size}")
+    }
+    let out = ArrayList<(String, String)>()
+    var i = 0
+    while (i + 1 < arr.size) {
+        out.add((asString(arr[i]) ?? "", asString(arr[i + 1]) ?? ""))
+        i += 2
+    }
+    return (asInt(items[0]), out)
+}
+
+/** `LMPOP`/`BLMPOP`：nil → `None`；`[key, [element...]]` → `Some`。 */
+protected func asOptKeyList(reply: Reply): ?(String, ArrayList<String>) {
+    if (reply.isNull()) {
+        return None
+    }
+    let items = itemsOf(reply)
+    if (items.size != 2) {
+        throw RedisErrorException("LMPOP reply must have 2 elements, got ${items.size}")
+    }
+    return Some((asString(items[0]) ?? "", asStringList(items[1])))
+}
+
+/** `ZMPOP`/`BZMPOP`：nil → `None`；`[key, [[member, score]...]]` → `Some`。 */
+protected func asOptKeyScored(reply: Reply): ?(String, ArrayList<(String, Float64)>) {
+    if (reply.isNull()) {
+        return None
+    }
+    let items = itemsOf(reply)
+    if (items.size != 2) {
+        throw RedisErrorException("ZMPOP reply must have 2 elements, got ${items.size}")
+    }
+    return Some((asString(items[0]) ?? "", asScoredPairs(items[1])))
+}
+
+/** `ZMSCORE`：每个成员一个分数或 nil。 */
+protected func asOptFloatList(reply: Reply): ArrayList<Option<Float64>> {
+    let out = ArrayList<Option<Float64>>()
+    for (item in itemsOf(reply)) {
+        out.add(asOptFloat(item))
+    }
+    return out
+}
+
+/** `[[timestamp, latency]...]` → 整数对列表（`LATENCY HISTORY`）。 */
+protected func asIntPairList(reply: Reply): ArrayList<(Int64, Int64)> {
+    let out = ArrayList<(Int64, Int64)>()
+    for (item in itemsOf(reply)) {
+        let parts = itemsOf(item)
+        if (parts.size != 2) {
+            throw RedisErrorException("int pair must have 2 elements, got ${parts.size}")
+        }
+        out.add((asInt(parts[0]), asInt(parts[1])))
+    }
+    return out
+}

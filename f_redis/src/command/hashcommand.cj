@@ -48,7 +48,7 @@ public interface HashCommand {
     func hpexpiretime(key: String, fieldsFields: Array<String>): ArrayList<Int64>
     func hpttl(key: String, fieldsFields: Array<String>): ArrayList<Int64>
     func hrandfield(key: String): ?String
-    func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64, novalues!: Bool): PendingReply
+    func hscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): (Int64, ArrayList<(String, String)>)
     func hset(key: String, fields: Array<(String, String)>): Int64
     func hsetex(key: String, numfields: Array<(Int64, String)>, fnx!: Bool, fxx!: Bool, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, keepttl!: Bool): Int64
     func hsetnx(key: String, field: String, value: String): Bool

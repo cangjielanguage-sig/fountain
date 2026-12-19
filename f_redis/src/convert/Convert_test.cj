@@ -132,4 +132,40 @@ public class Convert_test {
             @Fail("expected RedisErrorException")
         } catch (e: RedisErrorException) {}
     }
+
+    @TestCase
+    public func cursorPairsAndOptKeyList(): Unit {
+        let flat = arr([bulk("f1"), bulk("v1"), bulk("f2"), bulk("v2")])
+        let (cur, pairs) = asCursorPairs(arr([bulk("0"), flat]))
+        @Assert(0, cur)
+        @Assert(2, pairs.size)
+        @Assert("f1", pairs[0][0])
+        @Assert("v2", pairs[1][1])
+        @Assert(true, asOptKeyList(ReplyNull()).isNone())
+        let some = asOptKeyList(arr([bulk("lk"), arr([bulk("a"), bulk("b")])]))
+        @Assert(true, some.isSome())
+        @Assert("lk", some.getOrThrow()[0])
+        @Assert(2, some.getOrThrow()[1].size)
+    }
+
+    @TestCase
+    public func optKeyScoredAndOptFloatListAndIntPairs(): Unit {
+        let scored = ArrayList<Reply>()
+        scored.add(arr([bulk("m1"), bulk("1.5")]))
+        scored.add(arr([bulk("m2"), bulk("2.5")]))
+        let z = asOptKeyScored(arr([bulk("zk"), ReplyArray(scored)]))
+        @Assert(true, z.isSome())
+        @Assert("zk", z.getOrThrow()[0])
+        @Assert(1.5, z.getOrThrow()[1][0][1])
+        @Assert(true, asOptKeyScored(ReplyNull()).isNone())
+        let scores = asOptFloatList(arr([bulk("1.5"), ReplyNull(), bulk("2.5")]))
+        @Assert(3, scores.size)
+        @Assert(Some(1.5), scores[0])
+        @Assert(true, scores[1].isNone())
+        let hist = asIntPairList(arr([arr([ReplyInteger(100), ReplyInteger(3)]),
+                                      arr([ReplyInteger(200), ReplyInteger(9)])]))
+        @Assert(2, hist.size)
+        @Assert(200, hist[1][0])
+        @Assert(9, hist[1][1])
+    }
 }

@@ -76,7 +76,7 @@ public interface ServerCommand {
     func latencyGraph(event: String): String
     func latencyHelp(): ArrayList<String>
     func latencyHistogram(commands!: Array<String>): PendingReply
-    func latencyHistory(event: String): PendingReply
+    func latencyHistory(event: String): ArrayList<(Int64, Int64)>
     func latencyLatest(): ArrayList<LatencyEvent>
     func latencyReset(events!: Array<String>): Int64
     func lolwut(version!: ?Int64): String
