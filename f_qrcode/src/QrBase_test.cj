@@ -162,4 +162,138 @@ public class QrBase_test {
         let rmqr = QrEncoder.supportedModes(QrVersion.Rmqr(7, 43), Some(QrEccLevel.M))
         @Assert(rmqr.size == 4)
     }
+
+    @TestCase
+    public func versionValidationAtEntry(): Unit {
+        let zero = QrEncodeOptions()
+        zero.version = Some(QrVersion.Model2(0))
+        qrTestExpectKind({ => QrEncoder.encode("1", options: zero) }, QrErrorKind.InvalidVersion)
+        let m5 = QrEncodeOptions()
+        m5.family = QrFamily.MicroQr
+        m5.version = Some(QrVersion.Micro(5))
+        qrTestExpectKind({ => QrEncoder.encode("1", options: m5) }, QrErrorKind.InvalidVersion)
+        qrTestExpectKind({ => QrEncoder.capacityBits(QrVersion.Micro(5), Some(QrEccLevel.L)) }, QrErrorKind.InvalidVersion)
+        qrTestExpectKind({ => QrEncoder.capacityBits(QrVersion.Model2(0), Some(QrEccLevel.L)) }, QrErrorKind.InvalidVersion)
+    }
+
+    @TestCase
+    public func metadataAndFunctionFlags(): Unit {
+        let options = QrEncodeOptions()
+        options.version = Some(QrVersion.Model2(1))
+        options.ecc = QrEccLevel.Q
+        let code = QrEncoder.encode("HELLO WORLD", options: options)
+        @Assert(code.family() == QrFamily.QrModel2)
+        @Assert(code.version() == QrVersion.Model2(1))
+        match (code.ecc()) {
+            case Some(level) => @Assert(level == QrEccLevel.Q)
+            case None => throw Exception("Model 2 应带纠错等级")
+        }
+        @Assert(code.width() == 21 && code.height() == 21)
+        @Assert(code.quietZone() == 4)
+        @Assert(code.mask() >= 0 && code.mask() <= 7)
+        for (xy in [[0, 0], [3, 3], [20, 0], [0, 20], [10, 10]]) {
+            @Assert(code.moduleAt(xy[0], xy[1]) == code.matrix().get(xy[0], xy[1]))
+        }
+        @Assert(code.moduleAt(0, 0))
+        // Micro QR 功能模块标记：定位、时序、格式信息区
+        let microOptions = QrEncodeOptions()
+        microOptions.family = QrFamily.MicroQr
+        microOptions.version = Some(QrVersion.Micro(2))
+        microOptions.ecc = QrEccLevel.L
+        let micro = QrEncoder.encode("12345", options: microOptions)
+        @Assert(micro.isFunctionModule(0, 0) && micro.isFunctionModule(3, 3))
+        @Assert(micro.isFunctionModule(0, 8))
+        @Assert(micro.isFunctionModule(8, 4))
+        @Assert(micro.quietZone() == 2)
+        // rMQR 功能模块标记：主/副定位、角部、时序、对齐、格式信息
+        let rmqrOptions = QrEncodeOptions()
+        rmqrOptions.family = QrFamily.Rmqr
+        rmqrOptions.version = Some(QrVersion.Rmqr(7, 43))
+        rmqrOptions.ecc = QrEccLevel.M
+        let rmqr = QrEncoder.encode("12", options: rmqrOptions)
+        @Assert(rmqr.isFunctionModule(0, 0) && rmqr.isFunctionModule(3, 3))
+        @Assert(rmqr.isFunctionModule(42, 6))
+        @Assert(rmqr.isFunctionModule(7, 1))
+        @Assert(rmqr.isFunctionModule(8, 1))
+        @Assert(rmqr.isFunctionModule(20, 0))
+        @Assert(rmqr.quietZone() == 2)
+    }
+
+    @TestCase
+    public func determinismAndImmutability(): Unit {
+        let options = QrEncodeOptions()
+        options.version = Some(QrVersion.Model2(1))
+        options.ecc = QrEccLevel.M
+        let first = QrEncoder.encode("HELLO WORLD", options: options)
+        let second = QrEncoder.encode("HELLO WORLD", options: options)
+        @Assert(first.matrix().toLines() == second.matrix().toLines())
+        @Assert(first.mask() == second.mask())
+        @Assert(first.version() == second.version())
+        let before = first.matrix().toLines()
+        let svg = first.toSvg()
+        let png = first.toPng()
+        @Assert(svg.size > 0 && png.size > 0)
+        @Assert(first.matrix().toLines() == before)
+        @Assert(first.mask() == second.mask())
+    }
+
+    @TestCase
+    public func tableCompleteness(): Unit {
+        @Assert(QR_MODEL2_ECC.size == 40)
+        for (row in QR_MODEL2_ECC) {
+            @Assert(row.size == 4)
+            for (groups in row) {
+                @Assert(groups.size >= 1 && groups.size <= 2)
+                for (group in groups) {
+                    @Assert(group.count > 0 && group.data > 0 && group.total >= group.data)
+                }
+            }
+        }
+        @Assert(QR_MODEL2_ALIGN.size == 40)
+        @Assert(QR_MODEL2_ALIGN[0].size == 0)
+        @Assert(QR_MODEL2_ALIGN[1] == [6, 18])
+        @Assert(QR_MODEL2_ALIGN[5] == [6, 34])
+        @Assert(QR_MODEL2_ALIGN[6] == [6, 22, 38])
+        @Assert(QR_MODEL2_ALIGN[39] == [6, 30, 58, 86, 114, 142, 170])
+        @Assert(QR_MODEL2_REMAINDER.size == 40)
+        @Assert(QR_MODEL2_REMAINDER[0] == 0)
+        @Assert(QR_MODEL2_REMAINDER[1] == 7)
+        @Assert(QR_MODEL2_REMAINDER[13] == 3)
+        @Assert(QR_MODEL2_REMAINDER[21] == 4)
+        @Assert(QR_MICRO_SPECS.size == 4)
+        @Assert(QR_MICRO_SPECS[0].levels.size == 1)
+        @Assert(QR_MICRO_SPECS[1].levels.size == 2)
+        @Assert(QR_MICRO_SPECS[2].levels.size == 2)
+        @Assert(QR_MICRO_SPECS[3].levels.size == 3)
+        @Assert(QR_RMQR_SPECS.size == 32)
+        for (spec in QR_RMQR_SPECS) {
+            @Assert(spec.groupsM.size >= 1 && spec.groupsH.size >= 1)
+            @Assert(spec.totalCodewords > 0 && spec.dataBitsM > 0 && spec.dataBitsH > 0)
+        }
+        @Assert(qrRmqrFind(7, 43).isSome() && qrRmqrFind(17, 139).isSome())
+        @Assert(qrRmqrFind(14, 55).isNone())
+        @Assert(qrRmqrAlignColumns(27).size == 0)
+        @Assert(qrRmqrAlignColumns(43) == [21])
+        @Assert(qrRmqrAlignColumns(139) == [27, 55, 83, 111])
+    }
+
+    @TestCase
+    public func maskPenaltyVectors(): Unit {
+        // 合成矩阵：dark iff ((x*7 + y*3) % 5 < 2)，标准评分总分 10
+        let synthetic = QrMatrix(21, 21)
+        for (y in 0..21) {
+            for (x in 0..21) {
+                if (((x * 7 + y * 3) % 5) < 2) {
+                    synthetic.set(x, y, true)
+                }
+            }
+        }
+        @Assert(qrModel2Penalty(synthetic) == 10)
+        // 单个 1:1:3:1:1 图案（前后各 4 个浅色模块），标准评分总分 2056
+        let n3 = QrMatrix(21, 21)
+        for (x in [6, 8, 9, 10, 12]) {
+            n3.set(x, 10, true)
+        }
+        @Assert(qrModel2Penalty(n3) == 2056)
+    }
 }

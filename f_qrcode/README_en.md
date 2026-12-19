@@ -335,7 +335,7 @@ cd f_qrcode
 cjpm test
 ```
 
-Coverage: GF(256)/Reed-Solomon, BCH format/version info, Model 2 versions 1–40 × L/M/Q/H, mask scoring/forced masks, ECI/FNC1/Structured Append, Kanji/Hanzi, Micro QR M1–M4, rMQR 32 versions × M/H, classic & styled SVG, circular sun-code style, logo/frame, PNG output, style validation and strict mode (259 golden matrix vectors plus rendering/validation cases).
+Coverage: GF(256)/Reed-Solomon, BCH format/version info, Model 2 versions 1–40 × L/M/Q/H, mask scoring/forced masks, ECI/FNC1/Structured Append, Kanji/Hanzi, Micro QR M1–M4, rMQR 32 versions × M/H, classic & styled SVG, circular sun-code style, logo/frame, PNG output, style validation and strict mode (319 golden matrix vectors plus rendering/validation cases; 32 test cases).
 
 ## More docs
 

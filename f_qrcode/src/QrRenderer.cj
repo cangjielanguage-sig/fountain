@@ -464,7 +464,8 @@ func qrDrawCells(
             for (cell in cells) {
                 present[cell.y * gridW + cell.x] = true
             }
-            let sb = StringBuilder()
+            let circleSb = StringBuilder()
+            let bridgeSb = StringBuilder()
             let cellSize = geom.ms * (1.0 - 2.0 * inset)
             let radius = cellSize / 2.0
             let bridge = cellSize * 0.72
@@ -473,15 +474,18 @@ func qrDrawCells(
                 let top = geom.y0 + Float64(cell.y) * geom.ms
                 let cx = left + geom.ms / 2.0
                 let cy = top + geom.ms / 2.0
-                qrAppendCircle(sb, cx, cy, radius)
+                qrAppendCircle(circleSb, cx, cy, radius)
                 if (cell.x + 1 < gridW && present[cell.y * gridW + cell.x + 1]) {
-                    qrAppendRectBlock(sb, cx, cy - bridge / 2.0, geom.ms, bridge)
+                    qrAppendRectBlock(bridgeSb, cx, cy - bridge / 2.0, geom.ms, bridge)
                 }
                 if (cell.y + 1 < gridH && present[(cell.y + 1) * gridW + cell.x]) {
-                    qrAppendRectBlock(sb, cx - bridge / 2.0, cy, bridge, geom.ms)
+                    qrAppendRectBlock(bridgeSb, cx - bridge / 2.0, cy, bridge, geom.ms)
                 }
             }
-            builder.path(d: sb.toString()).fill(paint)
+            builder.path(d: circleSb.toString()).fill(paint)
+            if (bridgeSb.toString().size > 0) {
+                builder.path(d: bridgeSb.toString()).fill(paint)
+            }
         case _ =>
             let sb = StringBuilder()
             for (cell in cells) {
@@ -753,6 +757,17 @@ func qrBuildSvgDocument(code: QrCode, options: QrRenderOptions): SvgDocument {
     // 内容组
     builder.group(id: "qr-content")
     builder.transform("translate(${qrN(frameM.offsetX)} ${qrN(frameM.offsetY)})")
+    if (geom.circular) {
+        let circleClip = SvgContainer(SvgContainerKind.ClipPath)
+        circleClip.setAttr("id", "qr-circle-clip")
+        let circlePath = SvgPath()
+        let circleSb = StringBuilder()
+        qrAppendCircle(circleSb, geom.canvasW / 2.0, geom.canvasH / 2.0, geom.circleR)
+        circlePath.setAttr("d", circleSb.toString())
+        circleClip.appendElement(circlePath)
+        defs.appendElement(circleClip)
+        builder.attr("clip-path", "url(#qr-circle-clip)")
+    }
     if (style.shadow) {
         builder.attr("filter", "url(#qr-shadow)")
     } else if (style.glow) {

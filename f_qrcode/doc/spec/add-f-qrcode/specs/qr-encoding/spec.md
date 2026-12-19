@@ -47,7 +47,7 @@
 #### Scenario: 混合内容自动分段
 
 - **WHEN** 编码 `"ABC1234567890def"`（字母数字 + 数字 + 小写字母）
-- **THEN** 生成的段序列按 Numeric/Alphanumeric/Byte 混合编码，总位数不大于任何单模式编码，且矩阵与参考实现一致
+- **THEN** 生成的段序列按 Numeric/Alphanumeric/Byte 混合编码，总位数不大于任何单模式编码；显式分段的矩阵与参考实现一致
 
 #### Scenario: 手动分段与非法字符
 

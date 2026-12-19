@@ -335,7 +335,7 @@ cd f_qrcode
 cjpm test
 ```
 
-当前测试覆盖：GF(256)/Reed-Solomon、BCH 格式/版本信息、Model 2 全版本（1–40 × L/M/Q/H）、掩模评分/强制掩模、ECI/FNC1/Structured Append、Kanji/Hanzi、Micro QR M1–M4、rMQR 32 版本 × M/H、经典与异形 SVG、圆形太阳码风格、Logo/框架、PNG 输出、样式校验与严格模式（共 259 组黄金矩阵向量 + 渲染/校验用例）。
+当前测试覆盖：GF(256)/Reed-Solomon、BCH 格式/版本信息、Model 2 全版本（1–40 × L/M/Q/H）、掩模评分/强制掩模、ECI/FNC1/Structured Append、Kanji/Hanzi、Micro QR M1–M4、rMQR 32 版本 × M/H、经典与异形 SVG、圆形太阳码风格、Logo/框架、PNG 输出、样式校验与严格模式（共 319 组黄金矩阵向量 + 渲染/校验用例，32 个测试用例）。
 
 ## 更多文档
 

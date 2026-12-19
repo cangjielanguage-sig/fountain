@@ -83,3 +83,14 @@
 - [x] 8.5 执行 `opsx:verify`（Completeness / Correctness / Coherence），CRITICAL 清零，WARNING/SUGGESTION 与用户确认
 - [x] 8.6 本地提交（按 delivery-workflow，提交前统一 LF）；推送与打 tag 不在本次范围，留给用户按发布流程执行
 - [x] 8.7 执行 `opsx:archive` 归档变更，并用最终版覆盖更新 `f_qrcode/doc/spec/add-f-qrcode/` 四件套
+
+## 9. verify 后补测与对齐（2026-12-19）
+
+- [x] 9.1 版本合法性 spec 对齐：校验时机改为编码/容量查询入口，补 `Model2(0)` / `Micro(5)` 入口拒绝用例
+- [x] 9.2 补元数据（family/version/ecc/quietZone/moduleAt）、重复编码与渲染前后矩阵不变、Micro/rMQR 功能模块标记用例
+- [x] 9.3 扩充黄金向量：Model 2 v7/10/27/40 × L/M/Q/H × Alphanumeric/Byte/Kanji；Micro M1–M4 全合法模式/纠错组合（共 319 组）；显式混合分段参考矩阵
+- [x] 9.4 补自动版本 200-bit、混合分段最优性、结构化追加 parity、FNC1 第一/第二位置头部位、rMQR L/Q 纠错拒绝用例
+- [x] 9.5 补标准表完整性（40×4、4 版本、32 版本、对齐/余数位）与掩模惩罚分参考向量用例
+- [x] 9.6 补渲染测试：模块中心像素覆盖、Connected 桥接像素、异形背景轮廓外透明、阴影/发光确定性、Logo 清模块计数与功能图案保留、框架尺寸、预设等价/可修改/全预设、圆形太阳码 `clipPath` 与同心圆环径向采样、告警顺序稳定性
+- [x] 9.7 实现圆形布局内容 `clipPath`（`qr-circle-clip`）；修复 Connected 圆/桥重叠因填充方向相反导致镂空的问题；重生成 `docs/samples/liquid.*` 与 `docs/samples/suncode.*`
+- [x] 9.8 同步 design/技术文档命名（`NoBackground`、`frameStyle`）与 charset4cj 状态，更新 README 测试计数与混合分段 spec 表述

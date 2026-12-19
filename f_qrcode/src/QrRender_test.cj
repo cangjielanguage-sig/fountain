@@ -18,7 +18,8 @@ package fountain::f_qrcode
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.math.*
-import fountain::f_svg.{SvgParser, SvgPngDecoder}
+import std.collection.ArrayList
+import fountain::f_svg.{SvgParser, SvgPngDecoder, SvgBitmap, SvgColor}
 
 let QR_TEST_PNG_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lk3Q6wAAAABJRU5ErkJggg=="
 
@@ -43,6 +44,71 @@ internal func qrTestWarnContains(warnings: Array<QrStyleWarning>, kind: QrStyleW
     false
 }
 
+
+internal func qrTestPixelDark(color: SvgColor): Bool {
+    color.alpha > 0.5 && (Int64(color.red) + Int64(color.green) + Int64(color.blue)) < 300
+}
+
+internal func qrTestPixelLight(color: SvgColor): Bool {
+    color.alpha < 0.5 || (Int64(color.red) > 150 && Int64(color.green) > 150 && Int64(color.blue) > 150)
+}
+
+internal func qrTestAssertModuleCenters(code: QrCode, options: QrRenderOptions): Unit {
+    let geom = qrGeometry(code, options)
+    let bitmap = SvgPngDecoder.decode(code.toPng(options: options))
+    for (y in 0..code.height()) {
+        for (x in 0..code.width()) {
+            let px = Int64(geom.x0 + (Float64(x) + 0.5) * geom.ms)
+            let py = Int64(geom.y0 + (Float64(y) + 0.5) * geom.ms)
+            let color = bitmap.pixel(px, py)
+            if (code.moduleAt(x, y)) {
+                if (!qrTestPixelDark(color)) {
+                    throw Exception("dark center mismatch x=${x} y=${y} shape=${options.style.dataShape} rgb=${color.red},${color.green},${color.blue} a=${color.alpha}")
+                }
+            } else {
+                if (!qrTestPixelLight(color)) {
+                    throw Exception("light center mismatch x=${x} y=${y} shape=${options.style.dataShape}")
+                }
+            }
+        }
+    }
+}
+
+internal func qrTestGroupPathCount(svg: String, groupId: String): Int64 {
+    let doc = SvgParser.parse(svg)
+    let group = match (doc.elementById(groupId)) {
+        case Some(el) => el
+        case None => throw Exception("缺少分组 ${groupId}")
+    }
+    var count: Int64 = 0
+    for (path in group.childrenOf("path")) {
+        match (path.attr("d")) {
+            case Some(d) =>
+                for (b in d.toArray()) {
+                    if (b == UInt8(77)) {
+                        count += 1
+                    }
+                }
+            case None => ()
+        }
+    }
+    count
+}
+
+internal func qrTestGroupPaths(svg: String, groupId: String): Array<String> {
+    let doc = SvgParser.parse(svg)
+    let group = match (doc.elementById(groupId)) {
+        case Some(el) => el
+        case None => throw Exception("缺少分组 ${groupId}")
+    }
+    let paths = group.childrenOf("path")
+    let result = Array<String>(paths.size, repeat: "")
+    for (i in 0..paths.size) {
+        result[i] = paths[i].attr("d") ?? ""
+    }
+    result
+}
+
 @Test
 public class QrRender_test {
     @TestCase
@@ -53,6 +119,7 @@ public class QrRender_test {
         qrTestParseOk(svg)
         let svg2 = code.toSvg(options: options)
         @Assert(svg == svg2)
+        qrTestAssertModuleCenters(code, options)
         let document = SvgParser.parse(svg)
         let widthAttr = document.root.attr("width") ?? ""
         @Assert(widthAttr == "232px" || widthAttr == "232")
@@ -89,6 +156,7 @@ public class QrRender_test {
             let svg = code.toSvg(options: options)
             qrTestParseOk(svg)
             @Assert(svg == code.toSvg(options: options))
+            qrTestAssertModuleCenters(code, options)
         }
         let finderShapes: Array<QrFinderShape> = [
             QrFinderShape.Square, QrFinderShape.Rounded(0.3), QrFinderShape.Circle,
@@ -98,6 +166,7 @@ public class QrRender_test {
             let options = QrRenderOptions()
             options.style.finderShape = shape
             qrTestParseOk(code.toSvg(options: options))
+            @Assert(code.toPng(options: options).size > 8)
         }
         // Connected 连通：相邻模块存在桥接矩形
         let dotted = QrRenderOptions()
@@ -107,6 +176,26 @@ public class QrRender_test {
         let solid = QrRenderOptions()
         solid.style.dataShape = QrModuleShape.Circle
         @Assert(connectedSvg != code.toSvg(options: solid))
+        let boxes = qrFinderBoxes(code)
+        var foundX: Int64 = -1
+        var foundY: Int64 = -1
+        for (y in 0..code.height()) {
+            for (x in 0..(code.width() - 1)) {
+                if (foundX < 0 && code.moduleAt(x, y) && code.moduleAt(x + 1, y) &&
+                    qrModuleKind(code, x, y, boxes) == 0 && qrModuleKind(code, x + 1, y, boxes) == 0) {
+                    foundX = x
+                    foundY = y
+                }
+            }
+        }
+        @Assert(foundX >= 0)
+        let connOptions = QrRenderOptions()
+        connOptions.style.dataShape = QrModuleShape.Connected
+        let connGeom = qrGeometry(code, connOptions)
+        let connBitmap = SvgPngDecoder.decode(code.toPng(options: connOptions))
+        let bridgeX = Int64(connGeom.x0 + (Float64(foundX) + 1.0) * connGeom.ms)
+        let bridgeY = Int64(connGeom.y0 + (Float64(foundY) + 0.5) * connGeom.ms)
+        @Assert(qrTestPixelDark(connBitmap.pixel(bridgeX, bridgeY)))
     }
 
     @TestCase
@@ -131,17 +220,27 @@ public class QrRender_test {
             qrTestParseOk(code.toSvg(options: opts))
             let png = code.toPng(options: opts)
             @Assert(png.size > 8)
+            if (shape == QrBackgroundShape.Circle || shape == QrBackgroundShape.Hexagon) {
+                let bmp = SvgPngDecoder.decode(png)
+                @Assert(bmp.pixel(0, 0).alpha < 0.01)
+                @Assert(bmp.pixel(bmp.width / 2, bmp.height / 2).alpha > 0.99)
+            }
         }
         let shadowOpts = QrRenderOptions()
         shadowOpts.style.shadow = true
         let shadowSvg = code.toSvg(options: shadowOpts)
         qrTestParseOk(shadowSvg)
         @Assert(shadowSvg.contains("filter") && shadowSvg.contains("feDropShadow"))
+        @Assert(shadowSvg == code.toSvg(options: shadowOpts))
+        let shadowPng1 = code.toPng(options: shadowOpts)
+        let shadowPng2 = code.toPng(options: shadowOpts)
+        @Assert(shadowPng1 == shadowPng2)
         let glowOpts = QrRenderOptions()
         glowOpts.style.glow = true
         let glowSvg = code.toSvg(options: glowOpts)
         qrTestParseOk(glowSvg)
         @Assert(glowSvg.contains("feDropShadow"))
+        @Assert(glowSvg == code.toSvg(options: glowOpts))
         @Assert(code.toPng(options: shadowOpts).size > 8)
     }
 
@@ -160,6 +259,22 @@ public class QrRender_test {
         let baseSvg = code.toSvg(options: QrRenderOptions())
         @Assert(svg != baseSvg)
         @Assert(svg.contains("fill-rule=\"evenodd\""))
+        let baseDataCount = qrTestGroupPathCount(baseSvg, "qr-data")
+        let logoDataCount = qrTestGroupPathCount(svg, "qr-data")
+        @Assert(logoDataCount < baseDataCount)
+        @Assert(qrTestGroupPaths(svg, "qr-finder") == qrTestGroupPaths(baseSvg, "qr-finder"))
+        let logoGeom = qrGeometry(code, options)
+        let logoBox = qrLogoBox(code, options, logoGeom)
+        var clearedCount: Int64 = 0
+        for (y in 0..code.height()) {
+            for (x in 0..code.width()) {
+                if (code.moduleAt(x, y) && qrCellCleared(code, x, y, logoGeom, logoBox)) {
+                    clearedCount += 1
+                    @Assert(!code.isFunctionModule(x, y))
+                }
+            }
+        }
+        @Assert(clearedCount > 0 && baseDataCount - logoDataCount == clearedCount)
         let png = code.toPng(options: options)
         @Assert(png.size > 8)
         let frame = QrFrame()
@@ -172,6 +287,9 @@ public class QrRender_test {
         qrTestParseOk(frameSvg)
         @Assert(frameSvg.contains("扫码查看"))
         @Assert(code.toPng(options: frameOptions).size > 8)
+        let frameGeom = qrGeometry(code, frameOptions)
+        let frameMetrics = qrFrameMetrics(frameGeom, frameOptions)
+        @Assert(frameMetrics.finalW > frameGeom.canvasW && frameMetrics.finalH > frameGeom.canvasH)
         // 非法 Logo：非严格模式告警并渲染，严格模式抛 StyleUnsafe
         let badLogo = QrLogo(href: "http://example.com/logo.png")
         let badOptions = QrRenderOptions()
@@ -193,6 +311,8 @@ public class QrRender_test {
         @Assert(svg == code.toSvg(options: options))
         @Assert(svg.contains("qr-finder"))
         @Assert(svg.contains("fill-rule=\"evenodd\""))
+        @Assert(svg.contains("qr-circle-clip"))
+        @Assert(svg.contains("clip-path=\"url(#qr-circle-clip)\""))
         // moduleSize = 8: 外环半径 28（3.5 模块）、内孔 20（2.5）、内芯 12（1.5）
         @Assert(svg.contains("A28 28"))
         @Assert(svg.contains("A20 20"))
@@ -202,6 +322,15 @@ public class QrRender_test {
         let bitmap = SvgPngDecoder.decode(png)
         @Assert(bitmap.width > 232 && bitmap.height == bitmap.width)
         @Assert(bitmap.pixel(0, 0).alpha < 0.01)
+        let sunGeom = qrGeometry(code, options)
+        for (box in qrFinderBoxes(code)) {
+            let centerX = sunGeom.x0 + (Float64(box.fx) + Float64(box.size) / 2.0) * sunGeom.ms
+            let centerY = sunGeom.y0 + (Float64(box.fy) + Float64(box.size) / 2.0) * sunGeom.ms
+            @Assert(qrTestPixelDark(bitmap.pixel(Int64(centerX), Int64(centerY))))
+            @Assert(qrTestPixelLight(bitmap.pixel(Int64(centerX + 2.0 * sunGeom.ms), Int64(centerY))))
+            @Assert(qrTestPixelDark(bitmap.pixel(Int64(centerX + 3.0 * sunGeom.ms), Int64(centerY))))
+            @Assert(qrTestPixelLight(bitmap.pixel(Int64(centerX + 3.75 * sunGeom.ms), Int64(centerY))))
+        }
         // Logo 圆形裁切
         let logoOptions = QrRenderOptions()
         logoOptions.style = QrStyle.sunCode(logo: Some(QrLogo(href: QR_TEST_PNG_DATA_URI, ratio: 0.2, rounding: 0.5)))
@@ -209,6 +338,8 @@ public class QrRender_test {
         qrTestParseOk(logoSvg)
         @Assert(logoSvg.contains("qr-logo-clip") && logoSvg.contains("data:image/png;base64,"))
         @Assert(code.toPng(options: logoOptions).size > 8)
+        @Assert(qrTestGroupPaths(logoSvg, "qr-finder") == qrTestGroupPaths(svg, "qr-finder"))
+        @Assert(qrTestGroupPathCount(logoSvg, "qr-data") < qrTestGroupPathCount(svg, "qr-data"))
         // Micro QR
         let microOptions = QrEncodeOptions()
         microOptions.family = QrFamily.MicroQr
@@ -320,5 +451,67 @@ public class QrRender_test {
         code.saveSvg("/tmp/qr_test_render.svg", options: options)
         code.savePng("/tmp/qr_test_render.png", options: options)
         qrTestExpectKind({ => code.savePng("/no/such/dir/qr_test.png", options: options) }, QrErrorKind.RenderError)
+    }
+
+    @TestCase
+    public func presetsAndWarningOrder(): Unit {
+        let code = qrTestMakeModel2()
+        let presetOptions = QrRenderOptions()
+        presetOptions.style = QrStyle.dots()
+        let manualStyle = QrStyle()
+        manualStyle.dataShape = QrModuleShape.Circle
+        manualStyle.finderShape = QrFinderShape.Circle
+        manualStyle.moduleInset = 0.05
+        let manualOptions = QrRenderOptions()
+        manualOptions.style = manualStyle
+        @Assert(code.toSvg(options: presetOptions) == code.toSvg(options: manualOptions))
+        let roundedOptions = QrRenderOptions()
+        roundedOptions.style = QrStyle.rounded()
+        let roundedSvg = code.toSvg(options: roundedOptions)
+        let modifiedStyle = QrStyle.rounded()
+        modifiedStyle.finderShape = QrFinderShape.Leaf
+        let modifiedOptions = QrRenderOptions()
+        modifiedOptions.style = modifiedStyle
+        let modifiedSvg = code.toSvg(options: modifiedOptions)
+        qrTestParseOk(modifiedSvg)
+        @Assert(modifiedSvg != roundedSvg)
+        let logo = QrLogo(href: QR_TEST_PNG_DATA_URI, ratio: 0.2)
+        let frame = QrFrame()
+        frame.text = Some("SCAN")
+        let presets: Array<QrStyle> = [
+            QrStyle.classic(), QrStyle.rounded(), QrStyle.dots(), QrStyle.liquid(),
+            QrStyle.gradient(start: "#0d47a1", end: "#00c853"), QrStyle.neon(),
+            QrStyle.image(logo: logo), QrStyle.frame(frame: frame),
+            QrStyle.sunCode(logo: Some(logo))
+        ]
+        for (style in presets) {
+            let renderOptions = QrRenderOptions()
+            renderOptions.style = style
+            qrTestParseOk(code.toSvg(options: renderOptions))
+            @Assert(code.toPng(options: renderOptions).size > 8)
+        }
+        let neonOptions = QrRenderOptions()
+        neonOptions.style = QrStyle.neon()
+        @Assert(code.toSvg(options: neonOptions).contains("feDropShadow"))
+        let gradientOptions = QrRenderOptions()
+        gradientOptions.style = QrStyle.gradient(start: "#0d47a1", end: "#00c853")
+        @Assert(code.toSvg(options: gradientOptions).contains("linearGradient"))
+        let orderOptions = QrRenderOptions()
+        orderOptions.margin = Some(1)
+        orderOptions.foreground = "#777777"
+        orderOptions.background = Some("#888888")
+        orderOptions.style.logo = Some(QrLogo(href: QR_TEST_PNG_DATA_URI, ratio: 0.3))
+        orderOptions.style.moduleInset = 0.5
+        let warnings = QrStyleValidator.validate(code, orderOptions)
+        let kinds = ArrayList<QrStyleWarningKind>()
+        for (warning in warnings) {
+            kinds.add(warning.kind)
+        }
+        @Assert(kinds.size == 5)
+        @Assert(kinds[0] == QrStyleWarningKind.SmallQuietZone)
+        @Assert(kinds[1] == QrStyleWarningKind.LowContrast)
+        @Assert(kinds[2] == QrStyleWarningKind.LargeLogo)
+        @Assert(kinds[3] == QrStyleWarningKind.LowEccForLogo)
+        @Assert(kinds[4] == QrStyleWarningKind.NonStandardModuleCoverage)
     }
 }

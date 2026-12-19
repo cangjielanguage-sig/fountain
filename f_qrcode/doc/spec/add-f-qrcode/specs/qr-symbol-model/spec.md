@@ -4,7 +4,7 @@
 
 ### Requirement: 统一的符号家族与版本模型
 
-系统 SHALL 提供 `QrFamily`（`QrModel2`、`MicroQr`、`Rmqr`）、`QrVersion`（`Model2(Int64)`、`Micro(Int64)`、`Rmqr(Int64, Int64)`）与 `QrEccLevel`（`L`、`M`、`Q`、`H`），并 SHALL 在构造时校验版本合法性：Model 2 版本 1–40、Micro 版本 1–4、rMQR 仅接受 ISO/IEC 23941 的 32 个有效高×宽组合。
+系统 SHALL 提供 `QrFamily`（`QrModel2`、`MicroQr`、`Rmqr`）、`QrVersion`（`Model2(Int64)`、`Micro(Int64)`、`Rmqr(Int64, Int64)`）与 `QrEccLevel`（`L`、`M`、`Q`、`H`）；版本合法性 SHALL 在编码与容量查询入口校验：Model 2 版本 1–40、Micro 版本 1–4、rMQR 仅接受 ISO/IEC 23941 的 32 个有效高×宽组合，非法版本抛 `QrException(kind: InvalidVersion)`。
 
 #### Scenario: 合法版本构造
 

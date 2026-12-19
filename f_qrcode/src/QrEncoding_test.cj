@@ -152,4 +152,107 @@ public class QrEncoding_test {
         @Assert(!code.isFunctionModule(20, 20))
         @Assert(code.isFunctionModule(8, 6))
     }
+
+    @TestCase
+    public func autoVersionFor200Bits(): Unit {
+        let content = String(Array<Rune>(24, repeat: Rune(UInt32(65))))
+        let options = QrEncodeOptions()
+        options.ecc = QrEccLevel.M
+        options.mode = Some(QrMode.Byte)
+        let code = QrEncoder.encode(content, options: options)
+        @Assert(code.version() == QrVersion.Model2(2))
+        let dataBits: Int64 = 4 + 8 + 24 * 8
+        @Assert(dataBits > QrEncoder.capacityBits(QrVersion.Model2(1), Some(QrEccLevel.M)))
+        @Assert(dataBits <= QrEncoder.capacityBits(QrVersion.Model2(2), Some(QrEccLevel.M)))
+    }
+
+    @TestCase
+    public func mixedSegmentationOptimalAndReference(): Unit {
+        let mixedOptions = QrEncodeOptions()
+        mixedOptions.ecc = QrEccLevel.M
+        let mixed = QrEncoder.encode("ABC1234567890def", options: mixedOptions)
+        @Assert(mixed.version() == QrVersion.Model2(1))
+        @Assert(mixed.segments().size >= 2)
+        let singleOptions = QrEncodeOptions()
+        singleOptions.ecc = QrEccLevel.M
+        singleOptions.optimizeSegments = false
+        let single = QrEncoder.encode("ABC1234567890def", options: singleOptions)
+        let mixedBits = qrModel2SegmentsBits(mixed.segments(), 1, None)
+        let singleBits = qrModel2SegmentsBits(single.segments(), 1, None)
+        @Assert(mixedBits > 0 && mixedBits <= singleBits)
+        // 显式混合分段黄金矩阵（Alphanumeric "ABC1234567890" + Byte "def"）
+        let segOptions = QrEncodeOptions()
+        segOptions.version = Some(QrVersion.Model2(1))
+        segOptions.ecc = QrEccLevel.M
+        let explicit = QrEncoder.encodeSegments(
+            [QrSegment.alphanumeric("ABC1234567890"), QrSegment.text("def")], options: segOptions
+        )
+        @Assert(explicit.mask() == QR_GOLDEN_MIXED_MASK)
+        @Assert(qrFingerprint(explicit.matrix().toLines()) == QR_GOLDEN_MIXED_FP)
+        // 长数字 + 短字母：混合分段所需版本应小于整段 Byte 编码
+        let longContent = String(Array<Rune>(150, repeat: Rune(UInt32(49)))) + "abc"
+        let longMixedOptions = QrEncodeOptions()
+        longMixedOptions.ecc = QrEccLevel.L
+        let longMixed = QrEncoder.encode(longContent, options: longMixedOptions)
+        let longSingleOptions = QrEncodeOptions()
+        longSingleOptions.ecc = QrEccLevel.L
+        longSingleOptions.optimizeSegments = false
+        let longSingle = QrEncoder.encode(longContent, options: longSingleOptions)
+        @Assert(longMixed.version() == QrVersion.Model2(4))
+        @Assert(longSingle.version() == QrVersion.Model2(7))
+        @Assert(longMixed.segments().size >= 2)
+        @Assert(qrModel2SegmentsBits(longMixed.segments(), 7, None) < qrModel2SegmentsBits(longSingle.segments(), 7, None))
+        // gs1 选项应产生 FNC1 第一位置段
+        let gs1Options = QrEncodeOptions()
+        gs1Options.gs1 = true
+        let gs1Code = QrEncoder.encode("0101234567890128", options: gs1Options)
+        @Assert(gs1Code.segments().size >= 2)
+        @Assert(gs1Code.segments()[0].mode == QrMode.Fnc1First)
+    }
+
+    @TestCase
+    public func structuredParityAndFnc1Headers(): Unit {
+        let options = QrEncodeOptions()
+        options.version = Some(QrVersion.Model2(1))
+        options.ecc = QrEccLevel.L
+        options.mode = Some(QrMode.Byte)
+        let codes = QrEncoder.encodeStructured(QR_GOLDEN_SEQUENCE_CONTENT, options: options)
+        var expectedParity: Int64 = 0
+        for (b in QR_GOLDEN_SEQUENCE_CONTENT.toArray()) {
+            expectedParity ^= Int64(b)
+        }
+        @Assert(codes.size == 3)
+        for (code in codes) {
+            match (code.structuredAppend()) {
+                case Some(info) =>
+                    @Assert(info.parity == expectedParity)
+                    @Assert(info.total == 3)
+                case None => throw Exception("缺少结构化追加信息")
+            }
+        }
+        // FNC1 第一位置：模式指示符 0101
+        let fnc1Segments: Array<QrSegment> = [QrSegment.fnc1FirstPosition(), QrSegment.alphanumeric("HELLO")]
+        let fnc1Buffer = qrWriteModel2BitStream(fnc1Segments, 1, None)
+        @Assert(!fnc1Buffer.get(0) && fnc1Buffer.get(1) && !fnc1Buffer.get(2) && fnc1Buffer.get(3))
+        // FNC1 第二位置：模式 1001 + 8 bit 应用指示符（7 = 00000111）
+        let fnc2Segments: Array<QrSegment> = [QrSegment.fnc1SecondPosition(7), QrSegment.alphanumeric("HELLO")]
+        let fnc2Buffer = qrWriteModel2BitStream(fnc2Segments, 1, None)
+        @Assert(fnc2Buffer.get(0) && !fnc2Buffer.get(1) && !fnc2Buffer.get(2) && fnc2Buffer.get(3))
+        @Assert(!fnc2Buffer.get(4) && !fnc2Buffer.get(5) && !fnc2Buffer.get(6) && !fnc2Buffer.get(7))
+        @Assert(!fnc2Buffer.get(8) && fnc2Buffer.get(9) && fnc2Buffer.get(10) && fnc2Buffer.get(11))
+    }
+
+    @TestCase
+    public func rmqrEccRestrictions(): Unit {
+        let rmqrL = QrEncodeOptions()
+        rmqrL.family = QrFamily.Rmqr
+        rmqrL.version = Some(QrVersion.Rmqr(7, 43))
+        rmqrL.ecc = QrEccLevel.L
+        qrTestExpectKind({ => QrEncoder.encode("12", options: rmqrL) }, QrErrorKind.Unsupported)
+        let rmqrQ = QrEncodeOptions()
+        rmqrQ.family = QrFamily.Rmqr
+        rmqrQ.version = Some(QrVersion.Rmqr(7, 43))
+        rmqrQ.ecc = QrEccLevel.Q
+        qrTestExpectKind({ => QrEncoder.encode("12", options: rmqrQ) }, QrErrorKind.Unsupported)
+    }
 }

@@ -52,7 +52,7 @@ fountain 已有 `f_base`（`BaseException`、字节/字符串工具）与 `f_svg
 | Logo | `href` 仅 `data:image/png;base64,...`；`fromPng` 内部 Base64；`clearModules` 只清数据区并避让功能图案 | 与 `f_svg` 安全边界一致（不加载外部资源） |
 | 可扫描性 | `QrStyleValidator` 输出 `QrStyleWarning`；`QrRenderOptions.strict = true` 升级为 `QrException(StyleUnsafe)` | 默认不阻断创意样式，严格场景可控 |
 | 圆形太阳码风格 | `QrLayout.Circular` + `QrStyle.sunCode()`：圆形画布/背景、`clipPath` 圆形裁剪、同心圆环定位（外环 2.5–3.5 模块 + 内芯 1.5 模块，直径比例 1:1:3:1:1）、`Circle` 数据点、中心 Logo 留白 | 标准 QR 矩阵不变以保证可扫描；官方 wxacode 专有协议不伪造 |
-| 字符集 | UTF-8/ISO-8859-1 自带；Shift_JIS/GB2312 复用仓库既有 `cangjie_tpc::charset4cj = "1.0.5"`（待评审确认），否则 Kanji/Hanzi 只收预编码字节 | 避免手写巨表、不引入新第三方；仓库多模块已在用 |
+| 字符集 | UTF-8/ISO-8859-1 自带；Shift_JIS/GB2312 复用仓库既有 `cangjie_tpc::charset4cj = "1.0.5"`（已确认并接入），否则 Kanji/Hanzi 只收预编码字节 | 避免手写巨表、不引入新第三方；仓库多模块已在用 |
 | 解码 | 非目标 | 编码/渲染是本次核心；交叉验证用参考实现离线生成黄金向量 |
 
 ## 编码流程要点
@@ -65,7 +65,7 @@ fountain 已有 `f_base`（`BaseException`、字节/字符串工具）与 `f_svg
 ## 渲染流程要点
 
 1. 画布：`(width + 2*margin) * moduleSize`，默认静区 Model 2=4、Micro/rMQR=2；`outputSize` 等比缩放。
-2. 背景：按 `backgroundShape`（Rect/Rounded/Circle/Capsule/Hexagon/CustomPath/None）绘制纯色/渐变；可选 `clipPath`。
+2. 背景：按 `backgroundShape`（Rect/Rounded/Circle/Capsule/Hexagon/CustomPath/NoBackground）绘制纯色/渐变；可选 `clipPath`。
 3. 模块：按区域分组 `<g>`（数据/定位/对齐/时序）；`Square` 可合并水平游程为 `<path>`；其他形状为逐模块路径/图元；`Connected` 计算 4 邻接连通域与外轮廓；`moduleInset` 控制缩放。
 4. 定位图案：`QrFinderShape` 生成外环（7×7 减 5×5 内孔，even-odd）+ 3×3 内芯，外/内分别配色。
 5. 渐变/滤镜：`defs` 中构造 `SvgLinearGradient`/`SvgRadialGradient` + `SvgStop`、`SvgFilter`（`feDropShadow`、`feGaussianBlur` + `feMerge`），id 固定前缀保证确定性。
