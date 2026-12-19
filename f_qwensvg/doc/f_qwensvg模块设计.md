@@ -161,23 +161,23 @@ public class CodeVideo {
 // CodeLanguage
 public class CodeLanguageText { public let content: String; public let x: Float64; public let y: Float64; public let fontSize: Float64; public let fontFamily: ?String; public let letterSpacing: ?Float64; public let fill: ?String }
 public class CodeLanguageStroke { public let order: Int64; public let path: String; public let width: ?Float64; public let region: ?String }
-public class CodeLanguageGlyph { public let id: ?String; public let character: String; public let transform: ?String; public func inkPath(): ?String; public func strokes(): ArrayList<CodeLanguageStroke> }
+public class CodeLanguageGlyph { public let id: ?String; public let character: String; public let transform: ?String; public func inkPath(): ?String; public func strokes(): ArrayList<CodeLanguageStroke>; public func inkElementOrNone(): ?SvgElement }
 public class CodeLanguage {
     public func texts(): ArrayList<CodeLanguageText>
     public func glyphs(): ArrayList<CodeLanguageGlyph>
     public func glyphByCharacter(ch: String): ?CodeLanguageGlyph
     public func glyphById(id: String): ?CodeLanguageGlyph
     public func setContent(index: Int64, content: String): Bool
-    public func strokeGuideSvg(glyphId: String, options!: SvgWriteOptions = SvgWriteOptions()): ?String
+    public func strokeGuideSvg(glyphId: String): ?String
 }
 
 // CodeAudio
 public class AudioBin { public let bin: Int64; public let q: Int64 }
-public class CosineFrame { public let at: Float64; public let gainOffsetDb: Float64; public let baseGainDb: Float64; public let audio: CodeAudio; public func entries(): ArrayList<AudioBin>; public func weight(bin: Int64): Float64; public func binFrequency(bin: Int64): Float64 }
+public class CosineFrame { public let at: Float64; public let gainOffsetDb: Float64; public let baseGainDb: Float64; public func entries(): ArrayList<AudioBin>; public func weight(bin: Int64): Float64; public func binFrequency(bin: Int64): Float64 }
 public class BandKnot { public let time: Float64; public let db: Float64 }
-public class BandEnvelope { public let index: Int64; public let knots: ArrayList<BandKnot>; public func dbAt(time: Float64): Float64 }
-public class AudioDecodeOptions { public let peakLimit: Bool; public let peakThreshold: Float64; public let noiseSeed: UInt64 }
-public class CodeAudioEncodeOptions { public let maxBins: Int64; public let frameCount?: Int64 ... }
+public class BandEnvelope { public let index: Int64; public func knots(): ArrayList<BandKnot>; public func dbAt(time: Float64): Float64 }
+public struct AudioDecodeOptions { public let peakLimit: Bool; public let peakThreshold: Float64; public let noiseSeed: UInt64 }
+public struct CodeAudioEncodeOptions { public let maxBins: Int64; public let windowN: Int64; public let groupSize: Int64 }
 public class CodeAudio {
     public static func parse(svgText: String): ?CodeAudio  // via document
     public static func encode(samples: Array<Float64>, sampleRate!: Int64 = 16000, options!: CodeAudioEncodeOptions = CodeAudioEncodeOptions()): CodeAudio
@@ -186,6 +186,10 @@ public class CodeAudio {
     public func windowN(): Int64
     public func declaredSamples(): Int64
     public func profile(): String
+    public func baseGainDb(): Float64
+    public func peakLimit(): Bool
+    public func peakThreshold(): Float64
+    public func noiseSeed(): UInt64
     public func frameCount(): Int64
     public func bandCount(): Int64
     public func frames(): ArrayList<CosineFrame>

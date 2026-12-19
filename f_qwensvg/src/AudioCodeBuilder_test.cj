@@ -274,4 +274,44 @@ public class AudioCodeBuilder_test {
         let explicit = AudioCodeBuilder(samples: 1000).build()
         @Assert(explicit.declaredSamples() == 1000)
     }
+
+    /** maxBins 截断每帧保留的频点数，且截断确实改变多频点输入。 */
+    @TestCase
+    public func maxBinsTruncatesEntries(): Unit {
+        let truncated = AudioCodeBuilder(sampleRate: BUILDER_FS, windowN: BUILDER_N, maxBins: 1)
+            .addChord(frequencies: [250.0, 2750.0], at: 0.0, duration: 0.1)
+            .build()
+        @Assert(truncated.frameCount() > 0)
+        for (frame in truncated.frames()) {
+            @Assert(frame.entries().size <= 1)
+        }
+        let full = AudioCodeBuilder(sampleRate: BUILDER_FS, windowN: BUILDER_N, maxBins: 0)
+            .addChord(frequencies: [250.0, 2750.0], at: 0.0, duration: 0.1)
+            .build()
+        var hasMultiple = false
+        for (frame in full.frames()) {
+            if (frame.entries().size > 1) {
+                hasMultiple = true
+            }
+        }
+        @Assert(hasMultiple)
+    }
+
+    /** 16 帧分组增益：baseGainDb 为整数上取整，帧偏移不大于 0，同组共享。 */
+    @TestCase
+    public func groupGainOffsetNonPositive(): Unit {
+        let audio = AudioCodeBuilder(sampleRate: BUILDER_FS, windowN: BUILDER_N, maxBins: 0)
+            .addTone(frequency: 750.0, at: 0.0, duration: 0.4)
+            .build()
+        @Assert(audio.frameCount() == 400)
+        let frames = audio.frames()
+        for (frame in frames) {
+            @Assert(qwenTestNear(frame.baseGainDb, ceil(frame.baseGainDb), tolerance: 1.0e-9))
+            @Assert(frame.gainOffsetDb <= 0.0)
+        }
+        let firstGroupGain = frames[0].baseGainDb
+        for (i in 0..16) {
+            @Assert(frames[i].baseGainDb == firstGroupGain)
+        }
+    }
 }
