@@ -9,6 +9,7 @@ import fountain::f_redis.cluster.ClusterClient
 import fountain::f_redis.convert.{asInt, asString}
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.facade.Redis
+import fountain::f_redis.exception.UnavailableNodeException
 import fountain::f_redis.pool.{ClientPool, MasterSlavePool, MultiPool}
 import fountain::f_redis.resp.{MultiSubscription, Subscription}
 import fountain::f_redis.sentinel.SentinelClient
@@ -74,6 +75,18 @@ public class RealRedisSmoke_test {
         // 切回主节点可写
         ms.switchActive("127.0.0.1", 6391)
         @Assert(true, ms.set("smoke:rep2", "x"))
+        // 标记主不可用：写抛 UnavailableNodeException（指明主节点），读降级到从成功；恢复后可写
+        ms.markUnavailable("127.0.0.1:6391")
+        var wfail = false
+        try {
+            ms.set("smoke:rep3", "y")
+        } catch (e: UnavailableNodeException) {
+            wfail = true
+        }
+        @Assert(true, wfail)
+        @Assert(Some("from-master"), ms.get("smoke:rep"))
+        ms.markUnavailable("127.0.0.1:6391", unavailable: false)
+        @Assert(true, ms.set("smoke:rep3", "y"))
         ms.close()
     }
 

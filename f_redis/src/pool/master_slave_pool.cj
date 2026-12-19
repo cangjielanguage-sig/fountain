@@ -21,7 +21,7 @@ import std.sync.*
 import std.time.*
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.config.EndpointConfig
-import fountain::f_redis.exception.{PoolExhaustedException, RedisErrorException}
+import fountain::f_redis.exception.{PoolExhaustedException, RedisErrorException, UnavailableNodeException}
 
 /** 主从组里的一个节点。`isActive` 是**派生观测值**，真源是 `MasterSlavePool.active`。 */
 protected class MasterSlave {
@@ -74,6 +74,8 @@ public class MasterSlavePool {
     private let checkOnReturning: Bool
     /** 是否启用读分流到从节点（集群分片默认关闭：从节点未 READONLY 会回 MOVED）。 */
     private let readFromReplicas: Bool
+    /** 主节点是否被标记不可用（T9.4b）：写/固定走主立即失败，读降级到从。 */
+    private let primaryDown = AtomicBool(false)
 
     /** 第一个配置是主，其余为从；构造时只为主动节点建池。 */
     public init(master: EndpointConfig, slaves: Array<EndpointConfig>,
@@ -194,9 +196,12 @@ public class MasterSlavePool {
         if (!readFromReplicas) {
             return execMaster(body)
         }
-        if (let Some(k) <- key) {
-            if (hasPendingWrite(k)) {
-                return execMaster(body)
+        let down = primaryDown.load()
+        if (!down) {
+            if (let Some(k) <- key) {
+                if (hasPendingWrite(k)) {
+                    return execMaster(body)
+                }
             }
         }
         for (rk in replicaOrder) {
@@ -220,10 +225,16 @@ public class MasterSlavePool {
                 throw e
             }
         }
+        if (down) {
+            throw UnavailableNodeException(activeNode())
+        }
         return execMaster(body)
     }
 
     public func doExecuteReadKeys<T>(keys: Array<String>, body: (SingleClient) -> T): T {
+        if (primaryDown.load()) {
+            return doExecuteRead(None, body)
+        }
         for (k in keys) {
             if (hasPendingWrite(k)) {
                 return execMaster(body)
@@ -256,6 +267,30 @@ public class MasterSlavePool {
     /** 当前 active 节点（"host:port"）。 */
     public func activeNode(): String {
         return active.load().value
+    }
+
+    /**
+     * 主节点可用性开关（T9.4b）：将当前 active 主节点标记不可用/恢复。
+     * - 不可用：写命令（含阻塞/事务）立即抛 `UnavailableNodeException(peer)`；读命令忽略读己之写标记、降级到从节点；
+     *   主从池保持存在，不以占位命令替换（占位只用于 Sentinel 单主池，见 design §18）。
+     * - 恢复：后续读写恢复正常；读己之写标记仍按线程保留（保守，宁可多读主）。
+     * 传入非 active 节点抛 `RedisErrorException`。
+     */
+    public func markUnavailable(peer: String, unavailable!: Bool = true): Unit {
+        synchronized(mutex) {
+            if (peer != activeNode()) {
+                throw RedisErrorException("unknown or non-active node in master-slave group: " + peer)
+            }
+            primaryDown.store(unavailable)
+        }
+    }
+
+    public func isUnavailable(peer: String): Bool {
+        return peer == activeNode() && primaryDown.load()
+    }
+
+    public func primaryUnavailable(): Bool {
+        return primaryDown.load()
     }
 
     /**
@@ -296,6 +331,9 @@ public class MasterSlavePool {
         if (closed) {
             throw PoolExhaustedException("master-slave pool is closed")
         }
+        if (primaryDown.load()) {
+            throw UnavailableNodeException(activeNode())
+        }
         let key = activeNode()
         return (key, pool.load().borrowRaw())
     }
@@ -322,6 +360,9 @@ public class MasterSlavePool {
     public func borrowBlocking(): (String, SingleClient) {
         if (closed) {
             throw PoolExhaustedException("master-slave pool is closed")
+        }
+        if (primaryDown.load()) {
+            throw UnavailableNodeException(activeNode())
         }
         return pool.load().borrowBlocking()
     }
