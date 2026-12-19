@@ -815,6 +815,10 @@ def rows_of(group):
         syn = syntax_of(e)
         rt, todo = return_type(group, cmd)
         rt = norm_rt(rt, e, cmd)
+        # RETURN_OVERRIDES / CONV 能把类型定下来时，不再是"待定"：只保留真正的 T
+        # （规划失败者由文件末尾的 PendingReply.error 后置校正在置回 T/True）
+        if rt != 'T':
+            todo = False
         # JSON 家族：原始 JSON 文本（不引入 JsonValue 依赖，调用方自行解析）
         if group == 'json' and rt == 'T':
             rt = '?JsonValue'
