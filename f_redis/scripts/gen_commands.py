@@ -750,8 +750,11 @@ EXTRA_LOOKUP = {}
 
 EXCLUDE_PARAMS = {
     'SORT': {'storeDestination'},
-    'GEORADIUS': {'withcoord', 'withdist', 'withhash'},
-    'GEOSEARCH': {'withcoord', 'withdist', 'withhash'},
+    'GEORADIUS': {'withcoord', 'withdist', 'withhash', 'storekey', 'storedistkey'},
+    'GEORADIUS_RO': {'withcoord', 'withdist', 'withhash'},
+    'GEORADIUSBYMEMBER': {'withcoord', 'withdist', 'withhash', 'storekey', 'storedistkey'},
+    'GEORADIUSBYMEMBER_RO': {'withcoord', 'withdist', 'withhash'},
+    'GEOSEARCH': {'withcoord', 'withdist', 'withhash', 'storedist'},
 }
 
 # 不进入 Command 接口的命令：多节点池无法用单值表达，单节点池也不需要它们
@@ -771,6 +774,9 @@ RETURN_OVERRIDES = {
     'FT.SEARCH': 'SearchResult',
     'SORT': 'ArrayList<String>',
     'GEORADIUS': 'ArrayList<String>',
+    'GEORADIUS_RO': 'ArrayList<String>',
+    'GEORADIUSBYMEMBER': 'ArrayList<String>',
+    'GEORADIUSBYMEMBER_RO': 'ArrayList<String>',
     'GEOSEARCH': 'ArrayList<String>',
     'EVAL': 'LuaValue',
     'EVALSHA': 'LuaValue',

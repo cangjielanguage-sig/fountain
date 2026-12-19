@@ -186,4 +186,23 @@ public class RealRedisSmoke_test {
         p2.close()
         ms.close()
     }
+
+    @TestCase
+    public func geoVariantsOnRealRedis(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let p = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                   commandTimeout: Some(2 * Duration.second))
+        p.geoadd("smoke:geo:city", 13.361389, 38.115556, "Palermo")
+        p.geoadd("smoke:geo:city", 15.087269, 37.502669, "Catania")
+        // 三个 GEO 变体都返回成员列表（ArrayList<String>）
+        let r1 = p.georadiusbymember("smoke:geo:city", "Palermo", 200.0, km: true)
+        @Assert(true, r1.size >= 1)
+        let r2 = p.georadiusRo("smoke:geo:city", 15.0, 37.0, 200.0, km: true)
+        @Assert(true, r2.size >= 1)
+        let r3 = p.georadiusbymemberRo("smoke:geo:city", "Palermo", 200.0, km: true)
+        @Assert(true, r3.size >= 1)
+        p.close()
+    }
 }

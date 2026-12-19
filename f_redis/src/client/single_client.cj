@@ -2396,7 +2396,7 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func georadius(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false, storekey!: ?String = None, storedistkey!: ?String = None): ArrayList<String> {
+    public func georadius(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(longitude))
@@ -2410,13 +2410,11 @@ public class SingleClient <: Command {
         if (any) { a.add("ANY") }
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
-        if (let Some(x) <- storekey) { a.add("STORE"); a.add(elem(x)) }
-        if (let Some(x) <- storedistkey) { a.add("STOREDIST"); a.add(elem(x)) }
         let r = this.dispatch("GEORADIUS", a.toArray(), false)
         return asStringList(r)
     }
 
-    public func georadiusbymember(key: String, member: String, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false, storekey!: ?String = None, storedistkey!: ?String = None): PendingReply {
+    public func georadiusbymember(key: String, member: String, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(member))
@@ -2425,20 +2423,15 @@ public class SingleClient <: Command {
         if (km) { a.add("KM") }
         if (ft) { a.add("FT") }
         if (mi) { a.add("MI") }
-        if (withcoord) { a.add("WITHCOORD") }
-        if (withdist) { a.add("WITHDIST") }
-        if (withhash) { a.add("WITHHASH") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         if (any) { a.add("ANY") }
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
-        if (let Some(x) <- storekey) { a.add("STORE"); a.add(elem(x)) }
-        if (let Some(x) <- storedistkey) { a.add("STOREDIST"); a.add(elem(x)) }
         let r = this.dispatch("GEORADIUSBYMEMBER", a.toArray(), false)
-        return PendingReply(r)
+        return asStringList(r)
     }
 
-    public func georadiusbymemberRo(key: String, member: String, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): PendingReply {
+    public func georadiusbymemberRo(key: String, member: String, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(member))
@@ -2447,18 +2440,15 @@ public class SingleClient <: Command {
         if (km) { a.add("KM") }
         if (ft) { a.add("FT") }
         if (mi) { a.add("MI") }
-        if (withcoord) { a.add("WITHCOORD") }
-        if (withdist) { a.add("WITHDIST") }
-        if (withhash) { a.add("WITHHASH") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         if (any) { a.add("ANY") }
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
         let r = this.dispatch("GEORADIUSBYMEMBER_RO", a.toArray(), false)
-        return PendingReply(r)
+        return asStringList(r)
     }
 
-    public func georadiusRo(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, withcoord!: Bool = false, withdist!: Bool = false, withhash!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): PendingReply {
+    public func georadiusRo(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(longitude))
@@ -2468,15 +2458,12 @@ public class SingleClient <: Command {
         if (km) { a.add("KM") }
         if (ft) { a.add("FT") }
         if (mi) { a.add("MI") }
-        if (withcoord) { a.add("WITHCOORD") }
-        if (withdist) { a.add("WITHDIST") }
-        if (withhash) { a.add("WITHHASH") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         if (any) { a.add("ANY") }
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
         let r = this.dispatch("GEORADIUS_RO", a.toArray(), false)
-        return PendingReply(r)
+        return asStringList(r)
     }
 
     public func geosearch(key: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false): ArrayList<String> {
@@ -6212,7 +6199,7 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func georadiusWithDetail(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false, storekey!: ?String = None, storedistkey!: ?String = None): ArrayList<GeoResult> {
+    public func georadiusWithDetail(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<GeoResult> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(longitude))
@@ -6226,8 +6213,6 @@ public class SingleClient <: Command {
         if (any) { a.add("ANY") }
         if (asc) { a.add("ASC") }
         if (desc) { a.add("DESC") }
-        if (let Some(x) <- storekey) { a.add("STORE"); a.add(elem(x)) }
-        if (let Some(x) <- storedistkey) { a.add("STOREDIST"); a.add(elem(x)) }
         a.add("WITHDIST")
         a.add("WITHCOORD")
         let r = this.dispatch("GEORADIUS", a.toArray(), true)
