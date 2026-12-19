@@ -97,6 +97,10 @@ public class RealRedisSmoke_test {
             thrown = true
         }
         @Assert(true, thrown)
+        // 公开广播 API：无键命令向每个节点发送并汇总结果
+        let br = mb.broadcast("DBSIZE", [])
+        @Assert(true, br.isComplete())
+        @Assert(2, br.succeeded.size)
         mb.close()
     }
 

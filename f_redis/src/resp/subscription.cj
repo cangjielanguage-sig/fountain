@@ -45,6 +45,8 @@ public class Subscription {
     private let queue = ArrayList<PubSubMessage>()
     private var closed = false
     private var readerStopped = false
+    private let subChannels = ArrayList<String>()
+    private let subPatterns = ArrayList<String>()
 
     public init(config: EndpointConfig) {
         this.resp = Resp(config)
@@ -55,18 +57,65 @@ public class Subscription {
 
     /** 订阅频道（确认帧以 `kind == "subscribe"` 进队列）。 */
     public func subscribe(channels: Array<String>): Unit {
+        synchronized(mutex) {
+            for (c in channels) {
+                if (!subChannels.contains(c)) {
+                    subChannels.add(c)
+                }
+            }
+        }
         resp.submit("SUBSCRIBE", channels)
     }
 
     public func psubscribe(patterns: Array<String>): Unit {
+        synchronized(mutex) {
+            for (p in patterns) {
+                if (!subPatterns.contains(p)) {
+                    subPatterns.add(p)
+                }
+            }
+        }
         resp.submit("PSUBSCRIBE", patterns)
     }
 
+    /** 退订指定频道；传空数组等价于退订全部频道（与 Redis 语义一致）。 */
     public func unsubscribe(channels: Array<String>): Unit {
+        synchronized(mutex) {
+            if (channels.size == 0) {
+                subChannels.clear()
+            } else {
+                for (c in channels) {
+                    var i = 0
+                    while (i < subChannels.size) {
+                        if (subChannels[i] == c) {
+                            subChannels.remove(at: i)
+                        } else {
+                            i += 1
+                        }
+                    }
+                }
+            }
+        }
         resp.submit("UNSUBSCRIBE", channels)
     }
 
     public func punsubscribe(patterns: Array<String>): Unit {
+        synchronized(mutex) {
+            if (patterns.size == 0) {
+                subPatterns.clear()
+            } else {
+                for (p in patterns) {
+                    var i = 0
+                    while (i < subPatterns.size) {
+                        if (subPatterns[i] == p) {
+                            subPatterns.remove(at: i)
+                        } else {
+                            i += 1
+                        }
+                    }
+                }
+            }
+        }
         resp.submit("PUNSUBSCRIBE", patterns)
     }
 
@@ -100,12 +149,34 @@ public class Subscription {
         return closed
     }
 
+    /**
+     * 关闭订阅：**先退订（UNSUBSCRIBE/PUNSUBSCRIBE）再关连接**（尽力而为——连接已断时忽略写失败）。
+     * 这样服务端能及时回收订阅状态，而不是等连接断开才发现。
+     */
     public func close(): Unit {
+        var channels: Array<String> = []
+        var patterns: Array<String> = []
         synchronized(mutex) {
             if (closed) {
                 return
             }
             closed = true
+            channels = subChannels.toArray()
+            patterns = subPatterns.toArray()
+            subChannels.clear()
+            subPatterns.clear()
+        }
+        if (channels.size > 0) {
+            try {
+                resp.submit("UNSUBSCRIBE", channels)
+            } catch (e: Exception) {
+            }
+        }
+        if (patterns.size > 0) {
+            try {
+                resp.submit("PUNSUBSCRIBE", patterns)
+            } catch (e: Exception) {
+            }
         }
         resp.close()
     }

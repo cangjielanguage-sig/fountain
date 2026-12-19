@@ -2,6 +2,7 @@ package fountain::f_redis.resp
 
 import fountain::f_base.UnsafeBytes
 import fountain::f_redis.config.EndpointConfig
+import std.collection.ArrayList
 import std.net.*
 import std.time.*
 import std.unittest.*
@@ -37,6 +38,44 @@ class MiniPeer {
             }
         }
     }
+    func close(): Unit {
+        server.close()
+    }
+}
+
+/** 记录收到的每条请求的服务端（握手正常应答，不断开）。 */
+class RecordingPeer {
+    let server: TcpServerSocket
+    let port: UInt16
+    let requests = ArrayList<String>()
+
+    init() {
+        this.server = TcpServerSocket(bindAt: 0)
+        this.server.bind()
+        this.port = (this.server.localAddress as IPSocketAddress)?.port ?? 0
+        let srv = this.server
+        let reqs = this.requests
+        spawn {
+            try (client = srv.accept()) {
+                let buf = Array<Byte>(512, repeat: 0)
+                while (true) {
+                    let n = client.read(buf)
+                    if (n <= 0) {
+                        return
+                    }
+                    let req = String.fromUtf8(buf[0..n])
+                    if (req.contains("HELLO")) {
+                        client.write("%1\r\n+proto\r\n:3\r\n".unsafeBytes())
+                    } else if (req.contains("PING")) {
+                        client.write("+PONG\r\n".unsafeBytes())
+                    } else {
+                        reqs.add(req)
+                    }
+                }
+            }
+        }
+    }
+
     func close(): Unit {
         server.close()
     }
@@ -115,6 +154,27 @@ public class Subscription_test {
         let m = sub.next(timeout: Some(2 * Duration.second))
         @Assert(true, m.isNone())
         sub.close()
+        peer.close()
+    }
+
+    @TestCase
+    public func closeUnsubscribesBeforeClosing(): Unit {
+        let peer = RecordingPeer()
+        let sub = Subscription(EndpointConfig("127.0.0.1", peer.port))
+        sub.subscribe(["ch1"])
+        sleep(80 * Duration.millisecond)
+        sub.close()
+        var seen = false
+        for (_ in 0..40) {
+            for (r in peer.requests) {
+                if (r.contains("UNSUBSCRIBE") && r.contains("ch1")) {
+                    seen = true
+                }
+            }
+            if (seen) { break }
+            sleep(25 * Duration.millisecond)
+        }
+        @Assert(true, seen)
         peer.close()
     }
 }

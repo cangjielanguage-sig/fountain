@@ -163,4 +163,6 @@
 - [x] 阻塞 timeout 编码修复：elem(Duration) 原发毫秒数（BLPOP 20ms 被当 20 秒 → 触发命令超时 watchdog 断连），改为秒（整数或三位小数）
 - [x] WARNING#9 容器兜底命令忽略 args 修复：无 arguments/无 entry 的容器命令（ACL/CONFIG/CLIENT 等）恢复透传 args；根因是 EVAL 特判补丁误删 `if e is None or not e.get('arguments')` 分支头导致死代码
 - [x] 真实冒烟 blockingAndContainerArgsOnRealRedis：BLPOP 20ms 空列表→None 且普通池 PING 仍正常；ACL WHOAMI→default
+- [x] CRITICAL#5 无键命令广播公开入口：`MultiPool.broadcast` 改 public（字典序节点、默认 allowPartial=false、全节点尝试后抛）；真实冒烟 `mb.broadcast("DBSIZE", [])` 两节点 br.isComplete/succeeded.size==2
+- [x] WARNING#14 订阅关闭先退订：Subscription 跟踪 subChannels/subPatterns（subscribe/psubscribe/unsubscribe/punsubscribe 维护，空数组清空全部）；close() 先 UNSUBSCRIBE/PUNSUBSCRIBE（尽力而为，写失败忽略）再关连接；RecordingPeer 单测验证收到 UNSUBSCRIBE+频道名
 - 剩余 verify 项待逐条处理（见校验报告）

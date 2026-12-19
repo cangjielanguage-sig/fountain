@@ -210,7 +210,7 @@ public class MultiPool {
      * `allowPartial = false`（默认）时，只要有节点失败就抛 `RedisErrorException`，
      * 但**抛出前已保证所有节点都被尝试过**——不会因为首个失败就停下，避免"半个集群生效"。
      */
-    func broadcast(command: String, args: Array<String>, allowPartial!: Bool = false): BroadcastResult {
+    public func broadcast(command: String, args: Array<String>, allowPartial!: Bool = false): BroadcastResult {
         if (closed) {
             throw PoolExhaustedException("multi pool is closed")
         }
