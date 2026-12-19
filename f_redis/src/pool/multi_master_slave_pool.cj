@@ -9,7 +9,8 @@ You may obtain a copy of the License at
  */
 package fountain::f_redis.pool
 
-import std.collection.{ArrayList, HashMap}
+import std.collection.{ArrayList, HashMap, HashSet}
+import std.sync.*
 import std.time.*
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.{PoolExhaustedException, RedisErrorException}
@@ -35,8 +36,11 @@ public class MultiMasterSlavePool {
     private let checkOnCreation: Bool
     private let checkOnBorrowing: Bool
     private let checkOnReturning: Bool
+    private let mutex = Mutex()
     private var closed = false
     private let kickUnavailable: Bool
+    private let shardConfigs = HashMap<String, (EndpointConfig, Array<EndpointConfig>)>()
+    private let downShards = HashSet<String>()
 
     public init(shards: Array<(EndpointConfig, Array<EndpointConfig>)>, initSize!: Int64 = 5, minSize!: Int64 = 5,
          maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
@@ -60,6 +64,7 @@ public class MultiMasterSlavePool {
     /** 增一个分片（主从组）；主地址已存在则忽略。 */
     func addShard(master: EndpointConfig, slaves: Array<EndpointConfig>): Unit {
         let peer = master.peer()
+        shardConfigs[peer] = (master, slaves)
         if (masters.contains(peer)) {
             return
         }
@@ -80,6 +85,62 @@ public class MultiMasterSlavePool {
         }
         masters.remove(peer)
         ring.removeNode(peer)
+        shardConfigs.remove(peer)
+        downShards.remove(peer)
+    }
+
+    private func buildShardPool(master: EndpointConfig, slaves: Array<EndpointConfig>): MasterSlavePool {
+        return MasterSlavePool(master, slaves, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                               borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
+                               checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                               checkOnReturning: checkOnReturning)
+    }
+
+    /** 分片可用性开关（T9.4c）：语义同 MultiPool（kick 摘环/保留位置）。 */
+    public func markUnavailable(peer: String, unavailable!: Bool = true): Unit {
+        synchronized(mutex) {
+            if (closed) {
+                throw PoolExhaustedException("multi master-slave pool is closed")
+            }
+            match (shardConfigs.get(peer)) {
+                case None => throw RedisErrorException("unknown shard in multi master-slave pool: " + peer)
+                case Some(_) => ()
+            }
+            if (unavailable) {
+                if (downShards.contains(peer)) {
+                    return
+                }
+                downShards.add(peer)
+                if (kickUnavailable) {
+                    ring.removeNode(peer)
+                    match (masters.get(peer)) {
+                        case Some(p) =>
+                            p.close()
+                            masters.remove(peer)
+                        case None => ()
+                    }
+                } else {
+                    match (masters.get(peer)) {
+                        case Some(p) => p.close()
+                        case None => ()
+                    }
+                }
+            } else {
+                if (!downShards.contains(peer)) {
+                    return
+                }
+                downShards.remove(peer)
+                let cfg = shardConfigs[peer]
+                masters[peer] = buildShardPool(cfg[0], cfg[1])
+                if (kickUnavailable) {
+                    ring.addNode(peer)
+                }
+            }
+        }
+    }
+
+    public func isUnavailable(peer: String): Bool {
+        return downShards.contains(peer)
     }
 
     /** 键所属分片（主节点 `host:port`）。 */

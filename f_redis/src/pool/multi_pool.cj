@@ -15,7 +15,7 @@ limitations under the License.
  */
 package fountain::f_redis.pool
 
-import std.collection.{ArrayList, HashMap}
+import std.collection.{ArrayList, HashMap, HashSet}
 import std.sync.*
 import std.time.*
 import std.convert.*
@@ -70,9 +70,14 @@ public class MultiPool {
     private let checkOnBorrowing: Bool
     private let checkOnReturning: Bool
     private let broadcastConcurrent: Bool
+    private let mutex = Mutex()
     private var closed = false
     /** 不可用主节点是否立即摘出哈希环（T9.4c 生效；仅多主拓扑）。 */
     private let kickUnavailable: Bool
+    /** 节点原始配置（恢复重建用；摘环后 pools 不含但仍保留）。 */
+    private let nodeConfigs = HashMap<String, EndpointConfig>()
+    /** 被标记不可用的节点集合。 */
+    private let downNodes = HashSet<String>()
 
     public init(configs: ArrayList<EndpointConfig>, initSize!: Int64 = 5, minSize!: Int64 = 5,
          maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
@@ -100,6 +105,7 @@ public class MultiPool {
 
     func addNode(config: EndpointConfig): Unit {
         let peer = config.peer()
+        nodeConfigs[peer] = config
         if (pools.contains(peer)) {
             return
         }
@@ -117,6 +123,66 @@ public class MultiPool {
         }
         pools.remove(peer)
         ring.removeNode(peer)
+        nodeConfigs.remove(peer)
+        downNodes.remove(peer)
+    }
+
+    private func buildNodePool(cfg: EndpointConfig): ClientPool {
+        return ClientPool.regular(cfg, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                  borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
+                                  checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                                  checkOnReturning: checkOnReturning)
+    }
+
+    /**
+     * 节点可用性开关（T9.4c，多主环）：
+     * - `kickUnavailable=true`：不可用时摘出活动环并关池（键由其哈希环剩余主承接）；恢复时重建池并重新纳入环；
+     * - `kickUnavailable=false`：保留环位置但关闭其池——命中它的命令直接失败、不迁键；恢复时仅重建池；
+     * - 幂等；未知节点抛 `RedisErrorException`。
+     */
+    public func markUnavailable(peer: String, unavailable!: Bool = true): Unit {
+        synchronized(mutex) {
+            if (closed) {
+                throw PoolExhaustedException("multi pool is closed")
+            }
+            if (!nodeConfigs.contains(peer)) {
+                throw RedisErrorException("unknown node in multi pool: " + peer)
+            }
+            if (unavailable) {
+                if (downNodes.contains(peer)) {
+                    return
+                }
+                downNodes.add(peer)
+                if (kickUnavailable) {
+                    ring.removeNode(peer)
+                    match (pools.get(peer)) {
+                        case Some(p) =>
+                            p.close()
+                            pools.remove(peer)
+                        case None => ()
+                    }
+                } else {
+                    match (pools.get(peer)) {
+                        case Some(p) => p.close()
+                        case None => ()
+                    }
+                }
+            } else {
+                if (!downNodes.contains(peer)) {
+                    return
+                }
+                downNodes.remove(peer)
+                let cfg = nodeConfigs[peer]
+                pools[peer] = buildNodePool(cfg)
+                if (kickUnavailable) {
+                    ring.addNode(peer)
+                }
+            }
+        }
+    }
+
+    public func isUnavailable(peer: String): Bool {
+        return downNodes.contains(peer)
     }
 
     /** 键所属节点（不借连接，供路由与测试使用）。 */

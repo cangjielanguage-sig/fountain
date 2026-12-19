@@ -124,7 +124,7 @@
 - [ ] T9.4 门面 `kickUnavailable` 与不可用占位（verify CRITICAL#7/#15，**设计见 design §18，待实现**）
   - [x] T9.4a 六入口增 `kickUnavailable!: Bool = false` 并下传（MultiPool/MultiMasterSlavePool/ClusterClient/SentinelClient 构造接收并保存字段）；单主（single/masterSlave）忽略并提示一行；FacadeKickUnavailable_test + 真实哨兵冒烟传参通过（203/203）
   - [x] T9.4b `MasterSlavePool` 可用性状态 `primaryUnavailable` + 读降级/写失败：`markUnavailable(peer, unavailable!)`/`isUnavailable(peer)`/`primaryUnavailable()`；主不可用时 borrow/borrowBlocking 抛 `UnavailableNodeException(activeNode())`（写/阻塞/固定走主 SCAN/KEYS/事务全失败）；只读带键降级从节点（忽略读己之写标记，全从不可用抛 Unavailable）；恢复后读写正常；单测+真实主从冒烟通过（205/205）
-  - [ ] T9.4c `MultiPool`/`MultiMasterSlavePool` `markUnavailable/isUnavailable`：kick=true 摘环重建、kick=false 保留位置关池失败，恢复重建（§18.3）
+  - [x] T9.4c `MultiPool`/`MultiMasterSlavePool` `markUnavailable(peer, unavailable!)`/`isUnavailable(peer)`：kick=true 摘出活动环并关池（键由剩余主承接）、kick=false 保留环位但关池（命中命令直接失败、不迁键）；恢复时按保留配置重建池并（kick=true）重新纳入环；节点配置表保留供恢复；MultiPoolUnavailable_test 3 用例（kick true 摘环恢复路由、kick false 保留位置失败、多主多从不可用+恢复）通过（208/208）
   - [ ] T9.4d `SentinelClient` 初始化失败判定与占位：主从皆不可用 → `UnavailableNodeCommand(masterAddr)`；全部 Sentinel 不可达或无地址 → 抛异常不占位（§18.4）
 
 
