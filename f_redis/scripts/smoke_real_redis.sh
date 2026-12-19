@@ -54,13 +54,21 @@ for port in 7000 7001 7002; do
   PIDS+=($!)
 done
 
-for p in 6390 6395 6391 6392 26390 7000 7001 7002; do
+# 三主三从集群 7100-7102 主 + 7103-7105 从（--cluster-replicas 1）
+for port in 7100 7101 7102 7103 7104 7105; do
+  redis-server --port $port --bind 127.0.0.1 --cluster-enabled yes --cluster-config-file "$TMP/nodes-$port.conf" \
+    --cluster-node-timeout 5000 --cluster-bus-port-protected-mode no --save "" --appendonly no --dir "$TMP" --logfile "$TMP/d$port.log" &
+  PIDS+=($!)
+done
+
+for p in 6390 6395 6391 6392 26390 7000 7001 7002 7100 7101 7102 7103 7104 7105; do
   if ! wait_port $p; then echo "!! port $p not ready"; tail -5 "$TMP"/*.log 2>/dev/null; exit 1; fi
 done
 
 redis-cli --cluster create 127.0.0.1:7000 127.0.0.1:7001 127.0.0.1:7002 --cluster-replicas 0 --cluster-yes >/dev/null 2>&1
+redis-cli --cluster create 127.0.0.1:7100 127.0.0.1:7101 127.0.0.1:7102 127.0.0.1:7103 127.0.0.1:7104 127.0.0.1:7105 --cluster-replicas 1 --cluster-yes >/dev/null 2>&1
 for _ in $(seq 1 50); do
-  if redis-cli -p 7000 cluster info 2>/dev/null | grep -q 'cluster_state:ok'; then break; fi
+  if redis-cli -p 7000 cluster info 2>/dev/null | grep -q 'cluster_state:ok' && redis-cli -p 7100 cluster info 2>/dev/null | grep -q 'cluster_state:ok'; then break; fi
   sleep 0.3
 done
 echo "== servers ready =="

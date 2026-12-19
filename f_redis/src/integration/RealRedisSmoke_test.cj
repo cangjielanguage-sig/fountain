@@ -6,6 +6,7 @@ import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_redis.cluster.ClusterClient
+import fountain::f_redis.convert.{asInt, asString}
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.pool.{ClientPool, MasterSlavePool, MultiPool}
 import fountain::f_redis.resp.{MultiSubscription, Subscription}
@@ -395,5 +396,59 @@ public class RealRedisSmoke_test {
         @Assert(Some(0), p.lpos("smoke:l", "x"))
         @Assert(true, p.lpos("smoke:l", "nope").isNone())
         p.close()
+    }
+
+    @TestCase
+    public func clusterReplicasAndRealMovedOnRealRedis(): Unit {
+        if (!enabled()) {
+            return
+        }
+        // 三主三从集群（7100-7102 主 / 7103-7105 从）
+        let cc = ClusterClient([cfg(7100), cfg(7101), cfg(7102)], commandTimeout: Some(3 * Duration.second))
+        let pa = ClientPool.regular(cfg(7100), initSize: 1, minSize: 1, maxSize: 2, commandTimeout: Some(3 * Duration.second))
+        let pb = ClientPool.regular(cfg(7101), initSize: 1, minSize: 1, maxSize: 2, commandTimeout: Some(3 * Duration.second))
+        let pc = ClientPool.regular(cfg(7102), initSize: 1, minSize: 1, maxSize: 2, commandTimeout: Some(3 * Duration.second))
+        // 基本读写（拓扑含 replicas → 分片为 MasterSlavePool）
+        let key = "smoke:moved:key:1"
+        @Assert(true, cc.set(key, "mv1"))
+        @Assert(Some("mv1"), cc.get(key))
+        // 找槽与当前持有该键的主节点
+        let slot = asInt(pa.rawExecute("CLUSTER", ["KEYSLOT", key]))
+        let ca = asInt(pa.rawExecute("CLUSTER", ["COUNTKEYSINSLOT", slot.toString()]))
+        let cb = asInt(pb.rawExecute("CLUSTER", ["COUNTKEYSINSLOT", slot.toString()]))
+        let ccnt = asInt(pc.rawExecute("CLUSTER", ["COUNTKEYSINSLOT", slot.toString()]))
+        var owner = pa
+        var target = pb
+        var ownerPort = 7100
+        var targetPort = 7101
+        if (cb > 0) {
+            owner = pb
+            target = pc
+            ownerPort = 7101
+            targetPort = 7102
+        } else if (ccnt > 0) {
+            owner = pc
+            target = pa
+            ownerPort = 7102
+            targetPort = 7100
+        } else {
+            @Assert(true, ca > 0)
+        }
+        let pidOwner = asString(owner.rawExecute("CLUSTER", ["MYID"])) ?? ""
+        let pidTarget = asString(target.rawExecute("CLUSTER", ["MYID"])) ?? ""
+        // 手工迁移该槽：目标 IMPORTING → 源 MIGRATING → MIGRATE 键 → 各主 SETSLOT NODE 目标
+        target.rawExecute("CLUSTER", ["SETSLOT", slot.toString(), "IMPORTING", pidOwner])
+        owner.rawExecute("CLUSTER", ["SETSLOT", slot.toString(), "MIGRATING", pidTarget])
+        owner.rawExecute("MIGRATE", ["127.0.0.1", targetPort.toString(), key, "0", "5000"])
+        for (m in [pa, pb, pc]) {
+            m.rawExecute("CLUSTER", ["SETSLOT", slot.toString(), "NODE", pidTarget])
+        }
+        // cc 缓存仍指向旧主：命令触发 MOVED → refreshSlots → 新主重试成功
+        let v = cc.get(key)
+        @Assert(Some("mv1"), v)
+        cc.close()
+        pa.close()
+        pb.close()
+        pc.close()
     }
 }
