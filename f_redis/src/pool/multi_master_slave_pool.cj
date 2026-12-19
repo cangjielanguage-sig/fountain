@@ -1,0 +1,117 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+ */
+package fountain::f_redis.pool
+
+import std.collection.{ArrayList, HashMap}
+import std.time.*
+import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.exception.{PoolExhaustedException, RedisErrorException}
+import fountain::f_redis.ring.{HashRing, sameNodeOrThrow}
+
+/**
+ * 多主多从池：按**一致性哈希选分片**，每个分片是一个 `MasterSlavePool`（一主多从或一主无从）。
+ *
+ * 与 `MultiPool` 的区别：这里选中的不是一条连接池，而是一个**主从组**；
+ * 分片内的读写落点（active）由该组自己的 `MasterSlavePool` 决定（切换/判活都在组内）。
+ *
+ * 有键命令按哈希定位分片；无键命令在多节点上不可用（抛异常）。
+ */
+public class MultiMasterSlavePool {
+    private let ring = HashRing()
+    /** 分片表：key = 主节点 `host:port`；包内可见（`extend` 委派需要）。 */
+    let masters = HashMap<String, MasterSlavePool>()
+    private let initSize: Int64
+    private let minSize: Int64
+    private let maxSize: Int64
+    private let borrowTimeout: Duration
+    private let commandTimeout: ?Duration
+    private let checkOnCreation: Bool
+    private let checkOnBorrowing: Bool
+    private let checkOnReturning: Bool
+    private var closed = false
+
+    init(shards: Array<(EndpointConfig, Array<EndpointConfig>)>, initSize!: Int64 = 5, minSize!: Int64 = 5,
+         maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
+         commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
+         checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false) {
+        this.initSize = initSize
+        this.minSize = minSize
+        this.maxSize = maxSize
+        this.borrowTimeout = borrowTimeout
+        this.commandTimeout = commandTimeout
+        this.checkOnCreation = checkOnCreation
+        this.checkOnBorrowing = checkOnBorrowing
+        this.checkOnReturning = checkOnReturning
+        for ((master, slaves) in shards) {
+            addShard(master, slaves)
+        }
+    }
+
+    /** 增一个分片（主从组）；主地址已存在则忽略。 */
+    func addShard(master: EndpointConfig, slaves: Array<EndpointConfig>): Unit {
+        let peer = master.peer()
+        if (masters.contains(peer)) {
+            return
+        }
+        masters[peer] = MasterSlavePool(master, slaves, initSize: initSize, minSize: minSize,
+                                         maxSize: maxSize, borrowTimeout: borrowTimeout,
+                                         commandTimeout: commandTimeout,
+                                         checkOnCreation: checkOnCreation,
+                                         checkOnBorrowing: checkOnBorrowing,
+                                         checkOnReturning: checkOnReturning)
+        ring.addNode(peer)
+    }
+
+    /** 摘一个分片：先关池再摘环。 */
+    func removeShard(peer: String): Unit {
+        match (masters.get(peer)) {
+            case Some(p) => p.close()
+            case None => ()
+        }
+        masters.remove(peer)
+        ring.removeNode(peer)
+    }
+
+    /** 键所属分片（主节点 `host:port`）。 */
+    func peerOf(key: String): String {
+        match (ring.route(key)) {
+            case Some(p) => p
+            case None => throw RedisErrorException("hash ring is empty")
+        }
+    }
+
+    /** 包内：切换某个分片的 active（供测试与上层切换策略调用）。 */
+    func switchActiveOf(peer: String, host: String, port: UInt16): Unit {
+        match (masters.get(peer)) {
+            case Some(p) => p.switchActive(host, port)
+            case None => throw RedisErrorException("unknown shard: " + peer)
+        }
+    }
+
+    /** 多键命令要求同分片，返回该分片；否则抛错。 */
+    func requireSameNode(keys: Array<String>): String {
+        return sameNodeOrThrow(ring, keys)
+    }
+
+    public func isClosed(): Bool {
+        return closed
+    }
+
+    public func close(): Unit {
+        if (closed) {
+            return
+        }
+        closed = true
+        for ((_, p) in masters) {
+            p.close()
+        }
+        masters.clear()
+    }
+}

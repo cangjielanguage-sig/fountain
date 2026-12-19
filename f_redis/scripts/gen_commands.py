@@ -1442,6 +1442,24 @@ def delegate_helpers(kind):
                 '            throw e',
                 '        }',
                 '    }']
+    if kind == 'multimaster':
+        return ['    /** 有键命令：哈希定位到分片（MasterSlavePool）后在其 active 上执行。 */',
+                '    private func doExecuteKeyed<T>(key: String, body: (SingleClient) -> T): T {',
+                '        return doExecuteOn(peerOf(key), body)',
+                '    }',
+                '',
+                '    /** 在已定位的主从组上执行：借 active 连接，归还凭 (node, client)。 */',
+                '    private func doExecuteOn<T>(peer: String, body: (SingleClient) -> T): T {',
+                '        let (__node, __client) = masters[peer].borrow()',
+                '        try {',
+                '            let r = body(__client)',
+                '            masters[peer].release(__node, __client)',
+                '            return r',
+                '        } catch (e: Exception) {',
+                '            masters[peer].releaseAfterFailure(__node, __client)',
+                '            throw e',
+                '        }',
+                '    }']
     if kind == 'multi':
         return ['    /** 有键命令：哈希定位到子池后执行。 */',
                 '    private func doExecuteKeyed<T>(key: String, body: (SingleClient) -> T): T {',
