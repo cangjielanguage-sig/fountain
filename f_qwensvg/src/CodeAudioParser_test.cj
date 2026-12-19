@@ -127,8 +127,8 @@ public class CodeAudioParser_test {
     public func groupGainInheritance(): Unit {
         let svg = audioSvg(
             "<audio gainDb=\"2\">" +
-            "<cosine at=\"0s\" bins=\"0:1\"/>" +
-            "<g gainDb=\"-13\"><cosine at=\"0s\" bins=\"0:1\"/></g>" +
+            "<cosine at=\"0.032s\" bins=\"0:1\"/>" +
+            "<g gainDb=\"-13\"><cosine at=\"0.032s\" bins=\"0:1\"/></g>" +
             "</audio>"
         )
         let audio = CodeAudio.parse(svg).getOrThrow()

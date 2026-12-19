@@ -19,6 +19,28 @@ import std.collection.*
 import std.math.*
 import fountain::f_svg.*
 
+private let SUPPORTED_CSS_ANIMATED_PROPERTIES: Array<String> = [
+    "transform", "opacity", "visibility", "display", "fill", "stroke", "stroke-width",
+    "stroke-dasharray", "stroke-dashoffset", "stroke-opacity", "stroke-linecap", "stroke-linejoin",
+    "fill-opacity", "fill-rule", "stop-opacity", "color", "font-size", "font-weight",
+    "text-anchor", "x", "y", "cx", "cy", "r", "width", "height"
+]
+
+private func isSupportedCssProperty(property: String): Bool {
+    for (item in SUPPORTED_CSS_ANIMATED_PROPERTIES) {
+        if (item == property) {
+            return true
+        }
+    }
+    false
+}
+
+private func addWarningOnce(warnings: ArrayList<String>, message: String): Unit {
+    if (!warnings.contains(message)) {
+        warnings.add(message)
+    }
+}
+
 internal class CssDecl {
     let name: String
     let value: String
@@ -115,6 +137,9 @@ internal class CssAnimationSet {
     }
 
     static func parse(cssText: String): CssAnimationSet {
+        if (cssText.size > MAX_CSS_STYLE_BYTES) {
+            throw qwenInvalidAnimation("CSS 文本超出大小上限", path: "css.style")
+        }
         let cleaned = stripCssComments(cssText)
         let rules = ArrayList<CssKeyframesRule>()
         let animations = ArrayList<CssAnimation>()
@@ -148,7 +173,7 @@ internal class CssAnimationSet {
                     throw qwenInvalidAnimation("@keyframes ${name} 花括号不匹配", path: "css.keyframes.${name}")
                 }
                 let body = cleaned[cursor + 1..close]
-                let stops = parseKeyframesBody(name, body)
+                let stops = parseKeyframesBody(name, body, warnings)
                 rules.add(CssKeyframesRule(name, stops))
                 index = close + 1
                 continue
@@ -211,6 +236,20 @@ internal class CssAnimationSet {
             }
         }
         None
+    }
+
+    /** 基于文档收集未匹配选择器与缺失规则的告警（构造期调用一次）。 */
+    func collectDocumentWarnings(document: SvgDocument): Unit {
+        for (animation in this.animations) {
+            let targets = ArrayList<SvgElement>()
+            collectMatchingElements(document.root, animation.selector, targets, true)
+            if (targets.isEmpty()) {
+                addWarningOnce(this.warnings, "选择器未匹配任何元素: ${animation.selector}")
+            }
+            if (this.findRule(animation.name).isNone()) {
+                addWarningOnce(this.warnings, "动画缺少关键帧规则: ${animation.name}")
+            }
+        }
     }
 
     /** 在给定时间把全部 CSS 动画写入快照文档。 */
@@ -422,8 +461,13 @@ private func parseCssDeclarations(block: String): ArrayList<CssDecl> {
     decls
 }
 
-private func parseKeyframesBody(ruleName: String, body: String): ArrayList<CssKeyframeStop> {
+private func parseKeyframesBody(
+    ruleName: String,
+    body: String,
+    warnings: ArrayList<String>
+): ArrayList<CssKeyframeStop> {
     let stops = ArrayList<CssKeyframeStop>()
+    var offsetCount: Int64 = 0
     var index = 0
     while (index < body.size) {
         index = skipCssSpaces(body, index)
@@ -440,36 +484,77 @@ private func parseKeyframesBody(ruleName: String, body: String): ArrayList<CssKe
             throw qwenInvalidAnimation("@keyframes ${ruleName} 花括号不匹配", path: "css.keyframes.${ruleName}")
         }
         let decls = parseCssDeclarations(body[brace + 1..close])
+        if (decls.size > MAX_CSS_DECLARATIONS) {
+            throw qwenInvalidAnimation("关键帧块声明数量超出上限", path: "css.keyframes.${ruleName}")
+        }
         let map = HashMap<String, String>()
         for (decl in decls) {
             map.add(decl.name, decl.value)
+            if (!isSupportedCssProperty(decl.name)) {
+                addWarningOnce(warnings, "不支持的动画属性: ${decl.name}")
+            }
         }
         for (item in splitTopLevel(selectorText, b',')) {
-            let offset = parseKeyframeOffset(item, ruleName)
-            let copy = HashMap<String, String>()
-            for ((key, value) in map) {
-                copy.add(key, value)
+            offsetCount++
+            if (offsetCount > MAX_CSS_KEYFRAME_OFFSETS) {
+                throw qwenInvalidAnimation("关键帧偏移数量超出上限", path: "css.keyframes.${ruleName}")
             }
-            stops.add(CssKeyframeStop(offset, copy))
+            let offset = parseKeyframeOffset(item, ruleName)
+            stops.add(CssKeyframeStop(offset, map))
         }
         index = close + 1
     }
-    // 按偏移稳定升序
-    var i = 0
-    while (i < stops.size) {
-        var j = i
-        while (j > 0) {
-            if (stops[j - 1].offset <= stops[j].offset) {
-                break
-            }
-            let temp = stops[j - 1]
-            stops[j - 1] = stops[j]
-            stops[j] = temp
-            j--
-        }
-        i++
-    }
+    stableSortCssStops(stops)
     stops
+}
+
+/** 稳定归并排序，按偏移升序，O(k log k)。 */
+private func stableSortCssStops(stops: ArrayList<CssKeyframeStop>): Unit {
+    let n = stops.size
+    if (n <= 1) {
+        return
+    }
+    let src = stops.toArray()
+    let dst = Array<CssKeyframeStop>(n, {i => src[i]})
+    var width: Int64 = 1
+    while (width < n) {
+        var start: Int64 = 0
+        while (start < n) {
+            let mid = if (start + width < n) { start + width } else { n }
+            let end = if (start + 2 * width < n) { start + 2 * width } else { n }
+            var i = start
+            var j = mid
+            var k = start
+            while (i < mid && j < end) {
+                if (src[i].offset <= src[j].offset) {
+                    dst[k] = src[i]
+                    i++
+                } else {
+                    dst[k] = src[j]
+                    j++
+                }
+                k++
+            }
+            while (i < mid) {
+                dst[k] = src[i]
+                i++
+                k++
+            }
+            while (j < end) {
+                dst[k] = src[j]
+                j++
+                k++
+            }
+            start = end
+        }
+        for (t in 0..n) {
+            src[t] = dst[t]
+        }
+        width *= 2
+    }
+    for (t in 0..n) {
+        stops[t] = src[t]
+    }
 }
 
 private func parseKeyframeOffset(text: String, ruleName: String): Float64 {
@@ -554,10 +639,36 @@ internal func normalizeTimingFunction(text: String, path!: String = "css.animati
     }
 }
 
+private func validateCssDuration(seconds: Float64, token: String, path: String): Float64 {
+    if (seconds.isNaN() || seconds.isInf() || seconds > MAX_CSS_TIME_SECONDS) {
+        throw qwenInvalidAnimation("动画时长超出允许范围：${token}", path: path)
+    }
+    if (seconds < 0.0) {
+        throw qwenInvalidAnimation("动画时长不能为负：${token}", path: path)
+    }
+    if (seconds > 0.0 && seconds < MIN_CSS_POSITIVE_DURATION) {
+        throw qwenInvalidAnimation("动画时长低于最小正时长：${token}", path: path)
+    }
+    seconds
+}
+
+private func validateCssDelay(seconds: Float64, token: String, path: String): Float64 {
+    let magnitude = if (seconds < 0.0) { -seconds } else { seconds }
+    if (seconds.isNaN() || seconds.isInf() || magnitude > MAX_CSS_TIME_SECONDS) {
+        throw qwenInvalidAnimation("动画延迟超出允许范围：${token}", path: path)
+    }
+    seconds
+}
+
 private func parseTimeValue(text: String, path: String, allowNegative: Bool): Float64 {
-    match (qwenParseTimeSeconds(text, allowNegative: allowNegative)) {
-        case Some(value) => value
+    let value = match (qwenParseTimeSeconds(text, allowNegative: allowNegative)) {
+        case Some(seconds) => seconds
         case None => throw qwenInvalidAnimation("非法时间值：${text}", path: path)
+    }
+    if (allowNegative) {
+        validateCssDelay(value, text, path)
+    } else {
+        validateCssDuration(value, text, path)
     }
 }
 
@@ -568,8 +679,14 @@ private func parseIterationValue(text: String, path: String): Float64 {
     }
     match (qwenParseFloat(lower)) {
         case Some(value) =>
+            if (value.isNaN() || value.isInf()) {
+                throw qwenInvalidAnimation("非法迭代次数：${text}", path: path)
+            }
             if (value < 0.0) {
                 throw qwenInvalidAnimation("迭代次数不能为负：${text}", path: path)
+            }
+            if (value > MAX_CSS_ITERATION_COUNT) {
+                throw qwenInvalidAnimation("迭代次数超出允许范围：${text}", path: path)
             }
             value
         case None => throw qwenInvalidAnimation("非法迭代次数：${text}", path: path)
@@ -706,32 +823,22 @@ private func parseAnimationShorthand(part: String, path: String): CssParsedShort
         if (lower == "running" || lower == "paused") {
             continue
         }
-        // 时间值：必须带 s / ms 后缀，避免与纯数字迭代次数混淆
-        let hasTimeSuffix = lower.endsWith("ms") || (lower.endsWith("s") && !lower.contains("("))
-        if (hasTimeSuffix) {
-            match (qwenParseTimeSeconds(token, allowNegative: !durationSet)) {
-                case Some(seconds) =>
-                    if (!durationSet) {
-                        if (seconds < 0.0) {
-                            throw qwenInvalidAnimation("动画时长不能为负：${token}", path: path)
-                        }
-                        parsed.duration = seconds
-                        durationSet = true
-                    } else if (!delaySet) {
-                        parsed.delay = seconds
-                        delaySet = true
-                    }
-                    continue
-                case None => throw qwenInvalidAnimation("非法动画时间：${token}", path: path)
-            }
-        }
-        // 纯数字：若已有名称则可能是迭代次数，否则先按名称处理（数字名称合法）
-        if (!durationSet && isAllDigits(lower)) {
-            parsed.name = token
-            continue
-        }
         if (isNumberLike(lower)) {
             parsed.iterationCount = parseIterationValue(token, path)
+            continue
+        }
+        if (startsWithCssNumberLike(lower)) {
+            let value = match (qwenParseTimeSeconds(token, allowNegative: true)) {
+                case Some(seconds) => seconds
+                case None => throw qwenInvalidAnimation("非法动画时间：${token}", path: path)
+            }
+            if (!durationSet) {
+                parsed.duration = validateCssDuration(value, token, path)
+                durationSet = true
+            } else if (!delaySet) {
+                parsed.delay = validateCssDelay(value, token, path)
+                delaySet = true
+            }
             continue
         }
         if (parsed.name.isEmpty()) {
@@ -741,17 +848,12 @@ private func parseAnimationShorthand(part: String, path: String): CssParsedShort
     parsed
 }
 
-private func isAllDigits(text: String): Bool {
+private func startsWithCssNumberLike(text: String): Bool {
     if (text.isEmpty()) {
         return false
     }
-    for (i in 0..text.size) {
-        let ch = text[i]
-        if (ch < b'0' || ch > b'9') {
-            return false
-        }
-    }
-    true
+    let first = text[0]
+    (first >= b'0' && first <= b'9') || first == b'+' || first == b'-' || first == b'.'
 }
 
 private func isNumberLike(text: String): Bool {
@@ -826,7 +928,7 @@ private func parseLonghandKeywords(
                     lower == "alternate-reverse") {
                     result.add(lower)
                 } else {
-                    warnings.add("${path}: 未知关键字 ${part}")
+                    addWarningOnce(warnings, "${path}: 未知关键字 ${part}")
                     result.add(fallback)
                 }
             }
@@ -985,39 +1087,91 @@ private func evaluateKeyframes(rule: CssKeyframesRule, progress: Float64): HashM
     result
 }
 
+private class CssNumericToken {
+    let value: Float64
+    let unit: String
+
+    init(value: Float64, unit: String) {
+        this.value = value
+        this.unit = unit
+    }
+}
+
+private func parseCssNumericValue(text: String): ?CssNumericToken {
+    let trimmed = text.trimAscii()
+    if (trimmed.isEmpty()) {
+        return None
+    }
+    var i = 0
+    if (trimmed[i] == b'+' || trimmed[i] == b'-') {
+        i++
+    }
+    var digits = 0
+    while (i < trimmed.size && trimmed[i] >= b'0' && trimmed[i] <= b'9') {
+        i++
+        digits++
+    }
+    if (i < trimmed.size && trimmed[i] == b'.') {
+        i++
+        while (i < trimmed.size && trimmed[i] >= b'0' && trimmed[i] <= b'9') {
+            i++
+            digits++
+        }
+    }
+    if (digits == 0) {
+        return None
+    }
+    if (i < trimmed.size && (trimmed[i] == b'e' || trimmed[i] == b'E')) {
+        i++
+        if (i < trimmed.size && (trimmed[i] == b'+' || trimmed[i] == b'-')) {
+            i++
+        }
+        var expDigits = 0
+        while (i < trimmed.size && trimmed[i] >= b'0' && trimmed[i] <= b'9') {
+            i++
+            expDigits++
+        }
+        if (expDigits == 0) {
+            return None
+        }
+    }
+    let numericText = trimmed[0..i]
+    let unit = trimmed[i..]
+    for (j in 0..unit.size) {
+        let ch = unit[j]
+        let isLetter = (ch >= b'a' && ch <= b'z') || (ch >= b'A' && ch <= b'Z') || ch == b'%'
+        if (!isLetter) {
+            return None
+        }
+    }
+    match (qwenParseFloat(numericText)) {
+        case Some(value) =>
+            if (value.isNaN() || value.isInf()) {
+                None
+            } else {
+                Some(CssNumericToken(value, unit))
+            }
+        case None => None
+    }
+}
+
 private func interpolateCssValue(property: String, from: String, to: String, progress: Float64): String {
     if (property == "transform") {
         return interpolateCssTransform(from, to, progress)
     }
-    let a = qwenParseNumberStripUnit(from)
-    let b = qwenParseNumberStripUnit(to)
-    match ((a, b)) {
+    match ((parseCssNumericValue(from), parseCssNumericValue(to))) {
         case (Some(left), Some(right)) =>
-            if (from.trimAscii() == from.trimAscii() && !hasNonNumericText(from) && !hasNonNumericText(to)) {
-                return qwenFormatNumber(left + (right - left) * progress)
+            if (left.unit == right.unit) {
+                let value = left.value + (right.value - left.value) * progress
+                return qwenFormatNumber(value) + left.unit
             }
         case _ => ()
     }
     if (progress >= 1.0) { to } else { from }
 }
 
-private func hasNonNumericText(text: String): Bool {
-    let trimmed = text.trimAscii()
-    if (trimmed.isEmpty()) {
-        return true
-    }
-    let first = trimmed[0]
-    if (!((first >= b'0' && first <= b'9') || first == b'-' || first == b'+' || first == b'.')) {
-        return true
-    }
-    false
-}
-
 private func applyCssProperty(element: SvgElement, property: String, value: String): Unit {
-    if (property == "transform" || property == "opacity" || property == "visibility" ||
-        property == "display" || property == "fill" || property == "stroke" ||
-        property == "stroke-width" || property == "fill-opacity" ||
-        property == "stroke-opacity" || property == "stop-opacity") {
+    if (isSupportedCssProperty(property)) {
         element.setAttr(property, value)
     }
 }

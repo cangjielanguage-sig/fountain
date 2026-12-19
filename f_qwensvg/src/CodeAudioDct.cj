@@ -30,6 +30,93 @@ internal func codeAudioBasis(r: Int64, k: Int64, n: Int64): Float64 {
     window * cos(phase)
 }
 
+private let AUDIO_QUANT_EPSILON: Float64 = 1.0e-12
+
+/** 分组基础增益（整数 dB）。 */
+internal func audioGroupGainDb(groupMax: Float64): Float64 {
+    if (groupMax <= AUDIO_QUANT_EPSILON) {
+        0.0
+    } else {
+        ceil(20.0 * log(groupMax) / log(10.0))
+    }
+}
+
+/** 帧增益（dB）。 */
+internal func audioFrameGainDb(frameMax: Float64): Float64 {
+    if (frameMax <= AUDIO_QUANT_EPSILON) {
+        0.0
+    } else {
+        20.0 * log(frameMax) / log(10.0)
+    }
+}
+
+/** 帧相对分组基础增益的偏移，保证 <= 0。 */
+internal func audioFrameOffsetDb(frameMax: Float64, groupGainDb: Float64): Float64 {
+    if (frameMax <= AUDIO_QUANT_EPSILON) {
+        0.0
+    } else {
+        let offset = audioFrameGainDb(frameMax) - groupGainDb
+        if (offset > 0.0) { 0.0 } else { offset }
+    }
+}
+
+/** 以帧最大系数为基准的 q9 量化与 maxBins 选峰。 */
+internal func audioQuantizeFrame(
+    coefficients: Array<Float64>,
+    frameMax: Float64,
+    maxBins: Int64
+): ArrayList<AudioBin> {
+    let entries = ArrayList<AudioBin>()
+    let n = coefficients.size
+    if (frameMax <= AUDIO_QUANT_EPSILON) {
+        return entries
+    }
+    let qArray = Array<Int64>(n, repeat: 0)
+    let candidates = ArrayList<Int64>()
+    for (k in 0..n) {
+        let magnitude = abs(coefficients[k])
+        if (magnitude <= 0.0) {
+            continue
+        }
+        let ratio = magnitude / frameMax
+        var qMagnitude = Int64(round(9.0 * sqrt(ratio)))
+        if (qMagnitude > 9) { qMagnitude = 9 }
+        if (qMagnitude <= 0) {
+            continue
+        }
+        let signedQ = if (coefficients[k] < 0.0) { -qMagnitude } else { qMagnitude }
+        qArray[k] = signedQ
+        candidates.add(k)
+    }
+    if (maxBins > 0 && candidates.size > maxBins) {
+        for (i in 0..maxBins) {
+            var bestIndex = i
+            var bestMagnitude = abs(coefficients[candidates[i]])
+            for (j in i + 1..candidates.size) {
+                let magnitude = abs(coefficients[candidates[j]])
+                if (magnitude > bestMagnitude) {
+                    bestMagnitude = magnitude
+                    bestIndex = j
+                }
+            }
+            if (bestIndex != i) {
+                let temp = candidates[i]
+                candidates[i] = candidates[bestIndex]
+                candidates[bestIndex] = temp
+            }
+        }
+        for (i in maxBins..candidates.size) {
+            qArray[candidates[i]] = 0
+        }
+    }
+    for (k in 0..n) {
+        if (qArray[k] != 0) {
+            entries.add(AudioBin(k, qArray[k]))
+        }
+    }
+    entries
+}
+
 private class NoiseRng {
     private var state: UInt64
 
@@ -77,10 +164,15 @@ private func bandRange(band: BandEnvelope, n: Int64): Array<Int64> {
             low = 0
             high = to
         case (None, None) =>
-            low = Int64(floor(Float64(band.index) * Float64(n) / 11.0))
-            high = Int64(floor(Float64(band.index + 1) * Float64(n) / 11.0))
+            var idx = band.index
+            if (idx < 0) { idx = 0 }
+            if (idx > 10) { idx = 10 }
+            low = Int64(floor(Float64(idx) * Float64(n) / 11.0))
+            high = Int64(floor(Float64(idx + 1) * Float64(n) / 11.0))
     }
     if (low < 0) { low = 0 }
+    if (low > n) { low = n }
+    if (high < 0) { high = 0 }
     if (high > n) { high = n }
     if (high < low) { high = low }
     [low, high]
@@ -88,9 +180,18 @@ private func bandRange(band: BandEnvelope, n: Int64): Array<Int64> {
 
 internal func decodeCodeAudio(audio: CodeAudio, options: AudioDecodeOptions): Array<Float64> {
     let n = audio.windowN()
+    if (n <= 0 || n > MAX_AUDIO_WINDOW_N) {
+        throw qwenInvalidArgument("windowN 超出允许范围", path: "audio.decode.windowN")
+    }
     let length = audio.effectiveSamples()
+    if (length < 0 || length > MAX_AUDIO_SAMPLES) {
+        throw qwenInvalidArgument("采样点数超出允许范围", path: "audio.decode.samples")
+    }
     let inferred = audio.inferredSamples()
     let bufferLength = if (inferred > length) { inferred } else { length }
+    if (bufferLength > MAX_AUDIO_SAMPLES + 2 * MAX_AUDIO_WINDOW_N) {
+        throw qwenInvalidArgument("解码缓冲超出允许范围", path: "audio.decode.samples")
+    }
     let buffer = Array<Float64>(bufferLength, repeat: 0.0)
     let rng = NoiseRng(options.noiseSeed)
     for (frame in audio.frameList) {
@@ -159,6 +260,9 @@ private func writeAsciiBytes(buffer: Array<Byte>, offset: Int64, text: String): 
 }
 
 internal func encodeWavBytes(samples: Array<Float64>, sampleRate: Int64): Array<Byte> {
+    if (samples.size > MAX_AUDIO_SAMPLES) {
+        throw qwenInvalidArgument("WAV 采样数超出允许范围", path: "audio.wav.samples")
+    }
     let dataSize = samples.size * 2
     let total = 44 + dataSize
     let buffer = Array<Byte>(total, repeat: 0)
@@ -191,25 +295,19 @@ internal func encodeWavBytes(samples: Array<Float64>, sampleRate: Int64): Array<
     buffer
 }
 
-internal class FrameCoefficientEntry {
-    let bin: Int64
-    let value: Float64
-    let magnitude: Float64
-
-    init(bin: Int64, value: Float64) {
-        this.bin = bin
-        this.value = value
-        this.magnitude = abs(value)
-    }
-}
-
 internal func encodeCodeAudio(
     samples: Array<Float64>,
     sampleRate: Int64,
     options: CodeAudioEncodeOptions
 ): CodeAudio {
-    if (sampleRate <= 0) {
-        throw qwenInvalidArgument("采样率必须为正", path: "audio.encode.sampleRate")
+    if (sampleRate <= 0 || sampleRate > MAX_AUDIO_SAMPLE_RATE) {
+        throw qwenInvalidArgument("采样率超出允许范围", path: "audio.encode.sampleRate")
+    }
+    if (options.windowN <= 0 || options.windowN > MAX_AUDIO_WINDOW_N) {
+        throw qwenInvalidArgument("windowN 超出允许范围", path: "audio.encode.windowN")
+    }
+    if (samples.size > MAX_AUDIO_SAMPLES) {
+        throw qwenInvalidArgument("采样数超出允许范围", path: "audio.encode.samples")
     }
     for (index in 0..samples.size) {
         let value = samples[index]
@@ -264,75 +362,12 @@ internal func encodeCodeAudio(
                 groupMax = frameMaxSamples[i]
             }
         }
-        let groupGainDb = if (groupMax <= 1.0e-12) {
-            0.0
-        } else {
-            ceil(20.0 * log(groupMax) / log(10.0))
-        }
+        let groupGainDb = audioGroupGainDb(groupMax)
         for (mIndex in frameIndex..groupEnd) {
             let coeffs = allCoeffs[mIndex]
             let frameMax = frameMaxSamples[mIndex]
-            let frameGainDb = if (frameMax <= 1.0e-12) {
-                0.0
-            } else {
-                20.0 * log(frameMax) / log(10.0)
-            }
-            let offsetDb = if (frameMax <= 1.0e-12) { 0.0 } else { frameGainDb - groupGainDb }
-            let gainLinear = if (frameMax <= 1.0e-12) { 0.0 } else { pow(10.0, frameGainDb / 20.0) }
-            let quantized = ArrayList<FrameCoefficientEntry>()
-            if (gainLinear > 0.0) {
-                for (k in 0..n) {
-                    let value = coeffs[k]
-                    let magnitude = abs(value)
-                    if (magnitude <= 0.0) {
-                        continue
-                    }
-                    let ratio = magnitude / gainLinear
-                    var qMagnitude = Int64(round(9.0 * sqrt(ratio)))
-                    if (qMagnitude > 9) { qMagnitude = 9 }
-                    if (qMagnitude <= 0) { continue }
-                    let signedQ = if (value < 0.0) { -qMagnitude } else { qMagnitude }
-                    quantized.add(FrameCoefficientEntry(k, Float64(signedQ)))
-                }
-            }
-            // 保留幅度最大的 maxBins 个频点
-            if (options.maxBins > 0 && quantized.size > options.maxBins) {
-                // 按原始系数幅度降序选择
-                let selected = ArrayList<FrameCoefficientEntry>()
-                let used = HashMap<Int64, Bool>()
-                var pick: Int64 = 0
-                while (pick < options.maxBins && pick < quantized.size) {
-                    var bestIndex = -1
-                    var bestMagnitude = -1.0
-                    for (i in 0..quantized.size) {
-                        let entry = quantized[i]
-                        if (used.contains(entry.bin)) {
-                            continue
-                        }
-                        let magnitude = abs(coeffs[entry.bin])
-                        if (magnitude > bestMagnitude) {
-                            bestMagnitude = magnitude
-                            bestIndex = i
-                        }
-                    }
-                    if (bestIndex < 0) {
-                        break
-                    }
-                    let entry = quantized[bestIndex]
-                    used.add(entry.bin, true)
-                    selected.add(entry)
-                    pick++
-                }
-                quantized.clear()
-                for (item in selected) {
-                    quantized.add(item)
-                }
-            }
-            let entries = ArrayList<AudioBin>()
-            for (item in quantized) {
-                entries.add(AudioBin(item.bin, Int64(item.value)))
-            }
-            sortAudioBins(entries)
+            let offsetDb = audioFrameOffsetDb(frameMax, groupGainDb)
+            let entries = audioQuantizeFrame(coeffs, frameMax, options.maxBins)
             let hop = mIndex + 1
             let at = Float64(hop) * Float64(n) / Float64(sampleRate)
             frames.add(CosineFrame(at, offsetDb, groupGainDb, hop, entries, n, sampleRate))

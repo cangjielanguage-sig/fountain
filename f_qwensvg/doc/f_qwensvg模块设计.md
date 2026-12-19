@@ -211,6 +211,13 @@ public class AudioCodeBuilder {
 }
 ```
 
+## 5.1 资源与语义边界（审查修复后）
+
+- 音频上限：`sampleRate <= 192000`、`windowN <= 2048`、采样数 `<= 8,000,000`；解析超限 `InvalidAudio`，构造/编码/解码参数超限 `InvalidArgument`。`AudioCodeBuilder` 与 `CodeAudio.encode` 共用 `CodeAudioDct.cj` 中的 `audioGroupGainDb` / `audioFrameGainDb` / `audioFrameOffsetDb` / `audioQuantizeFrame`。
+- 数值往返：`noiseSeed` 按 `UInt64` 十进制无损序列化；极小非零 `peakThreshold`/时间/负增益偏移使用精确十进制格式，不被折叠为 `0`。
+- CSS 动画：支持属性集合见技术文档 §4.2；`duration`/`delay` 绝对值 ≤ `1e9`、正时长 ≥ `1e-9`、`iteration-count` ≤ `1,000,000`、`sample(time)` 限于 `0..1e9`；`<style>` ≤ 1,000,000 字节、单块偏移 ≤ 1024、声明 ≤ 256；无限 SMIL 使 `duration()` 返回正无穷；`sample()` 每次构建独立 `SvgTimeline`，CSS 告警在构造期冻结去重。
+- 并发：`QwenSvgDocument.image()` / `video()` / `language()` 的惰性缓存由 `Mutex` 保护；`CodeLanguage.strokeGuideSvg` 对所有属性值做 XML 属性转义。
+
 ## 6. 验收与测试点
 
 - 解析：统一 SVG 摘要计数、异常包装、`parse → toSvg → parse` 后四类视图一致。

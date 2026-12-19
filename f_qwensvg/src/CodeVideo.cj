@@ -38,14 +38,22 @@ private func maxFloat64(a: Float64, b: Float64): Float64 {
 public class CodeVideo {
     private let document: SvgDocument
     private let animationSet: CssAnimationSet
-    private let timeline: SvgTimeline
+    private let smilDuration: Float64
     private let cssDuration: Float64
 
     internal init(document: SvgDocument) {
         this.document = document
         this.animationSet = CssAnimationSet.parse(collectCssText(document))
-        this.timeline = SvgTimeline(document)
+        let timeline = SvgTimeline(document)
+        var smil = timeline.duration()
+        for (info in timeline.animations()) {
+            if (info.begin.isInf() || info.end.isInf()) {
+                smil = Float64.Inf
+            }
+        }
+        this.smilDuration = smil
         this.cssDuration = this.animationSet.totalDuration()
+        this.animationSet.collectDocumentWarnings(document)
     }
 
     /** 全部 `@keyframes` 规则。 */
@@ -74,15 +82,15 @@ public class CodeVideo {
 
     /** 所有动画（含 SMIL）总时长的最大值；存在无限迭代或无限 SMIL 时为正无穷。 */
     public func duration(): Float64 {
-        maxFloat64(this.cssDuration, this.timeline.duration())
+        maxFloat64(this.cssDuration, this.smilDuration)
     }
 
     /** 求值给定时刻的动画并返回新的 SVG 文档；不修改原文档。 */
     public func sample(time: Float64): SvgDocument {
-        if (time.isNaN() || time.isInf()) {
-            throw qwenInvalidArgument("采样时间必须是有限数", path: "video.sample")
+        if (time.isNaN() || time.isInf() || time < 0.0 || time > MAX_CSS_TIME_SECONDS) {
+            throw qwenInvalidArgument("采样时间超出允许范围", path: "video.sample")
         }
-        let snapshot = this.timeline.sample(time)
+        let snapshot = SvgTimeline(this.document).sample(time)
         this.animationSet.apply(snapshot, time)
         snapshot
     }

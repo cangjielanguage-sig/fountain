@@ -17,7 +17,19 @@ package fountain::f_qwensvg
 
 import std.collection.*
 import std.convert.*
+import std.math.*
 import fountain::f_svg.*
+
+/** 音频/动画资源上限（审查修复 #1/#12/#18）。 */
+internal let MAX_AUDIO_SAMPLE_RATE: Int64 = 192000
+internal let MAX_AUDIO_WINDOW_N: Int64 = 2048
+internal let MAX_AUDIO_SAMPLES: Int64 = 8000000
+internal let MAX_CSS_STYLE_BYTES: Int64 = 1000000
+internal let MAX_CSS_KEYFRAME_OFFSETS: Int64 = 1024
+internal let MAX_CSS_DECLARATIONS: Int64 = 256
+internal let MAX_CSS_ITERATION_COUNT: Float64 = 1000000.0
+internal let MAX_CSS_TIME_SECONDS: Float64 = 1000000000.0
+internal let MIN_CSS_POSITIVE_DURATION: Float64 = 1.0e-9
 
 /** 解析有限浮点数；空白与 NaN / Inf 视为非法。 */
 internal func qwenParseFloat(text: String): ?Float64 {
@@ -36,7 +48,7 @@ internal func qwenParseFloat(text: String): ?Float64 {
     }
 }
 
-/** 解析整数（十进制，可带正负号）。 */
+/** 解析整数（十进制，可带正负号）；溢出（含 Int64.MIN）返回 None。 */
 internal func qwenParseInt(text: String): ?Int64 {
     let trimmed = text.trimAscii()
     if (trimmed.isEmpty()) {
@@ -51,20 +63,51 @@ internal func qwenParseInt(text: String): ?Int64 {
     if (index >= trimmed.size) {
         return None
     }
-    var value: Int64 = 0
+    let limit: UInt64 = if (negative) { 0x8000000000000000u64 } else { 0x7FFFFFFFFFFFFFFFu64 }
+    var magnitude: UInt64 = 0
     while (index < trimmed.size) {
         let ch = trimmed[index]
         if (ch < b'0' || ch > b'9') {
             return None
         }
-        value = value * 10 + Int64(ch - b'0')
+        let digit = UInt64(ch - b'0')
+        if (magnitude > (limit - digit) / 10u64) {
+            return None
+        }
+        magnitude = magnitude * 10u64 + digit
         index++
     }
     if (negative) {
-        -value
+        if (magnitude == 0x8000000000000000u64) {
+            Int64.Min
+        } else {
+            -Int64(magnitude)
+        }
     } else {
-        value
+        Int64(magnitude)
     }
+}
+
+/** 解析无符号 64 位整数；负数/溢出/非法字符返回 None。 */
+internal func qwenParseUInt64(text: String): ?UInt64 {
+    let trimmed = text.trimAscii()
+    if (trimmed.isEmpty()) {
+        return None
+    }
+    let limit: UInt64 = 0xFFFFFFFFFFFFFFFFu64
+    var magnitude: UInt64 = 0
+    for (i in 0..trimmed.size) {
+        let ch = trimmed[i]
+        if (ch < b'0' || ch > b'9') {
+            return None
+        }
+        let digit = UInt64(ch - b'0')
+        if (magnitude > (limit - digit) / 10u64) {
+            return None
+        }
+        magnitude = magnitude * 10u64 + digit
+    }
+    Some(magnitude)
 }
 
 /** 解析带 s / ms 后缀（或纯数字秒）的时间值，用于 CSS 与音频时间。 */
@@ -124,7 +167,7 @@ internal func qwenFirstNumber(text: String): Float64 {
     var end = 0
     while (end < trimmed.size) {
         let ch = trimmed[end]
-        if (ch == b',' || ch == b' ' || ch == b'\t' || ch == b'\n') {
+        if (ch == b',' || ch == b' ' || ch == b'\t' || ch == b'\n' || ch == b'\r' || ch == b'\f') {
             break
         }
         end++
@@ -153,7 +196,64 @@ internal func qwenFormatNumber(value: Float64): String {
 }
 
 internal func qwenFormatTime(seconds: Float64): String {
-    "${qwenFormatNumber(seconds)}s"
+    "${qwenFormatPreciseNumber(seconds)}s"
+}
+
+/** 音频序列化专用数值格式化：常规值走 formatSvgNumber，极小非零值保留科学计数法避免被折叠为 0。 */
+internal func qwenFormatPreciseNumber(value: Float64): String {
+    if (value == 0.0) {
+        return "0"
+    }
+    let magnitude = if (value < 0.0) { -value } else { value }
+    if (magnitude >= 1.0e-6) {
+        return formatSvgNumber(value)
+    }
+    let scaled = Int64(round(value * 1.0e15))
+    if (scaled == 0) {
+        return "0"
+    }
+    let negative = scaled < 0
+    let absScaled = if (negative) { -scaled } else { scaled }
+    let digits = "${absScaled}"
+    let padded = StringBuilder()
+    for (_ in digits.size..15) {
+        padded.append("0")
+    }
+    padded.append(digits)
+    let all = padded.toString()
+    var end = all.size
+    while (end > 0 && all[end - 1] == b'0') {
+        end--
+    }
+    let builder = StringBuilder()
+    if (negative) {
+        builder.append("-")
+    }
+    builder.append("0.")
+    builder.append(all[0..end])
+    builder.toString()
+}
+
+/** XML 属性转义：防止属性闭合/元素注入并保证输出良构。 */
+internal func qwenEscapeXmlAttr(text: String): String {
+    let builder = StringBuilder()
+    for (i in 0..text.size) {
+        let ch = text[i]
+        if (ch == b'&') {
+            builder.append("&amp;")
+        } else if (ch == b'<') {
+            builder.append("&lt;")
+        } else if (ch == b'>') {
+            builder.append("&gt;")
+        } else if (ch == b'"') {
+            builder.append("&quot;")
+        } else if (ch == b'\'') {
+            builder.append("&apos;")
+        } else {
+            builder.append(text[i..i + 1])
+        }
+    }
+    builder.toString()
 }
 
 /** 按属性别名列表读取第一个存在的非空属性。 */
@@ -216,11 +316,21 @@ internal func qwenClassTokens(element: SvgElement): Array<String> {
     match (element.attr("class")) {
         case Some(value) =>
             let tokens = ArrayList<String>()
-            for (part in value.split(" ")) {
-                let token = part.trimAscii()
-                if (!token.isEmpty()) {
-                    tokens.add(token)
+            var start = -1
+            var index = 0
+            while (index <= value.size) {
+                let atEnd = index == value.size
+                let ch: Byte = if (atEnd) { 0 } else { value[index] }
+                let isSep = atEnd || ch == b' ' || ch == b'\t' || ch == b'\n' || ch == b'\r' || ch == b'\f'
+                if (isSep) {
+                    if (start >= 0) {
+                        tokens.add(value[start..index])
+                        start = -1
+                    }
+                } else if (start < 0) {
+                    start = index
                 }
+                index++
             }
             tokens.toArray()
         case None => Array<String>()

@@ -268,7 +268,11 @@ public class CodeLanguage {
         let builder = StringBuilder()
         builder.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"200\" viewBox=\"0 0 200 200\">")
         for (stroke in strokes) {
-            builder.append("<path class=\"median\" data-order=\"${stroke.order}\" d=\"${stroke.path}\" fill=\"none\" stroke=\"#202936\" stroke-width=\"2\"/>")
+            builder.append("<path class=\"median\" data-order=\"")
+            builder.append(stroke.order)
+            builder.append("\" d=\"")
+            builder.append(qwenEscapeXmlAttr(stroke.path))
+            builder.append("\" fill=\"none\" stroke=\"#202936\" stroke-width=\"2\"/>")
         }
         builder.append("</svg>")
         builder.toString()

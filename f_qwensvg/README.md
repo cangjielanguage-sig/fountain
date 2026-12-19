@@ -47,8 +47,10 @@ let png = image.renderPng(800, 600)
 ### CodeVideo：按时刻采样（SMIL + CSS @keyframes）
 
 ```cangjie
+import fountain::f_svg.SvgRenderOptions
+
 let frame = scene.video().sample(0.4)
-let png = scene.video().renderFramePng(0.4, width: 400, height: 300)
+let png = scene.video().renderFramePng(0.4, options: SvgRenderOptions(width: 400, height: 300))
 ```
 
 ### CodeLanguage：排版文本与书法笔顺

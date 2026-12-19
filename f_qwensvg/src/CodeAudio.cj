@@ -301,8 +301,24 @@ public class CodeAudio {
     /** 未显式声明采样点数时，由帧覆盖范围推断的输出长度。 */
     internal func inferredSamples(): Int64 {
         var result: Int64 = 0
+        let n = this.windowNValue
+        if (n <= 0) {
+            return 0
+        }
+        let maxHop = MAX_AUDIO_SAMPLES / n + 2
+        let maxEnd = MAX_AUDIO_SAMPLES + 2 * MAX_AUDIO_WINDOW_N
         for (frame in this.frameList) {
-            let end = (frame.hopIndex - 1) * this.windowNValue + 2 * this.windowNValue
+            if (frame.hopIndex < 1) {
+                continue
+            }
+            var hop = frame.hopIndex
+            if (hop > maxHop) {
+                hop = maxHop
+            }
+            let end = (hop - 1) * n + 2 * n
+            if (end > maxEnd) {
+                return maxEnd
+            }
             if (end > result) {
                 result = end
             }

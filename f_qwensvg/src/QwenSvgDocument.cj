@@ -17,6 +17,7 @@ package fountain::f_qwensvg
 
 import std.collection.*
 import std.fs.Path
+import std.sync.Mutex
 import fountain::f_svg.*
 
 private let QWEN_SMIL_TAGS: Array<String> = ["animate", "animateTransform", "animateMotion", "set"]
@@ -36,6 +37,7 @@ public class QwenSvgDocument {
     private var imageView: ?CodeImage = None
     private var videoView: ?CodeVideo = None
     private var languageView: ?CodeLanguage = None
+    private let viewLock = Mutex()
 
     private init(document: SvgDocument) {
         this.document = document
@@ -74,33 +76,33 @@ public class QwenSvgDocument {
     }
 
     public func image(): CodeImage {
-        match (this.imageView) {
-            case Some(value) => value
-            case None =>
-                let view = CodeImage(this.document)
-                this.imageView = Some(view)
-                view
+        synchronized(this.viewLock) {
+            match (this.imageView) {
+                case Some(_) => ()
+                case None => this.imageView = Some(CodeImage(this.document))
+            }
         }
+        this.imageView.getOrThrow()
     }
 
     public func video(): CodeVideo {
-        match (this.videoView) {
-            case Some(value) => value
-            case None =>
-                let view = CodeVideo(this.document)
-                this.videoView = Some(view)
-                view
+        synchronized(this.viewLock) {
+            match (this.videoView) {
+                case Some(_) => ()
+                case None => this.videoView = Some(CodeVideo(this.document))
+            }
         }
+        this.videoView.getOrThrow()
     }
 
     public func language(): CodeLanguage {
-        match (this.languageView) {
-            case Some(value) => value
-            case None =>
-                let view = CodeLanguage(this.document)
-                this.languageView = Some(view)
-                view
+        synchronized(this.viewLock) {
+            match (this.languageView) {
+                case Some(_) => ()
+                case None => this.languageView = Some(CodeLanguage(this.document))
+            }
         }
+        this.languageView.getOrThrow()
     }
 
     /** 所有 `<audio>` 视图。 */

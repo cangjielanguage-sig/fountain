@@ -21,7 +21,6 @@ import std.math.*
 private let BUILDER_PI: Float64 = 3.14159265358979323846
 private let BUILDER_TONE_FADE_SECONDS: Float64 = 0.005
 private let BUILDER_GROUP_SIZE: Int64 = 16
-private let BUILDER_EPSILON: Float64 = 1.0e-12
 
 private class BuilderTone {
     let frequency: Float64
@@ -102,14 +101,14 @@ public class AudioCodeBuilder {
         peakThreshold!: Float64 = 0.98,
         noiseSeed!: UInt64 = 0
     ) {
-        if (sampleRate <= 0) {
-            throw qwenInvalidArgument("采样率必须为正", path: "builder.sampleRate")
+        if (sampleRate <= 0 || sampleRate > MAX_AUDIO_SAMPLE_RATE) {
+            throw qwenInvalidArgument("采样率超出允许范围", path: "builder.sampleRate")
         }
-        if (windowN <= 0) {
-            throw qwenInvalidArgument("windowN 必须为正", path: "builder.windowN")
+        if (windowN <= 0 || windowN > MAX_AUDIO_WINDOW_N) {
+            throw qwenInvalidArgument("windowN 超出允许范围", path: "builder.windowN")
         }
-        if (samples < 0) {
-            throw qwenInvalidArgument("samples 不能为负", path: "builder.samples")
+        if (samples < 0 || samples > MAX_AUDIO_SAMPLES) {
+            throw qwenInvalidArgument("samples 超出允许范围", path: "builder.samples")
         }
         if (maxBins < 0) {
             throw qwenInvalidArgument("maxBins 不能为负", path: "builder.maxBins")
@@ -135,6 +134,7 @@ public class AudioCodeBuilder {
         amplitude!: Float64 = 1.0
     ): AudioCodeBuilder {
         validateToneArgs(this.sampleRateValue, frequency, at, duration, gainDb, amplitude, "builder.tone")
+        validateBuilderEndSample(this.sampleRateValue, at + duration, "builder.tone")
         this.toneList.add(BuilderTone(frequency, at, duration, gainDb, amplitude))
         this
     }
@@ -153,6 +153,7 @@ public class AudioCodeBuilder {
         for (frequency in frequencies) {
             validateToneArgs(this.sampleRateValue, frequency, at, duration, gainDb, amplitude, "builder.chord")
         }
+        validateBuilderEndSample(this.sampleRateValue, at + duration, "builder.chord")
         for (frequency in frequencies) {
             this.toneList.add(BuilderTone(frequency, at, duration, gainDb, amplitude))
         }
@@ -185,6 +186,7 @@ public class AudioCodeBuilder {
             parsed.add(BandKnot(time, db))
         }
         stableSortBuilderKnots(parsed)
+        validateBuilderEndSample(this.sampleRateValue, parsed[parsed.size - 1].time, "builder.band")
         match (fromBin) {
             case Some(value) =>
                 if (value < 0 || value > this.windowNValue) {
@@ -300,20 +302,11 @@ public class AudioCodeBuilder {
                     groupMax = frameMaxima[i]
                 }
             }
-            let groupGainDb = if (groupMax <= BUILDER_EPSILON) {
-                0.0
-            } else {
-                ceil(20.0 * log(groupMax) / log(10.0))
-            }
+            let groupGainDb = audioGroupGainDb(groupMax)
             for (mIndex in frameIndex..groupEnd) {
                 let frameMax = frameMaxima[mIndex]
-                let frameGainDb = if (frameMax <= BUILDER_EPSILON) {
-                    0.0
-                } else {
-                    20.0 * log(frameMax) / log(10.0)
-                }
-                let offsetDb = if (frameMax <= BUILDER_EPSILON) { 0.0 } else { frameGainDb - groupGainDb }
-                let entries = quantizeBuilderFrame(allCoeffs[mIndex], frameMax, this.maxBinsValue)
+                let offsetDb = audioFrameOffsetDb(frameMax, groupGainDb)
+                let entries = audioQuantizeFrame(allCoeffs[mIndex], frameMax, this.maxBinsValue)
                 let hop = mIndex + 1
                 let at = Float64(hop) * Float64(n) / Float64(fs)
                 frames.add(CosineFrame(at, offsetDb, groupGainDb, hop, entries, n, fs))
@@ -353,8 +346,22 @@ public class AudioCodeBuilder {
         if (endSeconds <= 0.0) {
             return 0
         }
-        let samples = Int64(ceil(endSeconds * Float64(this.sampleRateValue) - 1.0e-9))
+        let raw = endSeconds * Float64(this.sampleRateValue)
+        if (raw.isNaN() || raw.isInf() || raw > Float64(MAX_AUDIO_SAMPLES)) {
+            throw qwenInvalidArgument("音频时长超出允许范围", path: "builder.samples")
+        }
+        let samples = Int64(ceil(raw - 1.0e-9))
         if (samples < 0) { 0 } else { samples }
+    }
+}
+
+private func validateBuilderEndSample(sampleRate: Int64, endSeconds: Float64, path: String): Unit {
+    if (endSeconds.isNaN() || endSeconds.isInf() || endSeconds < 0.0) {
+        throw qwenInvalidArgument("事件结束时间非法", path: path)
+    }
+    let raw = endSeconds * Float64(sampleRate)
+    if (raw.isNaN() || raw.isInf() || raw > Float64(MAX_AUDIO_SAMPLES)) {
+        throw qwenInvalidArgument("音频时长超出允许范围", path: path)
     }
 }
 
@@ -400,60 +407,4 @@ private func stableSortBuilderKnots(knots: ArrayList<BandKnot>): Unit {
         }
         i++
     }
-}
-
-private func quantizeBuilderFrame(
-    coefficients: Array<Float64>,
-    frameMax: Float64,
-    maxBins: Int64
-): ArrayList<AudioBin> {
-    let entries = ArrayList<AudioBin>()
-    let n = coefficients.size
-    if (frameMax <= BUILDER_EPSILON) {
-        return entries
-    }
-    let qArray = Array<Int64>(n, repeat: 0)
-    let candidates = ArrayList<Int64>()
-    for (k in 0..n) {
-        let magnitude = abs(coefficients[k])
-        if (magnitude <= 0.0) {
-            continue
-        }
-        let ratio = magnitude / frameMax
-        var qMagnitude = Int64(round(9.0 * sqrt(ratio)))
-        if (qMagnitude > 9) { qMagnitude = 9 }
-        if (qMagnitude <= 0) {
-            continue
-        }
-        let signedQ = if (coefficients[k] < 0.0) { -qMagnitude } else { qMagnitude }
-        qArray[k] = signedQ
-        candidates.add(k)
-    }
-    if (maxBins > 0 && candidates.size > maxBins) {
-        for (i in 0..maxBins) {
-            var bestIndex = i
-            var bestMagnitude = abs(coefficients[candidates[i]])
-            for (j in i + 1..candidates.size) {
-                let magnitude = abs(coefficients[candidates[j]])
-                if (magnitude > bestMagnitude) {
-                    bestMagnitude = magnitude
-                    bestIndex = j
-                }
-            }
-            if (bestIndex != i) {
-                let temp = candidates[i]
-                candidates[i] = candidates[bestIndex]
-                candidates[bestIndex] = temp
-            }
-        }
-        for (i in maxBins..candidates.size) {
-            qArray[candidates[i]] = 0
-        }
-    }
-    for (k in 0..n) {
-        if (qArray[k] != 0) {
-            entries.add(AudioBin(k, qArray[k]))
-        }
-    }
-    entries
 }

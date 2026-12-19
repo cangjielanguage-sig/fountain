@@ -25,28 +25,68 @@ The module ships with the fountain repository; its version tracks the repository
 
 ## Quick start
 
+### Unified parsing
+
 ```cangjie
 import fountain::f_qwensvg.*
 
 let scene = QwenSvgDocument.parse(svgText)
+let summary = scene.summary()
+println("shapes=${summary.shapes}, glyphs=${summary.glyphs}, cosines=${summary.cosineFrames}")
+```
+
+### CodeImage: inspect and edit
+
+```cangjie
 let image = scene.image()
 image.setFill("petal", "#8e6bbf")
-let png = scene.image().renderPng(800, 600)
+image.setOpacity("glass", 0.6)
+let png = image.renderPng(800, 600)
+```
+
+### CodeVideo: sample SMIL + CSS @keyframes
+
+```cangjie
+import fountain::f_svg.SvgRenderOptions
 
 let frame = scene.video().sample(0.4)
+let png = scene.video().renderFramePng(0.4, options: SvgRenderOptions(width: 400, height: 300))
+```
+
+### CodeLanguage: typography and calligraphy strokes
+
+```cangjie
 let texts = scene.language().texts()
-let audio = scene.audio().getOrThrow()
+scene.language().setContent(0, "春眠不觉晓")
+let glyph = scene.language().glyphByCharacter("春").getOrThrow()
+let strokes = glyph.strokes()
+```
+
+### CodeAudio: C-DCT decode and WAV output
+
+```cangjie
+let audio = QwenSvgDocument.parse(audioSvg).audio().getOrThrow()
 let samples = audio.decode()
 let wav = audio.toWav()
+```
 
-// Pure-computation <audio> code: no PCM input required
-let tone = AudioCodeBuilder(sampleRate: 16000, windowN: 512, samples: 24000)
+### CodeAudio: encode PCM into an `<audio>` fragment
+
+```cangjie
+let code = CodeAudio.encode(samples, sampleRate: 16000)
+let audioTag = code.toSvg()
+```
+
+### CodeAudio: pure-computation `<audio>` code (no input audio)
+
+```cangjie
+let code = AudioCodeBuilder(sampleRate: 16000, windowN: 512, samples: 24000)
     .addTone(frequency: 523.25, at: 0.0, duration: 0.3, gainDb: -6.0)
     .addChord(frequencies: [261.63, 329.63, 392.0], at: 0.4, duration: 0.6)
     .addBandNoise(index: 0, knots: [(0.0, -36.0), (1.0, -30.0)])
     .build()
-let toneTag = tone.toSvg()
-let toneWav = tone.toWav()
+let audioTag = code.toSvg()
+let wav = code.toWav()
 ```
 
 ## Scope

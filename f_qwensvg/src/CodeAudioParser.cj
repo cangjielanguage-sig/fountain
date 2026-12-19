@@ -72,13 +72,9 @@ private func parseAudioBool(element: SvgElement, names: Array<String>, fallback:
 private func parseAudioSeed(element: SvgElement, path: String): UInt64 {
     match (qwenAttrAny(element, ["data-noise-seed", "noiseSeed"])) {
         case Some(text) =>
-            match (qwenParseInt(text)) {
-                case Some(value) =>
-                    if (value < 0) {
-                        throw qwenInvalidAudio("noiseSeed 不能为负", path: path)
-                    }
-                    UInt64(value)
-                case None => throw qwenInvalidAudio("noiseSeed 不是整数", path: path)
+            match (qwenParseUInt64(text)) {
+                case Some(value) => value
+                case None => throw qwenInvalidAudio("noiseSeed 不是合法无符号整数", path: path)
             }
         case None => 0u64
     }
@@ -213,20 +209,17 @@ internal func sortAudioBins(bins: ArrayList<AudioBin>): Unit {
 private func parseSingleAudio(audio: SvgElement): CodeAudio {
     let path = "audio"
     let sampleRate = parseAudioInt(audio, ["data-sr", "sample-rate", "sr"], 16000, path)
-    if (sampleRate <= 0) {
-        throw qwenInvalidAudio("采样率必须为正", path: path)
+    if (sampleRate <= 0 || sampleRate > MAX_AUDIO_SAMPLE_RATE) {
+        throw qwenInvalidAudio("采样率超出允许范围", path: path)
     }
     let windowN = parseAudioInt(audio, ["data-n", "n", "window-n"], 512, path)
-    if (windowN <= 0) {
-        throw qwenInvalidAudio("窗长 N 必须为正", path: path)
+    if (windowN <= 0 || windowN > MAX_AUDIO_WINDOW_N) {
+        throw qwenInvalidAudio("窗长 N 超出允许范围", path: path)
     }
-    let declaredRaw: Option<Int64> = match (qwenAttrAny(audio, ["data-samples", "samples"])) {
-        case Some(text) =>
-            let value = parseAudioInt(audio, ["data-samples", "samples"], 0, path)
-            Some(value)
-        case None => None
+    let declaredSamples = parseAudioInt(audio, ["data-samples", "samples"], 0, path)
+    if (declaredSamples > MAX_AUDIO_SAMPLES) {
+        throw qwenInvalidAudio("采样点数超出允许范围", path: path)
     }
-    let declaredSamples = declaredRaw ?? 0
     let profile = (qwenAttrAny(audio, ["data-profile", "profile"]) ?? "q9").trimAscii().toAsciiLower()
     if (profile != "q9") {
         throw qwenInvalidAudio("不支持的量化配置：${profile}", path: path)
@@ -248,7 +241,16 @@ private func parseSingleAudio(audio: SvgElement): CodeAudio {
             case Some(value) => value
             case None => throw qwenInvalidAudio("cosine 的 at 非法：${atText}", path: framePath)
         }
-        let hopIndex = Int64(round(at * Float64(sampleRate) / Float64(windowN)))
+        let maxHop = MAX_AUDIO_SAMPLES / windowN + 1
+        let maxAt = Float64(MAX_AUDIO_SAMPLES) / Float64(sampleRate) + Float64(windowN) / Float64(sampleRate)
+        if (at.isNaN() || at.isInf() || at > maxAt) {
+            throw qwenInvalidAudio("cosine 的 at 超出允许范围：${atText}", path: framePath)
+        }
+        let hopFloat = round(at * Float64(sampleRate) / Float64(windowN))
+        if (hopFloat.isNaN() || hopFloat.isInf() || hopFloat < 1.0 || hopFloat > Float64(maxHop)) {
+            throw qwenInvalidAudio("cosine 的 at 对应帧地址非法：${atText}", path: framePath)
+        }
+        let hopIndex = Int64(hopFloat)
         let gainOffsetDb = parseAudioFloat(cosine, ["gainOffsetDb", "gain-offset-db"], 0.0, framePath)
         let groupGain = findGroupGainDb(cosine, audio, baseGainDb, framePath)
         let binsText = cosine.attr("bins") ?? ""
@@ -266,13 +268,17 @@ private func parseSingleAudio(audio: SvgElement): CodeAudio {
             case Some(text) =>
                 match (qwenParseInt(text)) {
                     case Some(value) =>
-                        if (value < 0) {
-                            throw qwenInvalidAudio("band index 不能为负", path: bandPath)
+                        if (value < 0 || value > 10) {
+                            throw qwenInvalidAudio("band index 必须在 0..10 内", path: bandPath)
                         }
                         value
                     case None => throw qwenInvalidAudio("band index 不是整数", path: bandPath)
                 }
-            case None => autoIndex
+            case None =>
+                if (autoIndex > 10) {
+                    throw qwenInvalidAudio("band 自增序号超出 0..10", path: bandPath)
+                }
+                autoIndex
         }
         let envText = qwenAttrAny(band, ["env", "points"]) ?? ""
         let knots = parseBandKnots(envText, bandPath)
@@ -410,15 +416,15 @@ internal func audioToSvg(audio: CodeAudio): String {
     let builder = StringBuilder()
     builder.append("<audio xmlns=\"http://www.w3.org/2000/svg\" data-sr=\"${audio.sampleRate()}\"")
     builder.append(" data-samples=\"${audio.declaredSamples()}\" data-n=\"${audio.windowN()}\"")
-    builder.append(" data-profile=\"${audio.profile()}\" gainDb=\"${qwenFormatNumber(audio.baseGainDb())}\"")
+    builder.append(" data-profile=\"${audio.profile()}\" gainDb=\"${qwenFormatPreciseNumber(audio.baseGainDb())}\"")
     if (!audio.peakLimit()) {
         builder.append(" data-peak-limit=\"false\"")
     }
     if (audio.peakThreshold() != 0.98) {
-        builder.append(" data-peak-threshold=\"${qwenFormatNumber(audio.peakThreshold())}\"")
+        builder.append(" data-peak-threshold=\"${qwenFormatPreciseNumber(audio.peakThreshold())}\"")
     }
     if (audio.noiseSeed() != 0u64) {
-        builder.append(" data-noise-seed=\"${Int64(audio.noiseSeed())}\"")
+        builder.append(" data-noise-seed=\"${audio.noiseSeed()}\"")
     }
     builder.append(">")
     let frames = audio.frames()
@@ -431,11 +437,11 @@ internal func audioToSvg(audio: CodeAudio): String {
             }
             currentGain = frame.baseGainDb
             openGroup = true
-            builder.append("<g gainDb=\"${qwenFormatNumber(currentGain)}\">")
+            builder.append("<g gainDb=\"${qwenFormatPreciseNumber(currentGain)}\">")
         }
         builder.append("<cosine at=\"${qwenFormatTime(frame.at)}\"")
         if (frame.gainOffsetDb != 0.0) {
-            builder.append(" gainOffsetDb=\"${qwenFormatNumber(frame.gainOffsetDb)}\"")
+            builder.append(" gainOffsetDb=\"${qwenFormatPreciseNumber(frame.gainOffsetDb)}\"")
         }
         builder.append(" bins=\"${packBinsText(frame.entries())}\"/>")
     }
@@ -458,7 +464,7 @@ internal func audioToSvg(audio: CodeAudio): String {
             if (i > 0) {
                 builder.append(" ")
             }
-            builder.append("${qwenFormatNumber(knots[i].time)}:${qwenFormatNumber(knots[i].db)}")
+            builder.append("${qwenFormatPreciseNumber(knots[i].time)}:${qwenFormatPreciseNumber(knots[i].db)}")
         }
         builder.append("\"/>")
     }

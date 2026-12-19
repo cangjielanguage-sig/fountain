@@ -62,7 +62,10 @@ Qwen-SVG 把视觉、语言、音频统一到一份 SVG 代码文档中，使每
   - 解析规则块中的 `animation` 简写与 `animation-name` / `animation-duration` / `animation-delay` / `animation-timing-function` / `animation-iteration-count` / `animation-fill-mode` / `animation-direction` / `animation-play-state` 长写。
   - 支持的选择器：`#id`、`.class`、`tag`、`tag.class`、`#id.class` 及逗号分隔列表；带组合符时取最后一个简单选择器。
   - 时间函数：`linear`、`ease`、`ease-in`、`ease-out`、`ease-in-out`、`steps(n)`、`steps(n, end)`、`steps(n, start)`。
-  - 可插值属性：`transform`（`translate` 系列、`scale` 系列、`rotate`、`skewX` / `skewY`、`matrix` 数值逐项插值）、`opacity` 等数值属性；其他属性按离散关键帧取值。
+  - 可插值属性：`transform`（`translate` 系列、`scale` 系列、`rotate`、`skewX` / `skewY`、`matrix` 数值逐项插值）；带相同单位的数值属性（如 `opacity`、`stroke-width: 2px → 4px` 输出 `3px`）线性插值并保留单位，单位不同或非完整数值时按离散关键帧取值；`visibility` 等非数值属性按离散取值。
+  - 支持应用的表现属性集合：`transform`、`opacity`、`visibility`、`display`、`fill`、`stroke`、`stroke-width`、`stroke-dasharray`、`stroke-dashoffset`、`stroke-opacity`、`stroke-linecap`、`stroke-linejoin`、`fill-opacity`、`fill-rule`、`stop-opacity`、`color`、`font-size`、`font-weight`、`text-anchor`、`x`、`y`、`cx`、`cy`、`r`、`width`、`height`；其余属性忽略并在 `warnings()` 记录一次，未匹配任何元素的选择器与缺失的关键帧规则同样记入 `warnings()`。
+  - 数值上限：`<style>` 文本不超过 1,000,000 字节；单 `@keyframes` 块偏移数不超过 1024、声明数不超过 256；`duration`/`delay` 绝对值不超过 `1e9` 秒、正时长不小于 `1e-9` 秒；`iteration-count` 不超过 `1,000,000`；`sample(time)` 要求 `0 <= time <= 1e9`，超限分别抛 `InvalidAnimation` / `InvalidArgument`。
+  - 无限时长：任一无限 SMIL 动画（如 `repeatCount="indefinite"`）使 `CodeVideo.duration()` 返回正无穷；`sample()` 每次使用独立 `SvgTimeline`，不共享可变告警。
   - `CodeVideo.sample(time)` 返回合并 SMIL 与 CSS 动画后的新 `SvgDocument`（不修改原文档）；`renderFramePng(time, options)` 输出该时刻的 PNG。
   - `duration()` 取 SMIL 与有限 CSS 动画总时长的最大值；存在无限循环时返回正无穷。
 
@@ -135,18 +138,19 @@ x_m^{\text{main}}[n] = \sum_{k \in \mathcal{K}_m} \psi_{m,k}[n]\,\hat{a}_{m,k}
 
 | 元素 / 属性 | 规范名 | 别名（解析兼容） | 说明 |
 |---|---|---|---|
-| `<audio>` 采样率 | `data-sr` | `sample-rate`、`sr` | 默认 16000 Hz |
-| `<audio>` 采样点数 | `data-samples` | `samples` | 缺省按帧覆盖范围推断 |
-| `<audio>` 半窗长 | `data-n` | `n`、`window-n` | 默认 512，窗口 `2N` |
+| `<audio>` 采样率 | `data-sr` | `sample-rate`、`sr` | 默认 16000 Hz；范围 `1..192000` |
+| `<audio>` 采样点数 | `data-samples` | `samples` | 缺省按帧覆盖范围推断；上限 `8,000,000` |
+| `<audio>` 半窗长 | `data-n` | `n`、`window-n` | 默认 512（窗口 `2N`）；范围 `1..2048` |
 | `<audio>` 量化配置 | `data-profile` | `profile` | 目前仅 `q9`（默认） |
 | `<audio>` / `<g>` 组增益 | `gainDb` | `gain-db` | 默认 0 dB |
 | `<audio>` 限幅开关 | `data-peak-limit` | `peakLimit` | 默认开启 |
 | `<audio>` 限幅阈值 | `data-peak-threshold` | `peakThreshold` | 默认 0.98（满幅比例） |
-| `<audio>` 随机种子 | `data-noise-seed` | `noiseSeed` | 默认 0，背景噪声可复现 |
+| `<audio>` 随机种子 | `data-noise-seed` | `noiseSeed` | 默认 0，背景噪声可复现；`UInt64` 十进制无损往返 |
+| `<audio>` 序列化数值 | — | — | 极小正阈值/时间/负偏移保留非零值（不折叠为 `0`） |
 | `<cosine>` 帧地址 | `at` | — | 秒，支持 `s` / `ms`；`hopIndex = round(at·fs/N)` |
 | `<cosine>` 帧偏移增益 | `gainOffsetDb` | `gain-offset-db` | 相对所属组 `gainDb` |
 | `<cosine>` 频点系数 | `bins` | — | 段：`起始频点` + 最多 16 个系数；未写系数视为 0 |
-| `<band>` 频带序号 | `index` | `band` | 0–10；省略时按出现顺序 |
+| `<band>` 频带序号 | `index` | `band` | 必须为 0–10（含省略时的自增序号），越界抛 `InvalidAudio` |
 | `<band>` 包络结点 | `env` | `points` | `时间:dB` 列表，时间单位秒；首尾可外推为端点值 |
 
 频带与频点的映射：未显式给出 `from` / `to` 时，频带 `i` 覆盖 `[floor(i·N/11), floor((i+1)·N/11))`；可用 `from` / `to`（频点闭开区间）覆盖。
@@ -159,6 +163,8 @@ x_m^{\text{main}}[n] = \sum_{k \in \mathcal{K}_m} \psi_{m,k}[n]\,\hat{a}_{m,k}
 4. 背景成分：对每个频带，按包络在帧时间 `at` 处插值得到能量 dB，使用确定性伪随机序列（LCG）为「主系数为零且落在该频带内」的频点生成权重，并乘以对应 `gainDb`；对窗内采样求和。只处理存在包络的频带。
 5. 窗口重叠相加；取声明长度采样（若未声明则取缓冲自然长度）；开启限幅时按 `threshold / maxAbs` 整体缩放。
 6. `toWav()` 输出 16-bit 单声道 PCM WAV（RIFF 头 + 小端采样）。
+
+资源与边界（v1.3.2029 审查修复后）：`sampleRate <= 192000`、`windowN <= 2048`、采样数 `<= 8,000,000`；`<cosine at>` 必须使 `hopIndex >= 1` 且帧终点不超上限（否则 `InvalidAudio`）；畸形/溢出整数属性统一抛 `InvalidAudio` 而非算术异常；`AudioCodeBuilder` 与 `CodeAudio.encode` 共用同一 q9 分组增益/帧偏移/量化选峰实现。
 
 ### 6.5 编码流程（`CodeAudio.encode`）
 
