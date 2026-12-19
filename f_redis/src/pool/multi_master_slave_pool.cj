@@ -14,6 +14,7 @@ import std.convert.*
 import std.sync.*
 import std.time.*
 import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.client.SingleClient
 import fountain::f_redis.exception.{BroadcastException, PoolExhaustedException, RedisErrorException}
 import fountain::f_redis.ring.{HashRing, sameNodeOrThrow}
 
@@ -25,7 +26,7 @@ import fountain::f_redis.ring.{HashRing, sameNodeOrThrow}
  *
  * 有键命令按哈希定位分片；无键命令在多节点上不可用（抛异常）。
  */
-public class MultiMasterSlavePool {
+public class MultiMasterSlavePool <: UnavailableSwitch {
     private let ring = HashRing()
     /** 分片表：key = 主节点 `host:port`；包内可见（`extend` 委派需要）。 */
     let masters = HashMap<String, MasterSlavePool>()
@@ -216,14 +217,20 @@ public class MultiMasterSlavePool {
         let failed = ArrayList<(String, String)>()
         for (peer in order) {
             let pool = masters[peer]
-            let (node, client) = pool.borrow()
+            var held: ?(String, SingleClient) = None
             try {
+                let (node, client) = pool.borrow()
+                held = Some((node, client))
                 client.rawExecute(command, args)
                 succeeded.add(peer)
                 pool.release(node, client)
             } catch (e: Exception) {
+                // 借连接失败（分片池关闭/不可用）与命令失败同样记入 failed，不中断其余分片
                 failed.add((peer, e.message))
-                pool.releaseAfterFailure(node, client)
+                match (held) {
+                    case Some((node, client)) => pool.releaseAfterFailure(node, client)
+                    case None => ()
+                }
             }
         }
         if (!allowPartial && failed.size > 0) {

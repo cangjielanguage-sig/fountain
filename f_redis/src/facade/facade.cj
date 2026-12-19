@@ -18,7 +18,7 @@ import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.RedisErrorException
 import fountain::f_redis.resp.{Subscription, MultiSubscription}
 import fountain::f_redis.pool.{BroadcastResult, ClientPool, MasterSlavePool, MultiMasterSlavePool, MultiPool}
-import fountain::f_redis.sentinel.SentinelClient
+import fountain::f_redis.sentinel.{SentinelClient, StaticSentinelClient}
 
 /**
  * 一组主从拓扑：一个主节点 + 若干从节点。
@@ -29,13 +29,24 @@ import fountain::f_redis.sentinel.SentinelClient
  */
 public class MasterSlaves {
     public let master: EndpointConfig
-    public let replicas: ArrayList<EndpointConfig>
+    private let replicaList: ArrayList<EndpointConfig>
+
+    /** 从节点列表的防御性副本：外部对返回值增删改不会影响本对象（值语义）。 */
+    public prop replicas: ArrayList<EndpointConfig> {
+        get() {
+            let out = ArrayList<EndpointConfig>()
+            for (r in replicaList) {
+                out.add(r)
+            }
+            return out
+        }
+    }
 
     public init(master: EndpointConfig, replicas!: Array<EndpointConfig> = []) {
         this.master = master
-        this.replicas = ArrayList<EndpointConfig>()
+        this.replicaList = ArrayList<EndpointConfig>()
         for (r in replicas) {
-            this.replicas.add(r)
+            this.replicaList.add(r)
         }
     }
 }
@@ -198,7 +209,7 @@ public class Redis {
                                 initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
                                 borrowTimeout!: Duration = Duration.Max,
                                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
-                                checkOnReturning!: Bool = false): Command {
+                                checkOnReturning!: Bool = false): StaticSentinelClient {
         if (shards.size == 0) {
             throw RedisErrorException("static sentinel topology requires at least one shard")
         }
@@ -208,15 +219,20 @@ public class Redis {
             }
             let s = shards[0]
             if (s.replicas.size == 0) {
-                return ClientPool.regular(s.master, initSize: initSize, minSize: minSize, maxSize: maxSize,
-                                          borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
-                                          checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                                          checkOnReturning: checkOnReturning)
+                return StaticSentinelClient(ClientPool.regular(s.master, initSize: initSize, minSize: minSize,
+                                                               maxSize: maxSize, borrowTimeout: borrowTimeout,
+                                                               commandTimeout: commandTimeout,
+                                                               checkOnCreation: checkOnCreation,
+                                                               checkOnBorrowing: checkOnBorrowing,
+                                                               checkOnReturning: checkOnReturning))
             }
-            return MasterSlavePool(s.master, s.replicas.toArray(), initSize: initSize, minSize: minSize,
-                                   maxSize: maxSize, borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
-                                   checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                                   checkOnReturning: checkOnReturning)
+            return StaticSentinelClient(MasterSlavePool(s.master, s.replicas.toArray(),
+                                                        initSize: initSize, minSize: minSize,
+                                                        maxSize: maxSize, borrowTimeout: borrowTimeout,
+                                                        commandTimeout: commandTimeout,
+                                                        checkOnCreation: checkOnCreation,
+                                                        checkOnBorrowing: checkOnBorrowing,
+                                                        checkOnReturning: checkOnReturning))
         }
         var hasReplica = false
         for (s in shards) {
@@ -230,24 +246,32 @@ public class Redis {
             for (s in shards) {
                 cfgs.add(s.master)
             }
-            return MultiPool(cfgs, initSize: initSize, minSize: minSize, maxSize: maxSize,
-                             borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
-                             checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                             checkOnReturning: checkOnReturning, kickUnavailable: kickUnavailable)
+            return StaticSentinelClient(MultiPool(cfgs, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                                  borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
+                                                  checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                                                  checkOnReturning: checkOnReturning,
+                                                  kickUnavailable: kickUnavailable))
         }
         let tuples = ArrayList<(EndpointConfig, Array<EndpointConfig>)>()
         for (s in shards) {
             tuples.add((s.master, s.replicas.toArray()))
         }
-        return MultiMasterSlavePool(tuples.toArray(), initSize: initSize, minSize: minSize, maxSize: maxSize,
-                                    borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
-                                    checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                                    checkOnReturning: checkOnReturning, kickUnavailable: kickUnavailable)
+        return StaticSentinelClient(MultiMasterSlavePool(tuples.toArray(), initSize: initSize,
+                                                         minSize: minSize, maxSize: maxSize,
+                                                         borrowTimeout: borrowTimeout,
+                                                         commandTimeout: commandTimeout,
+                                                         checkOnCreation: checkOnCreation,
+                                                         checkOnBorrowing: checkOnBorrowing,
+                                                         checkOnReturning: checkOnReturning,
+                                                         kickUnavailable: kickUnavailable))
     }
 
     /** 多节点池无键命令广播（跨拓扑统一入口）：`MultiPool`/`MultiMasterSlavePool` 的 `broadcast`。 */
     public static func broadcast(client: Command, command: String, args: Array<String>,
                                  allowPartial!: Bool = false): BroadcastResult {
+        if (let w: StaticSentinelClient <- client) {
+            return Redis.broadcast(w.innerCommand(), command, args, allowPartial: allowPartial)
+        }
         if (let mp: MultiPool <- client) {
             return mp.broadcast(command, args, allowPartial: allowPartial)
         }

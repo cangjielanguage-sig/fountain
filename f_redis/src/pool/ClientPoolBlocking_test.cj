@@ -151,4 +151,63 @@ public class ClientPoolBlocking_test {
         p.close()
         fake.close()
     }
+
+    /** 规格「超时不归还」：阻塞命令读超时后连接判死并经失败归还销毁，下次借出重建。 */
+    @TestCase
+    public func blockingTimeoutDiscardsConnection(): Unit {
+        let fake = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "BLPOP") { "" }   // 不回包 → 读超时
+            else { "+OK\r\n" }
+        })
+        let p = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 0, minSize: 0,
+                                   maxSize: 4, commandTimeout: Some(150 * Duration.millisecond),
+                                   checkOnBorrowing: false)
+        let (node, c) = p.borrowBlocking()
+        var timedOut = false
+        try {
+            let _v = c.blpop(["l"], 1 * Duration.millisecond)
+        } catch (e: Exception) {
+            timedOut = true
+        }
+        @Assert(true, timedOut)
+        p.releaseBlockingAfterFailure(node, c)
+        @Assert(true, c.isClosed())
+        let (node2, c2) = p.borrowBlocking()
+        @Assert(node, node2)
+        @Assert(true, fake.accepted.load() >= 2)
+        p.releaseBlocking(node2, c2)
+        p.close()
+        fake.close()
+    }
+
+    /** 规格「检查失败」：归还前 PING 失败销毁连接，但本次命令结果照常返回，池由容量重建。 */
+    @TestCase
+    public func returnCheckFailureDestroysConnectionAndKeepsResult(): Unit {
+        let failPing = AtomicBool(false)
+        let fake = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") {
+                if (failPing.load()) { "" } else { "+PONG\r\n" }
+            } else if (c == "GET") { "$2\r\nok\r\n" }
+            else { "+OK\r\n" }
+        })
+        let p = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 0, minSize: 0,
+                                   maxSize: 4, commandTimeout: Some(150 * Duration.millisecond),
+                                   checkOnBorrowing: false)
+        let (node, c) = p.borrowBlocking()
+        let v = c.get("k")
+        // 本次命令结果在归还检查之前已取得，不受检查失败影响
+        @Assert(Some("ok"), v)
+        failPing.store(true)
+        p.releaseBlocking(node, c)
+        @Assert(true, c.isClosed())
+        failPing.store(false)
+        let (node2, c2) = p.borrowBlocking()
+        @Assert(true, fake.accepted.load() >= 2)
+        p.releaseBlocking(node2, c2)
+        p.close()
+        fake.close()
+    }
 }

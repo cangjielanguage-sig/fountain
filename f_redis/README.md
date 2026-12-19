@@ -85,14 +85,13 @@ let multi = MultiSubscription([cfgA, cfgB])   // 每节点一条；任一断开 
 ## 不支持
 
 - **TLS**：未实现 `net.tls` 连接（`EndpointConfig` 仅 TCP）。
-- **`ASK` 重定向**：`ClusterClient` 的 `Command` 委派层只处理 `MOVED`（刷新槽表重试）；`ASK` 需要同连接先发 `ASKING`，委派层拿不到"同连接"语义，抛回原异常。
 - **多键跨槽**：集群客户端多键命令要求同槽（否则 `CrossSlotException`）；`MultiPool` 要求同节点。
 - **无键命令多节点执行**：见上。
 
 ## 测试
 
 ```bash
-cjpm test                                  # 258 条测试：240 假服务端单测 + 18 真实集成（集成在 F_REDIS_SMOKE≠1 时直接返回）
+cjpm test                                  # 270 条测试：252 假服务端单测 + 18 真实集成（集成在 F_REDIS_SMOKE≠1 时直接返回）
 bash scripts/smoke_real_redis.sh           # 真实 redis-server 8.12.2 全量：起实例 → F_REDIS_SMOKE=1 cjpm test → 清理
 ```
 

@@ -3,6 +3,7 @@ package fountain::f_redis.pool
 import fountain::f_base.UnsafeBytes
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.PoolExhaustedException
+import std.collection.ArrayList
 import std.net.*
 import std.sync.*
 import std.time.*
@@ -73,5 +74,58 @@ public class ClientPoolRegular_test {
         }
         @Assert(true, failed)
         server.close()
+    }
+
+    /** 规格「单节点并发」：多线程并发借还，连接不共享且并发数/常驻连接数不超过 maxSize。 */
+    @TestCase
+    public func concurrentBorrowsStayWithinMaxSize(): Unit {
+        let fake = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "GET") { "$1\r\nv\r\n" }
+            else { "+OK\r\n" }
+        })
+        let p = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 0, minSize: 0,
+                                   maxSize: 2, borrowTimeout: 500 * Duration.millisecond,
+                                   commandTimeout: Some(1 * Duration.second), checkOnBorrowing: false)
+        let active = AtomicInt64(0)
+        let violations = AtomicInt64(0)
+        let failures = AtomicInt64(0)
+        let done = AtomicInt64(0)
+        for (_ in 0..4) {
+            spawn {
+                for (_ in 0..4) {
+                    try {
+                        let c = p.borrowRaw()
+                        let now = active.fetchAdd(1) + 1
+                        if (now > 2) {
+                            violations.fetchAdd(1)
+                        }
+                        let v = c.get("k")
+                        if (v != Some("v")) {
+                            failures.fetchAdd(1)
+                        }
+                        sleep(20 * Duration.millisecond)
+                        active.fetchSub(1)
+                        p.releaseClient(c)
+                    } catch (e: Exception) {
+                        failures.fetchAdd(1)
+                    }
+                }
+                done.fetchAdd(1)
+            }
+        }
+        for (_ in 0..400) {
+            if (done.load() == 4) {
+                break
+            }
+            sleep(10 * Duration.millisecond)
+        }
+        @Assert(4, done.load())
+        @Assert(0, violations.load())
+        @Assert(0, failures.load())
+        @Assert(true, fake.accepted.load() <= 2)
+        p.close()
+        fake.close()
     }
 }

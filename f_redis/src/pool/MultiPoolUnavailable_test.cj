@@ -111,7 +111,8 @@ public class MultiPoolUnavailable_test {
             if (p == peerA && keyA.size == 0) { keyA = k }
             if (p == peerB && keyB.size == 0) { keyB = k }
         }
-        @Assert(Some("A"), pool.get(keyA))
+        // 读分流：A 分片有可达从节点 a2 → 只读带键命令读从
+        @Assert(Some("a"), pool.get(keyA))
         pool.markUnavailable(peerA)
         var failed = false
         try {
@@ -123,6 +124,8 @@ public class MultiPoolUnavailable_test {
         @Assert(Some("B"), pool.get(keyB))
         pool.markUnavailable(peerA, unavailable: false)
         @Assert(false, pool.isUnavailable(peerA))
+        // 恢复后重建主从分片：写走主并记录读己之写，同线程读回主；新线程读仍分流到从
+        @Assert(true, pool.set(keyA, "v"))
         @Assert(Some("A"), pool.get(keyA))
         pool.close()
         a.close()

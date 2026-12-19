@@ -74,6 +74,40 @@ public class Pipeline_test {
         server.close()
     }
 
+    /** 规格：流水线执行 MULTI / 命令 / EXEC 时，EXEC 数组逐项对应且内嵌错误元素不丢失。 */
+    @TestCase
+    public func transactionExecPreservesElementErrors(): Unit {
+        let (server, port) = serve("%1\r\n+proto\r\n:3\r\n+PONG\r\n+OK\r\n+QUEUED\r\n*3\r\n+OK\r\n:2\r\n-ERR bad element\r\n")
+        let r = Resp(EndpointConfig("127.0.0.1", port))
+        let cmds: Array<(String, Array<String>)> = [
+            pair("MULTI", []), pair("INCR", ["k"]), pair("EXEC", [])
+        ]
+        let replies = r.pipeline(cmds)
+        @Assert(3, replies.size)
+        if (let exec: ReplyArray <- replies[2]) {
+            @Assert(3, exec.items.size)
+            if (let ok: ReplySimple <- exec.items[0]) {
+                @Assert("OK", ok.text)
+            } else {
+                @Fail("EXEC[0] 应为简单串")
+            }
+            if (let n: ReplyInteger <- exec.items[1]) {
+                @Assert(2, n.value)
+            } else {
+                @Fail("EXEC[1] 应为整数")
+            }
+            if (let err: ReplyError <- exec.items[2]) {
+                @Assert("ERR bad element", err.message)
+            } else {
+                @Fail("EXEC[2] 的错误元素被丢失")
+            }
+        } else {
+            @Fail("EXEC 应返回数组")
+        }
+        r.close()
+        server.close()
+    }
+
     @TestCase
     public func emptyPipelineDoesNothing(): Unit {
         let (server, port) = serve("%1\r\n+proto\r\n:3\r\n+PONG\r\n")

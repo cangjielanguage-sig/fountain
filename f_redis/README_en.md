@@ -85,14 +85,13 @@ let multi = MultiSubscription([cfgA, cfgB])   // one connection per node; any di
 ## Not supported
 
 - **TLS**: no `net.tls` transport (`EndpointConfig` is TCP only).
-- **`ASK` redirection**: the `Command` delegation layer in `ClusterClient` handles `MOVED` (refresh slots and retry) only. `ASK` requires `ASKING` on the same connection, which the delegation layer cannot express, so the original exception is rethrown.
 - **Cross-slot multi-key commands**: cluster clients require all keys in one slot (`CrossSlotException`); `MultiPool` requires keys on the same node.
 - **Keyless commands on multi-node pools**: see above.
 
 ## Testing
 
 ```bash
-cjpm test                                  # 258 tests: 240 fake-server unit tests + 18 real integration tests (integration returns early unless F_REDIS_SMOKE=1)
+cjpm test                                  # 270 tests: 252 fake-server unit tests + 18 real integration tests (integration returns early unless F_REDIS_SMOKE=1)
 bash scripts/smoke_real_redis.sh           # full real redis-server 8.12.2 run: start instances -> F_REDIS_SMOKE=1 cjpm test -> cleanup
 ```
 

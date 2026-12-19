@@ -52,7 +52,7 @@ protected class MasterSlave {
  * 切换时为目标节点按配置**新建**一个池，替换引用后关闭旧池。
  * 读写路径：现阶段 active 是唯一可用节点（读分流见 design §14.4，尚未实现）。
  */
-public class MasterSlavePool {
+public class MasterSlavePool <: UnavailableSwitch {
     private let pool: AtomicReference<ClientPool>
     private let active: AtomicReference<Box<String>>
     private let hosts: HashMap<String, MasterSlave>

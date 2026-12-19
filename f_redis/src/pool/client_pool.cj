@@ -21,7 +21,7 @@ import fountain::f_pool.Pool
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.resp.Reply
 import fountain::f_redis.config.EndpointConfig
-import fountain::f_redis.exception.PoolExhaustedException
+import fountain::f_redis.exception.{PoolExhaustedException, RedisErrorException, UnavailableNodeException}
 import fountain::f_redis.resp.Resp
 
 /**
@@ -40,7 +40,7 @@ import fountain::f_redis.resp.Resp
  * `checkOnBorrowing = true`（借出时 `PING`）；归还检查普通池默认 `false`（省一次 RTT）、
  * 阻塞池默认 `true`（阻塞连接最易被服务端 timeout 掐断，归还前 `PING` 判活）。
  */
-public class ClientPool {
+public class ClientPool <: UnavailableSwitch {
     private let pool: Pool<SingleClient>
     private let borrowTimeout: Duration
     private let endpoint: String
@@ -50,6 +50,8 @@ public class ClientPool {
     private var blocking: ?Pool<SingleClient> = None
     private let blockingMutex = Mutex()
     private let blockingReady = AtomicBool(false)
+    /** 手动节点不可用标记（静态哨兵单主拓扑的手动主开关）：置位后借出/阻塞借出均抛 UnavailableNodeException。 */
+    private let primaryDown = AtomicBool(false)
 
     private init(config: EndpointConfig, initSize: Int64, minSize: Int64, maxSize: Int64,
                  borrowTimeout: Duration, commandTimeout: ?Duration,
@@ -123,6 +125,9 @@ public class ClientPool {
 
     /** 借一条**阻塞专用**连接：池不预热、借不到 100ms 内快速失败。 */
     public func borrowBlocking(): (String, SingleClient) {
+        if (primaryDown.load()) {
+            throw UnavailableNodeException(endpoint)
+        }
         if (pool.isClosed()) {
             throw PoolExhaustedException(endpoint + " pool is closed")
         }
@@ -169,6 +174,9 @@ public class ClientPool {
     }
 
     public func borrowRaw(): SingleClient {
+        if (primaryDown.load()) {
+            throw UnavailableNodeException(endpoint)
+        }
         if (pool.isClosed()) {
             throw PoolExhaustedException(endpoint + " pool is closed")
         }
@@ -244,6 +252,18 @@ public class ClientPool {
             client.close()
         }
         pool.giveBack(client)
+    }
+
+    /** 手动主/节点开关：仅接受本池地址；置位后所有借出（含 rawExecute）立即失败并指明节点，恢复后正常。 */
+    public func markUnavailable(peer: String, unavailable!: Bool = true): Unit {
+        if (peer != endpoint) {
+            throw RedisErrorException("unknown node in single-node pool: " + peer)
+        }
+        primaryDown.store(unavailable)
+    }
+
+    public func isUnavailable(peer: String): Bool {
+        return peer == endpoint && primaryDown.load()
     }
 
     public func isClosed(): Bool {

@@ -1148,7 +1148,15 @@ def emit_cj():
         print('emitted', iface, len(rows))
     open(os.path.join(CJ_SRC, 'command.cj'), 'w', encoding='utf-8').write(command_root(GROUPS))
     open(os.path.join(CJ_SRC, 'unavailable.cj'), 'w', encoding='utf-8').write(unavailable_class(all_rows))
-    print('emitted UnavailableNodeCommand', len(all_rows))
+    # 计数守护：599 条命令 + 15 个便捷变体方法 = 614 个接口方法（command-api 规格口径），且方法名唯一
+    variants = _variant_meta()
+    total = len(all_rows) + len(variants)
+    if len(all_rows) != 599 or len(variants) != 15 or total != 614:
+        raise SystemExit(f'command method count mismatch: {len(all_rows)} + {len(variants)} = {total} (expected 599 + 15 = 614)')
+    names = [r[1] for r in all_rows] + [m['name'] for m in variants]
+    if len(set(names)) != len(names):
+        raise SystemExit('duplicate command method names across interfaces and variants')
+    print('emitted UnavailableNodeCommand', len(all_rows), '+ variants', len(variants), '= total', total)
 
 
 
@@ -1720,11 +1728,19 @@ def delegate_variant_lines(kind):
                 out.append('        return doExecuteMaster({ c: SingleClient => c.' + call + ' })')
             else:
                 out.append('        return doExecuteRead(Some(' + key + '), { c: SingleClient => c.' + call + ' })')
-        elif kind in ('multi', 'multimaster'):
+        elif kind == 'multi':
             out.append('        return doExecuteKeyed(' + key + ', { c: SingleClient => c.' + call + ' })')
+        elif kind == 'multimaster':
+            out.append('        let __peer = peerOf(' + key + ')')
+            if m['is_write']:
+                out.append('        let __r = doExecuteOn(__peer, { c: SingleClient => c.' + call + ' })')
+                out.append('        masters[__peer].markWriteKey(' + key + ')')
+                out.append('        return __r')
+            else:
+                out.append('        return doExecuteReadOn(__peer, Some(' + key + '), { c: SingleClient => c.' + call + ' })')
         elif kind == 'cluster':
             out.append('        return doExecuteKeyed(' + key + ', { shard: Command => shard.' + call + ' })')
-        elif kind == 'sentinel':
+        elif kind in ('sentinel', 'wrapper'):
             out.append('        return doExecute({ shard: Command => shard.' + call + ' })')
         out.append('    }')
         out.append('')
@@ -1744,7 +1760,7 @@ def delegate_method(r, kind):
     call = r[1] + '(' + ', '.join(args) + ')'
     out = []
     out.append('    public func ' + r[1] + '(' + params + '): ' + ret + ' {')
-    if kind == 'sentinel':
+    if kind in ('sentinel', 'wrapper'):
         out.append('        return doExecute({ shard: Command => shard.' + call + ' })')
         out.append('    }')
         return out
@@ -1838,6 +1854,68 @@ def delegate_method(r, kind):
                 out.append('        return doExecuteRead(None, { c: SingleClient => c.' + call + ' })')
         out.append('    }')
         return out
+    elif kind == 'multimaster':
+        if cmd == 'KEYS':
+            # 全库键遍历（一次性模式）：逐分片主节点 KEYS 并去重
+            out.append('        let __out = ArrayList<String>()')
+            out.append('        for ((_, __mp) in masters) {')
+            out.append('            for (__k in __mp.keys(pattern)) {')
+            out.append('                if (!__out.contains(__k)) { __out.add(__k) }')
+            out.append('            }')
+            out.append('        }')
+            out.append('        return __out')
+            out.append('    }')
+            return out
+        pos = [d for d in parts if '!:' not in d]
+        keys_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<String>'), None)
+        KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'newkey', 'destkey', 'source', 'destination')
+        key_names = [d.split(':')[0].strip() for d in pos
+                     if d.split(':')[1].strip() in ('String', '?String')
+                     and d.split(':')[0].strip() in KEY_PARAM_NAMES]
+        if keys_arr is None and len(key_names) == 0:
+            out.append('        throw RedisErrorException("' + cmd + ' is not supported on a multi-node pool")')
+            out.append('    }')
+            return out
+        if keys_arr is not None or len(key_names) > 1:
+            out.append('        let __allKeys = ArrayList<String>()')
+            if keys_arr is not None:
+                out.append('        for (__k in keys) { __allKeys.add(__k) }')
+            for kn in key_names:
+                out.append('        __allKeys.add(' + kn + ')')
+            out.append('        let __peer = requireSameNode(__allKeys.toArray())')
+        else:
+            out.append('        let __peer = peerOf(' + key_names[0] + ')')
+        if blocking:
+            out.append('        return doExecuteBlockingOn(__peer, { c: SingleClient => c.' + call + ' })')
+            out.append('    }')
+            return out
+        e = EXTRA_CACHE['data'].get(cmd)
+        flags = (e.get('command_flags') or []) if e else []
+        is_write = 'write' in flags
+        is_readonly = ('readonly' in flags) and not is_write
+        FIXED_MASTER = {'KEYS', 'SCAN', 'MULTI', 'EXEC', 'DISCARD', 'WATCH', 'UNWATCH', 'SELECT', 'PING'}
+        if cmd in FIXED_MASTER or not (is_write or is_readonly):
+            out.append('        return doExecuteOn(__peer, { c: SingleClient => c.' + call + ' })')
+        elif is_write:
+            out.append('        let __r = doExecuteOn(__peer, { c: SingleClient => c.' + call + ' })')
+            if keys_arr is not None:
+                out.append('        masters[__peer].markWriteKeys(keys)')
+            elif len(key_names) > 1:
+                for kn in key_names:
+                    out.append('        masters[__peer].markWriteKey(' + kn + ')')
+            else:
+                out.append('        masters[__peer].markWriteKey(' + key_names[0] + ')')
+            out.append('        return __r')
+        else:
+            if keys_arr is not None:
+                out.append('        return doExecuteReadKeysOn(__peer, keys, { c: SingleClient => c.' + call + ' })')
+            elif len(key_names) == 1:
+                out.append('        return doExecuteReadOn(__peer, Some(' + key_names[0] + '), { c: SingleClient => c.' + call + ' })')
+            else:
+                out.append('        let __readKeys: Array<String> = [' + ', '.join(key_names) + ']')
+                out.append('        return doExecuteReadKeysOn(__peer, __readKeys, { c: SingleClient => c.' + call + ' })')
+        out.append('    }')
+        return out
     else:
         if cmd == 'KEYS' and kind in ('multi', 'multimaster'):
             # 全库键遍历（一次性模式）：逐节点 KEYS 并去重
@@ -1906,6 +1984,11 @@ def delegate_helpers(kind):
                 '    private func doExecute<T>(body: (Command) -> T): T {',
                 '        return body(shard())',
                 '    }']
+    if kind == 'wrapper':
+        return ['    /** 全部命令委派给内部数据池（静态哨兵拓扑的四种池之一）。 */',
+                '    private func doExecute<T>(body: (Command) -> T): T {',
+                '        return body(inner)',
+                '    }']
     if kind == 'cluster':
         return ['    /** 有键命令：按槽定位分片（Command），MOVED/ASK/CLUSTERDOWN 按规则处理。 */',
                 '    private func doExecuteKeyed<T>(key: String, body: (Command) -> T): T {',
@@ -1960,12 +2043,12 @@ def delegate_helpers(kind):
                 '        throw RedisErrorException("unreachable")',
                 '    }']
     if kind == 'multimaster':
-        return ['    /** 有键命令：哈希定位到分片（MasterSlavePool）后在其 active 上执行。 */',
+        return ['    /** 有键命令：按 key 哈希定位到分片（MasterSlavePool）后走其 active（写/固定走主用）。 */',
                 '    private func doExecuteKeyed<T>(key: String, body: (SingleClient) -> T): T {',
                 '        return doExecuteOn(peerOf(key), body)',
                 '    }',
                 '',
-                '    /** 在已定位的主从组上执行：借 active 连接，归还凭 (node, client)。 */',
+                '    /** 在已定位的主从组上执行（写/固定走主）：借 active 连接，归还凭 (node, client)。 */',
                 '    private func doExecuteOn<T>(peer: String, body: (SingleClient) -> T): T {',
                 '        let (__node, __client) = masters[peer].borrow()',
                 '        try {',
@@ -1976,6 +2059,16 @@ def delegate_helpers(kind):
                 '            masters[peer].releaseAfterFailure(__node, __client)',
                 '            throw e',
                 '        }',
+                '    }',
+                '',
+                '    /** 只读带键命令：委派给分片的 MasterSlavePool.doExecuteRead（读从/读己之写/主不可用降级）。 */',
+                '    private func doExecuteReadOn<T>(peer: String, key: ?String, body: (SingleClient) -> T): T {',
+                '        return masters[peer].doExecuteRead(key, body)',
+                '    }',
+                '',
+                '    /** 只读多键命令：委派给分片的 MasterSlavePool.doExecuteReadKeys。 */',
+                '    private func doExecuteReadKeysOn<T>(peer: String, keys: Array<String>, body: (SingleClient) -> T): T {',
+                '        return masters[peer].doExecuteReadKeys(keys, body)',
                 '    }']
     if kind == 'multi':
         return ['    /** 有键命令：哈希定位到子池后执行。 */',
@@ -2076,11 +2169,12 @@ def emit_delegate_class(cls, kind, filename, header_imports):
     for group, fn, iface, title, blurb in GROUPS:
         rows.extend(rows_of(group))
     rows.sort(key=lambda r: r[0])
-    _pkg = 'package fountain::f_redis.cluster' if kind == 'cluster' else ('package fountain::f_redis.sentinel' if kind == 'sentinel' else 'package fountain::f_redis.pool')
+    _pkg = 'package fountain::f_redis.cluster' if kind == 'cluster' else ('package fountain::f_redis.sentinel' if kind in ('sentinel', 'wrapper') else 'package fountain::f_redis.pool')
     body = [CJ_HEADER.replace('package fountain::f_redis.command', _pkg), '']
     body.extend(header_imports)
     body.append('')
-    body.append('extend ' + cls + ' <: Command {')
+    conformance = 'StaticSentinelHandle' if kind == 'wrapper' else 'Command'
+    body.append('extend ' + cls + ' <: ' + conformance + ' {')
     body.extend(delegate_helpers(kind))
     body.extend(blocking_helpers(kind))
     body.append('')
@@ -2089,11 +2183,85 @@ def emit_delegate_class(cls, kind, filename, header_imports):
         body.append('')
     body.extend(delegate_variant_lines(kind))
     body.append('}')
-    target_dir = {'cluster': 'cluster', 'sentinel': 'sentinel'}.get(kind, 'pool')
+    target_dir = {'cluster': 'cluster', 'sentinel': 'sentinel', 'wrapper': 'sentinel'}.get(kind, 'pool')
     target = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', target_dir, filename)
     with open(target, 'w', encoding='utf-8') as f:
         f.write('\n'.join(body) + '\n')
     print('emitted', cls, len(rows))
+
+
+def emit_static_sentinel():
+    """生成静态拓扑哨兵包装类（整类输出，方法为类成员而非跨包扩展，保证外部可调用）。"""
+    rows = []
+    for group, fn, iface, title, blurb in GROUPS:
+        rows.extend(rows_of(group))
+    rows.sort(key=lambda r: r[0])
+    body = [CJ_HEADER.replace('package fountain::f_redis.command', 'package fountain::f_redis.sentinel'), '']
+    body.append('import fountain::f_redis.command.*')
+    body.append('import fountain::f_redis.exception.RedisErrorException')
+    body.append('import fountain::f_redis.pool.UnavailableSwitch')
+    body.append('')
+    body.append('/**')
+    body.append(' * 静态拓扑哨兵客户端：不建立 Sentinel 控制连接，仅按调用方给定拓扑持有数据池')
+    body.append(' * （ClientPool / MasterSlavePool / MultiPool / MultiMasterSlavePool 之一）。')
+    body.append(' *')
+    body.append(' * 全部命令委派给内部池；同时对外暴露手动可用性开关（markUnavailable/isUnavailable），')
+    body.append(' * 单主、主从、多主与多主多从四种静态拓扑均有意义。')
+    body.append(' */')
+    body.append('public class StaticSentinelClient <: Command & UnavailableSwitch {')
+    body.append('    private let inner: Command')
+    body.append('')
+    body.append('    public init(inner: Command) {')
+    body.append('        this.inner = inner')
+    body.append('    }')
+    body.append('')
+    body.append('    /** 内部数据池（供广播等组合入口解包）。 */')
+    body.append('    public func innerCommand(): Command {')
+    body.append('        return inner')
+    body.append('    }')
+    body.append('')
+    body.append('    /** 全部命令委派给内部数据池。 */')
+    body.append('    private func doExecute<T>(body: (Command) -> T): T {')
+    body.append('        return body(inner)')
+    body.append('    }')
+    body.append('')
+    body.append('    public func markUnavailable(peer: String, unavailable!: Bool = true): Unit {')
+    body.append('        if (let sw: UnavailableSwitch <- inner) {')
+    body.append('            sw.markUnavailable(peer, unavailable: unavailable)')
+    body.append('            return')
+    body.append('        }')
+    body.append('        throw RedisErrorException("static sentinel topology does not support markUnavailable")')
+    body.append('    }')
+    body.append('')
+    body.append('    public func isUnavailable(peer: String): Bool {')
+    body.append('        if (let sw: UnavailableSwitch <- inner) {')
+    body.append('            return sw.isUnavailable(peer)')
+    body.append('        }')
+    body.append('        return false')
+    body.append('    }')
+    body.append('')
+    body.append('    public func isClosed(): Bool {')
+    body.append('        if (let r: Resource <- inner) {')
+    body.append('            return r.isClosed()')
+    body.append('        }')
+    body.append('        return false')
+    body.append('    }')
+    body.append('')
+    body.append('    public func close(): Unit {')
+    body.append('        if (let r: Resource <- inner) {')
+    body.append('            r.close()')
+    body.append('        }')
+    body.append('    }')
+    body.append('')
+    for r in rows:
+        body.extend(delegate_method(r, 'wrapper'))
+        body.append('')
+    body.extend(delegate_variant_lines('wrapper'))
+    body.append('}')
+    target = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', 'sentinel', 'static_sentinel_client.cj')
+    with open(target, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(body) + '\n')
+    print('emitted StaticSentinelClient', len(rows))
 
 
 def emit_client():

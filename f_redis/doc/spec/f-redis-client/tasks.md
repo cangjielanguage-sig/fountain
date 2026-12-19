@@ -120,7 +120,7 @@
 - [x] T9.1 `MasterSlaves` 值对象（master + replicas 数组，按传入顺序保存）
 - [x] T9.2(部分) `Redis` 工厂 6 入口：single/masterSlave/multi/multiMasterSlave/sentinel/cluster(seeds)+cluster(MasterSlaves)，返回统一 `Command`；另增 `subscription(config)`/`multiSubscription(nodes)` 订阅句柄入口（真实冒烟使用通过）；**拓扑工厂仍无自动化用例**；参数透传（borrowTimeout/检查开关/kickUnavailable）未补齐（见 verify WARNING#8）
   - 备注：Redis_test 曾卡死已移出；`kickUnavailable` 仅在多主生效，单主忽略并提示
-- [x] T9.3 静态拓扑哨兵：门面新增 `Redis.sentinel(shards: Array<MasterSlaves>, ...): Command`——不建控制连接、不做发现；1 主无从→ClientPool、1 主多从→MasterSlavePool、多主无从→MultiPool、多主多从→MultiMasterSlavePool；空分片抛 `RedisErrorException`；测试 `staticSentinelTopologyBuildsPoolsWithoutControlConnection` 覆盖 4 拓扑与空参数
+- [x] T9.3 静态拓扑哨兵：门面新增 `Redis.sentinel(shards: Array<MasterSlaves>, ...): Command`——不建控制连接、不做发现；1 主无从→ClientPool、1 主多从→MasterSlavePool、多主无从→MultiPool、多主多从→MultiMasterSlavePool；空分片抛 `RedisErrorException`；返回 `StaticSentinelClient`（整类生成包装，保留 `Command` 全部方法与 `markUnavailable`/`isUnavailable` 手动开关）；测试 `staticSentinelTopologyBuildsPoolsWithoutControlConnection` 覆盖 4 拓扑与空参数，`FacadeTopology_test` 覆盖手动开关/广播解包
 - [x] T9.4 门面 `kickUnavailable` 与不可用占位（verify CRITICAL#7/#15，design §18）
   - [x] T9.4a 六入口增 `kickUnavailable!: Bool = false` 并下传（MultiPool/MultiMasterSlavePool/ClusterClient/SentinelClient 构造接收并保存字段）；单主（single/masterSlave）忽略并提示一行；FacadeKickUnavailable_test + 真实哨兵冒烟传参通过（203/203）
   - [x] T9.4b `MasterSlavePool` 可用性状态 `primaryUnavailable` + 读降级/写失败：`markUnavailable(peer, unavailable!)`/`isUnavailable(peer)`/`primaryUnavailable()`；主不可用时 borrow/borrowBlocking 抛 `UnavailableNodeException(activeNode())`（写/阻塞/固定走主 SCAN/KEYS/事务全失败）；只读带键降级从节点（忽略读己之写标记，全从不可用抛 Unavailable）；恢复后读写正常；单测+真实主从冒烟通过（205/205）
@@ -135,7 +135,7 @@
 - [x] T10.4b 裸分派器/未定型命令统一为"照发"形态：剩余 56 条中 54 条本已 dispatch 原始命令包 PendingReply，最后 2 个错误桩 BITCONVERT/BITROAROP（EXTRA 元数据，原直接 PendingReply.error）改按已知实参发送；生成器已无 PendingReply.error 桩；PendingReply_test 对应用例改为断言照发回包
 - [x] T10.3b 真实集群扩测：smoke 增加三主三从（7100-7105 --cluster-replicas 1）；ClusterClient 路由读写正常；用 CLUSTER SETSLOT IMPORTING/MIGRATING + MIGRATE + SETSLOT NODE 手工迁移槽后，缓存旧主的读取收到真实 MOVED→refreshSlots→新主重试成功（199/199）
 - [x] T10.3 真实 redis-server 8.12.2 集成冒烟（scripts/smoke_real_redis.sh + RealRedisSmoke_test，F_REDIS_SMOKE=1）：单机/主从+切 active/多主/哨兵发现+数据/三主集群 20 键/真实 pub-sub/多节点订阅，188/188 实测通过；修复 RESP3 map 解析缺陷
-- [x] T10.4 `cjpm test` 全量绿：真实 Redis 8 环境 **258/258**（240 假服务端单测 + 18 真实集成）；`opsx:verify` 复核（见融合引擎校验报告）：无 CRITICAL（原 3 项任务勾选类 CRITICAL 已通过范围调整/完成关闭；FT/TS 模块两项明确延期另立变更；剩余 WARNING/SUGGESTION 见 verify 报告待后续维护）
+- [x] T10.4 `cjpm test` 全量绿：真实 Redis 8 环境 **270/270**（252 假服务端单测 + 18 真实集成）；`opsx:verify` 复核（见融合引擎校验报告）：无 CRITICAL（原 3 项任务勾选类 CRITICAL 已通过范围调整/完成关闭；FT/TS 模块两项明确延期另立变更；剩余 WARNING/SUGGESTION 见 verify 报告待后续维护）
 
 ## verify 修复记录（2026-12-19）
 
@@ -149,4 +149,5 @@
 - [x] CRITICAL#3 订阅独立连接入口：SUBSCRIBE/PSUBSCRIBE/SSUBSCRIBE/UNSUBSCRIBE/PUNSUBSCRIBE/SUNSUBSCRIBE 移出 Command（EXCLUDED_COMMANDS，命令总数 605→599，杜绝经池化连接发订阅占死连接）；门面新增 `Redis.subscription(config): Subscription`、`Redis.multiSubscription(nodes): MultiSubscription`；真实冒烟改用门面入口通过
 - [x] CRITICAL#1 台账清理（verify 报告）：tasks.md 去重（T7a/T7b/T7c ×5、T8.0–T8.4 ×3）、删除失效 T3.4/0.2 重复项；补勾 T1.1–T1.4（核对 cjpm.toml/异常类 1+8/Resp 类型）、T7.1/T7.3 并入已完成项、T8.1/T8.2（MultiPool/MultiMasterSlavePool Command）、T5.1b4（BIT 内部命令照发）
 - [x] CRITICAL#6 重试策略按 **路线 A**（design §15.4 为准）修订文档：proposal 能力描述改"超时与错误语义（无自动重试）"；design C11/C21/§7/§13.3 标注废止 retryOnWrite，§15.4 补"MOVED/CLUSTERDOWN 属路由修正非命令重试"；connection-pooling spec 改写为"不自动重试"（删开关传播/写重试开关 Scenario）；facade spec 删写重试开关；resp-protocol spec 错误分类改为路由修正/上报用途，pipeline 改"遇错即止"（同时清 WARNING#1）；零代码改动
-- 剩余 verify 项待逐条处理（见校验报告）
+- 剩余 verify 项逐条处理（2026-12-19 第二批）：广播借连接失败记入 failed 并尝试其余节点（MultiPool/MultiMasterSlavePool 串行路径）；MultiMasterSlavePool 委派层接入 MasterSlavePool 读分流/读己之写/主不可用降级；`Command` 方法数口径改为 614（599 命令 + 15 变体，`emit_cj` 内置计数与唯一性守护）；静态哨兵改返回 `StaticSentinelClient`（整类生成、暴露 `markUnavailable`/`isUnavailable`，`ClientPool` 增手动节点不可用开关与 `UnavailableSwitch` 接口，`Redis.broadcast` 解包）；补事务流水线、并发借还/主从并发懒建从池、阻塞超时不归还、归还检查失败、门面哨兵/集群入口与静态哨兵开关/广播用例；`MasterSlaves.replicas` 改防御性副本；CRC16 空标签/无闭花括号断言 strengthened；design/proposal/spec/README 同步（ASK 已支持、614 方法、HashRing/类型表、56 条 PendingReply 口径）
+- 延期项：`@local!` 标注（design §12 / T1.4 备注，分批补标前不影响对外 API）；FT/TS 模块加载验证（无模块与 Rust 工具链，另立变更）

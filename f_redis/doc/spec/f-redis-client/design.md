@@ -62,11 +62,10 @@ fountain::f_redis                    版本常量 VERSION
 | --- | --- | --- |
 | `Resp`（protected） | 1 条 TCP 连接：握手、编解码、pipeline、推送分发、错误分类 | 不重试、不做类型转换 |
 | `SingleClient` | 1 条连接的命令门面：拼参数、`Reply`→仓颉类型、失败即抛（§15.4 无重试） | 不建连、不管并发 |
-| `SinglePool` | `Pool<SingleClient>` + 阻塞池；借还模板 | 不知道拓扑 |
-| `MasterSlaveClient` | 主 1 + 每从 1 连接；`masterAlive`/`lastAvailable` | 不池化自身 |
-| `MasterSlavePool` | `Pool<MasterSlaveClient>` + 阻塞池 + `switchMaster` 广播 | 不选节点 |
-| `MultiPool` / `MultiMasterSlavePool` | 哈希环选池、节点增删 | 不持连接 |
-| `HashRing` | 虚拟节点 → `host:port`；`TreeMap<UInt128,String>` + `TreeMap.backward` | 不持池引用 |
+| `ClientPool` | `Pool<SingleClient>` + 独立阻塞池；借还/判活模板；手动单节点可用性开关 | 不知道拓扑 |
+| `MasterSlavePool` | active 主池 + 按需懒建从池（每节点一个 `ClientPool`）；读分流/读己之写/主不可用降级 | 不选节点、不探测 |
+| `MultiPool` / `MultiMasterSlavePool` | 哈希环选池/分片、节点增删与广播、不可用摘除与恢复 | 不持连接 |
+| `HashRing` | 虚拟节点 → `host:port`；升序 `ArrayList<UInt128>` + 二分查找（越界回绕） | 不持池引用 |
 | `SlotTable` | 槽区间 → `Command`；不可变 + 整体替换 | 不管理连接 |
 | `SentinelClient` | 元数据监听 + CREATION + 原子替换 | 不做具体路由 |
 | `ClusterClient` | 键→槽→`Command`；MOVED/ASK | 不做一致性哈希 |
@@ -75,7 +74,7 @@ fountain::f_redis                    版本常量 VERSION
 
 ## 4. 数据模型
 
-- **哈希环**：`TreeMap<UInt128, String>`（虚拟节点哈希 → `host:port`）+ `HashMap<String, SinglePool>`。缩容顺序固定：先摘池表 → 清环上の 160 条 → `close()`；环上残留项按"查不到池即跳过"处理。
+- **哈希环**：`HashRing` 以升序 `ArrayList<UInt128>` 存虚拟节点哈希、`owner`/节点表映射到 `host:port`（二分查找，越界回绕），并持 `HashMap<String, ClientPool>` 池表。缩容顺序固定：先摘池表 → 清环上の 160 条 → `close()`；环上残留项按"查不到池即跳过并惰性清理"处理。
 - **槽表**：`ArrayList<(start, end, host:port)>` + `HashMap<host:port, Command>`；区间有序、二分查询、覆盖 `0..16383` 校验。
 - **拓扑**：`Topology { masters: ArrayList<NodeInfo>, replicasOf: HashMap<String, ArrayList<NodeInfo>> }`，节点串统一 `host:port`。
 - **配置**：`EndpointConfig`（host/port/user/password/db/clientName/timeouts）+ `PoolOptions`（`Int64` 计数、`Duration` 超时、`Bool` 开关）。
@@ -218,7 +217,7 @@ fountain::f_redis                    版本常量 VERSION
 
 ### 13.2 返回类型转换
 
-按 4.1 映射表逐类型选择 `convert` 包里的函数（`asString`/`asInt`/`asFloat`/`asBool`/`asStringList`/`asStringMap`/`asStringSet`/`asScoredPairs`）；`Unit` 方法不转返回值；`PendingReply`（未定型返回类型）**不再抛异常**：命令照常下发，回复装进 `PendingReply`，调用方用 `text()/number()/texts()/isError()` 取值；参数拼装尚不支持的命令（`BITCONVERT` 等 5 条）返回 `PendingReply.error(原因)` 的**错误值**，同样不抛。理由：调用方不必为每次调用写 try/catch，且"命令是否可用"变成可检查的数据而非控制流。
+按 4.1 映射表逐类型选择 `convert` 包里的函数（`asString`/`asInt`/`asFloat`/`asBool`/`asStringList`/`asStringMap`/`asStringSet`/`asScoredPairs`）；`Unit` 方法不转返回值；`PendingReply`（未定型返回类型，56 条）**不再抛异常**：命令照常下发，回复装进 `PendingReply`，调用方用 `text()/number()/texts()/isError()` 取值；生成器已无 `PendingReply.error` 错误值桩（`BITCONVERT`/`BITROAROP` 等均按已知实参照发）。
 
 ### 13.3 重试与错误
 
@@ -545,6 +544,7 @@ public func get(key: String): ?String {
   - `MasterSlavePool`：以 active 主节点为 peer（`host:port` 字符串，与 `activeNode()` 同格式）。
   - `MultiPool` / `MultiMasterSlavePool`：以环上主节点为 peer；标记后同步触发状态迁移（见 18.3）。
   - `SentinelClient`：把标记下发给当前数据池；主从池语义见 18.3，单主池见 18.4。
+  - `ClientPool`：单节点手动开关（静态哨兵 1 主无从拓扑），标记本节点后借出统一抛 `UnavailableNodeException(peer)`；`StaticSentinelClient` 包装对外统一暴露 `markUnavailable`/`isUnavailable`（四种静态拓扑均实现 `UnavailableSwitch`）。
 - **占位命令**：`UnavailableNodeCommand(peer)`（已有，599 条命令统一抛 `UnavailableNodeException`，`isClosed()` 返回 `false`，`close()` 空操作）。**只在 Sentinel 单主池不可用场景对外暴露**；多主池/主从池不替换为占位。
 - **日志**：单主拓扑收到 `kickUnavailable=true` 时**忽略并提示一次**（不改变行为）；不刷屏。
 

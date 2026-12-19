@@ -58,7 +58,7 @@ public class BroadcastResult {
     }
 }
 
-public class MultiPool {
+public class MultiPool <: UnavailableSwitch {
     private let ring = HashRing()
     let pools = HashMap<String, ClientPool>()
     private let initSize: Int64
@@ -320,16 +320,21 @@ public class MultiPool {
         let succeeded = ArrayList<String>()
         let failed = ArrayList<(String, String)>()
         for (node in order) {
-            let client = pools[node].borrowRaw()
+            var borrowed: ?SingleClient = None
             try {
+                let client = pools[node].borrowRaw()
+                borrowed = Some(client)
                 client.rawExecute(command, args)
                 succeeded.add(node)
+                pools[node].releaseClient(client)
             } catch (e: Exception) {
+                // 借连接失败（池关闭/耗尽/不可用）与命令失败同样记入 failed，不中断其余节点
                 failed.add((node, e.message))
-                pools[node].releaseClientAfterFailure(client)
-                continue
+                match (borrowed) {
+                    case Some(client) => pools[node].releaseClientAfterFailure(client)
+                    case None => ()
+                }
             }
-            pools[node].releaseClient(client)
         }
         if (!allowPartial && failed.size > 0) {
             throw BroadcastException("broadcast ${command} failed on ${failed.size} node(s): " + failureText(failed))

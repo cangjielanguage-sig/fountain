@@ -127,4 +127,48 @@ public class MasterSlaveReadSplit_test {
         deadReplica.close()
         liveReplica.close()
     }
+
+    /** 规格「主从并发度」：从池懒建（初始零连接）；并发读后只为实际访问的从节点建池，连接数 ≤ M×(1+从节点数)。 */
+    @TestCase
+    public func concurrentReadsLazilyBuildReplicaWithinBudget(): Unit {
+        let master = serve("M", "M")
+        let replica = serve("R", "R")
+        let pool = MasterSlavePool(EndpointConfig("127.0.0.1", master.port),
+                                   [EndpointConfig("127.0.0.1", replica.port)],
+                                   initSize: 0, minSize: 0, maxSize: 2,
+                                   commandTimeout: Some(2 * Duration.second),
+                                   checkOnBorrowing: false)
+        @Assert(0, master.accepted.load())
+        @Assert(0, replica.accepted.load())
+        let done = AtomicInt64(0)
+        let failures = AtomicInt64(0)
+        for (_ in 0..4) {
+            spawn {
+                for (_ in 0..3) {
+                    try {
+                        if (pool.get("k") != Some("R")) {
+                            failures.fetchAdd(1)
+                        }
+                    } catch (e: Exception) {
+                        failures.fetchAdd(1)
+                    }
+                }
+                done.fetchAdd(1)
+            }
+        }
+        for (_ in 0..400) {
+            if (done.load() == 4) {
+                break
+            }
+            sleep(10 * Duration.millisecond)
+        }
+        @Assert(4, done.load())
+        @Assert(0, failures.load())
+        @Assert(0, master.accepted.load())
+        @Assert(true, replica.accepted.load() >= 1 && replica.accepted.load() <= 2)
+        @Assert(true, master.accepted.load() + replica.accepted.load() <= 2 * 2)
+        pool.close()
+        master.close()
+        replica.close()
+    }
 }

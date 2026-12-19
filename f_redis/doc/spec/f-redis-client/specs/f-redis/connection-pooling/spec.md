@@ -135,7 +135,7 @@
 ### Requirement: 超时与错误语义（不自动重试）
 
 客户端 MUST NOT 对任何命令（读或写）自动重试；失败一律立即以 `RedisErrorException` 上报。
-集群 `MOVED`/`CLUSTERDOWN` 的槽表刷新与重路由属于 `cluster-routing` 的**路由修正**，不是命令重试；`ASK` 见 T7.4 待补。
+集群 `MOVED`/`CLUSTERDOWN` 的槽表刷新与重路由属于 `cluster-routing` 的**路由修正**，不是命令重试；`ASK` 已在 T7.4 实现（不刷新槽表，在目标节点同一连接先发 `ASKING` 再执行原命令）。
 
 #### Scenario: 服务端明确拒绝
 

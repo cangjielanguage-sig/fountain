@@ -2,7 +2,7 @@
 
 ## Purpose
 
-定义 `f_redis` 的命令层契约：22 个按数据类型划分的接口合成唯一入口 `Command`，覆盖 Redis 8.12 的 599 条命令（607 条命令清单中 8 条不在 `Command`：`DBSIZE`/`FLUSHALL` 走 `broadcast`/`rawExecute`，6 条订阅命令走 `Redis.subscription`/`Subscription`）；参数逐项展开、返回值只用仓颉侧类型；无可用节点时由占位命令统一报告。
+定义 `f_redis` 的命令层契约：22 个按数据类型划分的接口合成唯一入口 `Command`，覆盖 Redis 8.12 的 599 条命令并附 15 个便捷变体方法（共 614 个接口方法；607 条命令清单中 8 条不在 `Command`：`DBSIZE`/`FLUSHALL` 走 `broadcast`/`rawExecute`，6 条订阅命令走 `Redis.subscription`/`Subscription`）；参数逐项展开、返回值只用仓颉侧类型；无可用节点时由占位命令统一报告。
 
 ## ADDED Requirements
 
@@ -13,7 +13,7 @@
 #### Scenario: 覆盖计数
 
 - **WHEN** 统计 `Command` 的父接口与各接口方法
-- **THEN** 父接口为 22 个分类接口 + `Resource`，方法总数为 599，且无重复方法名；上述 8 条排除命令不出现在任何分类接口（替代入口：`DBSIZE`/`FLUSHALL` 经广播/`rawExecute`，`SUBSCRIBE`/`PSUBSCRIBE`/`SSUBSCRIBE`/`UNSUBSCRIBE`/`PUNSUBSCRIBE`/`SUNSUBSCRIBE` 经 `Redis.subscription`/`Redis.multiSubscription` 返回的独立连接订阅句柄）
+- **THEN** 父接口为 22 个分类接口 + `Resource`，方法总数为 614（599 条命令 + 15 个便捷变体：`sortStore`/`georadiusWithDetail`/`geosearchWithDetail`/`bitfieldOps`/`*One`/`*Count`/`*WithScore`），且无重复方法名；上述 8 条排除命令不出现在任何分类接口（替代入口：`DBSIZE`/`FLUSHALL` 经广播/`rawExecute`，`SUBSCRIBE`/`PSUBSCRIBE`/`SSUBSCRIBE`/`UNSUBSCRIBE`/`PUNSUBSCRIBE`/`SUNSUBSCRIBE` 经 `Redis.subscription`/`Redis.multiSubscription` 返回的独立连接订阅句柄）
 
 #### Scenario: 新增分类
 

@@ -79,6 +79,10 @@ public class Facade_test {
                               replicas: [EndpointConfig("127.0.0.1", 2), EndpointConfig("127.0.0.1", 3)])
         @Assert(2, ms.replicas.size)
         @Assert(2, ms.replicas[0].port)
+        // 值语义：修改取出的副本不影响对象内部列表
+        let copy = ms.replicas
+        copy.add(EndpointConfig("127.0.0.1", 4))
+        @Assert(2, ms.replicas.size)
         pool.close()
         a.close()
         b.close()

@@ -52,7 +52,7 @@
 #### Scenario: 静态主从拓扑
 
 - **WHEN** 传入"主 + 从集合"的列表并要求哨兵语义
-- **THEN** 得到哨兵客户端，但不建立 Sentinel 控制连接，仅按给定拓扑构造并保留手动主开关
+- **THEN** 得到静态拓扑哨兵包装（`StaticSentinelClient`，仍可作 `Command` 使用），不建立 Sentinel 控制连接，仅按给定拓扑构造，并对外保留手动主/节点可用性开关（`markUnavailable`/`isUnavailable`）
 
 #### Scenario: 集群
 
