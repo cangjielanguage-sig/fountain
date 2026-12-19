@@ -166,10 +166,19 @@ protected func itemsOf(reply: Reply): ArrayList<Reply> {
     if (let s: ReplySet <- reply) {
         return s.items
     }
+    if (let m: ReplyMap <- reply) {
+        // RESP3 map：展平成 [k1, v1, k2, v2, ...]，与 RESP2 的扁平键值对数组同形
+        let flat = ArrayList<Reply>()
+        for ((k, v) in m.pairs) {
+            flat.add(k)
+            flat.add(v)
+        }
+        return flat
+    }
     if (reply.isNull()) {
         return ArrayList<Reply>()
     }
-    throw unexpected("array or set", reply)
+    throw unexpected("array/set/map", reply)
 }
 
 private func unexpected(expected: String, actual: Reply): RedisErrorException {

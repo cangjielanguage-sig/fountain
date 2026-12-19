@@ -3,6 +3,7 @@ package fountain::f_redis.sentinel
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.pool.TestFakeRedis
 import std.collection.ArrayList
+import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -65,6 +66,27 @@ public class SentinelClient_test {
         @Assert(1, replicas.size)
         @Assert("127.0.0.2", replicas[0][0])
         @Assert(7001, replicas[0][1])
+        client.close()
+        fake.close()
+    }
+
+    @TestCase
+    public func resp3MapReplicaReplyIsParsed(): Unit {
+        // 真实 Redis 8 + RESP3：SENTINEL REPLICAS 返回「map 数组」而非扁平数组
+        let fake = TestFakeRedis({ c: String, a: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "SENTINEL" && a.size > 1 && a[1] == "REPLICAS") {
+                "*1\r\n%2\r\n$2\r\nip\r\n$9\r\n127.0.0.2\r\n$4\r\nport\r\n$4\r\n7001\r\n"
+            } else if (c == "SENTINEL" && a.size > 1 && a[1] == "GET-MASTER-ADDR-BY-NAME") {
+                "*2\r\n$9\r\n127.0.0.1\r\n$4\r\n7000\r\n"
+            } else { "*0\r\n" }
+        })
+        let client = SentinelClient(EndpointConfig("127.0.0.1", fake.port), "mymaster", timeout: Some(2 * Duration.second))
+        let reps = client.replicas()
+        @Assert(1, reps.size)
+        @Assert("127.0.0.2", reps[0][0])
+        @Assert(7001, reps[0][1])
         client.close()
         fake.close()
     }

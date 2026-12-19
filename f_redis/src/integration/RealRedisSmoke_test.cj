@@ -1,0 +1,189 @@
+package fountain::f_redis.integration
+
+import std.collection.ArrayList
+import std.env.*
+import std.time.*
+import std.unittest.*
+import std.unittest.testmacro.*
+import fountain::f_redis.cluster.ClusterClient
+import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.pool.{ClientPool, MasterSlavePool, MultiPool}
+import fountain::f_redis.resp.{MultiSubscription, Subscription}
+import fountain::f_redis.sentinel.SentinelClient
+
+/**
+ * 真实 redis-server 集成冒烟（T10.3）：**仅在 `F_REDIS_SMOKE=1` 时执行**，否则直接返回。
+ *
+ * 需要的外部环境（由 scripts/smoke_real_redis.sh 启动）：
+ * - 6390 / 6395：两个独立单机
+ * - 6391 主 + 6392 从（REPLICAOF 6391）
+ * - 26390：Sentinel 监控 mymaster=6391
+ * - 7000/7001/7002：三主无从集群
+ */
+@Test
+public class RealRedisSmoke_test {
+    private func enabled(): Bool {
+        return match (getVariable("F_REDIS_SMOKE")) {
+            case Some(v) => v == "1"
+            case None => false
+        }
+    }
+
+    private func cfg(port: UInt16): EndpointConfig {
+        return EndpointConfig("127.0.0.1", port)
+    }
+
+    private func waitReplicated(seconds: Int64): Unit {
+        sleep(seconds * Duration.millisecond)
+    }
+
+    @TestCase
+    public func singleNodeReal(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let p = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 4,
+                                   commandTimeout: Some(2 * Duration.second))
+        @Assert("PONG", p.ping())
+        @Assert(true, p.set("smoke:k", "v1"))
+        @Assert(Some("v1"), p.get("smoke:k"))
+        @Assert(true, p.set("smoke:k", "v2"))
+        @Assert(Some("v2"), p.get("smoke:k"))
+        p.close()
+    }
+
+    @TestCase
+    public func masterSlaveReplicationAndSwitch(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let ms = MasterSlavePool(cfg(6391), [cfg(6392)], initSize: 1, minSize: 1, maxSize: 4,
+                                 commandTimeout: Some(2 * Duration.second))
+        @Assert(true, ms.set("smoke:rep", "from-master"))
+        waitReplicated(400)
+        // 从节点应已同步同值（独立连接直接验证复制生效）
+        let replica = ClientPool.regular(cfg(6392), initSize: 1, minSize: 1, maxSize: 2,
+                                         commandTimeout: Some(2 * Duration.second))
+        @Assert(Some("from-master"), replica.get("smoke:rep"))
+        replica.close()
+        // active 切到从节点后读走从节点
+        ms.switchActive("127.0.0.1", 6392)
+        @Assert(Some("from-master"), ms.get("smoke:rep"))
+        // 切回主节点可写
+        ms.switchActive("127.0.0.1", 6391)
+        @Assert(true, ms.set("smoke:rep2", "x"))
+        ms.close()
+    }
+
+    @TestCase
+    public func multiStandaloneHashRouting(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let multiCfgs = ArrayList<EndpointConfig>()
+        multiCfgs.add(cfg(6390))
+        multiCfgs.add(cfg(6395))
+        let mb = MultiPool(multiCfgs, initSize: 1, minSize: 1, maxSize: 4,
+                           commandTimeout: Some(2 * Duration.second))
+        @Assert(true, mb.set("smoke:m1", "one"))
+        @Assert(true, mb.set("smoke:m2", "two"))
+        @Assert(Some("one"), mb.get("smoke:m1"))
+        @Assert(Some("two"), mb.get("smoke:m2"))
+        var thrown = false
+        try {
+            mb.ping()
+        } catch (e: Exception) {
+            thrown = true
+        }
+        @Assert(true, thrown)
+        mb.close()
+    }
+
+    @TestCase
+    public func sentinelDiscoversRealTopology(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let sc = SentinelClient(cfg(26390), "mymaster", timeout: Some(2 * Duration.second))
+        let addr = sc.masterAddr()
+        @Assert(6391, addr[1])
+        let reps = sc.replicas()
+        @Assert(true, reps.size >= 1)
+        @Assert(true, sc.set("smoke:sent", "sv"))
+        @Assert(Some("sv"), sc.get("smoke:sent"))
+        sc.close()
+    }
+
+    @TestCase
+    public func clusterRoutesAcrossRealSlots(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let cc = ClusterClient([cfg(7000), cfg(7001), cfg(7002)], commandTimeout: Some(2 * Duration.second))
+        // 写 20 个键，落点必然横跨多个槽/节点；再逐个读回
+        for (i in 0..20) {
+            let k = "smoke:ck" + i.toString()
+            @Assert(true, cc.set(k, "v" + i.toString()))
+        }
+        for (i in 0..20) {
+            let k = "smoke:ck" + i.toString()
+            @Assert(Some("v" + i.toString()), cc.get(k))
+        }
+        cc.close()
+    }
+
+    @TestCase
+    public func subscriptionReceivesRealPublish(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let sub = Subscription(cfg(6390))
+        sub.subscribe(["smoke:chan"])
+        let pub = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                     commandTimeout: Some(2 * Duration.second))
+        // 等到订阅确认（README：确认帧作为 subscribe 消息进队列）
+        let confirm = sub.next(timeout: Some(2 * Duration.second))
+        @Assert(true, confirm.isSome())
+        @Assert("subscribe", confirm.getOrThrow().kind)
+        sleep(100 * Duration.millisecond)
+        pub.publish("smoke:chan", "hello-real")
+        let m = sub.next(timeout: Some(2 * Duration.second))
+        @Assert(true, m.isSome())
+        @Assert("message", m.getOrThrow().kind)
+        @Assert("hello-real", m.getOrThrow().payload)
+        pub.close()
+        sub.close()
+    }
+
+    @TestCase
+    public func multiSubscriptionAggregatesTwoRealNodes(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let ms = MultiSubscription([cfg(6390), cfg(6395)])
+        ms.subscribe(["smoke:mchan"])
+        let p1 = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                    commandTimeout: Some(2 * Duration.second))
+        let p2 = ClientPool.regular(cfg(6395), initSize: 1, minSize: 1, maxSize: 2,
+                                    commandTimeout: Some(2 * Duration.second))
+        // 先收两条 subscribe 确认
+        for (_ in 0..2) {
+            let c = ms.next(timeout: Some(2 * Duration.second))
+            @Assert(true, c.isSome())
+            @Assert("subscribe", c.getOrThrow().kind)
+        }
+        sleep(100 * Duration.millisecond)
+        p1.publish("smoke:mchan", "A")
+        p2.publish("smoke:mchan", "B")
+        var got = ""
+        for (_ in 0..2) {
+            let m = ms.next(timeout: Some(2 * Duration.second))
+            @Assert(true, m.isSome())
+            got += m.getOrThrow().payload
+        }
+        @Assert(true, got == "AB" || got == "BA")
+        p1.close()
+        p2.close()
+        ms.close()
+    }
+}
