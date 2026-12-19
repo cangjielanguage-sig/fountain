@@ -313,7 +313,10 @@ extend MultiPool <: Command {
     }
 
     public func bitop(destkey: String, keys: Array<String>, and!: Bool = false, or!: Bool = false, xor!: Bool = false, not!: Bool = false, diff!: Bool = false, diff1!: Bool = false, andor!: Bool = false, one!: Bool = false): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        __allKeys.add(destkey)
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.bitop(destkey, keys, and: and, or: or, xor: xor, not: not, diff: diff, diff1: diff1, andor: andor, one: one) })
     }
 
@@ -326,7 +329,10 @@ extend MultiPool <: Command {
     }
 
     public func bitroarop(op: String, destkey: String, keys: Array<String>): PendingReply {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        __allKeys.add(destkey)
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.bitroarop(op, destkey, keys) })
     }
 
@@ -351,48 +357,64 @@ extend MultiPool <: Command {
     }
 
     public func blmove(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false): ?String {
-        return doExecuteBlockingKeyed(source, { c: SingleClient => c.blmove(source, destination, timeout, left: left, right: right, left2: left2, right2: right2) })
+        let __peer = requireSameNode([source, destination])
+        return doExecuteBlockingOn(__peer, { c: SingleClient => c.blmove(source, destination, timeout, left: left, right: right, left2: left2, right2: right2) })
     }
 
     public func blmovem(source: String, destination: String, timeout: Duration, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
-        return doExecuteKeyed(source, { c: SingleClient => c.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
+        let __peer = requireSameNode([source, destination])
+        return doExecuteOn(__peer, { c: SingleClient => c.blmovem(source, destination, timeout, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
     }
 
     public func blmpop(timeout: Duration, keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteBlockingOn(__peer, { c: SingleClient => c.blmpop(timeout, keys, left: left, right: right, count: count) })
     }
 
     public func blpop(keys: Array<String>, timeout: Duration): ?(String, String) {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteBlockingOn(__peer, { c: SingleClient => c.blpop(keys, timeout) })
     }
 
     public func brpop(keys: Array<String>, timeout: Duration): ?(String, String) {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteBlockingOn(__peer, { c: SingleClient => c.brpop(keys, timeout) })
     }
 
     public func brpoplpush(source: String, destination: String, timeout: Duration): ?String {
-        return doExecuteBlockingKeyed(source, { c: SingleClient => c.brpoplpush(source, destination, timeout) })
+        let __peer = requireSameNode([source, destination])
+        return doExecuteBlockingOn(__peer, { c: SingleClient => c.brpoplpush(source, destination, timeout) })
     }
 
     public func bzmove(source: String, destination: String, timeout: Duration, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?String {
-        return doExecuteKeyed(source, { c: SingleClient => c.bzmove(source, destination, timeout, min: min, max: max, count: count) })
+        let __peer = requireSameNode([source, destination])
+        return doExecuteOn(__peer, { c: SingleClient => c.bzmove(source, destination, timeout, min: min, max: max, count: count) })
     }
 
     public func bzmpop(timeout: Duration, keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteBlockingOn(__peer, { c: SingleClient => c.bzmpop(timeout, keys, min: min, max: max, count: count) })
     }
 
     public func bzpopmax(keys: Array<String>, timeout: Duration): ?(String, Float64) {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteBlockingOn(__peer, { c: SingleClient => c.bzpopmax(keys, timeout) })
     }
 
     public func bzpopmin(keys: Array<String>, timeout: Duration): ?(String, Float64) {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteBlockingOn(__peer, { c: SingleClient => c.bzpopmin(keys, timeout) })
     }
 
@@ -737,7 +759,8 @@ extend MultiPool <: Command {
     }
 
     public func copy(source: String, destination: String, dbDestinationDb!: ?Int64 = None, replace!: Bool = false): Bool {
-        return doExecuteKeyed(source, { c: SingleClient => c.copy(source, destination, dbDestinationDb: dbDestinationDb, replace: replace) })
+        let __peer = requireSameNode([source, destination])
+        return doExecuteOn(__peer, { c: SingleClient => c.copy(source, destination, dbDestinationDb: dbDestinationDb, replace: replace) })
     }
 
     public func debug(args: Array<String>): PendingReply {
@@ -753,7 +776,9 @@ extend MultiPool <: Command {
     }
 
     public func del(keys: Array<String>): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.del(keys) })
     }
 
@@ -798,7 +823,9 @@ extend MultiPool <: Command {
     }
 
     public func exists(keys: Array<String>): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.exists(keys) })
     }
 
@@ -1051,7 +1078,8 @@ extend MultiPool <: Command {
     }
 
     public func geosearchstore(destination: String, source: String, frommemberMember!: ?String = None, fromlonlatLongitude!: ?Float64 = None, fromlonlatLatitude!: ?Float64 = None, byradiusRadius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, byboxWidth!: ?Float64 = None, height!: ?Float64 = None, m2!: Bool = false, km2!: Bool = false, ft2!: Bool = false, mi2!: Bool = false, asc!: Bool = false, desc!: Bool = false, count!: ?Int64 = None, any!: Bool = false, storedist!: Bool = false): Int64 {
-        return doExecuteKeyed(destination, { c: SingleClient => c.geosearchstore(destination, source, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any, storedist: storedist) })
+        let __peer = requireSameNode([destination, source])
+        return doExecuteOn(__peer, { c: SingleClient => c.geosearchstore(destination, source, frommemberMember: frommemberMember, fromlonlatLongitude: fromlonlatLongitude, fromlonlatLatitude: fromlonlatLatitude, byradiusRadius: byradiusRadius, m: m, km: km, ft: ft, mi: mi, byboxWidth: byboxWidth, height: height, m2: m2, km2: km2, ft2: ft2, mi2: mi2, asc: asc, desc: desc, count: count, any: any, storedist: storedist) })
     }
 
     public func get(key: String): ?String {
@@ -1307,7 +1335,9 @@ extend MultiPool <: Command {
     }
 
     public func jsonMget(keys: Array<String>, path: String): ?JsonValue {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.jsonMget(keys, path) })
     }
 
@@ -1407,7 +1437,8 @@ extend MultiPool <: Command {
     }
 
     public func lcs(key1: String, key2: String, len!: Bool = false, idx!: Bool = false, minMatchLen!: ?Int64 = None, withmatchlen!: Bool = false): ?String {
-        return doExecuteKeyed(key1, { c: SingleClient => c.lcs(key1, key2, len: len, idx: idx, minMatchLen: minMatchLen, withmatchlen: withmatchlen) })
+        let __peer = requireSameNode([key1, key2])
+        return doExecuteOn(__peer, { c: SingleClient => c.lcs(key1, key2, len: len, idx: idx, minMatchLen: minMatchLen, withmatchlen: withmatchlen) })
     }
 
     public func lindex(key: String, index: Int64): ?String {
@@ -1423,15 +1454,19 @@ extend MultiPool <: Command {
     }
 
     public func lmove(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false): ?String {
-        return doExecuteKeyed(source, { c: SingleClient => c.lmove(source, destination, left: left, right: right, left2: left2, right2: right2) })
+        let __peer = requireSameNode([source, destination])
+        return doExecuteOn(__peer, { c: SingleClient => c.lmove(source, destination, left: left, right: right, left2: left2, right2: right2) })
     }
 
     public func lmovem(source: String, destination: String, left!: Bool = false, right!: Bool = false, left2!: Bool = false, right2!: Bool = false, count!: ?Int64 = None, exactly!: ?Int64 = None, obo!: Bool = false, bulk!: Bool = false): ArrayList<?String> {
-        return doExecuteKeyed(source, { c: SingleClient => c.lmovem(source, destination, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
+        let __peer = requireSameNode([source, destination])
+        return doExecuteOn(__peer, { c: SingleClient => c.lmovem(source, destination, left: left, right: right, left2: left2, right2: right2, count: count, exactly: exactly, obo: obo, bulk: bulk) })
     }
 
     public func lmpop(keys: Array<String>, left!: Bool = false, right!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<String>) {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.lmpop(keys, left: left, right: right, count: count) })
     }
 
@@ -1500,7 +1535,9 @@ extend MultiPool <: Command {
     }
 
     public func mget(keys: Array<String>): ArrayList<String> {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.mget(keys) })
     }
 
@@ -1601,7 +1638,9 @@ extend MultiPool <: Command {
     }
 
     public func pfcount(keys: Array<String>): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.pfcount(keys) })
     }
 
@@ -1610,7 +1649,7 @@ extend MultiPool <: Command {
     }
 
     public func pfmerge(destkey: String, sourcekeys!: Array<String> = []): Bool {
-        throw RedisErrorException("PFMERGE is not supported on a multi-node pool")
+        return doExecuteKeyed(destkey, { c: SingleClient => c.pfmerge(destkey, sourcekeys: sourcekeys) })
     }
 
     public func pfselftest(): Bool {
@@ -1682,11 +1721,13 @@ extend MultiPool <: Command {
     }
 
     public func rename(key: String, newkey: String): Bool {
-        return doExecuteKeyed(key, { c: SingleClient => c.rename(key, newkey) })
+        let __peer = requireSameNode([key, newkey])
+        return doExecuteOn(__peer, { c: SingleClient => c.rename(key, newkey) })
     }
 
     public func renamenx(key: String, newkey: String): Bool {
-        return doExecuteKeyed(key, { c: SingleClient => c.renamenx(key, newkey) })
+        let __peer = requireSameNode([key, newkey])
+        return doExecuteOn(__peer, { c: SingleClient => c.renamenx(key, newkey) })
     }
 
     public func replconf(): String {
@@ -1718,7 +1759,8 @@ extend MultiPool <: Command {
     }
 
     public func rpoplpush(source: String, destination: String): ?String {
-        return doExecuteKeyed(source, { c: SingleClient => c.rpoplpush(source, destination) })
+        let __peer = requireSameNode([source, destination])
+        return doExecuteOn(__peer, { c: SingleClient => c.rpoplpush(source, destination) })
     }
 
     public func rpush(key: String, elements: Array<String>): Int64 {
@@ -1778,17 +1820,24 @@ extend MultiPool <: Command {
     }
 
     public func sdiff(keys: Array<String>): ArrayList<String> {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.sdiff(keys) })
     }
 
     public func sdiffcard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.sdiffcard(keys, limit: limit) })
     }
 
     public func sdiffstore(destination: String, keys: Array<String>): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        __allKeys.add(destination)
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.sdiffstore(destination, keys) })
     }
 
@@ -1833,17 +1882,24 @@ extend MultiPool <: Command {
     }
 
     public func sinter(keys: Array<String>): ArrayList<String> {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.sinter(keys) })
     }
 
     public func sintercard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.sintercard(keys, limit: limit) })
     }
 
     public func sinterstore(destination: String, keys: Array<String>): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        __allKeys.add(destination)
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.sinterstore(destination, keys) })
     }
 
@@ -1884,7 +1940,8 @@ extend MultiPool <: Command {
     }
 
     public func smove(source: String, destination: String, member: String): Bool {
-        return doExecuteKeyed(source, { c: SingleClient => c.smove(source, destination, member) })
+        let __peer = requireSameNode([source, destination])
+        return doExecuteOn(__peer, { c: SingleClient => c.smove(source, destination, member) })
     }
 
     public func sort(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): ArrayList<String> {
@@ -1948,17 +2005,24 @@ extend MultiPool <: Command {
     }
 
     public func sunion(keys: Array<String>): ArrayList<String> {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.sunion(keys) })
     }
 
     public func sunioncard(keys: Array<String>, approx!: Bool = false, limit!: ?Int64 = None): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.sunioncard(keys, approx: approx, limit: limit) })
     }
 
     public func sunionstore(destination: String, keys: Array<String>): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        __allKeys.add(destination)
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.sunionstore(destination, keys) })
     }
 
@@ -2059,7 +2123,9 @@ extend MultiPool <: Command {
     }
 
     public func touch(keys: Array<String>): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.touch(keys) })
     }
 
@@ -2124,12 +2190,16 @@ extend MultiPool <: Command {
     }
 
     public func tsNrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.tsNrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
     }
 
     public func tsNrevrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.tsNrevrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
     }
 
@@ -2162,7 +2232,9 @@ extend MultiPool <: Command {
     }
 
     public func unlink(keys: Array<String>): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.unlink(keys) })
     }
 
@@ -2231,7 +2303,9 @@ extend MultiPool <: Command {
     }
 
     public func watch(keys: Array<String>): Bool {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.watch(keys) })
     }
 
@@ -2368,12 +2442,17 @@ extend MultiPool <: Command {
     }
 
     public func zdiff(keys: Array<String>, withscores!: Bool = false): ArrayList<String> {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.zdiff(keys, withscores: withscores) })
     }
 
     public func zdiffstore(destination: String, keys: Array<String>): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        __allKeys.add(destination)
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.zdiffstore(destination, keys) })
     }
 
@@ -2382,17 +2461,24 @@ extend MultiPool <: Command {
     }
 
     public func zinter(keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false, withscores!: Bool = false): ArrayList<String> {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.zinter(keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count, withscores: withscores) })
     }
 
     public func zintercard(keys: Array<String>, limit!: ?Int64 = None): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.zintercard(keys, limit: limit) })
     }
 
     public func zinterstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        __allKeys.add(destination)
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.zinterstore(destination, keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count) })
     }
 
@@ -2401,15 +2487,19 @@ extend MultiPool <: Command {
     }
 
     public func zmove(source: String, destination: String, min!: Bool = false, max!: Bool = false, byscore!: Bool = false, scoreMin!: ?Float64 = None, scoreMax!: ?Float64 = None, count!: ?Int64 = None): ?String {
-        return doExecuteKeyed(source, { c: SingleClient => c.zmove(source, destination, min: min, max: max, byscore: byscore, scoreMin: scoreMin, scoreMax: scoreMax, count: count) })
+        let __peer = requireSameNode([source, destination])
+        return doExecuteOn(__peer, { c: SingleClient => c.zmove(source, destination, min: min, max: max, byscore: byscore, scoreMin: scoreMin, scoreMax: scoreMax, count: count) })
     }
 
     public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false): ArrayList<?String> {
-        return doExecuteKeyed(source, { c: SingleClient => c.zmovemember(source, destination, membersMembers, nx: nx, xx: xx) })
+        let __peer = requireSameNode([source, destination])
+        return doExecuteOn(__peer, { c: SingleClient => c.zmovemember(source, destination, membersMembers, nx: nx, xx: xx) })
     }
 
     public func zmpop(keys: Array<String>, min!: Bool = false, max!: Bool = false, count!: ?Int64 = None): ?(String, ArrayList<(String, Float64)>) {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.zmpop(keys, min: min, max: max, count: count) })
     }
 
@@ -2490,12 +2580,17 @@ extend MultiPool <: Command {
     }
 
     public func zunion(keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false, withscores!: Bool = false): ArrayList<String> {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.zunion(keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count, withscores: withscores) })
     }
 
     public func zunionstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64> = [], sum!: Bool = false, min!: Bool = false, max!: Bool = false, count!: Bool = false): Int64 {
-        let __peer = requireSameNode(keys)
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        __allKeys.add(destination)
+        let __peer = requireSameNode(__allKeys.toArray())
         return doExecuteOn(__peer, { c: SingleClient => c.zunionstore(destination, keys, weightsWeights: weightsWeights, sum: sum, min: min, max: max, count: count) })
     }
 

@@ -81,6 +81,43 @@ public class ClusterClient_test {
     }
 
     @TestCase
+    public func multiKeyDestinationCommandsValidateAllSlotKeys(): Unit {
+        let (client, fakeA, fakeB, _, _) = build()
+        var pair: Array<String> = []
+        for (i in 0..100) {
+            for (j in i + 1..100) {
+                let a = "mk:a" + i.toString()
+                let b = "mk:b" + j.toString()
+                if (slotOf(a) != slotOf(b)) {
+                    pair = [a, b]
+                    break
+                }
+            }
+            if (pair.size == 2) {
+                break
+            }
+        }
+        @Assert(2, pair.size)
+        var renameRejected = false
+        try {
+            client.rename(pair[0], pair[1])
+        } catch (e: CrossSlotException) {
+            renameRejected = true
+        }
+        @Assert(true, renameRejected)
+        var bitopRejected = false
+        try {
+            client.bitop(pair[0], [pair[1]])
+        } catch (e: CrossSlotException) {
+            bitopRejected = true
+        }
+        @Assert(true, bitopRejected)
+        client.close()
+        fakeA.close()
+        fakeB.close()
+    }
+
+    @TestCase
     public func clusterRejectsTransactionsAndScripts(): Unit {
         let (client, fakeA, fakeB, _, _) = build()
         var multiRejected = false

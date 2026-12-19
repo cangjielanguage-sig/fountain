@@ -80,4 +80,36 @@ public class FacadeKickUnavailable_test {
         ms.close()
         fake.close()
     }
+
+    /** 门面广播入口：MultiPool 与 MultiMasterSlavePool 均可通过 Redis.broadcast 调用。 */
+    @TestCase
+    public func facadeBroadcastWorksForMultiPools(): Unit {
+        let fakeA = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else { "+OK\r\n" }
+        })
+        let fakeB = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else { "+OK\r\n" }
+        })
+        let a = EndpointConfig("127.0.0.1", fakeA.port)
+        let b = EndpointConfig("127.0.0.1", fakeB.port)
+        let mp = Redis.multi([a, b], initSize: 1, minSize: 1, maxSize: 2,
+                             commandTimeout: Some(1 * Duration.second))
+        let r1 = Redis.broadcast(mp, "FLUSHALL", [])
+        @Assert(true, r1.isComplete())
+        @Assert(2, r1.succeeded.size)
+        mp.close()
+        let mms = Redis.multiMasterSlave([MasterSlaves(a), MasterSlaves(b)],
+                                        initSize: 1, minSize: 1, maxSize: 2,
+                                        commandTimeout: Some(1 * Duration.second))
+        let r2 = Redis.broadcast(mms, "FLUSHALL", [])
+        @Assert(true, r2.isComplete())
+        @Assert(2, r2.succeeded.size)
+        mms.close()
+        fakeA.close()
+        fakeB.close()
+    }
 }

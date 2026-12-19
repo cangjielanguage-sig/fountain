@@ -16,7 +16,7 @@ import fountain::f_redis.command.Command
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.RedisErrorException
 import fountain::f_redis.resp.{Subscription, MultiSubscription}
-import fountain::f_redis.pool.{ClientPool, MasterSlavePool, MultiMasterSlavePool, MultiPool}
+import fountain::f_redis.pool.{BroadcastResult, ClientPool, MasterSlavePool, MultiMasterSlavePool, MultiPool}
 import fountain::f_redis.sentinel.SentinelClient
 
 /**
@@ -219,6 +219,18 @@ public class Redis {
                                     borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
                                     checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
                                     checkOnReturning: checkOnReturning, kickUnavailable: kickUnavailable)
+    }
+
+    /** 多节点池无键命令广播（跨拓扑统一入口）：`MultiPool`/`MultiMasterSlavePool` 的 `broadcast`。 */
+    public static func broadcast(client: Command, command: String, args: Array<String>,
+                                 allowPartial!: Bool = false): BroadcastResult {
+        if (let mp: MultiPool <- client) {
+            return mp.broadcast(command, args, allowPartial: allowPartial)
+        }
+        if (let mms: MultiMasterSlavePool <- client) {
+            return mms.broadcast(command, args, allowPartial: allowPartial)
+        }
+        throw RedisErrorException("broadcast requires a multi-node pool client")
     }
 
     /** 静态种子集群：槽表仍由 `CLUSTER SLOTS` 获取。 */

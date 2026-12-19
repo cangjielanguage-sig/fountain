@@ -160,6 +160,51 @@ public class MultiMasterSlavePool {
         }
     }
 
+    /** 无键命令广播到每个分片的 active 主节点（节点字典序；失败清单/allowPartial 语义同 MultiPool）。 */
+    public func broadcast(command: String, args: Array<String>, allowPartial!: Bool = false): BroadcastResult {
+        if (closed) {
+            throw PoolExhaustedException("multi master-slave pool is closed")
+        }
+        let order = ArrayList<String>()
+        for ((k, _) in masters) {
+            order.add(k)
+        }
+        var i = 1
+        while (i < order.size) {
+            let v = order[i]
+            var j = i - 1
+            while (j >= 0 && order[j] > v) {
+                order[j + 1] = order[j]
+                j -= 1
+            }
+            order[j + 1] = v
+            i += 1
+        }
+        let succeeded = ArrayList<String>()
+        let failed = ArrayList<(String, String)>()
+        for (peer in order) {
+            let pool = masters[peer]
+            let (node, client) = pool.borrow()
+            try {
+                client.rawExecute(command, args)
+                succeeded.add(peer)
+                pool.release(node, client)
+            } catch (e: Exception) {
+                failed.add((peer, e.message))
+                pool.releaseAfterFailure(node, client)
+            }
+        }
+        if (!allowPartial && failed.size > 0) {
+            let parts = ArrayList<String>()
+            for ((node, msg) in failed) {
+                parts.add(node + "=" + msg)
+            }
+            throw RedisErrorException("broadcast ${command} failed on ${failed.size} shard(s): " +
+                String.join(parts.toArray(), delimiter: "; "))
+        }
+        return BroadcastResult(succeeded, failed)
+    }
+
     /** 包内：切换某个分片的 active（供测试与上层切换策略调用）。 */
     func switchActiveOf(peer: String, host: String, port: UInt16): Unit {
         match (masters.get(peer)) {

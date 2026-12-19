@@ -1573,14 +1573,25 @@ def delegate_method(r, kind):
     if kind == 'cluster':
         pos = [d for d in parts if '!:' not in d]
         keys_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<String>'), None)
-        KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'source', 'destination')
-        str_params = [d for d in pos if d.split(':')[1].strip() in ('String', '?String')
-                      and d.split(':')[0].strip() in KEY_PARAM_NAMES]
-        if keys_arr is not None:
+        KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'newkey', 'destkey', 'source', 'destination')
+        key_names = [d.split(':')[0].strip() for d in pos
+                     if d.split(':')[1].strip() in ('String', '?String')
+                     and d.split(':')[0].strip() in KEY_PARAM_NAMES]
+        if keys_arr is not None and len(key_names) == 0:
             out.append('        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.' + call + ' })')
-        elif str_params:
-            key_name = str_params[0].split(':')[0].strip()
-            out.append('        return doExecuteKeyed(' + key_name + ', { shard: Command => shard.' + call + ' })')
+        elif keys_arr is None and len(key_names) == 1:
+            out.append('        return doExecuteKeyed(' + key_names[0] + ', { shard: Command => shard.' + call + ' })')
+        elif keys_arr is not None or len(key_names) > 1:
+            # 多键命令：所有键（含 destkey/destination/source 等）必须同槽，生成完整校验
+            if keys_arr is not None:
+                out.append('        let __allKeys = ArrayList<String>()')
+                out.append('        for (__k in keys) { __allKeys.add(__k) }')
+                for kn in key_names:
+                    out.append('        __allKeys.add(' + kn + ')')
+                expr = '__allKeys.toArray()'
+            else:
+                expr = '[' + ', '.join(key_names) + ']'
+            out.append('        return doExecuteSlot(slotOfKeys(' + expr + '), { shard: Command => shard.' + call + ' })')
         else:
             out.append('        throw RedisErrorException("' + cmd + ' is not supported on a cluster client")')
         out.append('    }')
@@ -1655,17 +1666,26 @@ def delegate_method(r, kind):
             return out
         pos = [d for d in parts if '!:' not in d]
         keys_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<String>'), None)
-        KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'source', 'destination')
-        str_params = [d for d in pos if d.split(':')[1].strip() in ('String', '?String')
-                      and d.split(':')[0].strip() in KEY_PARAM_NAMES]
+        KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'newkey', 'destkey', 'source', 'destination')
+        key_names = [d.split(':')[0].strip() for d in pos
+                     if d.split(':')[1].strip() in ('String', '?String')
+                     and d.split(':')[0].strip() in KEY_PARAM_NAMES]
         on_fn = 'doExecuteBlockingOn' if blocking else 'doExecuteOn'
         keyed_fn = 'doExecuteBlockingKeyed' if blocking else 'doExecuteKeyed'
-        if keys_arr is not None:
-            out.append('        let __peer = requireSameNode(keys)')
+        if keys_arr is not None or len(key_names) > 1:
+            # 多键命令：所有键必须同节点（含 destkey/destination/source 等）
+            if keys_arr is not None:
+                out.append('        let __allKeys = ArrayList<String>()')
+                out.append('        for (__k in keys) { __allKeys.add(__k) }')
+                for kn in key_names:
+                    out.append('        __allKeys.add(' + kn + ')')
+                expr = '__allKeys.toArray()'
+            else:
+                expr = '[' + ', '.join(key_names) + ']'
+            out.append('        let __peer = requireSameNode(' + expr + ')')
             out.append('        return ' + on_fn + '(__peer, { c: SingleClient => c.' + call + ' })')
-        elif str_params:
-            key_name = str_params[0].split(':')[0].strip()
-            out.append('        return ' + keyed_fn + '(' + key_name + ', { c: SingleClient => c.' + call + ' })')
+        elif len(key_names) == 1:
+            out.append('        return ' + keyed_fn + '(' + key_names[0] + ', { c: SingleClient => c.' + call + ' })')
         else:
             out.append('        throw RedisErrorException("' + cmd + ' is not supported on a multi-node pool")')
     out.append('    }')

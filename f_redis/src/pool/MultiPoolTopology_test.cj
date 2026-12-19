@@ -1,6 +1,7 @@
 package fountain::f_redis.pool
 
 import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.exception.CrossSlotException
 import std.collection.ArrayList
 import std.time.*
 import std.unittest.*
@@ -45,6 +46,47 @@ public class MultiPoolTopology_test {
             @Assert(peerB, mp.peerOf("topo:" + i.toString()))
         }
         @Assert(Some("B"), mp.get(kb))
+        mp.close()
+        a.close()
+        b.close()
+    }
+
+    @TestCase
+    public func multiKeyCommandsValidateAllKeysOnMultiPool(): Unit {
+        let a = serve("A")
+        let b = serve("B")
+        let cfgA = EndpointConfig("127.0.0.1", a.port)
+        let cfgB = EndpointConfig("127.0.0.1", b.port)
+        let cfgs = ArrayList<EndpointConfig>()
+        cfgs.add(cfgA)
+        cfgs.add(cfgB)
+        let mp = MultiPool(cfgs, initSize: 1, minSize: 1, maxSize: 2,
+                           commandTimeout: Some(2 * Duration.second))
+        let peerA = "127.0.0.1:" + a.port.toString()
+        let peerB = "127.0.0.1:" + b.port.toString()
+        var ka = ""
+        var kb = ""
+        for (i in 0..500) {
+            let k = "mk:" + i.toString()
+            let p = mp.peerOf(k)
+            if (p == peerA && ka.size == 0) { ka = k }
+            if (p == peerB && kb.size == 0) { kb = k }
+        }
+        @Assert(true, ka.size > 0 && kb.size > 0)
+        var renameRejected = false
+        try {
+            mp.rename(ka, kb)
+        } catch (e: CrossSlotException) {
+            renameRejected = true
+        }
+        @Assert(true, renameRejected)
+        var bitopRejected = false
+        try {
+            mp.bitop(ka, [kb])
+        } catch (e: CrossSlotException) {
+            bitopRejected = true
+        }
+        @Assert(true, bitopRejected)
         mp.close()
         a.close()
         b.close()
