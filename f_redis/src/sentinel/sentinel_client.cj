@@ -16,7 +16,7 @@ import std.time.*
 import fountain::f_redis.command.{Command, UnavailableNodeCommand}
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.convert.{asString, itemsOf}
-import fountain::f_redis.exception.RedisErrorException
+import fountain::f_redis.exception.{ConnectionException, RedisErrorException}
 import fountain::f_redis.pool.{ClientPool, MasterSlavePool}
 import fountain::f_redis.resp.{Reply, Resp}
 
@@ -30,7 +30,10 @@ import fountain::f_redis.resp.{Reply, Resp}
  * 数据池**懒创建**：只做发现不触发建连；`refreshShard()` 可重新发现并重建（主切换后调用）。
  */
 public class SentinelClient {
-    private let resp: Resp
+    private let sentinelConfigs: ArrayList<EndpointConfig>
+    private var control: ?Resp = None
+    private var ctrlIdx: Int64 = 0
+    private let controlMutex = Mutex()
     private let masterName: String
     private let timeout: ?Duration
     /** 数据池（`Command`）：包内可见，`extend` 委派需要。 */
@@ -53,15 +56,96 @@ public class SentinelClient {
 
     public init(config: EndpointConfig, masterName: String, timeout!: ?Duration = None,
                 kickUnavailable!: Bool = false) {
-        this.kickUnavailable = kickUnavailable
-        this.resp = Resp(config)
+        this.sentinelConfigs = ArrayList<EndpointConfig>()
+        this.sentinelConfigs.add(config)
         this.masterName = masterName
         this.timeout = timeout
+        this.kickUnavailable = kickUnavailable
+        this.connectControl()
+    }
+
+    /** 多 Sentinel 地址：构造时依次探活直到一个可达；运行期命令失败自动轮转到下一个地址。 */
+    public init(sentinels: Array<EndpointConfig>, masterName: String, timeout!: ?Duration = None,
+                kickUnavailable!: Bool = false) {
+        if (sentinels.size == 0) {
+            throw RedisErrorException("sentinel list must not be empty")
+        }
+        this.sentinelConfigs = ArrayList<EndpointConfig>()
+        for (s in sentinels) {
+            this.sentinelConfigs.add(s)
+        }
+        this.masterName = masterName
+        this.timeout = timeout
+        this.kickUnavailable = kickUnavailable
+        this.connectControl()
+    }
+
+    private func connectControl(): Unit {
+        synchronized(controlMutex) {
+            var lastError: ?Exception = None
+            for (i in 0..sentinelConfigs.size) {
+                try {
+                    let r = Resp(sentinelConfigs[i])
+                    control = Some(r)
+                    ctrlIdx = i
+                    return
+                } catch (e: Exception) {
+                    lastError = e
+                }
+            }
+            throw ConnectionException("no sentinel reachable: " +
+                (match (lastError) {
+                    case Some(e) => e.message
+                    case None => "empty"
+                }))
+        }
+    }
+
+    /** 访问任一可达 Sentinel：当前控制连接失败则关闭并轮转其他地址（全不可达抛 ConnectionException）。 */
+    private func sendSentinel(args: Array<String>): Reply {
+        synchronized(controlMutex) {
+            var lastError: ?Exception = None
+            var attempts = 0
+            while (attempts < sentinelConfigs.size) {
+                let idx = (ctrlIdx + attempts) % sentinelConfigs.size
+                let cfg = sentinelConfigs[idx]
+                var reuse = false
+                match (control) {
+                    case Some(_) => reuse = idx == ctrlIdx
+                    case None => ()
+                }
+                try {
+                    if (!reuse) {
+                        match (control) {
+                            case Some(old) => old.close()
+                            case None => ()
+                        }
+                        control = None
+                        control = Some(Resp(cfg))
+                        ctrlIdx = idx
+                    }
+                    return control.getOrThrow().execute("SENTINEL", args)
+                } catch (e: Exception) {
+                    lastError = e
+                    match (control) {
+                        case Some(old) => old.close()
+                        case None => ()
+                    }
+                    control = None
+                    attempts += 1
+                }
+            }
+            throw ConnectionException("no sentinel reachable: " +
+                (match (lastError) {
+                    case Some(e) => e.message
+                    case None => "empty"
+                }))
+        }
     }
 
     /** `SENTINEL GET-MASTER-ADDR-BY-NAME <name>` → `(host, port)`。 */
     public func masterAddr(): (String, UInt16) {
-        let reply = resp.execute("SENTINEL", ["GET-MASTER-ADDR-BY-NAME", masterName])
+        let reply = sendSentinel(["GET-MASTER-ADDR-BY-NAME", masterName])
         let parts = itemsOf(reply)
         if (parts.size != 2) {
             throw RedisErrorException("sentinel master address must be [host, port], got ${parts.size} elements")
@@ -73,12 +157,12 @@ public class SentinelClient {
 
     /** `SENTINEL REPLICAS <name>` → 从节点列表（取 `ip`/`port` 两字段）。 */
     public func replicas(): ArrayList<(String, UInt16)> {
-        return parseNodeList(resp.execute("SENTINEL", ["REPLICAS", masterName]))
+        return parseNodeList(sendSentinel(["REPLICAS", masterName]))
     }
 
     /** `SENTINEL SENTINELS <name>` → 其他 Sentinel 列表。 */
     public func sentinels(): ArrayList<(String, UInt16)> {
-        return parseNodeList(resp.execute("SENTINEL", ["SENTINELS", masterName]))
+        return parseNodeList(sendSentinel(["SENTINELS", masterName]))
     }
 
     /** 重新发现拓扑并重建数据池（关闭旧池）；探测后不可达节点不建池，全不可达则占位。 */
@@ -237,7 +321,14 @@ public class SentinelClient {
             case Some(p) => p.close()
             case None => ()
         }
-        resp.close()
+        synchronized(controlMutex) {
+            match (control) {
+                case Some(r) =>
+                    r.close()
+                    control = None
+                case None => ()
+            }
+        }
     }
 
     private func parsePort(text: String): UInt16 {

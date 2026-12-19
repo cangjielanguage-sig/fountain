@@ -105,7 +105,7 @@
 
 ## 8. 哨兵（`sentinel`）
 
-- [ ] T8.1（哨兵·拓扑获取）`get-master-addr-by-name`/`replicas`/`sentinels` 解析与探活（注意与第 9 节 T8.1 MultiPool 同名不同任务）
+- [x] T8.1（哨兵·拓扑获取）`get-master-addr-by-name`/`replicas`/`sentinels` 解析（含 RESP3 map 数组用例）与探活：`SentinelClient` 新增多 Sentinel 地址构造 `SentinelClient(Array<EndpointConfig>, masterName)` 与门面 `Redis.sentinel(Array<EndpointConfig>, ...)`；构造依次探活选首个可达、全不可达抛 `ConnectionException`；运行期 `sendSentinel` 控制命令失败自动关闭并轮转下一个地址；数据节点探活复用 `ClientPool.probe`（T9.4d）
 - [ ] T8.2 CREATION 决策：4 种拓扑 → 4 种池；抖动抑制
 - [ ] T8.3 状态迁移：主地址变化、主不可用（单主 vs 主从差异）、从节点增减、环摘除开关
 - [ ] T8.4 事件监听与自愈：订阅事件、断线重连后全量刷新、串行处理

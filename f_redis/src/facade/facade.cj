@@ -114,6 +114,13 @@ public class Redis {
         return SentinelClient(sentinel, masterName, timeout: commandTimeout, kickUnavailable: kickUnavailable)
     }
 
+    /** 多 Sentinel 地址的哨兵入口：内部构造时探活并支持控制连接自动轮转。 */
+    public static func sentinel(sentinels: Array<EndpointConfig>, masterName: String,
+                                commandTimeout!: ?Duration = Some(30 * Duration.second),
+                                kickUnavailable!: Bool = false): SentinelClient {
+        return SentinelClient(sentinels, masterName, timeout: commandTimeout, kickUnavailable: kickUnavailable)
+    }
+
     /** 静态种子集群：槽表仍由 `CLUSTER SLOTS` 获取。 */
     public static func cluster(seeds: Array<EndpointConfig>,
                                commandTimeout!: ?Duration = Some(30 * Duration.second),

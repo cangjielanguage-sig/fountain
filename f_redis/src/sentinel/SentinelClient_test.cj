@@ -307,4 +307,31 @@ public class SentinelClient_test {
         fakeS.close()
         master.close()
     }
+
+    /** T8.1：多 Sentinel 地址——构造时跳过不可达地址；全部不可达抛异常。 */
+    @TestCase
+    public func multipleSentinelsFailOverAndAllDeadThrows(): Unit {
+        let dead = deadPort()
+        let sc0 = Script()
+        sc0.withReplica = false
+        let fake = TestFakeRedis({ c: String, ar: ArrayList<String> => sc0.handle(c, ar) })
+        sc0.port = fake.port
+        let sc = SentinelClient([EndpointConfig("127.0.0.1", dead),
+                                 EndpointConfig("127.0.0.1", fake.port)],
+                                "mymaster", timeout: Some(1 * Duration.second))
+        let addr = sc.masterAddr()
+        @Assert(fake.port, addr[1])
+        sc.close()
+        fake.close()
+        let d1 = deadPort()
+        let d2 = deadPort()
+        var thrown = false
+        try {
+            let _ = SentinelClient([EndpointConfig("127.0.0.1", d1), EndpointConfig("127.0.0.1", d2)],
+                                   "mymaster", timeout: Some(500 * Duration.millisecond))
+        } catch (e: Exception) {
+            thrown = true
+        }
+        @Assert(true, thrown)
+    }
 }
