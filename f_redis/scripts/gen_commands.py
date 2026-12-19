@@ -758,6 +758,11 @@ EXCLUDE_PARAMS = {
     # JUSTID 会把条目列表换成 id 字符串列表（形状不同）
     'XCLAIM': {'justid'},
     'XAUTOCLAIM': {'justid'},
+    # 形状变体选项：RAW 换成原始字节轨迹；WITHSCORES/WITHATTRIBS 换成 map/带分其他形状；COUNT 让单值变成列表
+    'VEMB': {'raw'},
+    'VLINKS': {'withscores'},
+    'VRANDMEMBER': {'count'},
+    'VSIM': {'withscores', 'withattribs'},
 }
 
 # 不进入 Command 接口的命令：多节点池无法用单值表达，单节点池也不需要它们
@@ -807,6 +812,11 @@ RETURN_OVERRIDES = {
     'XAUTOCLAIM': 'AutoClaimResult',
     'ACL GETUSER': '?AclUser',
     'LATENCY LATEST': 'ArrayList<LatencyEvent>',
+    'SORT_RO': 'ArrayList<String>',
+    'VEMB': 'ArrayList<Float64>',
+    'VLINKS': 'ArrayList<ArrayList<String>>',
+    'VRANDMEMBER': '?String',
+    'VSIM': 'ArrayList<String>',
 }
 
 
@@ -1093,6 +1103,7 @@ CONV = {
     'AutoClaimResult': 'asAutoClaim',
     '?AclUser': 'asOptAclUser',
     'ArrayList<LatencyEvent>': 'asLatencyEvents',
+    'ArrayList<ArrayList<String>>': 'asStringLists',
     '?StreamEntry': 'asStreamEntryOpt',
     'ArrayList<TsSample>': 'asTsSamples',
     '?TsSample': 'asTsSampleOpt',

@@ -19,6 +19,7 @@ import std.time.*
 import std.sync.*
 import fountain::f_pool.Pool
 import fountain::f_redis.client.SingleClient
+import fountain::f_redis.resp.Reply
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.PoolExhaustedException
 import fountain::f_redis.resp.Resp
@@ -146,6 +147,22 @@ public class ClientPool {
         match (pool.get(timeout: borrowTimeout)) {
             case Some(c) => return c
             case None => throw PoolExhaustedException(endpoint + " pool exhausted")
+        }
+    }
+
+    /**
+     * 逃生口：绕过 `Command` 类型化方法，直接发一条原始命令（借还/判活规则与类型化命令一致）。
+     * 供尚未定型的命令或测试造数使用。
+     */
+    public func rawExecute(command: String, args: Array<String>): Reply {
+        let client = borrowRaw()
+        try {
+            let r = client.rawExecute(command, args)
+            releaseClient(client)
+            return r
+        } catch (e: Exception) {
+            releaseClientAfterFailure(client)
+            throw e
         }
     }
 

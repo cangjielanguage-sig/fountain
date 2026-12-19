@@ -967,7 +967,7 @@ public class UnavailableNodeCommand <: Command {
     public func vdim(key: String): Int64 {
         throw UnavailableNodeException(peer)
     }
-    public func vemb(key: String, element: String, raw!: Bool): PendingReply {
+    public func vemb(key: String, element: String): ArrayList<Float64> {
         throw UnavailableNodeException(peer)
     }
     public func vgetattr(key: String, element: String): ?String {
@@ -979,10 +979,10 @@ public class UnavailableNodeCommand <: Command {
     public func vismember(key: String, element: String): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func vlinks(key: String, element: String, withscores!: Bool): PendingReply {
+    public func vlinks(key: String, element: String): ArrayList<ArrayList<String>> {
         throw UnavailableNodeException(peer)
     }
-    public func vrandmember(key: String, count!: ?Int64): PendingReply {
+    public func vrandmember(key: String): ?String {
         throw UnavailableNodeException(peer)
     }
     public func vrange(key: String, start: String, end: String, count!: ?Int64): ArrayList<String> {
@@ -994,7 +994,7 @@ public class UnavailableNodeCommand <: Command {
     public func vsetattr(key: String, element: String, json: String): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func vsim(key: String, vectorOrElement: String, ele!: Bool, fp32!: Bool, values!: Bool, withscores!: Bool, withattribs!: Bool, count!: ?Int64, epsilonMaxDistance!: ?Float64, efSearchExplorationFactor!: ?Int64, filterExpression!: ?String, maxFilteringEffort!: ?Int64, truth!: Bool, nothread!: Bool): PendingReply {
+    public func vsim(key: String, vectorOrElement: String, ele!: Bool, fp32!: Bool, values!: Bool, count!: ?Int64, epsilonMaxDistance!: ?Float64, efSearchExplorationFactor!: ?Int64, filterExpression!: ?String, maxFilteringEffort!: ?Int64, truth!: Bool, nothread!: Bool): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
     public func psubscribe(patterns: Array<String>): Unit {
@@ -1672,7 +1672,7 @@ public class UnavailableNodeCommand <: Command {
     public func sort(key: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
-    public func sortRo(key: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool): PendingReply {
+    public func sortRo(key: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool): ArrayList<String> {
         throw UnavailableNodeException(peer)
     }
     public func touch(keys: Array<String>): Int64 {

@@ -4503,7 +4503,7 @@ public class SingleClient <: Command {
         return asStringList(r)
     }
 
-    public func sortRo(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): PendingReply {
+    public func sortRo(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): ArrayList<String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (let Some(x) <- byPattern) { a.add("BY"); a.add(elem(x)) }
@@ -4520,7 +4520,7 @@ public class SingleClient <: Command {
         if (desc) { a.add("DESC") }
         if (alphaSorting) { a.add("ALPHA") }
         let r = this.dispatch("SORT_RO", a.toArray(), false)
-        return PendingReply(r)
+        return asStringList(r)
     }
 
     public func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64> {
@@ -5456,13 +5456,12 @@ public class SingleClient <: Command {
         return asInt(r)
     }
 
-    public func vemb(key: String, element: String, raw!: Bool = false): PendingReply {
+    public func vemb(key: String, element: String): ArrayList<Float64> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(element))
-        if (raw) { a.add("RAW") }
         let r = this.dispatch("VEMB", a.toArray(), false)
-        return PendingReply(r)
+        return asFloatList(r)
     }
 
     public func vgetattr(key: String, element: String): ?String {
@@ -5488,21 +5487,19 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func vlinks(key: String, element: String, withscores!: Bool = false): PendingReply {
+    public func vlinks(key: String, element: String): ArrayList<ArrayList<String>> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(element))
-        if (withscores) { a.add("WITHSCORES") }
         let r = this.dispatch("VLINKS", a.toArray(), false)
-        return PendingReply(r)
+        return asStringLists(r)
     }
 
-    public func vrandmember(key: String, count!: ?Int64 = None): PendingReply {
+    public func vrandmember(key: String): ?String {
         let a = ArrayList<String>()
         a.add(elem(key))
-        if (let Some(x) <- count) { a.add(elem(x)) }
         let r = this.dispatch("VRANDMEMBER", a.toArray(), false)
-        return PendingReply(r)
+        return asString(r)
     }
 
     public func vrange(key: String, start: String, end: String, count!: ?Int64 = None): ArrayList<String> {
@@ -5532,15 +5529,13 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func vsim(key: String, vectorOrElement: String, ele!: Bool = false, fp32!: Bool = false, values!: Bool = false, withscores!: Bool = false, withattribs!: Bool = false, count!: ?Int64 = None, epsilonMaxDistance!: ?Float64 = None, efSearchExplorationFactor!: ?Int64 = None, filterExpression!: ?String = None, maxFilteringEffort!: ?Int64 = None, truth!: Bool = false, nothread!: Bool = false): PendingReply {
+    public func vsim(key: String, vectorOrElement: String, ele!: Bool = false, fp32!: Bool = false, values!: Bool = false, count!: ?Int64 = None, epsilonMaxDistance!: ?Float64 = None, efSearchExplorationFactor!: ?Int64 = None, filterExpression!: ?String = None, maxFilteringEffort!: ?Int64 = None, truth!: Bool = false, nothread!: Bool = false): ArrayList<String> {
         let a = ArrayList<String>()
         a.add(elem(key))
         if (ele) { a.add("ELE") }
         if (fp32) { a.add("FP32") }
         if (values) { a.add("VALUES") }
         a.add(elem(vectorOrElement))
-        if (withscores) { a.add("WITHSCORES") }
-        if (withattribs) { a.add("WITHATTRIBS") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
         if (let Some(x) <- epsilonMaxDistance) { a.add("EPSILON"); a.add(elem(x)) }
         if (let Some(x) <- efSearchExplorationFactor) { a.add("EF"); a.add(elem(x)) }
@@ -5549,7 +5544,7 @@ public class SingleClient <: Command {
         if (truth) { a.add("TRUTH") }
         if (nothread) { a.add("NOTHREAD") }
         let r = this.dispatch("VSIM", a.toArray(), false)
-        return PendingReply(r)
+        return asStringList(r)
     }
 
     public func wait(numreplicas: Int64, timeout: Duration): Int64 {

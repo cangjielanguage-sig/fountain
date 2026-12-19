@@ -1860,7 +1860,7 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.sort(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
     }
 
-    public func sortRo(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): PendingReply {
+    public func sortRo(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): ArrayList<String> {
         return doExecuteKeyed(key, { shard: Command => shard.sortRo(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
     }
 
@@ -2160,8 +2160,8 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.vdim(key) })
     }
 
-    public func vemb(key: String, element: String, raw!: Bool = false): PendingReply {
-        return doExecuteKeyed(key, { shard: Command => shard.vemb(key, element, raw: raw) })
+    public func vemb(key: String, element: String): ArrayList<Float64> {
+        return doExecuteKeyed(key, { shard: Command => shard.vemb(key, element) })
     }
 
     public func vgetattr(key: String, element: String): ?String {
@@ -2176,12 +2176,12 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.vismember(key, element) })
     }
 
-    public func vlinks(key: String, element: String, withscores!: Bool = false): PendingReply {
-        return doExecuteKeyed(key, { shard: Command => shard.vlinks(key, element, withscores: withscores) })
+    public func vlinks(key: String, element: String): ArrayList<ArrayList<String>> {
+        return doExecuteKeyed(key, { shard: Command => shard.vlinks(key, element) })
     }
 
-    public func vrandmember(key: String, count!: ?Int64 = None): PendingReply {
-        return doExecuteKeyed(key, { shard: Command => shard.vrandmember(key, count: count) })
+    public func vrandmember(key: String): ?String {
+        return doExecuteKeyed(key, { shard: Command => shard.vrandmember(key) })
     }
 
     public func vrange(key: String, start: String, end: String, count!: ?Int64 = None): ArrayList<String> {
@@ -2196,8 +2196,8 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.vsetattr(key, element, json) })
     }
 
-    public func vsim(key: String, vectorOrElement: String, ele!: Bool = false, fp32!: Bool = false, values!: Bool = false, withscores!: Bool = false, withattribs!: Bool = false, count!: ?Int64 = None, epsilonMaxDistance!: ?Float64 = None, efSearchExplorationFactor!: ?Int64 = None, filterExpression!: ?String = None, maxFilteringEffort!: ?Int64 = None, truth!: Bool = false, nothread!: Bool = false): PendingReply {
-        return doExecuteKeyed(key, { shard: Command => shard.vsim(key, vectorOrElement, ele: ele, fp32: fp32, values: values, withscores: withscores, withattribs: withattribs, count: count, epsilonMaxDistance: epsilonMaxDistance, efSearchExplorationFactor: efSearchExplorationFactor, filterExpression: filterExpression, maxFilteringEffort: maxFilteringEffort, truth: truth, nothread: nothread) })
+    public func vsim(key: String, vectorOrElement: String, ele!: Bool = false, fp32!: Bool = false, values!: Bool = false, count!: ?Int64 = None, epsilonMaxDistance!: ?Float64 = None, efSearchExplorationFactor!: ?Int64 = None, filterExpression!: ?String = None, maxFilteringEffort!: ?Int64 = None, truth!: Bool = false, nothread!: Bool = false): ArrayList<String> {
+        return doExecuteKeyed(key, { shard: Command => shard.vsim(key, vectorOrElement, ele: ele, fp32: fp32, values: values, count: count, epsilonMaxDistance: epsilonMaxDistance, efSearchExplorationFactor: efSearchExplorationFactor, filterExpression: filterExpression, maxFilteringEffort: maxFilteringEffort, truth: truth, nothread: nothread) })
     }
 
     public func wait(numreplicas: Int64, timeout: Duration): Int64 {

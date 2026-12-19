@@ -54,7 +54,7 @@ public interface GenericCommand {
     func restore(key: String, ttl: Int64, serializedValue: String, replace!: Bool, absttl!: Bool, idletimeSeconds!: ?Int64, frequency!: ?Int64): Bool
     func scan(cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64, typeCmd!: ?String): (Int64, ArrayList<String>)
     func sort(key: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool): ArrayList<String>
-    func sortRo(key: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool): PendingReply
+    func sortRo(key: String, byPattern!: ?String, limitOffset!: ?Int64, limitCount!: ?Int64, getPatterns!: Array<String>, asc!: Bool, desc!: Bool, alphaSorting!: Bool): ArrayList<String>
     func touch(keys: Array<String>): Int64
     func ttl(key: String): Int64
     func typeCmd(key: String): String

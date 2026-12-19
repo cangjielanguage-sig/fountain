@@ -343,4 +343,36 @@ public class RealRedisSmoke_test {
         @Assert(true, events[0].latestMs >= 0)
         p.close()
     }
+
+    @TestCase
+    public func vectorSetAndSortOnRealRedis(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let p = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                   commandTimeout: Some(2 * Duration.second))
+        // 造数用逃生口 rawExecute（VADD 的 VALUES 多实参尚未类型化）
+        p.rawExecute("VADD", ["smoke:vec", "VALUES", "3", "1", "0", "0", "a"])
+        p.rawExecute("VADD", ["smoke:vec", "VALUES", "3", "0", "1", "0", "b"])
+        // VEMB：Float64 列表
+        let emb = p.vemb("smoke:vec", "a")
+        @Assert(3, emb.size)
+        @Assert(true, emb[0] > 0.9)
+        // VLINKS：层嵌套列表，至少一层
+        let links = p.vlinks("smoke:vec", "a")
+        @Assert(true, links.size >= 1)
+        // VRANDMEMBER（无 count）：单个成员
+        let rand = p.vrandmember("smoke:vec")
+        @Assert(true, rand.isSome())
+        // VSIM ELE：近邻元素列表
+        let sim = p.vsim("smoke:vec", "a", ele: true, count: 2)
+        @Assert(true, sim.size >= 1)
+        // SORT_RO：列表排序
+        p.rpush("smoke:sort", ["3", "1", "2"])
+        let sorted = p.sortRo("smoke:sort")
+        @Assert(3, sorted.size)
+        @Assert("1", sorted[0])
+        @Assert("3", sorted[2])
+        p.close()
+    }
 }

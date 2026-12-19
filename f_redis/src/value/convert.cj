@@ -441,3 +441,15 @@ protected func asLatencyEvents(reply: Reply): ArrayList<LatencyEvent> {
     }
     return out
 }
+
+/**
+ * `VLINKS`（不含 WITHSCORES）：外层为层数组，每层是邻居元素名列表 → 嵌套列表。
+ * 如 HNSW 只有一层时形如 `[["b"]]`。
+ */
+protected func asStringLists(reply: Reply): ArrayList<ArrayList<String>> {
+    let out = ArrayList<ArrayList<String>>()
+    for (item in itemsOf(reply)) {
+        out.add(asStringList(item))
+    }
+    return out
+}

@@ -25,14 +25,14 @@ public interface VectorSetCommand {
     func vadd(key: String, vector: String, element: String, reduceDim!: ?Int64, fp32!: Bool, values!: Bool, cas!: Bool, noquant!: Bool, bin!: Bool, q8!: Bool, efBuildExplorationFactor!: ?Int64, setattrAttributes!: ?String, numlinks!: ?Int64): Bool
     func vcard(key: String): Int64
     func vdim(key: String): Int64
-    func vemb(key: String, element: String, raw!: Bool): PendingReply
+    func vemb(key: String, element: String): ArrayList<Float64>
     func vgetattr(key: String, element: String): ?String
     func vinfo(key: String): HashMap<String, String>
     func vismember(key: String, element: String): Bool
-    func vlinks(key: String, element: String, withscores!: Bool): PendingReply
-    func vrandmember(key: String, count!: ?Int64): PendingReply
+    func vlinks(key: String, element: String): ArrayList<ArrayList<String>>
+    func vrandmember(key: String): ?String
     func vrange(key: String, start: String, end: String, count!: ?Int64): ArrayList<String>
     func vrem(key: String, element: String): Bool
     func vsetattr(key: String, element: String, json: String): Bool
-    func vsim(key: String, vectorOrElement: String, ele!: Bool, fp32!: Bool, values!: Bool, withscores!: Bool, withattribs!: Bool, count!: ?Int64, epsilonMaxDistance!: ?Float64, efSearchExplorationFactor!: ?Int64, filterExpression!: ?String, maxFilteringEffort!: ?Int64, truth!: Bool, nothread!: Bool): PendingReply
+    func vsim(key: String, vectorOrElement: String, ele!: Bool, fp32!: Bool, values!: Bool, count!: ?Int64, epsilonMaxDistance!: ?Float64, efSearchExplorationFactor!: ?Int64, filterExpression!: ?String, maxFilteringEffort!: ?Int64, truth!: Bool, nothread!: Bool): ArrayList<String>
 }
