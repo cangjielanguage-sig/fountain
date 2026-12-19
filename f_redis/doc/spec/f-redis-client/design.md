@@ -18,7 +18,7 @@
 | C8 | 异常全部在 `f_redis.exception` 且继承 `f_base.BaseException` |
 | C9 | `switchMaster`：`true` = 可用，`false` = 不可用；恢复必须 `true` |
 | C10 | 集群无 `command` 成员，唯一依据是 `SlotTable`（值 = `Command`） |
-| C11 | `retryOnWrite` 为六个入口的初始化参数并原样下传 |
+| C11 | ~~`retryOnWrite` 为六个入口的初始化参数并原样下传~~ **已由 §15.4 废止：无 `retryOnWrite` 参数，任何命令不自动重试** |
 | C12 | 读可降级从节点；写命令主不可用直接失败 |
 | C13 | 阻塞命令独立池，`initSize = minSize = 0` |
 | C14 | 订阅走独立连接，返回 `Subscription`，不入池 |
@@ -28,7 +28,7 @@
 | C18 | 所有 `*Command` 只在 `f_redis.command` 声明；`Command` 为唯一组合根 |
 | C19 | 协议实现集中在 `f_redis.resp`，模块内唯一入口 `protected class Resp` |
 | C20 | 池参数与 `f_pool` 对齐：`checkOnReturning`、`Duration` 类型的超时 |
-| C21 | 门面 `Redis` 集中配置（含 `retryOnWrite`/`kickUnavailable`）；`MasterSlaves` = 1 主 N 从 |
+| C21 | 门面 `Redis` 集中配置（**无 `retryOnWrite`**；含 `kickUnavailable` 待补）；`MasterSlaves` = 1 主 N 从 |
 | C22 | 命令参数逐项展开，禁用 `args: Array<String>`（20 个容器命令除外） |
 
 ## 2. 包结构与依赖方向
@@ -58,7 +58,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 | 类型 | 职责 | 不做什么 |
 | --- | --- | --- |
 | `Resp`（protected） | 1 条 TCP 连接：握手、编解码、pipeline、推送分发、错误分类 | 不重试、不做类型转换 |
-| `SingleClient` | 1 条连接的命令门面：拼参数、`Reply`→仓颉类型、按 `retryOnWrite` 决策 | 不建连、不管并发 |
+| `SingleClient` | 1 条连接的命令门面：拼参数、`Reply`→仓颉类型、失败即抛（§15.4 无重试） | 不建连、不管并发 |
 | `SinglePool` | `Pool<SingleClient>` + 阻塞池；借还模板 | 不知道拓扑 |
 | `MasterSlaveClient` | 主 1 + 每从 1 连接；`masterAlive`/`lastAvailable` | 不池化自身 |
 | `MasterSlavePool` | `Pool<MasterSlaveClient>` + 阻塞池 + `switchMaster` 广播 | 不选节点 |
@@ -94,8 +94,8 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 ## 7. 错误与重试
 
 - 异常层级：`RedisException <: BaseException`；子类按 `docs/01` §5.5。
-- 重试判据只有一条：命令是否可能已执行。`MOVED`/`ASK` 必重试；`TRYAGAIN`/`CLUSTERDOWN` 的写命令看 `retryOnWrite`；超时/断连的写命令永不重试。
-- 读命令默认可重试；借出超时立即失败。
+- **（已由 §15.4 废止）** 原「重试判据只有一条…`retryOnWrite`」设计不再生效：任何命令（读/写）均不自动重试，`TRYAGAIN`/`CLUSTERDOWN` 与超时/断连一律立即抛错上报。
+- `MOVED`/`CLUSTERDOWN` 在集群路由层属于**槽表刷新/路由修正**（见 `cluster-routing`），不是命令层数据重试；`ASK` 尚未实现。借出超时立即失败。
 
 ## 8. 生成与校验（开发期工具，不入库）
 
@@ -217,7 +217,7 @@ fountain::f_redis                    门面：Redis / MasterSlaves / VERSION
 
 ### 13.3 重试与错误
 
-方法体统一为：`this.dispatch(command, args, timeout)`，`dispatch` 里做"发送 → 读帧 → 归一 → 转换"，并把 `retryOnWrite` 的判断留给 `dispatch`（读取类命令可重试、写命令按开关）。这样 607 个方法都是三行，行为集中在 `dispatch` 一处，便于测试。
+方法体统一为：`this.dispatch(command, args, timeout)`，`dispatch` 里做"发送 → 读帧 → 归一 → 转换"，`dispatch` 不做重试（§15.4：失败即抛，任何读写命令只发送一次）。这样命令方法保持薄壳，行为集中在 `dispatch` 一处，便于测试。
 
 ### 13.4 池构造参数（T4.2）
 
@@ -407,7 +407,8 @@ protected class MasterSlave {
 
 - `Resp.execute`/`pipeline` 在 `ensureNotError` 中把错误帧统一转成 `RedisErrorException(msg)`（`MOVED`/`ASK` 也不例外，message 保留原文前缀，需要时由上层按前缀判断）；
 - `SingleClient.dispatch` **不实现重试循环**，失败直接向上抛；`maxRetries`/`retryOnServerBusy` 等重试参数不再存在（避免留死旋钮）；
-- 管道语义随之变化：遇到错误**立即抛出**，不再"带着错误值继续读后续回复"（`Pipeline_test` 已按此改写）。
+- 管道语义随之变化：遇到错误**立即抛出**，不再"带着错误值继续读后续回复"（`Pipeline_test` 已按此改写）；
+- 集群 `MOVED`/`CLUSTERDOWN` 的槽表刷新属于**路由修正**（`cluster-routing` 范围），不属于命令重试；`ASK` 同连接转向尚未实现（见 verify）。
 
 ### 15.5 历史方向（已弃）
 

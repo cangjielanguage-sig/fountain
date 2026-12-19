@@ -5,24 +5,21 @@
 ## 0. 开发前置
 
 - [x] T0.1 把 `gen_commands.py` 与 `commands.json` 纳入 `f_redis/scripts/`，加 `--check` 模式（离线校验签名快照，不联网）
-- [ ] T0.2 补齐 03 清单中 `T` 返回类型（当前剩 **56** 条：原 361→103 中有 24 条实已定型——XRANGE/GEORADIUS/FT.SEARCH/EVAL*/SLOWLOG GET/CLUSTER SLOTS 等已由 RETURN_OVERRIDES 产出带类型实现，仅 todo 统计过期，生成器已修正；另 GEORADIUS_RO/GEORADIUSBYMEMBER/GEORADIUSBYMEMBER_RO 三条补为 ArrayList<String> 并排除 with*/storekey/storedistkey 形参，真实 Redis 8 冒烟验证；GEOPOS→ArrayList<?(Float64,Float64)>（asOptGeoCoords）、MEMORY STATS→HashMap<String,String>、ACL LOG→ArrayList<HashMap<String,String>> 真实冒烟验证；另修多词子命令派发：生成器把子命令词前置为实参（原 dispatch("MEMORY STATS") 被 encoder 以含空白拒绝），160 个两词命令全部受益；COMMAND COUNT→Int64、XINFO GROUPS/CONSUMERS→ArrayList<HashMap<String,String>> 真实冒烟验证；修 RESP3 解码器 null(`_`) 未消费 CRLF 导致后续帧从 \r(13) 解析失败（真实 XINFO GROUPS 的 nil entries-read 暴露），新增 Resp3Null_test；XREAD/XREADGROUP→ArrayList<StreamRead>（新值类 StreamRead + asStreamReads 兼容 RESP3 map 与 RESP2 二元组）、XINFO STREAM→StreamInfo（length/groups/firstEntry/lastEntry/raw）真实冒烟验证；XCLAIM→ArrayList<StreamEntry>（排除 justid）、XAUTOCLAIM→AutoClaimResult(nextId/entries/deletedIds) 真实冒烟验证；ACL GETUSER→?AclUser(flags/passwords/commands/keys/channels/raw)、LATENCY LATEST→ArrayList<LatencyEvent> 真实冒烟验证；另修 EVAL/EVALSHA/EVAL_RO/EVALSHA_RO/FCALL/FCALL_RO 缺 numkeys（EVAL script key... 被服务端报参数个数错），生成器 client_method 手写拼装并真实冒烟 EVAL 跑通；SORT_RO→ArrayList<String>、VEMB→ArrayList<Float64>(排除 RAW)、VLINKS→ArrayList<ArrayList<String>>(排除 WITHSCORES)、VRANDMEMBER→?String(排除 count)、VSIM→ArrayList<String>(排除 WITHSCORES/WITHATTRIBS) 真实 Redis 8 vectorset 冒烟验证；新增 ClientPool.rawExecute 逃生口供未定型命令造数/发送）
+- [ ] T0.2 补齐 03 清单中 `T` 返回类型（当前剩 **56** 条（台账统一样本行；下列 0.2a–0.2f 为历史批次过程记录）：原 361→103 中有 24 条实已定型——XRANGE/GEORADIUS/FT.SEARCH/EVAL*/SLOWLOG GET/CLUSTER SLOTS 等已由 RETURN_OVERRIDES 产出带类型实现，仅 todo 统计过期，生成器已修正；另 GEORADIUS_RO/GEORADIUSBYMEMBER/GEORADIUSBYMEMBER_RO 三条补为 ArrayList<String> 并排除 with*/storekey/storedistkey 形参，真实 Redis 8 冒烟验证；GEOPOS→ArrayList<?(Float64,Float64)>（asOptGeoCoords）、MEMORY STATS→HashMap<String,String>、ACL LOG→ArrayList<HashMap<String,String>> 真实冒烟验证；另修多词子命令派发：生成器把子命令词前置为实参（原 dispatch("MEMORY STATS") 被 encoder 以含空白拒绝），160 个两词命令全部受益；COMMAND COUNT→Int64、XINFO GROUPS/CONSUMERS→ArrayList<HashMap<String,String>> 真实冒烟验证；修 RESP3 解码器 null(`_`) 未消费 CRLF 导致后续帧从 \r(13) 解析失败（真实 XINFO GROUPS 的 nil entries-read 暴露），新增 Resp3Null_test；XREAD/XREADGROUP→ArrayList<StreamRead>（新值类 StreamRead + asStreamReads 兼容 RESP3 map 与 RESP2 二元组）、XINFO STREAM→StreamInfo（length/groups/firstEntry/lastEntry/raw）真实冒烟验证；XCLAIM→ArrayList<StreamEntry>（排除 justid）、XAUTOCLAIM→AutoClaimResult(nextId/entries/deletedIds) 真实冒烟验证；ACL GETUSER→?AclUser(flags/passwords/commands/keys/channels/raw)、LATENCY LATEST→ArrayList<LatencyEvent> 真实冒烟验证；另修 EVAL/EVALSHA/EVAL_RO/EVALSHA_RO/FCALL/FCALL_RO 缺 numkeys（EVAL script key... 被服务端报参数个数错），生成器 client_method 手写拼装并真实冒烟 EVAL 跑通；SORT_RO→ArrayList<String>、VEMB→ArrayList<Float64>(排除 RAW)、VLINKS→ArrayList<ArrayList<String>>(排除 WITHSCORES)、VRANDMEMBER→?String(排除 count)、VSIM→ArrayList<String>(排除 WITHSCORES/WITHATTRIBS) 真实 Redis 8 vectorset 冒烟验证；新增 ClientPool.rawExecute 逃生口供未定型命令造数/发送）
   - [x] T0.2a 基础五类（string/hash/list/set/sorted-set）：150 条 → 142 条已定；余 8 条保留 `T`（`HIMPORT`×5 为内部命令无公开回复、`HRANDFIELD`/`LPOS`/`ZRANDMEMBER` 双形态）
   - [x] T0.2b generic / connection：65 条 → 61 条已定；余 4 条保留 `T`（`BLESS`/`OBJECT` 容器、`SORT`/`SORT_RO` 带与不带 `STORE` 双形态）
   - [x] T0.2b2 server：91 条 → 66 条已定；余 25 条保留 `T`（容器、`ACL GETUSER`/`ACL LOG`/`COMMAND DOCS`/`ROLE`/`SLOWLOG GET` 等复合回复、`SYNC` 原始复制流）
   - [x] T0.2c stream / cluster / scripting：87 条 → 58 条已定；余 29 条保留 `T`（流条目嵌套、`CLUSTER SLOTS/SHARDS/NODES` 复合结构、`EVAL` 家族任意返回值）
   - [x] T0.2d search / timeseries / vector-set：69 条 → 50 条已定；余 19 条保留 `T`（`FT.SEARCH`/`FT.AGGREGATE`/`FT.CURSOR`/`FT.INFO` 复合回复、`TS.MRANGE` 多键聚合、`VSIM`/`VEMB` 双形态）
   - [x] T0.2f 其余零散：bitmap/array/geo/pubsub/transactions/hyperloglog + bloom 五族共 81 条 → 已定 78 条；全局待核定 173 → **103**（全部为「多形态/复合回复」，见 T3.4）
-  - [ ] T0.2c stream / cluster / scripting
-  - [ ] T0.2d search / timeseries / vector-set
-  - [ ] T0.2e bloom 剩余
 - [x] T0.3 以生成器产出 607 条签名的**基线**（`f_redis/scripts/signatures.baseline.txt`），`--check-snapshot` 校验漂移；后续任何签名变化必须显式更新基线
 
 ## 1. 模块骨架
 
-- [ ] T1.1 `cjpm.toml` 校验（依赖 6 个相对路径、`output-type = "dynamic"`、`cjc-version`）与 `src/` 包目录创建
-- [ ] T1.2 `exception` 包：`RedisException <: BaseException` 及 8 个子类；用例覆盖"统一基类可捕获全部"
-- [ ] T1.3 `resp` 包的 `Reply`/`PushFrame`/`RespProtocol` 定义（`protected` 可见性编译验证：跨模块不可见）
-- [ ] T1.4 `cjpm.toml` 的 `compile-option` 与 `f_base` 一致（`--dy-std --experimental --enable-local-mode`）；按 design §12 区分 `@local!` 的内部类型与不加修饰的公开类型，构建零错误
+- [x] T1.1 `cjpm.toml` 校验（依赖 6 个相对路径、`output-type = "dynamic"`、`cjc-version = 1.2.0`）与 `src/` 包目录创建——已存在（本次 verify 台账补勾）
+- [x] T1.2 `exception` 包：`RedisException <: BaseException` 及 8 个子类；`Exception_test` 覆盖"统一基类可捕获全部"（verify 核对：1 基类 + 8 子类）
+- [x] T1.3 `resp` 包的 `Reply`/`PushFrame`/`RespProtocol` 定义（`protected` 可见性防跨模块）
+- [x] T1.4 `cjpm.toml` 的 `compile-option` 与 `f_base` 一致（`--dy-std --experimental --enable-local-mode`）；构建零错误（**备注**：`@local!` 标注尚未启用，见 verify SUGGESTION#1）
 
 ## 2. 协议层（`resp`）
 
@@ -56,10 +53,8 @@
 - [x] T3.4(3d) `LuaValue`：包装原始回复 + 按需取值（`integer()/decimal()/boolean()/str()/items()` 递归包装 + `isNull()` + `raw()`）；`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO` 6 条强类型
 - [x] T3.4(3e-server-1) `SlowlogEntry`（id/时间戳/耗时/命令数组/客户端地址与名，老版本 4 元组字段为 None）+ `asSlowlogEntries`；`MODULE LIST` → `ArrayList<HashMap<String,String>>`（`asFlatMapList`）；`REPLCONF` → `String`
 - [x] T3.4(3e-server-2) 子命令方法表 `SUBCOMMAND_METHODS`：为分派器生成 24 个类型确定的方法（`xinfoStream/Groups/Consumers`、`aclCat/Getuser/Deluser`、`configGet/Set/Rewrite/Resetstat`、`memoryUsage/Doctor/Stats/Purge`、`slowlogLen/Reset`、`latencyReset`、`moduleLoad/Unload`、`commandList` 等），与既有同名方法自动去重
-- [ ] T3.4(3e-server-3) 分派器本体（`ACL`/`COMMAND`/`CONFIG`/`DEBUG`/`MEMORY`/`MODULE`/`SLOWLOG`/`LATENCY`/`BACKUP`/`HOTKEYS`/`SYNC`/`ROLE` 等 23 条）仍是 `PendingReply`——它们本身是多形状入口
-- [ ] T3.4(3e-server-2) 其余 23 条为**子命令分派器**（`ACL`/`COMMAND`/`CONFIG`/`DEBUG`/`MEMORY`/`MODULE`/`SLOWLOG`/`LATENCY`/`BACKUP` 等），返回形状随子命令与版本变化，`PendingReply` 是当前唯一诚实的类型；要定型需按子命令拆成独立方法
+- [ ] T3.4(3e-server-3) 分派器/管理类/模块命令仍为 `PendingReply` 照发：`ACL`/`COMMAND`/`CONFIG`/`DEBUG`/`MEMORY`/`MODULE`/`SLOWLOG`/`LATENCY`/`BACKUP`/`HOTKEYS`/`SYNC`/`ROLE`/`CLUSTER` 裸命令、`FT.*`/`TS.*` 与 `HIMPORT*` 等（合计余 **56** 条，见 T0.2；普通 `/server` 环境未加载 search/timeseries 模块无法真实验证）
 - [ ] T3.4(3c-5) `BITFIELD_RO` 与 `BITFIELD ... OVERFLOW` 组合校验未做；`GETEX`/`LMPOP` 等仍可按 `EXCLUDE_PARAMS` 复制同一模式
-- [ ] T3.4 为 103 条 `T` 定义专用返回结构：流条目（`XRANGE`/`XREAD`/`XCLAIM`/`XAUTOCLAIM`）、搜索结果（`FT.SEARCH`/`FT.AGGREGATE`/`FT.CURSOR`/`FT.INFO`）、地理结果（`GEORADIUS*`/`GEOPOS`/`GEOSEARCH`）、集群描述（`CLUSTER SLOTS`/`SHARDS`/`NODES`/`LINKS`/`REPLICAS`）、多形态（`HRANDFIELD`/`LPOS`/`ZRANDMEMBER`/`SORT`/`VEMB`/`VSIM`/`TS.MRANGE`）、脚本任意值（`EVAL`/`FCALL`）、管理类复合（`ACL LOG`/`COMMAND DOCS`/`ROLE`/`SLOWLOG GET`）、内部命令（`HIMPORT*`/`PFDEBUG`/`SYNC`）；定型后回填本清单与签名基线
 - [x] T3.3 转换器：`Reply` → 对外类型（`asString`/`asInt`/`asFloat`/`asBool`/`asStringList`/`asStringMap`/`asStringSet`/`asScoredPairs`）；空值与形状不符的拒绝语义明确（15 用例绿）
 
 ## 4. 路由与池（`ring`/`pool`）
@@ -78,7 +73,7 @@
 - [x] T5.1b（部分）块级 token：单子参数块与全必需多子参数块已支持——token 继承给**第一个子参数**，据此生成 `if (Some(x)) { a.add("EXPANSION"); a.add(elem(x)) }` 之类（65 → 41 条桩）
 - [x] T5.1b2 整块条件发射：块内任一子参数给出才发 token 与全部子参数，条件由子参数形态推导（flag→`name`、数组→`.size > 0`、可选→`.isSome()`）；`HEXPIRE FIELDS` 的计数块 token 同步修正；桩 65→41→**5**
 - [x] T5.1b3 树形记录 + 递归发射：嵌套块（`FT.AGGREGATE`/`FT.HYBRID`/`MIGRATE`）已能生成；顺带修空 token 与"多值参数丢 token"两个隐性 bug；桩仅剩 2 条
-- [ ] T5.1b4 `BITCONVERT`/`BITROAROP`：`EXTRA` 元数据不完整（只有 `key`），需补命令元数据后才能拼装
+- [x] T5.1b4 `BITCONVERT`/`BITROAROP`（EXTRA 说明）：已改为按已知实参照发原始命令并包 `PendingReply`（verify 批 2 清掉最后 2 个 `PendingReply.error` 桩）
 - [x] T5.1b5a 恒真条件折叠：组内只要有必填子参数，整组条件恒真 → 省略外层 `if`（此前生成 `if ((true || metricsCpu))` 这类死代码）
 - [ ] T5.1b5b 部分给出的多子块仍按 `||` 判定：`SLOTSRANGE start end` 只给 start 时会发出缺参命令，需"必须成对"的语法校验
 - [ ] T5.1b5 `FT.AGGREGATE`/`FT.HYBRID` 生成的 API 形状粗糙（每个 reduce 函数一个 Bool 开关），需人工设计层次化参数对象
@@ -99,54 +94,35 @@
 ## 7. 集群（`cluster`）
 
 - [x] T7a 槽计算 `crc16`/`hashTagOf`/`slotOf`：标准向量 0x31C3、foo→12182、`{tag}` 同槽
-- [x] T7b `ClusterClient`：`CLUSTER SLOTS` 建 16384 项槽表 → `executeByKey` 路由 → `MOVED` 刷新后重发（上限 5 次）/ `ASK` 对目标先发 `ASKING` 且不动槽表；2 用例（同节点路由、MOVED 刷新后转投 B）
-- [ ] T7c `ClusterClient` 待补：`ASK` 路径无用例；多键跨槽（`CROSSSLOT`）未处理；槽表刷新为全量替换、无增量合并
-- [ ] T7.1 `slotOf`：CRC16-XMODEM（复用 `f_util.Crc16.xmodem`）、哈希标签、与服务端 `CLUSTER KEYSLOT` 对齐用例（`foo` → 12182）
-- [x] T7a 槽计算 `crc16`/`hashTagOf`/`slotOf`：标准向量 0x31C3、foo→12182、`{tag}` 同槽
-- [x] T7b `ClusterClient`：`CLUSTER SLOTS` 建 16384 项槽表 → `executeByKey` 路由 → `MOVED` 刷新后重发（上限 5 次）/ `ASK` 对目标先发 `ASKING` 且不动槽表；2 用例（同节点路由、MOVED 刷新后转投 B）
-- [ ] T7c `ClusterClient` 待补：`ASK` 路径无用例；多键跨槽（`CROSSSLOT`）未处理；槽表刷新为全量替换、无增量合并
-- [ ] T7.2 `SlotTable`：区间二分、覆盖校验、`single(...)` 单主退化、`withRange` 不可变更新
-- [x] T7a 槽计算 `crc16`/`hashTagOf`/`slotOf`：标准向量 0x31C3、foo→12182、`{tag}` 同槽
-- [x] T7b `ClusterClient`：`CLUSTER SLOTS` 建 16384 项槽表 → `executeByKey` 路由 → `MOVED` 刷新后重发（上限 5 次）/ `ASK` 对目标先发 `ASKING` 且不动槽表；2 用例（同节点路由、MOVED 刷新后转投 B）
-- [ ] T7c `ClusterClient` 待补：`ASK` 路径无用例；多键跨槽（`CROSSSLOT`）未处理；槽表刷新为全量替换、无增量合并
-- [ ] T7.3 `ClusterClient`：键→槽→`Command`、单主/多主同构路径
-- [x] T7a 槽计算 `crc16`/`hashTagOf`/`slotOf`：标准向量 0x31C3、foo→12182、`{tag}` 同槽
-- [x] T7b `ClusterClient`：`CLUSTER SLOTS` 建 16384 项槽表 → `executeByKey` 路由 → `MOVED` 刷新后重发（上限 5 次）/ `ASK` 对目标先发 `ASKING` 且不动槽表；2 用例（同节点路由、MOVED 刷新后转投 B）
-- [ ] T7c `ClusterClient` 待补：`ASK` 路径无用例；多键跨槽（`CROSSSLOT`）未处理；槽表刷新为全量替换、无增量合并
-- [ ] T7.4 重定向：`MOVED` 刷新槽表重发（上限）、`ASK` 单次转向不改表、`CLUSTERDOWN` 刷新后重试
-- [x] T7a 槽计算 `crc16`/`hashTagOf`/`slotOf`：标准向量 0x31C3、foo→12182、`{tag}` 同槽
-- [x] T7b `ClusterClient`：`CLUSTER SLOTS` 建 16384 项槽表 → `executeByKey` 路由 → `MOVED` 刷新后重发（上限 5 次）/ `ASK` 对目标先发 `ASKING` 且不动槽表；2 用例（同节点路由、MOVED 刷新后转投 B）
-- [ ] T7c `ClusterClient` 待补：`ASK` 路径无用例；多键跨槽（`CROSSSLOT`）未处理；槽表刷新为全量替换、无增量合并
-- [ ] T7.5 拓扑刷新：四种触发时机、串行化、节点消失时关闭池
+- [x] T7b `ClusterClient` 基础：`CLUSTER SLOTS` 建 16384 项槽表 → 按 key 路由 → `MOVED` 刷新槽表后重发（上限 5 次）；三主无从与三主三从真实集群、手工 `SETSLOT/MIGRATE` 迁槽触发真实 `MOVED` 冒烟通过；**当前不支持 `ASK`（同连接 `ASKING`）**
+- [x] T7.1 并入 T7a（`f_util.Crc16.xmodem`、哈希标签、与服务端 `CLUSTER KEYSLOT` 对齐用例）
+- [x] T7.3 并入 T7b（`ClusterClient <: Command`、单主/多主同构路由；删除 `ClientSource`）
+- [ ] T7c 待补：`ASK` 路径（同连接 `ASKING`）无用例；槽表刷新为全量替换无增量；`ASK` 未支持；跨槽拒绝已有 `slotOfKeys` 但缺集群用例
+- [ ] T7.2 `SlotTable`：区间二分、覆盖校验、`single(...)` 退化、`withRange` 不可变更新（未实现：现为槽表 + 全量替换；读路径原子替换见 verify WARNING#5）
+- [ ] T7.4 重定向：`MOVED` 刷新重发已实现；`ASK` 单次转向不改表未实现；`CLUSTERDOWN` 刷新后重试未实现
+- [ ] T7.5 拓扑刷新：四种触发时机（构造/按需/MOVED/周期或连接失败）、串行化、节点消失时关闭池——部分（构造/按需/MOVED 已有；周期、失败触发、消失清理缺）
+
 
 ## 8. 哨兵（`sentinel`）
 
-- [ ] T8.1 拓扑获取：`get-master-addr-by-name`/`replicas`/`sentinels` 解析与探活
+- [ ] T8.1（哨兵·拓扑获取）`get-master-addr-by-name`/`replicas`/`sentinels` 解析与探活（注意与第 9 节 T8.1 MultiPool 同名不同任务）
 - [ ] T8.2 CREATION 决策：4 种拓扑 → 4 种池；抖动抑制
 - [ ] T8.3 状态迁移：主地址变化、主不可用（单主 vs 主从差异）、从节点增减、环摘除开关
 - [ ] T8.4 事件监听与自愈：订阅事件、断线重连后全量刷新、串行处理
 
 ## 9. 门面
 
-- [x] T8.0 池与客户端统一 `Command`：`ClientPool`/`MasterSlavePool` 已用 `doExecute<T>` 薄壳生成（607 条一行一条）；路由/无键规则见 design §17
-- [ ] T8.1 `MultiPool <: Command`（哈希定位子池；无键命令显式不支持）
-- [ ] T8.2 `MultiMasterSlavePool <: Command`（新类，哈希定位 `MasterSlavePool`）
-- [x] T8.3 `ClusterClient <: Command`：槽定位分片（ClientPool 或 MasterSlavePool，均为 Command）；委派层 MOVED 刷新重试、ASK 不支持（需同连接 ASKING）；删除 `ClientSource`
-- [x] T8.4 `SentinelClient <: Command`：内部持数据池（masterAddr+replicas → ClientPool 或 MasterSlavePool，懒创建、refreshShard 重建），605 条全部委派；控制面 masterAddr/replicas/sentinels 保留
+- [x] T8.0 池与客户端统一 `Command`：`ClientPool`/`MasterSlavePool`/`MultiPool`/`MultiMasterSlavePool`/`ClusterClient`/`SentinelClient` 全部生成实现（599 条命令；订阅 6 条已移出 `Command`）
+- [x] T8.1 `MultiPool <: Command`（哈希定位子池；无键命令显式不支持；`broadcast` public；`keys` 逐节点聚合；`keyIteratorByScan/ByKeys` 公开）——verify 台账补勾
+- [x] T8.2 `MultiMasterSlavePool <: Command`（哈希定位 `MasterSlavePool`；`keys` 逐节点聚合）——verify 台账补勾
+- [x] T8.3 `ClusterClient <: Command`：槽定位分片（ClientPool 或 MasterSlavePool，均为 Command）；委派层 `MOVED` 刷新重试、`ASK` 不支持（需同连接 `ASKING`）；删除 `ClientSource`
+- [x] T8.4 `SentinelClient <: Command`：内部持数据池（masterAddr+replicas → ClientPool 或 MasterSlavePool，懒创建、refreshShard 重建），全量委派；控制面 masterAddr/replicas/sentinels 保留
 - [x] T9.1 `MasterSlaves` 值对象（master + replicas 数组，按传入顺序保存）
-- [x] T8.0 池与客户端统一 `Command`：`ClientPool`/`MasterSlavePool` 已用 `doExecute<T>` 薄壳生成（607 条一行一条）；路由/无键规则见 design §17
-- [ ] T8.1 `MultiPool <: Command`（哈希定位子池；无键命令显式不支持）
-- [ ] T8.2 `MultiMasterSlavePool <: Command`（新类，哈希定位 `MasterSlavePool`）
-- [x] T8.3 `ClusterClient <: Command`：槽定位分片（ClientPool 或 MasterSlavePool，均为 Command）；委派层 MOVED 刷新重试、ASK 不支持（需同连接 ASKING）；删除 `ClientSource`
-- [x] T8.4 `SentinelClient <: Command`：内部持数据池（masterAddr+replicas → ClientPool 或 MasterSlavePool，懒创建、refreshShard 重建），605 条全部委派；控制面 masterAddr/replicas/sentinels 保留
-- [x] T9.2(部分) `Redis` 工厂 6 入口：single/masterSlave/multi/multiMasterSlave/sentinel/cluster(seeds)+cluster(MasterSlaves)，返回统一 Command；initSize/minSize/maxSize 可传；**无自动化用例**（root 包测试曾卡死，见备注）
-  - 备注：Redis_test 单跑/全量均在第一例卡住（非断言失败）；移出后 171/171 绿。T9.2 原计划项 + 参数原样下发（含 `retryOnWrite`、`kickUnavailable`）+ 不缓存；`kickUnavailable` 仅在多主生效，单主忽略并提示
-- [x] T8.0 池与客户端统一 `Command`：`ClientPool`/`MasterSlavePool` 已用 `doExecute<T>` 薄壳生成（607 条一行一条）；路由/无键规则见 design §17
-- [ ] T8.1 `MultiPool <: Command`（哈希定位子池；无键命令显式不支持）
-- [ ] T8.2 `MultiMasterSlavePool <: Command`（新类，哈希定位 `MasterSlavePool`）
-- [x] T8.3 `ClusterClient <: Command`：槽定位分片（ClientPool 或 MasterSlavePool，均为 Command）；委派层 MOVED 刷新重试、ASK 不支持（需同连接 ASKING）；删除 `ClientSource`
-- [x] T8.4 `SentinelClient <: Command`：内部持数据池（masterAddr+replicas → ClientPool 或 MasterSlavePool，懒创建、refreshShard 重建），605 条全部委派；控制面 masterAddr/replicas/sentinels 保留
+- [x] T9.2(部分) `Redis` 工厂 6 入口：single/masterSlave/multi/multiMasterSlave/sentinel/cluster(seeds)+cluster(MasterSlaves)，返回统一 `Command`；另增 `subscription(config)`/`multiSubscription(nodes)` 订阅句柄入口（真实冒烟使用通过）；**拓扑工厂仍无自动化用例**；参数透传（borrowTimeout/检查开关/kickUnavailable）未补齐（见 verify WARNING#8）
+  - 备注：Redis_test 曾卡死已移出；`kickUnavailable` 仅在多主生效，单主忽略并提示
 - [ ] T9.3 静态拓扑哨兵（未做）（`sentinel(Array<MasterSlaves>)`）不建控制连接；`cluster(Array<MasterSlaves>)` 仍取槽表
+- [ ] T9.4 门面 `kickUnavailable` 与不可用占位（Sentinel/Cluster `UnavailableNodeCommand` 接入）——verify CRITICAL#7/#15 待办，一起设计
+
 
 ## 10. 文档与收尾
 
@@ -167,4 +143,6 @@
 - [x] WARNING#14 订阅关闭先退订：Subscription 跟踪 subChannels/subPatterns（subscribe/psubscribe/unsubscribe/punsubscribe 维护，空数组清空全部）；close() 先 UNSUBSCRIBE/PUNSUBSCRIBE（尽力而为，写失败忽略）再关连接；RecordingPeer 单测验证收到 UNSUBSCRIBE+频道名
 - [x] CRITICAL#4 全库键遍历接入：KeyIterator 改 public，增 byScan/byKeys 工厂与默认去重（HashSet）、nodeIndex/next 公开；MultiPool 增 keyIteratorByScan/keyIteratorByKeys（逐节点 SCAN 游标链 / 逐节点 KEYS）；MultiPool/MultiMasterSlavePool 的 Command.keys 改逐节点聚合去重；真实冒烟双节点同键验证 KEYS、两种迭代器均去重为 1 条
 - [x] CRITICAL#3 订阅独立连接入口：SUBSCRIBE/PSUBSCRIBE/SSUBSCRIBE/UNSUBSCRIBE/PUNSUBSCRIBE/SUNSUBSCRIBE 移出 Command（EXCLUDED_COMMANDS，命令总数 605→599，杜绝经池化连接发订阅占死连接）；门面新增 `Redis.subscription(config): Subscription`、`Redis.multiSubscription(nodes): MultiSubscription`；真实冒烟改用门面入口通过
+- [x] CRITICAL#1 台账清理（verify 报告）：tasks.md 去重（T7a/T7b/T7c ×5、T8.0–T8.4 ×3）、删除失效 T3.4/0.2 重复项；补勾 T1.1–T1.4（核对 cjpm.toml/异常类 1+8/Resp 类型）、T7.1/T7.3 并入已完成项、T8.1/T8.2（MultiPool/MultiMasterSlavePool Command）、T5.1b4（BIT 内部命令照发）
+- [x] CRITICAL#6 重试策略按 **路线 A**（design §15.4 为准）修订文档：proposal 能力描述改"超时与错误语义（无自动重试）"；design C11/C21/§7/§13.3 标注废止 retryOnWrite，§15.4 补"MOVED/CLUSTERDOWN 属路由修正非命令重试"；connection-pooling spec 改写为"不自动重试"（删开关传播/写重试开关 Scenario）；facade spec 删写重试开关；resp-protocol spec 错误分类改为路由修正/上报用途，pipeline 改"遇错即止"（同时清 WARNING#1）；零代码改动
 - 剩余 verify 项待逐条处理（见校验报告）

@@ -22,7 +22,7 @@ fountain 目前没有 Redis 客户端：业务接入 Redis 只能引第三方库
 
 - `f-redis/resp-protocol`: RESP2/RESP3 线格式解码与编码、握手与协议协商、pipeline、推送帧分发、连接级错误分类
 - `f-redis/command-api`: 22 类命令接口与 607 条命令的签名契约（参数逐项展开、返回仓颉类型）、`Command` 组合根、无可用节点占位命令
-- `f-redis/connection-pooling`: 四类连接池的复用/借还/健康检查语义、一致性哈希环、阻塞池、订阅连接、重试与超时策略
+- `f-redis/connection-pooling`: 四类连接池的复用/借还/健康检查语义、一致性哈希环、阻塞池、订阅连接、超时与错误语义（**不做自动重试**，见 design §15.4）
 - `f-redis/sentinel-topology`: 从 Sentinel 获取主从拓扑、按拓扑选择池、拓扑变更时的状态迁移与池替换
 - `f-redis/cluster-routing`: 槽表构建与查询、`MOVED`/`ASK` 重定向、四种集群拓扑的池组织
 - `f-redis/facade`: 门面 `Redis` 与 `MasterSlaves` 的构造契约
