@@ -15,7 +15,7 @@ Pick modules by scenario:
 | Backend services | `f_bean` (IoC), `f_aspect` (AOP), `f_mvc`, `f_orm`, `f_security`, `f_ticktock`, `f_http`, `f_net` |
 | Service communication | `f_rpc`, `f_mq` / `fmq`, `f_jsonrpc`, `f_mcp`, `f_a2a`, `f_httpclient`, `f_redis` |
 | Storage & data | `f_store` (LSM-Tree), `f_io`, `f_cache`, `f_pool` / `f_dbpool` / `f_dbd` / `fdbm`, `f_hydra` (vector store), `f_bloom` |
-| Documents & formats | `f_xml`, `f_svg`, `f_chart`, `f_excel`, `f_zip`, `f_email` |
+| Documents & formats | `f_xml`, `f_svg`, `f_qrcode`, `f_chart`, `f_excel`, `f_zip`, `f_email` |
 | Foundations | `f_base`, `f_collection`, `f_concurrent`, `f_util`, `f_log`, `f_config`, `f_jit`, `f_rule`, `f_llm` |
 
 ### Quick start in 30 seconds
@@ -172,6 +172,11 @@ JSON-driven SVG charts: callers describe data and styling in JSON; at runtime `f
 One chart per source file, all behind the same `Chart` interface.
 
 **See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_chart/README_en.md>
+
+### `fountain::f_qrcode`
+QR Code family encoding and styled rendering: ISO/IEC 18004 Model 2 (V1–40) & Micro QR (M1–M4), ISO/IEC 23941 rMQR (32 sizes), Kanji/Hanzi/ECI/FNC1/Structured Append; classic and styled SVG/PNG via `f_svg` (module shapes, gradients, logo, frame, circular sun-code style).
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_qrcode/README_en.md>
 
 ### `fountain::f_cmd`
 Command line tools

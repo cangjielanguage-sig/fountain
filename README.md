@@ -15,7 +15,7 @@
 | 写后端服务 | `f_bean`（IoC）、`f_aspect`（AOP）、`f_mvc`、`f_orm`、`f_security`、`f_ticktock`、`f_http`、`f_net` |
 | 服务通信 | `f_rpc`、`f_mq` / `fmq`、`f_jsonrpc`、`f_mcp`、`f_a2a`、`f_httpclient`、`f_redis` |
 | 存储与数据 | `f_store`（LSM-Tree）、`f_io`、`f_cache`、`f_pool` / `f_dbpool` / `f_dbd` / `fdbm`、`f_hydra`（向量存储）、`f_bloom` |
-| 文档与格式 | `f_xml`、`f_svg`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
+| 文档与格式 | `f_xml`、`f_svg`、`f_qrcode`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
 | 基础能力 | `f_base`、`f_collection`、`f_concurrent`、`f_util`、`f_log`、`f_config`、`f_jit`、`f_rule`、`f_llm` |
 
 ### 30 秒上手
@@ -176,6 +176,12 @@ IOC
 JSON 驱动的 SVG 图表：调用方用一份 JSON 描述数据与样式，运行期由 `f_svg` 生成 SVG；一个图一个源文件，统一实现 `Chart` 接口。
 
 **详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_chart/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_chart/README.md)
+
+### `fountain::f_qrcode`
+
+QR Code 家族编码与异形艺术化渲染：ISO/IEC 18004 Model 2（V1–40）与 Micro QR（M1–M4）、ISO/IEC 23941 rMQR（32 个尺寸）、汉字/日文/ECI/FNC1/结构化追加；基于 `f_svg` 输出经典与异形 SVG/PNG（模块形状、渐变、Logo、框架、圆形太阳码风格）。
+
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_qrcode/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_qrcode/README.md)
 
 ### `fountain::f_cmd`
 
