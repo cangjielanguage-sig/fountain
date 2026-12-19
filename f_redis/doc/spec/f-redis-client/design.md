@@ -516,17 +516,17 @@ public func get(key: String): ?String {
 
 `ClientSource` 是"能借还连接"的临时抽象，只在 `ClusterClient` 使用。一旦 `ClusterClient` 改为实现 `Command`（槽定位到分片、分片本身可能是 `ClientPool` 或 `MasterSlavePool`，两者都是 `Command`），这层抽象就不再需要，届时删除。
 
-### 17.5 T9 门面用例挂死排查记录（未结）
+### 17.5 T9 门面用例挂死根因（已结，2026-12-19）
 
-| 实验 | 结果 |
-|---|---|
-| 根包极简断言 | 通过（根包测试运行正常） |
-| 根包 `Redis_test`（4 例）、去掉 `ping` | 均挂死（排除 ping） |
-| 门面移 `pool` 子包 | 编译失败：`pool → root(Redis) → cluster/sentinel → pool` 循环依赖 |
-| 门面独立 `facade` 包 + `Facade_test` | 仍挂死 |
-| 门面独立 `facade` 包 + 仅 `get`（去掉 ping） | 仍挂死 |
-| 早先 `Probe_test.viaFacade`（几乎相同代码） | **通过**（174/174），说明**非确定性** |
+**根因在测试数据**，不在产品代码：
 
-结论：不是包环境、不是 ping、不是必然复现；**同一代码曾通过**，倾向竞态 + 无超时等待。
-嫌疑点：`Redis.single`/`masterSlave` 工厂未暴露/未设 `commandTimeout`——若应答帧丢失，`read` 永远阻塞（池检查也无超时）。
-待办：给工厂补 `commandTimeout` 默认值；用同步假服务端/注入超时重试排查 `TestFakeRedis` 应答丢失竞态。
+- `Facade_test`/早期 `Redis_test` 的假服务端把返回值写成 `"$2\r\ns\r\n"`——RESP 批量串声明长度 **2** 但正文只有 **1** 字节（`s`）；客户端解码器等那缺失的第 2 个字节，永不返回；
+- 当时 `Redis.single` 等工厂**没有把 `commandTimeout` 透传到连接**（默认 `None`），读到 EOF 前永久阻塞 → 表现为整个测试进程"卡死"；
+- 历史线索全部对上：`Probe_test.viaFacade` 用的是 `"$2\r\nok\r\n"`（长度正确）所以通过；`Probe steps`/`Redis_test` 用 `"s"` 所以挂死；换包、去 `ping` 都不改变它。
+
+修复：
+1. 测试数据改 `"$1\r\ns\r\n"`；
+2. **门面工厂补 `commandTimeout` 默认 `Some(30s)`**（真实改进：畸形/半包应答不再无限阻塞，而是超时抛 `ConnectionException`）；
+3. 门面迁至独立包 `fountain::f_redis.facade`（原放根包会成 `pool → root → cluster/sentinel → pool` 循环依赖）。
+
+结果：**175/175 通过**（4 条门面用例含 `get`+`ping`、主从、多主哈希与无键拒绝、多主多从与 `MasterSlaves` 顺序）。

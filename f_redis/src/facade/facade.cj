@@ -7,9 +7,10 @@ You may obtain a copy of the License at
 
     http://www.apache.org/licenses/LICENSE-2.0
  */
-package fountain::f_redis
+package fountain::f_redis.facade
 
 import std.collection.ArrayList
+import std.time.*
 import fountain::f_redis.cluster.ClusterClient
 import fountain::f_redis.command.Command
 import fountain::f_redis.config.EndpointConfig
@@ -46,53 +47,64 @@ public class MasterSlaves {
  */
 public class Redis {
     /** 单节点：一个 `ClientPool`。 */
-    public static func single(config: EndpointConfig, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64): Command {
-        return ClientPool.regular(config, initSize: initSize, minSize: minSize, maxSize: maxSize)
+    public static func single(config: EndpointConfig, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
+                              commandTimeout!: ?Duration = Some(30 * Duration.second)): Command {
+        return ClientPool.regular(config, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                  commandTimeout: commandTimeout)
     }
 
     /** 一主多从（或一主无从）：一个 `MasterSlavePool`；只为主节点建池。 */
     public static func masterSlave(master: EndpointConfig, replicas!: Array<EndpointConfig> = [],
-                                   initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64): Command {
-        return MasterSlavePool(master, replicas, initSize: initSize, minSize: minSize, maxSize: maxSize)
+                                   initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
+                                   commandTimeout!: ?Duration = Some(30 * Duration.second)): Command {
+        return MasterSlavePool(master, replicas, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                               commandTimeout: commandTimeout)
     }
 
     /** 多主（无主从）：按键哈希分片到 `ClientPool`。 */
-    public static func multi(nodes: Array<EndpointConfig>, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64): Command {
+    public static func multi(nodes: Array<EndpointConfig>, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
+                             commandTimeout!: ?Duration = Some(30 * Duration.second)): Command {
         let cfgs = ArrayList<EndpointConfig>()
         for (n in nodes) {
             cfgs.add(n)
         }
-        return MultiPool(cfgs, initSize: initSize, minSize: minSize, maxSize: maxSize)
+        return MultiPool(cfgs, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                         commandTimeout: commandTimeout)
     }
 
     /** 多主多从：按键哈希分片到 `MasterSlavePool`。 */
-    public static func multiMasterSlave(shards: Array<MasterSlaves>, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64): Command {
+    public static func multiMasterSlave(shards: Array<MasterSlaves>, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
+                                        commandTimeout!: ?Duration = Some(30 * Duration.second)): Command {
         let tuples = ArrayList<(EndpointConfig, Array<EndpointConfig>)>()
         for (s in shards) {
             tuples.add((s.master, s.replicas.toArray()))
         }
-        return MultiMasterSlavePool(tuples.toArray(), initSize: initSize, minSize: minSize, maxSize: maxSize)
+        return MultiMasterSlavePool(tuples.toArray(), initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                    commandTimeout: commandTimeout)
     }
 
     /**
      * Sentinel：由 Sentinel 发现主从并建数据池。
      * 返回的 `SentinelClient` 同时保留了 `masterAddr()/replicas()/sentinels()/refreshShard()` 控制方法。
      */
-    public static func sentinel(sentinel: EndpointConfig, masterName: String): SentinelClient {
-        return SentinelClient(sentinel, masterName)
+    public static func sentinel(sentinel: EndpointConfig, masterName: String,
+                                commandTimeout!: ?Duration = Some(30 * Duration.second)): SentinelClient {
+        return SentinelClient(sentinel, masterName, timeout: commandTimeout)
     }
 
     /** 静态种子集群：槽表仍由 `CLUSTER SLOTS` 获取。 */
-    public static func cluster(seeds: Array<EndpointConfig>): Command {
-        return ClusterClient(seeds)
+    public static func cluster(seeds: Array<EndpointConfig>,
+                               commandTimeout!: ?Duration = Some(30 * Duration.second)): Command {
+        return ClusterClient(seeds, commandTimeout: commandTimeout)
     }
 
     /** 静态拓扑集群：取 `MasterSlaves` 的主节点作种子（理由同上，槽表以 `CLUSTER SLOTS` 为准）。 */
-    public static func cluster(shards: Array<MasterSlaves>): Command {
+    public static func cluster(shards: Array<MasterSlaves>,
+                               commandTimeout!: ?Duration = Some(30 * Duration.second)): Command {
         let seeds = ArrayList<EndpointConfig>()
         for (s in shards) {
             seeds.add(s.master)
         }
-        return ClusterClient(seeds.toArray())
+        return ClusterClient(seeds.toArray(), commandTimeout: commandTimeout)
     }
 }
