@@ -24,8 +24,10 @@
 | f_redis-9, f_redis-124, f_redis-128, f_redis-160, f_redis-161 | 手写浮点解析缺指数/`inf`/尾随校验；多份实现漂移；`ReplyBigNumber`/`ReplySimple` 边界遗漏 | 抽统一数值解析 helper（支持指数、`inf`/`-inf`/`nan`、尾随校验），`convert` 与 RESP3 解码器共用；补齐 `lenientText`/`lenientFloat`/`ReplyBigNumber` 转换出口；订阅超时改单调时钟与纳秒比较 |
 | f_redis-10 | `LuaValue.isArray()/str()` 对错形状直接抛异常，map 判定自相矛盾 | 按 `lua.cj` 契约：错形状返回 `false`/`None`，`isArray` 仅认数组/集合/映射；避免重复展平 map |
 | f_redis-54 | 互斥/成组选项缺少校验 | 对 `ZINTER*`、`FT.CREATE`、`SET NX/XX`、`BLMOVE`、`BITOP`、`ACL LOG` 等互斥组在参数组装阶段做计数/组合校验并抛 `RedisErrorException` |
-| f_redis-64, f_redis-101, f_redis-106, f_redis-107, f_redis-108, f_redis-149 | 生成器剥离默认值、bloom token+value 拆分、畸形/编号参数名、死 `isWrite`、恒真条件、API 复制体 | 修正生成器：接口声明保留默认值（若语言限制则经编译核验后同步文档与门面方案）；token+value 合并为单命名参数并修拼写；修复重复条件与 `isWrite`；确认公开别名策略后收口 `*One`/`*Legacy` 或委托主方法 |
-| f_redis-67, f_redis-69, f_redis-125, f_redis-126, f_redis-127, f_redis-129, f_redis-156, f_redis-157, f_redis-158, f_redis-159, f_redis-162, f_redis-163, f_redis-26, f_redis-30 | 转换器静默回退空串/丢尾；注释不符；重复实现；解码边界/归一化/编码器问题 | `convert`/`value.convert` 去除 `?? ""` 与奇数长度静默丢弃，统一抛 `RedisErrorException`；抽小 helper 去重；`Reply` 可见性按设计收口；编码器拒绝所有控制字符；`hasWithScores` 只扫描选项区；解码器错误回滚 `pos` 并关闭连接 |
+| f_redis-64, f_redis-101, f_redis-106, f_redis-107, f_redis-108, f_redis-149 | 生成器剥离默认值、bloom token+value 拆分、畸形/编号参数名、死 `isWrite`、恒真条件、API 复制体 | 口径固定：仓颉接口不声明参数默认值，默认值由实现类（`SingleClient` 与池委派）提供，`docs/02` 说明经 `Command` 调用须显式传命名参数，同步修正 README/docs/09 示例；token+value 合并为单命名参数并修拼写；修复重复条件与 `isWrite`；确认公开别名策略后收口 `*One`/`*Legacy` 或委托主方法 |
+| f_redis-67, f_redis-69, f_redis-125, f_redis-126, f_redis-127, f_redis-129, f_redis-156, f_redis-157, f_redis-158, f_redis-159, f_redis-162, f_redis-163, f_redis-30 | 转换器静默回退空串/丢尾；注释不符；重复实现；解码边界/归一化/编码器问题 | `convert`/`value.convert` 去除 `?? ""` 与奇数长度静默丢弃，统一抛 `RedisErrorException`（仅保留经文档确认的 `asStringOrEmpty` 例外）；抽小 helper 去重；`Reply` 保持模块内 `protected`，`rawExecute`/`rawExecuteBytes` 返回 `PendingReply`，`PushFrame` 公开并同步 `docs/08`；编码器拒绝所有控制字符；`hasWithScores` 只扫描选项区；解码器错误回滚 `pos` 并关闭连接 |
+
+> 口径补充（T1.2）：`LCS` 默认/`LEN`/`IDX` 的异构回复统一经 `PendingReply` 承载；`XREAD`/`XREADGROUP` 无新条目或 `BLOCK` 超时返回 `None`（`?ArrayList<StreamRead>`），不折叠为空列表；`f_redis-26` 仅归属 §2.2 订阅队列条目。
 
 ### 2.2 RESP 健壮性、连接生命周期与订阅
 
@@ -33,9 +35,9 @@
 | --- | --- |
 | f_redis-20 | 移除每命令 `spawn` 睡满超时的看门狗线程，改用有界超时机制（socket 读超时/共享定时器或 epoll 超时），确保命令返回后不残留线程，且避免返回成功与关连接的竞态 |
 | f_redis-21, f_redis-22, f_redis-23, f_redis-86 | 解码器增加最大帧/行/容器预分配上限、最大嵌套深度、指数上限与非指数数字解析；十进制解析加溢出检查；bulk/body 校验结尾 CRLF；超限抛 `RedisErrorException` |
-| f_redis-24, f_redis-25, f_redis-26, f_redis-27, f_redis-28, f_redis-30, f_redis-85 | `Resp` 写失败统一关闭 socket，`close()` 始终幂等释放；pipeline 写异常包装并能正确处置连接，遇错语义与文档统一；`Subscription` 写操作统一加锁、RESP2 数组帧按订阅消息解析、非 UTF-8 payload 不杀死读线程并按二进制安全契约处理、队列加上限/丢弃策略；`MultiSubscription` 构造失败回滚并统一 `psubscribe` 关闭处理 |
-| f_redis-31, f_redis-32, f_redis-33 | `SentinelClient` 用 `AtomicBool`/锁统一 `closed` 与 `close()` 终态，关闭时停止监听线程并回收 `dataPool`；控制命令透传 `timeout`；多主失联但 `kickUnavailable=false` 时保留环位置与不可用状态，仅 `true` 时摘环 |
-| f_redis-87, f_redis-88 | 推送分发 `onPush` 接入公开 API 并覆盖 `CLIENT TRACKING` 场景；`Reply` 与协议类型按设计文档收口，必要时调整 `rawExecute` 签名与文档同步 |
+| f_redis-24, f_redis-25, f_redis-26, f_redis-27, f_redis-28, f_redis-30, f_redis-85 | `Resp` 写失败统一关闭 socket，`close()` 始终幂等释放；pipeline 写异常包装并能正确处置连接，遇错语义与文档统一；`Subscription` 写操作统一加锁、RESP2 数组帧按订阅消息解析、非 UTF-8 payload 不杀死读线程并按二进制安全契约处理、队列加上限/丢弃策略；`MultiSubscription` 构造失败回滚并统一 `psubscribe` 关闭处理、队列有界并暴露丢弃计数 |
+| f_redis-31, f_redis-32, f_redis-33 | `SentinelClient` 用 `AtomicBool`/锁统一 `closed` 与 `close()` 终态，关闭时停止监听线程并回收 `dataPool`；控制命令透传 `timeout`；多主失联但 `kickUnavailable=false` 时保留环位置与不可用状态，仅 `true` 时摘环；`refreshShard`/`shard` 降级重探测/`close` 的网络 I/O 与旧池关闭移出 `poolMutex`（构造新池→原子替换→锁外关闭旧池），新增构造参数 `periodicRefreshInterval!: Duration = 30s` 并透传门面/静态工厂 |
+| f_redis-87, f_redis-88 | 推送分发公开 `onPush(handler: (PushFrame) -> Unit)` 与 `droppedPushCount(): Int64`（无回调时丢弃并计数），覆盖 `CLIENT TRACKING` 场景，并扩展至 `ClientPool` 等池委派入口；`Reply` 保持模块内 `protected`，`rawExecute`/`rawExecuteBytes` 返回 `PendingReply`，`PushFrame` 作为公开回调载荷类型可见，同步 `docs/08` 与 `docs/01`/`docs/07` |
 | f_redis-135, f_redis-136, f_redis-137, f_redis-138, f_redis-139, f_redis-156, f_redis-157, f_redis-158, f_redis-159, f_redis-160 | 修正注释/契约漂移与 `ClientPool` 默认等待截断说明；补 `KeyIterator` 去重/`byKeys` 测试；`TestFakeRedis` 使用原子状态、捕获 accept 异常并跟踪连接；收窄仅测试入口或补文档 |
 
 ### 2.3 并发安全、池与生命周期
@@ -48,7 +50,7 @@
 | f_redis-12, f_redis-19, f_redis-74, f_redis-75 | `MultiPool`/`MultiMasterSlavePool` 拓扑容器改为不可变快照或读路径加锁，闭包/广播/排序/`partitionByNode` 均基于快照；委派层一次获取池引用，归还路径处理节点被摘除并在 `finally` 归还/关闭；`broadcast` 取池放入 `try`，单分片失败不影响其他分片；`executeMultiKey` 归还循环逐客户端 `finally` |
 | f_redis-13 | `broadcastConcurrentImpl` 在 `finally` 中 `done.dec()`，并保证客户端归还/关闭 |
 | f_redis-14 | 共享池委派层对连接级有状态/事务命令（`multi`/`exec`/`discard`/`watch`/`unwatch`/`select`/`auth`/`hello`/`client tracking`/`readonly`/`monitor`/`psync`/`sync`/`quit`/`reset` 等）按 `ClusterClient` 口径显式拒绝，避免跨借用串扰 |
-| f_redis-15 | `TS.READ` 带 `BLOCK` 走独立阻塞池（`ClientPoolCommand` / `MasterSlavePoolCommand`） |
+| f_redis-15 | `TS.READ` 带 `BLOCK` 以及 `XREAD`/`XREADGROUP` 带 `BLOCK` 走独立阻塞池（`ClientPoolCommand` / `MasterSlavePoolCommand` / `MultiPoolCommand` / `MultiMasterSlavePoolCommand`） |
 | f_redis-16, f_redis-17, f_redis-18 | 读己之写：为阻塞写、多键/目的键、批量写、手工变体补齐 `markWriteKey(s)`；`*STORE`/`bitop`/`sortStore` 等只标真正写入的目标键；Ro 脚本/LCS/XREAD 传全部键判定；移除只读命令过标 |
 | f_redis-77 | `KeyIterator.seen` 增加容量上限/可配置去重窗口并在文档说明内存代价 |
 | f_redis-78, f_redis-110, f_redis-111, f_redis-112, f_redis-113, f_redis-114, f_redis-119, f_redis-120, f_redis-123, f_redis-131, f_redis-132, f_redis-133, f_redis-134, f_redis-135, f_redis-136, f_redis-138, f_redis-140 | 修复假服务端脚本竞态（改用 `TestFakeRedis` 按命令应答）；门面 `notifyKickIgnoredOnce` 用 CAS；注释/文档截断；抽公共参数转换与默认值表；`GroupOptions` 注释对齐；清理死代码/重复逻辑与未用 import；`parseNode`/`parsePort` 支持 `[IPv6]:port` 并校验端口范围 |
@@ -67,9 +69,29 @@
 | --- | --- |
 | f_redis-34 ~ f_redis-52, f_redis-58, f_redis-59S, f_redis-60, f_redis-99, f_redis-100, f_redis-102, f_redis-103, f_redis-104, f_redis-105, f_redis-109, f_redis-115, f_redis-116, f_redis-117, f_redis-118, f_redis-121, f_redis-122, f_redis-130, f_redis-137, f_redis-139, f_redis-141, f_redis-142, f_redis-143, f_redis-144, f_redis-145, f_redis-146, f_redis-147, f_redis-148, f_redis-150, f_redis-152, f_redis-155, f_redis-164, f_redis-165, f_redis-166, f_redis-167, f_redis-168, f_redis-169, f_redis-170, f_redis-171, f_redis-172, f_redis-173, f_redis-174, f_redis-175, f_redis-176 | 同步全部文档/规格与实现或明确例外；修复生成器双路径与 `--check`/`--check-cj` 校验范围；统一 49 个测试文件 + 存量 `f_redis.cj` 的完整 Apache 2.0 头；补版权头短版文件；修弱断言、死分支/死字段、测试清理 `try/finally`、假服务端 TCP 粘包/拆包与资源跟踪；补齐严重缺陷对应的回归用例 |
 
+### 2.6 verify 复核发现（第二轮）
+
+首轮 apply 后 `opsx-verify` 复核为 1 CRITICAL / 10 WARNING / 2 SUGGESTION，纳入本轮规划并补充为 T6.x：
+
+| 复核项 | 级别 | 根因 | 修复方案 | 任务 |
+| --- | --- | --- | --- | --- |
+| V1 | 严重(CRITICAL) | `MultiPoolCommand.tsRead`/`xread`/`xreadgroup` 带 `blockMilliseconds` 仍走普通执行路径 | 按阻塞条件分流到独立阻塞池并保留同节点校验；补单测验证普通池不被阻塞占用 | T6.1 |
+| V2 | 一般 | `MasterSlavePoolCommand`/`MultiMasterSlavePoolCommand` 的 `cmsMerge` 把只读源键标为写键；`MasterSlavePoolCommand.jsonMset` 漏标全部写入键 | `cmsMerge` 只标目标键 `key`；`jsonMset` 标记每个 triplet 首项键（不支持该命令的多主/集群保持拒绝）；补读己之写用例 | T6.2 |
+| V3 | 一般 | Cluster/MultiPool/MMS 的 `sort`/`sortStore` 未对 `BY`/`GET` 外部键做同槽/同节点校验 | 生成器为 `sort`/`sortStore` 提取外部键并合并进同槽/同节点校验 | T6.2 |
+| V4 | 一般 | Sentinel `refreshShard`/`rebuildLocked`/`close` 在 `poolMutex` 内做网络探活与旧池关闭 | 构造新池→原子替换→锁外关闭旧池；网络探活移出临界区 | T6.3 |
+| V5 | 一般 | 转换器仍有 `?? ""`、null 跳过与奇数长度静默降级；`MultiSubscription` 无丢弃计数 | 清理剩余静默降级路径（保留文档化的 `asStringOrEmpty` 例外）；`MultiSubscription` 暴露 `droppedCount()` 并补有界队列用例 | T6.4 |
+| V6 | 一般 | RESP2 解码器 `parseBulk` 缺显式 bulk 长度上限 | 增加 bulk 长度常量并在等待数据前拒绝超限声明；补超限用例 | T6.4 |
+| V7 | 一般 | `periodicRefreshInterval` 为只读字段不可配置 | 改构造参数（默认 30s）并透传门面/静态工厂 | T6.3 |
+| V8 | 一般 | README/README_en/docs/09 的 `single.set("k","v")` 经 `Command` 接口不可编译 | 示例显式传命名参数或改用具体客户端变量，并同步 `docs/02` 口径 | T6.5 |
+| V9 | 一般 | 测试关键路径缺 `try/finally` 清理（49 个测试文件仅 4 个含 finally） | 统一清理模板并覆盖失败路径；补 Cluster/RESP/Sentinel/Command 回归缺口 | T6.5 |
+| V10 | 一般 | Cluster/RESP/Sentinel/Command 关键场景回归覆盖不足 | 补从节点变更、槽刷新失败、RESP2 边界、Sentinel 刷新/关闭并发与命令委派用例 | T6.5 |
+| V11 | 轻微 | `single_client.cj` 重复 import | 清理重复 import | T6.6 |
+| V12 | 轻微 | `ClusterClient.kickUnavailable` 写入后无读取（死字段） | 按门面契约生效或移除字段并统一提示口径 | T6.6 |
+| V13 | 轻微 | `docs/08` 仍称 `PushFrame` 为 `protected`/无公开 API，与 `onPush` 公开不符 | 同步 `docs/08`、`docs/01`/`docs/07` 类型可见性说明 | T6.6 |
+
 ## 3. 兼容性与公开 API 影响
 
-- **返回值/签名修正**：`clientId`、`clusterKeyslot`、`clustermigration` 等返回真实类型；`lcs`、`xpending`、JSON 系列、`TS.*`、`ZRANGE* WITHSCORES` 等修正为与真实回复匹配的返回类型或重载；`*BLOCK` 重复策略改为可表达 `BLOCK` 令牌的签名；`Command` 接口补齐默认参数或同步文档说明。
+- **返回值/签名修正**：`clientId`、`clusterKeyslot`、`clustermigration` 等返回真实类型；`lcs` 以 `PendingReply` 承载默认/`LEN`/`IDX` 异构回复，`xpending`、JSON 系列、`TS.*`、`ZRANGE* WITHSCORES` 等修正为与真实回复匹配的返回类型或重载；`*BLOCK` 重复策略改为可表达 `BLOCK` 令牌的签名；仓颉接口不声明默认值，默认值由实现类提供，经 `Command` 调用需显式传命名参数并由 `docs/02` 说明。
 - **行为收紧**：共享池不再接受连接级有状态/事务命令；跨槽/跨分片多键命令统一抛 `CrossSlotException`/同节点异常；`XREAD` 无结果语义改为 `None`；`close` 后调用命令统一按规格异常类型。
 - **文档与基线**：`scripts/signatures.baseline.txt`、`docs/03` 清单、模块规格与 README 必须随签名变更显式更新，确保 `--check` 与 `--check-cj` 同时通过。
 - **无跨模块依赖变更**：不修改 `f_redis/cjpm.toml` 依赖结构。
@@ -101,3 +123,4 @@
 - `cjpm test` 全绿；生成器 `--check`/`--check-cj`/`--check-snapshot` 通过（签名变化已更新基线）。
 - 文档与实现一致：README、docs/01~09、03 清单、doc/spec、scripts/README。
 - 版权头合规：所有新增测试文件、存量 `f_redis.cj` 与 6 个截断文件均为完整 Apache 2.0 头。
+- verify 复核项（`2.6` 中 V1–V13）全部有修复与回归用例；重跑 `opsx-verify` 时 CRITICAL 清零、WARNING 收敛。

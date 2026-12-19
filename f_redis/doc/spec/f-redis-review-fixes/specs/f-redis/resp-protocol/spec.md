@@ -7,6 +7,10 @@
 - **WHEN** 服务端发送声明超大长度（数组、批量串、行）或深层嵌套的 RESP 帧
 - **THEN** 解码器在预分配/递归前拒绝，抛出 `RedisErrorException`，不分配对应规模数组或栈帧
 
+#### Scenario: RESP2 批量串长度上限
+- **WHEN** RESP2 连接收到 `$` 后声明超出批量长度上限（与容器上限同量级或独立常量）的数字
+- **THEN** 解码器立即抛出 `RedisErrorException`，不得仅依赖缓冲区上限或等待声明长度字节到达
+
 #### Scenario: 协议解析中途失败
 - **WHEN** 解码器在读取非法前缀、非法数字、非法 UTF-8 行或负属性数后抛错
 - **THEN** 解码位置恢复到帧起始或连接被关闭，`Resp.readReply` 不再让异常后的连接返回池
@@ -50,6 +54,21 @@ RESP3 double 解析 MUST 支持 `inf`、`-inf`、`nan`、正号、指数形式�
 #### Scenario: 并发订阅调用
 - **WHEN** 多线程同时调用订阅方法与 `close()`
 - **THEN** 写出帧保持完整，连接关闭后不再写入
+
+#### Scenario: 多订阅队列丢弃计数
+- **WHEN** `MultiSubscription` 队列达到上限后继续有消息到达
+- **THEN** 按有界策略丢弃并可通过公开方法读取累计丢弃计数，队列不无限增长
+
+### Requirement: 推送分发与协议类型可见性符合契约
+`onPush(handler: (PushFrame) -> Unit)` 与 `droppedPushCount(): Int64` MUST 作为公开 API 在 `SingleClient`（及可用的池委派入口）上可用，覆盖 RESP3 `CLIENT TRACKING` 推送等场景；无回调时内建推送 MUST 丢弃并累计丢弃计数。`Reply` MUST 保持模块内 `protected`（不出现在类型化命令公开签名中），`rawExecute`/`rawExecuteBytes` 返回 `PendingReply`；`PushFrame` 作为公开回调载荷类型对外可见，相关文档（含 `docs/08-RESP层设计.md`）MUST 与实现一致。
+
+#### Scenario: CLIENT TRACKING 推送接线
+- **WHEN** 开启 `CLIENT TRACKING` 并使服务端推送失效通知（RESP3 push 帧）
+- **THEN** 已注册 `onPush` 收到 `PushFrame`；未注册回调时 `droppedPushCount()` 递增
+
+#### Scenario: 协议类型可见性
+- **WHEN** 模块外调用类型化命令或使用 `rawExecute`/`rawExecuteBytes`
+- **THEN** 公开签名不出现 `Reply`，原始逃生口返回 `PendingReply`，回调参数类型 `PushFrame` 可被外部引用
 
 ### Requirement: Resp 写失败与关闭生命周期一致
 `Resp` 任何写失败路径 MUST 关闭底层 socket 并置终态；`close()` MUST 幂等且无论终态如何都确保 socket 关闭；pipeline 写异常与错误帧语义 MUST 与文档一致，不得将半包/残留回复连接归还池。

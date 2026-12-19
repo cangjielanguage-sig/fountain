@@ -8,7 +8,7 @@
 - **THEN** 在配置超时内失败并尝试下一个 Sentinel，调用线程不被永久阻塞
 
 ### Requirement: 拓扑事件监听必须配合定期全量刷新
-Sentinel 拓扑维持 MUST 同时包含事件订阅触发刷新与可配置的定期全量刷新；正常态无事件推送时仍能按周期校准拓扑。事件监听连接重连退避 MUST 仅在连接稳定后重置，避免连接抖动退化为固定 1s 重连。
+Sentinel 拓扑维持 MUST 同时包含事件订阅触发刷新与可配置的定期全量刷新：构造参数 `periodicRefreshInterval!: Duration` 默认 30 秒，并透传至门面/静态工厂入口；正常态无事件推送时仍能按周期校准拓扑。事件监听连接重连退避 MUST 仅在连接稳定后重置，避免连接抖动退化为固定 1s 重连。
 
 #### Scenario: 事件通道无推送
 - **WHEN** 事件订阅已连接但 Sentinel 长时间不推送拓扑事件
@@ -20,6 +20,10 @@ Sentinel 拓扑维持 MUST 同时包含事件订阅触发刷新与可配置的�
 #### Scenario: 并发 close 与命令
 - **WHEN** 两个线程同时调用 `close()` 或 `close()` 与刷新并发
 - **THEN** 后台监听线程与所有数据池被关闭一次且无新池创建
+
+#### Scenario: 刷新/关闭不在持锁期间做网络 I/O 或关池等待
+- **WHEN** `refreshShard`/`shard` 降级重探测/`close` 执行且其他线程正借还数据池
+- **THEN** Sentinel 控制命令探活、探测建池与旧池关闭在 `poolMutex` 外完成（构造新池→原子替换→锁外关闭旧池），调用方不被长时间阻塞
 
 #### Scenario: 失联主分片保留
 - **WHEN** 多主中某分片主不可达且无可达从，且 `kickUnavailable=false`

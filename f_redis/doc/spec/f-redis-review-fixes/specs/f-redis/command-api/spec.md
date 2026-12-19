@@ -30,6 +30,14 @@
 - **WHEN** `XPENDING` 返回 `[count, min, max, [consumer, count]...]`
 - **THEN** 转换结果准确表达摘要与消费者信息，不误解析为顶层扁平 Map
 
+#### Scenario: LCS 多形态回复
+- **WHEN** `LCS` 以默认、`LEN` 或 `IDX` 形态返回字符串/整数/嵌套结构
+- **THEN** 不抛类型转换异常，经 `PendingReply` 可读取对应形态
+
+#### Scenario: XREAD/XREADGROUP 无结果
+- **WHEN** `XREAD`/`XREADGROUP` 无新条目（含 `BLOCK` 超时）
+- **THEN** 返回 `None`（由 `?ArrayList<StreamRead>` 表达），不折叠为空列表
+
 ### Requirement: 转换器与 LuaValue 遵循错误契约
 `convert` 与 `value.convert` MUST 在形状/空值/奇数长度不符时抛 `RedisErrorException`，不得以 `?? ""` 静默降级或丢尾；`LuaValue.isArray()` 与 `str()` MUST 对错形状返回 `false`/`None`，不得抛异常，且 map/array 判定与 `items()` 一致。
 
@@ -42,11 +50,11 @@
 - **THEN** 抛出 `RedisErrorException`，不静默丢弃最后元素或将 null 变为空串
 
 ### Requirement: 接口签名与可重复参数保持完整能力
-`Command` 与分类接口 MUST 保留文档规定的可选参数默认值（或在语言不支持时与文档统一说明）；三元素可重复 block（`GEOADD`、`JSON.MSET`、`TS.MADD`）与文档列出的选项 MUST 有可达入口；`UnavailableNodeCommand` 的构造可见性与异常消息 MUST 符合契约。
+`Command` 与分类接口 MUST 保留完整的可选参数能力：仓颉接口不声明参数默认值，默认值由各实现类（`SingleClient` 与池委派）提供，`docs/02-命令接口规范.md` MUST 明确说明经 `Command` 接口调用时需显式传入命名参数；三元素可重复 block（`GEOADD`、`JSON.MSET`、`TS.MADD`）与文档列出的选项 MUST 有可达入口；`UnavailableNodeCommand` 的构造可见性与异常消息 MUST 符合契约。
 
 #### Scenario: 省略可选参数
-- **WHEN** 调用方使用文档/README 示例省略可选参数调用 `set` 等命令
-- **THEN** 代码可编译且使用与实现一致的默认值
+- **WHEN** 调用方使用文档/README 示例调用 `set` 等命令
+- **THEN** 示例按文档口径可编译：经具体实现类可省略带默认值的命名参数，经 `Command` 接口须显式传入全部命名参数，示例与 `docs/02` 说明一致
 
 #### Scenario: 多组重复参数
 - **WHEN** 调用 `geoadd`、`jsonMset`、`tsMadd` 传入多组元素
