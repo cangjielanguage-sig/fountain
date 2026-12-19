@@ -37,6 +37,12 @@ public class SentinelClient {
     var dataPool: ?Command = None
     private let poolMutex = Mutex()
     private var closed = false
+    /** 当前数据池主节点地址 `host:port`；在 `syncMaster` 时与 Sentinel 返回比对。 */
+    private var activeAddr = ""
+    /** 上次发现时的从节点地址集合（新主若是其中之一，切 active 而不是重建池）。 */
+    private let replicaAddrs = ArrayList<String>()
+    /** 当前数据池若为主从池则记录（`syncMaster` 对新主执行 `switchActive`）。 */
+    private var masterSlave: ?MasterSlavePool = None
 
     public init(config: EndpointConfig, masterName: String, timeout!: ?Duration = None) {
         this.resp = Resp(config)
@@ -75,6 +81,9 @@ public class SentinelClient {
                     dataPool = None
                 case None => ()
             }
+            masterSlave = None
+            activeAddr = ""
+            replicaAddrs.clear()
             dataPool = Some(buildShard())
         }
     }
@@ -95,14 +104,57 @@ public class SentinelClient {
     private func buildShard(): Command {
         let (host, port) = masterAddr()
         let master = EndpointConfig(host, port)
+        activeAddr = host + ":" + port.toString()
+        replicaAddrs.clear()
         let slaves = ArrayList<EndpointConfig>()
         for ((h, p) in replicas()) {
             slaves.add(EndpointConfig(h, p))
+            replicaAddrs.add(h + ":" + p.toString())
         }
         if (slaves.size == 0) {
+            masterSlave = None
             return ClientPool.regular(master, commandTimeout: timeout)
         }
-        return MasterSlavePool(master, slaves.toArray(), commandTimeout: timeout)
+        let msp = MasterSlavePool(master, slaves.toArray(), commandTimeout: timeout)
+        masterSlave = Some(msp)
+        return msp
+    }
+
+    /**
+     * 探测 Sentinel 主地址是否变化（T5.2c）：变化时**通知池切换**，由调用方决定调用时机。
+     *
+     * - 新主是上次发现到的从节点 → 对已有 `MasterSlavePool` 调 `switchActive(host, port)`
+     *   （保留池与连接，不重建）；
+     * - 新主陌生（如新加入的节点）或无从判断 → 关旧池，下次命令按新拓扑懒建；
+     * - 主地址未变 → 返回 `false`，不动池。
+     */
+    public func syncMaster(): Bool {
+        synchronized(poolMutex) {
+            let (host, port) = masterAddr()
+            let target = host + ":" + port.toString()
+            if (target == activeAddr) {
+                return false
+            }
+            match (masterSlave) {
+                case Some(msp) =>
+                    if (replicaAddrs.contains(target)) {
+                        msp.switchActive(host, port)
+                        activeAddr = target
+                        return true
+                    }
+                case None => ()
+            }
+            // 新主不在已知从节点中：整池重建（懒建）
+            match (dataPool) {
+                case Some(p) =>
+                    p.close()
+                    dataPool = None
+                case None => ()
+            }
+            masterSlave = None
+            activeAddr = ""
+            return true
+        }
     }
 
     public func isClosed(): Bool {

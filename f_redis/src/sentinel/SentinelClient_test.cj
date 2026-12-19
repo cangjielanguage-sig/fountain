@@ -10,6 +10,8 @@ import std.unittest.testmacro.*
 private class Script {
     var port: UInt16 = 0
     var withReplica = false
+    var masterPort: UInt16 = 0
+    var replicaPort: UInt16 = 7001
 
     func handle(command: String, args: ArrayList<String>): String {
         if (command == "HELLO") {
@@ -23,14 +25,15 @@ private class Script {
         }
         if (command == "SENTINEL" && args.size > 1) {
             if (args[1] == "GET-MASTER-ADDR-BY-NAME") {
-                let p = port.toString()
+                let p = (if (masterPort == 0) { port } else { masterPort }).toString()
                 return "*2\r\n$9\r\n127.0.0.1\r\n$" + p.size.toString() + "\r\n" + p + "\r\n"
             }
             if (args[1] == "REPLICAS") {
                 if (!withReplica) {
                     return "*0\r\n"
                 }
-                return "*1\r\n*4\r\n$2\r\nip\r\n$9\r\n127.0.0.2\r\n$4\r\nport\r\n$4\r\n7001\r\n"
+                let rp = replicaPort.toString()
+                return "*1\r\n*4\r\n$2\r\nip\r\n$9\r\n127.0.0.1\r\n$4\r\nport\r\n$" + rp.size.toString() + "\r\n" + rp + "\r\n"
             }
             return "*0\r\n"
         }
@@ -64,7 +67,7 @@ public class SentinelClient_test {
         let (client, fake) = start(true)
         let replicas = client.replicas()
         @Assert(1, replicas.size)
-        @Assert("127.0.0.2", replicas[0][0])
+        @Assert("127.0.0.1", replicas[0][0])
         @Assert(7001, replicas[0][1])
         client.close()
         fake.close()
@@ -108,5 +111,36 @@ public class SentinelClient_test {
         @Assert(true, fake.accepted.load() >= 2)   // 控制连接 + 数据连接
         client.close()
         fake.close()
+    }
+
+    @TestCase
+    public func syncMasterSwitchesActiveToPromotedReplica(): Unit {
+        let sc0 = Script()
+        sc0.withReplica = true
+        let fakeS = TestFakeRedis({ c: String, a: ArrayList<String> => sc0.handle(c, a) })
+        sc0.port = fakeS.port
+        let fakeM1 = TestFakeRedis({ c: String, a: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" } else if (c == "PING") { "+PONG\r\n" } else { "$2\r\nM1\r\n" }
+        })
+        let fakeM2 = TestFakeRedis({ c: String, a: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" } else if (c == "PING") { "+PONG\r\n" } else { "$2\r\nM2\r\n" }
+        })
+        sc0.masterPort = fakeM1.port
+        sc0.replicaPort = fakeM2.port
+        let sc = SentinelClient(EndpointConfig("127.0.0.1", fakeS.port), "mymaster", timeout: Some(2 * Duration.second))
+        @Assert(Some("M1"), sc.get("k"))
+        // 主地址未变：syncMaster 返回 false 不重建
+        @Assert(false, sc.syncMaster())
+        // 从节点被提升为主：切换 active（切到 M2），不再命令 M1
+        sc0.masterPort = fakeM2.port
+        @Assert(true, sc.syncMaster())
+        @Assert(false, sc.syncMaster())
+        let m1Before = fakeM1.accepted.load()
+        @Assert(Some("M2"), sc.get("k"))
+        @Assert(m1Before, fakeM1.accepted.load())
+        sc.close()
+        fakeS.close()
+        fakeM1.close()
+        fakeM2.close()
     }
 }
