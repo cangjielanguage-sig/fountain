@@ -1219,7 +1219,7 @@ public class UnavailableNodeCommand <: Command {
     public func aclGenpass(bits!: ?Int64): String {
         throw UnavailableNodeException(peer)
     }
-    public func aclGetuser(username: String): PendingReply {
+    public func aclGetuser(username: String): ?AclUser {
         throw UnavailableNodeException(peer)
     }
     public func aclHelp(): ArrayList<String> {
@@ -1369,7 +1369,7 @@ public class UnavailableNodeCommand <: Command {
     public func latencyHistory(event: String): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func latencyLatest(): PendingReply {
+    public func latencyLatest(): ArrayList<LatencyEvent> {
         throw UnavailableNodeException(peer)
     }
     public func latencyReset(events!: Array<String>): Int64 {

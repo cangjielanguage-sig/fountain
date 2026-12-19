@@ -805,6 +805,8 @@ RETURN_OVERRIDES = {
     'XINFO STREAM': 'StreamInfo',
     'XCLAIM': 'ArrayList<StreamEntry>',
     'XAUTOCLAIM': 'AutoClaimResult',
+    'ACL GETUSER': '?AclUser',
+    'LATENCY LATEST': 'ArrayList<LatencyEvent>',
 }
 
 
@@ -1089,6 +1091,8 @@ CONV = {
     'ArrayList<StreamRead>': 'asStreamReads',
     'StreamInfo': 'asStreamInfo',
     'AutoClaimResult': 'asAutoClaim',
+    '?AclUser': 'asOptAclUser',
+    'ArrayList<LatencyEvent>': 'asLatencyEvents',
     '?StreamEntry': 'asStreamEntryOpt',
     'ArrayList<TsSample>': 'asTsSamples',
     '?TsSample': 'asTsSampleOpt',
@@ -1191,7 +1195,21 @@ def client_method(row):
                 + '        return PendingReply.error("参数拼装待完善（T5.1b3）：' + cmd + '")\n    }')
     data = EXTRA_CACHE['data']
     e = data.get(cmd)
-    if e is None or not e.get('arguments'):
+    # EVAL/EVALSHA/FCALL 家族：语法是 <script|sha|func> <numkeys> key... arg...
+    # 通用规划器只会按参数顺序摊平，缺 numkeys；这里手写拼装（可写作与 LuaValue 转换共用现有通道）
+    if cmd in ('EVAL', 'EVALSHA', 'EVAL_RO', 'EVALSHA_RO', 'FCALL', 'FCALL_RO') and e is not None:
+        params = params_for_cj(row, with_defaults=True)
+        first = params.split(':')[0].strip()
+        body = [
+            '        let a = ArrayList<String>()',
+            '        a.add(elem(' + first + '))',
+            '        a.add(keys.size.toString())',
+            '        for (x in keys) { a.add(elem(x)) }',
+            '        for (x in args) { a.add(elem(x)) }',
+        ]
+        return client_body(m, params, ret, todo, cmd, body,
+                           is_write=('write' in (e.get('flags') or [])))
+
         params = 'args: Array<String>' if cmd.upper() in CONTAINERS else ''
         body = ['        let a = args']
         if not params:

@@ -396,3 +396,48 @@ protected func asAutoClaim(reply: Reply): AutoClaimResult {
     let deleted = asStringList(parts[2])
     return AutoClaimResult(nextId, entries, deleted, reply)
 }
+
+/** `ACL GETUSER`：用户不存在时回复 `_
+` → `None`；否则解析 map 的标量与数组字段。 */
+protected func asOptAclUser(reply: Reply): ?AclUser {
+    if (reply.isNull()) {
+        return None
+    }
+    let flat = itemsOf(reply)
+    var flags = ArrayList<String>()
+    var passwords = ArrayList<String>()
+    var commands = ""
+    var keys = ""
+    var channels = ""
+    var i = 0
+    while (i + 1 < flat.size) {
+        let field = lenientText(flat[i])
+        let v = flat[i + 1]
+        if (field == "flags") {
+            flags = asStringList(v)
+        } else if (field == "passwords") {
+            passwords = asStringList(v)
+        } else if (field == "commands") {
+            commands = lenientText(v)
+        } else if (field == "keys") {
+            keys = lenientText(v)
+        } else if (field == "channels") {
+            channels = lenientText(v)
+        }
+        i += 2
+    }
+    return Some(AclUser(flags, passwords, commands, keys, channels, reply))
+}
+
+/** `LATENCY LATEST`：每个事件为 `[name, timestamp, latest, max]` 四元组。 */
+protected func asLatencyEvents(reply: Reply): ArrayList<LatencyEvent> {
+    let out = ArrayList<LatencyEvent>()
+    for (item in itemsOf(reply)) {
+        let parts = itemsOf(item)
+        if (parts.size != 4) {
+            throw RedisErrorException("LATENCY LATEST event must have 4 elements, got ${parts.size}")
+        }
+        out.add(LatencyEvent(lenientText(parts[0]), asInt(parts[1]), asInt(parts[2]), asInt(parts[3]), item))
+    }
+    return out
+}

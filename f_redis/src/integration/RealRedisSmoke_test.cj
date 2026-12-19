@@ -318,4 +318,29 @@ public class RealRedisSmoke_test {
         @Assert(true, auto.nextId.size > 0)
         p.close()
     }
+
+    @TestCase
+    public func aclAndLatencyOnRealRedis(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let p = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                   commandTimeout: Some(2 * Duration.second))
+        // ACL GETUSER：存在用户 → Some（flags 为列表、commands/keys/channels 字符串）；不存在 → None
+        let u = p.aclGetuser("default")
+        @Assert(true, u.isSome())
+        let au = u.getOrThrow()
+        @Assert(true, au.flags.contains("on"))
+        @Assert(true, au.commands.size > 0)
+        @Assert(true, au.keys.size > 0)
+        @Assert(true, p.aclGetuser("nosuch:user").isNone())
+        // LATENCY LATEST：开阈值 + 慢脚本制造事件 → 至少一条 LatencyEvent 四元组
+        p.configSet([("latency-monitor-threshold", "1")])
+        p.eval("local x=0 for i=1,3000000 do x=x+i end return x")
+        let events = p.latencyLatest()
+        @Assert(true, events.size >= 1)
+        @Assert(true, events[0].name.size > 0)
+        @Assert(true, events[0].latestMs >= 0)
+        p.close()
+    }
 }

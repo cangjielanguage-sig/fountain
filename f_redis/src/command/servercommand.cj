@@ -27,7 +27,7 @@ public interface ServerCommand {
     func aclDeluser(usernames: Array<String>): Int64
     func aclDryrun(username: String, command: String, args!: Array<String>): String
     func aclGenpass(bits!: ?Int64): String
-    func aclGetuser(username: String): PendingReply
+    func aclGetuser(username: String): ?AclUser
     func aclHelp(): ArrayList<String>
     func aclList(): ArrayList<String>
     func aclLoad(): Bool
@@ -77,7 +77,7 @@ public interface ServerCommand {
     func latencyHelp(): ArrayList<String>
     func latencyHistogram(commands!: Array<String>): PendingReply
     func latencyHistory(event: String): PendingReply
-    func latencyLatest(): PendingReply
+    func latencyLatest(): ArrayList<LatencyEvent>
     func latencyReset(events!: Array<String>): Int64
     func lolwut(version!: ?Int64): String
     func memory(args: Array<String>): PendingReply

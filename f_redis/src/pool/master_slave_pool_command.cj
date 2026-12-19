@@ -60,7 +60,7 @@ extend MasterSlavePool <: Command {
         return doExecuteMaster({ c: SingleClient => c.aclGenpass(bits: bits) })
     }
 
-    public func aclGetuser(username: String): PendingReply {
+    public func aclGetuser(username: String): ?AclUser {
         return doExecuteMaster({ c: SingleClient => c.aclGetuser(username) })
     }
 
@@ -1348,7 +1348,7 @@ extend MasterSlavePool <: Command {
         return doExecuteMaster({ c: SingleClient => c.latencyHistory(event) })
     }
 
-    public func latencyLatest(): PendingReply {
+    public func latencyLatest(): ArrayList<LatencyEvent> {
         return doExecuteMaster({ c: SingleClient => c.latencyLatest() })
     }
 

@@ -80,7 +80,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("ACL GENPASS is not supported on a cluster client")
     }
 
-    public func aclGetuser(username: String): PendingReply {
+    public func aclGetuser(username: String): ?AclUser {
         throw RedisErrorException("ACL GETUSER is not supported on a cluster client")
     }
 
@@ -1368,7 +1368,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("LATENCY HISTORY is not supported on a cluster client")
     }
 
-    public func latencyLatest(): PendingReply {
+    public func latencyLatest(): ArrayList<LatencyEvent> {
         throw RedisErrorException("LATENCY LATEST is not supported on a cluster client")
     }
 

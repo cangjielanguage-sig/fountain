@@ -51,7 +51,7 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.aclGenpass(bits: bits) })
     }
 
-    public func aclGetuser(username: String): PendingReply {
+    public func aclGetuser(username: String): ?AclUser {
         return doExecute({ shard: Command => shard.aclGetuser(username) })
     }
 
@@ -1339,7 +1339,7 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.latencyHistory(event) })
     }
 
-    public func latencyLatest(): PendingReply {
+    public func latencyLatest(): ArrayList<LatencyEvent> {
         return doExecute({ shard: Command => shard.latencyLatest() })
     }
 

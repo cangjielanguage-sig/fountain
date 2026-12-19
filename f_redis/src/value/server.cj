@@ -49,3 +49,51 @@ public class SlowlogEntry {
         return PendingReply(rawReply)
     }
 }
+
+/**
+ * `ACL GETUSER`：用户规则汇总。`flags` 来自 RESP3 set（保持服务端顺序为列表）；
+ * `selectors` 等其余嵌套细节走 `raw()`。
+ */
+public class AclUser {
+    public let flags: ArrayList<String>
+    public let passwords: ArrayList<String>
+    public let commands: String
+    public let keys: String
+    public let channels: String
+    private let rawReply: Reply
+
+    protected init(flags: ArrayList<String>, passwords: ArrayList<String>,
+                   commands: String, keys: String, channels: String, rawReply: Reply) {
+        this.flags = flags
+        this.passwords = passwords
+        this.commands = commands
+        this.keys = keys
+        this.channels = channels
+        this.rawReply = rawReply
+    }
+
+    public func raw(): PendingReply {
+        return PendingReply(rawReply)
+    }
+}
+
+/** `LATENCY LATEST` 事件：`[name, timestamp, latest(ms), max(ms)]`。 */
+public class LatencyEvent {
+    public let name: String
+    public let timestamp: Int64
+    public let latestMs: Int64
+    public let maxMs: Int64
+    private let rawReply: Reply
+
+    protected init(name: String, timestamp: Int64, latestMs: Int64, maxMs: Int64, rawReply: Reply) {
+        this.name = name
+        this.timestamp = timestamp
+        this.latestMs = latestMs
+        this.maxMs = maxMs
+        this.rawReply = rawReply
+    }
+
+    public func raw(): PendingReply {
+        return PendingReply(rawReply)
+    }
+}

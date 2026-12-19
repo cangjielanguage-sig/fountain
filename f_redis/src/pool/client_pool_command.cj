@@ -60,7 +60,7 @@ extend ClientPool <: Command {
         return doExecute({ c: SingleClient => c.aclGenpass(bits: bits) })
     }
 
-    public func aclGetuser(username: String): PendingReply {
+    public func aclGetuser(username: String): ?AclUser {
         return doExecute({ c: SingleClient => c.aclGetuser(username) })
     }
 
@@ -1348,7 +1348,7 @@ extend ClientPool <: Command {
         return doExecute({ c: SingleClient => c.latencyHistory(event) })
     }
 
-    public func latencyLatest(): PendingReply {
+    public func latencyLatest(): ArrayList<LatencyEvent> {
         return doExecute({ c: SingleClient => c.latencyLatest() })
     }
 

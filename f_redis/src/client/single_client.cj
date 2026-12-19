@@ -79,7 +79,7 @@ public class SingleClient <: Command {
     }
 
     public func acl(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("ACL", a.toArray(), false)
         return PendingReply(r)
     }
@@ -118,12 +118,12 @@ public class SingleClient <: Command {
         return asStringOrEmpty(r)
     }
 
-    public func aclGetuser(username: String): PendingReply {
+    public func aclGetuser(username: String): ?AclUser {
         let a = ArrayList<String>()
         a.add("GETUSER")
         a.add(elem(username))
         let r = this.dispatch("ACL", a.toArray(), false)
-        return PendingReply(r)
+        return asOptAclUser(r)
     }
 
     public func aclHelp(): ArrayList<String> {
@@ -372,7 +372,7 @@ public class SingleClient <: Command {
     }
 
     public func asking(): Bool {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("ASKING", a.toArray(), false)
         return asBool(r)
     }
@@ -386,7 +386,7 @@ public class SingleClient <: Command {
     }
 
     public func backup(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("BACKUP", a.toArray(), false)
         return PendingReply(r)
     }
@@ -541,7 +541,7 @@ public class SingleClient <: Command {
     }
 
     public func bgrewriteaof(): Bool {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("BGREWRITEAOF", a.toArray(), false)
         return asBool(r)
     }
@@ -652,7 +652,7 @@ public class SingleClient <: Command {
     }
 
     public func bless(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("BLESS", a.toArray(), false)
         return PendingReply(r)
     }
@@ -920,7 +920,7 @@ public class SingleClient <: Command {
     }
 
     public func client(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("CLIENT", a.toArray(), false)
         return PendingReply(r)
     }
@@ -1102,7 +1102,7 @@ public class SingleClient <: Command {
     }
 
     public func cluster(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("CLUSTER", a.toArray(), false)
         return PendingReply(r)
     }
@@ -1453,7 +1453,7 @@ public class SingleClient <: Command {
     }
 
     public func command(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("COMMAND", a.toArray(), false)
         return PendingReply(r)
     }
@@ -1517,7 +1517,7 @@ public class SingleClient <: Command {
     }
 
     public func config(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("CONFIG", a.toArray(), false)
         return PendingReply(r)
     }
@@ -1573,7 +1573,7 @@ public class SingleClient <: Command {
     }
 
     public func debug(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("DEBUG", a.toArray(), false)
         return PendingReply(r)
     }
@@ -1619,7 +1619,7 @@ public class SingleClient <: Command {
     }
 
     public func discard(): Bool {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("DISCARD", a.toArray(), false)
         return asBool(r)
     }
@@ -1641,6 +1641,7 @@ public class SingleClient <: Command {
     public func eval(script: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         let a = ArrayList<String>()
         a.add(elem(script))
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("EVAL", a.toArray(), false)
@@ -1650,6 +1651,7 @@ public class SingleClient <: Command {
     public func evalsha(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         let a = ArrayList<String>()
         a.add(elem(sha1))
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("EVALSHA", a.toArray(), false)
@@ -1659,6 +1661,7 @@ public class SingleClient <: Command {
     public func evalshaRo(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         let a = ArrayList<String>()
         a.add(elem(sha1))
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("EVALSHA_RO", a.toArray(), false)
@@ -1668,6 +1671,7 @@ public class SingleClient <: Command {
     public func evalRo(script: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         let a = ArrayList<String>()
         a.add(elem(script))
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("EVAL_RO", a.toArray(), false)
@@ -1675,7 +1679,7 @@ public class SingleClient <: Command {
     }
 
     public func exec(): PendingReply {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("EXEC", a.toArray(), false)
         return PendingReply(r)
     }
@@ -1735,6 +1739,7 @@ public class SingleClient <: Command {
     public func fcall(function: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         let a = ArrayList<String>()
         a.add(elem(function))
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("FCALL", a.toArray(), false)
@@ -1744,6 +1749,7 @@ public class SingleClient <: Command {
     public func fcallRo(function: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
         let a = ArrayList<String>()
         a.add(elem(function))
+        a.add(keys.size.toString())
         for (x in keys) { a.add(elem(x)) }
         for (x in args) { a.add(elem(x)) }
         let r = this.dispatch("FCALL_RO", a.toArray(), false)
@@ -2374,7 +2380,7 @@ public class SingleClient <: Command {
     }
 
     public func function(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("FUNCTION", a.toArray(), false)
         return PendingReply(r)
     }
@@ -2789,7 +2795,7 @@ public class SingleClient <: Command {
     }
 
     public func himport(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("HIMPORT", a.toArray(), false)
         return PendingReply(r)
     }
@@ -2880,7 +2886,7 @@ public class SingleClient <: Command {
     }
 
     public func hotkeys(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("HOTKEYS", a.toArray(), false)
         return PendingReply(r)
     }
@@ -3375,13 +3381,13 @@ public class SingleClient <: Command {
     }
 
     public func lastsave(): Int64 {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("LASTSAVE", a.toArray(), false)
         return asInt(r)
     }
 
     public func latency(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("LATENCY", a.toArray(), false)
         return PendingReply(r)
     }
@@ -3424,11 +3430,11 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func latencyLatest(): PendingReply {
+    public func latencyLatest(): ArrayList<LatencyEvent> {
         let a = ArrayList<String>()
         a.add("LATEST")
         let r = this.dispatch("LATENCY", a.toArray(), false)
-        return PendingReply(r)
+        return asLatencyEvents(r)
     }
 
     public func latencyReset(events!: Array<String> = []): Int64 {
@@ -3594,7 +3600,7 @@ public class SingleClient <: Command {
     }
 
     public func memory(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("MEMORY", a.toArray(), false)
         return PendingReply(r)
     }
@@ -3675,7 +3681,7 @@ public class SingleClient <: Command {
     }
 
     public func module(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("MODULE", a.toArray(), false)
         return PendingReply(r)
     }
@@ -3728,7 +3734,7 @@ public class SingleClient <: Command {
     }
 
     public func monitor(): Bool {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("MONITOR", a.toArray(), false)
         return asBool(r)
     }
@@ -3780,13 +3786,13 @@ public class SingleClient <: Command {
     }
 
     public func multi(): Bool {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("MULTI", a.toArray(), false)
         return asBool(r)
     }
 
     public func object(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("OBJECT", a.toArray(), false)
         return PendingReply(r)
     }
@@ -3900,7 +3906,7 @@ public class SingleClient <: Command {
     }
 
     public func pfselftest(): Bool {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("PFSELFTEST", a.toArray(), false)
         return asBool(r)
     }
@@ -3951,7 +3957,7 @@ public class SingleClient <: Command {
     }
 
     public func pubsub(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("PUBSUB", a.toArray(), false)
         return PendingReply(r)
     }
@@ -4009,25 +4015,25 @@ public class SingleClient <: Command {
     }
 
     public func quit(): Bool {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("QUIT", a.toArray(), false)
         return asBool(r)
     }
 
     public func randomkey(): ?String {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("RANDOMKEY", a.toArray(), false)
         return asString(r)
     }
 
     public func readonly(): Bool {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("READONLY", a.toArray(), false)
         return asBool(r)
     }
 
     public func readwrite(): Bool {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("READWRITE", a.toArray(), false)
         return asBool(r)
     }
@@ -4049,7 +4055,7 @@ public class SingleClient <: Command {
     }
 
     public func replconf(): String {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("REPLCONF", a.toArray(), false)
         return asStringOrEmpty(r)
     }
@@ -4065,7 +4071,7 @@ public class SingleClient <: Command {
     }
 
     public func reset(): Bool {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("RESET", a.toArray(), false)
         return asBool(r)
     }
@@ -4097,7 +4103,7 @@ public class SingleClient <: Command {
     }
 
     public func role(): PendingReply {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("ROLE", a.toArray(), false)
         return PendingReply(r)
     }
@@ -4161,7 +4167,7 @@ public class SingleClient <: Command {
     }
 
     public func save(): Bool {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("SAVE", a.toArray(), false)
         return asBool(r)
     }
@@ -4184,7 +4190,7 @@ public class SingleClient <: Command {
     }
 
     public func script(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("SCRIPT", a.toArray(), false)
         return PendingReply(r)
     }
@@ -4419,7 +4425,7 @@ public class SingleClient <: Command {
     }
 
     public func slowlog(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("SLOWLOG", a.toArray(), false)
         return PendingReply(r)
     }
@@ -4702,7 +4708,7 @@ public class SingleClient <: Command {
     }
 
     public func sync(): PendingReply {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("SYNC", a.toArray(), false)
         return PendingReply(r)
     }
@@ -4821,7 +4827,7 @@ public class SingleClient <: Command {
     }
 
     public func time(): (Int64, Int64) {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("TIME", a.toArray(), false)
         return asIntPair(r)
     }
@@ -5412,7 +5418,7 @@ public class SingleClient <: Command {
     }
 
     public func unwatch(): Bool {
-        let a = Array<String>()
+        let a = ArrayList<String>()
         let r = this.dispatch("UNWATCH", a.toArray(), false)
         return asBool(r)
     }
@@ -5683,7 +5689,7 @@ public class SingleClient <: Command {
     }
 
     public func xgroup(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("XGROUP", a.toArray(), false)
         return PendingReply(r)
     }
@@ -5760,7 +5766,7 @@ public class SingleClient <: Command {
     }
 
     public func xinfo(args: Array<String>): PendingReply {
-        let a = args
+        let a = ArrayList<String>()
         let r = this.dispatch("XINFO", a.toArray(), false)
         return PendingReply(r)
     }
