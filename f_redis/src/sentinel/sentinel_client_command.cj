@@ -2251,11 +2251,11 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.xinfo(args) })
     }
 
-    public func xinfoConsumers(key: String, group: String): PendingReply {
+    public func xinfoConsumers(key: String, group: String): ArrayList<HashMap<String, String>> {
         return doExecute({ shard: Command => shard.xinfoConsumers(key, group) })
     }
 
-    public func xinfoGroups(key: String): PendingReply {
+    public func xinfoGroups(key: String): ArrayList<HashMap<String, String>> {
         return doExecute({ shard: Command => shard.xinfoGroups(key) })
     }
 

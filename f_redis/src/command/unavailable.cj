@@ -535,10 +535,10 @@ public class UnavailableNodeCommand <: Command {
     public func xinfo(args: Array<String>): PendingReply {
         throw UnavailableNodeException(peer)
     }
-    public func xinfoConsumers(key: String, group: String): PendingReply {
+    public func xinfoConsumers(key: String, group: String): ArrayList<HashMap<String, String>> {
         throw UnavailableNodeException(peer)
     }
-    public func xinfoGroups(key: String): PendingReply {
+    public func xinfoGroups(key: String): ArrayList<HashMap<String, String>> {
         throw UnavailableNodeException(peer)
     }
     public func xinfoHelp(): ArrayList<String> {

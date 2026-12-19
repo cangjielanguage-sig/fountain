@@ -39,8 +39,8 @@ public interface StreamCommand {
     func xgroupSetid(key: String, group: String, id!: ?String, newId!: Bool, entriesread!: ?Int64): Bool
     func xidmprecord(key: String, pid: String, iid: String, streamId: String): Bool
     func xinfo(args: Array<String>): PendingReply
-    func xinfoConsumers(key: String, group: String): PendingReply
-    func xinfoGroups(key: String): PendingReply
+    func xinfoConsumers(key: String, group: String): ArrayList<HashMap<String, String>>
+    func xinfoGroups(key: String): ArrayList<HashMap<String, String>>
     func xinfoHelp(): ArrayList<String>
     func xinfoStream(key: String, full!: Bool, count!: ?Int64): PendingReply
     func xlen(key: String): Int64

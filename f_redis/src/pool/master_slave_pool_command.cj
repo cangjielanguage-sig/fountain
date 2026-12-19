@@ -2260,11 +2260,11 @@ extend MasterSlavePool <: Command {
         return doExecuteMaster({ c: SingleClient => c.xinfo(args) })
     }
 
-    public func xinfoConsumers(key: String, group: String): PendingReply {
+    public func xinfoConsumers(key: String, group: String): ArrayList<HashMap<String, String>> {
         return doExecuteMaster({ c: SingleClient => c.xinfoConsumers(key, group) })
     }
 
-    public func xinfoGroups(key: String): PendingReply {
+    public func xinfoGroups(key: String): ArrayList<HashMap<String, String>> {
         return doExecuteMaster({ c: SingleClient => c.xinfoGroups(key) })
     }
 

@@ -5767,21 +5767,21 @@ public class SingleClient <: Command {
         return PendingReply(r)
     }
 
-    public func xinfoConsumers(key: String, group: String): PendingReply {
+    public func xinfoConsumers(key: String, group: String): ArrayList<HashMap<String, String>> {
         let a = ArrayList<String>()
         a.add("CONSUMERS")
         a.add(elem(key))
         a.add(elem(group))
         let r = this.dispatch("XINFO", a.toArray(), false)
-        return PendingReply(r)
+        return asFlatMapList(r)
     }
 
-    public func xinfoGroups(key: String): PendingReply {
+    public func xinfoGroups(key: String): ArrayList<HashMap<String, String>> {
         let a = ArrayList<String>()
         a.add("GROUPS")
         a.add(elem(key))
         let r = this.dispatch("XINFO", a.toArray(), false)
-        return PendingReply(r)
+        return asFlatMapList(r)
     }
 
     public func xinfoHelp(): ArrayList<String> {

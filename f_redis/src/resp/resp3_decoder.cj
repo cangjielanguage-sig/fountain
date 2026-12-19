@@ -66,7 +66,7 @@ internal class Resp3Decoder <: FrameDecoder {
             case 45 => ReplyError(readLine())           // '-'
             case 58 => ReplyInteger(parseInteger(readLine())) // ':'
             case 40 => ReplyBigNumber(readLine())       // '('
-            case 95 => ReplyNull()                      // '_'
+            case 95 => parseNull()                      // '_'
             case 36 => parseBulk()                      // '$'
             case 61 => parseVerbatim()                  // '='
             case 33 => parseBlobError()                 // '!'
@@ -79,6 +79,12 @@ internal class Resp3Decoder <: FrameDecoder {
             case 124 => parseAttribute()                // '|'
             case _ => throw RedisErrorException("unsupported RESP3 prefix: ${prefix}")
         }
+    }
+
+    /** RESP3 null 形如 `_\r\n`：前缀后的 CRLF 必须一起消费，否则下一帧从 `\r` 开始解析。 */
+    private func parseNull(): Reply {
+        let _ = readLine()
+        return ReplyNull()
     }
 
     private func parseBool(): Reply {

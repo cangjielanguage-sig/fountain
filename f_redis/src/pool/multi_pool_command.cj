@@ -2294,11 +2294,11 @@ extend MultiPool <: Command {
         throw RedisErrorException("XINFO is not supported on a multi-node pool")
     }
 
-    public func xinfoConsumers(key: String, group: String): PendingReply {
+    public func xinfoConsumers(key: String, group: String): ArrayList<HashMap<String, String>> {
         return doExecuteKeyed(key, { c: SingleClient => c.xinfoConsumers(key, group) })
     }
 
-    public func xinfoGroups(key: String): PendingReply {
+    public func xinfoGroups(key: String): ArrayList<HashMap<String, String>> {
         return doExecuteKeyed(key, { c: SingleClient => c.xinfoGroups(key) })
     }
 

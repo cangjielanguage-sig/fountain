@@ -794,6 +794,9 @@ RETURN_OVERRIDES = {
     'GEOPOS': 'ArrayList<?(Float64, Float64)>',
     'MEMORY STATS': 'HashMap<String, String>',
     'ACL LOG': 'ArrayList<HashMap<String, String>>',
+    'COMMAND COUNT': 'Int64',
+    'XINFO GROUPS': 'ArrayList<HashMap<String, String>>',
+    'XINFO CONSUMERS': 'ArrayList<HashMap<String, String>>',
 }
 
 

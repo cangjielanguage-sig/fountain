@@ -238,4 +238,29 @@ public class RealRedisSmoke_test {
         @Assert(true, logs.size >= 1)
         p.close()
     }
+
+    @TestCase
+    public func streamXinfoAndCommandCountOnRealRedis(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let p = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                   commandTimeout: Some(2 * Duration.second))
+        // COMMAND COUNT：单值整数
+        @Assert(true, p.commandCount() > 50)
+        // 流 + 消费组：XADD/XGROUP CREATE 后 XINFO GROUPS 为 map 列表
+        let id1 = p.xadd("smoke:stream", [("f", "v1")], id: "*")
+        @Assert(true, id1.isSome())
+        p.xgroupCreate("smoke:stream", "g1", id: "$", mkstream: true)
+        let id2 = p.xadd("smoke:stream", [("f", "v2")], id: "*")
+        @Assert(true, id2.isSome())
+        let groups = p.xinfoGroups("smoke:stream")
+        @Assert(1, groups.size)
+        @Assert("g1", groups[0]["name"])
+        p.xgroupCreateconsumer("smoke:stream", "g1", "c1")
+        let consumers = p.xinfoConsumers("smoke:stream", "g1")
+        @Assert(1, consumers.size)
+        @Assert("c1", consumers[0]["name"])
+        p.close()
+    }
 }

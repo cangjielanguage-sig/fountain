@@ -2280,11 +2280,11 @@ extend ClusterClient <: Command {
         throw RedisErrorException("XINFO is not supported on a cluster client")
     }
 
-    public func xinfoConsumers(key: String, group: String): PendingReply {
+    public func xinfoConsumers(key: String, group: String): ArrayList<HashMap<String, String>> {
         return doExecuteKeyed(key, { shard: Command => shard.xinfoConsumers(key, group) })
     }
 
-    public func xinfoGroups(key: String): PendingReply {
+    public func xinfoGroups(key: String): ArrayList<HashMap<String, String>> {
         return doExecuteKeyed(key, { shard: Command => shard.xinfoGroups(key) })
     }
 

@@ -5,7 +5,7 @@
 ## 0. 开发前置
 
 - [x] T0.1 把 `gen_commands.py` 与 `commands.json` 纳入 `f_redis/scripts/`，加 `--check` 模式（离线校验签名快照，不联网）
-- [ ] T0.2 补齐 03 清单中 `T` 返回类型（当前剩 **73** 条：原 361→103 中有 24 条实已定型——XRANGE/GEORADIUS/FT.SEARCH/EVAL*/SLOWLOG GET/CLUSTER SLOTS 等已由 RETURN_OVERRIDES 产出带类型实现，仅 todo 统计过期，生成器已修正；另 GEORADIUS_RO/GEORADIUSBYMEMBER/GEORADIUSBYMEMBER_RO 三条补为 ArrayList<String> 并排除 with*/storekey/storedistkey 形参，真实 Redis 8 冒烟验证；GEOPOS→ArrayList<?(Float64,Float64)>（asOptGeoCoords）、MEMORY STATS→HashMap<String,String>、ACL LOG→ArrayList<HashMap<String,String>> 真实冒烟验证；另修多词子命令派发：生成器把子命令词前置为实参（原 dispatch("MEMORY STATS") 被 encoder 以含空白拒绝），160 个两词命令全部受益）
+- [ ] T0.2 补齐 03 清单中 `T` 返回类型（当前剩 **70** 条：原 361→103 中有 24 条实已定型——XRANGE/GEORADIUS/FT.SEARCH/EVAL*/SLOWLOG GET/CLUSTER SLOTS 等已由 RETURN_OVERRIDES 产出带类型实现，仅 todo 统计过期，生成器已修正；另 GEORADIUS_RO/GEORADIUSBYMEMBER/GEORADIUSBYMEMBER_RO 三条补为 ArrayList<String> 并排除 with*/storekey/storedistkey 形参，真实 Redis 8 冒烟验证；GEOPOS→ArrayList<?(Float64,Float64)>（asOptGeoCoords）、MEMORY STATS→HashMap<String,String>、ACL LOG→ArrayList<HashMap<String,String>> 真实冒烟验证；另修多词子命令派发：生成器把子命令词前置为实参（原 dispatch("MEMORY STATS") 被 encoder 以含空白拒绝），160 个两词命令全部受益；COMMAND COUNT→Int64、XINFO GROUPS/CONSUMERS→ArrayList<HashMap<String,String>> 真实冒烟验证；修 RESP3 解码器 null(`_`) 未消费 CRLF 导致后续帧从 \r(13) 解析失败（真实 XINFO GROUPS 的 nil entries-read 暴露），新增 Resp3Null_test）
   - [x] T0.2a 基础五类（string/hash/list/set/sorted-set）：150 条 → 142 条已定；余 8 条保留 `T`（`HIMPORT`×5 为内部命令无公开回复、`HRANDFIELD`/`LPOS`/`ZRANDMEMBER` 双形态）
   - [x] T0.2b generic / connection：65 条 → 61 条已定；余 4 条保留 `T`（`BLESS`/`OBJECT` 容器、`SORT`/`SORT_RO` 带与不带 `STORE` 双形态）
   - [x] T0.2b2 server：91 条 → 66 条已定；余 25 条保留 `T`（容器、`ACL GETUSER`/`ACL LOG`/`COMMAND DOCS`/`ROLE`/`SLOWLOG GET` 等复合回复、`SYNC` 原始复制流）
