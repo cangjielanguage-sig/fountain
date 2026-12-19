@@ -6,7 +6,7 @@ Redis client in Cangjie: RESP3, a unified `Command` interface (605 commands), si
 
 | Area | Notes |
 |---|---|
-| Commands | `Command` interface of 605 commands (implemented by `SingleClient` and every pool). `DBSIZE`/`FLUSHALL` are not in the interface; global operations go through `broadcast(rawExecute)` |
+| Commands | `Command` interface of 605 commands (implemented by `SingleClient` and every pool). `DBSIZE`/`FLUSHALL` are not in the interface; global operations go through `broadcast(rawExecute)`. Untyped/dispatcher commands forward raw commands wrapped in `PendingReply`; `ClientPool.rawExecute` is the general escape hatch |
 | Protocol | RESP3 (handshake `HELLO 3` + `PING` check); RESP2 frames are also parsed |
 | Pools | Liveness check on borrow (`isAlive()`: `PING == "PONG"`); after a command throws, liveness decides reuse vs. close; blocking connections are created lazily |
 | Topologies | single / master-replica / multi-master (consistent hashing) / multi-master-multi-replica / Sentinel / Cluster |
@@ -92,8 +92,8 @@ let multi = MultiSubscription([cfgA, cfgB])   // one connection per node; any di
 ## Testing
 
 ```bash
-cjpm test                                  # 189 unit tests against in-process fake servers (default)
-bash scripts/smoke_real_redis.sh           # integration smoke on real redis-server 8.12.2 (single/master-replica/Sentinel/cluster/pub-sub)
+cjpm test                                  # 199 tests: 183 fake-server unit tests + 16 real integration tests (integration returns early unless F_REDIS_SMOKE=1)
+bash scripts/smoke_real_redis.sh           # full real redis-server 8.12.2 run: start instances -> F_REDIS_SMOKE=1 cjpm test -> cleanup
 ```
 
-The integration script expects `redis-server`/`redis-cli`/`redis-sentinel` on PATH and starts instances on ports 6390/6395/6391/6392/26390/7000-7002. Integration tests are skipped unless `F_REDIS_SMOKE=1` is set.
+The integration script expects `redis-server`/`redis-cli`/`redis-sentinel` on PATH and starts: standalone 6390/6395, master-replica 6391/6392, Sentinel 26390, masters-only cluster 7000-7002, and 3-master/3-replica cluster 7100-7105. Real coverage: single-node R/W, replication and `switchActive`, multi-master hashing, Sentinel discovery and `syncMaster`, cluster slot routing, 3m3r topology, **real `MOVED` rerouting** (manual `SETSLOT IMPORTING/MIGRATING` + `MIGRATE` + `SETSLOT NODE` slot migration then a client with stale cache triggers `MOVED`), `XREAD`/`XREADGROUP`/`XINFO STREAM`/`XCLAIM`/`XAUTOCLAIM`, `GEOPOS`/GEO variants, `ACL GETUSER`/`ACL LOG`/`LATENCY LATEST`, `MEMORY STATS`, `VEMB`/`VLINKS`/`VSIM`, `ZRANDMEMBER`/`HRANDFIELD`/`LPOS`, real pub/sub and multi-node subscriptions.

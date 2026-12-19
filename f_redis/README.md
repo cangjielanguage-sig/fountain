@@ -6,7 +6,7 @@
 
 | 能力 | 说明 |
 |---|---|
-| 命令覆盖 | `Command` 接口 605 条命令（`SingleClient` 与各类池均实现）；`DBSIZE`/`FLUSHALL` 不在接口内，全局操作走 `broadcast(rawExecute)` |
+| 命令覆盖 | `Command` 接口 605 条命令（`SingleClient` 与各类池均实现）；`DBSIZE`/`FLUSHALL` 不在接口内，全局操作走 `broadcast(rawExecute)`；未定型/分派器命令照发原始命令并包 `PendingReply`（`ClientPool.rawExecute` 为通用逃生口） |
 | 协议 | RESP3（握手 `HELLO 3` + `PING` 校验）；兼容 RESP2 帧解析 |
 | 连接池 | 借出判活（`isAlive()`：`PING == "PONG"`）、命令抛错后**判活决定复用或关闭**、阻塞连接按需懒创建 |
 | 拓扑 | 单节点 / 主从 / 多主（一致性哈希）/ 多主多从 / Sentinel / Cluster |
@@ -92,8 +92,8 @@ let multi = MultiSubscription([cfgA, cfgB])   // 每节点一条；任一断开 
 ## 测试
 
 ```bash
-cjpm test                                  # 189 条假服务端单测（默认）
-bash scripts/smoke_real_redis.sh           # 真实 redis-server 8.12.2 集成冒烟（单机/主从/Sentinel/集群/订阅）
+cjpm test                                  # 199 条测试：183 假服务端单测 + 16 真实集成（集成在 F_REDIS_SMOKE≠1 时直接返回）
+bash scripts/smoke_real_redis.sh           # 真实 redis-server 8.12.2 全量：起实例 → F_REDIS_SMOKE=1 cjpm test → 清理
 ```
 
-真实集成需要本机有 `redis-server`/`redis-cli`/`redis-sentinel`（脚本起在 6390/6395/6391/6392/26390/7000-7002）；未设置 `F_REDIS_SMOKE=1` 时集成用例直接跳过。
+真实集成需要本机有 `redis-server`/`redis-cli`/`redis-sentinel`。脚本起：单机 6390/6395、主从 6391/6392、Sentinel 26390、三主无从集群 7000-7002、三主三从集群 7100-7105。真实覆盖：单机读写、主从复制与 `switchActive`、多主哈希、Sentinel 发现与 `syncMaster`、集群槽路由、三主三从拓扑、**真实 `MOVED` 重路由**（手工 `SETSLOT IMPORTING/MIGRATING` + `MIGRATE` + `SETSLOT NODE` 迁移槽后由缓存旧主的客户端触发）、`XREAD`/`XREADGROUP`/`XINFO STREAM`/`XCLAIM`/`XAUTOCLAIM`、`GEOPOS`/GEO 变体、`ACL GETUSER`/`ACL LOG`/`LATENCY LATEST`、`MEMORY STATS`、`VEMB`/`VLINKS`/`VSIM`、`ZRANDMEMBER`/`HRANDFIELD`/`LPOS`、真实 pub/sub 与多节点订阅。
