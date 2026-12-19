@@ -14,7 +14,7 @@
 | --- | --- |
 | 写后端服务 | `f_bean`（IoC）、`f_aspect`（AOP）、`f_mvc`、`f_orm`、`f_security`、`f_ticktock`、`f_http`、`f_net` |
 | 服务通信 | `f_rpc`、`f_mq` / `fmq`、`f_jsonrpc`、`f_mcp`、`f_a2a`、`f_httpclient`、`f_redis` |
-| 存储与数据 | `f_store`（LSM-Tree）、`f_io`、`f_cache`、`f_pool` / `f_dbpool` / `f_dbd` / `fdbm`、`f_hydra`（向量存储）、`f_bloom` |
+| 存储与数据 | `f_store`（LSM-Tree）、`f_io`、`f_cache`、`f_pool` / `f_dbpool` / `f_dbd` / `fdbm`、`f_hydra`（向量存储）、`f_bloom`、`f_data`（对象复制与JSON和数据检查） |
 | 文档与格式 | `f_xml`、`f_svg`、`f_qwensvg`、`f_qrcode`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
 | 基础能力 | `f_base`、`f_collection`、`f_concurrent`、`f_util`、`f_log`、`f_config`、`f_jit`、`f_rule`、`f_llm` |
 
