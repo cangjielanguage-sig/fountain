@@ -531,3 +531,61 @@ public func get(key: String): ?String {
 3. 门面迁至独立包 `fountain::f_redis.facade`（原放根包会成 `pool → root → cluster/sentinel → pool` 循环依赖）。
 
 结果：**175/175 通过**（4 条门面用例含 `get`+`ping`、主从、多主哈希与无键拒绝、多主多从与 `MasterSlaves` 顺序）。
+
+## 18. 不可用节点摘除、占位与门面 `kickUnavailable`（verify CRITICAL#7/#15 设计）
+
+> 状态：**设计定稿，待实现**（对应 tasks.md T9.4 / T5.3b / T8.x）。本节统一 Sentinel、主从池、多主池与门面的"节点不可用"语义，避免各自造词。
+
+### 18.1 统一原语
+
+- **不可用标记**：`markUnavailable(peer: String, unavailable!: Bool = true)`（幂等）与查询 `isUnavailable(peer): Bool`。
+  - `MasterSlavePool`：以 active 主节点为 peer（`host:port` 字符串，与 `activeNode()` 同格式）。
+  - `MultiPool` / `MultiMasterSlavePool`：以环上主节点为 peer；标记后同步触发状态迁移（见 18.3）。
+  - `SentinelClient`：把标记下发给当前数据池；主从池语义见 18.3，单主池见 18.4。
+- **占位命令**：`UnavailableNodeCommand(peer)`（已有，599 条命令统一抛 `UnavailableNodeException`，`isClosed()` 返回 `false`，`close()` 空操作）。**只在 Sentinel 单主池不可用场景对外暴露**；多主池/主从池不替换为占位。
+- **日志**：单主拓扑收到 `kickUnavailable=true` 时**忽略并提示一次**（不改变行为）；不刷屏。
+
+### 18.2 门面参数
+
+```cangjie
+public static func single(config, ..., kickUnavailable!: Bool = false)
+public static func masterSlave(master, replicas, ..., kickUnavailable!: Bool = false)
+public static func multi(nodes, ..., kickUnavailable!: Bool = false)
+public static func multiMasterSlave(shards, ..., kickUnavailable!: Bool = false)
+public static func sentinel(config, masterName, ..., kickUnavailable!: Bool = false)
+public static func cluster(seeds|shards, ..., kickUnavailable!: Bool = false)
+```
+
+- 入口全部接收并原样下传给对应池/客户端；`single`/`masterSlave`（单主含单主多从）按规范**忽略并提示一次**。
+- `cluster`：槽表由服务端 `CLUSTER SLOTS` 决定，本参数仅当内部使用多主分片池（未来）时生效，当前记录并忽略。
+- `SentinelClient`：保存开关并在其内部多主/主从池上生效；当前 Sentinel 拓扑固定单主（见 §18.5 的已知边界）。
+
+### 18.3 状态迁移表（与 `sentinel-topology` / `facade` 规范逐条对应）
+
+| 场景 | 拓扑 | `kickUnavailable` | 动作 | 恢复 |
+|---|---|---|---|---|
+| 环上某主不可用 | `MultiPool` / `MultiMasterSlavePool`（含 Sentinel 多主） | `true` | 把该主移出**活动环**、关闭其池；剩余主重建环承接其键（`removeNode` 路径语义：先摘环→等在途归还→关池）；键迁移/临时失败由哈希环规则承接 | `markUnavailable(peer, false)`：池重新按全量节点建环并纳入；期间 `addNode` 同法 |
+| 同上 | 同上 | `false` | 保留其环位置但关闭池（或置哑连接）：哈希命中它的命令直接 `PoolExhaustedException`/`UnavailableNodeException`，**不迁移键**；其余节点正常 | 重建该节点池，恢复路由 |
+| 主从池的主不可用 | `MasterSlavePool` | 不适用（单主从，不摘除） | 池保留：主路径关闭；**读命令按从节点顺序降级**、写命令直接失败并指明节点（读/写分流依赖 `T5.3b` 先落地） | 标记恢复后清除降级，后续命令回主；"上次可用节点"重置为主 |
+| 从节点不可用 | `MasterSlavePool` | 不适用 | 从读候选集中剔除；不影响写 | 重新加入候选（顺序不变） |
+| 单主池的主不可用 | `ClientPool`（Sentinel 单主无从） | 不适用 | 关闭池并用 `UnavailableNodeCommand(masterAddr)` **替换** `SentinelClient.dataPool` | 恢复/拓扑刷新：重建 `ClientPool` 替换回来 |
+| Sentinel 可达但主从均不可用 | `SentinelClient` | 不适用 | 以 Sentinel 上报主地址建 `UnavailableNodeCommand`，保持数据池占位并等待恢复（首次 `shard()` 或 `refreshShard()` 时探测结果） | 后续健康探测成功 → 重建真实池 |
+| 全部 Sentinel 不可达 / 连主地址都取不到 | `SentinelClient` | 不适用 | 构造/刷新阶段抛 `ConnectionException`/`RedisErrorException`；**不装载占位命令** | — |
+
+**广播开关**：主从池内"全部连接组（含空闲）"一并翻转——因为当前 `MasterSlavePool` 只为 active 建一个 `ClientPool`，降级状态作为池级字段（`primaryUnavailable`）读取；将来若改为多连接组，开关必须整组广播（禁止只翻在用连接）。
+
+### 18.4 Sentinel 初始化失败判定
+
+- 构造 `SentinelClient`：`Resp` 建连实现控制面握手；连不上任一 Sentinel → `ConnectionException` 直接抛（不建占位）。
+- 拓扑发现返回主地址：取不到/解析失败 → 抛异常（不建无地址占位）。
+- 健康探测（仅当需要真实数据池 `shard()`/`refreshShard()`）：
+  - 主节点 `PING` 成功 → 正常按从节点数建 `ClientPool` 或 `MasterSlavePool`；
+  - 主不可达、从节点可达 → 建 `MasterSlavePool` 并把主标记不可用（读降级/写失败，18.3 行 3）；
+  - 主从都不可达 → `UnavailableNodeCommand(masterAddr)` 占位，保持可刷新，等待监听/定时刷新恢复。
+- 探测使用 `commandTimeout`（默认门面 30s，可配小值）避免初始化挂死；探测失败不抛出（只有"无地址"才抛）。
+
+### 18.5 已知边界与后续
+
+- Sentinel "多主/多主多从"（§拓扑获取场景）当前未实现（verify CRITICAL#8）：Sentinel 协议本身按 `masterName` 管一组主从；多主需支持多个 `masterName` 或分片列表——另立变更评估，不在本节硬造；`kickUnavailable` 在 Sentinel 内先对"多主环"（若外部以多个 Sentinel 客户端组合）无作用，记录并忽略一次。
+- 读/写分流（读降级从节点、写走主）是 `T5.3b` 前置：未实现前"主从池主不可用"只能先关闭整池或按现有 active-only 池行为报错；实现顺序：**T5.3b → 18.3 行 3 → 18.4 占位 → 18.2 门面参数**。
+- `UnavailableNodeCommand` 接入点：`SentinelClient.shard()` 占位替换与恢复（唯一对外可见场景）；其他池内部不暴露该类型，只暴露上述异常。

@@ -121,7 +121,11 @@
 - [x] T9.2(部分) `Redis` 工厂 6 入口：single/masterSlave/multi/multiMasterSlave/sentinel/cluster(seeds)+cluster(MasterSlaves)，返回统一 `Command`；另增 `subscription(config)`/`multiSubscription(nodes)` 订阅句柄入口（真实冒烟使用通过）；**拓扑工厂仍无自动化用例**；参数透传（borrowTimeout/检查开关/kickUnavailable）未补齐（见 verify WARNING#8）
   - 备注：Redis_test 曾卡死已移出；`kickUnavailable` 仅在多主生效，单主忽略并提示
 - [ ] T9.3 静态拓扑哨兵（未做）（`sentinel(Array<MasterSlaves>)`）不建控制连接；`cluster(Array<MasterSlaves>)` 仍取槽表
-- [ ] T9.4 门面 `kickUnavailable` 与不可用占位（Sentinel/Cluster `UnavailableNodeCommand` 接入）——verify CRITICAL#7/#15 待办，一起设计
+- [ ] T9.4 门面 `kickUnavailable` 与不可用占位（verify CRITICAL#7/#15，**设计见 design §18，待实现**）
+  - [ ] T9.4a 六入口增 `kickUnavailable!: Bool = false` 并下传；单主忽略并提示一次（§18.2）
+  - [ ] T9.4b `MasterSlavePool` 可用性状态 `primaryUnavailable` + 读降级/写失败（依赖 T5.3b 读分流先做）
+  - [ ] T9.4c `MultiPool`/`MultiMasterSlavePool` `markUnavailable/isUnavailable`：kick=true 摘环重建、kick=false 保留位置关池失败，恢复重建（§18.3）
+  - [ ] T9.4d `SentinelClient` 初始化失败判定与占位：主从皆不可用 → `UnavailableNodeCommand(masterAddr)`；全部 Sentinel 不可达或无地址 → 抛异常不占位（§18.4）
 
 
 ## 10. 文档与收尾
