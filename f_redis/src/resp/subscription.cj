@@ -149,6 +149,13 @@ public class Subscription {
         return closed
     }
 
+    /** 后台读线程是否已停止（对端断开/读异常）；队列中已收消息仍可取完。 */
+    public func isStopped(): Bool {
+        synchronized(mutex) {
+            return readerStopped
+        }
+    }
+
     /**
      * 关闭订阅：**先退订（UNSUBSCRIBE/PUNSUBSCRIBE）再关连接**（尽力而为——连接已断时忽略写失败）。
      * 这样服务端能及时回收订阅状态，而不是等连接断开才发现。

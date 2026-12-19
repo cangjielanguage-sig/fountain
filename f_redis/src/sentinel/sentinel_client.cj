@@ -17,8 +17,8 @@ import fountain::f_redis.command.{Command, UnavailableNodeCommand}
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.convert.{asString, itemsOf}
 import fountain::f_redis.exception.{ConnectionException, RedisErrorException}
-import fountain::f_redis.pool.{ClientPool, MasterSlavePool}
-import fountain::f_redis.resp.{Reply, Resp}
+import fountain::f_redis.pool.{ClientPool, MasterSlavePool, MultiPool, MultiMasterSlavePool}
+import fountain::f_redis.resp.{Reply, Resp, Subscription}
 
 /**
  * Sentinel 客户端：**拓扑发现 + 业务命令**。
@@ -35,7 +35,12 @@ public class SentinelClient {
     private var ctrlIdx: Int64 = 0
     private let controlMutex = Mutex()
     private let masterName: String
+    private let masterNames: ArrayList<String>
     private let timeout: ?Duration
+    /** 同拓扑重复刷新去抖窗口（窗口内同签名不重建池）。 */
+    private let debounceWindow: Duration
+    private var topologySignature = ""
+    private var lastBuildAt = MonoTime.now()
     /** 数据池（`Command`）：包内可见，`extend` 委派需要。 */
     var dataPool: ?Command = None
     private let poolMutex = Mutex()
@@ -53,20 +58,28 @@ public class SentinelClient {
     /** 上次探测/刷新时间（降级态下 `shard()` 据此节流重探测）。 */
     private var lastProbeAt = MonoTime.now()
     private let reprobeInterval: Duration = 1 * Duration.second
+    /** 事件监听线程状态与当前订阅连接。 */
+    private let listenerRunning = AtomicBool(false)
+    private let listenerClosed = AtomicBool(false)
+    private let listenerMutex = Mutex()
+    private var listenerSub: ?Subscription = None
 
     public init(config: EndpointConfig, masterName: String, timeout!: ?Duration = None,
-                kickUnavailable!: Bool = false) {
+                kickUnavailable!: Bool = false, debounceWindow!: Duration = 1 * Duration.second) {
         this.sentinelConfigs = ArrayList<EndpointConfig>()
         this.sentinelConfigs.add(config)
         this.masterName = masterName
+        this.masterNames = ArrayList<String>()
+        this.masterNames.add(masterName)
         this.timeout = timeout
         this.kickUnavailable = kickUnavailable
+        this.debounceWindow = debounceWindow
         this.connectControl()
     }
 
     /** 多 Sentinel 地址：构造时依次探活直到一个可达；运行期命令失败自动轮转到下一个地址。 */
     public init(sentinels: Array<EndpointConfig>, masterName: String, timeout!: ?Duration = None,
-                kickUnavailable!: Bool = false) {
+                kickUnavailable!: Bool = false, debounceWindow!: Duration = 1 * Duration.second) {
         if (sentinels.size == 0) {
             throw RedisErrorException("sentinel list must not be empty")
         }
@@ -75,8 +88,35 @@ public class SentinelClient {
             this.sentinelConfigs.add(s)
         }
         this.masterName = masterName
+        this.masterNames = ArrayList<String>()
+        this.masterNames.add(masterName)
         this.timeout = timeout
         this.kickUnavailable = kickUnavailable
+        this.debounceWindow = debounceWindow
+        this.connectControl()
+    }
+
+    /**
+     * 多 masterName 拓扑：同一 Sentinel/多个 Sentinel 上按名称逐个发现主从；
+     * CREATION 按健康节点数选择 `ClientPool`/`MasterSlavePool`/`MultiPool`/`MultiMasterSlavePool`/占位。
+     */
+    public init(sentinels: Array<EndpointConfig>, masterNames: Array<String>, timeout!: ?Duration = None,
+                kickUnavailable!: Bool = false, debounceWindow!: Duration = 1 * Duration.second) {
+        if (sentinels.size == 0 || masterNames.size == 0) {
+            throw RedisErrorException("sentinel list and master names must not be empty")
+        }
+        this.sentinelConfigs = ArrayList<EndpointConfig>()
+        for (s in sentinels) {
+            this.sentinelConfigs.add(s)
+        }
+        this.masterNames = ArrayList<String>()
+        for (n in masterNames) {
+            this.masterNames.add(n)
+        }
+        this.masterName = masterNames[0]
+        this.timeout = timeout
+        this.kickUnavailable = kickUnavailable
+        this.debounceWindow = debounceWindow
         this.connectControl()
     }
 
@@ -143,9 +183,13 @@ public class SentinelClient {
         }
     }
 
-    /** `SENTINEL GET-MASTER-ADDR-BY-NAME <name>` → `(host, port)`。 */
+    /** `SENTINEL GET-MASTER-ADDR-BY-NAME <name>` → `(host, port)`（默认第一个 masterName）。 */
     public func masterAddr(): (String, UInt16) {
-        let reply = sendSentinel(["GET-MASTER-ADDR-BY-NAME", masterName])
+        return masterAddrOf(masterName)
+    }
+
+    func masterAddrOf(name: String): (String, UInt16) {
+        let reply = sendSentinel(["GET-MASTER-ADDR-BY-NAME", name])
         let parts = itemsOf(reply)
         if (parts.size != 2) {
             throw RedisErrorException("sentinel master address must be [host, port], got ${parts.size} elements")
@@ -157,7 +201,11 @@ public class SentinelClient {
 
     /** `SENTINEL REPLICAS <name>` → 从节点列表（取 `ip`/`port` 两字段）。 */
     public func replicas(): ArrayList<(String, UInt16)> {
-        return parseNodeList(sendSentinel(["REPLICAS", masterName]))
+        return replicasOf(masterName)
+    }
+
+    func replicasOf(name: String): ArrayList<(String, UInt16)> {
+        return parseNodeList(sendSentinel(["REPLICAS", name]))
     }
 
     /** `SENTINEL SENTINELS <name>` → 其他 Sentinel 列表。 */
@@ -165,9 +213,37 @@ public class SentinelClient {
         return parseNodeList(sendSentinel(["SENTINELS", masterName]))
     }
 
-    /** 重新发现拓扑并重建数据池（关闭旧池）；探测后不可达节点不建池，全不可达则占位。 */
+    /** 当前 Sentinel 上报拓扑的签名（仅地址/从列表，不含探活结果；用于刷新去抖）。 */
+    private func currentSignature(): String {
+        let parts = ArrayList<String>()
+        for (name in masterNames) {
+            let (host, port) = masterAddrOf(name)
+            if (host.size == 0 || port == 0) {
+                return ""
+            }
+            let keys = ArrayList<String>()
+            for ((h, p) in replicasOf(name)) {
+                keys.add(h + ":" + p.toString())
+            }
+            parts.add(name + "=" + host + ":" + port.toString() + "[" +
+                      String.join(keys.toArray(), delimiter: ",") + "]")
+        }
+        return String.join(parts.toArray(), delimiter: "|")
+    }
+
+    /**
+     * 重新发现拓扑并重建数据池（关闭旧池）；探测后不可达节点不建池，全不可达则占位。
+     * 去抖：窗口内且拓扑签名未变、非降级态时直接返回，不重复探测/重建池。
+     */
     public func refreshShard(): Unit {
         synchronized(poolMutex) {
+            if (!degraded && dataPool.isSome()) {
+                let sig = currentSignature()
+                if (sig.size > 0 && sig == topologySignature &&
+                    MonoTime.now() - lastBuildAt < debounceWindow) {
+                    return
+                }
+            }
             let _ = rebuildLocked()
         }
     }
@@ -209,25 +285,36 @@ public class SentinelClient {
     }
 
     /**
-     * 发现拓扑后**先探测可达性，确认可达才建池**：
-     * - 主可达：只把可达从节点放进池（无从 → `ClientPool`；有可达从 → `MasterSlavePool`）；
-     * - 主不可达、有可达从：`MasterSlavePool(primaryUnavailable: true)`（不为主建连接；读降级到从、写/固定主失败）；
-     * - 主从全不可达：`UnavailableNodeCommand(masterAddr)` 占位（`degraded=true`，等待刷新恢复）。
-     * 只有 Sentinel 不可达 / 无有效主地址时抛异常，且不装占位。
+     * 发现拓扑后**先探测可达性，确认可达才建池**（CREATION 决策）：
+     * 单 masterName 保持原有行为；多 masterName 按健康节点数在多主池/多主多从池/单池/占位间选择。
      */
     private func buildShard(): Command {
-        let (host, port) = masterAddr()
+        if (masterNames.size == 1) {
+            return buildSingleShard(masterNames[0])
+        }
+        return buildMultiShard()
+    }
+
+    /**
+     * 单主拓扑：
+     * - 主可达：只把可达从节点放进池（无从 → `ClientPool`；有可达从 → `MasterSlavePool`）；
+     * - 主不可达、有可达从：`MasterSlavePool(primaryUnavailable: true)`；
+     * - 主从全不可达：`UnavailableNodeCommand(masterAddr)` 占位（`degraded=true`）。
+     */
+    private func buildSingleShard(name: String): Command {
+        let (host, port) = masterAddrOf(name)
         if (host.size == 0 || port == 0) {
-            throw RedisErrorException("sentinel returned no master address for " + masterName)
+            throw RedisErrorException("sentinel returned no master address for " + name)
         }
         let master = EndpointConfig(host, port)
         activeAddr = master.peer()
         replicaAddrs.clear()
         let replicaConfigs = ArrayList<EndpointConfig>()
-        for ((h, p) in replicas()) {
+        let replicaKeys = ArrayList<String>()
+        for ((h, p) in replicasOf(name)) {
             let rk = h + ":" + p.toString()
             replicaAddrs.add(rk)
-            // 从列表里若出现主自身则不再作为从节点放进池（避免重复节点）
+            replicaKeys.add(rk)
             if (rk != master.peer()) {
                 replicaConfigs.add(EndpointConfig(h, p))
             }
@@ -240,6 +327,9 @@ public class SentinelClient {
             }
         }
         lastProbeAt = MonoTime.now()
+        lastBuildAt = MonoTime.now()
+        topologySignature = name + "=" + master.peer() + "[" +
+                            String.join(replicaKeys.toArray(), delimiter: ",") + "]"
         if (masterOk) {
             degraded = false
             if (reachable.size == 0) {
@@ -261,6 +351,92 @@ public class SentinelClient {
         return UnavailableNodeCommand(master.peer())
     }
 
+    /** 多主拓扑 CREATION：按健康主/从数量选 MultiPool / MultiMasterSlavePool / 单池 / 占位。 */
+    private func buildMultiShard(): Command {
+        let shardTuples = ArrayList<(EndpointConfig, Array<EndpointConfig>)>()
+        let unreachableMasters = ArrayList<String>()
+        let reachableMasters = ArrayList<EndpointConfig>()
+        let sigParts = ArrayList<String>()
+        var fallbackPeer = ""
+        var anyDown = false
+        for (name in masterNames) {
+            let (host, port) = masterAddrOf(name)
+            if (host.size == 0 || port == 0) {
+                throw RedisErrorException("sentinel returned no master address for " + name)
+            }
+            let master = EndpointConfig(host, port)
+            let peer = master.peer()
+            if (fallbackPeer.size == 0) {
+                fallbackPeer = peer
+            }
+            let replicaConfigs = ArrayList<EndpointConfig>()
+            let replicaKeys = ArrayList<String>()
+            for ((h, p) in replicasOf(name)) {
+                let rk = h + ":" + p.toString()
+                replicaKeys.add(rk)
+                if (rk != peer) {
+                    replicaConfigs.add(EndpointConfig(h, p))
+                }
+            }
+            sigParts.add(name + "=" + peer + "[" +
+                         String.join(replicaKeys.toArray(), delimiter: ",") + "]")
+            let masterOk = ClientPool.probe(master, timeout: timeout)
+            let reachable = ArrayList<EndpointConfig>()
+            for (cfg in replicaConfigs) {
+                if (ClientPool.probe(cfg, timeout: timeout)) {
+                    reachable.add(cfg)
+                }
+            }
+            if (masterOk || reachable.size > 0) {
+                shardTuples.add((master, reachable.toArray()))
+                reachableMasters.add(master)
+                if (!masterOk) {
+                    anyDown = true
+                    unreachableMasters.add(peer)
+                }
+            } else {
+                anyDown = true
+            }
+        }
+        lastProbeAt = MonoTime.now()
+        lastBuildAt = MonoTime.now()
+        topologySignature = String.join(sigParts.toArray(), delimiter: "|")
+        masterSlave = None
+        activeAddr = ""
+        replicaAddrs.clear()
+        if (shardTuples.size == 0) {
+            degraded = true
+            return UnavailableNodeCommand(fallbackPeer)
+        }
+        degraded = anyDown
+        if (shardTuples.size == 1) {
+            let only = shardTuples[0]
+            if (only[1].size == 0) {
+                if (unreachableMasters.contains(only[0].peer())) {
+                    return MasterSlavePool(only[0], [], commandTimeout: timeout, primaryUnavailable: true)
+                }
+                return ClientPool.regular(only[0], commandTimeout: timeout)
+            }
+            let msp = MasterSlavePool(only[0], only[1], commandTimeout: timeout,
+                                      primaryUnavailable: unreachableMasters.contains(only[0].peer()))
+            masterSlave = Some(msp)
+            return msp
+        }
+        var hasReplica = false
+        for (t in shardTuples) {
+            if (t[1].size > 0) {
+                hasReplica = true
+                break
+            }
+        }
+        if (!hasReplica && unreachableMasters.size == 0) {
+            return MultiPool(reachableMasters, commandTimeout: timeout, kickUnavailable: kickUnavailable)
+        }
+        return MultiMasterSlavePool(shardTuples.toArray(), commandTimeout: timeout,
+                                    kickUnavailable: kickUnavailable,
+                                    unavailableShards: unreachableMasters.toArray())
+    }
+
     /**
      * 探测 Sentinel 主地址是否变化（T5.2c / T9.4d）：
      * - 主地址未变且未降级 → 返回 `false`，不动池；
@@ -270,6 +446,11 @@ public class SentinelClient {
      */
     public func syncMaster(): Bool {
         synchronized(poolMutex) {
+            if (masterNames.size > 1) {
+                let before = topologySignature
+                let _ = rebuildLocked()
+                return topologySignature != before
+            }
             let (host, port) = masterAddr()
             if (host.size == 0 || port == 0) {
                 throw RedisErrorException("sentinel returned no master address for " + masterName)
@@ -277,7 +458,13 @@ public class SentinelClient {
             let target = host + ":" + port.toString()
             if (target == activeAddr) {
                 if (!degraded) {
-                    return false
+                    // 主地址未变时也检查从节点列表变化（+slave/-slave 需重建池）
+                    let sig = currentSignature()
+                    if (sig.size == 0 || sig == topologySignature) {
+                        return false
+                    }
+                    let _ = rebuildLocked()
+                    return true
                 }
                 let _ = rebuildLocked()
                 return !degraded
@@ -290,6 +477,8 @@ public class SentinelClient {
                         activeAddr = target
                         degraded = false
                         lastProbeAt = MonoTime.now()
+                        lastBuildAt = MonoTime.now()
+                        topologySignature = currentSignature()
                         return true
                     }
                 case None => ()
@@ -308,6 +497,145 @@ public class SentinelClient {
         }
     }
 
+    /**
+     * 启动 Sentinel 事件监听（后台单线程，事件串行处理）：
+     * - 订阅 `PSUBSCRIBE *`，收到拓扑相关事件（`+switch-master`/`±sdown`/`±slave`/`±odown`/`±sentinel` 等）触发 `refreshShard()`；
+     * - 订阅连接断开后按 1s→2s→4s…（上限 30s）退避重连并轮转 Sentinel 地址，重连成功立即全量刷新拓扑；
+     * - 事件抖动由 `refreshShard` 的拓扑签名去抖窗口合并。
+     */
+    public func startEventListener(): Unit {
+        if (closed) {
+            return
+        }
+        var started = false
+        synchronized(listenerMutex) {
+            if (!listenerRunning.load()) {
+                listenerRunning.store(true)
+                listenerClosed.store(false)
+                started = true
+            }
+        }
+        if (started) {
+            spawn { this.eventLoop() }
+        }
+    }
+
+    /** 停止事件监听（关闭订阅连接并等待后台线程退出，最多约 2 秒）。 */
+    public func stopEventListener(): Unit {
+        listenerClosed.store(true)
+        synchronized(listenerMutex) {
+            match (listenerSub) {
+                case Some(sub) =>
+                    try {
+                        sub.close()
+                    } catch (e: Exception) {
+                        ()
+                    }
+                    listenerSub = None
+                case None => ()
+            }
+        }
+        var waited = 0
+        while (listenerRunning.load() && waited < 200) {
+            sleep(10 * Duration.millisecond)
+            waited += 1
+        }
+    }
+
+    private func handleSentinelEvent(channel: String): Unit {
+        let isTopologyEvent = channel.startsWith("+switch-master") ||
+            channel.startsWith("+sdown") || channel.startsWith("-sdown") ||
+            channel.startsWith("+odown") || channel.startsWith("-odown") ||
+            channel.startsWith("+slave") || channel.startsWith("-slave") ||
+            channel.startsWith("+sentinel") || channel.startsWith("-sentinel") ||
+            channel.startsWith("+promoted-slave") || channel.startsWith("-promoted-slave")
+        if (!isTopologyEvent) {
+            return
+        }
+        try {
+            refreshShard()
+        } catch (e: Exception) {
+            // 事件处理失败不终止监听；重连/下次事件会全量刷新补齐
+            ()
+        }
+    }
+
+    private func eventLoop(): Unit {
+        var idx = 0
+        var backoff = 1 * Duration.second
+        while (!listenerClosed.load()) {
+            let cfg = sentinelConfigs[idx % sentinelConfigs.size]
+            var sub: ?Subscription = None
+            try {
+                let s = Subscription(cfg)
+                sub = Some(s)
+                synchronized(listenerMutex) {
+                    listenerSub = Some(s)
+                }
+                s.psubscribe(["*"])
+                backoff = 1 * Duration.second
+                // 首次连接/重连成功：全量刷新拓扑（补齐断线期间漏掉的变化）
+                try {
+                    refreshShard()
+                } catch (e: Exception) {
+                    ()
+                }
+                while (!listenerClosed.load()) {
+                    match (s.next(timeout: Some(200 * Duration.millisecond))) {
+                        case Some(m) =>
+                            if (m.kind == "pmessage" || m.kind == "message") {
+                                handleSentinelEvent(m.channel)
+                            }
+                        case None =>
+                            if (s.isClosed() || s.isStopped()) {
+                                break
+                            }
+                    }
+                }
+                try {
+                    s.close()
+                } catch (e: Exception) {
+                    ()
+                }
+            } catch (e: Exception) {
+                match (sub) {
+                    case Some(s) =>
+                        try {
+                            s.close()
+                        } catch (ex: Exception) {
+                            ()
+                        }
+                    case None => ()
+                }
+            }
+            synchronized(listenerMutex) {
+                listenerSub = None
+            }
+            if (listenerClosed.load()) {
+                break
+            }
+            // 断线重连：指数退避并轮转下一个 Sentinel 地址
+            idx += 1
+            var remain = backoff
+            while (remain > Duration.Zero && !listenerClosed.load()) {
+                let step = if (remain > 50 * Duration.millisecond) {
+                    50 * Duration.millisecond
+                } else {
+                    remain
+                }
+                sleep(step)
+                remain = remain - step
+            }
+            let doubled = backoff * 2
+            backoff = if (doubled > 30 * Duration.second) {
+                30 * Duration.second
+            } else {
+                doubled
+            }
+        }
+        listenerRunning.store(false)
+    }
+
     public func isClosed(): Bool {
         return closed
     }
@@ -316,6 +644,7 @@ public class SentinelClient {
         if (closed) {
             return
         }
+        stopEventListener()
         closed = true
         match (dataPool) {
             case Some(p) => p.close()

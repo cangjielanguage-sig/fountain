@@ -308,6 +308,123 @@ public class SentinelClient_test {
         master.close()
     }
 
+    /** T8.4：事件监听——连接后全量刷新，收到 pmessage 拓扑事件再次触发刷新；stop 后不再刷新。 */
+    @TestCase
+    public func listenerRefreshesOnSentinelEventAndStopsCleanly(): Unit {
+        let script = EventSentinel()
+        let fs = TestFakeRedis({ c: String, ar: ArrayList<String> => script.handle(c, ar) })
+        script.port = fs.port
+        let client = SentinelClient(EndpointConfig("127.0.0.1", fs.port), "mymaster",
+                                    timeout: Some(1 * Duration.second),
+                                    debounceWindow: 50 * Duration.millisecond)
+        client.startEventListener()
+        var refreshed = false
+        for (_ in 0..80) {
+            if (script.calls >= 4) {
+                refreshed = true
+                break
+            }
+            sleep(25 * Duration.millisecond)
+        }
+        @Assert(true, refreshed)
+        client.stopEventListener()
+        sleep(250 * Duration.millisecond)
+        let afterStop = script.calls
+        sleep(250 * Duration.millisecond)
+        @Assert(afterStop, script.calls)
+        client.close()
+        fs.close()
+    }
+
+    /** T8.3：从节点列表变化（+slave/-slave）经 syncMaster 检测并重建池。 */
+    @TestCase
+    public func syncMasterDetectsReplicaListChangeAndRebuilds(): Unit {
+        let master = TagNode("M")
+        let fm = TestFakeRedis({ c: String, ar: ArrayList<String> => master.handle(c, ar) })
+        master.port = fm.port
+        let r1 = TagNode("R1")
+        let fr1 = TestFakeRedis({ c: String, ar: ArrayList<String> => r1.handle(c, ar) })
+        r1.port = fr1.port
+        let r2 = TagNode("R2")
+        let fr2 = TestFakeRedis({ c: String, ar: ArrayList<String> => r2.handle(c, ar) })
+        r2.port = fr2.port
+        let script = Script()
+        script.withReplica = true
+        script.masterPort = fm.port
+        script.replicaPort = fr1.port
+        let fs = TestFakeRedis({ c: String, ar: ArrayList<String> => script.handle(c, ar) })
+        script.port = fs.port
+        let sc = SentinelClient(EndpointConfig("127.0.0.1", fs.port), "mymaster",
+                                timeout: Some(1 * Duration.second))
+        @Assert(Some("R1"), sc.get("k"))
+        // 从节点替换为 R2：同主地址下 syncMaster 检测签名变化并重建
+        script.replicaPort = fr2.port
+        @Assert(true, sc.syncMaster())
+        @Assert(false, sc.syncMaster())
+        @Assert(Some("R2"), sc.get("k"))
+        sc.close()
+        fs.close()
+        fm.close()
+        fr1.close()
+        fr2.close()
+    }
+
+    /** T8.2：多 masterName——无副本 → MultiPool；有副本 → MultiMasterSlavePool；写入分布到各主。 */
+    @TestCase
+    public func multiMasterCreationPicksMultiPoolOrMultiMasterSlavePool(): Unit {
+        for (withReplica in [false, true]) {
+            let m1 = TagNode("M1")
+            let fm1 = TestFakeRedis({ c: String, ar: ArrayList<String> => m1.handle(c, ar) })
+            m1.port = fm1.port
+            let m2 = TagNode("M2")
+            let fm2 = TestFakeRedis({ c: String, ar: ArrayList<String> => m2.handle(c, ar) })
+            m2.port = fm2.port
+            let r1 = TagNode("R1")
+            let fr1 = TestFakeRedis({ c: String, ar: ArrayList<String> => r1.handle(c, ar) })
+            r1.port = fr1.port
+            let ms = MultiMasterSentinel()
+            let fs = TestFakeRedis({ c: String, ar: ArrayList<String> => ms.handle(c, ar) })
+            ms.port = fs.port
+            ms.m1Port = fm1.port
+            ms.m2Port = fm2.port
+            ms.r1Port = fr1.port
+            ms.m1HasReplica = withReplica
+            let client = SentinelClient([EndpointConfig("127.0.0.1", fs.port)], ["m1", "m2"],
+                                        timeout: Some(1 * Duration.second))
+            for (i in 0..40) {
+                @Assert(true, client.set("mm:" + i.toString(), "v"))
+            }
+            @Assert(true, m1.sets > 0)
+            @Assert(true, m2.sets > 0)
+            client.close()
+            fs.close()
+            fm1.close()
+            fm2.close()
+            fr1.close()
+        }
+    }
+
+    /** T8.2：同拓扑重复刷新在去抖窗口内不重建池（不新建探测连接）；窗口外才重建。 */
+    @TestCase
+    public func sameTopologyRefreshIsDebounced(): Unit {
+        let script = CountSentinel()
+        let fs = TestFakeRedis({ c: String, ar: ArrayList<String> => script.handle(c, ar) })
+        script.port = fs.port
+        let client = SentinelClient(EndpointConfig("127.0.0.1", fs.port), "mymaster",
+                                    timeout: Some(1 * Duration.second),
+                                    debounceWindow: 300 * Duration.millisecond)
+        @Assert(Some("ok"), client.get("k"))
+        let c0 = script.calls
+        client.refreshShard()
+        @Assert(2, script.calls - c0)   // 只做签名比对（masterAddr+replicas），未重建池
+        sleep(350 * Duration.millisecond)
+        let c1 = script.calls
+        client.refreshShard()
+        @Assert(4, script.calls - c1)   // 签名比对 + 重新探测建池
+        client.close()
+        fs.close()
+    }
+
     /** T8.1：多 Sentinel 地址——构造时跳过不可达地址；全部不可达抛异常。 */
     @TestCase
     public func multipleSentinelsFailOverAndAllDeadThrows(): Unit {
@@ -333,5 +450,142 @@ public class SentinelClient_test {
             thrown = true
         }
         @Assert(true, thrown)
+    }
+}
+
+class TagNode {
+    public let tag: String
+    public var port: UInt16 = 0
+    public var sets: Int64 = 0
+    public var gets: Int64 = 0
+
+    public init(tag: String) {
+        this.tag = tag
+    }
+
+    public func handle(command: String, args: ArrayList<String>): String {
+        if (command == "HELLO") {
+            return "%1\r\n+proto\r\n:3\r\n"
+        }
+        if (command == "PING") {
+            return "+PONG\r\n"
+        }
+        if (command == "SET") {
+            sets += 1
+            return "+OK\r\n"
+        }
+        if (command == "GET") {
+            gets += 1
+            return "$" + tag.size.toString() + "\r\n" + tag + "\r\n"
+        }
+        return "+OK\r\n"
+    }
+}
+
+class MultiMasterSentinel {
+    public var port: UInt16 = 0
+    public var m1Port: UInt16 = 0
+    public var m2Port: UInt16 = 0
+    public var r1Port: UInt16 = 0
+    public var m1HasReplica = false
+
+    private func addrReply(p: UInt16): String {
+        let ps = p.toString()
+        return "*2\r\n$9\r\n127.0.0.1\r\n$" + ps.size.toString() + "\r\n" + ps + "\r\n"
+    }
+
+    public func handle(command: String, args: ArrayList<String>): String {
+        if (command == "HELLO") {
+            return "%1\r\n+proto\r\n:3\r\n"
+        }
+        if (command == "PING") {
+            return "+PONG\r\n"
+        }
+        if (command == "SENTINEL" && args.size > 2 && args[1] == "GET-MASTER-ADDR-BY-NAME") {
+            if (args[2] == "m1") {
+                return addrReply(m1Port)
+            }
+            if (args[2] == "m2") {
+                return addrReply(m2Port)
+            }
+            return addrReply(m1Port)
+        }
+        if (command == "SENTINEL" && args.size > 2 && args[1] == "REPLICAS") {
+            if (args[2] == "m1" && m1HasReplica) {
+                let ps = r1Port.toString()
+                return "*1\r\n*4\r\n$2\r\nip\r\n$9\r\n127.0.0.1\r\n$4\r\nport\r\n$" + ps.size.toString() + "\r\n" + ps + "\r\n"
+            }
+            return "*0\r\n"
+        }
+        return "*0\r\n"
+    }
+}
+
+class CountSentinel {
+    public var port: UInt16 = 0
+    public var calls: Int64 = 0
+
+    public func handle(command: String, args: ArrayList<String>): String {
+        if (command == "SENTINEL") {
+            calls += 1
+        }
+        if (command == "HELLO") {
+            return "%1\r\n+proto\r\n:3\r\n"
+        }
+        if (command == "PING") {
+            return "+PONG\r\n"
+        }
+        if (command == "GET") {
+            return "$2\r\nok\r\n"
+        }
+        if (command == "SET") {
+            return "+OK\r\n"
+        }
+        if (command == "SENTINEL" && args.size > 1 && args[1] == "GET-MASTER-ADDR-BY-NAME") {
+            let ps = port.toString()
+            return "*2\r\n$9\r\n127.0.0.1\r\n$" + ps.size.toString() + "\r\n" + ps + "\r\n"
+        }
+        return "*0\r\n"
+    }
+}
+
+class EventSentinel {
+    public var port: UInt16 = 0
+    public var calls: Int64 = 0
+
+    private func push(items: Array<String>): String {
+        var out = ">" + items.size.toString() + "\r\n"
+        for (it in items) {
+            out += "$" + it.size.toString() + "\r\n" + it + "\r\n"
+        }
+        return out
+    }
+
+    public func handle(command: String, args: ArrayList<String>): String {
+        if (command == "HELLO") {
+            return "%1\r\n+proto\r\n:3\r\n"
+        }
+        if (command == "PING") {
+            return "+PONG\r\n"
+        }
+        if (command == "GET") {
+            return "$2\r\nok\r\n"
+        }
+        if (command == "SET") {
+            return "+OK\r\n"
+        }
+        if (command == "SENTINEL") {
+            calls += 1
+            if (args.size > 1 && args[1] == "GET-MASTER-ADDR-BY-NAME") {
+                let ps = port.toString()
+                return "*2\r\n$9\r\n127.0.0.1\r\n$" + ps.size.toString() + "\r\n" + ps + "\r\n"
+            }
+            return "*0\r\n"
+        }
+        if (command == "PSUBSCRIBE") {
+            return push(["psubscribe", "*", "1"]) +
+                   push(["pmessage", "*", "+switch-master", "mymaster 127.0.0.1 1 127.0.0.1 2"])
+        }
+        return "*0\r\n"
     }
 }

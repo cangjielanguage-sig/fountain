@@ -41,12 +41,16 @@ public class MultiMasterSlavePool {
     private let kickUnavailable: Bool
     private let shardConfigs = HashMap<String, (EndpointConfig, Array<EndpointConfig>)>()
     private let downShards = HashSet<String>()
+    private let initialDown = HashSet<String>()
 
     public init(shards: Array<(EndpointConfig, Array<EndpointConfig>)>, initSize!: Int64 = 5, minSize!: Int64 = 5,
          maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
          commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
          checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false,
-         kickUnavailable!: Bool = false) {
+         kickUnavailable!: Bool = false, unavailableShards!: Array<String> = []) {
+        for (peer in unavailableShards) {
+            this.initialDown.add(peer)
+        }
         this.kickUnavailable = kickUnavailable
         this.initSize = initSize
         this.minSize = minSize
@@ -68,12 +72,17 @@ public class MultiMasterSlavePool {
         if (masters.contains(peer)) {
             return
         }
+        let down = initialDown.contains(peer)
         masters[peer] = MasterSlavePool(master, slaves, initSize: initSize, minSize: minSize,
                                          maxSize: maxSize, borrowTimeout: borrowTimeout,
                                          commandTimeout: commandTimeout,
                                          checkOnCreation: checkOnCreation,
                                          checkOnBorrowing: checkOnBorrowing,
-                                         checkOnReturning: checkOnReturning)
+                                         checkOnReturning: checkOnReturning,
+                                         primaryUnavailable: down)
+        if (down) {
+            downShards.add(peer)
+        }
         ring.addNode(peer)
     }
 

@@ -14,6 +14,7 @@ import std.time.*
 import fountain::f_redis.cluster.ClusterClient
 import fountain::f_redis.command.Command
 import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.exception.RedisErrorException
 import fountain::f_redis.resp.{Subscription, MultiSubscription}
 import fountain::f_redis.pool.{ClientPool, MasterSlavePool, MultiMasterSlavePool, MultiPool}
 import fountain::f_redis.sentinel.SentinelClient
@@ -119,6 +120,52 @@ public class Redis {
                                 commandTimeout!: ?Duration = Some(30 * Duration.second),
                                 kickUnavailable!: Bool = false): SentinelClient {
         return SentinelClient(sentinels, masterName, timeout: commandTimeout, kickUnavailable: kickUnavailable)
+    }
+
+    /** 多 masterName 哨兵入口：按 Sentinel 上报的多个 master 建多主/多主多从拓扑。 */
+    public static func sentinel(sentinels: Array<EndpointConfig>, masterNames: Array<String>,
+                                commandTimeout!: ?Duration = Some(30 * Duration.second),
+                                kickUnavailable!: Bool = false): SentinelClient {
+        return SentinelClient(sentinels, masterNames, timeout: commandTimeout, kickUnavailable: kickUnavailable)
+    }
+
+    /**
+     * 静态拓扑哨兵：按调用方给出的 MasterSlaves 直接建池，**不建 Sentinel 控制连接**、不做拓扑发现。
+     * 1 主无从 → ClientPool；1 主多从 → MasterSlavePool；多主无从 → MultiPool；多主多从 → MultiMasterSlavePool。
+     */
+    public static func sentinel(shards: Array<MasterSlaves>,
+                                commandTimeout!: ?Duration = Some(30 * Duration.second),
+                                kickUnavailable!: Bool = false): Command {
+        if (shards.size == 0) {
+            throw RedisErrorException("static sentinel topology requires at least one shard")
+        }
+        if (shards.size == 1) {
+            let s = shards[0]
+            if (s.replicas.size == 0) {
+                return ClientPool.regular(s.master, commandTimeout: commandTimeout)
+            }
+            return MasterSlavePool(s.master, s.replicas.toArray(), commandTimeout: commandTimeout)
+        }
+        var hasReplica = false
+        for (s in shards) {
+            if (s.replicas.size > 0) {
+                hasReplica = true
+                break
+            }
+        }
+        if (!hasReplica) {
+            let cfgs = ArrayList<EndpointConfig>()
+            for (s in shards) {
+                cfgs.add(s.master)
+            }
+            return MultiPool(cfgs, commandTimeout: commandTimeout, kickUnavailable: kickUnavailable)
+        }
+        let tuples = ArrayList<(EndpointConfig, Array<EndpointConfig>)>()
+        for (s in shards) {
+            tuples.add((s.master, s.replicas.toArray()))
+        }
+        return MultiMasterSlavePool(tuples.toArray(), commandTimeout: commandTimeout,
+                                    kickUnavailable: kickUnavailable)
     }
 
     /** 静态种子集群：槽表仍由 `CLUSTER SLOTS` 获取。 */

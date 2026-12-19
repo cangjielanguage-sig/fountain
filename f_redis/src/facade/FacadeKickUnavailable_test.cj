@@ -1,6 +1,8 @@
 package fountain::f_redis.facade
 
 import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.exception.RedisErrorException
+import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -24,5 +26,31 @@ public class FacadeKickUnavailable_test {
         @Assert(false, m.isClosed()); m.close()
         let mms = Redis.multiMasterSlave([MasterSlaves(a, replicas: [b])], kickUnavailable: true)
         @Assert(false, mms.isClosed()); mms.close()
+    }
+
+    /** T9.3：静态拓扑哨兵入口——四种拓扑直接建池、不建控制连接；空分片抛异常。 */
+    @TestCase
+    public func staticSentinelTopologyBuildsPoolsWithoutControlConnection(): Unit {
+        let a = EndpointConfig("127.0.0.1", 1, connectTimeout: 50 * Duration.millisecond)
+        let b = EndpointConfig("127.0.0.1", 2, connectTimeout: 50 * Duration.millisecond)
+        let single = Redis.sentinel([MasterSlaves(a)])
+        @Assert(false, single.isClosed())
+        single.close()
+        let ms = Redis.sentinel([MasterSlaves(a, replicas: [b])])
+        @Assert(false, ms.isClosed())
+        ms.close()
+        let mp = Redis.sentinel([MasterSlaves(a), MasterSlaves(b)])
+        @Assert(false, mp.isClosed())
+        mp.close()
+        let mms = Redis.sentinel([MasterSlaves(a, replicas: [b]), MasterSlaves(b)])
+        @Assert(false, mms.isClosed())
+        mms.close()
+        var rejected = false
+        try {
+            let _ = Redis.sentinel(Array<MasterSlaves>())
+        } catch (e: RedisErrorException) {
+            rejected = true
+        }
+        @Assert(true, rejected)
     }
 }

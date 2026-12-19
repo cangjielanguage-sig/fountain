@@ -106,9 +106,9 @@
 ## 8. 哨兵（`sentinel`）
 
 - [x] T8.1（哨兵·拓扑获取）`get-master-addr-by-name`/`replicas`/`sentinels` 解析（含 RESP3 map 数组用例）与探活：`SentinelClient` 新增多 Sentinel 地址构造 `SentinelClient(Array<EndpointConfig>, masterName)` 与门面 `Redis.sentinel(Array<EndpointConfig>, ...)`；构造依次探活选首个可达、全不可达抛 `ConnectionException`；运行期 `sendSentinel` 控制命令失败自动关闭并轮转下一个地址；数据节点探活复用 `ClientPool.probe`（T9.4d）
-- [ ] T8.2 CREATION 决策：4 种拓扑 → 4 种池；抖动抑制
-- [ ] T8.3 状态迁移：主地址变化、主不可用（单主 vs 主从差异）、从节点增减、环摘除开关
-- [ ] T8.4 事件监听与自愈：订阅事件、断线重连后全量刷新、串行处理
+- [x] T8.2 CREATION 决策：单 masterName 主可达无从→ClientPool、有可达从→MasterSlavePool、主不可达有从→MasterSlavePool(primaryUnavailable)、全不可达→占位；**多 masterName 构造** `SentinelClient(sentinels, masterNames)` 与门面 `Redis.sentinel(sentinels, masterNames, ...)`：按健康主/从选择 MultiPool（无副本）/MultiMasterSlavePool（有副本，初始不可用主分片经 `unavailableShards` 传给 MMS 的 `primaryUnavailable`）/单池/占位；抖动抑制：`refreshShard` 去抖窗口（默认 1s，可配 `debounceWindow`）内签名（masterNames+主地址+从列表）相同且非降级则跳过探测与重建；测试 multiMasterCreationPicksMultiPoolOrMultiMasterSlavePool（两拓扑写入分布两主）与 sameTopologyRefreshIsDebounced（窗口内仅签名 2 次查询不建池、窗口外 +4 重建）
+- [x] T8.3 状态迁移：主地址变化（`syncMaster` 已知可达从→`switchActive` 并刷新签名；否则重建）；主不可用（单主无从→占位，主从池→保留池主降级/写失败 T9.4b，单主全不可达→占位）；从节点列表变化（`syncMaster` 同地址比较拓扑签名，变化则重建池，测试 `syncMasterDetectsReplicaListChangeAndRebuilds` R1→R2）；多 master 由 `buildMultiShard` 按健康节点重建/降级；环摘除开关 `kickUnavailable` 透传 MultiPool/MultiMasterSlavePool（T9.4c 已实现）
+- [x] T8.4 事件监听与自愈：`SentinelClient.startEventListener()`/`stopEventListener()` 后台单线程（事件串行处理）经 `Subscription` 订阅 `PSUBSCRIBE *`；拓扑事件（`+switch-master`/`±sdown`/`±odown`/`±slave`/`±sentinel`/`±promoted-slave`）触发 `refreshShard()`（受去抖合并）；订阅连接断开按 1s→2s→…→30s 指数退避并轮转 Sentinel 地址重连，连接成功立即全量刷新；`close()` 自动停止监听；`Subscription` 增 `isStopped()`；测试 `listenerRefreshesOnSentinelEventAndStopsCleanly`（连接全量刷新 + pmessage 事件再刷新，stop 后不再刷新）
 
 ## 9. 门面
 
@@ -120,7 +120,7 @@
 - [x] T9.1 `MasterSlaves` 值对象（master + replicas 数组，按传入顺序保存）
 - [x] T9.2(部分) `Redis` 工厂 6 入口：single/masterSlave/multi/multiMasterSlave/sentinel/cluster(seeds)+cluster(MasterSlaves)，返回统一 `Command`；另增 `subscription(config)`/`multiSubscription(nodes)` 订阅句柄入口（真实冒烟使用通过）；**拓扑工厂仍无自动化用例**；参数透传（borrowTimeout/检查开关/kickUnavailable）未补齐（见 verify WARNING#8）
   - 备注：Redis_test 曾卡死已移出；`kickUnavailable` 仅在多主生效，单主忽略并提示
-- [ ] T9.3 静态拓扑哨兵（未做）（`sentinel(Array<MasterSlaves>)`）不建控制连接；`cluster(Array<MasterSlaves>)` 仍取槽表
+- [x] T9.3 静态拓扑哨兵：门面新增 `Redis.sentinel(shards: Array<MasterSlaves>, ...): Command`——不建控制连接、不做发现；1 主无从→ClientPool、1 主多从→MasterSlavePool、多主无从→MultiPool、多主多从→MultiMasterSlavePool；空分片抛 `RedisErrorException`；测试 `staticSentinelTopologyBuildsPoolsWithoutControlConnection` 覆盖 4 拓扑与空参数
 - [x] T9.4 门面 `kickUnavailable` 与不可用占位（verify CRITICAL#7/#15，design §18）
   - [x] T9.4a 六入口增 `kickUnavailable!: Bool = false` 并下传（MultiPool/MultiMasterSlavePool/ClusterClient/SentinelClient 构造接收并保存字段）；单主（single/masterSlave）忽略并提示一行；FacadeKickUnavailable_test + 真实哨兵冒烟传参通过（203/203）
   - [x] T9.4b `MasterSlavePool` 可用性状态 `primaryUnavailable` + 读降级/写失败：`markUnavailable(peer, unavailable!)`/`isUnavailable(peer)`/`primaryUnavailable()`；主不可用时 borrow/borrowBlocking 抛 `UnavailableNodeException(activeNode())`（写/阻塞/固定走主 SCAN/KEYS/事务全失败）；只读带键降级从节点（忽略读己之写标记，全从不可用抛 Unavailable）；恢复后读写正常；单测+真实主从冒烟通过（205/205）
