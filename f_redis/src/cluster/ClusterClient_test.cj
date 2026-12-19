@@ -52,8 +52,7 @@ public class ClusterClient_test {
     @TestCase
     public func routesBySlotToOwner(): Unit {
         let (client, fakeA, fakeB, _, _) = build()
-        let reply = client.executeByKey("foo", "GET", ["foo"])
-        @Assert(false, reply.isError())
+        @Assert(Some("bb"), client.get("foo"))
         @Assert(true, fakeA.accepted.load() >= 1)
         @Assert(0, fakeB.accepted.load())
         client.close()
@@ -68,12 +67,11 @@ public class ClusterClient_test {
         a.movedSlot = slotOf("bar")
         a.movedTo = "127.0.0.1:" + b.port.toString()
         a.ownerPort = b.port
-        let reply = client.executeByKey("bar", "GET", ["bar"])
-        @Assert(false, reply.isError())
+        @Assert(Some("bb"), client.get("bar"))
         @Assert(true, fakeB.accepted.load() >= 1)
         // 刷新后 bar 的槽由 B 承载：再次访问不应再打到 A 的业务命令
         let before = fakeA.accepted.load()
-        client.executeByKey("bar", "GET", ["bar"])
+        @Assert(Some("bb"), client.get("bar"))
         @Assert(before, fakeA.accepted.load())
         client.close()
         fakeA.close()

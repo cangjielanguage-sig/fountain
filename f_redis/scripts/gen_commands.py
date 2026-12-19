@@ -1406,6 +1406,21 @@ def delegate_method(r, kind):
     call = r[1] + '(' + ', '.join(args) + ')'
     out = []
     out.append('    public func ' + r[1] + '(' + params + '): ' + ret + ' {')
+    if kind == 'cluster':
+        pos = [d for d in parts if '!:' not in d]
+        keys_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<String>'), None)
+        KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'source', 'destination')
+        str_params = [d for d in pos if d.split(':')[1].strip() in ('String', '?String')
+                      and d.split(':')[0].strip() in KEY_PARAM_NAMES]
+        if keys_arr is not None:
+            out.append('        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.' + call + ' })')
+        elif str_params:
+            key_name = str_params[0].split(':')[0].strip()
+            out.append('        return doExecuteKeyed(' + key_name + ', { shard: Command => shard.' + call + ' })')
+        else:
+            out.append('        throw RedisErrorException("' + cmd + ' is not supported on a cluster client")')
+        out.append('    }')
+        return out
     if kind == 'single':
         out.append('        return doExecute({ c: SingleClient => c.' + call + ' })')
     elif kind == 'master':
@@ -1441,6 +1456,39 @@ def delegate_helpers(kind):
                 '            releaseClientAfterFailure(client)',
                 '            throw e',
                 '        }',
+                '    }']
+    if kind == 'cluster':
+        return ['    /** 有键命令：按槽定位分片（Command），MOVED 时刷新槽表并按新槽重试。 */',
+                '    private func doExecuteKeyed<T>(key: String, body: (Command) -> T): T {',
+                '        return doExecuteSlot(slotOf(key), body)',
+                '    }',
+                '',
+                '    /** 在给定槽的分片上执行；仅处理 MOVED（ASK 需同连接 ASKING，委派层不处理）。 */',
+                '    private func doExecuteSlot<T>(slot: Int64, body: (Command) -> T): T {',
+                '        var redirects: Int64 = 0',
+                '        var current = slot',
+                '        while (true) {',
+                '            let shard = shardAt(current)',
+                '            var retrySlot: ?Int64 = None',
+                '            try {',
+                '                return body(shard)',
+                '            } catch (e: RedisErrorException) {',
+                '                redirects += 1',
+                '                match (parseRedirect(e.message)) {',
+                '                    case Some((moved, newSlot, _)) =>',
+                '                        if (moved && redirects <= maxRedirects) {',
+                '                            refreshSlots()',
+                '                            retrySlot = Some(newSlot)',
+                '                        }',
+                '                    case None => ()',
+                '                }',
+                '                if (retrySlot.isNone()) {',
+                '                    throw e',
+                '                }',
+                '            }',
+                '            current = retrySlot.getOrThrow()',
+                '        }',
+                '        throw RedisErrorException("unreachable")',
                 '    }']
     if kind == 'multimaster':
         return ['    /** 有键命令：哈希定位到分片（MasterSlavePool）后在其 active 上执行。 */',
@@ -1497,7 +1545,8 @@ def emit_delegate_class(cls, kind, filename, header_imports):
     for group, fn, iface, title, blurb in GROUPS:
         rows.extend(rows_of(group))
     rows.sort(key=lambda r: r[0])
-    body = [CJ_HEADER.replace('package fountain::f_redis.command', 'package fountain::f_redis.pool'), '']
+    _pkg = 'package fountain::f_redis.cluster' if kind == 'cluster' else 'package fountain::f_redis.pool'
+    body = [CJ_HEADER.replace('package fountain::f_redis.command', _pkg), '']
     body.extend(header_imports)
     body.append('')
     body.append('extend ' + cls + ' <: Command {')

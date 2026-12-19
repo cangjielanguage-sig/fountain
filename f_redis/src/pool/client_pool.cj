@@ -38,7 +38,7 @@ import fountain::f_redis.resp.Resp
  * 三个检查开关两池一致：`checkOnCreation = false`（新建即已握手）、
  * `checkOnBorrowing = true`（借出时 `PING`）、`checkOnReturning = false`（归还不再多付一次 RTT）。
  */
-public class ClientPool <: ClientSource {
+public class ClientPool {
     private let pool: Pool<SingleClient>
     private let borrowTimeout: Duration
     private let endpoint: String
