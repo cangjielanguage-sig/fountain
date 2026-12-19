@@ -51,6 +51,7 @@ f_qwensvg/
     ├── CodeAudio.cj               CodeAudio 解析、合成、WAV、编码
     ├── CodeAudioParser.cj         <audio> / <cosine> / <band> 解析与序列化
     ├── CodeAudioDct.cj            C-DCT 基函数、MDCT 分析、q9 量化
+    ├── AudioCodeBuilder.cj        纯计算构造 <audio> 代码（音调 / 和弦 / 频带噪声）
     └── *_test.cj                  对应单元测试
 ```
 
@@ -97,6 +98,10 @@ f_qwensvg/
 ### D8. 测试布局
 
 每个公开类配 `*_test.cj`，使用 `std.unittest` 的 `@Test` / `@TestCase` / `@Assert`；测试内嵌最小 SVG 字符串，构造 `<audio>` 样本验证 C-DCT 合成、重叠相加、增益、包络、限幅、WAV 头与编码往返。不依赖外部文件或网络。
+
+### D9. AudioCodeBuilder 直接解析投影
+
+`AudioCodeBuilder` 不经过 PCM 输入：它在 `build()` 内对目标解析信号 `x(t)` 逐帧投影 `a_k = (2/N)·Σ x(t_r)·ψ(r,k)`，预计算 `2N × N` 基函数表，再复用 q9 量化与 16 帧分组增益。音调带 5 ms 线性淡入淡出；和弦通过多音调叠加；频带噪声用空帧 + `<band>` 包络表达；`samples = 0` 时按音调终点与包络最大时间的较大值推断采样点数。选择解析投影而非“先算 PCM 再 encode”是为了让代码生成路径不分配 PCM 缓冲、语义更直接，结果与 `encode` 走同一量化规则。
 
 ## 5. 公开 API 草案
 
@@ -190,6 +195,16 @@ public class CodeAudio {
     public func toWav(options!: ?AudioDecodeOptions = None): Array<Byte>
     public func toSvg(): String
 }
+
+// 纯计算构造
+public class AudioCodeBuilder {
+    public init(sampleRate!: Int64 = 16000, windowN!: Int64 = 512, samples!: Int64 = 0, maxBins!: Int64 = 32, peakLimit!: Bool = true, peakThreshold!: Float64 = 0.98, noiseSeed!: UInt64 = 0)
+    public func addTone(frequency!: Float64, at!: Float64, duration!: Float64, gainDb!: Float64 = 0.0, amplitude!: Float64 = 1.0): AudioCodeBuilder
+    public func addChord(frequencies!: Array<Float64>, at!: Float64, duration!: Float64, gainDb!: Float64 = 0.0, amplitude!: Float64 = 1.0): AudioCodeBuilder
+    public func addBandNoise(index!: Int64, knots!: Array<(Float64, Float64)>, fromBin!: ?Int64 = None, toBin!: ?Int64 = None): AudioCodeBuilder
+    public func build(): CodeAudio
+    public func toSvg(): String
+}
 ```
 
 ## 6. 验收与测试点
@@ -199,6 +214,7 @@ public class CodeAudio {
 - CodeVideo：CSS `@keyframes` 解析；线性插值、`steps(1,end)` 离散切换、多关键帧、`iteration-count` / `delay` / `fill-mode`；`translate` / `rotate` / `scale` 插值；`sample` 不修改原文档并生成新文档；与 `animateTransform` 叠加；`duration` 计算；帧 PNG。
 - CodeLanguage：多语种 `<text>` 提取与改写；`data-glyph` 字形、`ink`、`median` 按 `data-order` 排序；`glyphByCharacter`；笔顺指引 SVG 含有序路径。
 - CodeAudio：`<audio>` / `<cosine>` / `<band>` 解析（含别名）；q9 权重公式；基函数中心频率；单帧合成与解析公式一致；两帧重叠相加；增益分组；包络 dB 插值；确定性噪声；峰值限幅；WAV RIFF 头与采样值；MDCT 编码往返误差；`bins` 连续频点打包与 16 个上限；序列化。
+- AudioCodeBuilder：默认/空构建、构造与 add 参数校验；单音调频点与正弦相关度；和弦双频点；幅度/增益电平比例；重复构建与序列化确定；仅频带噪声的时长推断与确定性解码；频带 from/to 边界；音调+噪声序列化往返与显式 samples 优先。
 - 全量 `cjpm test` 与 `cjpm build` 零失败。
 
 ## 7. 发布与文档

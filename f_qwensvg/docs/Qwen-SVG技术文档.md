@@ -168,6 +168,28 @@ x_m^{\text{main}}[n] = \sum_{k \in \mathcal{K}_m} \psi_{m,k}[n]\,\hat{a}_{m,k}
 4. 按 `|q| = round(9·sqrt(|a_k| / 10^{g_m/20}))`（钳制到 9）量化并保留符号；按 `maxBins` 选取幅度最大的频点；将连续频点打包为最多 16 个系数的段。
 5. 输出 `CodeAudio`，其 `toSvg()` 生成 `<audio>` 片段，可追加到任意 SVG 文档。
 
+### 6.6 纯计算构造（`AudioCodeBuilder`）
+
+`CodeAudio.encode(samples)` 需要先有 PCM 采样；对于提示音、和弦、音乐片段与频带噪声，可直接由解析参数计算 `<audio>` 代码，无需 PCM 缓冲：
+
+```cangjie
+let code = AudioCodeBuilder(sampleRate: 16000, windowN: 512, samples: 24000)
+    .addTone(frequency: 523.25, at: 0.0, duration: 0.3, gainDb: -6.0)
+    .addChord(frequencies: [261.63, 329.63, 392.0], at: 0.4, duration: 0.6)
+    .addBandNoise(index: 0, knots: [(0.0, -36.0), (1.0, -30.0)])
+    .build()
+let audioTag = code.toSvg()
+let wav = code.toWav()
+```
+
+- **投影方式**：对每个 2N 窗内的采样位置直接求解析信号 `x(t) = Σ amplitude·10^(gainDb/20)·envelope(t)·sin(2π f t)` 并投影到 `ψ(r,k)` 得帧系数 `a_k = (2/N)·Σ x(t_r)·ψ(r,k)`；随后沿用 6.5 节的 q9 量化、`maxBins` 选峰与 16 帧分组增益规则。不分配整段 PCM 缓冲。
+- **时间与增益**：`at` 为秒，`duration` 为秒；音调首尾各有不超过 5 ms 的线性淡入淡出；`amplitude` 与 `gainDb` 相乘得到线性幅度。
+- **和弦**：`addChord` 等价于对每个频率以相同参数调用 `addTone`，直接叠加在解析信号上。
+- **频带噪声**：`addBandNoise(index, knots, fromBin, toBin)` 写入 `<band>` 包络并保证覆盖全时长的空帧，使 `decode()` 为未占用频点生成确定性噪声。
+- **时长推断**：`samples = 0` 时取「所有音调终点 `ceil((at+duration)·fs)`」与「频带包络最大时间 `ceil(maxKnotTime·fs)`」的较大值；显式 `samples` 优先。
+- **适用边界**：适合纯音、和弦、电子配乐、提示音、节奏与噪声材质；自然中文人声仍需要 TTS/录音或音素-韵律模型，不能仅靠正弦与噪声参数合成。`AudioCodeBuilder` 只是把“计算声源 → 直接生成系数”的路径打通，不包含 TTS。
+
+
 ## 7. 统一文档
 
 `QwenSvgDocument.parse(text | bytes | Path)` 基于 `f_svg::SvgParser` 解析同一份 SVG，并提供：
@@ -184,6 +206,7 @@ x_m^{\text{main}}[n] = \sum_{k \in \mathcal{K}_m} \psi_{m,k}[n]\,\hat{a}_{m,k}
 - CSS 动画求值实现常用变换与数值属性插值，不实现完整 CSS 级联、`transform-origin`、颜色插值或组合 `animation` 的完整 W3C 语义。
 - 文本排版由 `f_svg` 的字体能力负责；本模块只提取和修改代码层属性。
 - 音频编码不做感知模型（如心理声学掩蔽）；q9 量化与频点选择是直接投影。
+- `AudioCodeBuilder` 只计算参数化声源（音调 / 和弦 / 频带噪声），不提供文本转语音或声纹克隆；自然语言人声需外部 TTS/语音模型生成的波形或由模型直接预测谱系数。
 
 ## 9. 参考资料
 

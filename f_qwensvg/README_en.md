@@ -38,6 +38,15 @@ let texts = scene.language().texts()
 let audio = scene.audio().getOrThrow()
 let samples = audio.decode()
 let wav = audio.toWav()
+
+// Pure-computation <audio> code: no PCM input required
+let tone = AudioCodeBuilder(sampleRate: 16000, windowN: 512, samples: 24000)
+    .addTone(frequency: 523.25, at: 0.0, duration: 0.3, gainDb: -6.0)
+    .addChord(frequencies: [261.63, 329.63, 392.0], at: 0.4, duration: 0.6)
+    .addBandNoise(index: 0, knots: [(0.0, -36.0), (1.0, -30.0)])
+    .build()
+let toneTag = tone.toSvg()
+let toneWav = tone.toWav()
 ```
 
 ## Scope
@@ -47,4 +56,4 @@ let wav = audio.toWav()
 | CodeImage | Shape / group / gradient index, id-based fill and opacity edits, PNG rendering |
 | CodeVideo | `<animateTransform>` via `f_svg::SvgTimeline`; CSS `@keyframes` parsing and sampling, `steps()` and easing, frame rendering |
 | CodeLanguage | `<text>` typography extraction and rewrite; `data-glyph` glyphs, `ink` outlines, `median` strokes and a stroke guide SVG |
-| CodeAudio | `<audio>` / `<cosine>` / `<band>` parsing, q9 weights, C-DCT overlap-add synthesis, deterministic band noise, peak limiting, WAV output, MDCT encoding and packing |
+| CodeAudio | `<audio>` / `<cosine>` / `<band>` parsing, q9 weights, C-DCT overlap-add synthesis, deterministic band noise, peak limiting, WAV output, MDCT encoding and packing, `AudioCodeBuilder` for tones / chords / band noise without PCM |
