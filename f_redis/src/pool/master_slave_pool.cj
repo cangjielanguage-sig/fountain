@@ -346,13 +346,13 @@ public class MasterSlavePool {
         return (key, pool.load().borrowRaw())
     }
 
-    /** 命令抛错后的归还：节点不符直接关闭；否则按判活决定复用或关闭。 */
+    /** 命令抛错后的归还：节点不符直接关闭；否则交给 active 池判活并归还（死连接关闭后归池待借出重建）。 */
     public func releaseAfterFailure(node: String, client: SingleClient): Unit {
-        if (node != activeNode() || !client.isAlive()) {
+        if (node != activeNode()) {
             client.close()
             return
         }
-        pool.load().releaseClient(client)
+        pool.load().releaseClientAfterFailure(client)
     }
 
     /** 归还到当前池；若期间发生切换（节点不符），直接关闭该连接，避免把旧主连接塞进新主的池。 */

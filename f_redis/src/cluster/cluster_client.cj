@@ -43,6 +43,13 @@ public class ClusterClient {
     private let mutex = Mutex()
     let maxRedirects: Int64
     private let commandTimeout: ?Duration
+    private let initSize: Int64
+    private let minSize: Int64
+    private let maxSize: Int64
+    private let borrowTimeout: Duration
+    private let checkOnCreation: Bool
+    private let checkOnBorrowing: Bool
+    private let checkOnReturning: Bool
     /** 周期刷新间隔；`None`/零 = 不周期刷新（仅按需/MOVED/CLUSTERDOWN/连接失败触发）。 */
     private let refreshInterval: ?Duration
     private var lastRefreshAt: MonoTime = MonoTime.now()
@@ -53,7 +60,11 @@ public class ClusterClient {
     public init(seeds: Array<EndpointConfig>, maxRedirects!: Int64 = 5,
                 commandTimeout!: ?Duration = None,
                 options!: ?GroupOptions = None, kickUnavailable!: Bool = false,
-                refreshInterval!: ?Duration = Some(60 * Duration.second)) {
+                refreshInterval!: ?Duration = Some(60 * Duration.second),
+                initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
+                borrowTimeout!: Duration = Duration.Max,
+                checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
+                checkOnReturning!: Bool = false) {
         this.kickUnavailable = kickUnavailable
         if (seeds.size == 0) {
             throw RedisErrorException("cluster seeds must not be empty")
@@ -66,6 +77,13 @@ public class ClusterClient {
         this.replicas = HashMap<String, ArrayList<EndpointConfig>>()
         this.maxRedirects = maxRedirects
         this.commandTimeout = commandTimeout
+        this.initSize = initSize
+        this.minSize = minSize
+        this.maxSize = maxSize
+        this.borrowTimeout = borrowTimeout
+        this.checkOnCreation = checkOnCreation
+        this.checkOnBorrowing = checkOnBorrowing
+        this.checkOnReturning = checkOnReturning
         this.refreshInterval = refreshInterval
         refreshSlots()
     }
@@ -192,11 +210,16 @@ public class ClusterClient {
                 case None => ()
             }
             let shard: Command = if (slaveConfigs.size == 0) {
-                ClientPool.regular(master, initSize: 1, minSize: 1, maxSize: 8,
-                                   commandTimeout: commandTimeout)
+                ClientPool.regular(master, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                   borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
+                                   checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                                   checkOnReturning: checkOnReturning)
             } else {
-                MasterSlavePool(master, slaveConfigs.toArray(), initSize: 1, minSize: 1, maxSize: 8,
-                                readFromReplicas: false, commandTimeout: commandTimeout)
+                MasterSlavePool(master, slaveConfigs.toArray(), initSize: initSize, minSize: minSize,
+                                maxSize: maxSize, borrowTimeout: borrowTimeout,
+                                commandTimeout: commandTimeout, checkOnCreation: checkOnCreation,
+                                checkOnBorrowing: checkOnBorrowing, checkOnReturning: checkOnReturning,
+                                readFromReplicas: false)
             }
             pools[node] = shard
             return shard

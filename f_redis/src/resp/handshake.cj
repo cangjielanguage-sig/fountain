@@ -100,7 +100,7 @@ internal class Handshake {
                     throw RedisErrorException(msg)
                 case _ =>
                     proto = RespProtocol.Resp3
-                    step = 3
+                    step = if (config.db != 0) { 2 } else { 3 }
                     return
             }
         }

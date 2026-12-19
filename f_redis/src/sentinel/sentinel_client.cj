@@ -25,7 +25,7 @@ import fountain::f_redis.resp.{Reply, Resp, Subscription}
  *
  * - 控制面：`masterAddr`/`replicas`/`sentinels` 直连 Sentinel 节点；
  * - 数据面：按发现结果建一个主从池（一主多从 → `MasterSlavePool`，一主无从 → `ClientPool`），
- *   605 条 `Command` 方法全部委派给它（`extend SentinelClient <: Command`）。
+ *   599 条 `Command` 方法全部委派给它（`extend SentinelClient <: Command`）。
  *
  * 数据池**懒创建**：只做发现不触发建连；`refreshShard()` 可重新发现并重建（主切换后调用）。
  */
@@ -37,6 +37,13 @@ public class SentinelClient {
     private let masterName: String
     private let masterNames: ArrayList<String>
     private let timeout: ?Duration
+    private let initSize: Int64
+    private let minSize: Int64
+    private let maxSize: Int64
+    private let borrowTimeout: Duration
+    private let checkOnCreation: Bool
+    private let checkOnBorrowing: Bool
+    private let checkOnReturning: Bool
     /** 同拓扑重复刷新去抖窗口（窗口内同签名不重建池）。 */
     private let debounceWindow: Duration
     private var topologySignature = ""
@@ -63,15 +70,27 @@ public class SentinelClient {
     private let listenerClosed = AtomicBool(false)
     private let listenerMutex = Mutex()
     private var listenerSub: ?Subscription = None
+    private var placeholderPeer = ""
 
     public init(config: EndpointConfig, masterName: String, timeout!: ?Duration = None,
-                kickUnavailable!: Bool = false, debounceWindow!: Duration = 1 * Duration.second) {
+                kickUnavailable!: Bool = false, debounceWindow!: Duration = 1 * Duration.second,
+                initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
+                borrowTimeout!: Duration = Duration.Max,
+                checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
+                checkOnReturning!: Bool = false) {
         this.sentinelConfigs = ArrayList<EndpointConfig>()
         this.sentinelConfigs.add(config)
         this.masterName = masterName
         this.masterNames = ArrayList<String>()
         this.masterNames.add(masterName)
         this.timeout = timeout
+        this.initSize = initSize
+        this.minSize = minSize
+        this.maxSize = maxSize
+        this.borrowTimeout = borrowTimeout
+        this.checkOnCreation = checkOnCreation
+        this.checkOnBorrowing = checkOnBorrowing
+        this.checkOnReturning = checkOnReturning
         this.kickUnavailable = kickUnavailable
         this.debounceWindow = debounceWindow
         this.connectControl()
@@ -79,7 +98,11 @@ public class SentinelClient {
 
     /** 多 Sentinel 地址：构造时依次探活直到一个可达；运行期命令失败自动轮转到下一个地址。 */
     public init(sentinels: Array<EndpointConfig>, masterName: String, timeout!: ?Duration = None,
-                kickUnavailable!: Bool = false, debounceWindow!: Duration = 1 * Duration.second) {
+                kickUnavailable!: Bool = false, debounceWindow!: Duration = 1 * Duration.second,
+                initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
+                borrowTimeout!: Duration = Duration.Max,
+                checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
+                checkOnReturning!: Bool = false) {
         if (sentinels.size == 0) {
             throw RedisErrorException("sentinel list must not be empty")
         }
@@ -91,6 +114,13 @@ public class SentinelClient {
         this.masterNames = ArrayList<String>()
         this.masterNames.add(masterName)
         this.timeout = timeout
+        this.initSize = initSize
+        this.minSize = minSize
+        this.maxSize = maxSize
+        this.borrowTimeout = borrowTimeout
+        this.checkOnCreation = checkOnCreation
+        this.checkOnBorrowing = checkOnBorrowing
+        this.checkOnReturning = checkOnReturning
         this.kickUnavailable = kickUnavailable
         this.debounceWindow = debounceWindow
         this.connectControl()
@@ -101,7 +131,11 @@ public class SentinelClient {
      * CREATION 按健康节点数选择 `ClientPool`/`MasterSlavePool`/`MultiPool`/`MultiMasterSlavePool`/占位。
      */
     public init(sentinels: Array<EndpointConfig>, masterNames: Array<String>, timeout!: ?Duration = None,
-                kickUnavailable!: Bool = false, debounceWindow!: Duration = 1 * Duration.second) {
+                kickUnavailable!: Bool = false, debounceWindow!: Duration = 1 * Duration.second,
+                initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
+                borrowTimeout!: Duration = Duration.Max,
+                checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
+                checkOnReturning!: Bool = false) {
         if (sentinels.size == 0 || masterNames.size == 0) {
             throw RedisErrorException("sentinel list and master names must not be empty")
         }
@@ -115,6 +149,13 @@ public class SentinelClient {
         }
         this.masterName = masterNames[0]
         this.timeout = timeout
+        this.initSize = initSize
+        this.minSize = minSize
+        this.maxSize = maxSize
+        this.borrowTimeout = borrowTimeout
+        this.checkOnCreation = checkOnCreation
+        this.checkOnBorrowing = checkOnBorrowing
+        this.checkOnReturning = checkOnReturning
         this.kickUnavailable = kickUnavailable
         this.debounceWindow = debounceWindow
         this.connectControl()
@@ -206,6 +247,18 @@ public class SentinelClient {
 
     func replicasOf(name: String): ArrayList<(String, UInt16)> {
         return parseNodeList(sendSentinel(["REPLICAS", name]))
+    }
+
+    /** 数据节点 EndpointConfig：优先命中 Sentinel 种子配置，否则继承首个 Sentinel 的连接参数（认证/DB/名称/超时）。 */
+    private func resolvedEndpoint(host: String, port: UInt16): EndpointConfig {
+        for (s in sentinelConfigs) {
+            if (s.host == host && s.port == port) {
+                return s
+            }
+        }
+        let base = sentinelConfigs[0]
+        return EndpointConfig(host, port, user: base.user, password: base.password, db: base.db,
+                              clientName: base.clientName, connectTimeout: base.connectTimeout)
     }
 
     /** `SENTINEL SENTINELS <name>` → 其他 Sentinel 列表。 */
@@ -306,7 +359,7 @@ public class SentinelClient {
         if (host.size == 0 || port == 0) {
             throw RedisErrorException("sentinel returned no master address for " + name)
         }
-        let master = EndpointConfig(host, port)
+        let master = resolvedEndpoint(host, port)
         activeAddr = master.peer()
         replicaAddrs.clear()
         let replicaConfigs = ArrayList<EndpointConfig>()
@@ -316,7 +369,7 @@ public class SentinelClient {
             replicaAddrs.add(rk)
             replicaKeys.add(rk)
             if (rk != master.peer()) {
-                replicaConfigs.add(EndpointConfig(h, p))
+                replicaConfigs.add(resolvedEndpoint(h, p))
             }
         }
         let masterOk = ClientPool.probe(master, timeout: timeout)
@@ -332,22 +385,33 @@ public class SentinelClient {
                             String.join(replicaKeys.toArray(), delimiter: ",") + "]"
         if (masterOk) {
             degraded = false
+            placeholderPeer = ""
             if (reachable.size == 0) {
                 masterSlave = None
-                return ClientPool.regular(master, commandTimeout: timeout)
+                return ClientPool.regular(master, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                              borrowTimeout: borrowTimeout, commandTimeout: timeout,
+                                              checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                                              checkOnReturning: checkOnReturning)
             }
-            let msp = MasterSlavePool(master, reachable.toArray(), commandTimeout: timeout)
+            let msp = MasterSlavePool(master, reachable.toArray(), initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                         borrowTimeout: borrowTimeout, commandTimeout: timeout,
+                                         checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                                         checkOnReturning: checkOnReturning)
             masterSlave = Some(msp)
             return msp
         }
         degraded = true
         if (reachable.size > 0) {
-            let msp = MasterSlavePool(master, reachable.toArray(), commandTimeout: timeout,
-                                      primaryUnavailable: true)
+            placeholderPeer = ""
+            let msp = MasterSlavePool(master, reachable.toArray(), initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                      borrowTimeout: borrowTimeout, commandTimeout: timeout,
+                                      checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                                      checkOnReturning: checkOnReturning, primaryUnavailable: true)
             masterSlave = Some(msp)
             return msp
         }
         masterSlave = None
+        placeholderPeer = master.peer()
         return UnavailableNodeCommand(master.peer())
     }
 
@@ -364,7 +428,7 @@ public class SentinelClient {
             if (host.size == 0 || port == 0) {
                 throw RedisErrorException("sentinel returned no master address for " + name)
             }
-            let master = EndpointConfig(host, port)
+            let master = resolvedEndpoint(host, port)
             let peer = master.peer()
             if (fallbackPeer.size == 0) {
                 fallbackPeer = peer
@@ -375,7 +439,7 @@ public class SentinelClient {
                 let rk = h + ":" + p.toString()
                 replicaKeys.add(rk)
                 if (rk != peer) {
-                    replicaConfigs.add(EndpointConfig(h, p))
+                    replicaConfigs.add(resolvedEndpoint(h, p))
                 }
             }
             sigParts.add(name + "=" + peer + "[" +
@@ -406,18 +470,29 @@ public class SentinelClient {
         replicaAddrs.clear()
         if (shardTuples.size == 0) {
             degraded = true
+            placeholderPeer = fallbackPeer
             return UnavailableNodeCommand(fallbackPeer)
         }
+        placeholderPeer = ""
         degraded = anyDown
         if (shardTuples.size == 1) {
             let only = shardTuples[0]
             if (only[1].size == 0) {
                 if (unreachableMasters.contains(only[0].peer())) {
-                    return MasterSlavePool(only[0], [], commandTimeout: timeout, primaryUnavailable: true)
+                    return MasterSlavePool(only[0], [], initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                              borrowTimeout: borrowTimeout, commandTimeout: timeout,
+                                              checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                                              checkOnReturning: checkOnReturning, primaryUnavailable: true)
                 }
-                return ClientPool.regular(only[0], commandTimeout: timeout)
+                return ClientPool.regular(only[0], initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                              borrowTimeout: borrowTimeout, commandTimeout: timeout,
+                                              checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                                              checkOnReturning: checkOnReturning)
             }
-            let msp = MasterSlavePool(only[0], only[1], commandTimeout: timeout,
+            let msp = MasterSlavePool(only[0], only[1], initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                      borrowTimeout: borrowTimeout, commandTimeout: timeout,
+                                      checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                                      checkOnReturning: checkOnReturning,
                                       primaryUnavailable: unreachableMasters.contains(only[0].peer()))
             masterSlave = Some(msp)
             return msp
@@ -430,10 +505,15 @@ public class SentinelClient {
             }
         }
         if (!hasReplica && unreachableMasters.size == 0) {
-            return MultiPool(reachableMasters, commandTimeout: timeout, kickUnavailable: kickUnavailable)
+            return MultiPool(reachableMasters, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                             borrowTimeout: borrowTimeout, commandTimeout: timeout,
+                             checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                             checkOnReturning: checkOnReturning, kickUnavailable: kickUnavailable)
         }
-        return MultiMasterSlavePool(shardTuples.toArray(), commandTimeout: timeout,
-                                    kickUnavailable: kickUnavailable,
+        return MultiMasterSlavePool(shardTuples.toArray(), initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                    borrowTimeout: borrowTimeout, commandTimeout: timeout,
+                                    checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                                    checkOnReturning: checkOnReturning, kickUnavailable: kickUnavailable,
                                     unavailableShards: unreachableMasters.toArray())
     }
 
@@ -472,7 +552,7 @@ public class SentinelClient {
             match (masterSlave) {
                 case Some(msp) =>
                     if (replicaAddrs.contains(target) &&
-                        ClientPool.probe(EndpointConfig(host, port), timeout: timeout)) {
+                        ClientPool.probe(resolvedEndpoint(host, port), timeout: timeout)) {
                         msp.switchActive(host, port)
                         activeAddr = target
                         degraded = false
@@ -634,6 +714,79 @@ public class SentinelClient {
             }
         }
         listenerRunning.store(false)
+    }
+
+    /**
+     * 显式主节点可用性开关（T8/T9.4b）：转发到当前数据池。
+     * - 主从池 / 多主池 / 多主多从池：调用各自的 `markUnavailable(peer, unavailable)`；
+     * - 单主 ClientPool：不可用时关闭池并替换为 `UnavailableNodeCommand(peer)`，恢复时重新探测建池；
+     * - 占位态：标记恢复（`unavailable=false`）触发重新探测建池。
+     */
+    public func markUnavailable(peer: String, unavailable!: Bool = true): Unit {
+        synchronized(poolMutex) {
+            match (dataPool) {
+                case Some(p) =>
+                    if (let msp: MasterSlavePool <- p) {
+                        msp.markUnavailable(peer, unavailable: unavailable)
+                        return
+                    }
+                    if (let mp: MultiPool <- p) {
+                        mp.markUnavailable(peer, unavailable: unavailable)
+                        return
+                    }
+                    if (let mms: MultiMasterSlavePool <- p) {
+                        mms.markUnavailable(peer, unavailable: unavailable)
+                        return
+                    }
+                    if (let cp: ClientPool <- p) {
+                        if (peer != activeAddr) {
+                            throw RedisErrorException("unknown or non-active node in sentinel client: " + peer)
+                        }
+                        if (unavailable) {
+                            cp.close()
+                            degraded = true
+                            placeholderPeer = peer
+                            dataPool = Some(UnavailableNodeCommand(peer))
+                        } else {
+                            let _ = rebuildLocked()
+                        }
+                        return
+                    }
+                    if (let up: UnavailableNodeCommand <- p) {
+                        if (peer != placeholderPeer) {
+                            throw RedisErrorException("unknown node in sentinel placeholder: " + peer)
+                        }
+                        if (!unavailable) {
+                            let _ = rebuildLocked()
+                        }
+                        return
+                    }
+                case None => throw RedisErrorException("sentinel data pool is not initialized")
+            }
+        }
+    }
+
+    /** 查询某节点是否被标记/判定不可用。 */
+    public func isUnavailable(peer: String): Bool {
+        synchronized(poolMutex) {
+            match (dataPool) {
+                case Some(p) =>
+                    if (let msp: MasterSlavePool <- p) {
+                        return msp.isUnavailable(peer)
+                    }
+                    if (let mp: MultiPool <- p) {
+                        return mp.isUnavailable(peer)
+                    }
+                    if (let mms: MultiMasterSlavePool <- p) {
+                        return mms.isUnavailable(peer)
+                    }
+                    if (let up: UnavailableNodeCommand <- p) {
+                        return peer == placeholderPeer
+                    }
+                    return false
+                case None => return false
+            }
+        }
     }
 
     public func isClosed(): Bool {

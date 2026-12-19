@@ -1,8 +1,10 @@
 package fountain::f_redis.facade
 
 import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.pool.TestFakeRedis
 import fountain::f_redis.exception.RedisErrorException
 import std.time.*
+import std.collection.ArrayList
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -52,5 +54,30 @@ public class FacadeKickUnavailable_test {
             rejected = true
         }
         @Assert(true, rejected)
+    }
+
+    /** 门面统一池参数透传：自定义容量/借出超时/检查开关可正常建池与读写。 */
+    @TestCase
+    public func facadePoolParamsForwarded(): Unit {
+        let fake = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "GET") { "$2\r\nok\r\n" }
+            else { "+OK\r\n" }
+        })
+        let cfg = EndpointConfig("127.0.0.1", fake.port, connectTimeout: 300 * Duration.millisecond)
+        let cmd = Redis.single(cfg, initSize: 0, minSize: 0, maxSize: 2,
+                               borrowTimeout: 500 * Duration.millisecond,
+                               commandTimeout: Some(1 * Duration.second),
+                               checkOnCreation: true, checkOnBorrowing: true, checkOnReturning: true)
+        @Assert(Some("ok"), cmd.get("k"))
+        cmd.close()
+        let ms = Redis.masterSlave(cfg, replicas: [], initSize: 0, minSize: 0, maxSize: 2,
+                                   borrowTimeout: 500 * Duration.millisecond,
+                                   commandTimeout: Some(1 * Duration.second),
+                                   checkOnCreation: true, checkOnBorrowing: true, checkOnReturning: true)
+        @Assert(Some("ok"), ms.get("k"))
+        ms.close()
+        fake.close()
     }
 }

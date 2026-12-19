@@ -25,6 +25,9 @@ private class Script {
         if (command == "GET") {
             return "$2\r\nok\r\n"
         }
+        if (command == "SELECT" || command == "AUTH" || command == "CLIENT") {
+            return "+OK\r\n"
+        }
         if (command == "SENTINEL" && args.size > 1) {
             if (args[1] == "GET-MASTER-ADDR-BY-NAME") {
                 let p = (if (masterPort == 0) { port } else { masterPort }).toString()
@@ -308,6 +311,99 @@ public class SentinelClient_test {
         master.close()
     }
 
+    /** 显式主开关：单主 ClientPool 不可用 → 占位替换；恢复后重建；主从池转发 markUnavailable。 */
+    @TestCase
+    public func sentinelMarkUnavailableSingleAndMasterSlave(): Unit {
+        // 单主无从
+        let node = TagNode("M")
+        let fn = TestFakeRedis({ c: String, ar: ArrayList<String> => node.handle(c, ar) })
+        node.port = fn.port
+        let script = Script()
+        script.withReplica = false
+        script.masterPort = fn.port
+        let fs = TestFakeRedis({ c: String, ar: ArrayList<String> => script.handle(c, ar) })
+        script.port = fs.port
+        let sc = SentinelClient(EndpointConfig("127.0.0.1", fs.port), "mymaster",
+                                timeout: Some(1 * Duration.second))
+        @Assert(Some("M"), sc.get("k"))
+        let masterPeer = "127.0.0.1:" + fn.port.toString()
+        sc.markUnavailable(masterPeer)
+        @Assert(true, sc.isUnavailable(masterPeer))
+        var unavailable = false
+        try {
+            sc.get("k")
+        } catch (e: UnavailableNodeException) {
+            unavailable = true
+        }
+        @Assert(true, unavailable)
+        sc.markUnavailable(masterPeer, unavailable: false)
+        @Assert(false, sc.isUnavailable(masterPeer))
+        @Assert(Some("M"), sc.get("k"))
+        sc.close()
+        fs.close()
+        fn.close()
+
+        // 主从池转发
+        let m = TagNode("M2")
+        let fm = TestFakeRedis({ c: String, ar: ArrayList<String> => m.handle(c, ar) })
+        m.port = fm.port
+        let r = TagNode("R2")
+        let fr = TestFakeRedis({ c: String, ar: ArrayList<String> => r.handle(c, ar) })
+        r.port = fr.port
+        let script2 = Script()
+        script2.withReplica = true
+        script2.masterPort = fm.port
+        script2.replicaPort = fr.port
+        let fs2 = TestFakeRedis({ c: String, ar: ArrayList<String> => script2.handle(c, ar) })
+        script2.port = fs2.port
+        let sc2 = SentinelClient(EndpointConfig("127.0.0.1", fs2.port), "mymaster",
+                                  timeout: Some(1 * Duration.second))
+        @Assert(Some("R2"), sc2.get("k"))
+        let peer2 = "127.0.0.1:" + fm.port.toString()
+        sc2.markUnavailable(peer2)
+        @Assert(true, sc2.isUnavailable(peer2))
+        var writeFailed = false
+        try {
+            sc2.set("k", "v")
+        } catch (e: UnavailableNodeException) {
+            writeFailed = true
+        }
+        @Assert(true, writeFailed)
+        sc2.markUnavailable(peer2, unavailable: false)
+        @Assert(false, sc2.isUnavailable(peer2))
+        @Assert(true, sc2.set("k", "v"))
+        sc2.close()
+        fs2.close()
+        fm.close()
+        fr.close()
+    }
+
+    /** 门面参数透传与 Sentinel 数据节点配置继承（认证/DB/名称/连接超时）。 */
+    @TestCase
+    public func sentinelDataNodesInheritCredentialsAndDbFromSeedConfig(): Unit {
+        let node = ConfigProbeNode()
+        let fn = TestFakeRedis({ c: String, ar: ArrayList<String> => node.handle(c, ar) })
+        node.port = fn.port
+        let script = Script()
+        script.withReplica = false
+        script.masterPort = fn.port
+        let fs = TestFakeRedis({ c: String, ar: ArrayList<String> => script.handle(c, ar) })
+        script.port = fs.port
+        let seed = EndpointConfig("127.0.0.1", fs.port, user: Some("u"), password: Some("p"),
+                                  db: 5, clientName: Some("cli"),
+                                  connectTimeout: 300 * Duration.millisecond)
+        let sc = SentinelClient(seed, "mymaster", timeout: Some(1 * Duration.second),
+                                initSize: 0, minSize: 0, maxSize: 2,
+                                checkOnCreation: true, checkOnBorrowing: false)
+        @Assert(Some("M"), sc.get("k"))
+        @Assert("5", node.selectedDb)
+        @Assert(true, node.helloArgs.contains("AUTH"))
+        @Assert(true, node.helloArgs.contains("cli"))
+        sc.close()
+        fs.close()
+        fn.close()
+    }
+
     /** T8.4：事件监听——连接后全量刷新，收到 pmessage 拓扑事件再次触发刷新；stop 后不再刷新。 */
     @TestCase
     public func listenerRefreshesOnSentinelEventAndStopsCleanly(): Unit {
@@ -587,5 +683,41 @@ class EventSentinel {
                    push(["pmessage", "*", "+switch-master", "mymaster 127.0.0.1 1 127.0.0.1 2"])
         }
         return "*0\r\n"
+    }
+}
+
+class ConfigProbeNode {
+    public var port: UInt16 = 0
+    public var selectedDb = ""
+    public var helloArgs = ""
+
+    public func handle(command: String, args: ArrayList<String>): String {
+        if (command == "HELLO") {
+            var parts = ArrayList<String>()
+            for (a in args) {
+                parts.add(a)
+            }
+            helloArgs = String.join(parts.toArray(), delimiter: " ")
+            return "%1\r\n+proto\r\n:3\r\n"
+        }
+        if (command == "SELECT") {
+            if (args.size > 1) {
+                selectedDb = args[1]
+            }
+            return "+OK\r\n"
+        }
+        if (command == "AUTH" || command == "CLIENT") {
+            return "+OK\r\n"
+        }
+        if (command == "PING") {
+            return "+PONG\r\n"
+        }
+        if (command == "GET") {
+            return "$1\r\nM\r\n"
+        }
+        if (command == "SET") {
+            return "+OK\r\n"
+        }
+        return "+OK\r\n"
     }
 }

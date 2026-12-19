@@ -44,10 +44,17 @@ public class Handshake_test {
     }
 
     @TestCase
-    public func resp3HappyPathEndsWithPing(): Unit {
+    public func resp3HappyPathSelectsDbThenEndsWithPing(): Unit {
         let h = Handshake(cfg())
         h.onReply(helloOk())
         @Assert(RespProtocol.Resp3, h.protocol())
+        if (let Some((name, args)) <- h.current()) {
+            @Assert("SELECT", name)
+            @Assert("2", args[0])
+        } else {
+            @Fail("expected SELECT")
+        }
+        h.onReply(ReplySimple("OK"))
         if (let Some((name, _)) <- h.current()) {
             @Assert("PING", name)
         } else {
@@ -55,6 +62,17 @@ public class Handshake_test {
         }
         h.onReply(ReplySimple("PONG"))
         @Assert(true, h.isDone())
+    }
+
+    @TestCase
+    public func resp3DefaultDbSkipsSelect(): Unit {
+        let h = Handshake(EndpointConfig("h", 6379))
+        h.onReply(helloOk())
+        if (let Some((name, _)) <- h.current()) {
+            @Assert("PING", name)
+        } else {
+            @Fail("expected PING")
+        }
     }
 
     @TestCase
@@ -118,6 +136,7 @@ public class Handshake_test {
     public func nonPongFailsHandshake(): Unit {
         let h = Handshake(cfg())
         h.onReply(helloOk())
+        h.onReply(ReplySimple("OK"))   // RESP3 下 db!=0 先发 SELECT
         try {
             h.onReply(ReplySimple("NOPE"))
             @Fail("expected RedisErrorException")
