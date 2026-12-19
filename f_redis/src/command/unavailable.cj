@@ -682,7 +682,7 @@ public class UnavailableNodeCommand <: Command {
     public func geohash(key: String, members!: Array<String>): ArrayList<?String> {
         throw UnavailableNodeException(peer)
     }
-    public func geopos(key: String, members!: Array<String>): PendingReply {
+    public func geopos(key: String, members!: Array<String>): ArrayList<?(Float64, Float64)> {
         throw UnavailableNodeException(peer)
     }
     public func georadius(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, count!: ?Int64, any!: Bool, asc!: Bool, desc!: Bool): ArrayList<String> {
@@ -1231,7 +1231,7 @@ public class UnavailableNodeCommand <: Command {
     public func aclLoad(): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func aclLog(count!: ?Int64, reset!: Bool): PendingReply {
+    public func aclLog(count!: ?Int64, reset!: Bool): ArrayList<HashMap<String, String>> {
         throw UnavailableNodeException(peer)
     }
     public func aclSave(): Bool {
@@ -1393,7 +1393,7 @@ public class UnavailableNodeCommand <: Command {
     public func memoryPurge(): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func memoryStats(): PendingReply {
+    public func memoryStats(): HashMap<String, String> {
         throw UnavailableNodeException(peer)
     }
     public func memoryUsage(key: String, samplesCount!: ?Int64): Int64 {

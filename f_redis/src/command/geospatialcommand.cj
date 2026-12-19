@@ -25,7 +25,7 @@ public interface GeospatialCommand {
     func geoadd(key: String, longitude: Float64, latitude: Float64, member: String, nx!: Bool, xx!: Bool, change!: Bool): Int64
     func geodist(key: String, member1: String, member2: String, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool): ?Float64
     func geohash(key: String, members!: Array<String>): ArrayList<?String>
-    func geopos(key: String, members!: Array<String>): PendingReply
+    func geopos(key: String, members!: Array<String>): ArrayList<?(Float64, Float64)>
     func georadius(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, count!: ?Int64, any!: Bool, asc!: Bool, desc!: Bool): ArrayList<String>
     func georadiusbymember(key: String, member: String, radius: Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, count!: ?Int64, any!: Bool, asc!: Bool, desc!: Bool): ArrayList<String>
     func georadiusbymemberRo(key: String, member: String, radius: Float64, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool, count!: ?Int64, any!: Bool, asc!: Bool, desc!: Bool): ArrayList<String>

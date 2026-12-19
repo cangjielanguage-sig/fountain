@@ -76,7 +76,7 @@ extend MasterSlavePool <: Command {
         return doExecuteMaster({ c: SingleClient => c.aclLoad() })
     }
 
-    public func aclLog(count!: ?Int64 = None, reset!: Bool = false): PendingReply {
+    public func aclLog(count!: ?Int64 = None, reset!: Bool = false): ArrayList<HashMap<String, String>> {
         return doExecuteMaster({ c: SingleClient => c.aclLog(count: count, reset: reset) })
     }
 
@@ -984,7 +984,7 @@ extend MasterSlavePool <: Command {
         return doExecuteMaster({ c: SingleClient => c.geohash(key, members: members) })
     }
 
-    public func geopos(key: String, members!: Array<String> = []): PendingReply {
+    public func geopos(key: String, members!: Array<String> = []): ArrayList<?(Float64, Float64)> {
         return doExecuteMaster({ c: SingleClient => c.geopos(key, members: members) })
     }
 
@@ -1440,7 +1440,7 @@ extend MasterSlavePool <: Command {
         return doExecuteMaster({ c: SingleClient => c.memoryPurge() })
     }
 
-    public func memoryStats(): PendingReply {
+    public func memoryStats(): HashMap<String, String> {
         return doExecuteMaster({ c: SingleClient => c.memoryStats() })
     }
 

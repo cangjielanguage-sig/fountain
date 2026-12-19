@@ -301,3 +301,20 @@ protected func asStringIntMap(reply: Reply): HashMap<String, Int64> {
     }
     return m
 }
+
+/** `GEOPOS`：每个成员一项，`[lon, lat]` 或空值 → `ArrayList<?(Float64, Float64)>`（经度、纬度）。 */
+protected func asOptGeoCoords(reply: Reply): ArrayList<?(Float64, Float64)> {
+    let out = ArrayList<?(Float64, Float64)>()
+    for (item in itemsOf(reply)) {
+        if (item.isNull()) {
+            out.add(None)
+            continue
+        }
+        let parts = itemsOf(item)
+        if (parts.size != 2) {
+            throw RedisErrorException("GEOPOS entry must have 2 elements, got ${parts.size}")
+        }
+        out.add(Some((asFloat(parts[0]), asFloat(parts[1]))))
+    }
+    return out
+}

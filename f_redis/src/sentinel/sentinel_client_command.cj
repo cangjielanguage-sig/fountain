@@ -67,7 +67,7 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.aclLoad() })
     }
 
-    public func aclLog(count!: ?Int64 = None, reset!: Bool = false): PendingReply {
+    public func aclLog(count!: ?Int64 = None, reset!: Bool = false): ArrayList<HashMap<String, String>> {
         return doExecute({ shard: Command => shard.aclLog(count: count, reset: reset) })
     }
 
@@ -975,7 +975,7 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.geohash(key, members: members) })
     }
 
-    public func geopos(key: String, members!: Array<String> = []): PendingReply {
+    public func geopos(key: String, members!: Array<String> = []): ArrayList<?(Float64, Float64)> {
         return doExecute({ shard: Command => shard.geopos(key, members: members) })
     }
 
@@ -1431,7 +1431,7 @@ extend SentinelClient <: Command {
         return doExecute({ shard: Command => shard.memoryPurge() })
     }
 
-    public func memoryStats(): PendingReply {
+    public func memoryStats(): HashMap<String, String> {
         return doExecute({ shard: Command => shard.memoryStats() })
     }
 

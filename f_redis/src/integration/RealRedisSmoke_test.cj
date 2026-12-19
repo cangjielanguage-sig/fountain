@@ -205,4 +205,37 @@ public class RealRedisSmoke_test {
         @Assert(true, r3.size >= 1)
         p.close()
     }
+
+    @TestCase
+    public func geoposMemoryStatsAclLogOnRealRedis(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let p = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                   commandTimeout: Some(2 * Duration.second))
+        // MEMORY STATS：扁平标量 map
+        let mem = p.memoryStats()
+        @Assert(true, mem.size >= 10)
+        // GEOPOS：存在成员给 (lon, lat)，不存在给 None
+        p.geoadd("smoke:geo:city", 13.361389, 38.115556, "Palermo")
+        let gp = p.geopos("smoke:geo:city", members: ["Palermo", "NoSuchMember"])
+        @Assert(2, gp.size)
+        @Assert(true, gp[0].isSome())
+        let lon = gp[0].getOrThrow()[0]
+        let lat = gp[0].getOrThrow()[1]
+        @Assert(true, lon > 13.0 && lon < 13.5)
+        @Assert(true, lat > 38.0 && lat < 38.2)
+        @Assert(true, gp[1].isNone())
+        // ACL LOG：触发一次失败认证后应有条目（字段全是标量）
+        var failed = false
+        try {
+            p.auth("badpass", username: "nosuchuser")
+        } catch (e: Exception) {
+            failed = true
+        }
+        @Assert(true, failed)
+        let logs = p.aclLog()
+        @Assert(true, logs.size >= 1)
+        p.close()
+    }
 }

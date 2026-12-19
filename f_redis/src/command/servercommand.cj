@@ -31,7 +31,7 @@ public interface ServerCommand {
     func aclHelp(): ArrayList<String>
     func aclList(): ArrayList<String>
     func aclLoad(): Bool
-    func aclLog(count!: ?Int64, reset!: Bool): PendingReply
+    func aclLog(count!: ?Int64, reset!: Bool): ArrayList<HashMap<String, String>>
     func aclSave(): Bool
     func aclSetuser(username: String, rules!: Array<String>): Bool
     func aclUsers(): ArrayList<String>
@@ -85,7 +85,7 @@ public interface ServerCommand {
     func memoryHelp(): ArrayList<String>
     func memoryMallocStats(): String
     func memoryPurge(): Bool
-    func memoryStats(): PendingReply
+    func memoryStats(): HashMap<String, String>
     func memoryUsage(key: String, samplesCount!: ?Int64): Int64
     func module(args: Array<String>): PendingReply
     func moduleHelp(): ArrayList<String>

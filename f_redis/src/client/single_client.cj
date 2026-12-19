@@ -86,90 +86,103 @@ public class SingleClient <: Command {
 
     public func aclCat(category!: ?String = None): ArrayList<String> {
         let a = ArrayList<String>()
+        a.add("CAT")
         if (let Some(x) <- category) { a.add(elem(x)) }
-        let r = this.dispatch("ACL CAT", a.toArray(), false)
+        let r = this.dispatch("ACL", a.toArray(), false)
         return asStringList(r)
     }
 
     public func aclDeluser(usernames: Array<String>): Int64 {
         let a = ArrayList<String>()
+        a.add("DELUSER")
         for (x in usernames) { a.add(elem(x)) }
-        let r = this.dispatch("ACL DELUSER", a.toArray(), false)
+        let r = this.dispatch("ACL", a.toArray(), false)
         return asInt(r)
     }
 
     public func aclDryrun(username: String, command: String, args!: Array<String> = []): String {
         let a = ArrayList<String>()
+        a.add("DRYRUN")
         a.add(elem(username))
         a.add(elem(command))
         for (x in args) { a.add(elem(x)) }
-        let r = this.dispatch("ACL DRYRUN", a.toArray(), false)
+        let r = this.dispatch("ACL", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func aclGenpass(bits!: ?Int64 = None): String {
         let a = ArrayList<String>()
+        a.add("GENPASS")
         if (let Some(x) <- bits) { a.add(elem(x)) }
-        let r = this.dispatch("ACL GENPASS", a.toArray(), false)
+        let r = this.dispatch("ACL", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func aclGetuser(username: String): PendingReply {
         let a = ArrayList<String>()
+        a.add("GETUSER")
         a.add(elem(username))
-        let r = this.dispatch("ACL GETUSER", a.toArray(), false)
+        let r = this.dispatch("ACL", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func aclHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("ACL HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("ACL", a.toArray(), false)
         return asStringList(r)
     }
 
     public func aclList(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("ACL LIST", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("LIST")
+        let r = this.dispatch("ACL", a.toArray(), false)
         return asStringList(r)
     }
 
     public func aclLoad(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("ACL LOAD", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("LOAD")
+        let r = this.dispatch("ACL", a.toArray(), false)
         return asBool(r)
     }
 
-    public func aclLog(count!: ?Int64 = None, reset!: Bool = false): PendingReply {
+    public func aclLog(count!: ?Int64 = None, reset!: Bool = false): ArrayList<HashMap<String, String>> {
         let a = ArrayList<String>()
+        a.add("LOG")
         if (let Some(x) <- count) { a.add(elem(x)) }
         if (reset) { a.add("RESET") }
-        let r = this.dispatch("ACL LOG", a.toArray(), false)
-        return PendingReply(r)
+        let r = this.dispatch("ACL", a.toArray(), false)
+        return asFlatMapList(r)
     }
 
     public func aclSave(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("ACL SAVE", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("SAVE")
+        let r = this.dispatch("ACL", a.toArray(), false)
         return asBool(r)
     }
 
     public func aclSetuser(username: String, rules!: Array<String> = []): Bool {
         let a = ArrayList<String>()
+        a.add("SETUSER")
         a.add(elem(username))
         for (x in rules) { a.add(elem(x)) }
-        let r = this.dispatch("ACL SETUSER", a.toArray(), false)
+        let r = this.dispatch("ACL", a.toArray(), false)
         return asBool(r)
     }
 
     public func aclUsers(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("ACL USERS", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("USERS")
+        let r = this.dispatch("ACL", a.toArray(), false)
         return asStringList(r)
     }
 
     public func aclWhoami(): String {
-        let a = Array<String>()
-        let r = this.dispatch("ACL WHOAMI", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("WHOAMI")
+        let r = this.dispatch("ACL", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
@@ -379,44 +392,51 @@ public class SingleClient <: Command {
     }
 
     public func backupAbort(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("BACKUP ABORT", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("ABORT")
+        let r = this.dispatch("BACKUP", a.toArray(), false)
         return asBool(r)
     }
 
     public func backupCleanup(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("BACKUP CLEANUP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("CLEANUP")
+        let r = this.dispatch("BACKUP", a.toArray(), false)
         return asBool(r)
     }
 
     public func backupHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("BACKUP HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("BACKUP", a.toArray(), false)
         return asStringList(r)
     }
 
     public func backupList(): PendingReply {
-        let a = Array<String>()
-        let r = this.dispatch("BACKUP LIST", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("LIST")
+        let r = this.dispatch("BACKUP", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func backupSeal(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("BACKUP SEAL", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("SEAL")
+        let r = this.dispatch("BACKUP", a.toArray(), false)
         return asBool(r)
     }
 
     public func backupStart(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("BACKUP START", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("START")
+        let r = this.dispatch("BACKUP", a.toArray(), false)
         return asBool(r)
     }
 
     public func backupStatus(): PendingReply {
-        let a = Array<String>()
-        let r = this.dispatch("BACKUP STATUS", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("STATUS")
+        let r = this.dispatch("BACKUP", a.toArray(), false)
         return PendingReply(r)
     }
 
@@ -639,33 +659,37 @@ public class SingleClient <: Command {
 
     public func blessClear(key: String, noEvict!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("CLEAR")
         a.add(elem(key))
         if (noEvict) { a.add("NO-EVICT") }
-        let r = this.dispatch("BLESS CLEAR", a.toArray(), false)
+        let r = this.dispatch("BLESS", a.toArray(), false)
         return asBool(r)
     }
 
     public func blessGet(key: String): String {
         let a = ArrayList<String>()
+        a.add("GET")
         a.add(elem(key))
-        let r = this.dispatch("BLESS GET", a.toArray(), false)
+        let r = this.dispatch("BLESS", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func blessScan(cursor: Int64, noEvict!: Bool = false, count!: ?Int64 = None): (Int64, ArrayList<String>) {
         let a = ArrayList<String>()
+        a.add("SCAN")
         a.add(elem(cursor))
         if (noEvict) { a.add("NO-EVICT") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        let r = this.dispatch("BLESS SCAN", a.toArray(), false)
+        let r = this.dispatch("BLESS", a.toArray(), false)
         return asCursorList(r)
     }
 
     public func blessSet(key: String, noEvict!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("SET")
         a.add(elem(key))
         if (noEvict) { a.add("NO-EVICT") }
-        let r = this.dispatch("BLESS SET", a.toArray(), false)
+        let r = this.dispatch("BLESS", a.toArray(), false)
         return asBool(r)
     }
 
@@ -903,44 +927,51 @@ public class SingleClient <: Command {
 
     public func clientCaching(yes!: Bool = false, no!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("CACHING")
         if (yes) { a.add("YES") }
         if (no) { a.add("NO") }
-        let r = this.dispatch("CLIENT CACHING", a.toArray(), false)
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asBool(r)
     }
 
     public func clientGetname(): ?String {
-        let a = Array<String>()
-        let r = this.dispatch("CLIENT GETNAME", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("GETNAME")
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asString(r)
     }
 
     public func clientGetredir(): Int64 {
-        let a = Array<String>()
-        let r = this.dispatch("CLIENT GETREDIR", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("GETREDIR")
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asInt(r)
     }
 
     public func clientHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("CLIENT HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asStringList(r)
     }
 
     public func clientId(): String {
-        let a = Array<String>()
-        let r = this.dispatch("CLIENT ID", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("ID")
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func clientInfo(): String {
-        let a = Array<String>()
-        let r = this.dispatch("CLIENT INFO", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("INFO")
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func clientKill(oldFormat!: ?String = None, idClientId!: ?Int64 = None, normal!: Bool = false, master!: Bool = false, slave!: Bool = false, replica!: Bool = false, pubsub!: Bool = false, username!: ?String = None, addr!: ?String = None, laddr!: ?String = None, yes!: Bool = false, no!: Bool = false, maxage!: ?Int64 = None): Int64 {
         let a = ArrayList<String>()
+        a.add("KILL")
         if (let Some(x) <- oldFormat) { a.add(elem(x)) }
         if (let Some(x) <- idClientId) { a.add("ID"); a.add(elem(x)) }
         if (normal) { a.add("NORMAL") }
@@ -954,12 +985,13 @@ public class SingleClient <: Command {
         if (yes) { a.add("YES") }
         if (no) { a.add("NO") }
         if (let Some(x) <- maxage) { a.add("MAXAGE"); a.add(elem(x)) }
-        let r = this.dispatch("CLIENT KILL", a.toArray(), false)
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asInt(r)
     }
 
     public func clientList(normal!: Bool = false, master!: Bool = false, replica!: Bool = false, pubsub!: Bool = false, idClientIds!: Array<Int64> = []): String {
         let a = ArrayList<String>()
+        a.add("LIST")
         if (normal) { a.add("NORMAL") }
         if (master) { a.add("MASTER") }
         if (replica) { a.add("REPLICA") }
@@ -968,61 +1000,68 @@ public class SingleClient <: Command {
             a.add("ID")
             for (x in idClientIds) { a.add(elem(x)) }
         }
-        let r = this.dispatch("CLIENT LIST", a.toArray(), false)
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func clientNoEvict(on!: Bool = false, off!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("NO-EVICT")
         if (on) { a.add("ON") }
         if (off) { a.add("OFF") }
-        let r = this.dispatch("CLIENT NO-EVICT", a.toArray(), false)
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asBool(r)
     }
 
     public func clientNoTouch(on!: Bool = false, off!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("NO-TOUCH")
         if (on) { a.add("ON") }
         if (off) { a.add("OFF") }
-        let r = this.dispatch("CLIENT NO-TOUCH", a.toArray(), false)
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asBool(r)
     }
 
     public func clientPause(timeout: Duration, write!: Bool = false, all!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("PAUSE")
         a.add(elem(timeout))
         if (write) { a.add("WRITE") }
         if (all) { a.add("ALL") }
-        let r = this.dispatch("CLIENT PAUSE", a.toArray(), false)
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asBool(r)
     }
 
     public func clientReply(on!: Bool = false, off!: Bool = false, skip!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("REPLY")
         if (on) { a.add("ON") }
         if (off) { a.add("OFF") }
         if (skip) { a.add("SKIP") }
-        let r = this.dispatch("CLIENT REPLY", a.toArray(), false)
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asBool(r)
     }
 
     public func clientSetinfo(libname!: ?String = None, libver!: ?String = None): Bool {
         let a = ArrayList<String>()
+        a.add("SETINFO")
         if (let Some(x) <- libname) { a.add("LIB-NAME"); a.add(elem(x)) }
         if (let Some(x) <- libver) { a.add("LIB-VER"); a.add(elem(x)) }
-        let r = this.dispatch("CLIENT SETINFO", a.toArray(), false)
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asBool(r)
     }
 
     public func clientSetname(connectionName: String): Bool {
         let a = ArrayList<String>()
+        a.add("SETNAME")
         a.add(elem(connectionName))
-        let r = this.dispatch("CLIENT SETNAME", a.toArray(), false)
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asBool(r)
     }
 
     public func clientTracking(on!: Bool = false, off!: Bool = false, redirectClientId!: ?Int64 = None, prefixs!: Array<String> = [], bcast!: Bool = false, optin!: Bool = false, optout!: Bool = false, noloop!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("TRACKING")
         if (on) { a.add("ON") }
         if (off) { a.add("OFF") }
         if (let Some(x) <- redirectClientId) { a.add("REDIRECT"); a.add(elem(x)) }
@@ -1034,28 +1073,31 @@ public class SingleClient <: Command {
         if (optin) { a.add("OPTIN") }
         if (optout) { a.add("OPTOUT") }
         if (noloop) { a.add("NOLOOP") }
-        let r = this.dispatch("CLIENT TRACKING", a.toArray(), false)
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asBool(r)
     }
 
     public func clientTrackinginfo(): HashMap<String, String> {
-        let a = Array<String>()
-        let r = this.dispatch("CLIENT TRACKINGINFO", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("TRACKINGINFO")
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asFlatMap(r)
     }
 
     public func clientUnblock(clientId: Int64, timeout!: ?Duration = None, error!: Bool = false): Int64 {
         let a = ArrayList<String>()
+        a.add("UNBLOCK")
         a.add(elem(clientId))
         if (let Some(x) <- timeout) { a.add("TIMEOUT"); a.add(elem(x)) }
         if (error) { a.add("ERROR") }
-        let r = this.dispatch("CLIENT UNBLOCK", a.toArray(), false)
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asInt(r)
     }
 
     public func clientUnpause(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("CLIENT UNPAUSE", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("UNPAUSE")
+        let r = this.dispatch("CLIENT", a.toArray(), false)
         return asBool(r)
     }
 
@@ -1067,123 +1109,140 @@ public class SingleClient <: Command {
 
     public func clusterAddslots(slots: Array<Int64>): Bool {
         let a = ArrayList<String>()
+        a.add("ADDSLOTS")
         for (x in slots) { a.add(elem(x)) }
-        let r = this.dispatch("CLUSTER ADDSLOTS", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterAddslotsrange(startSlots: Array<(Int64, Int64)>): Bool {
         let a = ArrayList<String>()
+        a.add("ADDSLOTSRANGE")
         for (kv in startSlots) {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("CLUSTER ADDSLOTSRANGE", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterBumpepoch(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("CLUSTER BUMPEPOCH", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("BUMPEPOCH")
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterCountFailureReports(nodeId: String): Int64 {
         let a = ArrayList<String>()
+        a.add("COUNT-FAILURE-REPORTS")
         a.add(elem(nodeId))
-        let r = this.dispatch("CLUSTER COUNT-FAILURE-REPORTS", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asInt(r)
     }
 
     public func clusterCountkeysinslot(slot: Int64): Int64 {
         let a = ArrayList<String>()
+        a.add("COUNTKEYSINSLOT")
         a.add(elem(slot))
-        let r = this.dispatch("CLUSTER COUNTKEYSINSLOT", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asInt(r)
     }
 
     public func clusterDelslots(slots: Array<Int64>): Bool {
         let a = ArrayList<String>()
+        a.add("DELSLOTS")
         for (x in slots) { a.add(elem(x)) }
-        let r = this.dispatch("CLUSTER DELSLOTS", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterDelslotsrange(startSlots: Array<(Int64, Int64)>): Bool {
         let a = ArrayList<String>()
+        a.add("DELSLOTSRANGE")
         for (kv in startSlots) {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("CLUSTER DELSLOTSRANGE", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterFailover(force!: Bool = false, takeover!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("FAILOVER")
         if (force) { a.add("FORCE") }
         if (takeover) { a.add("TAKEOVER") }
-        let r = this.dispatch("CLUSTER FAILOVER", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterFlushslots(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("CLUSTER FLUSHSLOTS", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("FLUSHSLOTS")
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterForget(nodeId: String): Bool {
         let a = ArrayList<String>()
+        a.add("FORGET")
         a.add(elem(nodeId))
-        let r = this.dispatch("CLUSTER FORGET", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterGetkeysinslot(slot: Int64, count: Int64): ArrayList<String> {
         let a = ArrayList<String>()
+        a.add("GETKEYSINSLOT")
         a.add(elem(slot))
         a.add(elem(count))
-        let r = this.dispatch("CLUSTER GETKEYSINSLOT", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asStringList(r)
     }
 
     public func clusterHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("CLUSTER HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asStringList(r)
     }
 
     public func clusterInfo(): String {
-        let a = Array<String>()
-        let r = this.dispatch("CLUSTER INFO", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("INFO")
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func clusterKeyslot(key: String): String {
         let a = ArrayList<String>()
+        a.add("KEYSLOT")
         a.add(elem(key))
-        let r = this.dispatch("CLUSTER KEYSLOT", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func clusterLinks(): PendingReply {
-        let a = Array<String>()
-        let r = this.dispatch("CLUSTER LINKS", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("LINKS")
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func clusterMeet(ip: String, port: Int64, clusterBusPort!: ?Int64 = None): Bool {
         let a = ArrayList<String>()
+        a.add("MEET")
         a.add(elem(ip))
         a.add(elem(port))
         if (let Some(x) <- clusterBusPort) { a.add(elem(x)) }
-        let r = this.dispatch("CLUSTER MEET", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterMigration(startSlots!: Array<(Int64, Int64)> = [], idTaskId!: ?String = None, all!: Bool = false, idTaskId2!: ?String = None, all2!: Bool = false): PendingReply {
         let a = ArrayList<String>()
+        a.add("MIGRATION")
         for (kv in startSlots) {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
@@ -1192,89 +1251,101 @@ public class SingleClient <: Command {
         if (all) { a.add("ALL") }
         if (let Some(x) <- idTaskId2) { a.add("ID"); a.add(elem(x)) }
         if (all2) { a.add("ALL") }
-        let r = this.dispatch("CLUSTER MIGRATION", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func clusterMyid(): String {
-        let a = Array<String>()
-        let r = this.dispatch("CLUSTER MYID", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("MYID")
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func clusterMyshardid(): String {
-        let a = Array<String>()
-        let r = this.dispatch("CLUSTER MYSHARDID", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("MYSHARDID")
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func clusterNodes(): String {
-        let a = Array<String>()
-        let r = this.dispatch("CLUSTER NODES", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("NODES")
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func clusterReplicas(nodeId: String): ArrayList<ClusterNode> {
         let a = ArrayList<String>()
+        a.add("REPLICAS")
         a.add(elem(nodeId))
-        let r = this.dispatch("CLUSTER REPLICAS", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asClusterNodes(r)
     }
 
     public func clusterReplicate(nodeId: String): Bool {
         let a = ArrayList<String>()
+        a.add("REPLICATE")
         a.add(elem(nodeId))
-        let r = this.dispatch("CLUSTER REPLICATE", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterReset(hard!: Bool = false, soft!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("RESET")
         if (hard) { a.add("HARD") }
         if (soft) { a.add("SOFT") }
-        let r = this.dispatch("CLUSTER RESET", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterSaveconfig(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("CLUSTER SAVECONFIG", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("SAVECONFIG")
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterSetConfigEpoch(configEpoch: Int64): Bool {
         let a = ArrayList<String>()
+        a.add("SET-CONFIG-EPOCH")
         a.add(elem(configEpoch))
-        let r = this.dispatch("CLUSTER SET-CONFIG-EPOCH", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterSetslot(slot: Int64, importing!: ?String = None, migrating!: ?String = None, node!: ?String = None, stable!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("SETSLOT")
         a.add(elem(slot))
         if (let Some(x) <- importing) { a.add("IMPORTING"); a.add(elem(x)) }
         if (let Some(x) <- migrating) { a.add("MIGRATING"); a.add(elem(x)) }
         if (let Some(x) <- node) { a.add("NODE"); a.add(elem(x)) }
         if (stable) { a.add("STABLE") }
-        let r = this.dispatch("CLUSTER SETSLOT", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
     public func clusterShards(): PendingReply {
-        let a = Array<String>()
-        let r = this.dispatch("CLUSTER SHARDS", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("SHARDS")
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func clusterSlaves(nodeId: String): ArrayList<ClusterNode> {
         let a = ArrayList<String>()
+        a.add("SLAVES")
         a.add(elem(nodeId))
-        let r = this.dispatch("CLUSTER SLAVES", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asClusterNodes(r)
     }
 
     public func clusterSlotStats(slotsrangeStartSlot!: ?Int64 = None, slotsrangeEndSlot!: ?Int64 = None, orderbyMetric!: ?String = None, orderbyLimit!: ?Int64 = None, orderbyAsc!: Bool = false, orderbyDesc!: Bool = false): PendingReply {
         let a = ArrayList<String>()
+        a.add("SLOT-STATS")
         if ((slotsrangeStartSlot.isSome() || slotsrangeEndSlot.isSome())) {
             a.add("SLOTSRANGE")
             if (let Some(x) <- slotsrangeStartSlot) { a.add(elem(x)) }
@@ -1287,18 +1358,20 @@ public class SingleClient <: Command {
             if (orderbyAsc) { a.add("ASC") }
             if (orderbyDesc) { a.add("DESC") }
         }
-        let r = this.dispatch("CLUSTER SLOT-STATS", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func clusterSlots(): ArrayList<ClusterSlot> {
-        let a = Array<String>()
-        let r = this.dispatch("CLUSTER SLOTS", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("SLOTS")
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asClusterSlots(r)
     }
 
     public func clusterSyncslots(taskIds!: Array<(String, String)> = [], rdbchannelTaskId!: ?String = None, snapshotEof!: Bool = false, streamEof!: Bool = false, ackState!: ?String = None, ackOffset!: ?Int64 = None, failError!: ?String = None, confOptions!: Array<String> = [], confValues!: Array<String> = []): Bool {
         let a = ArrayList<String>()
+        a.add("SYNCSLOTS")
         for (kv in taskIds) {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
@@ -1317,7 +1390,7 @@ public class SingleClient <: Command {
             for (x in confOptions) { a.add(elem(x)) }
             for (x in confValues) { a.add(elem(x)) }
         }
-        let r = this.dispatch("CLUSTER SYNCSLOTS", a.toArray(), false)
+        let r = this.dispatch("CLUSTER", a.toArray(), false)
         return asBool(r)
     }
 
@@ -1386,53 +1459,60 @@ public class SingleClient <: Command {
     }
 
     public func commandCount(): Int64 {
-        let a = Array<String>()
-        let r = this.dispatch("COMMAND COUNT", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("COUNT")
+        let r = this.dispatch("COMMAND", a.toArray(), false)
         return asInt(r)
     }
 
     public func commandDocs(commandNames!: Array<String> = []): PendingReply {
         let a = ArrayList<String>()
+        a.add("DOCS")
         for (x in commandNames) { a.add(elem(x)) }
-        let r = this.dispatch("COMMAND DOCS", a.toArray(), false)
+        let r = this.dispatch("COMMAND", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func commandGetkeys(command: String, args!: Array<String> = []): ArrayList<String> {
         let a = ArrayList<String>()
+        a.add("GETKEYS")
         a.add(elem(command))
         for (x in args) { a.add(elem(x)) }
-        let r = this.dispatch("COMMAND GETKEYS", a.toArray(), false)
+        let r = this.dispatch("COMMAND", a.toArray(), false)
         return asStringList(r)
     }
 
     public func commandGetkeysandflags(command: String, args!: Array<String> = []): PendingReply {
         let a = ArrayList<String>()
+        a.add("GETKEYSANDFLAGS")
         a.add(elem(command))
         for (x in args) { a.add(elem(x)) }
-        let r = this.dispatch("COMMAND GETKEYSANDFLAGS", a.toArray(), false)
+        let r = this.dispatch("COMMAND", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func commandHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("COMMAND HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("COMMAND", a.toArray(), false)
         return asStringList(r)
     }
 
     public func commandInfo(commandNames!: Array<String> = []): PendingReply {
         let a = ArrayList<String>()
+        a.add("INFO")
         for (x in commandNames) { a.add(elem(x)) }
-        let r = this.dispatch("COMMAND INFO", a.toArray(), false)
+        let r = this.dispatch("COMMAND", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func commandList(moduleName!: ?String = None, aclcatCategory!: ?String = None, pattern!: ?String = None): ArrayList<String> {
         let a = ArrayList<String>()
+        a.add("LIST")
         if (let Some(x) <- moduleName) { a.add("MODULE"); a.add(elem(x)) }
         if (let Some(x) <- aclcatCategory) { a.add("ACLCAT"); a.add(elem(x)) }
         if (let Some(x) <- pattern) { a.add("PATTERN"); a.add(elem(x)) }
-        let r = this.dispatch("COMMAND LIST", a.toArray(), false)
+        let r = this.dispatch("COMMAND", a.toArray(), false)
         return asStringList(r)
     }
 
@@ -1444,36 +1524,41 @@ public class SingleClient <: Command {
 
     public func configGet(parameters: Array<String>): HashMap<String, String> {
         let a = ArrayList<String>()
+        a.add("GET")
         for (x in parameters) { a.add(elem(x)) }
-        let r = this.dispatch("CONFIG GET", a.toArray(), false)
+        let r = this.dispatch("CONFIG", a.toArray(), false)
         return asFlatMap(r)
     }
 
     public func configHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("CONFIG HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("CONFIG", a.toArray(), false)
         return asStringList(r)
     }
 
     public func configResetstat(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("CONFIG RESETSTAT", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("RESETSTAT")
+        let r = this.dispatch("CONFIG", a.toArray(), false)
         return asBool(r)
     }
 
     public func configRewrite(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("CONFIG REWRITE", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("REWRITE")
+        let r = this.dispatch("CONFIG", a.toArray(), false)
         return asBool(r)
     }
 
     public func configSet(parameters: Array<(String, String)>): Bool {
         let a = ArrayList<String>()
+        a.add("SET")
         for (kv in parameters) {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("CONFIG SET", a.toArray(), false)
+        let r = this.dispatch("CONFIG", a.toArray(), false)
         return asBool(r)
     }
 
@@ -1788,23 +1873,26 @@ public class SingleClient <: Command {
 
     public func ftConfigGet(option: String): HashMap<String, String> {
         let a = ArrayList<String>()
+        a.add("GET")
         a.add(elem(option))
-        let r = this.dispatch("FT.CONFIG GET", a.toArray(), false)
+        let r = this.dispatch("FT.CONFIG", a.toArray(), false)
         return asFlatMap(r)
     }
 
     public func ftConfigHelp(option: String): HashMap<String, String> {
         let a = ArrayList<String>()
+        a.add("HELP")
         a.add(elem(option))
-        let r = this.dispatch("FT.CONFIG HELP", a.toArray(), false)
+        let r = this.dispatch("FT.CONFIG", a.toArray(), false)
         return asFlatMap(r)
     }
 
     public func ftConfigSet(option: String, value: String): Bool {
         let a = ArrayList<String>()
+        a.add("SET")
         a.add(elem(option))
         a.add(elem(value))
-        let r = this.dispatch("FT.CONFIG SET", a.toArray(), false)
+        let r = this.dispatch("FT.CONFIG", a.toArray(), false)
         return asBool(r)
     }
 
@@ -1854,18 +1942,20 @@ public class SingleClient <: Command {
 
     public func ftCursorDel(index: String, cursorId: Int64): Int64 {
         let a = ArrayList<String>()
+        a.add("DEL")
         a.add(elem(index))
         a.add(elem(cursorId))
-        let r = this.dispatch("FT.CURSOR DEL", a.toArray(), false)
+        let r = this.dispatch("FT.CURSOR", a.toArray(), false)
         return asInt(r)
     }
 
     public func ftCursorRead(index: String, cursorId: Int64, countReadSize!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
+        a.add("READ")
         a.add(elem(index))
         a.add(elem(cursorId))
         if (let Some(x) <- countReadSize) { a.add("COUNT"); a.add(elem(x)) }
-        let r = this.dispatch("FT.CURSOR READ", a.toArray(), false)
+        let r = this.dispatch("FT.CURSOR", a.toArray(), false)
         return PendingReply(r)
     }
 
@@ -2291,66 +2381,75 @@ public class SingleClient <: Command {
 
     public func functionDelete(libraryName: String): Bool {
         let a = ArrayList<String>()
+        a.add("DELETE")
         a.add(elem(libraryName))
-        let r = this.dispatch("FUNCTION DELETE", a.toArray(), false)
+        let r = this.dispatch("FUNCTION", a.toArray(), false)
         return asBool(r)
     }
 
     public func functionDump(): Array<Byte> {
-        let a = Array<String>()
-        let r = this.dispatch("FUNCTION DUMP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("DUMP")
+        let r = this.dispatch("FUNCTION", a.toArray(), false)
         return asBytes(r)
     }
 
     public func functionFlush(async!: Bool = false, sync!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("FLUSH")
         if (async) { a.add("ASYNC") }
         if (sync) { a.add("SYNC") }
-        let r = this.dispatch("FUNCTION FLUSH", a.toArray(), false)
+        let r = this.dispatch("FUNCTION", a.toArray(), false)
         return asBool(r)
     }
 
     public func functionHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("FUNCTION HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("FUNCTION", a.toArray(), false)
         return asStringList(r)
     }
 
     public func functionKill(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("FUNCTION KILL", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("KILL")
+        let r = this.dispatch("FUNCTION", a.toArray(), false)
         return asBool(r)
     }
 
     public func functionList(libraryNamePattern!: ?String = None, withcode!: Bool = false): ArrayList<HashMap<String, String>> {
         let a = ArrayList<String>()
+        a.add("LIST")
         if (let Some(x) <- libraryNamePattern) { a.add("LIBRARYNAME"); a.add(elem(x)) }
         if (withcode) { a.add("WITHCODE") }
-        let r = this.dispatch("FUNCTION LIST", a.toArray(), false)
+        let r = this.dispatch("FUNCTION", a.toArray(), false)
         return asFlatMapList(r)
     }
 
     public func functionLoad(functionCode: String, replace!: Bool = false): String {
         let a = ArrayList<String>()
+        a.add("LOAD")
         if (replace) { a.add("REPLACE") }
         a.add(elem(functionCode))
-        let r = this.dispatch("FUNCTION LOAD", a.toArray(), false)
+        let r = this.dispatch("FUNCTION", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func functionRestore(serializedValue: String, flush!: Bool = false, append!: Bool = false, replace!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("RESTORE")
         a.add(elem(serializedValue))
         if (flush) { a.add("FLUSH") }
         if (append) { a.add("APPEND") }
         if (replace) { a.add("REPLACE") }
-        let r = this.dispatch("FUNCTION RESTORE", a.toArray(), false)
+        let r = this.dispatch("FUNCTION", a.toArray(), false)
         return asBool(r)
     }
 
     public func functionStats(): HashMap<String, String> {
-        let a = Array<String>()
-        let r = this.dispatch("FUNCTION STATS", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("STATS")
+        let r = this.dispatch("FUNCTION", a.toArray(), false)
         return asFlatMap(r)
     }
 
@@ -2388,12 +2487,12 @@ public class SingleClient <: Command {
         return asOptStringList(r)
     }
 
-    public func geopos(key: String, members!: Array<String> = []): PendingReply {
+    public func geopos(key: String, members!: Array<String> = []): ArrayList<?(Float64, Float64)> {
         let a = ArrayList<String>()
         a.add(elem(key))
         for (x in members) { a.add(elem(x)) }
         let r = this.dispatch("GEOPOS", a.toArray(), false)
-        return PendingReply(r)
+        return asOptGeoCoords(r)
     }
 
     public func georadius(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<String> {
@@ -2697,31 +2796,35 @@ public class SingleClient <: Command {
 
     public func himportDiscard(fieldsetName: String): PendingReply {
         let a = ArrayList<String>()
+        a.add("DISCARD")
         a.add(elem(fieldsetName))
-        let r = this.dispatch("HIMPORT DISCARD", a.toArray(), false)
+        let r = this.dispatch("HIMPORT", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func himportDiscardall(): PendingReply {
-        let a = Array<String>()
-        let r = this.dispatch("HIMPORT DISCARDALL", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("DISCARDALL")
+        let r = this.dispatch("HIMPORT", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func himportPrepare(fieldsetName: String, fields: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        a.add("PREPARE")
         a.add(elem(fieldsetName))
         for (x in fields) { a.add(elem(x)) }
-        let r = this.dispatch("HIMPORT PREPARE", a.toArray(), false)
+        let r = this.dispatch("HIMPORT", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func himportSet(key: String, fieldsetName: String, values: Array<String>): PendingReply {
         let a = ArrayList<String>()
+        a.add("SET")
         a.add(elem(key))
         a.add(elem(fieldsetName))
         for (x in values) { a.add(elem(x)) }
-        let r = this.dispatch("HIMPORT SET", a.toArray(), false)
+        let r = this.dispatch("HIMPORT", a.toArray(), false)
         return PendingReply(r)
     }
 
@@ -2783,25 +2886,29 @@ public class SingleClient <: Command {
     }
 
     public func hotkeysGet(): ArrayList<(String, Int64)> {
-        let a = Array<String>()
-        let r = this.dispatch("HOTKEYS GET", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("GET")
+        let r = this.dispatch("HOTKEYS", a.toArray(), false)
         return asStringIntPairs(r)
     }
 
     public func hotkeysHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("HOTKEYS HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("HOTKEYS", a.toArray(), false)
         return asStringList(r)
     }
 
     public func hotkeysReset(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("HOTKEYS RESET", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("RESET")
+        let r = this.dispatch("HOTKEYS", a.toArray(), false)
         return asBool(r)
     }
 
     public func hotkeysStart(metricsCount: Int64, metricsCpu!: Bool = false, metricsNet!: Bool = false, countK!: ?Int64 = None, durationSeconds!: ?Int64 = None, sampleRatio!: ?Int64 = None, counts!: Array<(Int64, Int64)> = []): Bool {
         let a = ArrayList<String>()
+        a.add("START")
         a.add("METRICS")
         a.add(elem(metricsCount))
         if (metricsCpu) { a.add("CPU") }
@@ -2813,13 +2920,14 @@ public class SingleClient <: Command {
             a.add(elem(kv[0]))
             a.add(elem(kv[1]))
         }
-        let r = this.dispatch("HOTKEYS START", a.toArray(), false)
+        let r = this.dispatch("HOTKEYS", a.toArray(), false)
         return asBool(r)
     }
 
     public func hotkeysStop(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("HOTKEYS STOP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("STOP")
+        let r = this.dispatch("HOTKEYS", a.toArray(), false)
         return asBool(r)
     }
 
@@ -3279,48 +3387,55 @@ public class SingleClient <: Command {
     }
 
     public func latencyDoctor(): String {
-        let a = Array<String>()
-        let r = this.dispatch("LATENCY DOCTOR", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("DOCTOR")
+        let r = this.dispatch("LATENCY", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func latencyGraph(event: String): String {
         let a = ArrayList<String>()
+        a.add("GRAPH")
         a.add(elem(event))
-        let r = this.dispatch("LATENCY GRAPH", a.toArray(), false)
+        let r = this.dispatch("LATENCY", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func latencyHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("LATENCY HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("LATENCY", a.toArray(), false)
         return asStringList(r)
     }
 
     public func latencyHistogram(commands!: Array<String> = []): PendingReply {
         let a = ArrayList<String>()
+        a.add("HISTOGRAM")
         for (x in commands) { a.add(elem(x)) }
-        let r = this.dispatch("LATENCY HISTOGRAM", a.toArray(), false)
+        let r = this.dispatch("LATENCY", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func latencyHistory(event: String): PendingReply {
         let a = ArrayList<String>()
+        a.add("HISTORY")
         a.add(elem(event))
-        let r = this.dispatch("LATENCY HISTORY", a.toArray(), false)
+        let r = this.dispatch("LATENCY", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func latencyLatest(): PendingReply {
-        let a = Array<String>()
-        let r = this.dispatch("LATENCY LATEST", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("LATEST")
+        let r = this.dispatch("LATENCY", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func latencyReset(events!: Array<String> = []): Int64 {
         let a = ArrayList<String>()
+        a.add("RESET")
         for (x in events) { a.add(elem(x)) }
-        let r = this.dispatch("LATENCY RESET", a.toArray(), false)
+        let r = this.dispatch("LATENCY", a.toArray(), false)
         return asInt(r)
     }
 
@@ -3485,40 +3600,46 @@ public class SingleClient <: Command {
     }
 
     public func memoryDoctor(): String {
-        let a = Array<String>()
-        let r = this.dispatch("MEMORY DOCTOR", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("DOCTOR")
+        let r = this.dispatch("MEMORY", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func memoryHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("MEMORY HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("MEMORY", a.toArray(), false)
         return asStringList(r)
     }
 
     public func memoryMallocStats(): String {
-        let a = Array<String>()
-        let r = this.dispatch("MEMORY MALLOC-STATS", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("MALLOC-STATS")
+        let r = this.dispatch("MEMORY", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
     public func memoryPurge(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("MEMORY PURGE", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("PURGE")
+        let r = this.dispatch("MEMORY", a.toArray(), false)
         return asBool(r)
     }
 
-    public func memoryStats(): PendingReply {
-        let a = Array<String>()
-        let r = this.dispatch("MEMORY STATS", a.toArray(), false)
-        return PendingReply(r)
+    public func memoryStats(): HashMap<String, String> {
+        let a = ArrayList<String>()
+        a.add("STATS")
+        let r = this.dispatch("MEMORY", a.toArray(), false)
+        return asFlatMap(r)
     }
 
     public func memoryUsage(key: String, samplesCount!: ?Int64 = None): Int64 {
         let a = ArrayList<String>()
+        a.add("USAGE")
         a.add(elem(key))
         if (let Some(x) <- samplesCount) { a.add("SAMPLES"); a.add(elem(x)) }
-        let r = this.dispatch("MEMORY USAGE", a.toArray(), false)
+        let r = this.dispatch("MEMORY", a.toArray(), false)
         return asInt(r)
     }
 
@@ -3560,27 +3681,31 @@ public class SingleClient <: Command {
     }
 
     public func moduleHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("MODULE HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("MODULE", a.toArray(), false)
         return asStringList(r)
     }
 
     public func moduleList(): ArrayList<HashMap<String, String>> {
-        let a = Array<String>()
-        let r = this.dispatch("MODULE LIST", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("LIST")
+        let r = this.dispatch("MODULE", a.toArray(), false)
         return asFlatMapList(r)
     }
 
     public func moduleLoad(path: String, args!: Array<String> = []): Bool {
         let a = ArrayList<String>()
+        a.add("LOAD")
         a.add(elem(path))
         for (x in args) { a.add(elem(x)) }
-        let r = this.dispatch("MODULE LOAD", a.toArray(), false)
+        let r = this.dispatch("MODULE", a.toArray(), false)
         return asBool(r)
     }
 
     public func moduleLoadex(path: String, names!: Array<(String, String)> = [], args!: Array<String> = []): Bool {
         let a = ArrayList<String>()
+        a.add("LOADEX")
         a.add(elem(path))
         for (kv in names) {
             a.add(elem(kv[0]))
@@ -3590,14 +3715,15 @@ public class SingleClient <: Command {
             a.add("ARGS")
             for (x in args) { a.add(elem(x)) }
         }
-        let r = this.dispatch("MODULE LOADEX", a.toArray(), false)
+        let r = this.dispatch("MODULE", a.toArray(), false)
         return asBool(r)
     }
 
     public func moduleUnload(name: String): Bool {
         let a = ArrayList<String>()
+        a.add("UNLOAD")
         a.add(elem(name))
-        let r = this.dispatch("MODULE UNLOAD", a.toArray(), false)
+        let r = this.dispatch("MODULE", a.toArray(), false)
         return asBool(r)
     }
 
@@ -3667,35 +3793,40 @@ public class SingleClient <: Command {
 
     public func objectEncoding(key: String): ?String {
         let a = ArrayList<String>()
+        a.add("ENCODING")
         a.add(elem(key))
-        let r = this.dispatch("OBJECT ENCODING", a.toArray(), false)
+        let r = this.dispatch("OBJECT", a.toArray(), false)
         return asString(r)
     }
 
     public func objectFreq(key: String): Int64 {
         let a = ArrayList<String>()
+        a.add("FREQ")
         a.add(elem(key))
-        let r = this.dispatch("OBJECT FREQ", a.toArray(), false)
+        let r = this.dispatch("OBJECT", a.toArray(), false)
         return asInt(r)
     }
 
     public func objectHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("OBJECT HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("OBJECT", a.toArray(), false)
         return asStringList(r)
     }
 
     public func objectIdletime(key: String): Int64 {
         let a = ArrayList<String>()
+        a.add("IDLETIME")
         a.add(elem(key))
-        let r = this.dispatch("OBJECT IDLETIME", a.toArray(), false)
+        let r = this.dispatch("OBJECT", a.toArray(), false)
         return asInt(r)
     }
 
     public func objectRefcount(key: String): Int64 {
         let a = ArrayList<String>()
+        a.add("REFCOUNT")
         a.add(elem(key))
-        let r = this.dispatch("OBJECT REFCOUNT", a.toArray(), false)
+        let r = this.dispatch("OBJECT", a.toArray(), false)
         return asInt(r)
     }
 
@@ -3827,41 +3958,47 @@ public class SingleClient <: Command {
 
     public func pubsubChannels(pattern!: ?String = None): ArrayList<String> {
         let a = ArrayList<String>()
+        a.add("CHANNELS")
         if (let Some(x) <- pattern) { a.add(elem(x)) }
-        let r = this.dispatch("PUBSUB CHANNELS", a.toArray(), false)
+        let r = this.dispatch("PUBSUB", a.toArray(), false)
         return asStringList(r)
     }
 
     public func pubsubHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("PUBSUB HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("PUBSUB", a.toArray(), false)
         return asStringList(r)
     }
 
     public func pubsubNumpat(): Int64 {
-        let a = Array<String>()
-        let r = this.dispatch("PUBSUB NUMPAT", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("NUMPAT")
+        let r = this.dispatch("PUBSUB", a.toArray(), false)
         return asInt(r)
     }
 
     public func pubsubNumsub(channels!: Array<String> = []): ArrayList<(String, Int64)> {
         let a = ArrayList<String>()
+        a.add("NUMSUB")
         for (x in channels) { a.add(elem(x)) }
-        let r = this.dispatch("PUBSUB NUMSUB", a.toArray(), false)
+        let r = this.dispatch("PUBSUB", a.toArray(), false)
         return asStringIntPairs(r)
     }
 
     public func pubsubShardchannels(pattern!: ?String = None): ArrayList<String> {
         let a = ArrayList<String>()
+        a.add("SHARDCHANNELS")
         if (let Some(x) <- pattern) { a.add(elem(x)) }
-        let r = this.dispatch("PUBSUB SHARDCHANNELS", a.toArray(), false)
+        let r = this.dispatch("PUBSUB", a.toArray(), false)
         return asStringList(r)
     }
 
     public func pubsubShardnumsub(shardchannels!: Array<String> = []): ArrayList<(String, Int64)> {
         let a = ArrayList<String>()
+        a.add("SHARDNUMSUB")
         for (x in shardchannels) { a.add(elem(x)) }
-        let r = this.dispatch("PUBSUB SHARDNUMSUB", a.toArray(), false)
+        let r = this.dispatch("PUBSUB", a.toArray(), false)
         return asStringIntPairs(r)
     }
 
@@ -4054,44 +4191,50 @@ public class SingleClient <: Command {
 
     public func scriptDebug(yes!: Bool = false, sync!: Bool = false, no!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("DEBUG")
         if (yes) { a.add("YES") }
         if (sync) { a.add("SYNC") }
         if (no) { a.add("NO") }
-        let r = this.dispatch("SCRIPT DEBUG", a.toArray(), false)
+        let r = this.dispatch("SCRIPT", a.toArray(), false)
         return asBool(r)
     }
 
     public func scriptExists(sha1s: Array<String>): ArrayList<Bool> {
         let a = ArrayList<String>()
+        a.add("EXISTS")
         for (x in sha1s) { a.add(elem(x)) }
-        let r = this.dispatch("SCRIPT EXISTS", a.toArray(), false)
+        let r = this.dispatch("SCRIPT", a.toArray(), false)
         return asBoolList(r)
     }
 
     public func scriptFlush(async!: Bool = false, sync!: Bool = false): Bool {
         let a = ArrayList<String>()
+        a.add("FLUSH")
         if (async) { a.add("ASYNC") }
         if (sync) { a.add("SYNC") }
-        let r = this.dispatch("SCRIPT FLUSH", a.toArray(), false)
+        let r = this.dispatch("SCRIPT", a.toArray(), false)
         return asBool(r)
     }
 
     public func scriptHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("SCRIPT HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("SCRIPT", a.toArray(), false)
         return asStringList(r)
     }
 
     public func scriptKill(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("SCRIPT KILL", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("KILL")
+        let r = this.dispatch("SCRIPT", a.toArray(), false)
         return asBool(r)
     }
 
     public func scriptLoad(script: String): String {
         let a = ArrayList<String>()
+        a.add("LOAD")
         a.add(elem(script))
-        let r = this.dispatch("SCRIPT LOAD", a.toArray(), false)
+        let r = this.dispatch("SCRIPT", a.toArray(), false)
         return asStringOrEmpty(r)
     }
 
@@ -4283,26 +4426,30 @@ public class SingleClient <: Command {
 
     public func slowlogGet(count!: ?Int64 = None): ArrayList<SlowlogEntry> {
         let a = ArrayList<String>()
+        a.add("GET")
         if (let Some(x) <- count) { a.add(elem(x)) }
-        let r = this.dispatch("SLOWLOG GET", a.toArray(), false)
+        let r = this.dispatch("SLOWLOG", a.toArray(), false)
         return asSlowlogEntries(r)
     }
 
     public func slowlogHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("SLOWLOG HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("SLOWLOG", a.toArray(), false)
         return asStringList(r)
     }
 
     public func slowlogLen(): Int64 {
-        let a = Array<String>()
-        let r = this.dispatch("SLOWLOG LEN", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("LEN")
+        let r = this.dispatch("SLOWLOG", a.toArray(), false)
         return asInt(r)
     }
 
     public func slowlogReset(): Bool {
-        let a = Array<String>()
-        let r = this.dispatch("SLOWLOG RESET", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("RESET")
+        let r = this.dispatch("SLOWLOG", a.toArray(), false)
         return asBool(r)
     }
 
@@ -5545,56 +5692,62 @@ public class SingleClient <: Command {
 
     public func xgroupCreate(key: String, group: String, id!: ?String = None, newId!: Bool = false, mkstream!: Bool = false, entriesread!: ?Int64 = None): Bool {
         let a = ArrayList<String>()
+        a.add("CREATE")
         a.add(elem(key))
         a.add(elem(group))
         if (let Some(x) <- id) { a.add(elem(x)) }
         if (newId) { a.add("$") }
         if (mkstream) { a.add("MKSTREAM") }
         if (let Some(x) <- entriesread) { a.add("ENTRIESREAD"); a.add(elem(x)) }
-        let r = this.dispatch("XGROUP CREATE", a.toArray(), false)
+        let r = this.dispatch("XGROUP", a.toArray(), false)
         return asBool(r)
     }
 
     public func xgroupCreateconsumer(key: String, group: String, consumer: String): Int64 {
         let a = ArrayList<String>()
+        a.add("CREATECONSUMER")
         a.add(elem(key))
         a.add(elem(group))
         a.add(elem(consumer))
-        let r = this.dispatch("XGROUP CREATECONSUMER", a.toArray(), false)
+        let r = this.dispatch("XGROUP", a.toArray(), false)
         return asInt(r)
     }
 
     public func xgroupDelconsumer(key: String, group: String, consumer: String): Int64 {
         let a = ArrayList<String>()
+        a.add("DELCONSUMER")
         a.add(elem(key))
         a.add(elem(group))
         a.add(elem(consumer))
-        let r = this.dispatch("XGROUP DELCONSUMER", a.toArray(), false)
+        let r = this.dispatch("XGROUP", a.toArray(), false)
         return asInt(r)
     }
 
     public func xgroupDestroy(key: String, group: String): Bool {
         let a = ArrayList<String>()
+        a.add("DESTROY")
         a.add(elem(key))
         a.add(elem(group))
-        let r = this.dispatch("XGROUP DESTROY", a.toArray(), false)
+        let r = this.dispatch("XGROUP", a.toArray(), false)
         return asBool(r)
     }
 
     public func xgroupHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("XGROUP HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("XGROUP", a.toArray(), false)
         return asStringList(r)
     }
 
     public func xgroupSetid(key: String, group: String, id!: ?String = None, newId!: Bool = false, entriesread!: ?Int64 = None): Bool {
         let a = ArrayList<String>()
+        a.add("SETID")
         a.add(elem(key))
         a.add(elem(group))
         if (let Some(x) <- id) { a.add(elem(x)) }
         if (newId) { a.add("$") }
         if (let Some(x) <- entriesread) { a.add("ENTRIESREAD"); a.add(elem(x)) }
-        let r = this.dispatch("XGROUP SETID", a.toArray(), false)
+        let r = this.dispatch("XGROUP", a.toArray(), false)
         return asBool(r)
     }
 
@@ -5616,31 +5769,35 @@ public class SingleClient <: Command {
 
     public func xinfoConsumers(key: String, group: String): PendingReply {
         let a = ArrayList<String>()
+        a.add("CONSUMERS")
         a.add(elem(key))
         a.add(elem(group))
-        let r = this.dispatch("XINFO CONSUMERS", a.toArray(), false)
+        let r = this.dispatch("XINFO", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func xinfoGroups(key: String): PendingReply {
         let a = ArrayList<String>()
+        a.add("GROUPS")
         a.add(elem(key))
-        let r = this.dispatch("XINFO GROUPS", a.toArray(), false)
+        let r = this.dispatch("XINFO", a.toArray(), false)
         return PendingReply(r)
     }
 
     public func xinfoHelp(): ArrayList<String> {
-        let a = Array<String>()
-        let r = this.dispatch("XINFO HELP", a.toArray(), false)
+        let a = ArrayList<String>()
+        a.add("HELP")
+        let r = this.dispatch("XINFO", a.toArray(), false)
         return asStringList(r)
     }
 
     public func xinfoStream(key: String, full!: Bool = false, count!: ?Int64 = None): PendingReply {
         let a = ArrayList<String>()
+        a.add("STREAM")
         a.add(elem(key))
         if (full) { a.add("FULL") }
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        let r = this.dispatch("XINFO STREAM", a.toArray(), false)
+        let r = this.dispatch("XINFO", a.toArray(), false)
         return PendingReply(r)
     }
 
@@ -6149,23 +6306,26 @@ public class SingleClient <: Command {
 
     public func ftConfigGetLegacy(option: String): HashMap<String, String> {
         let a = ArrayList<String>()
+        a.add("GET")
         a.add(elem(option))
-        let r = this.dispatch("_FT.CONFIG GET", a.toArray(), false)
+        let r = this.dispatch("_FT.CONFIG", a.toArray(), false)
         return asFlatMap(r)
     }
 
     public func ftConfigHelpLegacy(option: String): HashMap<String, String> {
         let a = ArrayList<String>()
+        a.add("HELP")
         a.add(elem(option))
-        let r = this.dispatch("_FT.CONFIG HELP", a.toArray(), false)
+        let r = this.dispatch("_FT.CONFIG", a.toArray(), false)
         return asFlatMap(r)
     }
 
     public func ftConfigSetLegacy(option: String, value: String): Bool {
         let a = ArrayList<String>()
+        a.add("SET")
         a.add(elem(option))
         a.add(elem(value))
-        let r = this.dispatch("_FT.CONFIG SET", a.toArray(), false)
+        let r = this.dispatch("_FT.CONFIG", a.toArray(), false)
         return asBool(r)
     }
 

@@ -791,6 +791,9 @@ RETURN_OVERRIDES = {
     'FUNCTION STATS': 'HashMap<String, String>',
     'FT.INFO': 'HashMap<String, String>',
     'FT.AGGREGATE': 'ArrayList<HashMap<String, String>>',
+    'GEOPOS': 'ArrayList<?(Float64, Float64)>',
+    'MEMORY STATS': 'HashMap<String, String>',
+    'ACL LOG': 'ArrayList<HashMap<String, String>>',
 }
 
 
@@ -1076,6 +1079,7 @@ CONV = {
     'ArrayList<TsSample>': 'asTsSamples',
     '?TsSample': 'asTsSampleOpt',
     '?JsonValue': 'asJson',
+    'ArrayList<?(Float64, Float64)>': 'asOptGeoCoords',
     'ArrayList<ClusterSlot>': 'asClusterSlots',
     'ArrayList<ClusterNode>': 'asClusterNodes',
     'SearchResult': 'asSearchResult',
@@ -1308,13 +1312,36 @@ def effective_ret(ret, todo):
 def client_body(method, params, ret, todo, cmd, body_lines, is_write):
     eff = effective_ret(ret, todo)
     lines = ['    public func ' + method + '(' + params + '): ' + eff + ' {']
+    wire_cmd = cmd
+    if ' ' in cmd:
+        # 子命令命令名（MEMORY STATS / CLUSTER SLOTS …）：线协议命令名只能是单词，
+        # 其余词必须作为前置实参放进 a，且顺序在最前
+        words = cmd.split(' ')
+        wire_cmd = words[0]
+        prefix = words[1:]
+        fixed = []
+        init_done = False
+        for bl in body_lines:
+            st = bl.strip()
+            if not init_done and st.startswith('let a = '):
+                fixed.append('        let a = ArrayList<String>()')
+                for tok in prefix:
+                    fixed.append('        a.add("' + tok + '")')
+                if st == 'let a = args':
+                    fixed.append('        for (__arg in args) {')
+                    fixed.append('            a.add(__arg)')
+                    fixed.append('        }')
+                init_done = True
+                continue
+            fixed.append(bl)
+        body_lines = fixed
     lines.extend(body_lines)
     if eff == 'PendingReply':
-        lines.append('        let r = this.dispatch("' + cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + ')')
+        lines.append('        let r = this.dispatch("' + wire_cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + ')')
         lines.append('        return PendingReply(r)')
         lines.append('    }')
         return '\n'.join(lines)
-    lines.append('        let r = this.dispatch("' + cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + ')')
+    lines.append('        let r = this.dispatch("' + wire_cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + ')')
     if ret == 'Unit':
         lines.append('    }')
         return '\n'.join(lines)
