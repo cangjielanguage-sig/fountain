@@ -755,6 +755,9 @@ EXCLUDE_PARAMS = {
     'GEORADIUSBYMEMBER': {'withcoord', 'withdist', 'withhash', 'storekey', 'storedistkey'},
     'GEORADIUSBYMEMBER_RO': {'withcoord', 'withdist', 'withhash'},
     'GEOSEARCH': {'withcoord', 'withdist', 'withhash', 'storedist'},
+    # JUSTID 会把条目列表换成 id 字符串列表（形状不同）
+    'XCLAIM': {'justid'},
+    'XAUTOCLAIM': {'justid'},
 }
 
 # 不进入 Command 接口的命令：多节点池无法用单值表达，单节点池也不需要它们
@@ -800,6 +803,8 @@ RETURN_OVERRIDES = {
     'XREAD': 'ArrayList<StreamRead>',
     'XREADGROUP': 'ArrayList<StreamRead>',
     'XINFO STREAM': 'StreamInfo',
+    'XCLAIM': 'ArrayList<StreamEntry>',
+    'XAUTOCLAIM': 'AutoClaimResult',
 }
 
 
@@ -1083,6 +1088,7 @@ CONV = {
     'ArrayList<StreamEntry>': 'asStreamEntries',
     'ArrayList<StreamRead>': 'asStreamReads',
     'StreamInfo': 'asStreamInfo',
+    'AutoClaimResult': 'asAutoClaim',
     '?StreamEntry': 'asStreamEntryOpt',
     'ArrayList<TsSample>': 'asTsSamples',
     '?TsSample': 'asTsSampleOpt',

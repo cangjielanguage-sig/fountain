@@ -384,3 +384,15 @@ protected func asStreamInfo(reply: Reply): StreamInfo {
     }
     return StreamInfo(length, groups, first, last, reply)
 }
+
+/** `XAUTOCLAIM`：`[next-id, entries, deleted-ids]`。 */
+protected func asAutoClaim(reply: Reply): AutoClaimResult {
+    let parts = itemsOf(reply)
+    if (parts.size != 3) {
+        throw RedisErrorException("XAUTOCLAIM reply must have 3 elements, got ${parts.size}")
+    }
+    let nextId = asString(parts[0]) ?? ""
+    let entries = asStreamEntries(parts[1])
+    let deleted = asStringList(parts[2])
+    return AutoClaimResult(nextId, entries, deleted, reply)
+}

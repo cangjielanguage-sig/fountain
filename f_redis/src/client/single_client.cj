@@ -5623,7 +5623,7 @@ public class SingleClient <: Command {
         return asString(r)
     }
 
-    public func xautoclaim(key: String, group: String, consumer: String, minIdleTime: Int64, start: String, count!: ?Int64 = None, justid!: Bool = false): PendingReply {
+    public func xautoclaim(key: String, group: String, consumer: String, minIdleTime: Int64, start: String, count!: ?Int64 = None): AutoClaimResult {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(group))
@@ -5631,9 +5631,8 @@ public class SingleClient <: Command {
         a.add(elem(minIdleTime))
         a.add(elem(start))
         if (let Some(x) <- count) { a.add("COUNT"); a.add(elem(x)) }
-        if (justid) { a.add("JUSTID") }
         let r = this.dispatch("XAUTOCLAIM", a.toArray(), false)
-        return PendingReply(r)
+        return asAutoClaim(r)
     }
 
     public func xcfgset(key: String, idmpDuration!: ?Int64 = None, idmpMaxsize!: ?Int64 = None): Bool {
@@ -5645,7 +5644,7 @@ public class SingleClient <: Command {
         return asBool(r)
     }
 
-    public func xclaim(key: String, group: String, consumer: String, minIdleTime: Int64, ids: Array<String>, idleMs!: ?Int64 = None, timeUnixTimeMilliseconds!: ?Int64 = None, retrycountCount!: ?Int64 = None, force!: Bool = false, justid!: Bool = false, lastid!: ?String = None): PendingReply {
+    public func xclaim(key: String, group: String, consumer: String, minIdleTime: Int64, ids: Array<String>, idleMs!: ?Int64 = None, timeUnixTimeMilliseconds!: ?Int64 = None, retrycountCount!: ?Int64 = None, force!: Bool = false, lastid!: ?String = None): ArrayList<StreamEntry> {
         let a = ArrayList<String>()
         a.add(elem(key))
         a.add(elem(group))
@@ -5656,10 +5655,9 @@ public class SingleClient <: Command {
         if (let Some(x) <- timeUnixTimeMilliseconds) { a.add("TIME"); a.add(elem(x)) }
         if (let Some(x) <- retrycountCount) { a.add("RETRYCOUNT"); a.add(elem(x)) }
         if (force) { a.add("FORCE") }
-        if (justid) { a.add("JUSTID") }
         if (let Some(x) <- lastid) { a.add("LASTID"); a.add(elem(x)) }
         let r = this.dispatch("XCLAIM", a.toArray(), false)
-        return PendingReply(r)
+        return asStreamEntries(r)
     }
 
     public func xdel(key: String, ids: Array<String>): Int64 {

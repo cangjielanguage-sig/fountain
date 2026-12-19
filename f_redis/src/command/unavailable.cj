@@ -493,13 +493,13 @@ public class UnavailableNodeCommand <: Command {
     public func xadd(key: String, fields: Array<(String, String)>, nomkstream!: Bool, keepref!: Bool, delref!: Bool, acked!: Bool, idmpautoPid!: ?String, idmpPid!: ?String, idmpIid!: ?String, maxlen!: Bool, minid!: Bool, equal!: Bool, approximately!: Bool, threshold!: ?String, limitCount!: ?Int64, autoId!: Bool, id!: ?String): ?String {
         throw UnavailableNodeException(peer)
     }
-    public func xautoclaim(key: String, group: String, consumer: String, minIdleTime: Int64, start: String, count!: ?Int64, justid!: Bool): PendingReply {
+    public func xautoclaim(key: String, group: String, consumer: String, minIdleTime: Int64, start: String, count!: ?Int64): AutoClaimResult {
         throw UnavailableNodeException(peer)
     }
     public func xcfgset(key: String, idmpDuration!: ?Int64, idmpMaxsize!: ?Int64): Bool {
         throw UnavailableNodeException(peer)
     }
-    public func xclaim(key: String, group: String, consumer: String, minIdleTime: Int64, ids: Array<String>, idleMs!: ?Int64, timeUnixTimeMilliseconds!: ?Int64, retrycountCount!: ?Int64, force!: Bool, justid!: Bool, lastid!: ?String): PendingReply {
+    public func xclaim(key: String, group: String, consumer: String, minIdleTime: Int64, ids: Array<String>, idleMs!: ?Int64, timeUnixTimeMilliseconds!: ?Int64, retrycountCount!: ?Int64, force!: Bool, lastid!: ?String): ArrayList<StreamEntry> {
         throw UnavailableNodeException(peer)
     }
     public func xdel(key: String, ids: Array<String>): Int64 {

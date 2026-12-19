@@ -25,9 +25,9 @@ public interface StreamCommand {
     func xack(key: String, group: String, ids: Array<String>): Int64
     func xackdel(key: String, group: String, idsIds: Array<String>, keepref!: Bool, delref!: Bool, acked!: Bool): ArrayList<Int64>
     func xadd(key: String, fields: Array<(String, String)>, nomkstream!: Bool, keepref!: Bool, delref!: Bool, acked!: Bool, idmpautoPid!: ?String, idmpPid!: ?String, idmpIid!: ?String, maxlen!: Bool, minid!: Bool, equal!: Bool, approximately!: Bool, threshold!: ?String, limitCount!: ?Int64, autoId!: Bool, id!: ?String): ?String
-    func xautoclaim(key: String, group: String, consumer: String, minIdleTime: Int64, start: String, count!: ?Int64, justid!: Bool): PendingReply
+    func xautoclaim(key: String, group: String, consumer: String, minIdleTime: Int64, start: String, count!: ?Int64): AutoClaimResult
     func xcfgset(key: String, idmpDuration!: ?Int64, idmpMaxsize!: ?Int64): Bool
-    func xclaim(key: String, group: String, consumer: String, minIdleTime: Int64, ids: Array<String>, idleMs!: ?Int64, timeUnixTimeMilliseconds!: ?Int64, retrycountCount!: ?Int64, force!: Bool, justid!: Bool, lastid!: ?String): PendingReply
+    func xclaim(key: String, group: String, consumer: String, minIdleTime: Int64, ids: Array<String>, idleMs!: ?Int64, timeUnixTimeMilliseconds!: ?Int64, retrycountCount!: ?Int64, force!: Bool, lastid!: ?String): ArrayList<StreamEntry>
     func xdel(key: String, ids: Array<String>): Int64
     func xdelex(key: String, idsIds: Array<String>, keepref!: Bool, delref!: Bool, acked!: Bool): ArrayList<Int64>
     func xgroup(args: Array<String>): PendingReply

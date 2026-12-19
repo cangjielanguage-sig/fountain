@@ -95,3 +95,26 @@ public class StreamInfo {
         return PendingReply(rawReply)
     }
 }
+
+/**
+ * `XAUTOCLAIM`：`[next-id, entries, deleted-ids]` 三元组。
+ * `JUSTID` 选项已从参数表排除（否则 entries 位置返回的是 id 字符串而非条目，形状不同）。
+ */
+public class AutoClaimResult {
+    public let nextId: String
+    public let entries: ArrayList<StreamEntry>
+    public let deletedIds: ArrayList<String>
+    private let rawReply: Reply
+
+    protected init(nextId: String, entries: ArrayList<StreamEntry>,
+                   deletedIds: ArrayList<String>, rawReply: Reply) {
+        this.nextId = nextId
+        this.entries = entries
+        this.deletedIds = deletedIds
+        this.rawReply = rawReply
+    }
+
+    public func raw(): PendingReply {
+        return PendingReply(rawReply)
+    }
+}

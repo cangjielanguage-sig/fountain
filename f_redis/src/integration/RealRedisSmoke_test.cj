@@ -293,4 +293,29 @@ public class RealRedisSmoke_test {
         @Assert(2, rd[0].entries.size)
         p.close()
     }
+
+    @TestCase
+    public func streamClaimOnRealRedis(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let p = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                   commandTimeout: Some(2 * Duration.second))
+        let k = "smoke:stream:claim"
+        let id = p.xadd(k, [("f", "v1")], id: "*").getOrThrow()
+        p.xgroupCreate(k, "gc", id: "0")
+        let first = p.xreadgroup("gc", "c1", [k], [">"], count: 1)
+        @Assert(1, first.size)
+        // XCLAIM 返回条目列表；pending 归属转到 c2
+        let claimed = p.xclaim(k, "gc", "c2", 0, [id])
+        @Assert(1, claimed.size)
+        @Assert(Some("v1"), claimed[0].field("f"))
+        // XAUTOCLAIM 三元组：nextId / entries / deletedIds
+        let auto = p.xautoclaim(k, "gc", "c3", 0, id, count: 1)
+        @Assert(1, auto.entries.size)
+        @Assert(Some("v1"), auto.entries[0].field("f"))
+        @Assert(0, auto.deletedIds.size)
+        @Assert(true, auto.nextId.size > 0)
+        p.close()
+    }
 }
