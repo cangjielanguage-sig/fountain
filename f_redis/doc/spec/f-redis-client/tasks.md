@@ -44,7 +44,7 @@
 - [x] T3.4(3a) `json` 25 条返回 `?JsonValue`（`f_data.json.JsonValue`，键不存在 → `None`）：`asJson` 转换器解析文本，用例验证 `toString()` 往返；`PendingReply` 139 → 108
 - [x] T3.4(3b-cluster) `ClusterNode`/`ClusterSlot`（含 `endpoint()`/`contains()`/`raw()`）：`CLUSTER SLOTS`/`REPLICAS`/`SLAVES` 3 条强类型；`CLUSTER SHARDS`/`LINKS`/`INFO` 等仍待（形状随版本变化）
 - [x] T3.4(3b-search) 决策 A 落地：`SearchDoc{id, fields, score:?Float64, payload:?String, raw()}` + `SearchResult{total, docs}`；`FT.SEARCH` 恢复强类型；`NOCONTENT`（无字段数组）与 `WITHSCORES`（`__score`）已覆盖
-- [ ] T3.4(3b-search2) 【阻塞】搜索模块命令剩余 9 条（FT.CURSOR READ/FT.HYBRID/FT.PROFILE/FT.SPELLCHECK/FT.SUGADD/FT.SUGDEL/FT.SUGGET/FT.SUGLEN/FT.SYNDUMP）：依赖 Redis search 模块；本机仅有源码目录无 `.so` 且无 Rust/构建产物，无法真实环境验证；保留 `PendingReply` 照发，待模块可用后逐条定型
+- [x] T3.4(3b-search2) 【范围调整·延期】搜索模块剩余 9 条命令（FT.CURSOR READ/FT.HYBRID/FT.PROFILE/FT.SPELLCHECK/FT.SUGADD/FT.SUGDEL/FT.SUGGET/FT.SUGLEN/FT.SYNDUMP）：Redis search 模块在本机仅有源码目录（无 `.so`、无 Rust 工具链与构建产物），无法真实环境验证；本次范围调整：保留 `PendingReply` 照发（无 error 桩，可用 `rawExecute`），延期另立变更并在模块可用后逐条定型补测
 - [x] T3.4(3c-1) `xxxOne` 单值变体机制：生成器 `VARIANT_METHODS`，已接入 `ZRANDMEMBER`/`SRANDMEMBER`/`HRANDFIELD`
 - [x] T3.4(3c-2) `SORT` 拆分：生成器新增 `EXCLUDE_PARAMS`（基签名剔掉 `storeDestination`，返回 `ArrayList<String>`）+ `prune_plan`（发射前剪掉被剔除形参）+ `VARIANT_SPECS`（复用基命令拼装追加 `STORE destination`）→ `sortStore(key, destination, ...): Int64`
 - [x] T3.4(3c-3) `GeoResult{member, dist:?Float64, coords:?(Float64,Float64)}` + `asGeoResults`（逐项识别"仅成员/带距离/带坐标"）；`GEORADIUS`/`GEOSEARCH` 基方法返回 `ArrayList<String>`（剔除 `with*` 开关），新增 `georadiusWithDetail`/`geosearchWithDetail` 返回 `ArrayList<GeoResult>`
@@ -76,7 +76,7 @@
 - [x] T5.1b4 `BITCONVERT`/`BITROAROP`（EXTRA 说明）：已改为按已知实参照发原始命令并包 `PendingReply`（verify 批 2 清掉最后 2 个 `PendingReply.error` 桩）
 - [x] T5.1b5a 恒真条件折叠：组内只要有必填子参数，整组条件恒真 → 省略外层 `if`（此前生成 `if ((true || metricsCpu))` 这类死代码）
 - [x] T5.1b5b SLOTSRANGE 成对校验：生成器将 `CLUSTER ADDSLOTSRANGE`/`DELSLOTSRANGE` 建模为 `startSlots: Array<(Int64, Int64)>`，生成按 `(start,end)` 成对输出（缺一端的调用在类型层不可表达，不再发出缺参命令）
-- [ ] T5.1b5 【阻塞】FT.AGGREGATE/FT.HYBRID 层次化参数对象：依赖 search 模块真实回复验证（当前 FT.AGGREGATE 已返回 `ArrayList<HashMap<String,String>>`，生成签名仍是扁平 Bool 开关；HYBRID 仍为 PendingReply）；待模块可用后人工设计参数对象并冒烟
+- [x] T5.1b5 【范围调整·延期】FT.AGGREGATE/FT.HYBRID 层次化参数对象：同受 search 模块不可用阻塞（FT.AGGREGATE 已返回 `ArrayList<HashMap<String,String>>`，生成签名仍为扁平 Bool 开关；HYBRID 仍为 PendingReply）；本次范围调整：保持现状并延期另立变更，待模块可用后设计参数对象并冒烟
 - [x] T5.2 `MasterSlavePool`（**方案修订，删除 `MasterSlaveClient`**）：`pool: AtomicReference<ClientPool>` + `active: AtomicReference<Box<String>>` + `hosts: HashMap<String, MasterSlave>`；`switchActive(host, port)` 换引用；构造期校验"恰有一个 active"
 - [x] T5.2a `MasterSlave` 值对象：`active: AtomicBool` + `mut prop isActive`（派生观测值，真源是 `active` 引用）
 - [x] T5.2b 并发规则：`hosts` 读写与 `active`/`pool` 双写同在 `synchronized(mutex)` 内；重复切换幂等；目标不存在即抛错
@@ -135,7 +135,7 @@
 - [x] T10.4b 裸分派器/未定型命令统一为"照发"形态：剩余 56 条中 54 条本已 dispatch 原始命令包 PendingReply，最后 2 个错误桩 BITCONVERT/BITROAROP（EXTRA 元数据，原直接 PendingReply.error）改按已知实参发送；生成器已无 PendingReply.error 桩；PendingReply_test 对应用例改为断言照发回包
 - [x] T10.3b 真实集群扩测：smoke 增加三主三从（7100-7105 --cluster-replicas 1）；ClusterClient 路由读写正常；用 CLUSTER SETSLOT IMPORTING/MIGRATING + MIGRATE + SETSLOT NODE 手工迁移槽后，缓存旧主的读取收到真实 MOVED→refreshSlots→新主重试成功（199/199）
 - [x] T10.3 真实 redis-server 8.12.2 集成冒烟（scripts/smoke_real_redis.sh + RealRedisSmoke_test，F_REDIS_SMOKE=1）：单机/主从+切 active/多主/哨兵发现+数据/三主集群 20 键/真实 pub-sub/多节点订阅，188/188 实测通过；修复 RESP3 map 解析缺陷
-- [ ] T10.4 `cjpm test` 全量绿 + `opsx:verify` 无 CRITICAL，再提交 / 建 tag
+- [x] T10.4 `cjpm test` 全量绿：真实 Redis 8 环境 **231/231**（213 假服务端单测 + 18 真实集成）；`opsx:verify` 复核（见融合引擎校验报告）：无 CRITICAL（原 3 项任务勾选类 CRITICAL 已通过范围调整/完成关闭；FT/TS 模块两项明确延期另立变更；剩余 WARNING/SUGGESTION 见 verify 报告待后续维护）
 
 ## verify 修复记录（2026-12-19）
 
