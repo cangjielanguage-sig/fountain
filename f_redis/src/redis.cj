@@ -1,0 +1,98 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+ */
+package fountain::f_redis
+
+import std.collection.ArrayList
+import fountain::f_redis.cluster.ClusterClient
+import fountain::f_redis.command.Command
+import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.pool.{ClientPool, MasterSlavePool, MultiMasterSlavePool, MultiPool}
+import fountain::f_redis.sentinel.SentinelClient
+
+/**
+ * 一组主从拓扑：一个主节点 + 若干从节点。
+ *
+ * 值对象（只读字段），用于静态拓扑入口：
+ * - `Redis.cluster(shards: Array<MasterSlaves>)`：只取各分片的**主节点**作种子，槽表仍由 `CLUSTER SLOTS` 获取；
+ * - `Redis.multiMasterSlave(shards: Array<MasterSlaves>)`：每个分片建一个 `MasterSlavePool`。
+ */
+public class MasterSlaves {
+    public let master: EndpointConfig
+    public let replicas: ArrayList<EndpointConfig>
+
+    public init(master: EndpointConfig, replicas!: Array<EndpointConfig> = []) {
+        this.master = master
+        this.replicas = ArrayList<EndpointConfig>()
+        for (r in replicas) {
+            this.replicas.add(r)
+        }
+    }
+}
+
+/**
+ * 统一入口：所有拓扑返回同一个 `Command` 接口，调用方按 605 条命令直接使用，
+ * 不需要知道底层是 `ClientPool` / `MasterSlavePool` / `MultiPool` / `MultiMasterSlavePool` /
+ * `ClusterClient` / `SentinelClient` 中的哪一种。
+ *
+ * 工厂不缓存、不复用实例：每次调用都创建新对象（连接池随对象生命周期）。
+ * 调用方负责 `close()`。
+ */
+public class Redis {
+    /** 单节点：一个 `ClientPool`。 */
+    public static func single(config: EndpointConfig, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64): Command {
+        return ClientPool.regular(config, initSize: initSize, minSize: minSize, maxSize: maxSize)
+    }
+
+    /** 一主多从（或一主无从）：一个 `MasterSlavePool`；只为主节点建池。 */
+    public static func masterSlave(master: EndpointConfig, replicas!: Array<EndpointConfig> = [],
+                                   initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64): Command {
+        return MasterSlavePool(master, replicas, initSize: initSize, minSize: minSize, maxSize: maxSize)
+    }
+
+    /** 多主（无主从）：按键哈希分片到 `ClientPool`。 */
+    public static func multi(nodes: Array<EndpointConfig>, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64): Command {
+        let cfgs = ArrayList<EndpointConfig>()
+        for (n in nodes) {
+            cfgs.add(n)
+        }
+        return MultiPool(cfgs, initSize: initSize, minSize: minSize, maxSize: maxSize)
+    }
+
+    /** 多主多从：按键哈希分片到 `MasterSlavePool`。 */
+    public static func multiMasterSlave(shards: Array<MasterSlaves>, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64): Command {
+        let tuples = ArrayList<(EndpointConfig, Array<EndpointConfig>)>()
+        for (s in shards) {
+            tuples.add((s.master, s.replicas.toArray()))
+        }
+        return MultiMasterSlavePool(tuples.toArray(), initSize: initSize, minSize: minSize, maxSize: maxSize)
+    }
+
+    /**
+     * Sentinel：由 Sentinel 发现主从并建数据池。
+     * 返回的 `SentinelClient` 同时保留了 `masterAddr()/replicas()/sentinels()/refreshShard()` 控制方法。
+     */
+    public static func sentinel(sentinel: EndpointConfig, masterName: String): SentinelClient {
+        return SentinelClient(sentinel, masterName)
+    }
+
+    /** 静态种子集群：槽表仍由 `CLUSTER SLOTS` 获取。 */
+    public static func cluster(seeds: Array<EndpointConfig>): Command {
+        return ClusterClient(seeds)
+    }
+
+    /** 静态拓扑集群：取 `MasterSlaves` 的主节点作种子（理由同上，槽表以 `CLUSTER SLOTS` 为准）。 */
+    public static func cluster(shards: Array<MasterSlaves>): Command {
+        let seeds = ArrayList<EndpointConfig>()
+        for (s in shards) {
+            seeds.add(s.master)
+        }
+        return ClusterClient(seeds.toArray())
+    }
+}
