@@ -18,7 +18,7 @@ f_qwensvg
 
 ## 安装
 
-模块随 fountain 仓库发布，版本与仓库一致（当前 `1.3.2029`）：
+模块随 fountain 仓库发布，版本与仓库一致（当前 `1.3.2030`）：
 
 ```toml
 [dependencies]
@@ -127,3 +127,30 @@ let wav = code.toWav()
 | CodeVideo | `<animateTransform>` 经 `f_svg::SvgTimeline`；CSS `@keyframes` 解析与采样、`steps()` / 缓动、帧渲染 |
 | CodeLanguage | `<text>` 排版提取与改写；`data-glyph` 字形、`ink` 轮廓、`median` 笔顺提取与笔顺指引 SVG |
 | CodeAudio | `<audio>` / `<cosine>` / `<band>` 解析、q9 权重、C-DCT 重叠相加合成、确定性噪声包络、峰值限幅、WAV 输出、MDCT 编码与打包、`AudioCodeBuilder` 纯计算构造音调 / 和弦 / 频带噪声 |
+
+---
+
+## 其他公开 API
+
+以下声明未在上文展开，按「模块级 / 类型」分组列出（`extend` 里的成员归到被扩展的类型）；完整语义见 `src/` 下对应文件。
+
+- `AudioBin`：`let bin: Int64`、`let q: Int64`
+- `AudioDecodeOptions`：`let noiseSeed: UInt64`、`let peakLimit: Bool`、`let peakThreshold: Float64`
+- `BandEnvelope`：`dbAt`（func）
+- `BandKnot`：`let db: Float64`、`let time: Float64`
+- `CodeAudio`：`bandCount`（func）、`bands`（func）、`baseGainDb`（func）、`declaredSamples`（func）、`frameCount`（func）、`frames`（func）、`noiseSeed`（func）、`peakLimit`（func）、`peakThreshold`（func）、`profile`（func）
+- `CodeAudioEncodeOptions`：`let groupSize: Int64`、`let maxBins: Int64`
+- `CodeImage`：`elementById`（func）、`gradients`（func）、`groups`（func）、`paths`（func）、`setTransform`（func）
+- `CodeImageShape`：`let element: SvgElement`、`let fill: ?String`、`let id: ?String`、`let opacity: ?Float64`、`let stroke: ?String`、`let tag: String`、`let usesGradient: Bool`
+- `CodeLanguage`：`glyphById`（func）、`strokeGuideSvg`（func）
+- `CodeLanguageGlyph`：`let character: String`、`let id: ?String`、`inkElementOrNone`（func）、`inkPath`（func）、`let transform: ?String`
+- `CodeLanguageStroke`：`let element: SvgElement`、`let order: Int64`、`let region: ?String`
+- `CodeLanguageText`：`let content: String`、`let element: SvgElement`、`let fill: ?String`、`let fontFamily: ?String`、`let fontSize: Float64`、`let letterSpacing: ?Float64`、`let x: Float64`、`let y: Float64`
+- `CodeVideo`：`animations`（func）、`keyframeNames`（func）、`warnings`（func）
+- `CosineFrame`：`let baseGainDb: Float64`、`binFrequency`（func）、`entries`（func）、`let gainOffsetDb: Float64`、`weight`（func）
+- `CssAnimation`：`let delay: Float64`、`let direction: String`、`let fillMode: String`、`let iterationCount: Float64`、`let name: String`、`let selector: String`、`let timingFunction: String`
+- `CssKeyframeStop`：`let declarations: HashMap<String, String>`、`let offset: Float64`、`valueOf`（func）
+- `CssKeyframesRule`：`let name: String`、`let stops: ArrayList<CssKeyframeStop>`
+- `QwenSvgDocument`：`audios`（func）、`svgDocument`（func）
+- `QwenSvgException`：`let kind: QwenSvgErrorKind`
+- `QwenSvgSummary`：`let animations: Int64`、`let audioElements: Int64`、`let bands: Int64`、`let gradients: Int64`、`let groups: Int64`、`let keyframeRules: Int64`

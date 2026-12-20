@@ -80,7 +80,7 @@ main(args: Array<String>): Int64 {
 | `unittest` | `fboot unittest` | 对工作目录下每个模块逐个执行 `cjpm test`：若存在 `.modules`，按 `[include]`（剔除 `[exclude]`）选择；无 `[include]` 时取全部模块排除 `[exclude]`；都未指定或没有 `.modules` 时执行全部模块。模块按名称升序执行；某模块失败后继续执行其余模块，最终返回首个非 0 退出码 |
 | `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments] [--ignoreTests] [--ignoreDemos]` | 按模块统计：模块根是含 `[package]` 的 `cjpm.toml` 所在目录（workspace 清单不计为模块；嵌套模块单独统计，不重复计入父模块）；每个模块统计 packages（模块 `src` 及其子目录）、files、lines（默认按 `--ext=cj`，可忽略纯括号行、注释、测试/demo），按 lines 升序输出（同数按模块名升序），最后输出所有模块的 packages/files/lines 总和、模块数与耗时；遍历时跳过路径含 `/.worktrees/` 或 `/.autocode/` 的目录；给定路径下没有模块时，把该路径本身当作单个模块统计 |
 | `version` | `fboot version [x.y.z] [msg] [tag [tagmsg]]` | 见 3.7（用于管理 fountain 自身） |
-| `help` | `fboot help` | 打印帮助文本（内置命令的说明文本硬编码在 `App.cj`，与本节略有出入：不含 `test`，`module` 一条写的是"当前目录"而实际改的是上一层目录） |
+| `help` | `fboot help` | 打印帮助文本（内置命令的说明文本硬编码在 `HelpCommand.cj`，与本节略有出入：不含 `test`，`module` 一条写的是"当前目录"而实际改的是上一层目录；已含 `unittest`） |
 | `pub` | `fboot pub <x.y.z> [--skip-lint] [--skip-test]` | 由 `PublishCommand` 注册的子命令，见第 6 节 |
 | `randhex` | `fboot randhex <n>` | 由 `RandHexCommand` 注册：打印 `n` 位随机小写 16 进制串（`RandomString().randomLowerHex(n)`） |
 
@@ -233,7 +233,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 # 开头的行是注释
 
 [exclude]
-# 这是忽略的模块，[include] [exclude]只能指定一个
+# 这是忽略的模块，会从 include 中剔除
 
 [detention]
 # 这里的模块不发布，只是临时保留，未开发完成的模块名可放在此处，以免将来开发完成了忘记添加到include或exclude
@@ -272,8 +272,16 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 | --- | --- |
 | `internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> Initializer>)` | 确定目标路径（`confirmTargetPath`）→ 按平台选扩展名（Windows `.dll` / macOS `.dylib` / 其它 `.so`；库搜索路径变量并未实际设置）→ `dynamic` 为真时递归扫描并 `PackageInfo.load` 文件名匹配 `^lib.*(<--dylibPattern 的值>\|.+_stAtIc__).*$` 的库 → 调用 `InitializerCollection.initialize()` → 注册 `ExitCallbacks.toExitGracefully()`。注意 `--dylibPattern` 的提取（`extractPattern`）是「取首个非 `--dylibPattern=` 参数的下一个下标」再切片 ⇒ 只有「正则紧跟第一个位置参数」这种写法可用，缺省 `PATH` 或不带位置参数时会下标越界 |
 | `internal const APP_STATIC_RESOURCE_SUFFIX = '_stAtIc__'` | 版本模块的固定后缀，`build` 阶段生成的 `<模块名>_stAtIc__` 会随主库一起被加载，用于携带 `AppVersion` |
-| `internal func confirmTargetPath(args: Array<String>): Path` | `args[1]` 不以 `-` 开头时视为路径（不存在则创建），否则用当前工作目录；返回规范化后的绝对路径 |
+| `internal func confirmTargetPath(args: Array<String>): Path` | 传入的 `args` 已去掉子命令名，`args[0]` 不以 `-` 开头时视为路径（不存在则创建），否则用当前工作目录；返回规范化后的绝对路径 |
 | `internal let log` | `LoggerFactory.getLogger<App>()` |
 | `internal func parseModulesSelection / resolveModulesSelection / allModules` | `.modules` 解析（include/exclude/detention、`.` 映射、缺失文件返回空选择）、include 存在校验与模块选择、工作目录顶层模块发现（含 `cjpm.toml` 的目录；跳过隐藏目录），由 `PublishCommand` 与 `UnitTestCommand` 共用 |
 
 > 本文档未覆盖的行为以 `f_app/src/**/*.cj` 为准（原 `f_app/doc/*.md` 的按主题摘录已删除，本 README 是唯一出处）。
+
+---
+
+## 其他公开 API
+
+以下声明未在上文展开，按「模块级 / 类型」分组列出（`extend` 里的成员归到被扩展的类型）；完整语义见 `src/` 下对应文件。
+
+- 模块级：`BuildCommand`（class）、`CleanUpdateCommand`（class）、`CountCommand`（class）、`HelpCommand`（class）、`ModuleCommand`（class）、`RestartCommand`（class）、`RunCommand`（class）、`ShutdownCommand`（class）、`TestCommand`（class）、`VersionCommand`（class）、`WorkspaceCommand`（class）

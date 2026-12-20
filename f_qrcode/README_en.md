@@ -31,7 +31,7 @@ Use it from the fountain repo with a path dependency:
   "fountain::f_qrcode" = { path = "../fountain/f_qrcode" }
 ```
 
-`f_qrcode/cjpm.toml` declares `f_base`, `f_svg` and `cangjie_tpc::charset4cj = "1.0.5"`; the module version matches the repository (`1.3.2029`).
+`f_qrcode/cjpm.toml` declares `f_base`, `f_svg` and `cangjie_tpc::charset4cj = "1.0.5"`; the module version matches the repository (`1.3.2030`).
 
 ## Standard coverage
 
@@ -383,3 +383,15 @@ Coverage: GF(256)/Reed-Solomon, BCH format/version info, Model 2 versions 1–40
 - Technical design: [`docs/技术文档.md`](docs/技术文档.md)
 - OpenSpec spec copy: [`doc/spec/add-f-qrcode/`](doc/spec/add-f-qrcode/)
 - Sample outputs: [`docs/samples/`](docs/samples/)
+
+---
+
+## Other public API
+
+The declarations below are not expanded above; they are grouped by module level and by type (members declared in `extend` blocks are listed under the extended type). See the corresponding files under `src/` for the full semantics.
+
+- Module level: `QrFrameTextPosition` (enum), `QrGradient` (class), `QrGradientKind` (enum), `QrGradientStop` (class), `QrStyleWarning` (struct)
+- `QrGradient`: `var cx: Float64 = 0.5`, `var cy: Float64 = 0.5`, `linear` (func), `radial` (func), `var stops: Array<QrGradientStop>`, `var x1: Float64 = 0.0`, `var x2: Float64 = 1.0`, `var y1: Float64 = 0.0`, `var y2: Float64 = 0.0`
+- `QrGradientStop`: `var offset: Float64`, `var opacity: Float64`
+- `QrLogo`: `var href: String`
+- `QrStyleWarning`: `let message: String`

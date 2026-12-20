@@ -18,7 +18,7 @@ Inside the module, the root package contains only the unified entry `QwenSvgDocu
 
 ## Install
 
-The module ships with the fountain repository; its version tracks the repository (currently `1.3.2029`):
+The module ships with the fountain repository; its version tracks the repository (currently `1.3.2030`):
 
 ```toml
 [dependencies]
@@ -127,3 +127,30 @@ let wav = code.toWav()
 | CodeVideo | `<animateTransform>` via `f_svg::SvgTimeline`; CSS `@keyframes` parsing and sampling, `steps()` and easing, frame rendering |
 | CodeLanguage | `<text>` typography extraction and rewrite; `data-glyph` glyphs, `ink` outlines, `median` strokes and a stroke guide SVG |
 | CodeAudio | `<audio>` / `<cosine>` / `<band>` parsing, q9 weights, C-DCT overlap-add synthesis, deterministic band noise, peak limiting, WAV output, MDCT encoding and packing, `AudioCodeBuilder` for tones / chords / band noise without PCM |
+
+---
+
+## Other public API
+
+The declarations below are not expanded above; they are grouped by module level and by type (members declared in `extend` blocks are listed under the extended type). See the corresponding files under `src/` for the full semantics.
+
+- `AudioBin`: `let bin: Int64`, `let q: Int64`
+- `AudioDecodeOptions`: `let noiseSeed: UInt64`, `let peakLimit: Bool`, `let peakThreshold: Float64`
+- `BandEnvelope`: `dbAt` (func)
+- `BandKnot`: `let db: Float64`, `let time: Float64`
+- `CodeAudio`: `bandCount` (func), `bands` (func), `baseGainDb` (func), `declaredSamples` (func), `frameCount` (func), `frames` (func), `noiseSeed` (func), `peakLimit` (func), `peakThreshold` (func), `profile` (func)
+- `CodeAudioEncodeOptions`: `let groupSize: Int64`, `let maxBins: Int64`
+- `CodeImage`: `elementById` (func), `gradients` (func), `groups` (func), `paths` (func), `setTransform` (func)
+- `CodeImageShape`: `let element: SvgElement`, `let fill: ?String`, `let id: ?String`, `let opacity: ?Float64`, `let stroke: ?String`, `let tag: String`, `let usesGradient: Bool`
+- `CodeLanguage`: `glyphById` (func), `strokeGuideSvg` (func)
+- `CodeLanguageGlyph`: `let character: String`, `let id: ?String`, `inkElementOrNone` (func), `inkPath` (func), `let transform: ?String`
+- `CodeLanguageStroke`: `let element: SvgElement`, `let order: Int64`, `let region: ?String`
+- `CodeLanguageText`: `let content: String`, `let element: SvgElement`, `let fill: ?String`, `let fontFamily: ?String`, `let fontSize: Float64`, `let letterSpacing: ?Float64`, `let x: Float64`, `let y: Float64`
+- `CodeVideo`: `animations` (func), `keyframeNames` (func), `warnings` (func)
+- `CosineFrame`: `let baseGainDb: Float64`, `binFrequency` (func), `entries` (func), `let gainOffsetDb: Float64`, `weight` (func)
+- `CssAnimation`: `let delay: Float64`, `let direction: String`, `let fillMode: String`, `let iterationCount: Float64`, `let name: String`, `let selector: String`, `let timingFunction: String`
+- `CssKeyframeStop`: `let declarations: HashMap<String, String>`, `let offset: Float64`, `valueOf` (func)
+- `CssKeyframesRule`: `let name: String`, `let stops: ArrayList<CssKeyframeStop>`
+- `QwenSvgDocument`: `audios` (func), `svgDocument` (func)
+- `QwenSvgException`: `let kind: QwenSvgErrorKind`
+- `QwenSvgSummary`: `let animations: Int64`, `let audioElements: Int64`, `let bands: Int64`, `let gradients: Int64`, `let groups: Int64`, `let keyframeRules: Int64`

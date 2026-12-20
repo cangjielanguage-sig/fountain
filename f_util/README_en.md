@@ -521,7 +521,7 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     public static let NAMESPACE_OID = parse('6ba7b812-9dad-11d1-80b4-00c04fd430c8')
     public static let NAMESPACE_X500 = parse('6ba7b814-9dad-11d1-80b4-00c04fd430c8')
     /** local constructor: both arguments and result live in the caller local region */
-    public exclave init(this @ local!, values: Array<Byte> @ local!)
+    exclave init(this @ local!, values: Array<Byte> @ local!)
     /**
      * Convert the UUID into a Data instance
      */
