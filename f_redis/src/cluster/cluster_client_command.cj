@@ -72,11 +72,11 @@ extend ClusterClient <: Command {
                                 throw AskRedirectException(re.message)
                             }
                             if (moved) {
-                                commandLog.info{"cluster MOVED slot ${slotForLog} -> ${newSlot} @ ${node} (redirect ${attempt}/${maxRedirects})"}
+                                commandLog.debug{"cluster MOVED slot ${slotForLog} -> ${newSlot} @ ${node} (redirect ${attempt}/${maxRedirects})"}
                                 updateSlot(newSlot, node)
                                 current = newSlot
                             } else {
-                                commandLog.info{"cluster ASK slot ${slotForLog} @ ${node} (redirect ${attempt}/${maxRedirects})"}
+                                commandLog.debug{"cluster ASK slot ${slotForLog} @ ${node} (redirect ${attempt}/${maxRedirects})"}
                                 return executeAsk(node, body)
                             }
                         case None => throw re

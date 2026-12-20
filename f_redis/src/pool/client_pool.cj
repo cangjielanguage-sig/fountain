@@ -333,7 +333,7 @@ public class ClientPool <: UnavailableSwitch {
             if (unavailable) {
                 log.warn{"node ${peer} marked unavailable in single-node pool"}
             } else {
-                log.info{"node ${peer} restored in single-node pool"}
+                log.debug{"node ${peer} restored in single-node pool"}
             }
         }
     }

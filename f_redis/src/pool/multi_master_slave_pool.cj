@@ -207,7 +207,7 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
             log.warn{"shard ${peer} marked unavailable in multi master-slave pool (kick=${kickUnavailable})"}
         }
         if (markedUp) {
-            log.info{"shard ${peer} restored in multi master-slave pool (kick=${kickUnavailable})"}
+            log.debug{"shard ${peer} restored in multi master-slave pool (kick=${kickUnavailable})"}
         }
         match (toClose) {
             case Some(p) => p.close()
