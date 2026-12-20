@@ -16,6 +16,7 @@
 | 静态哨兵与自愈 | `Redis.sentinel(shards: Array<MasterSlaves>)` 返回 `StaticSentinelClient`（不建控制连接）；动态 `SentinelClient` 支持 `startEventListener()`/`stopEventListener()` 订阅拓扑事件并定期全量刷新，`markUnavailable(peer, unavailable!)`/`isUnavailable(peer)` 手动开关节点可用性 |
 | 推送分发 | `SingleClient` 与 `ClientPool` 公开 `onPush((PushFrame) -> Unit)` 与 `droppedPushCount(): Int64`（覆盖 RESP3 `CLIENT TRACKING` 推送；池共享计数取主池与懒建阻塞池之和） |
 | 门面 | `Redis` 静态工厂（`fountain::f_redis.facade`）+ `MasterSlaves` 值对象，统一返回 `Command`；订阅走 `Redis.subscription(cfg)` / `Redis.multiSubscription(nodes)` 独立连接句柄 |
+| 诊断日志 | 经 `fountain::f_log`（`LoggerFactory`）输出建连/销毁、节点不可用与恢复、池替换、`MOVED`/`ASK`/`CLUSTERDOWN` 刷新等诊断日志；未配置 appender 时不输出 |
 
 ### 命令层语义约定
 

@@ -19,6 +19,7 @@ import std.collection.{ArrayList, HashMap, HashSet}
 import std.sync.*
 import std.time.*
 import std.convert.*
+import fountain::f_log.*
 import fountain::f_base.UnsafeData
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.config.{EndpointConfig, GroupOptions}
@@ -59,6 +60,7 @@ public class BroadcastResult {
 }
 
 public class MultiPool <: UnavailableSwitch {
+    private static let log = LoggerFactory.getLogger('fountain::f_redis.pool')
     private let ring = HashRing()
     let pools = HashMap<String, ClientPool>()
     private let initSize: Int64
@@ -101,6 +103,7 @@ public class MultiPool <: UnavailableSwitch {
         for (cfg in configs) {
             addNode(cfg)
         }
+        log.debug("multi pool created with ${configs.size} node(s)")
     }
 
     func addNode(config: EndpointConfig): Unit {
@@ -173,6 +176,8 @@ public class MultiPool <: UnavailableSwitch {
         var toClose: ?ClientPool = None
         var buildCfg: ?EndpointConfig = None
         var shouldKick = false
+        var markedDown = false
+        var markedUp = false
         synchronized(mutex) {
             if (closed.load()) {
                 throw ConnectionException("multi pool is closed")
@@ -185,6 +190,7 @@ public class MultiPool <: UnavailableSwitch {
                     return
                 }
                 downNodes.add(peer)
+                markedDown = true
                 if (kickUnavailable) {
                     ring.removeNode(peer)
                     match (pools.get(peer)) {
@@ -204,9 +210,16 @@ public class MultiPool <: UnavailableSwitch {
                     return
                 }
                 downNodes.remove(peer)
+                markedUp = true
                 buildCfg = Some(nodeConfigs[peer])
                 shouldKick = kickUnavailable
             }
+        }
+        if (markedDown) {
+            log.warn("node ${peer} marked unavailable in multi pool (kick=${kickUnavailable})")
+        }
+        if (markedUp) {
+            log.info("node ${peer} restored in multi pool (kick=${kickUnavailable})")
         }
         match (toClose) {
             case Some(p) => p.close()
@@ -609,5 +622,6 @@ public class MultiPool <: UnavailableSwitch {
         for (p in snapshot) {
             p.close()
         }
+        log.debug("multi pool closed (${snapshot.size} node pool(s))")
     }
 }

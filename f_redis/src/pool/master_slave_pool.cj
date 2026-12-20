@@ -19,6 +19,7 @@ import std.collection.{ArrayList, HashMap}
 import fountain::f_base.ExtendThreadLocal
 import std.sync.*
 import std.time.*
+import fountain::f_log.*
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.{ConnectionException, PoolExhaustedException, RedisErrorException, UnavailableNodeException}
@@ -60,6 +61,7 @@ protected class ActiveSnapshot {
  * 主从池：只为当前 active 节点建普通池；从节点池在首次读分流时懒建。
  */
 public class MasterSlavePool <: UnavailableSwitch {
+    private static let log = LoggerFactory.getLogger('fountain::f_redis.pool')
     private let state: AtomicReference<ActiveSnapshot>
     private let hosts: HashMap<String, MasterSlave>
     private let configs: HashMap<String, EndpointConfig>
@@ -148,6 +150,7 @@ public class MasterSlavePool <: UnavailableSwitch {
             }
         }
         this.replicaOrder = order
+        log.debug("master-slave pool created: active=${firstKey}, replicas=${slaves.size}")
     }
 
     private func buildPool(cfg: EndpointConfig): ClientPool {
@@ -185,6 +188,7 @@ public class MasterSlavePool <: UnavailableSwitch {
                     return existing
                 case None =>
                     replicaPools[rk] = built
+                    log.debug("replica pool created in master-slave pool: ${rk}")
                     return built
             }
         }
@@ -313,7 +317,14 @@ public class MasterSlavePool <: UnavailableSwitch {
             if (peer != activeNode()) {
                 throw RedisErrorException("unknown or non-active node in master-slave group: " + peer)
             }
-            primaryDown.store(unavailable)
+            if (primaryDown.load() != unavailable) {
+                primaryDown.store(unavailable)
+                if (unavailable) {
+                    log.warn("node ${peer} marked unavailable in master-slave pool")
+                } else {
+                    log.info("node ${peer} restored in master-slave pool")
+                }
+            }
         }
     }
 
@@ -339,6 +350,7 @@ public class MasterSlavePool <: UnavailableSwitch {
                 case Some(c) => c
                 case None => throw RedisErrorException("unknown node in master-slave group: " + key)
             }
+            let oldActive = activeNode()
             let next = buildPool(cfg)
             var previous: ?ClientPool = None
             var staleReplica: ?ClientPool = None
@@ -371,6 +383,7 @@ public class MasterSlavePool <: UnavailableSwitch {
                 accepted = true
             }
             if (accepted) {
+                log.info("master-slave active switched ${oldActive} -> ${key}")
                 match (staleReplica) {
                     case Some(p) => p.close()
                     case None => ()
@@ -485,5 +498,6 @@ public class MasterSlavePool <: UnavailableSwitch {
         for (rp in replicas) {
             rp.close()
         }
+        log.debug("master-slave pool closed (last active=${st.key})")
     }
 }

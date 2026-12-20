@@ -15,7 +15,7 @@ limitations under the License.
  */
 package fountain::f_redis.exception
 
-import fountain::f_base.BaseException
+import fountain::f_exception.BaseException
 
 /**
  * f_redis 全部异常的基类。上层只需 `catch (e: BaseException)` 即可兜住本模块异常。

@@ -18,6 +18,7 @@ package fountain::f_redis.facade
 import std.collection.ArrayList
 import std.sync.AtomicBool
 import std.time.*
+import fountain::f_log.*
 import fountain::f_redis.cluster.ClusterClient
 import fountain::f_redis.command.Command
 import fountain::f_redis.config.EndpointConfig
@@ -59,10 +60,11 @@ public class MasterSlaves {
 
 /** 单主拓扑忽略 `kickUnavailable` 时全局只提示一次，避免每次构造刷屏。 */
 private let kickIgnoredNotified = AtomicBool(false)
+private let facadeLog = LoggerFactory.getLogger('fountain::f_redis.facade')
 
 private func notifyKickIgnoredOnce(): Unit {
     if (kickIgnoredNotified.compareAndSwap(false, true)) {
-        println("[f_redis] kickUnavailable 仅在多主拓扑生效，单主/集群拓扑忽略")
+        facadeLog.warn("[f_redis] kickUnavailable 仅在多主拓扑生效，单主/集群拓扑忽略")
     }
 }
 

@@ -8,10 +8,10 @@ rect.c:hover{stroke:#0f172a;stroke-width:1.6}
 <text x="26" y="32" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#0f172a">fountain 模块依赖矩阵 / Module dependency matrix</text>
 <text x="26" y="56" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" fill="#475569">行 = 依赖方，列 = 被依赖方；两轴同一顺序（按依赖层级：基础层在左上）⇒ 依赖只落在对角线右上侧</text>
 <text x="26" y="72" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#94a3b8">Rows are dependents, columns are dependencies; both axes share one order (foundation top-left) ⇒ all cells sit above the diagonal</text>
-<text x="26" y="94" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" fill="#475569">67 个模块 / 352 条依赖（都是「已声明且源码里 import 了对方 API」）；声明了但未引用对方 API 的 40 条、间接可达关系都不画；不含示例应用</text>
-<text x="26" y="110" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#94a3b8">67 modules / 352 dependencies (each imports the required API); 40 declared-but-unused edges are not drawn; demo apps excluded</text>
-<text x="26" y="132" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" fill="#475569">彩色格 = 该行 API 引用量前三的依赖（157 格；色相 = 依赖方、深浅 = 引用量）；浅灰格 = 其余依赖（195 格）；列名下边的数字 = 该模块被依赖次数</text>
-<text x="26" y="148" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#94a3b8">Colored cells = the 3 most-called deps of that row (157); pale = the rest (195); the number under each column name = in-degree</text>
+<text x="26" y="94" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" fill="#475569">67 个模块 / 354 条依赖（都是「已声明且源码里 import 了对方 API」）；声明了但未引用对方 API 的 38 条、间接可达关系都不画；不含示例应用</text>
+<text x="26" y="110" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#94a3b8">67 modules / 354 dependencies (each imports the required API); 38 declared-but-unused edges are not drawn; demo apps excluded</text>
+<text x="26" y="132" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" fill="#475569">彩色格 = 该行 API 引用量前三的依赖（157 格；色相 = 依赖方、深浅 = 引用量）；浅灰格 = 其余依赖（197 格）；列名下边的数字 = 该模块被依赖次数</text>
+<text x="26" y="148" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#94a3b8">Colored cells = the 3 most-called deps of that row (157); pale = the rest (197); the number under each column name = in-degree</text>
 <path d="M142,1506 L1348,1506 L1348,300 Z" fill="#f1f5f9" stroke="none"/>
 <path d="M142,300 v1206" stroke="#cbd5e1" stroke-width="1.2"/>
 <path d="M142,300 h1206" stroke="#cbd5e1" stroke-width="1.2"/>
@@ -397,12 +397,16 @@ f_health depends on f_log (direct dependency, 8.5 API references (top 3))</title
 f_hydra depends on f_base (direct dependency, 504.5 API references (top 3))</title></rect>
 <rect class="c" x="755" y="1039" width="16" height="16" rx="3" fill="#3e43d2" stroke="#ffffff" stroke-width="0.5"><title>f_hydra 依赖 f_store（直接依赖，源码里已引用对方 API，引用 193.5 次（前三））
 f_hydra depends on f_store (direct dependency, 193.5 API references (top 3))</title></rect>
-<rect class="c" x="143" y="1057" width="16" height="16" rx="3" fill="#9c4325" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_base（直接依赖，源码里已引用对方 API，引用 3239.7 次（前三））
-f_redis depends on f_base (direct dependency, 3239.7 API references (top 3))</title></rect>
-<rect class="c" x="539" y="1057" width="16" height="16" rx="3" fill="#bc512c" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_data（直接依赖，源码里已引用对方 API，引用 2409.7 次（前三））
-f_redis depends on f_data (direct dependency, 2409.7 API references (top 3))</title></rect>
-<rect class="c" x="737" y="1057" width="16" height="16" rx="3" fill="#bc512c" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_pool（直接依赖，源码里已引用对方 API，引用 1189.7 次（前三））
-f_redis depends on f_pool (direct dependency, 1189.7 API references (top 3))</title></rect>
+<rect class="c" x="143" y="1057" width="16" height="16" rx="3" fill="#9c4325" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_base（直接依赖，源码里已引用对方 API，引用 3205 次（前三））
+f_redis depends on f_base (direct dependency, 3205 API references (top 3))</title></rect>
+<rect class="c" x="539" y="1057" width="16" height="16" rx="3" fill="#bc512c" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_data（直接依赖，源码里已引用对方 API，引用 2407 次（前三））
+f_redis depends on f_data (direct dependency, 2407 API references (top 3))</title></rect>
+<rect class="c" x="233" y="1057" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_exception（直接依赖，源码里已引用对方 API，引用 1 次（未进前三））
+f_redis depends on f_exception (direct dependency, 1 API references (not in top 3))</title></rect>
+<rect class="c" x="701" y="1057" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_log（直接依赖，源码里已引用对方 API，引用 710.5 次（未进前三））
+f_redis depends on f_log (direct dependency, 710.5 API references (not in top 3))</title></rect>
+<rect class="c" x="737" y="1057" width="16" height="16" rx="3" fill="#bc512c" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_pool（直接依赖，源码里已引用对方 API，引用 1187.5 次（前三））
+f_redis depends on f_pool (direct dependency, 1187.5 API references (top 3))</title></rect>
 <rect class="c" x="647" y="1057" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_util（直接依赖，源码里已引用对方 API，引用 782 次（未进前三））
 f_redis depends on f_util (direct dependency, 782 API references (not in top 3))</title></rect>
 <rect class="c" x="719" y="1075" width="16" height="16" rx="3" fill="#9de8c6" stroke="#ffffff" stroke-width="0.5"><title>fboot 依赖 f_app（直接依赖，源码里已引用对方 API，引用 2 次（前三））
@@ -870,7 +874,7 @@ fprobe depends on f_tui (direct dependency, 162.8 API references (not in top 3))
 <text x="222.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">1</text>
 <text x="134" y="402.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="end" font-weight="700">f_exception</text>
 <text x="244.0" y="274" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="start" transform="rotate(-90 244.0 274)" font-weight="700">f_exception</text>
-<text x="240.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">18</text>
+<text x="240.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">19</text>
 <text x="134" y="420.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="end">f_random</text>
 <text x="262.0" y="274" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="start" transform="rotate(-90 262.0 274)">f_random</text>
 <text x="258.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">8</text>
@@ -948,7 +952,7 @@ fprobe depends on f_tui (direct dependency, 162.8 API references (not in top 3))
 <text x="690.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">3</text>
 <text x="134" y="870.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="end" font-weight="700">f_log</text>
 <text x="712.0" y="274" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="start" transform="rotate(-90 712.0 274)" font-weight="700">f_log</text>
-<text x="708.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">23</text>
+<text x="708.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">24</text>
 <text x="134" y="888.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="end" font-weight="700">f_app</text>
 <text x="730.0" y="274" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="start" transform="rotate(-90 730.0 274)" font-weight="700">f_app</text>
 <text x="726.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">12</text>
