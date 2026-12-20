@@ -503,7 +503,7 @@ public struct UUID <: Hashable & LocalComparable<UUID> & ToString & Parsable<UUI
     public static let NAMESPACE_OID = parse('6ba7b812-9dad-11d1-80b4-00c04fd430c8')
     public static let NAMESPACE_X500 = parse('6ba7b814-9dad-11d1-80b4-00c04fd430c8')
     /** local 构造：参数与结果都在调用方 local 区域 */
-    public exclave init(this @ local!, values: Array<Byte> @ local!)
+    exclave init(this @ local!, values: Array<Byte> @ local!)
     /**
      * UUID转Data实例
      */

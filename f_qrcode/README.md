@@ -31,7 +31,7 @@ f_qrcode
   "fountain::f_qrcode" = { path = "../fountain/f_qrcode" }
 ```
 
-`f_qrcode/cjpm.toml` 已声明 `f_base`、`f_svg` 与 `cangjie_tpc::charset4cj = "1.0.5"`；模块版本与仓库一致（当前 `1.3.2029`）。
+`f_qrcode/cjpm.toml` 已声明 `f_base`、`f_svg` 与 `cangjie_tpc::charset4cj = "1.0.5"`；模块版本与仓库一致（当前 `1.3.2030`）。
 
 ## 标准覆盖
 
@@ -383,3 +383,15 @@ cjpm test
 - 技术文档：[`docs/技术文档.md`](docs/技术文档.md)
 - OpenSpec 规格副本：[`doc/spec/add-f-qrcode/`](doc/spec/add-f-qrcode/)
 - 示例结果：[`docs/samples/`](docs/samples/)
+
+---
+
+## 其他公开 API
+
+以下声明未在上文展开，按「模块级 / 类型」分组列出（`extend` 里的成员归到被扩展的类型）；完整语义见 `src/` 下对应文件。
+
+- 模块级：`QrFrameTextPosition`（enum）、`QrGradient`（class）、`QrGradientKind`（enum）、`QrGradientStop`（class）、`QrStyleWarning`（struct）
+- `QrGradient`：`var cx: Float64 = 0.5`、`var cy: Float64 = 0.5`、`linear`（func）、`radial`（func）、`var stops: Array<QrGradientStop>`、`var x1: Float64 = 0.0`、`var x2: Float64 = 1.0`、`var y1: Float64 = 0.0`、`var y2: Float64 = 0.0`
+- `QrGradientStop`：`var offset: Float64`、`var opacity: Float64`
+- `QrLogo`：`var href: String`
+- `QrStyleWarning`：`let message: String`

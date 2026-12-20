@@ -80,7 +80,7 @@ Application name and banner:
 | `unittest` | `fboot unittest` | Run `cjpm test` sequentially for every module under the working directory: if `.modules` exists, select modules from `[include]` (minus `[exclude]`); otherwise if `[include]` is absent, take all modules except `[exclude]`; if neither is specified or `.modules` is missing, run all modules. Modules run in ascending name order; after a module fails, the remaining modules still run, and the first non-zero exit code is returned |
 | `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments] [--ignoreTests] [--ignoreDemos]` | Count per module: a module root is a directory whose `cjpm.toml` contains `[package]` (workspace manifests are not modules; nested modules are counted separately and not included in their parent); each module reports packages (the module's `src` and its subdirectories), files and lines (by `--ext=cj` by default; pure bracket lines, comments, tests/demos can be ignored), printed in ascending order of lines (ties by module name ascending), followed by the totals of packages/files/lines, module count and elapsed time; directories whose path contains `/.worktrees/` or `/.autocode/` are skipped; when the given path contains no module, the path itself is counted as a single module |
 | `version` | `fboot version [x.y.z] [msg] [tag [tagmsg]]` | See 3.7 (used to manage fountain itself) |
-| `help` | `fboot help` | Print the help text (the descriptions of the built-in commands are hard-coded in `App.cj` and differ slightly from this section: it does not contain `test`, and the `module` entry says "the current directory" while it actually modifies the parent directory) |
+| `help` | `fboot help` | Print the help text (the descriptions of the built-in commands are hard-coded in `HelpCommand.cj` and differ slightly from this section: it does not contain `test`, the `module` entry says "the current directory" while it actually modifies the parent directory, and `unittest` is included) |
 | `pub` | `fboot pub <x.y.z> [--skip-lint] [--skip-test]` | A subcommand registered by `PublishCommand`, see section 6 |
 | `randhex` | `fboot randhex <n>` | Registered by `RandHexCommand`: prints an `n`-digit random lower-case hexadecimal string (`RandomString().randomLowerHex(n)`) |
 
@@ -237,7 +237,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 # Lines starting with # are comments
 
 [exclude]
-# These are ignored modules; only one of [include] and [exclude] may be given
+# These are ignored modules; they are removed from include
 
 [detention]
 # The modules here are not published but temporarily retained; unfinished module names can be put here so that,
@@ -277,8 +277,16 @@ The following symbols are package-visible (internal) and are listed here to make
 | --- | --- |
 | `internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> Initializer>)` | Determine the target path (`confirmTargetPath`) → choose the extension by platform (Windows `.dll` / macOS `.dylib` / others `.so`; the library search path variable is not actually set) → when `dynamic` is true, recursively scan and `PackageInfo.load` the libraries whose file names match `^lib.*(<value of --dylibPattern>\|.+_stAtIc__).*$` → call `InitializerCollection.initialize()` → register `ExitCallbacks.toExitGracefully()`. Note that the extraction of `--dylibPattern` (`extractPattern`) is "take the next index after the first non-`--dylibPattern=` argument" and then slice ⇒ only the form "the regex immediately follows the first positional argument" works; omitting `PATH` or giving no positional argument causes an out-of-bounds index |
 | `internal const APP_STATIC_RESOURCE_SUFFIX = '_stAtIc__'` | Fixed suffix of the version module; the `<module name>_stAtIc__` generated during the `build` stage is loaded together with the main library to carry `AppVersion` |
-| `internal func confirmTargetPath(args: Array<String>): Path` | When `args[1]` does not start with `-` it is taken as the path (created if it does not exist), otherwise the current working directory is used; returns the normalized absolute path |
+| `internal func confirmTargetPath(args: Array<String>): Path` | The passed `args` no longer include the subcommand name; when `args[0]` does not start with `-` it is taken as the path (created if it does not exist), otherwise the current working directory is used; returns the normalized absolute path |
 | `internal let log` | `LoggerFactory.getLogger<App>()` |
 | `internal func parseModulesSelection / resolveModulesSelection / allModules` | `.modules` parsing (include/exclude/detention, `.` mapping, missing file yields an empty selection), include validation and module selection, and top-level module discovery under the working directory (directories containing `cjpm.toml`; hidden directories skipped); shared by `PublishCommand` and `UnitTestCommand` |
 
 > Behavior not covered by this document follows `f_app/src/**/*.cj` (the previous topic-based excerpts under `f_app/doc/*.md` have been deleted; this README is the only source).
+
+---
+
+## Other public API
+
+The declarations below are not expanded above; they are grouped by module level and by type (members declared in `extend` blocks are listed under the extended type). See the corresponding files under `src/` for the full semantics.
+
+- Module level: `BuildCommand` (class), `CleanUpdateCommand` (class), `CountCommand` (class), `HelpCommand` (class), `ModuleCommand` (class), `RestartCommand` (class), `RunCommand` (class), `ShutdownCommand` (class), `TestCommand` (class), `VersionCommand` (class), `WorkspaceCommand` (class)
