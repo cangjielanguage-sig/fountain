@@ -49,30 +49,34 @@ extend ClusterClient <: Command {
                     let msg = re.message
                     if (msg.startsWith("CLUSTERDOWN")) {
                         redirects += 1
+                        let slotForLog = current
+                        let attempt = redirects
                         if (redirects > maxRedirects) {
-                            commandLog.warn("cluster CLUSTERDOWN redirect limit exceeded on slot ${current}: ${msg}")
+                            commandLog.warn{"cluster CLUSTERDOWN redirect limit exceeded on slot ${slotForLog}: ${msg}"}
                             throw re
                         }
-                        commandLog.warn("cluster CLUSTERDOWN on slot ${current}, refreshing slot table (redirect ${redirects}/${maxRedirects})")
+                        commandLog.warn{"cluster CLUSTERDOWN on slot ${slotForLog}, refreshing slot table (redirect ${attempt}/${maxRedirects})"}
                         refreshSlots()
                         continue
                     }
                     match (parseRedirect(msg)) {
                         case Some((moved, newSlot, node)) =>
                             redirects += 1
+                            let slotForLog = current
+                            let attempt = redirects
                             if (redirects > maxRedirects) {
-                                commandLog.warn("cluster redirect limit exceeded on slot ${current}: ${msg}")
+                                commandLog.warn{"cluster redirect limit exceeded on slot ${slotForLog}: ${msg}"}
                                 if (moved) {
                                     throw MovedRedirectException(re.message)
                                 }
                                 throw AskRedirectException(re.message)
                             }
                             if (moved) {
-                                commandLog.info("cluster MOVED slot ${current} -> ${newSlot} @ ${node} (redirect ${redirects}/${maxRedirects})")
+                                commandLog.info{"cluster MOVED slot ${slotForLog} -> ${newSlot} @ ${node} (redirect ${attempt}/${maxRedirects})"}
                                 updateSlot(newSlot, node)
                                 current = newSlot
                             } else {
-                                commandLog.info("cluster ASK slot ${current} @ ${node} (redirect ${redirects}/${maxRedirects})")
+                                commandLog.info{"cluster ASK slot ${slotForLog} @ ${node} (redirect ${attempt}/${maxRedirects})"}
                                 return executeAsk(node, body)
                             }
                         case None => throw re

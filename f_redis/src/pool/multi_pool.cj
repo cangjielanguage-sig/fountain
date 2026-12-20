@@ -103,7 +103,7 @@ public class MultiPool <: UnavailableSwitch {
         for (cfg in configs) {
             addNode(cfg)
         }
-        log.debug("multi pool created with ${configs.size} node(s)")
+        log.debug{"multi pool created with ${configs.size} node(s)"}
     }
 
     func addNode(config: EndpointConfig): Unit {
@@ -216,10 +216,10 @@ public class MultiPool <: UnavailableSwitch {
             }
         }
         if (markedDown) {
-            log.warn("node ${peer} marked unavailable in multi pool (kick=${kickUnavailable})")
+            log.warn{"node ${peer} marked unavailable in multi pool (kick=${kickUnavailable})"}
         }
         if (markedUp) {
-            log.info("node ${peer} restored in multi pool (kick=${kickUnavailable})")
+            log.info{"node ${peer} restored in multi pool (kick=${kickUnavailable})"}
         }
         match (toClose) {
             case Some(p) => p.close()
@@ -622,6 +622,6 @@ public class MultiPool <: UnavailableSwitch {
         for (p in snapshot) {
             p.close()
         }
-        log.debug("multi pool closed (${snapshot.size} node pool(s))")
+        log.debug{"multi pool closed (${snapshot.size} node pool(s))"}
     }
 }

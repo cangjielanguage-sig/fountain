@@ -150,7 +150,7 @@ public class MasterSlavePool <: UnavailableSwitch {
             }
         }
         this.replicaOrder = order
-        log.debug("master-slave pool created: active=${firstKey}, replicas=${slaves.size}")
+        log.debug{"master-slave pool created: active=${firstKey}, replicas=${slaves.size}"}
     }
 
     private func buildPool(cfg: EndpointConfig): ClientPool {
@@ -188,7 +188,7 @@ public class MasterSlavePool <: UnavailableSwitch {
                     return existing
                 case None =>
                     replicaPools[rk] = built
-                    log.debug("replica pool created in master-slave pool: ${rk}")
+                    log.debug{"replica pool created in master-slave pool: ${rk}"}
                     return built
             }
         }
@@ -320,9 +320,9 @@ public class MasterSlavePool <: UnavailableSwitch {
             if (primaryDown.load() != unavailable) {
                 primaryDown.store(unavailable)
                 if (unavailable) {
-                    log.warn("node ${peer} marked unavailable in master-slave pool")
+                    log.warn{"node ${peer} marked unavailable in master-slave pool"}
                 } else {
-                    log.info("node ${peer} restored in master-slave pool")
+                    log.info{"node ${peer} restored in master-slave pool"}
                 }
             }
         }
@@ -383,7 +383,7 @@ public class MasterSlavePool <: UnavailableSwitch {
                 accepted = true
             }
             if (accepted) {
-                log.info("master-slave active switched ${oldActive} -> ${key}")
+                log.info{"master-slave active switched ${oldActive} -> ${key}"}
                 match (staleReplica) {
                     case Some(p) => p.close()
                     case None => ()
@@ -498,6 +498,6 @@ public class MasterSlavePool <: UnavailableSwitch {
         for (rp in replicas) {
             rp.close()
         }
-        log.debug("master-slave pool closed (last active=${st.key})")
+        log.debug{"master-slave pool closed (last active=${st.key})"}
     }
 }

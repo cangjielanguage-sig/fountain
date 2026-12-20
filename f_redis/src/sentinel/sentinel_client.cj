@@ -212,10 +212,10 @@ public class SentinelClient {
                     let r = Resp(sentinelConfigs[i])
                     control = Some(r)
                     ctrlIdx = i
-                    log.debug("sentinel control connected: ${sentinelConfigs[i].peer()} (master=${masterName})")
+                    log.debug{"sentinel control connected: ${sentinelConfigs[i].peer()} (master=${masterName})"}
                     return
                 } catch (e: Exception) {
-                    log.debug("sentinel control unreachable: ${sentinelConfigs[i].peer()}: ${e.message}")
+                    log.warn(e){"sentinel control unreachable: ${sentinelConfigs[i].peer()}"}
                     lastError = e
                 }
             }
@@ -223,7 +223,7 @@ public class SentinelClient {
                 case Some(e) => e.message
                 case None => "empty"
             }
-            log.warn("no sentinel reachable (master=${masterName}): ${reason}")
+            log.warn{"no sentinel reachable (master=${masterName}): ${reason}"}
             throw ConnectionException("no sentinel reachable: " + reason)
         }
     }
@@ -253,7 +253,7 @@ public class SentinelClient {
                     }
                     return control.getOrThrow().execute("SENTINEL", args, timeout: timeout)
                 } catch (e: Exception) {
-                    log.debug("sentinel command failed on ${cfg.peer()}: ${e.message}")
+                    log.warn(e){"sentinel command failed on ${cfg.peer()}"}
                     lastError = e
                     match (control) {
                         case Some(old) => old.close()
@@ -355,7 +355,7 @@ public class SentinelClient {
                 }
                 if (!degraded && dataPool.isSome() && sig.size > 0 &&
                     sig == topologySignature && MonoTime.now() - lastBuildAt < debounceWindow) {
-                    log.debug("sentinel refreshShard debounced (master=${masterName})")
+                    log.debug{"sentinel refreshShard debounced (master=${masterName})"}
                     return
                 }
             }
@@ -415,7 +415,7 @@ public class SentinelClient {
         let built = try {
             buildShard()
         } catch (e: Exception) {
-            log.warn("sentinel data pool rebuild failed (master=${masterName}): ${e.message}")
+            log.warn(e){"sentinel data pool rebuild failed (master=${masterName})"}
             synchronized(poolMutex) {
                 if (!closed.load()) {
                     lastRebuildFailedAt = Some(MonoTime.now())
@@ -453,7 +453,7 @@ public class SentinelClient {
         if (let Some(prev) <- old) {
             prev.close()
         }
-        log.info("sentinel data pool rebuilt (master=${masterName}): active=${built.activeAddr}, degraded=${built.degraded}")
+        log.info{"sentinel data pool rebuilt (master=${masterName}): active=${built.activeAddr}, degraded=${built.degraded}"}
         return built.pool
     }
 
@@ -727,7 +727,7 @@ public class SentinelClient {
                             lastBuildAt = MonoTime.now()
                             topologySignature = sig
                         }
-                        log.info("sentinel syncMaster switched active to ${target} (master=${masterName})")
+                        log.info{"sentinel syncMaster switched active to ${target} (master=${masterName})"}
                         return true
                     }
                 case None => ()
@@ -981,9 +981,9 @@ public class SentinelClient {
                 if (let Some(cp) <- oldCp) {
                     cp.close()
                 }
-                log.warn("sentinel node ${peer} marked unavailable: replaced by placeholder")
+                log.warn{"sentinel node ${peer} marked unavailable: replaced by placeholder"}
             } else if (mode == 3) {
-                log.info("sentinel node ${peer} restored (unavailable=${unavailable}), rebuilding data pool")
+                log.info{"sentinel node ${peer} restored (unavailable=${unavailable}), rebuilding data pool"}
                 let _ = rebuildUnderGuard()
             }
         }
@@ -1104,7 +1104,7 @@ public class SentinelClient {
                 case None => ()
             }
         }
-        log.debug("sentinel client closed (master=${masterName})")
+        log.debug{"sentinel client closed (master=${masterName})"}
     }
 
     private func requiredText(reply: Reply, what: String): String {

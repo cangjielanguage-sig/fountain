@@ -119,7 +119,7 @@ public class ClientPool <: UnavailableSwitch {
             .setCheckInterval(100 * Duration.millisecond)
             .setMaxWaiting(maxWait)
             .build()
-        log.debug("client pool created for ${this.endpoint} (init=${initSize}, min=${minSize}, max=${maxSize})")
+        log.debug{"client pool created for ${this.endpoint} (init=${initSize}, min=${minSize}, max=${maxSize})"}
     }
 
     /** 普通池：预热 5 条、允许排队等待。 */
@@ -177,7 +177,7 @@ public class ClientPool <: UnavailableSwitch {
                 }
                 blocking = Some(bp)
                 blockingReady.store(true)
-                log.debug("blocking pool created for ${endpoint} (max=4, borrowTimeout=100ms)")
+                log.debug{"blocking pool created for ${endpoint} (max=4, borrowTimeout=100ms)"}
             }
         }
         return blocking.getOrThrow()
@@ -317,7 +317,7 @@ public class ClientPool <: UnavailableSwitch {
      */
     public func releaseClientAfterFailure(client: SingleClient): Unit {
         if (!client.isAlive()) {
-            log.debug("connection to ${endpoint} failed liveness check after error, closing")
+            log.debug{"connection to ${endpoint} failed liveness check after error, closing"}
             client.close()
         }
         pool.giveBack(client)
@@ -331,9 +331,9 @@ public class ClientPool <: UnavailableSwitch {
         if (primaryDown.load() != unavailable) {
             primaryDown.store(unavailable)
             if (unavailable) {
-                log.warn("node ${peer} marked unavailable in single-node pool")
+                log.warn{"node ${peer} marked unavailable in single-node pool"}
             } else {
-                log.info("node ${peer} restored in single-node pool")
+                log.info{"node ${peer} restored in single-node pool"}
             }
         }
     }
@@ -377,6 +377,6 @@ public class ClientPool <: UnavailableSwitch {
                 b.awaitTermination(timeout: 2 * Duration.second)
             case None => ()
         }
-        log.debug("client pool closed for ${endpoint}")
+        log.debug{"client pool closed for ${endpoint}"}
     }
 }
