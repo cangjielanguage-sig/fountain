@@ -51,24 +51,24 @@ f_xml
 f_zip
 f_excel
 f_rule
-f_probe
-f_tui
-f_hydra
-fhydra
 f_a2a
+f_hydra
 f_llm
+f_redis
 fboot
 fmq
 fdbm
+fhydra
 f_svg
-f_qwensvg
 f_chart
 f_qrcode
+f_qwensvg
+f_probe
+f_tui
 fprobe
 .
 
 [exclude]
-f_redis
 
 [detention]
 fleet
