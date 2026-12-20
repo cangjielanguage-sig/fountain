@@ -16,6 +16,7 @@ Redis client in Cangjie: RESP3, a unified `Command` interface (599 commands), si
 | Static sentinel & recovery | `Redis.sentinel(shards: Array<MasterSlaves>)` returns `StaticSentinelClient` without a control connection; dynamic `SentinelClient` supports `startEventListener()`/`stopEventListener()` topology events plus periodic full refresh, and manual `markUnavailable(peer, unavailable!)`/`isUnavailable(peer)` |
 | Push dispatch | `SingleClient` and `ClientPool` expose `onPush((PushFrame) -> Unit)` and `droppedPushCount(): Int64` (covering RESP3 `CLIENT TRACKING` pushes; pool counts aggregate main + lazily built blocking connections) |
 | Facade | `Redis` static factories (`fountain::f_redis.facade`) + `MasterSlaves` value type, all returning `Command`; subscriptions use `Redis.subscription(cfg)` / `Redis.multiSubscription(nodes)` dedicated-connection handles |
+| Diagnostics | Diagnostic logs via `fountain::f_log` (`LoggerFactory`): connect/close, node unavailable/restored, pool replacement, and `MOVED`/`ASK`/`CLUSTERDOWN` refresh; silent when no appender is configured |
 
 ### Semantics of the command layer
 

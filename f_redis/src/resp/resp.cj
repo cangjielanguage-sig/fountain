@@ -19,6 +19,7 @@ import std.collection.ArrayList
 import std.net.TcpSocket
 import std.sync.{AtomicBool, AtomicInt64, Mutex}
 import std.time.*
+import fountain::f_log.*
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.ConnectionException
 import fountain::f_redis.exception.RedisErrorException
@@ -38,6 +39,7 @@ protected class Resp <: Resource {
     private let pushMutex = Mutex()
     private var pushHandler: ?(PushFrame) -> Unit = None
     private let droppedPush = AtomicInt64(0)
+    private static let log = LoggerFactory.getLogger('fountain::f_redis.resp')
 
     protected init(config: EndpointConfig) {
         this.peer = config.peer()
@@ -50,6 +52,7 @@ protected class Resp <: Resource {
             } catch (_: Exception) {
             }
             this.closed.store(true)
+            log.warn("connect failed ${peer}: ${e.message}")
             throw ConnectionException(peer + " connect failed: " + e.message, e)
         }
         try {
@@ -70,6 +73,8 @@ protected class Resp <: Resource {
             if (this.proto == RespProtocol.Resp2) {
                 this.decoder = Resp2Decoder()
             }
+            let protoName = if (this.proto == RespProtocol.Resp2) { "RESP2" } else { "RESP3" }
+            log.debug("connected ${peer} (${protoName})")
         } catch (e: Exception) {
             closeSocket()
             if (let ce: ConnectionException <- e) {
@@ -78,6 +83,7 @@ protected class Resp <: Resource {
             if (let re: RedisErrorException <- e) {
                 throw re
             }
+            log.warn("handshake failed ${peer}: ${e.message}")
             throw ConnectionException(peer + " handshake failed: " + e.message, e)
         }
     }
@@ -100,6 +106,7 @@ protected class Resp <: Resource {
             this.socket.write(encodeCommand(command, args))
         } catch (e: Exception) {
             closeSocket()
+            log.warn("write failed ${peer}: ${e.message}")
             throw ConnectionException(peer + " write failed: " + e.message, e)
         }
         let reply = readWithTimeout(timeout)
@@ -115,6 +122,7 @@ protected class Resp <: Resource {
             this.socket.write(encodeCommandBytes(command, args))
         } catch (e: Exception) {
             closeSocket()
+            log.warn("write failed ${peer}: ${e.message}")
             throw ConnectionException(peer + " write failed: " + e.message, e)
         }
         let reply = readWithTimeout(timeout)
@@ -147,6 +155,7 @@ protected class Resp <: Resource {
             this.socket.write(encodeCommand(command, args))
         } catch (e: Exception) {
             closeSocket()
+            log.warn("write failed ${peer}: ${e.message}")
             throw ConnectionException(peer + " write failed: " + e.message, e)
         }
     }
@@ -170,10 +179,12 @@ protected class Resp <: Resource {
                 n = this.socket.read(buf)
             } catch (e: Exception) {
                 closeSocket()
+                log.warn("read failed ${peer}: ${e.message}")
                 throw ConnectionException(peer + " read failed: " + e.message, e)
             }
             if (n <= 0) {
                 closeSocket()
+                log.warn("connection closed by peer ${peer}")
                 throw ConnectionException(peer + " closed by peer")
             }
             feedDecoder(buf[0..n])
@@ -202,6 +213,7 @@ protected class Resp <: Resource {
             this.socket.write(out.toArray())
         } catch (e: Exception) {
             closeSocket()
+            log.warn("write failed ${peer}: ${e.message}")
             throw ConnectionException(peer + " write failed: " + e.message, e)
         }
         let replies = ArrayList<Reply>()
@@ -243,7 +255,9 @@ protected class Resp <: Resource {
     }
 
     private func closeSocket(): Unit {
-        closed.store(true)
+        if (closed.compareAndSwap(false, true)) {
+            log.debug("connection closed ${peer}")
+        }
         try {
             this.socket.close()
         } catch (_: Exception) {
@@ -258,6 +272,7 @@ protected class Resp <: Resource {
             if (let re: RedisErrorException <- e) {
                 throw re
             }
+            log.warn("protocol error ${peer}: ${e.message}")
             throw ConnectionException(peer + " protocol error: " + e.message, e)
         }
     }
@@ -270,6 +285,7 @@ protected class Resp <: Resource {
             if (let re: RedisErrorException <- e) {
                 throw re
             }
+            log.warn("protocol error ${peer}: ${e.message}")
             throw ConnectionException(peer + " protocol error: " + e.message, e)
         }
     }
@@ -292,10 +308,12 @@ protected class Resp <: Resource {
                 n = this.socket.read(buf)
             } catch (e: Exception) {
                 closeSocket()
+                log.warn("read failed ${peer}: ${e.message}")
                 throw ConnectionException(peer + " read failed: " + e.message, e)
             }
             if (n <= 0) {
                 closeSocket()
+                log.warn("connection closed by peer ${peer}")
                 throw ConnectionException(peer + " closed by peer")
             }
             feedDecoder(buf[0..n])

@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_redis.cluster
 
 import std.collection.{ArrayList, HashMap, HashSet}
+import fountain::f_log.*
 import fountain::f_data.json.JsonValue
 import fountain::f_redis.exception.UnavailableNodeException
 import fountain::f_redis.value.*
@@ -25,6 +26,8 @@ import fountain::f_redis.value.*
 import fountain::f_redis.command.*
 import fountain::f_redis.exception.{AskRedirectException, ConnectionException, MovedRedirectException, RedisErrorException}
 import fountain::f_redis.ring.externalKeyOfPattern
+
+private let commandLog = LoggerFactory.getLogger('fountain::f_redis.cluster')
 
 extend ClusterClient <: Command {
     /** 有键命令：按槽定位分片（Command），MOVED/ASK/CLUSTERDOWN 按规则处理。 */
@@ -47,8 +50,10 @@ extend ClusterClient <: Command {
                     if (msg.startsWith("CLUSTERDOWN")) {
                         redirects += 1
                         if (redirects > maxRedirects) {
+                            commandLog.warn("cluster CLUSTERDOWN redirect limit exceeded on slot ${current}: ${msg}")
                             throw re
                         }
+                        commandLog.warn("cluster CLUSTERDOWN on slot ${current}, refreshing slot table (redirect ${redirects}/${maxRedirects})")
                         refreshSlots()
                         continue
                     }
@@ -56,15 +61,18 @@ extend ClusterClient <: Command {
                         case Some((moved, newSlot, node)) =>
                             redirects += 1
                             if (redirects > maxRedirects) {
+                                commandLog.warn("cluster redirect limit exceeded on slot ${current}: ${msg}")
                                 if (moved) {
                                     throw MovedRedirectException(re.message)
                                 }
                                 throw AskRedirectException(re.message)
                             }
                             if (moved) {
+                                commandLog.info("cluster MOVED slot ${current} -> ${newSlot} @ ${node} (redirect ${redirects}/${maxRedirects})")
                                 updateSlot(newSlot, node)
                                 current = newSlot
                             } else {
+                                commandLog.info("cluster ASK slot ${current} @ ${node} (redirect ${redirects}/${maxRedirects})")
                                 return executeAsk(node, body)
                             }
                         case None => throw re
