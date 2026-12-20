@@ -16,6 +16,8 @@ limitations under the License.
 package fountain::f_redis.config
 
 import std.time.*
+import std.convert.*
+import fountain::f_redis.exception.RedisErrorException
 
 /**
  * 单个节点的连接配置。
@@ -48,4 +50,49 @@ public class EndpointConfig {
     public func peer(): String {
         return host + ":" + port.toString()
     }
+}
+
+
+/** 解析端口文本并校验 1..65535，非法抛 `RedisErrorException`。 */
+public func parsePort(text: String): UInt16 {
+    let value = match (Int64.tryParse(text)) {
+        case Some(v) => v
+        case None => throw RedisErrorException("invalid port: " + text)
+    }
+    if (value < 1 || value > 65535) {
+        throw RedisErrorException("port out of range: " + text)
+    }
+    return UInt16(value)
+}
+
+/** 解析 `host:port` 或 `[IPv6]:port`，返回 host 与校验后的端口。 */
+public func parseNodeAddress(text: String): (String, UInt16) {
+    let bytes = text.toArray()
+    if (bytes.size > 0 && bytes[0] == 91) { // '['
+        var close = -1
+        for (i in 1..bytes.size) {
+            if (bytes[i] == 93) {
+                close = i
+                break
+            }
+        }
+        if (close <= 1 || close + 1 >= bytes.size || bytes[close + 1] != 58) {
+            throw RedisErrorException("invalid node address: " + text)
+        }
+        let host = String.fromUtf8(bytes[1..close])
+        let portText = String.fromUtf8(bytes[(close + 2)..bytes.size])
+        return (host, parsePort(portText))
+    }
+    var colon = -1
+    for (i in 0..bytes.size) {
+        if (bytes[i] == 58) {
+            colon = i
+        }
+    }
+    if (colon <= 0 || colon + 1 >= bytes.size) {
+        throw RedisErrorException("invalid node address: " + text)
+    }
+    let host = String.fromUtf8(bytes[0..colon])
+    let portText = String.fromUtf8(bytes[(colon + 1)..bytes.size])
+    return (host, parsePort(portText))
 }

@@ -6,6 +6,12 @@ you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
     http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
  */
 package fountain::f_redis.facade
 
@@ -51,6 +57,15 @@ public class MasterSlaves {
     }
 }
 
+/** 单主拓扑忽略 `kickUnavailable` 时全局只提示一次，避免每次构造刷屏。 */
+private let kickIgnoredNotified = AtomicBool(false)
+
+private func notifyKickIgnoredOnce(): Unit {
+    if (kickIgnoredNotified.compareAndSwap(false, true)) {
+        println("[f_redis] kickUnavailable 仅在多主拓扑生效，单主/集群拓扑忽略")
+    }
+}
+
 /**
  * 统一入口：所有拓扑返回同一个 `Command` 接口，调用方按 599 条命令直接使用，
  * 不需要知道底层是 `ClientPool` / `MasterSlavePool` / `MultiPool` / `MultiMasterSlavePool` /
@@ -60,17 +75,6 @@ public class MasterSlaves {
  * 不缓存、不复用实例：每次调用都创建新对象（连接池随对象生命周期）。
  * 调用方负责 `close()`。
  */
-/** 单主拓扑忽略 `kickUnavailable` 时全局只提示一次，避免每次构造刷屏。 */
-private let kickIgnoredNotified = AtomicBool(false)
-
-private func notifyKickIgnoredOnce(): Unit {
-    if (kickIgnoredNotified.load()) {
-        return
-    }
-    kickIgnoredNotified.store(true)
-    println("[f_redis] kickUnavailable 仅在多主拓扑生效，单主拓扑忽略")
-}
-
 public class Redis {
     /** 单节点：一个 `ClientPool`。 */
     public static func single(config: EndpointConfig, initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
@@ -152,6 +156,7 @@ public class Redis {
     public static func sentinel(sentinel: EndpointConfig, masterName: String,
                                 commandTimeout!: ?Duration = Some(30 * Duration.second),
                                 kickUnavailable!: Bool = false,
+                                periodicRefreshInterval!: Duration = 30 * Duration.second,
                                 initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
                                 borrowTimeout!: Duration = Duration.Max,
                                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
@@ -160,6 +165,7 @@ public class Redis {
             notifyKickIgnoredOnce()
         }
         return SentinelClient(sentinel, masterName, timeout: commandTimeout, kickUnavailable: kickUnavailable,
+                              periodicRefreshInterval: periodicRefreshInterval,
                               initSize: initSize, minSize: minSize, maxSize: maxSize,
                               borrowTimeout: borrowTimeout, checkOnCreation: checkOnCreation,
                               checkOnBorrowing: checkOnBorrowing, checkOnReturning: checkOnReturning)
@@ -169,6 +175,7 @@ public class Redis {
     public static func sentinel(sentinels: Array<EndpointConfig>, masterName: String,
                                 commandTimeout!: ?Duration = Some(30 * Duration.second),
                                 kickUnavailable!: Bool = false,
+                                periodicRefreshInterval!: Duration = 30 * Duration.second,
                                 initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
                                 borrowTimeout!: Duration = Duration.Max,
                                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
@@ -177,6 +184,7 @@ public class Redis {
             notifyKickIgnoredOnce()
         }
         return SentinelClient(sentinels, masterName, timeout: commandTimeout, kickUnavailable: kickUnavailable,
+                              periodicRefreshInterval: periodicRefreshInterval,
                               initSize: initSize, minSize: minSize, maxSize: maxSize,
                               borrowTimeout: borrowTimeout, checkOnCreation: checkOnCreation,
                               checkOnBorrowing: checkOnBorrowing, checkOnReturning: checkOnReturning)
@@ -186,6 +194,7 @@ public class Redis {
     public static func sentinel(sentinels: Array<EndpointConfig>, masterNames: Array<String>,
                                 commandTimeout!: ?Duration = Some(30 * Duration.second),
                                 kickUnavailable!: Bool = false,
+                                periodicRefreshInterval!: Duration = 30 * Duration.second,
                                 initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
                                 borrowTimeout!: Duration = Duration.Max,
                                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
@@ -194,6 +203,7 @@ public class Redis {
             notifyKickIgnoredOnce()
         }
         return SentinelClient(sentinels, masterNames, timeout: commandTimeout, kickUnavailable: kickUnavailable,
+                              periodicRefreshInterval: periodicRefreshInterval,
                               initSize: initSize, minSize: minSize, maxSize: maxSize,
                               borrowTimeout: borrowTimeout, checkOnCreation: checkOnCreation,
                               checkOnBorrowing: checkOnBorrowing, checkOnReturning: checkOnReturning)
@@ -266,7 +276,7 @@ public class Redis {
                                                          kickUnavailable: kickUnavailable))
     }
 
-    /** 多节点池无键命令广播（跨拓扑统一入口）：`MultiPool`/`MultiMasterSlavePool` 的 `broadcast`。 */
+    /** 多节点无键命令广播（跨拓扑统一入口）：支持 MultiPool / MultiMasterSlavePool / SentinelClient / ClusterClient。 */
     public static func broadcast(client: Command, command: String, args: Array<String>,
                                  allowPartial!: Bool = false): BroadcastResult {
         if (let w: StaticSentinelClient <- client) {
@@ -278,7 +288,13 @@ public class Redis {
         if (let mms: MultiMasterSlavePool <- client) {
             return mms.broadcast(command, args, allowPartial: allowPartial)
         }
-        throw RedisErrorException("broadcast requires a multi-node pool client")
+        if (let sc: SentinelClient <- client) {
+            return sc.broadcast(command, args, allowPartial: allowPartial)
+        }
+        if (let cc: ClusterClient <- client) {
+            return cc.broadcast(command, args, allowPartial: allowPartial)
+        }
+        throw RedisErrorException("broadcast requires a multi-node pool, sentinel or cluster client")
     }
 
     /** 静态种子集群：槽表仍由 `CLUSTER SLOTS` 获取。 */
@@ -289,7 +305,10 @@ public class Redis {
                                borrowTimeout!: Duration = Duration.Max,
                                checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
                                checkOnReturning!: Bool = false): Command {
-        return ClusterClient(seeds, commandTimeout: commandTimeout, kickUnavailable: kickUnavailable,
+        if (kickUnavailable) {
+            notifyKickIgnoredOnce()
+        }
+        return ClusterClient(seeds, commandTimeout: commandTimeout,
                              initSize: initSize, minSize: minSize, maxSize: maxSize,
                              borrowTimeout: borrowTimeout, checkOnCreation: checkOnCreation,
                              checkOnBorrowing: checkOnBorrowing, checkOnReturning: checkOnReturning)
@@ -303,11 +322,14 @@ public class Redis {
                                borrowTimeout!: Duration = Duration.Max,
                                checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
                                checkOnReturning!: Bool = false): Command {
+        if (kickUnavailable) {
+            notifyKickIgnoredOnce()
+        }
         let seeds = ArrayList<EndpointConfig>()
         for (s in shards) {
             seeds.add(s.master)
         }
-        return ClusterClient(seeds.toArray(), commandTimeout: commandTimeout, kickUnavailable: kickUnavailable,
+        return ClusterClient(seeds.toArray(), commandTimeout: commandTimeout,
                              initSize: initSize, minSize: minSize, maxSize: maxSize,
                              borrowTimeout: borrowTimeout, checkOnCreation: checkOnCreation,
                              checkOnBorrowing: checkOnBorrowing, checkOnReturning: checkOnReturning)

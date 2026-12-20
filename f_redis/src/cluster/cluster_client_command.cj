@@ -21,8 +21,10 @@ import fountain::f_redis.exception.UnavailableNodeException
 import fountain::f_redis.value.*
 
 
+
 import fountain::f_redis.command.*
 import fountain::f_redis.exception.{AskRedirectException, ConnectionException, MovedRedirectException, RedisErrorException}
+import fountain::f_redis.ring.externalKeyOfPattern
 
 extend ClusterClient <: Command {
     /** 有键命令：按槽定位分片（Command），MOVED/ASK/CLUSTERDOWN 按规则处理。 */
@@ -30,7 +32,7 @@ extend ClusterClient <: Command {
         return doExecuteSlot(slotOf(key), body)
     }
 
-    /** 在给定槽的分片上执行：MOVED 刷新重路由、ASK 同连接 ASKING 一次性转向、CLUSTERDOWN 刷新重试。 */
+    /** 在给定槽的分片上执行：MOVED 用 withRange 更新单槽重路由、ASK 一次性转向、CLUSTERDOWN 刷新重试。 */
     private func doExecuteSlot<T>(slot: Int64, body: (Command) -> T): T {
         var redirects: Int64 = 0
         var current = slot
@@ -60,7 +62,7 @@ extend ClusterClient <: Command {
                                 throw AskRedirectException(re.message)
                             }
                             if (moved) {
-                                refreshSlots()
+                                updateSlot(newSlot, node)
                                 current = newSlot
                             } else {
                                 return executeAsk(node, body)
@@ -158,8 +160,8 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.argetrange(key, start, end) })
     }
 
-    public func argrep(key: String, start: String, end: String, exact!: Bool = false, string!: ?String = None, matchCmd!: Bool = false, string2!: ?String = None, glob!: Bool = false, pattern!: ?String = None, re!: Bool = false, pattern2!: ?String = None, and!: Bool = false, or!: Bool = false, limit!: ?Int64 = None, withvalues!: Bool = false, nocase!: Bool = false): Int64 {
-        return doExecuteKeyed(key, { shard: Command => shard.argrep(key, start, end, exact: exact, string: string, matchCmd: matchCmd, string2: string2, glob: glob, pattern: pattern, re: re, pattern2: pattern2, and: and, or: or, limit: limit, withvalues: withvalues, nocase: nocase) })
+    public func argrep(key: String, start: String, end: String, exactString!: ?String = None, matchCmdString!: ?String = None, globPattern!: ?String = None, rePattern!: ?String = None, and!: Bool = false, or!: Bool = false, limit!: ?Int64 = None, withvalues!: Bool = false, nocase!: Bool = false): Int64 {
+        return doExecuteKeyed(key, { shard: Command => shard.argrep(key, start, end, exactString: exactString, matchCmdString: matchCmdString, globPattern: globPattern, rePattern: rePattern, and: and, or: or, limit: limit, withvalues: withvalues, nocase: nocase) })
     }
 
     public func arinfo(key: String, full!: Bool = false): HashMap<String, String> {
@@ -190,8 +192,8 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.arnext(key) })
     }
 
-    public func arop(key: String, start: Int64, end: Int64, sum!: Bool = false, min!: Bool = false, max!: Bool = false, and!: Bool = false, or!: Bool = false, xor!: Bool = false, matchCmd!: Bool = false, value!: ?String = None, used!: Bool = false): PendingReply {
-        return doExecuteKeyed(key, { shard: Command => shard.arop(key, start, end, sum: sum, min: min, max: max, and: and, or: or, xor: xor, matchCmd: matchCmd, value: value, used: used) })
+    public func arop(key: String, start: Int64, end: Int64, sum!: Bool = false, min!: Bool = false, max!: Bool = false, and!: Bool = false, or!: Bool = false, xor!: Bool = false, matchCmdValue!: ?String = None, used!: Bool = false): PendingReply {
+        return doExecuteKeyed(key, { shard: Command => shard.arop(key, start, end, sum: sum, min: min, max: max, and: and, or: or, xor: xor, matchCmdValue: matchCmdValue, used: used) })
     }
 
     public func arring(key: String, size: Int64, values: Array<String>): Int64 {
@@ -266,8 +268,8 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.bfExists(key, item) })
     }
 
-    public func bfInfo(key: String, capacityCapcaity!: Bool = false, sIZE!: Bool = false, fILTERS!: Bool = false, iTEMS!: Bool = false, eXPANSION!: Bool = false): HashMap<String, String> {
-        return doExecuteKeyed(key, { shard: Command => shard.bfInfo(key, capacityCapcaity: capacityCapcaity, sIZE: sIZE, fILTERS: fILTERS, iTEMS: iTEMS, eXPANSION: eXPANSION) })
+    public func bfInfo(key: String, capacityCapcaity!: Bool = false, size!: Bool = false, filters!: Bool = false, items!: Bool = false, expansion!: Bool = false): HashMap<String, String> {
+        return doExecuteKeyed(key, { shard: Command => shard.bfInfo(key, capacityCapcaity: capacityCapcaity, size: size, filters: filters, items: items, expansion: expansion) })
     }
 
     public func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64 = None, error!: ?Float64 = None, expansion!: ?Int64 = None, nocreate!: Bool = false, nonscaling!: Bool = false, items!: Bool = false): ArrayList<Bool> {
@@ -444,12 +446,12 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.cfInfo(key) })
     }
 
-    public func cfInsert(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
-        return doExecuteKeyed(key, { shard: Command => shard.cfInsert(key, items2, capacity: capacity, capacity2: capacity2, nocreate: nocreate, items: items) })
+    public func cfInsert(key: String, items2: Array<String>, capacity!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
+        return doExecuteKeyed(key, { shard: Command => shard.cfInsert(key, items2, capacity: capacity, nocreate: nocreate, items: items) })
     }
 
-    public func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool = false, capacity2!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
-        return doExecuteKeyed(key, { shard: Command => shard.cfInsertnx(key, items2, capacity: capacity, capacity2: capacity2, nocreate: nocreate, items: items) })
+    public func cfInsertnx(key: String, items2: Array<String>, capacity!: ?Int64 = None, nocreate!: Bool = false, items!: Bool = false): ArrayList<Bool> {
+        return doExecuteKeyed(key, { shard: Command => shard.cfInsertnx(key, items2, capacity: capacity, nocreate: nocreate, items: items) })
     }
 
     public func cfLoadchunk(key: String, iterator: Int64, data: String): Bool {
@@ -488,7 +490,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("CLIENT HELP is not supported on a cluster client")
     }
 
-    public func clientId(): String {
+    public func clientId(): Int64 {
         throw RedisErrorException("CLIENT ID is not supported on a cluster client")
     }
 
@@ -536,7 +538,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("CLIENT TRACKINGINFO is not supported on a cluster client")
     }
 
-    public func clientUnblock(clientId: Int64, timeout!: ?Duration = None, error!: Bool = false): Int64 {
+    public func clientUnblock(clientId: Int64, timeout!: Bool = false, error!: Bool = false): Int64 {
         throw RedisErrorException("CLIENT UNBLOCK is not supported on a cluster client")
     }
 
@@ -556,7 +558,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("CLUSTER ADDSLOTSRANGE is not supported on a cluster client")
     }
 
-    public func clusterBumpepoch(): Bool {
+    public func clusterBumpepoch(): String {
         throw RedisErrorException("CLUSTER BUMPEPOCH is not supported on a cluster client")
     }
 
@@ -600,7 +602,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("CLUSTER INFO is not supported on a cluster client")
     }
 
-    public func clusterKeyslot(key: String): String {
+    public func clusterKeyslot(key: String): Int64 {
         return doExecuteKeyed(key, { shard: Command => shard.clusterKeyslot(key) })
     }
 
@@ -668,11 +670,11 @@ extend ClusterClient <: Command {
         throw RedisErrorException("CLUSTER SLOTS is not supported on a cluster client")
     }
 
-    public func clusterSyncslots(taskIds!: Array<(String, String)> = [], rdbchannelTaskId!: ?String = None, snapshotEof!: Bool = false, streamEof!: Bool = false, ackState!: ?String = None, ackOffset!: ?Int64 = None, failError!: ?String = None, confOptions!: Array<String> = [], confValues!: Array<String> = []): Bool {
+    public func clusterSyncslots(syncTaskId!: ?String = None, syncStartSlots!: Array<(Int64, Int64)> = [], rdbchannelTaskId!: ?String = None, snapshotEof!: Bool = false, streamEof!: Bool = false, ackState!: ?String = None, ackOffset!: ?Int64 = None, failError!: ?String = None, confOptions!: Array<String> = [], confValues!: Array<String> = []): Bool {
         throw RedisErrorException("CLUSTER SYNCSLOTS is not supported on a cluster client")
     }
 
-    public func cmsIncrby(key: String, items: Array<(String, Int64)>): Int64 {
+    public func cmsIncrby(key: String, items: Array<(String, Int64)>): ArrayList<Int64> {
         return doExecuteKeyed(key, { shard: Command => shard.cmsIncrby(key, items) })
     }
 
@@ -680,19 +682,22 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.cmsInfo(key) })
     }
 
-    public func cmsInitbydim(key: String, width: Int64, depth: Int64, cellSize!: Bool = false, size!: ?Int64 = None): Bool {
-        return doExecuteKeyed(key, { shard: Command => shard.cmsInitbydim(key, width, depth, cellSize: cellSize, size: size) })
+    public func cmsInitbydim(key: String, width: Int64, depth: Int64, cellSizeSize!: ?Int64 = None): Bool {
+        return doExecuteKeyed(key, { shard: Command => shard.cmsInitbydim(key, width, depth, cellSizeSize: cellSizeSize) })
     }
 
-    public func cmsInitbyprob(key: String, error: Float64, probability: Float64, cellSize!: Bool = false, size!: ?Int64 = None): Bool {
-        return doExecuteKeyed(key, { shard: Command => shard.cmsInitbyprob(key, error, probability, cellSize: cellSize, size: size) })
+    public func cmsInitbyprob(key: String, error: Float64, probability: Float64, cellSizeSize!: ?Int64 = None): Bool {
+        return doExecuteKeyed(key, { shard: Command => shard.cmsInitbyprob(key, error, probability, cellSizeSize: cellSizeSize) })
     }
 
-    public func cmsMerge(key: String, sources: Array<String>, weights!: Bool = false, weights2!: Array<Float64> = []): Bool {
-        return doExecuteKeyed(key, { shard: Command => shard.cmsMerge(key, sources, weights: weights, weights2: weights2) })
+    public func cmsMerge(key: String, sources: Array<String>, weightsWeights!: Array<Float64> = []): Bool {
+        let __allKeys = ArrayList<String>()
+        for (__k in sources) { __allKeys.add(__k) }
+        __allKeys.add(key)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.cmsMerge(key, sources, weightsWeights: weightsWeights) })
     }
 
-    public func cmsQuery(key: String, items: Array<String>): Int64 {
+    public func cmsQuery(key: String, items: Array<String>): ArrayList<Int64> {
         return doExecuteKeyed(key, { shard: Command => shard.cmsQuery(key, items) })
     }
 
@@ -796,19 +801,19 @@ extend ClusterClient <: Command {
     }
 
     public func eval(script: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        throw RedisErrorException("EVAL is not supported on a cluster client")
+        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.eval(script, keys: keys, args: args) })
     }
 
     public func evalsha(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        throw RedisErrorException("EVALSHA is not supported on a cluster client")
+        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.evalsha(sha1, keys: keys, args: args) })
     }
 
     public func evalshaRo(sha1: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        throw RedisErrorException("EVALSHA_RO is not supported on a cluster client")
+        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.evalshaRo(sha1, keys: keys, args: args) })
     }
 
     public func evalRo(script: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        throw RedisErrorException("EVAL_RO is not supported on a cluster client")
+        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.evalRo(script, keys: keys, args: args) })
     }
 
     public func exec(): PendingReply {
@@ -836,18 +841,18 @@ extend ClusterClient <: Command {
     }
 
     public func fcall(function: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        throw RedisErrorException("FCALL is not supported on a cluster client")
+        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.fcall(function, keys: keys, args: args) })
     }
 
     public func fcallRo(function: String, keys!: Array<String> = [], args!: Array<String> = []): LuaValue {
-        throw RedisErrorException("FCALL_RO is not supported on a cluster client")
+        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.fcallRo(function, keys: keys, args: args) })
     }
 
     public func flushdb(async!: Bool = false, sync!: Bool = false): Bool {
         throw RedisErrorException("FLUSHDB is not supported on a cluster client")
     }
 
-    public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs2!: ?Int64 = None, fieldsFields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs3!: ?Int64 = None, fields!: Array<(String, String)> = [], limitToken!: Bool = false, offset!: ?Int64 = None, count2!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, sortbyNargs!: ?Int64 = None, propertys2!: Array<(String, String)> = [], maxNum!: ?Int64 = None, expressions!: Array<(String, String)> = [], limit!: Bool = false, offset2!: ?Int64 = None, num!: ?Int64 = None, filter!: ?String = None, withcursor!: Bool = false, countReadSize!: ?Int64 = None, maxidleIdleTime!: ?Int64 = None, params!: Bool = false, nargs4!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): ArrayList<HashMap<String, String>> {
+    public func ftAggregate(index: String, query: String, verbatim!: Bool = false, counts!: Array<(String, String)> = [], timeout!: ?Duration = None, loadall!: Bool = false, groupbyNargs!: ?Int64 = None, propertys!: Array<String> = [], reduceCount!: Bool = false, reduceCountDistinct!: Bool = false, reduceCountDistinctish!: Bool = false, reduceSum!: Bool = false, reduceMin!: Bool = false, reduceMax!: Bool = false, reduceAvg!: Bool = false, reduceStddev!: Bool = false, reduceQuantile!: Bool = false, reduceTolist!: Bool = false, reduceFirstValue!: Bool = false, reduceRandomSample!: Bool = false, reduceNargs!: ?Int64 = None, reduceArgs!: Array<String> = [], collectNargs!: ?Int64 = None, fieldsFields!: Array<String> = [], collectFieldsall!: Bool = false, sortbyNargs!: ?Int64 = None, sortbyField!: ?String = None, sortbyAsc!: Bool = false, sortbyDesc!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, collectDistinct!: Bool = false, reduceAsCmdName!: ?String = None, sortbyNargs2!: ?Int64 = None, property!: ?String = None, asc!: Bool = false, desc!: Bool = false, maxNum!: ?Int64 = None, asCmdName!: ?String = None, limitOffset2!: ?Int64 = None, limitNum!: ?Int64 = None, filter!: ?String = None, withcursorCountReadSize!: ?Int64 = None, withcursorMaxidleIdleTime!: ?Int64 = None, paramsNargs!: ?Int64 = None, paramsNames!: Array<(String, String)> = [], dialect!: ?Int64 = None): ArrayList<HashMap<String, String>> {
         throw RedisErrorException("FT.AGGREGATE is not supported on a cluster client")
     }
 
@@ -883,7 +888,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("FT.CONFIG SET is not supported on a cluster client")
     }
 
-    public func ftCreate(index: String, fieldName: String, hash!: Bool = false, json!: Bool = false, enable!: Bool = false, disable!: Bool = false, prefixs!: Array<String> = [], filter!: ?String = None, languageDefaultLang!: ?String = None, languageFieldLangAttribute!: ?String = None, scoreDefaultScore!: ?Float64 = None, scoreFieldScoreAttribute!: ?String = None, payloadFieldPayloadAttribute!: ?String = None, maxtextfields!: Bool = false, temporarySeconds!: ?Float64 = None, nooffsets!: Bool = false, nohl!: Bool = false, nofields!: Bool = false, nofreqs!: Bool = false, stopwordsStopwords!: Array<String> = [], skipinitialscan!: Bool = false, schema!: Bool = false, asCmdAlias!: ?String = None, text!: Bool = false, tag!: Bool = false, numeric!: Bool = false, geo!: Bool = false, geoshape!: Bool = false, vector!: Bool = false, withsuffixtrie!: Bool = false, iNDEXEMPTY!: Bool = false, indexmissing!: Bool = false, sortable!: Bool = false, uNF!: Bool = false, noindex!: Bool = false): Bool {
+    public func ftCreate(index: String, fieldName: String, hash!: Bool = false, json!: Bool = false, enable!: Bool = false, disable!: Bool = false, prefixs!: Array<String> = [], filter!: ?String = None, languageDefaultLang!: ?String = None, languageFieldLangAttribute!: ?String = None, scoreDefaultScore!: ?Float64 = None, scoreFieldScoreAttribute!: ?String = None, payloadFieldPayloadAttribute!: ?String = None, maxtextfields!: Bool = false, temporarySeconds!: ?Float64 = None, nooffsets!: Bool = false, nohl!: Bool = false, nofields!: Bool = false, nofreqs!: Bool = false, stopwordsStopwords!: Array<String> = [], skipinitialscan!: Bool = false, schema!: Bool = false, asCmdAlias!: ?String = None, text!: Bool = false, tag!: Bool = false, numeric!: Bool = false, geo!: Bool = false, geoshape!: Bool = false, vector!: Bool = false, withsuffixtrie!: Bool = false, indexempty!: Bool = false, indexmissing!: Bool = false, sortableUNF!: Bool = false, noindex!: Bool = false): Bool {
         throw RedisErrorException("FT.CREATE is not supported on a cluster client")
     }
 
@@ -919,7 +924,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("FT.EXPLAINCLI is not supported on a cluster client")
     }
 
-    public func ftHybrid(index: String, query: String, field: String, vector: String, search!: Bool = false, scorer!: ?String = None, yieldScoreAs!: ?String = None, vsim!: Bool = false, knn!: Bool = false, count!: ?Int64 = None, k!: ?Int64 = None, efRuntime!: ?Int64 = None, rerank!: ?String = None, shardKRatio!: ?Float64 = None, yieldScoreAs2!: ?String = None, range!: Bool = false, count2!: ?Int64 = None, radius!: ?Float64 = None, epsilon!: ?Float64 = None, rerank2!: ?String = None, yieldScoreAs3!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batches!: Bool = false, batchSizeValue!: ?Int64 = None, combine!: Bool = false, rrf!: Bool = false, count3!: ?Int64 = None, constant!: ?Float64 = None, window!: ?Int64 = None, linear!: Bool = false, count4!: ?Int64 = None, alpha!: ?Float64 = None, beta!: ?Float64 = None, window2!: ?Int64 = None, yieldScoreAs4!: ?String = None, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupby!: Bool = false, nproperties!: ?Int64 = None, propertys!: Array<String> = [], reduceToken!: Bool = false, count5!: Bool = false, countDistinct!: Bool = false, countDistinctish!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, avg!: Bool = false, stddev!: Bool = false, quantile!: Bool = false, tolist!: Bool = false, firstValue!: Bool = false, randomSample!: Bool = false, nargs2!: ?Int64 = None, args!: Array<String> = [], collectToken!: Bool = false, nargs3!: ?Int64 = None, fieldsFields!: Array<String> = [], fieldsall!: Bool = false, sortbyToken!: Bool = false, nargs4!: ?Int64 = None, fields!: Array<(String, String)> = [], limitToken!: Bool = false, offset2!: ?Int64 = None, count6!: ?Int64 = None, distinct!: Bool = false, asCmdName!: ?String = None, expressions!: Array<(String, String)> = [], filter!: ?String = None): PendingReply {
+    public func ftHybrid(index: String, searchQuery: String, vsimField: String, vsimVector: String, searchScorer!: ?String = None, searchYieldScoreAs!: ?String = None, knnCount!: ?Int64 = None, knnK!: ?Int64 = None, knnEfRuntime!: ?Int64 = None, knnRerank!: ?String = None, knnShardKRatio!: ?Float64 = None, knnYieldScoreAs!: ?String = None, rangeCount!: ?Int64 = None, rangeRadius!: ?Float64 = None, rangeEpsilon!: ?Float64 = None, rangeRerank!: ?String = None, rangeYieldScoreAs!: ?String = None, filterCount!: ?Int64 = None, filterExpression!: ?String = None, filterAdhoc!: Bool = false, batchesBatchSizeValue!: ?Int64 = None, rrfCount!: ?Int64 = None, rrfConstant!: ?Float64 = None, rrfWindow!: ?Int64 = None, linearCount!: ?Int64 = None, linearAlpha!: ?Float64 = None, linearBeta!: ?Float64 = None, linearWindow!: ?Int64 = None, combineYieldScoreAs!: ?String = None, limitOffset!: ?Int64 = None, limitNum!: ?Int64 = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, nosort!: Bool = false, explainscore!: Bool = false, paramsNargs!: ?Int64 = None, paramsNames!: Array<(String, String)> = [], timeout!: ?Duration = None, format!: ?String = None, counts!: Array<(String, String)> = [], loadall!: Bool = false, groupbyPropertys!: Array<String> = [], reduceCount!: Bool = false, reduceCountDistinct!: Bool = false, reduceCountDistinctish!: Bool = false, reduceSum!: Bool = false, reduceMin!: Bool = false, reduceMax!: Bool = false, reduceAvg!: Bool = false, reduceStddev!: Bool = false, reduceQuantile!: Bool = false, reduceTolist!: Bool = false, reduceFirstValue!: Bool = false, reduceRandomSample!: Bool = false, reduceNargs!: ?Int64 = None, reduceArgs!: Array<String> = [], collectNargs!: ?Int64 = None, fieldsFields!: Array<String> = [], collectFieldsall!: Bool = false, sortbyNargs!: ?Int64 = None, sortbyField!: ?String = None, sortbyAsc!: Bool = false, sortbyDesc!: Bool = false, limitOffset2!: ?Int64 = None, limitCount!: ?Int64 = None, collectDistinct!: Bool = false, reduceAsCmdName!: ?String = None, asCmdName!: ?String = None, filter!: ?String = None): PendingReply {
         throw RedisErrorException("FT.HYBRID is not supported on a cluster client")
     }
 
@@ -931,7 +936,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("FT.PROFILE is not supported on a cluster client")
     }
 
-    public func ftSearch(index: String, query: String, nocontent!: Bool = false, verbatim!: Bool = false, nostopwords!: Bool = false, withscores!: Bool = false, withpayloads!: Bool = false, withsortkeys!: Bool = false, filterNumericField!: ?String = None, min!: ?Float64 = None, max!: ?Float64 = None, geofilterGeoField!: ?String = None, lon!: ?Float64 = None, lat!: ?Float64 = None, radius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, mi!: Bool = false, ft!: Bool = false, counts!: Array<(String, String)> = [], counts2!: Array<(String, String)> = [], counts3!: Array<(String, String)> = [], summarize!: Bool = false, counts4!: Array<(String, String)> = [], fragsNum!: ?Int64 = None, lenFragsize!: ?Int64 = None, separator!: ?String = None, highlight!: Bool = false, counts5!: Array<(String, String)> = [], tags!: Bool = false, openCmd!: ?String = None, close!: ?String = None, slop!: ?Int64 = None, timeout!: ?Duration = None, inorder!: Bool = false, language!: ?String = None, expander!: ?String = None, scorer!: ?String = None, explainscore!: Bool = false, payload!: ?String = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, limit!: Bool = false, offset!: ?Int64 = None, num!: ?Int64 = None, params!: Bool = false, nargs!: ?Int64 = None, names!: Array<(String, String)> = [], dialect!: ?Int64 = None): SearchResult {
+    public func ftSearch(index: String, query: String, nocontent!: Bool = false, verbatim!: Bool = false, nostopwords!: Bool = false, withscores!: Bool = false, withpayloads!: Bool = false, withsortkeys!: Bool = false, filters!: Array<(String, Float64, Float64)> = [], geofilterGeoField!: ?String = None, lon!: ?Float64 = None, lat!: ?Float64 = None, radius!: ?Float64 = None, m!: Bool = false, km!: Bool = false, mi!: Bool = false, ft!: Bool = false, counts!: Array<(String, String)> = [], counts2!: Array<(String, String)> = [], returnCmdCount!: ?String = None, identifiers!: Array<(String, String)> = [], summarizeCounts!: Array<(String, String)> = [], summarizeFragsNum!: ?Int64 = None, summarizeLenFragsize!: ?Int64 = None, summarizeSeparator!: ?String = None, highlightCounts!: Array<(String, String)> = [], tagsOpen!: ?String = None, tagsClose!: ?String = None, slop!: ?Int64 = None, timeout!: ?Duration = None, inorder!: Bool = false, language!: ?String = None, expander!: ?String = None, scorer!: ?String = None, explainscore!: Bool = false, payload!: ?String = None, sortby!: ?String = None, asc!: Bool = false, desc!: Bool = false, limitOffset!: ?Int64 = None, limitNum!: ?Int64 = None, paramsNargs!: ?Int64 = None, paramsNames!: Array<(String, String)> = [], dialect!: ?Int64 = None): SearchResult {
         throw RedisErrorException("FT.SEARCH is not supported on a cluster client")
     }
 
@@ -963,7 +968,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("FT.SYNUPDATE is not supported on a cluster client")
     }
 
-    public func ftTagvals(index: String, fieldName: String): String {
+    public func ftTagvals(index: String, fieldName: String): ArrayList<String> {
         throw RedisErrorException("FT.TAGVALS is not supported on a cluster client")
     }
 
@@ -979,7 +984,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("FT._ALTERIFNX is not supported on a cluster client")
     }
 
-    public func ftCreateifnx(index: String, fieldName: String, hash!: Bool = false, json!: Bool = false, enable!: Bool = false, disable!: Bool = false, prefixs!: Array<String> = [], filter!: ?String = None, languageDefaultLang!: ?String = None, languageFieldLangAttribute!: ?String = None, scoreDefaultScore!: ?Float64 = None, scoreFieldScoreAttribute!: ?String = None, payloadFieldPayloadAttribute!: ?String = None, maxtextfields!: Bool = false, temporarySeconds!: ?Float64 = None, nooffsets!: Bool = false, nohl!: Bool = false, nofields!: Bool = false, nofreqs!: Bool = false, stopwordsStopwords!: Array<String> = [], skipinitialscan!: Bool = false, schema!: Bool = false, asCmdAlias!: ?String = None, text!: Bool = false, tag!: Bool = false, numeric!: Bool = false, geo!: Bool = false, geoshape!: Bool = false, vector!: Bool = false, withsuffixtrie!: Bool = false, iNDEXEMPTY!: Bool = false, indexmissing!: Bool = false, sortable!: Bool = false, uNF!: Bool = false, noindex!: Bool = false): Bool {
+    public func ftCreateifnx(index: String, fieldName: String, hash!: Bool = false, json!: Bool = false, enable!: Bool = false, disable!: Bool = false, prefixs!: Array<String> = [], filter!: ?String = None, languageDefaultLang!: ?String = None, languageFieldLangAttribute!: ?String = None, scoreDefaultScore!: ?Float64 = None, scoreFieldScoreAttribute!: ?String = None, payloadFieldPayloadAttribute!: ?String = None, maxtextfields!: Bool = false, temporarySeconds!: ?Float64 = None, nooffsets!: Bool = false, nohl!: Bool = false, nofields!: Bool = false, nofreqs!: Bool = false, stopwordsStopwords!: Array<String> = [], skipinitialscan!: Bool = false, schema!: Bool = false, asCmdAlias!: ?String = None, text!: Bool = false, tag!: Bool = false, numeric!: Bool = false, geo!: Bool = false, geoshape!: Bool = false, vector!: Bool = false, withsuffixtrie!: Bool = false, indexempty!: Bool = false, indexmissing!: Bool = false, sortableUNF!: Bool = false, noindex!: Bool = false): Bool {
         throw RedisErrorException("FT._CREATEIFNX is not supported on a cluster client")
     }
 
@@ -1031,8 +1036,8 @@ extend ClusterClient <: Command {
         throw RedisErrorException("FUNCTION STATS is not supported on a cluster client")
     }
 
-    public func geoadd(key: String, longitude: Float64, latitude: Float64, member: String, nx!: Bool = false, xx!: Bool = false, change!: Bool = false): Int64 {
-        return doExecuteKeyed(key, { shard: Command => shard.geoadd(key, longitude, latitude, member, nx: nx, xx: xx, change: change) })
+    public func geoadd(key: String, datas: Array<(Float64, Float64, String)>, nx!: Bool = false, xx!: Bool = false, change!: Bool = false): Int64 {
+        return doExecuteKeyed(key, { shard: Command => shard.geoadd(key, datas, nx: nx, xx: xx, change: change) })
     }
 
     public func geodist(key: String, member1: String, member2: String, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false): ?Float64 {
@@ -1307,7 +1312,9 @@ extend ClusterClient <: Command {
     }
 
     public func jsonDebug(memory!: Bool = false, help!: Bool = false, key!: ?String = None, path!: ?String = None): ?JsonValue {
-        throw RedisErrorException("JSON.DEBUG is not supported on a cluster client")
+        let __allKeys = ArrayList<String>()
+        if (let Some(__k) <- key) { __allKeys.add(__k) }
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.jsonDebug(memory: memory, help: help, key: key, path: path) })
     }
 
     public func jsonDel(key: String, path!: ?String = None): ?JsonValue {
@@ -1330,8 +1337,8 @@ extend ClusterClient <: Command {
         return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.jsonMget(keys, path) })
     }
 
-    public func jsonMset(key: String, path: String, json: String): ?JsonValue {
-        return doExecuteKeyed(key, { shard: Command => shard.jsonMset(key, path, json) })
+    public func jsonMset(triplets: Array<(String, String, String)>): ?JsonValue {
+        throw RedisErrorException("JSON.MSET is not supported on a cluster client")
     }
 
     public func jsonNumincrby(key: String, path: String, number: Float64): ?JsonValue {
@@ -1418,7 +1425,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("LATENCY RESET is not supported on a cluster client")
     }
 
-    public func lcs(key1: String, key2: String, len!: Bool = false, idx!: Bool = false, minMatchLen!: ?Int64 = None, withmatchlen!: Bool = false): ?String {
+    public func lcs(key1: String, key2: String, len!: Bool = false, idx!: Bool = false, minMatchLen!: ?Int64 = None, withmatchlen!: Bool = false): PendingReply {
         let __allKeys = ArrayList<String>()
         __allKeys.add(key1)
         __allKeys.add(key2)
@@ -1524,7 +1531,10 @@ extend ClusterClient <: Command {
     }
 
     public func migrate(host: String, port: Int64, destinationDb: Int64, timeout: Duration, key!: ?String = None, emptyString!: Bool = false, copy!: Bool = false, replace!: Bool = false, auth!: ?String = None, auth2Username!: ?String = None, auth2Password!: ?String = None, keys!: Array<String> = []): Bool {
-        throw RedisErrorException("MIGRATE is not supported on a cluster client")
+        let __allKeys = ArrayList<String>()
+        for (__k in keys) { __allKeys.add(__k) }
+        if (let Some(__k) <- key) { __allKeys.add(__k) }
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.migrate(host, port, destinationDb, timeout, key: key, emptyString: emptyString, copy: copy, replace: replace, auth: auth, auth2Username: auth2Username, auth2Password: auth2Password, keys: keys) })
     }
 
     public func module(args: Array<String>): PendingReply {
@@ -1634,7 +1644,10 @@ extend ClusterClient <: Command {
     }
 
     public func pfmerge(destkey: String, sourcekeys!: Array<String> = []): Bool {
-        return doExecuteKeyed(destkey, { shard: Command => shard.pfmerge(destkey, sourcekeys: sourcekeys) })
+        let __allKeys = ArrayList<String>()
+        for (__k in sourcekeys) { __allKeys.add(__k) }
+        __allKeys.add(destkey)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.pfmerge(destkey, sourcekeys: sourcekeys) })
     }
 
     public func pfselftest(): Bool {
@@ -1677,7 +1690,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("PUBSUB NUMPAT is not supported on a cluster client")
     }
 
-    public func pubsubNumsub(channels!: Array<String> = []): ArrayList<(String, Int64)> {
+    public func pubsubNumsub(channels!: Array<String> = []): HashMap<String, Int64> {
         throw RedisErrorException("PUBSUB NUMSUB is not supported on a cluster client")
     }
 
@@ -1685,7 +1698,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("PUBSUB SHARDCHANNELS is not supported on a cluster client")
     }
 
-    public func pubsubShardnumsub(shardchannels!: Array<String> = []): ArrayList<(String, Int64)> {
+    public func pubsubShardnumsub(shardchannels!: Array<String> = []): HashMap<String, Int64> {
         throw RedisErrorException("PUBSUB SHARDNUMSUB is not supported on a cluster client")
     }
 
@@ -1723,7 +1736,7 @@ extend ClusterClient <: Command {
         throw RedisErrorException("REPLCONF is not supported on a cluster client")
     }
 
-    public func replicaof(host!: ?String = None, port!: ?Int64 = None, no!: Bool = false, one!: Bool = false): Bool {
+    public func replicaof(host!: ?String = None, port!: ?Int64 = None, noOne!: Bool = false): Bool {
         throw RedisErrorException("REPLICAOF is not supported on a cluster client")
     }
 
@@ -1884,7 +1897,7 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.sismember(key, member) })
     }
 
-    public func slaveof(host!: ?String = None, port!: ?Int64 = None, no!: Bool = false, one!: Bool = false): Bool {
+    public func slaveof(host!: ?String = None, port!: ?Int64 = None, noOne!: Bool = false): Bool {
         throw RedisErrorException("SLAVEOF is not supported on a cluster client")
     }
 
@@ -1924,11 +1937,27 @@ extend ClusterClient <: Command {
     }
 
     public func sort(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): ArrayList<String> {
-        return doExecuteKeyed(key, { shard: Command => shard.sort(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(key)
+        if (let Some(__p) <- byPattern) {
+            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }
+        }
+        for (__p in getPatterns) {
+            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }
+        }
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.sort(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
     }
 
     public func sortRo(key: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): ArrayList<String> {
-        return doExecuteKeyed(key, { shard: Command => shard.sortRo(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(key)
+        if (let Some(__p) <- byPattern) {
+            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }
+        }
+        for (__p in getPatterns) {
+            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }
+        }
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.sortRo(key, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
     }
 
     public func spersist(key: String, membersMembers: Array<String>): ArrayList<Int64> {
@@ -2010,35 +2039,38 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.tdigestAdd(key, values) })
     }
 
-    public func tdigestByrank(key: String, ranks: Array<Float64>): Int64 {
+    public func tdigestByrank(key: String, ranks: Array<Float64>): ArrayList<Float64> {
         return doExecuteKeyed(key, { shard: Command => shard.tdigestByrank(key, ranks) })
     }
 
-    public func tdigestByrevrank(key: String, reverseRanks: Array<Float64>): Int64 {
+    public func tdigestByrevrank(key: String, reverseRanks: Array<Float64>): ArrayList<Float64> {
         return doExecuteKeyed(key, { shard: Command => shard.tdigestByrevrank(key, reverseRanks) })
     }
 
-    public func tdigestCdf(key: String, values: Array<Float64>): Float64 {
+    public func tdigestCdf(key: String, values: Array<Float64>): ArrayList<Float64> {
         return doExecuteKeyed(key, { shard: Command => shard.tdigestCdf(key, values) })
     }
 
-    public func tdigestCreate(key: String, compressionToken!: Bool = false, compression!: ?Int64 = None): Bool {
-        return doExecuteKeyed(key, { shard: Command => shard.tdigestCreate(key, compressionToken: compressionToken, compression: compression) })
+    public func tdigestCreate(key: String, compression!: ?Int64 = None): Bool {
+        return doExecuteKeyed(key, { shard: Command => shard.tdigestCreate(key, compression: compression) })
     }
 
     public func tdigestInfo(key: String): HashMap<String, String> {
         return doExecuteKeyed(key, { shard: Command => shard.tdigestInfo(key) })
     }
 
-    public func tdigestMax(key: String): Int64 {
+    public func tdigestMax(key: String): Float64 {
         return doExecuteKeyed(key, { shard: Command => shard.tdigestMax(key) })
     }
 
-    public func tdigestMerge(destinationKey: String, sourceKeys: Array<String>, compressionToken!: Bool = false, compression!: ?Int64 = None, overrideCmd!: Bool = false): Bool {
-        throw RedisErrorException("TDIGEST.MERGE is not supported on a cluster client")
+    public func tdigestMerge(destinationKey: String, sourceKeys: Array<String>, compression!: ?Int64 = None, overrideCmd!: Bool = false): Bool {
+        let __allKeys = ArrayList<String>()
+        for (__k in sourceKeys) { __allKeys.add(__k) }
+        __allKeys.add(destinationKey)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.tdigestMerge(destinationKey, sourceKeys, compression: compression, overrideCmd: overrideCmd) })
     }
 
-    public func tdigestMin(key: String): Int64 {
+    public func tdigestMin(key: String): Float64 {
         return doExecuteKeyed(key, { shard: Command => shard.tdigestMin(key) })
     }
 
@@ -2046,7 +2078,7 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.tdigestQuantile(key, quantiles) })
     }
 
-    public func tdigestRank(key: String, values: Array<Float64>): Int64 {
+    public func tdigestRank(key: String, values: Array<Float64>): ArrayList<Int64> {
         return doExecuteKeyed(key, { shard: Command => shard.tdigestRank(key, values) })
     }
 
@@ -2054,7 +2086,7 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.tdigestReset(key) })
     }
 
-    public func tdigestRevrank(key: String, values: Array<Float64>): Int64 {
+    public func tdigestRevrank(key: String, values: Array<Float64>): ArrayList<Int64> {
         return doExecuteKeyed(key, { shard: Command => shard.tdigestRevrank(key, values) })
     }
 
@@ -2102,24 +2134,27 @@ extend ClusterClient <: Command {
         throw RedisErrorException("TRIMSLOTS is not supported on a cluster client")
     }
 
-    public func tsAdd(key: String, timestamp: String, value: Float64, retentionPeriod!: ?Int64 = None, eNCODING!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, oNDUPLICATE!: Bool = false, bLOCK2!: ?Duration = None, fIRST2!: Bool = false, lAST2!: Bool = false, mIN2!: Bool = false, mAX2!: Bool = false, sUM2!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
-        return doExecuteKeyed(key, { shard: Command => shard.tsAdd(key, timestamp, value, retentionPeriod: retentionPeriod, eNCODING: eNCODING, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, oNDUPLICATE: oNDUPLICATE, bLOCK2: bLOCK2, fIRST2: fIRST2, lAST2: lAST2, mIN2: mIN2, mAX2: mAX2, sUM2: sUM2, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels) })
+    public func tsAdd(key: String, timestamp: String, value: Float64, retentionPeriod!: ?Int64 = None, encodingCOMPRESSED!: Bool = false, encodingUNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, duplicatePolicyBLOCK!: Bool = false, duplicatePolicyFIRST!: Bool = false, duplicatePolicyLAST!: Bool = false, duplicatePolicyMIN!: Bool = false, duplicatePolicyMAX!: Bool = false, duplicatePolicySUM!: Bool = false, onDuplicateBLOCK!: Bool = false, onDuplicateFIRST!: Bool = false, onDuplicateLAST!: Bool = false, onDuplicateMIN!: Bool = false, onDuplicateMAX!: Bool = false, onDuplicateSUM!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsLabels!: Array<(String, String)> = []): Int64 {
+        return doExecuteKeyed(key, { shard: Command => shard.tsAdd(key, timestamp, value, retentionPeriod: retentionPeriod, encodingCOMPRESSED: encodingCOMPRESSED, encodingUNCOMPRESSED: encodingUNCOMPRESSED, chunkSizeSize: chunkSizeSize, duplicatePolicyBLOCK: duplicatePolicyBLOCK, duplicatePolicyFIRST: duplicatePolicyFIRST, duplicatePolicyLAST: duplicatePolicyLAST, duplicatePolicyMIN: duplicatePolicyMIN, duplicatePolicyMAX: duplicatePolicyMAX, duplicatePolicySUM: duplicatePolicySUM, onDuplicateBLOCK: onDuplicateBLOCK, onDuplicateFIRST: onDuplicateFIRST, onDuplicateLAST: onDuplicateLAST, onDuplicateMIN: onDuplicateMIN, onDuplicateMAX: onDuplicateMAX, onDuplicateSUM: onDuplicateSUM, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, labelsLabels: labelsLabels) })
     }
 
-    public func tsAlter(key: String, retentionPeriod!: ?Int64 = None, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Bool {
-        return doExecuteKeyed(key, { shard: Command => shard.tsAlter(key, retentionPeriod: retentionPeriod, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels) })
+    public func tsAlter(key: String, retentionPeriod!: ?Int64 = None, chunkSizeSize!: ?Int64 = None, duplicatePolicyBLOCK!: Bool = false, duplicatePolicyFIRST!: Bool = false, duplicatePolicyLAST!: Bool = false, duplicatePolicyMIN!: Bool = false, duplicatePolicyMAX!: Bool = false, duplicatePolicySUM!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsLabels!: Array<(String, String)> = []): Bool {
+        return doExecuteKeyed(key, { shard: Command => shard.tsAlter(key, retentionPeriod: retentionPeriod, chunkSizeSize: chunkSizeSize, duplicatePolicyBLOCK: duplicatePolicyBLOCK, duplicatePolicyFIRST: duplicatePolicyFIRST, duplicatePolicyLAST: duplicatePolicyLAST, duplicatePolicyMIN: duplicatePolicyMIN, duplicatePolicyMAX: duplicatePolicyMAX, duplicatePolicySUM: duplicatePolicySUM, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, labelsLabels: labelsLabels) })
     }
 
-    public func tsCreate(key: String, retentionPeriod!: ?Int64 = None, eNCODING!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, dUPLICATEPOLICY!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, iGNORE!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, lABELS!: Bool = false, labels!: Array<(String, String)> = []): Bool {
-        return doExecuteKeyed(key, { shard: Command => shard.tsCreate(key, retentionPeriod: retentionPeriod, eNCODING: eNCODING, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeSize: chunkSizeSize, dUPLICATEPOLICY: dUPLICATEPOLICY, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, iGNORE: iGNORE, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, lABELS: lABELS, labels: labels) })
+    public func tsCreate(key: String, retentionPeriod!: ?Int64 = None, encodingCOMPRESSED!: Bool = false, encodingUNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, duplicatePolicyBLOCK!: Bool = false, duplicatePolicyFIRST!: Bool = false, duplicatePolicyLAST!: Bool = false, duplicatePolicyMIN!: Bool = false, duplicatePolicyMAX!: Bool = false, duplicatePolicySUM!: Bool = false, ignoreMaxTimediff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsLabels!: Array<(String, String)> = []): Bool {
+        return doExecuteKeyed(key, { shard: Command => shard.tsCreate(key, retentionPeriod: retentionPeriod, encodingCOMPRESSED: encodingCOMPRESSED, encodingUNCOMPRESSED: encodingUNCOMPRESSED, chunkSizeSize: chunkSizeSize, duplicatePolicyBLOCK: duplicatePolicyBLOCK, duplicatePolicyFIRST: duplicatePolicyFIRST, duplicatePolicyLAST: duplicatePolicyLAST, duplicatePolicyMIN: duplicatePolicyMIN, duplicatePolicyMAX: duplicatePolicyMAX, duplicatePolicySUM: duplicatePolicySUM, ignoreMaxTimediff: ignoreMaxTimediff, ignoreMaxValDiff: ignoreMaxValDiff, labelsLabels: labelsLabels) })
     }
 
-    public func tsCreaterule(sourceKey: String, destKey: String, bucketDuration: Int64, aGGREGATION!: Bool = false, avg!: Bool = false, sum!: Bool = false, min!: Bool = false, max!: Bool = false, range!: Bool = false, count!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, alignTimestamp!: ?Int64 = None): Bool {
-        throw RedisErrorException("TS.CREATERULE is not supported on a cluster client")
+    public func tsCreaterule(sourceKey: String, destKey: String, aggregationBucketDuration: Int64, aggregationAvg!: Bool = false, aggregationSum!: Bool = false, aggregationMin!: Bool = false, aggregationMax!: Bool = false, aggregationRange!: Bool = false, aggregationCount!: Bool = false, aggregationFirst!: Bool = false, aggregationLast!: Bool = false, aggregationStdP!: Bool = false, aggregationStdS!: Bool = false, aggregationVarP!: Bool = false, aggregationVarS!: Bool = false, aggregationTwa!: Bool = false, aggregationCountnan!: Bool = false, aggregationCountall!: Bool = false, alignTimestamp!: ?Int64 = None): Bool {
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(sourceKey)
+        __allKeys.add(destKey)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.tsCreaterule(sourceKey, destKey, aggregationBucketDuration, aggregationAvg: aggregationAvg, aggregationSum: aggregationSum, aggregationMin: aggregationMin, aggregationMax: aggregationMax, aggregationRange: aggregationRange, aggregationCount: aggregationCount, aggregationFirst: aggregationFirst, aggregationLast: aggregationLast, aggregationStdP: aggregationStdP, aggregationStdS: aggregationStdS, aggregationVarP: aggregationVarP, aggregationVarS: aggregationVarS, aggregationTwa: aggregationTwa, aggregationCountnan: aggregationCountnan, aggregationCountall: aggregationCountall, alignTimestamp: alignTimestamp) })
     }
 
-    public func tsDecrby(key: String, subtrahend: Float64, timestampToken!: Bool = false, timestamp!: ?String = None, retentionToken!: Bool = false, retentionPeriod!: ?Int64 = None, encodingToken!: Bool = false, compressed!: Bool = false, uncompressed!: Bool = false, chunkSizeToken!: Bool = false, size!: ?Int64 = None, duplicatePolicyToken!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, ignoreToken!: Bool = false, ignoreMaxTimeDiff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsToken!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
-        return doExecuteKeyed(key, { shard: Command => shard.tsDecrby(key, subtrahend, timestampToken: timestampToken, timestamp: timestamp, retentionToken: retentionToken, retentionPeriod: retentionPeriod, encodingToken: encodingToken, compressed: compressed, uncompressed: uncompressed, chunkSizeToken: chunkSizeToken, size: size, duplicatePolicyToken: duplicatePolicyToken, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, ignoreToken: ignoreToken, ignoreMaxTimeDiff: ignoreMaxTimeDiff, ignoreMaxValDiff: ignoreMaxValDiff, labelsToken: labelsToken, labels: labels) })
+    public func tsDecrby(key: String, subtrahend: Float64, timestamp!: ?String = None, retentionPeriod!: ?Int64 = None, encodingCompressed!: Bool = false, encodingUncompressed!: Bool = false, chunkSizeSize!: ?Int64 = None, duplicatePolicyBLOCK!: Bool = false, duplicatePolicyFIRST!: Bool = false, duplicatePolicyLAST!: Bool = false, duplicatePolicyMIN!: Bool = false, duplicatePolicyMAX!: Bool = false, duplicatePolicySUM!: Bool = false, ignoreMaxTimeDiff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsLabels!: Array<(String, String)> = []): Int64 {
+        return doExecuteKeyed(key, { shard: Command => shard.tsDecrby(key, subtrahend, timestamp: timestamp, retentionPeriod: retentionPeriod, encodingCompressed: encodingCompressed, encodingUncompressed: encodingUncompressed, chunkSizeSize: chunkSizeSize, duplicatePolicyBLOCK: duplicatePolicyBLOCK, duplicatePolicyFIRST: duplicatePolicyFIRST, duplicatePolicyLAST: duplicatePolicyLAST, duplicatePolicyMIN: duplicatePolicyMIN, duplicatePolicyMAX: duplicatePolicyMAX, duplicatePolicySUM: duplicatePolicySUM, ignoreMaxTimeDiff: ignoreMaxTimeDiff, ignoreMaxValDiff: ignoreMaxValDiff, labelsLabels: labelsLabels) })
     }
 
     public func tsDel(key: String, fromTimestamp: Int64, toTimestamp: Int64): Int64 {
@@ -2127,63 +2162,66 @@ extend ClusterClient <: Command {
     }
 
     public func tsDeleterule(sourceKey: String, destKey: String): Bool {
-        throw RedisErrorException("TS.DELETERULE is not supported on a cluster client")
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(sourceKey)
+        __allKeys.add(destKey)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.tsDeleterule(sourceKey, destKey) })
     }
 
     public func tsGet(key: String, latest!: Bool = false): ?TsSample {
         return doExecuteKeyed(key, { shard: Command => shard.tsGet(key, latest: latest) })
     }
 
-    public func tsIncrby(key: String, addend: Float64, timestampToken!: Bool = false, timestamp!: ?String = None, retentionToken!: Bool = false, retentionPeriod!: ?Int64 = None, encodingToken!: Bool = false, cOMPRESSED!: Bool = false, uNCOMPRESSED!: Bool = false, chunkSizeToken!: Bool = false, size!: ?Int64 = None, duplicatePolicyToken!: Bool = false, bLOCK!: ?Duration = None, fIRST!: Bool = false, lAST!: Bool = false, mIN!: Bool = false, mAX!: Bool = false, sUM!: Bool = false, ignoreToken!: Bool = false, ignoreMaxTimeDiff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsToken!: Bool = false, labels!: Array<(String, String)> = []): Int64 {
-        return doExecuteKeyed(key, { shard: Command => shard.tsIncrby(key, addend, timestampToken: timestampToken, timestamp: timestamp, retentionToken: retentionToken, retentionPeriod: retentionPeriod, encodingToken: encodingToken, cOMPRESSED: cOMPRESSED, uNCOMPRESSED: uNCOMPRESSED, chunkSizeToken: chunkSizeToken, size: size, duplicatePolicyToken: duplicatePolicyToken, bLOCK: bLOCK, fIRST: fIRST, lAST: lAST, mIN: mIN, mAX: mAX, sUM: sUM, ignoreToken: ignoreToken, ignoreMaxTimeDiff: ignoreMaxTimeDiff, ignoreMaxValDiff: ignoreMaxValDiff, labelsToken: labelsToken, labels: labels) })
+    public func tsIncrby(key: String, addend: Float64, timestamp!: ?String = None, retentionPeriod!: ?Int64 = None, encodingCOMPRESSED!: Bool = false, encodingUNCOMPRESSED!: Bool = false, chunkSizeSize!: ?Int64 = None, duplicatePolicyBLOCK!: Bool = false, duplicatePolicyFIRST!: Bool = false, duplicatePolicyLAST!: Bool = false, duplicatePolicyMIN!: Bool = false, duplicatePolicyMAX!: Bool = false, duplicatePolicySUM!: Bool = false, ignoreMaxTimeDiff!: ?Int64 = None, ignoreMaxValDiff!: ?Float64 = None, labelsLabels!: Array<(String, String)> = []): Int64 {
+        return doExecuteKeyed(key, { shard: Command => shard.tsIncrby(key, addend, timestamp: timestamp, retentionPeriod: retentionPeriod, encodingCOMPRESSED: encodingCOMPRESSED, encodingUNCOMPRESSED: encodingUNCOMPRESSED, chunkSizeSize: chunkSizeSize, duplicatePolicyBLOCK: duplicatePolicyBLOCK, duplicatePolicyFIRST: duplicatePolicyFIRST, duplicatePolicyLAST: duplicatePolicyLAST, duplicatePolicyMIN: duplicatePolicyMIN, duplicatePolicyMAX: duplicatePolicyMAX, duplicatePolicySUM: duplicatePolicySUM, ignoreMaxTimeDiff: ignoreMaxTimeDiff, ignoreMaxValDiff: ignoreMaxValDiff, labelsLabels: labelsLabels) })
     }
 
-    public func tsInfo(key: String, dEBUG!: Bool = false): PendingReply {
-        return doExecuteKeyed(key, { shard: Command => shard.tsInfo(key, dEBUG: dEBUG) })
+    public func tsInfo(key: String, debug!: Bool = false): PendingReply {
+        return doExecuteKeyed(key, { shard: Command => shard.tsInfo(key, debug: debug) })
     }
 
-    public func tsMadd(key: String, timestamp: String, value: Float64): ArrayList<Int64> {
-        return doExecuteKeyed(key, { shard: Command => shard.tsMadd(key, timestamp, value) })
+    public func tsMadd(ktvs: Array<(String, String, Float64)>): ArrayList<Int64> {
+        throw RedisErrorException("TS.MADD is not supported on a cluster client")
     }
 
-    public func tsMget(filterExprs: Array<String>, latest!: Bool = false, withlabels!: Bool = false, selectedLabelsToken!: Bool = false, labels!: Array<String> = [], filterToken!: Bool = false): PendingReply {
+    public func tsMget(filterExprs: Array<String>, latest!: Bool = false, withlabels!: Bool = false, selectedLabelsLabels!: Array<String> = [], filterToken!: Bool = false): PendingReply {
         throw RedisErrorException("TS.MGET is not supported on a cluster client")
     }
 
-    public func tsMrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): ArrayList<TsSample> {
+    public func tsMrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, latest!: Bool = false, filterByTsTimestamps!: Array<String> = [], filterByValueMin!: ?Float64 = None, filterByValueMax!: ?Float64 = None, withlabels!: Bool = false, selectedLabelsLabels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aggregationAggregators!: ?String = None, aggregationBucketDuration!: ?Int64 = None, aggregationMid!: Bool = false, aggregationStart!: Bool = false, aggregationEnd!: Bool = false, aggregation!: Bool = false, aggregation2!: Bool = false, aggregation3!: Bool = false, aggregationEMPTY!: Bool = false, groupbyLabel!: ?String = None, groupbyREDUCE!: Bool = false, groupbyAvg!: Bool = false, groupbySum!: Bool = false, groupbyMin!: Bool = false, groupbyMax!: Bool = false, groupbyRange!: Bool = false, groupbyCount!: Bool = false, groupbyFirst!: Bool = false, groupbyLast!: Bool = false, groupbyStdP!: Bool = false, groupbyStdS!: Bool = false, groupbyVarP!: Bool = false, groupbyVarS!: Bool = false, groupbyTwa!: Bool = false, groupbyCountnan!: Bool = false, groupbyCountall!: Bool = false, excludeempty!: Bool = false): ArrayList<TsSample> {
         throw RedisErrorException("TS.MRANGE is not supported on a cluster client")
     }
 
-    public func tsMrevrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, lATEST!: Bool = false, fILTERBYTS!: Bool = false, timestamps!: Array<String> = [], fILTERBYVALUE!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, wITHLABELS!: Bool = false, sELECTEDLABELS!: Bool = false, labels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aGGREGATION!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, mid!: Bool = false, start!: Bool = false, end!: Bool = false, arg!: Bool = false, arg2!: Bool = false, arg3!: Bool = false, eMPTY!: Bool = false, fILTER!: Bool = false, gROUPBY!: Bool = false, label!: ?String = None, rEDUCE!: Bool = false, avg!: Bool = false, sum!: Bool = false, min2!: Bool = false, max2!: Bool = false, range!: Bool = false, count2!: Bool = false, first!: Bool = false, last!: Bool = false, stdP!: Bool = false, stdS!: Bool = false, varP!: Bool = false, varS!: Bool = false, twa!: Bool = false, countnan!: Bool = false, countall!: Bool = false, eXCLUDEEMPTY!: Bool = false): ArrayList<TsSample> {
+    public func tsMrevrange(fromTimestamp: String, toTimestamp: String, filterExprs: Array<String>, latest!: Bool = false, filterByTsTimestamps!: Array<String> = [], filterByValueMin!: ?Float64 = None, filterByValueMax!: ?Float64 = None, withlabels!: Bool = false, selectedLabelsLabels!: Array<String> = [], count!: ?Int64 = None, alignment!: ?String = None, aggregationAggregators!: ?String = None, aggregationBucketDuration!: ?Int64 = None, aggregationMid!: Bool = false, aggregationStart!: Bool = false, aggregationEnd!: Bool = false, aggregation!: Bool = false, aggregation2!: Bool = false, aggregation3!: Bool = false, aggregationEMPTY!: Bool = false, groupbyLabel!: ?String = None, groupbyREDUCE!: Bool = false, groupbyAvg!: Bool = false, groupbySum!: Bool = false, groupbyMin!: Bool = false, groupbyMax!: Bool = false, groupbyRange!: Bool = false, groupbyCount!: Bool = false, groupbyFirst!: Bool = false, groupbyLast!: Bool = false, groupbyStdP!: Bool = false, groupbyStdS!: Bool = false, groupbyVarP!: Bool = false, groupbyVarS!: Bool = false, groupbyTwa!: Bool = false, groupbyCountnan!: Bool = false, groupbyCountall!: Bool = false, excludeempty!: Bool = false): ArrayList<TsSample> {
         throw RedisErrorException("TS.MREVRANGE is not supported on a cluster client")
     }
 
-    public func tsNrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
-        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.tsNrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
+    public func tsNrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsTs!: Array<Int64> = [], filterByValueMin!: ?Float64 = None, filterByValueMax!: ?Float64 = None, count!: ?Int64 = None, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampStart!: Bool = false, buckettimestampStart2!: Bool = false, buckettimestampEnd!: Bool = false, buckettimestampEnd2!: Bool = false, buckettimestampMid!: Bool = false, buckettimestampMid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
+        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.tsNrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsTs: filterByTsTs, filterByValueMin: filterByValueMin, filterByValueMax: filterByValueMax, count: count, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampStart: buckettimestampStart, buckettimestampStart2: buckettimestampStart2, buckettimestampEnd: buckettimestampEnd, buckettimestampEnd2: buckettimestampEnd2, buckettimestampMid: buckettimestampMid, buckettimestampMid2: buckettimestampMid2, emptyToken: emptyToken) })
     }
 
-    public func tsNrevrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
-        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.tsNrevrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
+    public func tsNrevrange(keys: Array<String>, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsTs!: Array<Int64> = [], filterByValueMin!: ?Float64 = None, filterByValueMax!: ?Float64 = None, count!: ?Int64 = None, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampStart!: Bool = false, buckettimestampStart2!: Bool = false, buckettimestampEnd!: Bool = false, buckettimestampEnd2!: Bool = false, buckettimestampMid!: Bool = false, buckettimestampMid2!: Bool = false, emptyToken!: Bool = false): PendingReply {
+        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.tsNrevrange(keys, fromTimestamp, toTimestamp, latest: latest, filterByTsTs: filterByTsTs, filterByValueMin: filterByValueMin, filterByValueMax: filterByValueMax, count: count, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampStart: buckettimestampStart, buckettimestampStart2: buckettimestampStart2, buckettimestampEnd: buckettimestampEnd, buckettimestampEnd2: buckettimestampEnd2, buckettimestampMid: buckettimestampMid, buckettimestampMid2: buckettimestampMid2, emptyToken: emptyToken) })
     }
 
     public func tsQueryindex(filterExprs: Array<String>): ArrayList<String> {
         throw RedisErrorException("TS.QUERYINDEX is not supported on a cluster client")
     }
 
-    public func tsQuerylabels(lABELS!: Bool = false, vALUES!: Bool = false, label!: ?String = None, fILTER!: Bool = false, filterExprs!: Array<String> = []): ArrayList<String> {
+    public func tsQuerylabels(labels!: Bool = false, valuesLabel!: ?String = None, filterExprs!: Array<String> = []): ArrayList<String> {
         throw RedisErrorException("TS.QUERYLABELS is not supported on a cluster client")
     }
 
-    public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<TsSample> {
-        return doExecuteKeyed(key, { shard: Command => shard.tsRange(key, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
+    public func tsRange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsTs!: Array<Int64> = [], filterByValueMin!: ?Float64 = None, filterByValueMax!: ?Float64 = None, count!: ?Int64 = None, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampStart!: Bool = false, buckettimestampStart2!: Bool = false, buckettimestampEnd!: Bool = false, buckettimestampEnd2!: Bool = false, buckettimestampMid!: Bool = false, buckettimestampMid2!: Bool = false, emptyToken!: Bool = false): ArrayList<TsSample> {
+        return doExecuteKeyed(key, { shard: Command => shard.tsRange(key, fromTimestamp, toTimestamp, latest: latest, filterByTsTs: filterByTsTs, filterByValueMin: filterByValueMin, filterByValueMax: filterByValueMax, count: count, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampStart: buckettimestampStart, buckettimestampStart2: buckettimestampStart2, buckettimestampEnd: buckettimestampEnd, buckettimestampEnd2: buckettimestampEnd2, buckettimestampMid: buckettimestampMid, buckettimestampMid2: buckettimestampMid2, emptyToken: emptyToken) })
     }
 
     public func tsRead(key: String, timestamp: String, blockMilliseconds!: ?Int64 = None, minCount!: ?Int64 = None, maxCount!: ?Int64 = None): PendingReply {
         return doExecuteKeyed(key, { shard: Command => shard.tsRead(key, timestamp, blockMilliseconds: blockMilliseconds, minCount: minCount, maxCount: maxCount) })
     }
 
-    public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsToken!: Bool = false, ts!: Array<Int64> = [], filterByValueToken!: Bool = false, min!: ?Float64 = None, max!: ?Float64 = None, countToken!: Bool = false, count!: ?Int64 = None, alignToken!: Bool = false, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampToken!: Bool = false, start!: Bool = false, start2!: Bool = false, end!: Bool = false, end2!: Bool = false, mid!: Bool = false, mid2!: Bool = false, emptyToken!: Bool = false): ArrayList<TsSample> {
-        return doExecuteKeyed(key, { shard: Command => shard.tsRevrange(key, fromTimestamp, toTimestamp, latest: latest, filterByTsToken: filterByTsToken, ts: ts, filterByValueToken: filterByValueToken, min: min, max: max, countToken: countToken, count: count, alignToken: alignToken, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampToken: buckettimestampToken, start: start, start2: start2, end: end, end2: end2, mid: mid, mid2: mid2, emptyToken: emptyToken) })
+    public func tsRevrange(key: String, fromTimestamp: String, toTimestamp: String, latest!: Bool = false, filterByTsTs!: Array<Int64> = [], filterByValueMin!: ?Float64 = None, filterByValueMax!: ?Float64 = None, count!: ?Int64 = None, align!: ?String = None, aggregation!: Bool = false, aggregators!: ?String = None, bucketDuration!: ?Int64 = None, buckettimestampStart!: Bool = false, buckettimestampStart2!: Bool = false, buckettimestampEnd!: Bool = false, buckettimestampEnd2!: Bool = false, buckettimestampMid!: Bool = false, buckettimestampMid2!: Bool = false, emptyToken!: Bool = false): ArrayList<TsSample> {
+        return doExecuteKeyed(key, { shard: Command => shard.tsRevrange(key, fromTimestamp, toTimestamp, latest: latest, filterByTsTs: filterByTsTs, filterByValueMin: filterByValueMin, filterByValueMax: filterByValueMax, count: count, align: align, aggregation: aggregation, aggregators: aggregators, bucketDuration: bucketDuration, buckettimestampStart: buckettimestampStart, buckettimestampStart2: buckettimestampStart2, buckettimestampEnd: buckettimestampEnd, buckettimestampEnd2: buckettimestampEnd2, buckettimestampMid: buckettimestampMid, buckettimestampMid2: buckettimestampMid2, emptyToken: emptyToken) })
     }
 
     public func ttl(key: String): Int64 {
@@ -2346,8 +2384,8 @@ extend ClusterClient <: Command {
         throw RedisErrorException("XINFO HELP is not supported on a cluster client")
     }
 
-    public func xinfoStream(key: String, full!: Bool = false, count!: ?Int64 = None): StreamInfo {
-        return doExecuteKeyed(key, { shard: Command => shard.xinfoStream(key, full: full, count: count) })
+    public func xinfoStream(key: String, fullCount!: ?Int64 = None): StreamInfo {
+        return doExecuteKeyed(key, { shard: Command => shard.xinfoStream(key, fullCount: fullCount) })
     }
 
     public func xlen(key: String): Int64 {
@@ -2358,7 +2396,7 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.xnack(key, group, idsIds, silent: silent, fail: fail, fatal: fatal, retrycountCount: retrycountCount, force: force) })
     }
 
-    public func xpending(key: String, group: String, idleMinIdleTime!: ?Int64 = None, start!: ?String = None, end!: ?String = None, count!: ?Int64 = None, consumer!: ?String = None): HashMap<String, String> {
+    public func xpending(key: String, group: String, idleMinIdleTime!: ?Int64 = None, start!: ?String = None, end!: ?String = None, count!: ?Int64 = None, consumer!: ?String = None): XPendingResult {
         return doExecuteKeyed(key, { shard: Command => shard.xpending(key, group, idleMinIdleTime: idleMinIdleTime, start: start, end: end, count: count, consumer: consumer) })
     }
 
@@ -2366,12 +2404,12 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.xrange(key, start, end, count: count) })
     }
 
-    public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): ArrayList<StreamRead> {
-        throw RedisErrorException("XREAD is not supported on a cluster client")
+    public func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None): ?ArrayList<StreamRead> {
+        return doExecuteSlot(slotOfKeys(streamsKeys), { shard: Command => shard.xread(streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds) })
     }
 
-    public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): ArrayList<StreamRead> {
-        throw RedisErrorException("XREADGROUP is not supported on a cluster client")
+    public func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64 = None, maxcount!: ?Int64 = None, maxsize!: ?Int64 = None, blockMilliseconds!: ?Int64 = None, claimMinIdleTime!: ?Int64 = None, noack!: Bool = false): ?ArrayList<StreamRead> {
+        return doExecuteSlot(slotOfKeys(streamsKeys), { shard: Command => shard.xreadgroup(group, groupConsumer, streamsKeys, streamsIds, count: count, maxcount: maxcount, maxsize: maxsize, blockMilliseconds: blockMilliseconds, claimMinIdleTime: claimMinIdleTime, noack: noack) })
     }
 
     public func xrevrange(key: String, end: String, start: String, count!: ?Int64 = None): ArrayList<StreamEntry> {
@@ -2409,7 +2447,7 @@ extend ClusterClient <: Command {
         return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.zdiffstore(destination, keys) })
     }
 
-    public func zincrby(key: String, increment: Int64, member: String): Float64 {
+    public func zincrby(key: String, increment: Float64, member: String): Float64 {
         return doExecuteKeyed(key, { shard: Command => shard.zincrby(key, increment, member) })
     }
 
@@ -2432,11 +2470,11 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.zlexcount(key, min, max) })
     }
 
-    public func zmove(source: String, destination: String, min!: Bool = false, max!: Bool = false, byscore!: Bool = false, scoreMin!: ?Float64 = None, scoreMax!: ?Float64 = None, count!: ?Int64 = None): ?String {
+    public func zmove(source: String, destination: String, min!: Bool = false, max!: Bool = false, byscoreScoreMin!: ?Float64 = None, byscoreScoreMax!: ?Float64 = None, count!: ?Int64 = None): ?String {
         let __allKeys = ArrayList<String>()
         __allKeys.add(source)
         __allKeys.add(destination)
-        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.zmove(source, destination, min: min, max: max, byscore: byscore, scoreMin: scoreMin, scoreMax: scoreMax, count: count) })
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.zmove(source, destination, min: min, max: max, byscoreScoreMin: byscoreScoreMin, byscoreScoreMax: byscoreScoreMax, count: count) })
     }
 
     public func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool = false, xx!: Bool = false): ArrayList<?String> {
@@ -2466,7 +2504,7 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.zrandmember(key) })
     }
 
-    public func zrange(key: String, start: String, stop: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, withscores!: Bool = false): ArrayList<String> {
+    public func zrange(key: String, start: String, stop: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, withscores!: Bool = false): ArrayList<(String, Float64)> {
         return doExecuteKeyed(key, { shard: Command => shard.zrange(key, start, stop, byscore: byscore, bylex: bylex, rev: rev, limitOffset: limitOffset, limitCount: limitCount, withscores: withscores) })
     }
 
@@ -2474,12 +2512,15 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.zrangebylex(key, min, max, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
-    public func zrangebyscore(key: String, min: Float64, max: Float64, withscores!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
+    public func zrangebyscore(key: String, min: Float64, max: Float64, withscores!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<(String, Float64)> {
         return doExecuteKeyed(key, { shard: Command => shard.zrangebyscore(key, min, max, withscores: withscores, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
     public func zrangestore(dst: String, src: String, min: String, max: String, byscore!: Bool = false, bylex!: Bool = false, rev!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): Int64 {
-        throw RedisErrorException("ZRANGESTORE is not supported on a cluster client")
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(dst)
+        __allKeys.add(src)
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.zrangestore(dst, src, min, max, byscore: byscore, bylex: bylex, rev: rev, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
     public func zrank(key: String, member: String): ?Int64 {
@@ -2502,7 +2543,7 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.zremrangebyscore(key, min, max) })
     }
 
-    public func zrevrange(key: String, start: Int64, stop: Int64, withscores!: Bool = false): ArrayList<String> {
+    public func zrevrange(key: String, start: Int64, stop: Int64, withscores!: Bool = false): ArrayList<(String, Float64)> {
         return doExecuteKeyed(key, { shard: Command => shard.zrevrange(key, start, stop, withscores: withscores) })
     }
 
@@ -2510,7 +2551,7 @@ extend ClusterClient <: Command {
         return doExecuteKeyed(key, { shard: Command => shard.zrevrangebylex(key, max, min, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
-    public func zrevrangebyscore(key: String, max: Float64, min: Float64, withscores!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<String> {
+    public func zrevrangebyscore(key: String, max: Float64, min: Float64, withscores!: Bool = false, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None): ArrayList<(String, Float64)> {
         return doExecuteKeyed(key, { shard: Command => shard.zrevrangebyscore(key, max, min, withscores: withscores, limitOffset: limitOffset, limitCount: limitCount) })
     }
 
@@ -2550,7 +2591,16 @@ extend ClusterClient <: Command {
     }
 
     public func sortStore(key: String, destination: String, byPattern!: ?String = None, limitOffset!: ?Int64 = None, limitCount!: ?Int64 = None, getPatterns!: Array<String> = [], asc!: Bool = false, desc!: Bool = false, alphaSorting!: Bool = false): Int64 {
-        return doExecuteKeyed(key, { shard: Command => shard.sortStore(key, destination, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
+        let __allKeys = ArrayList<String>()
+        __allKeys.add(key)
+        __allKeys.add(destination)
+        if (let Some(__p) <- byPattern) {
+            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }
+        }
+        for (__p in getPatterns) {
+            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }
+        }
+        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.sortStore(key, destination, byPattern: byPattern, limitOffset: limitOffset, limitCount: limitCount, getPatterns: getPatterns, asc: asc, desc: desc, alphaSorting: alphaSorting) })
     }
 
     public func georadiusWithDetail(key: String, longitude: Float64, latitude: Float64, radius: Float64, m!: Bool = false, km!: Bool = false, ft!: Bool = false, mi!: Bool = false, count!: ?Int64 = None, any!: Bool = false, asc!: Bool = false, desc!: Bool = false): ArrayList<GeoResult> {

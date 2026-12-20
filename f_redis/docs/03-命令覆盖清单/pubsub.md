@@ -15,9 +15,9 @@
 | `PUBSUB CHANNELS` | `pubsubChannels` | `PUBSUB CHANNELS [pattern]` | O(N) where N is the number of active channel… | `PS · —` | `ArrayList<String>` | 2.8.0 |
 | `PUBSUB HELP` | `pubsubHelp` | `PUBSUB HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 6.2.0 |
 | `PUBSUB NUMPAT` | `pubsubNumpat` | `PUBSUB NUMPAT <见官方文档>` | O(1) | `PS · —` | `Int64` | 2.8.0 |
-| `PUBSUB NUMSUB` | `pubsubNumsub` | `PUBSUB NUMSUB [channel ...]` | O(N) for the NUMSUB subcommand, where N is t… | `PS · —` | `ArrayList<(String, Int64)>` | 2.8.0 |
+| `PUBSUB NUMSUB` | `pubsubNumsub` | `PUBSUB NUMSUB [channel ...]` | O(N) for the NUMSUB subcommand, where N is t… | `PS · —` | `HashMap<String, Int64>` | 2.8.0 |
 | `PUBSUB SHARDCHANNELS` | `pubsubShardchannels` | `PUBSUB SHARDCHANNELS [pattern]` | O(N) where N is the number of active shard c… | `PS · —` | `ArrayList<String>` | 7.0.0 |
-| `PUBSUB SHARDNUMSUB` | `pubsubShardnumsub` | `PUBSUB SHARDNUMSUB [shardchannel ...]` | O(N) for the SHARDNUMSUB subcommand, where N… | `PS · —` | `ArrayList<(String, Int64)>` | 7.0.0 |
+| `PUBSUB SHARDNUMSUB` | `pubsubShardnumsub` | `PUBSUB SHARDNUMSUB [shardchannel ...]` | O(N) for the SHARDNUMSUB subcommand, where N… | `PS · —` | `HashMap<String, Int64>` | 7.0.0 |
 | `PUNSUBSCRIBE` | `punsubscribe` | `PUNSUBSCRIBE [pattern ...]` | O(N) where N is the number of patterns to un… | `PSS · —` | `Unit` | 2.0.0 |
 | `SPUBLISH` | `spublish` | `SPUBLISH shardchannel message` | O(N) where N is the number of clients subscr… | `PS · 1` | `Int64` | 7.0.0 |
 | `SSUBSCRIBE` | `ssubscribe` | `SSUBSCRIBE shardchannel ...` | O(N) where N is the number of shard channels… | `PSS · 1..N` | `Unit` | 7.0.0 |
@@ -36,9 +36,9 @@ public interface PubSubCommand {
     func pubsubChannels(pattern!: ?String = None): ArrayList<String>
     func pubsubHelp(): ArrayList<String>
     func pubsubNumpat(): Int64
-    func pubsubNumsub(channels!: Array<String> = []): ArrayList<(String, Int64)>
+    func pubsubNumsub(channels!: Array<String> = []): HashMap<String, Int64>
     func pubsubShardchannels(pattern!: ?String = None): ArrayList<String>
-    func pubsubShardnumsub(shardchannels!: Array<String> = []): ArrayList<(String, Int64)>
+    func pubsubShardnumsub(shardchannels!: Array<String> = []): HashMap<String, Int64>
     func punsubscribe(patterns!: Array<String> = []): Unit
     func spublish(shardchannel: String, message: String): Int64
     func ssubscribe(shardchannels: Array<String>): Unit

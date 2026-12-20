@@ -1,3 +1,18 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.cluster
 
 import fountain::f_redis.config.EndpointConfig
@@ -15,6 +30,8 @@ class NodeScript {
     public var ownerPort: UInt16 = 0
     public var movedSlot: Int64 = -1
     public var movedTo: String = ""
+    public var gets: Int64 = 0
+    public var clusterCalls: Int64 = 0
 
     public func handle(command: String, args: ArrayList<String>): String {
         if (command == "HELLO") {
@@ -24,12 +41,14 @@ class NodeScript {
             return "+PONG\r\n"
         }
         if (command == "CLUSTER") {
+            clusterCalls += 1
             let owner = if (ownerPort == 0) { port } else { ownerPort }
             return "*1\r\n*3\r\n:0\r\n:16383\r\n" +
                    "*3\r\n$9\r\n127.0.0.1\r\n$" + owner.toString().size.toString() + "\r\n" +
                    owner.toString() + "\r\n$5\r\nid-a1\r\n"
         }
         if (command == "GET") {
+            gets += 1
             if (movedSlot >= 0 && args.size > 1 && slotOf(args[1]) == movedSlot) {
                 return "-MOVED " + movedSlot.toString() + " " + movedTo + "\r\n"
             }
@@ -72,10 +91,11 @@ public class ClusterClient_test {
         a.ownerPort = b.port
         @Assert(Some("bb"), client.get("bar"))
         @Assert(true, fakeB.accepted.load() >= 1)
-        // 刷新后 bar 的槽由 B 承载：再次访问不应再打到 A 的业务命令
-        let before = fakeA.accepted.load()
+        // 刷新后 bar 的槽由 B 承载：再次访问不应再发 GET 到 A
+        let before = a.gets
         @Assert(Some("bb"), client.get("bar"))
-        @Assert(before, fakeA.accepted.load())
+        @Assert(before, a.gets)
+        @Assert(true, b.gets >= 1)
         client.close()
         fakeA.close()
         fakeB.close()
@@ -442,6 +462,151 @@ public class ClusterClient_test {
         client.close()
         master.close()
         replica.close()
+    }
+
+    /** V10：MOVED 用 withRange 更新单槽，不触发全量 CLUSTER SLOTS 刷新。 */
+    @TestCase
+    public func movedUpdatesSingleSlotWithoutFullRefresh(): Unit {
+        let (client, fakeA, fakeB, a, b) = build()
+        try {
+            a.movedSlot = slotOf("bar")
+            a.movedTo = "127.0.0.1:" + b.port.toString()
+            let before = a.clusterCalls
+            @Assert(Some("bb"), client.get("bar"))
+            @Assert(before, a.clusterCalls)
+        } finally {
+            client.close()
+            fakeA.close()
+            fakeB.close()
+        }
+    }
+
+    /** V3：SORT BY/GET 外部键跨槽时抛 CrossSlotException。 */
+    @TestCase
+    public func sortExternalKeysAreValidatedOnCluster(): Unit {
+        let (client, fakeA, fakeB, _, _) = build()
+        let key = "csk:key"
+        var ext = ""
+        for (i in 0..500) {
+            let cand = "csx:" + i.toString()
+            if (slotOf(cand) != slotOf(key)) {
+                ext = cand
+                break
+            }
+        }
+        @Assert(true, ext.size > 0)
+        try {
+            var rejected = false
+            try {
+                let _ = client.sort(key, byPattern: Some(ext + "->f"))
+            } catch (e: CrossSlotException) {
+                rejected = true
+            }
+            @Assert(true, rejected)
+            rejected = false
+            try {
+                let _ = client.sortStore(key, key, getPatterns: [ext + "->f"])
+            } catch (e: CrossSlotException) {
+                rejected = true
+            }
+            @Assert(true, rejected)
+        } finally {
+            client.close()
+            fakeA.close()
+            fakeB.close()
+        }
+    }
+
+    /** W8：种子节点 CLUSTER SLOTS 异常时临时 Resp 必须关闭（服务端观察到连接关闭）。 */
+    @TestCase
+    public func failedSlotsRefreshClosesTemporaryResp(): Unit {
+        let fake = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "CLUSTER") {
+                "-ERR cluster slots failed\r\n"
+            } else {
+                "+OK\r\n"
+            }
+        })
+        try {
+            var rejected = false
+            try {
+                let _ = ClusterClient([EndpointConfig("127.0.0.1", fake.port, connectTimeout: 1 * Duration.second)],
+                                      commandTimeout: Some(1 * Duration.second))
+            } catch (e: RedisErrorException) {
+                rejected = true
+            }
+            @Assert(true, rejected)
+            var closedSeen = false
+            for (_ in 0..100) {
+                if (fake.closed.load() >= 1) {
+                    closedSeen = true
+                    break
+                }
+                sleep(10 * Duration.millisecond)
+            }
+            @Assert(true, closedSeen)
+            @Assert(1, fake.accepted.load())
+        } finally {
+            fake.close()
+        }
+    }
+
+    /** V10：刷新时从节点列表变化会关闭旧分片池并按新从节点重建。 */
+    @TestCase
+    public func replicaListChangeRebuildsShardPool(): Unit {
+        let masterPort = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
+        let replicaPort = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
+        let r1Gets = AtomicInt64(0)
+        let r2Gets = AtomicInt64(0)
+        let master = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "CLUSTER") {
+                let mp = masterPort.load().value.toString()
+                let rp = replicaPort.load().value.toString()
+                "*1\r\n*4\r\n:0\r\n:16383\r\n" +
+                    "*3\r\n$9\r\n127.0.0.1\r\n$" + mp.size.toString() + "\r\n" + mp + "\r\n$5\r\nid-a1\r\n" +
+                    "*3\r\n$9\r\n127.0.0.1\r\n$" + rp.size.toString() + "\r\n" + rp + "\r\n$5\r\nid-b1\r\n"
+            } else if (c == "GET") { "$1\r\nM\r\n" }
+            else { "+OK\r\n" }
+        })
+        masterPort.store(Box<UInt16>(master.port))
+        let r1 = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "READONLY") { "+OK\r\n" }
+            else if (c == "GET") { r1Gets.fetchAdd(1); "$2\r\nR1\r\n" }
+            else { "+OK\r\n" }
+        })
+        let r2 = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "READONLY") { "+OK\r\n" }
+            else if (c == "GET") { r2Gets.fetchAdd(1); "$2\r\nR2\r\n" }
+            else { "+OK\r\n" }
+        })
+        replicaPort.store(Box<UInt16>(r1.port))
+        let client = ClusterClient([EndpointConfig("127.0.0.1", master.port)],
+                                   commandTimeout: Some(1 * Duration.second))
+        try {
+            @Assert(Some("R1"), client.get("k"))
+            replicaPort.store(Box<UInt16>(r2.port))
+            client.refreshSlots()
+            @Assert(Some("R2"), client.get("k"))
+            let r1Before = r1Gets.load()
+            sleep(30 * Duration.millisecond)
+            @Assert(r1Before, r1Gets.load())
+            @Assert(true, r2Gets.load() >= 1)
+        } finally {
+            client.close()
+            master.close()
+            r1.close()
+            r2.close()
+        }
     }
 
 }

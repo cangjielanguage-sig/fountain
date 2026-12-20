@@ -6,11 +6,17 @@ you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
     http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
  */
 package fountain::f_redis.config
 
 /**
- * 多节点客户端（`MultiPool` / 未来的 `SentinelClient` / `ClusterClient`）**共用**的组级选项。
+ * 多节点客户端（`MultiPool` / `SentinelClient` / `ClusterClient` 等）**共用**的组级选项。
  *
  * 存在的理由：`broadcastConcurrent` 这类"整组行为"的开关，如果每个客户端各加一个
  * 同名参数，语义会随着实现漂移（默认值、生效范围都可能不一致）。集中成一个值对象后，

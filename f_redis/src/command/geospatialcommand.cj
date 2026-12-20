@@ -22,7 +22,7 @@ import fountain::f_redis.value.*
 
 
 public interface GeospatialCommand {
-    func geoadd(key: String, longitude: Float64, latitude: Float64, member: String, nx!: Bool, xx!: Bool, change!: Bool): Int64
+    func geoadd(key: String, datas: Array<(Float64, Float64, String)>, nx!: Bool, xx!: Bool, change!: Bool): Int64
     func geodist(key: String, member1: String, member2: String, m!: Bool, km!: Bool, ft!: Bool, mi!: Bool): ?Float64
     func geohash(key: String, members!: Array<String>): ArrayList<?String>
     func geopos(key: String, members!: Array<String>): ArrayList<?(Float64, Float64)>

@@ -35,7 +35,7 @@ public interface JsonCommand {
     func jsonGet(key: String, indent!: ?String, newline!: ?String, space!: ?String, formatSTRING!: Bool, formatEXPAND1!: Bool, formatEXPAND!: Bool, paths!: Array<String>): ?JsonValue
     func jsonMerge(key: String, path: String, json: String, formatSTRING!: Bool, formatJSON!: Bool, formatBSON!: Bool): ?JsonValue
     func jsonMget(keys: Array<String>, path: String): ?JsonValue
-    func jsonMset(key: String, path: String, json: String): ?JsonValue
+    func jsonMset(triplets: Array<(String, String, String)>): ?JsonValue
     func jsonNumincrby(key: String, path: String, number: Float64): ?JsonValue
     func jsonNummultby(key: String, path: String, number: Float64): ?JsonValue
     func jsonNumpowby(key: String, path: String, number: Float64): ?JsonValue

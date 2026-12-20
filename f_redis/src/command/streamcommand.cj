@@ -42,13 +42,13 @@ public interface StreamCommand {
     func xinfoConsumers(key: String, group: String): ArrayList<HashMap<String, String>>
     func xinfoGroups(key: String): ArrayList<HashMap<String, String>>
     func xinfoHelp(): ArrayList<String>
-    func xinfoStream(key: String, full!: Bool, count!: ?Int64): StreamInfo
+    func xinfoStream(key: String, fullCount!: ?Int64): StreamInfo
     func xlen(key: String): Int64
     func xnack(key: String, group: String, idsIds: Array<String>, silent!: Bool, fail!: Bool, fatal!: Bool, retrycountCount!: ?Int64, force!: Bool): ArrayList<Int64>
-    func xpending(key: String, group: String, idleMinIdleTime!: ?Int64, start!: ?String, end!: ?String, count!: ?Int64, consumer!: ?String): HashMap<String, String>
+    func xpending(key: String, group: String, idleMinIdleTime!: ?Int64, start!: ?String, end!: ?String, count!: ?Int64, consumer!: ?String): XPendingResult
     func xrange(key: String, start: String, end: String, count!: ?Int64): ArrayList<StreamEntry>
-    func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64, maxcount!: ?Int64, maxsize!: ?Int64, blockMilliseconds!: ?Int64): ArrayList<StreamRead>
-    func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64, maxcount!: ?Int64, maxsize!: ?Int64, blockMilliseconds!: ?Int64, claimMinIdleTime!: ?Int64, noack!: Bool): ArrayList<StreamRead>
+    func xread(streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64, maxcount!: ?Int64, maxsize!: ?Int64, blockMilliseconds!: ?Int64): ?ArrayList<StreamRead>
+    func xreadgroup(group: String, groupConsumer: String, streamsKeys: Array<String>, streamsIds: Array<String>, count!: ?Int64, maxcount!: ?Int64, maxsize!: ?Int64, blockMilliseconds!: ?Int64, claimMinIdleTime!: ?Int64, noack!: Bool): ?ArrayList<StreamRead>
     func xrevrange(key: String, end: String, start: String, count!: ?Int64): ArrayList<StreamEntry>
     func xsetid(key: String, lastId: String, entriesAdded!: ?Int64, maxDeletedId!: ?String): Bool
     func xtrim(key: String, threshold: String, maxlen!: Bool, minid!: Bool, equal!: Bool, approximately!: Bool, limitCount!: ?Int64, keepref!: Bool, delref!: Bool, acked!: Bool): Int64

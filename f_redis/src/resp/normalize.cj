@@ -40,17 +40,36 @@ internal func normalizeReply(command: String, args: Array<String>, reply: Reply)
                 return asPairs(reply)
             }
             return reply
+        case "ZSCAN" => return asZScan(reply)
         case _ => return reply
     }
 }
 
+/** 只扫描选项区（前 3 个参数是 key + 区间/起止，key 本身即便叫 WITHSCORES 也不计）。 */
 private func hasWithScores(args: Array<String>): Bool {
-    for (a in args) {
-        if (a.toAsciiUpper() == "WITHSCORES") {
+    if (args.size <= 3) {
+        return false
+    }
+    for (i in 3..args.size) {
+        if (args[i].toAsciiUpper() == "WITHSCORES") {
             return true
         }
     }
     return false
+}
+
+/** `ZSCAN`：`[cursor, [member, score, ...]]` → `[cursor, [[member, score]...]]`。 */
+private func asZScan(reply: Reply): Reply {
+    if (let a: ReplyArray <- reply) {
+        if (a.items.size == 2) {
+            let second = asPairs(a.items[1])
+            let out = ArrayList<Reply>()
+            out.add(a.items[0])
+            out.add(second)
+            return ReplyArray(out)
+        }
+    }
+    return reply
 }
 
 private func asMap(reply: Reply): Reply {

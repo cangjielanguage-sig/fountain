@@ -118,3 +118,53 @@ public class AutoClaimResult {
         return PendingReply(rawReply)
     }
 }
+
+
+/** `XPENDING` 扩展形态的单条待处理记录。 */
+public class XPendingEntry {
+    public let id: String
+    public let consumer: String
+    public let idleMs: Int64
+    public let deliveries: Int64
+    private let rawReply: Reply
+
+    protected init(id: String, consumer: String, idleMs: Int64, deliveries: Int64, rawReply: Reply) {
+        this.id = id
+        this.consumer = consumer
+        this.idleMs = idleMs
+        this.deliveries = deliveries
+        this.rawReply = rawReply
+    }
+
+    public func raw(): PendingReply {
+        return PendingReply(rawReply)
+    }
+}
+
+/**
+ * `XPENDING` 的统一结果：默认汇总形态填充 `count`/`minId`/`maxId`/`consumers`，
+ * 扩展形态（带 start/end/count）把逐条记录放进 `entries`。
+ */
+public class XPendingResult {
+    public let count: Int64
+    public let minId: ?String
+    public let maxId: ?String
+    public let consumers: ArrayList<(String, Int64)>
+    public let entries: ArrayList<XPendingEntry>
+    private let rawReply: Reply
+
+    protected init(count: Int64, minId: ?String, maxId: ?String,
+                   consumers: ArrayList<(String, Int64)>, entries: ArrayList<XPendingEntry>,
+                   rawReply: Reply) {
+        this.count = count
+        this.minId = minId
+        this.maxId = maxId
+        this.consumers = consumers
+        this.entries = entries
+        this.rawReply = rawReply
+    }
+
+    public func raw(): PendingReply {
+        return PendingReply(rawReply)
+    }
+}

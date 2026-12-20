@@ -27,7 +27,7 @@ public interface ArrayCommand {
     func ardelrange(key: String, starts: Array<(Int64, Int64)>): Int64
     func arget(key: String, index: Int64): ?String
     func argetrange(key: String, start: Int64, end: Int64): ArrayList<String>
-    func argrep(key: String, start: String, end: String, exact!: Bool, string!: ?String, matchCmd!: Bool, string2!: ?String, glob!: Bool, pattern!: ?String, re!: Bool, pattern2!: ?String, and!: Bool, or!: Bool, limit!: ?Int64, withvalues!: Bool, nocase!: Bool): Int64
+    func argrep(key: String, start: String, end: String, exactString!: ?String, matchCmdString!: ?String, globPattern!: ?String, rePattern!: ?String, and!: Bool, or!: Bool, limit!: ?Int64, withvalues!: Bool, nocase!: Bool): Int64
     func arinfo(key: String, full!: Bool): HashMap<String, String>
     func arinsert(key: String, values: Array<String>): Int64
     func arlastitems(key: String, count: Int64, rev!: Bool): ArrayList<String>
@@ -35,7 +35,7 @@ public interface ArrayCommand {
     func armget(key: String, indexs: Array<Int64>): ArrayList<?String>
     func armset(key: String, indexs: Array<(Int64, String)>): Int64
     func arnext(key: String): Int64
-    func arop(key: String, start: Int64, end: Int64, sum!: Bool, min!: Bool, max!: Bool, and!: Bool, or!: Bool, xor!: Bool, matchCmd!: Bool, value!: ?String, used!: Bool): PendingReply
+    func arop(key: String, start: Int64, end: Int64, sum!: Bool, min!: Bool, max!: Bool, and!: Bool, or!: Bool, xor!: Bool, matchCmdValue!: ?String, used!: Bool): PendingReply
     func arring(key: String, size: Int64, values: Array<String>): Int64
     func arscan(key: String, start: Int64, end: Int64, limit!: ?Int64): (Int64, ArrayList<String>)
     func arseek(key: String, index: Int64): Int64

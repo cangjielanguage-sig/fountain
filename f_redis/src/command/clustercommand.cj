@@ -26,7 +26,7 @@ public interface ClusterCommand {
     func cluster(args: Array<String>): PendingReply
     func clusterAddslots(slots: Array<Int64>): Bool
     func clusterAddslotsrange(startSlots: Array<(Int64, Int64)>): Bool
-    func clusterBumpepoch(): Bool
+    func clusterBumpepoch(): String
     func clusterCountFailureReports(nodeId: String): Int64
     func clusterCountkeysinslot(slot: Int64): Int64
     func clusterDelslots(slots: Array<Int64>): Bool
@@ -37,7 +37,7 @@ public interface ClusterCommand {
     func clusterGetkeysinslot(slot: Int64, count: Int64): ArrayList<String>
     func clusterHelp(): ArrayList<String>
     func clusterInfo(): String
-    func clusterKeyslot(key: String): String
+    func clusterKeyslot(key: String): Int64
     func clusterLinks(): PendingReply
     func clusterMeet(ip: String, port: Int64, clusterBusPort!: ?Int64): Bool
     func clusterMigration(startSlots!: Array<(Int64, Int64)>, idTaskId!: ?String, all!: Bool, idTaskId2!: ?String, all2!: Bool): PendingReply
@@ -54,7 +54,7 @@ public interface ClusterCommand {
     func clusterSlaves(nodeId: String): ArrayList<ClusterNode>
     func clusterSlotStats(slotsrangeStartSlot!: ?Int64, slotsrangeEndSlot!: ?Int64, orderbyMetric!: ?String, orderbyLimit!: ?Int64, orderbyAsc!: Bool, orderbyDesc!: Bool): PendingReply
     func clusterSlots(): ArrayList<ClusterSlot>
-    func clusterSyncslots(taskIds!: Array<(String, String)>, rdbchannelTaskId!: ?String, snapshotEof!: Bool, streamEof!: Bool, ackState!: ?String, ackOffset!: ?Int64, failError!: ?String, confOptions!: Array<String>, confValues!: Array<String>): Bool
+    func clusterSyncslots(syncTaskId!: ?String, syncStartSlots!: Array<(Int64, Int64)>, rdbchannelTaskId!: ?String, snapshotEof!: Bool, streamEof!: Bool, ackState!: ?String, ackOffset!: ?Int64, failError!: ?String, confOptions!: Array<String>, confValues!: Array<String>): Bool
     func readonly(): Bool
     func readwrite(): Bool
 }

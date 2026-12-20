@@ -50,3 +50,34 @@ protected func sameNodeOrThrow(ring: HashRing, keys: Array<String>): String {
             return peer
     }
 }
+
+
+/** 从 SORT BY/GET 模式中提取可静态校验的键；含通配符/`#`/`nosort` 时返回 None。 */
+public func externalKeyOfPattern(pattern: String): ?String {
+    let bytes = pattern.toArray()
+    if (bytes.size == 0) {
+        return None
+    }
+    var arrow = -1
+    var i = 0
+    while (i + 1 < bytes.size) {
+        if (bytes[i] == 45 && bytes[i + 1] == 62) { // "->"
+            arrow = i
+            break
+        }
+        i += 1
+    }
+    let end = if (arrow >= 0) { arrow } else { bytes.size }
+    var out = ""
+    for (j in 0..end) {
+        let b = bytes[j]
+        if (b == 42 || b == 63 || b == 91 || b == 35) { // '*', '?', '[', '#'
+            return None
+        }
+        out += String.fromUtf8([UInt8(b)])
+    }
+    if (out.size == 0 || out == "nosort") {
+        return None
+    }
+    return Some(out)
+}

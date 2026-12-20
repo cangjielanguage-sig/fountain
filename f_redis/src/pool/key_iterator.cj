@@ -33,7 +33,9 @@ public class KeyIterator {
     private let keysFn: ?((String) -> ArrayList<String>)
     private let count: Int64
     private let dedup: Bool
+    private let seenLimit: Int64
     private let seen = HashSet<String>()
+    private let seenOrder = ArrayList<String>()
     private var idx: Int64 = 0
     private var cursor = "0"
     private var buffer = ArrayList<String>()
@@ -48,36 +50,38 @@ public class KeyIterator {
         this.keysFn = None
         this.count = count
         this.dedup = false
+        this.seenLimit = 100000
     }
 
     private init(nodes: ArrayList<String>, scanFn: ?((String, String, Int64) -> (String, ArrayList<String>)),
-                 keysFn: ?((String) -> ArrayList<String>), count: Int64, dedup: Bool) {
+                 keysFn: ?((String) -> ArrayList<String>), count: Int64, dedup: Bool, seenLimit: Int64) {
         this.nodes = nodes
         this.scanFn = scanFn
         this.keysFn = keysFn
         this.count = count
         this.dedup = dedup
+        this.seenLimit = if (seenLimit <= 0) { 100000 } else { seenLimit }
     }
 
     /** 扫描模式：`scan(node, cursor, count) -> (nextCursor, keys)`；游标 `"0"` 标记单节点结束。 */
     public static func byScan(nodes: Array<String>,
                               scan: (String, String, Int64) -> (String, ArrayList<String>),
-                              count!: Int64 = 10, dedup!: Bool = true): KeyIterator {
+                              count!: Int64 = 10, dedup!: Bool = true, seenLimit!: Int64 = 100000): KeyIterator {
         let list = ArrayList<String>()
         for (n in nodes) {
             list.add(n)
         }
-        return KeyIterator(list, Some(scan), None, count, dedup)
+        return KeyIterator(list, Some(scan), None, count, dedup, seenLimit)
     }
 
     /** 一次性模式：`keys(node) -> 该节点全部匹配键`。 */
     public static func byKeys(nodes: Array<String>, keys: (String) -> ArrayList<String>,
-                              dedup!: Bool = true): KeyIterator {
+                              dedup!: Bool = true, seenLimit!: Int64 = 100000): KeyIterator {
         let list = ArrayList<String>()
         for (n in nodes) {
             list.add(n)
         }
-        return KeyIterator(list, None, Some(keys), 0, dedup)
+        return KeyIterator(list, None, Some(keys), 0, dedup, seenLimit)
     }
 
     public func next(): ?String {
@@ -113,7 +117,12 @@ public class KeyIterator {
                 if (seen.contains(k)) {
                     continue
                 }
+                if (seen.size >= seenLimit) {
+                    let evict = seenOrder.remove(at: 0)
+                    seen.remove(evict)
+                }
                 seen.add(k)
+                seenOrder.add(k)
             }
             return Some(k)
         }

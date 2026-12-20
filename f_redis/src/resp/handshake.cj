@@ -55,6 +55,8 @@ internal class Handshake {
                     args.add(u)
                     if (let Some(p) <- config.password) {
                         args.add(p)
+                    } else {
+                        args.add("")
                     }
                 } else if (let Some(p) <- config.password) {
                     args.add("AUTH")
@@ -75,6 +77,8 @@ internal class Handshake {
                 }
                 if (let Some(p) <- config.password) {
                     args.add(p)
+                } else {
+                    args.add("")
                 }
                 return Some(("AUTH", args.toArray()))
             case 2 =>
@@ -129,7 +133,7 @@ internal class Handshake {
     }
 
     private func hasCredentials(): Bool {
-        return config.password != None
+        return config.user != None || config.password != None
     }
 
     private func isFallbackable(msg: String): Bool {

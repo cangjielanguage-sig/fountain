@@ -1,3 +1,18 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.resp
 
 import fountain::f_base.UnsafeBytes
@@ -81,7 +96,7 @@ public class MultiSubscription_test {
             let m = multi.next(timeout: Some(2 * Duration.second))
             @Assert(true, m.isSome())
             @Assert("message", m.getOrThrow().kind)
-            payloads += m.getOrThrow().payload
+            payloads += m.getOrThrow().payloadText().getOrThrow()
         }
         @Assert(true, payloads == "AB" || payloads == "BA")
         @Assert(false, multi.isClosed())
@@ -134,5 +149,54 @@ public class MultiSubscription_test {
             baseHit = true
         }
         @Assert(true, baseHit)
+    }
+
+    /** V5：聚合队列有界，满后丢弃最旧消息并通过 droppedCount() 可观测。 */
+    @TestCase
+    public func boundedQueueDropsOldestAndCounts(): Unit {
+        let server = TcpServerSocket(bindAt: 0)
+        server.bind()
+        let port = (server.localAddress as IPSocketAddress)?.port ?? 0
+        spawn {
+            try (client = server.accept()) {
+                let buf = Array<Byte>(1024, repeat: 0)
+                var sent = false
+                while (true) {
+                    let n = client.read(buf)
+                    if (n <= 0) { return }
+                    let req = String.fromUtf8(buf[0..n])
+                    if (req.contains("HELLO")) {
+                        client.write("%1\r\n+proto\r\n:3\r\n".unsafeBytes())
+                    } else if (req.contains("PING")) {
+                        client.write("+PONG\r\n".unsafeBytes())
+                    } else if (req.contains("SUBSCRIBE") && !sent) {
+                        sent = true
+                        client.write(">3\r\n$9\r\nsubscribe\r\n$2\r\nch\r\n:1\r\n".unsafeBytes())
+                        for (_ in 0..104) {
+                            var batch = ""
+                            for (_ in 0..100) {
+                                batch += ">3\r\n$7\r\nmessage\r\n$2\r\nch\r\n$1\r\nx\r\n"
+                            }
+                            client.write(batch.unsafeBytes())
+                            sleep(5 * Duration.millisecond)
+                        }
+                    }
+                }
+            }
+        }
+        let multi = MultiSubscription([EndpointConfig("127.0.0.1", port)])
+        try {
+            multi.subscribe(["ch"])
+            var dropped: Int64 = 0
+            for (_ in 0..200) {
+                dropped = multi.droppedCount()
+                if (dropped > 0) { break }
+                sleep(25 * Duration.millisecond)
+            }
+            @Assert(true, dropped > 0)
+        } finally {
+            multi.close()
+            server.close()
+        }
     }
 }

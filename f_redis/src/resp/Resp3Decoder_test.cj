@@ -1,6 +1,22 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.resp
 
 import std.collection.ArrayList
+import fountain::f_redis.exception.RedisErrorException
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -176,12 +192,16 @@ public class Resp3Decoder_test {
     public func unknownPrefixRejected(): Unit {
         let d = Resp3Decoder()
         d.feed("Q1\r\n".toArray())
+        var rejected = false
+        var message = ""
         try {
-            d.next()
-            @Fail("expected an exception for unknown prefix")
-        } catch (e: Exception) {
-            @Assert(true, e is Exception)
+            let _ = d.next()
+        } catch (e: RedisErrorException) {
+            rejected = true
+            message = e.message
         }
+        @Assert(true, rejected)
+        @Assert("unsupported RESP3 prefix: 81", message)
     }
 
     @TestCase
@@ -198,4 +218,70 @@ public class Resp3Decoder_test {
             }
         }
     }
+    @TestCase
+    public func doubleMantissaLimitAndLeadingZeros(): Unit {
+        @Assert(Some(1.5), parseRespDouble("0001.5"))
+        @Assert(Some(0.0), parseRespDouble("0.000"))
+        var huge = ""
+        for (_ in 0..1025) { huge += "1" }
+        var rejected = false
+        var message = ""
+        try {
+            let _ = parseRespDouble(huge)
+        } catch (e: RedisErrorException) {
+            rejected = true
+            message = e.message
+        }
+        @Assert(true, rejected)
+        @Assert(true, message.contains("mantissa"))
+        // 解码器路径同样拒绝超限尾数
+        let d = Resp3Decoder()
+        d.feed(("," + huge + "\r\n").toArray())
+        var decoderRejected = false
+        try {
+            let _ = d.next()
+        } catch (e: RedisErrorException) {
+            decoderRejected = true
+        }
+        @Assert(true, decoderRejected)
+    }
+
+    @TestCase
+    public func doubleExponentBoundaries(): Unit {
+        if (let Some(v) <- parseRespDouble("1e9999")) {
+            @Assert(true, v > 1e300)
+        } else {
+            @Fail("1e9999 应解析为 Inf")
+        }
+        if (let Some(v) <- parseRespDouble("1e-9999")) {
+            @Assert(0.0, v)
+        } else {
+            @Fail("1e-9999 应下溢为 0")
+        }
+        @Assert(true, parseRespDouble("1e10001").isNone())
+        @Assert(true, parseRespDouble("1e--1").isNone())
+    }
+
+    @TestCase
+    public func oversizedAndMalformedFramesRejected(): Unit {
+        let d1 = Resp3Decoder()
+        d1.feed(("*2000000\r\n").toArray())
+        var rejected = false
+        try { d1.next() } catch (e: Exception) { rejected = true }
+        @Assert(true, rejected)
+        let d2 = Resp3Decoder()
+        var deep = ""
+        for (_ in 0..200) { deep += "*1\r\n" }
+        deep += "+x\r\n"
+        d2.feed(deep.toArray())
+        var deepRejected = false
+        try { d2.next() } catch (e: Exception) { deepRejected = true }
+        @Assert(true, deepRejected)
+        let d3 = Resp2Decoder()
+        d3.feed("$3\r\nabcXY".toArray())
+        var crlfRejected = false
+        try { d3.next() } catch (e: Exception) { crlfRejected = true }
+        @Assert(true, crlfRejected)
+    }
+
 }

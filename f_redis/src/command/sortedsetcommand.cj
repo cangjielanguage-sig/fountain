@@ -31,30 +31,30 @@ public interface SortedSetCommand {
     func zcount(key: String, min: Float64, max: Float64): Int64
     func zdiff(keys: Array<String>, withscores!: Bool): ArrayList<String>
     func zdiffstore(destination: String, keys: Array<String>): Int64
-    func zincrby(key: String, increment: Int64, member: String): Float64
+    func zincrby(key: String, increment: Float64, member: String): Float64
     func zinter(keys: Array<String>, weightsWeights!: Array<Int64>, sum!: Bool, min!: Bool, max!: Bool, count!: Bool, withscores!: Bool): ArrayList<String>
     func zintercard(keys: Array<String>, limit!: ?Int64): Int64
     func zinterstore(destination: String, keys: Array<String>, weightsWeights!: Array<Int64>, sum!: Bool, min!: Bool, max!: Bool, count!: Bool): Int64
     func zlexcount(key: String, min: String, max: String): Int64
-    func zmove(source: String, destination: String, min!: Bool, max!: Bool, byscore!: Bool, scoreMin!: ?Float64, scoreMax!: ?Float64, count!: ?Int64): ?String
+    func zmove(source: String, destination: String, min!: Bool, max!: Bool, byscoreScoreMin!: ?Float64, byscoreScoreMax!: ?Float64, count!: ?Int64): ?String
     func zmovemember(source: String, destination: String, membersMembers: Array<String>, nx!: Bool, xx!: Bool): ArrayList<?String>
     func zmpop(keys: Array<String>, min!: Bool, max!: Bool, count!: ?Int64): ?(String, ArrayList<(String, Float64)>)
     func zmscore(key: String, members: Array<String>): ArrayList<?Float64>
     func zpopmax(key: String, count!: ?Int64): ArrayList<(String, Float64)>
     func zpopmin(key: String, count!: ?Int64): ArrayList<(String, Float64)>
     func zrandmember(key: String): ?String
-    func zrange(key: String, start: String, stop: String, byscore!: Bool, bylex!: Bool, rev!: Bool, limitOffset!: ?Int64, limitCount!: ?Int64, withscores!: Bool): ArrayList<String>
+    func zrange(key: String, start: String, stop: String, byscore!: Bool, bylex!: Bool, rev!: Bool, limitOffset!: ?Int64, limitCount!: ?Int64, withscores!: Bool): ArrayList<(String, Float64)>
     func zrangebylex(key: String, min: String, max: String, limitOffset!: ?Int64, limitCount!: ?Int64): ArrayList<String>
-    func zrangebyscore(key: String, min: Float64, max: Float64, withscores!: Bool, limitOffset!: ?Int64, limitCount!: ?Int64): ArrayList<String>
+    func zrangebyscore(key: String, min: Float64, max: Float64, withscores!: Bool, limitOffset!: ?Int64, limitCount!: ?Int64): ArrayList<(String, Float64)>
     func zrangestore(dst: String, src: String, min: String, max: String, byscore!: Bool, bylex!: Bool, rev!: Bool, limitOffset!: ?Int64, limitCount!: ?Int64): Int64
     func zrank(key: String, member: String): ?Int64
     func zrem(key: String, members: Array<String>): Int64
     func zremrangebylex(key: String, min: String, max: String): Int64
     func zremrangebyrank(key: String, start: Int64, stop: Int64): Int64
     func zremrangebyscore(key: String, min: Float64, max: Float64): Int64
-    func zrevrange(key: String, start: Int64, stop: Int64, withscores!: Bool): ArrayList<String>
+    func zrevrange(key: String, start: Int64, stop: Int64, withscores!: Bool): ArrayList<(String, Float64)>
     func zrevrangebylex(key: String, max: String, min: String, limitOffset!: ?Int64, limitCount!: ?Int64): ArrayList<String>
-    func zrevrangebyscore(key: String, max: Float64, min: Float64, withscores!: Bool, limitOffset!: ?Int64, limitCount!: ?Int64): ArrayList<String>
+    func zrevrangebyscore(key: String, max: Float64, min: Float64, withscores!: Bool, limitOffset!: ?Int64, limitCount!: ?Int64): ArrayList<(String, Float64)>
     func zrevrank(key: String, member: String): ?Int64
     func zscan(key: String, cursor: Int64, matchCmdPattern!: ?String, count!: ?Int64): (Int64, ArrayList<(String, Float64)>)
     func zscore(key: String, member: String): ?Float64

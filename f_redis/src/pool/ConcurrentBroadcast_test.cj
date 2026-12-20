@@ -1,3 +1,18 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.pool
 
 import fountain::f_redis.config.EndpointConfig
@@ -37,23 +52,26 @@ public class ConcurrentBroadcast_test {
         let (cfgs, fakes) = nodes(3, slowHandler)
         let serial = MultiPool(cfgs, initSize: 1, minSize: 1, maxSize: 2,
                                commandTimeout: Some(2 * Duration.second), broadcastConcurrent: false)
-        let t0 = DateTime.now()
-        let r1 = serial.broadcast("FLUSHALL", [])
-        let serialMs = (DateTime.now() - t0).toMilliseconds()
-        @Assert(3, r1.succeeded.size)
         let concurrent = MultiPool(cfgs, initSize: 1, minSize: 1, maxSize: 2,
                                    commandTimeout: Some(2 * Duration.second), broadcastConcurrent: true)
-        let t1 = DateTime.now()
-        let r2 = concurrent.broadcast("FLUSHALL", [])
-        let concurrentMs = (DateTime.now() - t1).toMilliseconds()
-        @Assert(3, r2.succeeded.size)
-        // 串行约 3×200ms；并发应接近 200ms（阈值放宽以避开 CI 抖动）
-        @Assert(true, serialMs >= 500)
-        @Assert(true, concurrentMs < 400)
-        serial.close()
-        concurrent.close()
-        for (f in fakes) {
-            f.close()
+        try {
+            let t0 = DateTime.now()
+            let r1 = serial.broadcast("FLUSHALL", [])
+            let serialMs = (DateTime.now() - t0).toMilliseconds()
+            @Assert(3, r1.succeeded.size)
+            let t1 = DateTime.now()
+            let r2 = concurrent.broadcast("FLUSHALL", [])
+            let concurrentMs = (DateTime.now() - t1).toMilliseconds()
+            @Assert(3, r2.succeeded.size)
+            // 串行约 3×200ms；并发应接近 200ms（阈值放宽以避开 CI 抖动）
+            @Assert(true, serialMs >= 500)
+            @Assert(true, concurrentMs < 400)
+        } finally {
+            serial.close()
+            concurrent.close()
+            for (f in fakes) {
+                f.close()
+            }
         }
     }
 
@@ -65,11 +83,14 @@ public class ConcurrentBroadcast_test {
         cfgs.add(EndpointConfig("127.0.0.1", 1))   // 无人监听
         let mp = MultiPool(cfgs, initSize: 0, minSize: 0, maxSize: 1,
                            commandTimeout: Some(300 * Duration.millisecond), broadcastConcurrent: true)
-        let r = mp.broadcast("FLUSHALL", [], allowPartial: true)
-        @Assert(false, r.isComplete())
-        @Assert(1, r.failed.size)
-        @Assert(1, r.succeeded.size)
-        mp.close()
-        good.close()
+        try {
+            let r = mp.broadcast("FLUSHALL", [], allowPartial: true)
+            @Assert(false, r.isComplete())
+            @Assert(1, r.failed.size)
+            @Assert(1, r.succeeded.size)
+        } finally {
+            mp.close()
+            good.close()
+        }
     }
 }

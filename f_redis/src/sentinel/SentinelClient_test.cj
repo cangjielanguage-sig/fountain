@@ -1,7 +1,22 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.sentinel
 
 import fountain::f_redis.config.EndpointConfig
-import fountain::f_redis.exception.{RedisErrorException, UnavailableNodeException}
+import fountain::f_redis.exception.{ConnectionException, RedisErrorException, UnavailableNodeException}
 import fountain::f_redis.pool.TestFakeRedis
 import std.collection.ArrayList
 import std.sync.*
@@ -547,6 +562,265 @@ public class SentinelClient_test {
         }
         @Assert(true, thrown)
     }
+    /** V7：periodicRefreshInterval 可由构造参数与门面配置。 */
+    @TestCase
+    public func periodicRefreshIntervalIsConfigurableAndForwarded(): Unit {
+        let script = Script()
+        script.withReplica = false
+        let fake = TestFakeRedis({ c: String, a: ArrayList<String> => script.handle(c, a) })
+        script.port = fake.port
+        let client = SentinelClient(EndpointConfig("127.0.0.1", fake.port), "mymaster",
+                                    timeout: Some(1 * Duration.second),
+                                    periodicRefreshInterval: 75 * Duration.millisecond)
+        try {
+            @Assert(75000000, client.periodicRefreshInterval.toNanoseconds())
+        } finally {
+            client.close()
+            fake.close()
+        }
+    }
+
+    /** V4：事件通道无推送时仍按周期触发全量刷新。 */
+    @TestCase
+    public func listenerPerformsPeriodicRefreshWithoutEvents(): Unit {
+        let calls = AtomicInt64(0)
+        let fakePort = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
+        let fake = TestFakeRedis({ c: String, a: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "GET") {
+                "$2\r\nok\r\n"
+            } else if (c == "SET") {
+                "+OK\r\n"
+            } else if (c == "SENTINEL") {
+                calls.fetchAdd(1)
+                if (a.size > 1 && a[1] == "GET-MASTER-ADDR-BY-NAME") {
+                    let ps = fakePort.load().value
+                    let p = ps.toString()
+                    "*2\r\n$9\r\n127.0.0.1\r\n$" + p.size.toString() + "\r\n" + p + "\r\n"
+                } else {
+                    "*0\r\n"
+                }
+            } else if (c == "PSUBSCRIBE") {
+                ""
+            } else {
+                "+OK\r\n"
+            }
+        })
+        fakePort.store(Box<UInt16>(fake.port))
+        let client = SentinelClient(EndpointConfig("127.0.0.1", fake.port), "mymaster",
+                                    timeout: Some(1 * Duration.second),
+                                    debounceWindow: 10 * Duration.millisecond,
+                                    periodicRefreshInterval: 60 * Duration.millisecond)
+        try {
+            @Assert(Some("ok"), client.get("k"))
+            client.startEventListener()
+            let before = calls.load()
+            var refreshed = false
+            for (_ in 0..120) {
+                if (calls.load() >= before + 2) {
+                    refreshed = true
+                    break
+                }
+                sleep(25 * Duration.millisecond)
+            }
+            @Assert(true, refreshed)
+        } finally {
+            client.stopEventListener()
+            client.close()
+            fake.close()
+        }
+    }
+
+    /** V4：并发刷新与关闭安全终态，关闭后不再建池。 */
+    @TestCase
+    public func concurrentRefreshAndCloseIsSafe(): Unit {
+        let script = Script()
+        script.withReplica = false
+        let fake = TestFakeRedis({ c: String, a: ArrayList<String> => script.handle(c, a) })
+        script.port = fake.port
+        let client = SentinelClient(EndpointConfig("127.0.0.1", fake.port), "mymaster",
+                                    timeout: Some(1 * Duration.second),
+                                    initSize: 0, minSize: 0, maxSize: 2,
+                                    checkOnBorrowing: false)
+        try {
+            @Assert(Some("ok"), client.get("k"))
+            let done = AtomicInt64(0)
+            for (i in 0..6) {
+                let idx = i
+                spawn {
+                    try {
+                        if (idx % 2 == 0) {
+                            try { client.refreshShard() } catch (e: Exception) {}
+                        } else {
+                            client.close()
+                        }
+                    } catch (e: Exception) {}
+                    done.fetchAdd(1)
+                }
+            }
+            var waited = 0
+            while (done.load() < 6 && waited < 400) {
+                sleep(5 * Duration.millisecond)
+                waited += 1
+            }
+            @Assert(6, done.load())
+            @Assert(true, client.isClosed())
+            var rejected = false
+            try {
+                let _ = client.get("k")
+            } catch (e: ConnectionException) {
+                rejected = true
+            }
+            @Assert(true, rejected)
+        } finally {
+            client.close()
+            fake.close()
+        }
+    }
+
+    /** V4：刷新持重建锁期间的数据快路径不被 poolMutex 内的网络探活阻塞。 */
+    @TestCase
+    public func refreshNetworkDoesNotBlockDataPath(): Unit {
+        let slow = AtomicBool(false)
+        let portBox = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
+        let fake = TestFakeRedis({ c: String, a: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "SENTINEL") {
+                if (slow.load()) {
+                    sleep(350 * Duration.millisecond)
+                }
+                if (a.size > 1 && a[1] == "GET-MASTER-ADDR-BY-NAME") {
+                    let p = portBox.load().value.toString()
+                    "*2\r\n$9\r\n127.0.0.1\r\n$" + p.size.toString() + "\r\n" + p + "\r\n"
+                } else {
+                    "*0\r\n"
+                }
+            } else if (c == "GET") {
+                "$2\r\nok\r\n"
+            } else {
+                "+OK\r\n"
+            }
+        })
+        portBox.store(Box<UInt16>(fake.port))
+        let client = SentinelClient(EndpointConfig("127.0.0.1", fake.port), "mymaster",
+                                    timeout: Some(1 * Duration.second),
+                                    debounceWindow: 0 * Duration.millisecond,
+                                    initSize: 0, minSize: 0, maxSize: 2,
+                                    checkOnBorrowing: false)
+        try {
+            @Assert(Some("ok"), client.get("k"))
+            slow.store(true)
+            let done = AtomicInt64(0)
+            spawn {
+                try { client.refreshShard() } catch (e: Exception) {}
+                done.fetchAdd(1)
+            }
+            sleep(50 * Duration.millisecond)
+            let started = MonoTime.now()
+            @Assert(Some("ok"), client.get("k"))
+            let elapsed = MonoTime.now() - started
+            @Assert(true, elapsed < 200 * Duration.millisecond)
+            var waited = 0
+            while (done.load() == 0 && waited < 200) {
+                sleep(20 * Duration.millisecond)
+                waited += 1
+            }
+        } finally {
+            slow.store(false)
+            client.close()
+            fake.close()
+        }
+    }
+
+    /** W8：Sentinel 控制面假死（接受连接但不回 SENTINEL）在超时内失败并轮转到下一个 Sentinel。 */
+    @TestCase
+    public func deadSentinelTimesOutAndRotatesToNext(): Unit {
+        let fakeDead = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else {
+                ""    // 握手后假死：SENTINEL 控制命令永不回复
+            }
+        })
+        let script = Script()
+        script.withReplica = false
+        let live = TestFakeRedis({ c: String, a: ArrayList<String> => script.handle(c, a) })
+        script.port = live.port
+        let client = SentinelClient([EndpointConfig("127.0.0.1", fakeDead.port),
+                                     EndpointConfig("127.0.0.1", live.port)],
+                                    "mymaster", timeout: Some(250 * Duration.millisecond))
+        try {
+            let started = MonoTime.now()
+            let addr = client.masterAddr()
+            let elapsed = MonoTime.now() - started
+            @Assert(true, addr[0].size > 0)
+            @Assert(live.port, addr[1])
+            @Assert(true, elapsed < 2 * Duration.second)
+            @Assert(1, fakeDead.accepted.load())
+            @Assert(true, live.accepted.load() >= 1)
+        } finally {
+            client.close()
+            fakeDead.close()
+            live.close()
+        }
+    }
+
+    /** W8：多主拓扑中失联分片在 kickUnavailable=false 时保留环位置，命中命令失败而非迁键。 */
+    @TestCase
+    public func multiMasterKickUnavailableFalseKeepsUnreachableShard(): Unit {
+        let m2 = TagNode("M2")
+        let fm2 = TestFakeRedis({ c: String, ar: ArrayList<String> => m2.handle(c, ar) })
+        m2.port = fm2.port
+        let ms = MultiMasterSentinel()
+        let fs = TestFakeRedis({ c: String, ar: ArrayList<String> => ms.handle(c, ar) })
+        ms.port = fs.port
+        // 先绑定存活端口，再取不可达端口，避免临时端口复用
+        let dead = deadPort()
+        ms.m1Port = dead
+        ms.m2Port = fm2.port
+        let client = SentinelClient([EndpointConfig("127.0.0.1", fs.port)], ["m1", "m2"],
+                                    timeout: Some(1 * Duration.second),
+                                    kickUnavailable: false,
+                                    initSize: 0, minSize: 0, maxSize: 2,
+                                    checkOnBorrowing: false)
+        try {
+            let deadPeer = "127.0.0.1:" + dead.toString()
+            var okOnLive = false
+            var failedOnDead = false
+            for (i in 0..400) {
+                let key = "shard:" + i.toString()
+                try {
+                    if (client.set(key, "v")) {
+                        okOnLive = true
+                    }
+                } catch (e: UnavailableNodeException) {
+                    if (e.message == deadPeer) {
+                        failedOnDead = true
+                    }
+                }
+                if (okOnLive && failedOnDead) {
+                    break
+                }
+            }
+            // 存活分片可写；失联分片仍占据环位并失败（未被摘环把键迁到 M2）
+            @Assert(true, okOnLive)
+            @Assert(true, failedOnDead)
+            @Assert(true, client.isUnavailable(deadPeer))
+        } finally {
+            client.close()
+            fs.close()
+            fm2.close()
+        }
+    }
+
 }
 
 class TagNode {

@@ -24,7 +24,6 @@ import fountain::f_redis.resp.{Reply, ReplyError, ReplySimple}
  *
  * 两种来源：
  * - 服务端真实回复（`PendingReply(reply)`）：命令已执行，调用方用 `texts()/number()/...` 取值；
- * - 客户端本地失败（`PendingReply.error(msg)`）：参数拼装尚未支持时不发命令，把原因作为错误值返回。
  *
  * 这样调用方永远拿到对象，用 `isError()` 判断即可，不需要 try/catch 包裹每次调用；
  * T3.4 定型后这些签名会替换成专用类型，本类随之缩减。
@@ -34,16 +33,6 @@ public class PendingReply {
 
     protected init(reply: Reply) {
         this.reply = reply
-    }
-
-    /** 本地失败值：不发送命令，直接带上原因。 */
-    protected static func error(message: String): PendingReply {
-        return PendingReply(ReplyError(message))
-    }
-
-    /** 本地成功占位值（不需要回复的命令）。 */
-    protected static func ok(): PendingReply {
-        return PendingReply(ReplySimple("OK"))
     }
 
     public func isError(): Bool {
@@ -76,6 +65,15 @@ public class PendingReply {
 
     public func texts(): ArrayList<String> {
         return asStringList(this.reply)
+    }
+
+    /** 数组/集合/映射子项（映射按键值顺序展平为 `[k1, v1, k2, v2, ...]`），用于 LCS IDX 等嵌套回复。 */
+    public func elements(): ArrayList<PendingReply> {
+        let out = ArrayList<PendingReply>()
+        for (item in itemsOf(this.reply)) {
+            out.add(PendingReply(item))
+        }
+        return out
     }
 
     public func stringMap(): HashMap<String, String> {

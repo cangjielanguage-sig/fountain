@@ -122,9 +122,10 @@ RET_STR = {
     'BLESS GET',
     'DIGEST',
     'ECHO', 'PING', 'TYPE', 'INFO', 'LOLWUT', 'SCRIPT LOAD', 'FUNCTION LOAD',
-    'CLIENT ID', 'CLUSTER MYID', 'CLUSTER KEYSLOT', 'ACL WHOAMI', 'DUMP',
+    'CLUSTER MYID', 'ACL WHOAMI', 'DUMP',
 }
 RET_INT = {
+    'CLIENT ID', 'CLUSTER KEYSLOT',
     'EXPIRETIME', 'PEXPIRETIME', 'PTTL', 'TTL', 'OBJECT FREQ', 'OBJECT IDLETIME',
     'OBJECT REFCOUNT',
     'HSET', 'HSETEX', 'SADDEX', 'SDIFFCARD', 'SDIFFSTORE', 'SINTERCARD', 'SINTERSTORE',
@@ -150,10 +151,9 @@ RET_FLOAT = {'INCRBYFLOAT', 'HINCRBYFLOAT', 'ZINCRBY', 'ZSCORE'}
 RET_LIST_STR = {
     'HMGET',
     'KEYS', 'MGET', 'LRANGE', 'SINTER', 'SUNION', 'SDIFF', 'HKEYS', 'HVALS',
-    'ZRANGE', 'ZREVRANGE', 'ZRANGEBYSCORE', 'ZRANGEBYLEX', 'ZREVRANGEBYSCORE',
-    'ZREVRANGEBYLEX', 'ZDIFF', 'ZUNION', 'ZINTER', 'LRANGE',
+    'ZRANGEBYLEX', 'ZREVRANGEBYLEX', 'ZDIFF', 'ZUNION', 'ZINTER', 'LRANGE',
 }
-RET_MAP_STR = {'HGETALL', 'CONFIG GET', 'XPENDING'}
+RET_MAP_STR = {'HGETALL', 'CONFIG GET'}
 RET_HELP = {'OBJECT HELP', 'CLIENT HELP', 'ACL HELP', 'BACKUP HELP', 'COMMAND HELP',
             'CONFIG HELP', 'HOTKEYS HELP', 'LATENCY HELP', 'MEMORY HELP', 'MODULE HELP',
             'SLOWLOG HELP'}
@@ -179,7 +179,8 @@ RET_ARRAY_MAP = {'ARINFO'}
 RET_PUBSUB_INT = {'PUBLISH', 'SPUBLISH', 'PUBSUB NUMPAT'}
 RET_PUBSUB_A = {'PUBSUB', 'PUBSUB NUMPAT'}
 RET_PUBSUB_STR_LIST = {'PUBSUB CHANNELS', 'PUBSUB SHARDCHANNELS'}
-RET_PUBSUB_PAIR_I = {'PUBSUB NUMSUB', 'PUBSUB SHARDNUMSUB'}
+RET_PUBSUB_PAIR_I = set()
+RET_PUBSUB_MAP_I = {'PUBSUB NUMSUB', 'PUBSUB SHARDNUMSUB'}
 RET_PUBSUB_HELP = {'PUBSUB HELP'}
 RET_TX_BOOL = {'MULTI', 'DISCARD', 'WATCH', 'UNWATCH'}
 RET_HLL_BOOL = {'PFMERGE', 'PFSELFTEST'}
@@ -197,14 +198,14 @@ RET_BF_SCANDUMP = {'BF.SCANDUMP', 'CF.SCANDUMP'}
 RET_BF_OPT_STR_LIST = {'TOPK.ADD', 'TOPK.INCRBY'}
 RET_BF_INT_LIST = {'TOPK.COUNT'}
 RET_BF_STR_LIST = {'TOPK.LIST'}
-RET_BF_FLOAT_LIST = {'TDIGEST.QUANTILE'}
+RET_BF_FLOAT_LIST = {'TDIGEST.QUANTILE', 'TDIGEST.BYRANK', 'TDIGEST.BYREVRANK', 'TDIGEST.CDF'}
 RET_SP_BOOL = {'FT.ALIASADD', 'FT.ALIASDEL', 'FT.ALIASUPDATE', 'FT.ALTER', 'FT.CREATE',
                'FT.DROPINDEX', 'FT.SYNUPDATE', 'FT._ALIASADDIFNX', 'FT._ALIASDELIFX',
                'FT._ALTERIFNX', 'FT._CREATEIFNX', 'FT._DROPINDEXIFX',
                'FT.CONFIG SET', '_FT.CONFIG SET'}
 RET_SP_INT = {'FT.DICTADD', 'FT.DICTDEL', 'FT.CURSOR DEL'}
-RET_SP_STR = {'FT.EXPLAIN', 'FT.TAGVALS'}
-RET_SP_KEYS = {'FT.ALIASLIST', 'FT.DICTDUMP', 'FT._LIST'}
+RET_SP_STR = {'FT.EXPLAIN'}
+RET_SP_KEYS = {'FT.ALIASLIST', 'FT.DICTDUMP', 'FT._LIST', 'FT.TAGVALS'}
 RET_SP_TEXT_LIST = {'FT.EXPLAINCLI'}
 RET_SP_MAP = {'FT.CONFIG GET', 'FT.CONFIG HELP', '_FT.CONFIG GET', '_FT.CONFIG HELP'}
 RET_TS_BOOL = {'TS.ALTER', 'TS.CREATE', 'TS.CREATERULE', 'TS.DELETERULE'}
@@ -230,12 +231,12 @@ RET_SCRIPTING_LIST_BOOL = {'SCRIPT EXISTS'}
 RET_BYTES = {'FUNCTION DUMP'}
 RET_SCRIPTING_HELP = {'FUNCTION HELP', 'SCRIPT HELP'}
 RET_CLUSTER_BOOL = {'ASKING', 'READONLY', 'READWRITE', 'CLUSTER ADDSLOTS', 'CLUSTER ADDSLOTSRANGE',
-                    'CLUSTER DELSLOTS', 'CLUSTER DELSLOTSRANGE', 'CLUSTER BUMPEPOCH',
+                    'CLUSTER DELSLOTS', 'CLUSTER DELSLOTSRANGE',
                     'CLUSTER FAILOVER', 'CLUSTER FLUSHSLOTS', 'CLUSTER FORGET', 'CLUSTER MEET',
                     'CLUSTER REPLICATE', 'CLUSTER RESET', 'CLUSTER SAVECONFIG',
                     'CLUSTER SET-CONFIG-EPOCH', 'CLUSTER SETSLOT', 'CLUSTER SYNCSLOTS'}
 RET_CLUSTER_INT = {'CLUSTER COUNT-FAILURE-REPORTS', 'CLUSTER COUNTKEYSINSLOT'}
-RET_CLUSTER_STR = {'CLUSTER INFO', 'CLUSTER NODES', 'CLUSTER MYSHARDID'}
+RET_CLUSTER_STR = {'CLUSTER INFO', 'CLUSTER NODES', 'CLUSTER MYSHARDID', 'CLUSTER BUMPEPOCH'}
 RET_CLUSTER_KEYS = {'CLUSTER GETKEYSINSLOT'}
 RET_CLUSTER_HELP = {'CLUSTER HELP'}
 RET_PAIR_II = {'TIME'}                       # (seconds, microseconds)
@@ -258,6 +259,8 @@ RET_OPT_STR_LIST = {'HGETDEL', 'HGETEX', 'BLMOVEM', 'LMOVEM', 'ZMOVEMEMBER'}
 RET_BOOL_LIST = {'SMISMEMBER'}
 RET_OPT_PAIR = {'BLPOP', 'BRPOP'}                     # ?(key, element)
 RET_OPT_PAIR_SF = {'BZPOPMAX', 'BZPOPMIN'}            # ?(member, score)
+# ZRANGE* WITHSCORES 统一成对（无分值分支由 asZRange 兼容）
+RET_ZRANGE_SCORED = {'ZRANGE', 'ZREVRANGE', 'ZRANGEBYSCORE', 'ZREVRANGEBYSCORE'}
 RET_LIST_PAIR_SF = {'ZPOPMAX', 'ZPOPMIN'}             # ArrayList<(member, score)>
 RET_SCAN_STR = {
     'SCAN', 'BLESS SCAN','SSCAN'}
@@ -271,14 +274,22 @@ RET_OPT_FLOAT_LIST = {'ZMSCORE'}
 RET_BOOL |= {'BF.ADD', 'BF.EXISTS', 'BF.RESERVE', 'CF.ADD', 'CF.ADDNX', 'CF.DEL', 'CF.EXISTS',
              'CF.RESERVE', 'CMS.INITBYDIM', 'CMS.INITBYPROB', 'TOPK.RESERVE', 'TDIGEST.CREATE',
              'TDIGEST.RESET'}
-RET_INT |= {'BF.CARD', 'CF.COUNT', 'CMS.INCRBY', 'CMS.QUERY', 'TDIGEST.ADD', 'TDIGEST.MIN',
-            'TDIGEST.MAX', 'TDIGEST.RANK', 'TDIGEST.REVRANK', 'TDIGEST.BYRANK', 'TDIGEST.BYREVRANK'}
-RET_FLOAT |= {'TDIGEST.CDF', 'TDIGEST.TRIMMED_MEAN'}
+RET_INT |= {'BF.CARD', 'CF.COUNT', 'TDIGEST.ADD'}
+RET_INT_LIST |= {'CMS.INCRBY', 'CMS.QUERY', 'TDIGEST.RANK', 'TDIGEST.REVRANK'}
+RET_FLOAT |= {'TDIGEST.TRIMMED_MEAN', 'TDIGEST.MIN', 'TDIGEST.MAX'}
 
 
 def return_type(group, cmd):
     if group == 'json':
         return 'JsonValue', False
+    if cmd == 'LCS':
+        return 'T', True
+    if cmd == 'XPENDING':
+        return 'XPendingResult', False
+    if cmd in RET_ZRANGE_SCORED:
+        return 'ArrayList<(String, Float64)>', False
+    if cmd in RET_PUBSUB_MAP_I:
+        return 'HashMap<String, Int64>', False
     if cmd in RET_OPT_STR:
         return '?String', False
     if cmd in RET_STR:
@@ -580,12 +591,23 @@ TYPE_MAP = {'key': 'String', 'string': 'String', 'pattern': 'String', 'integer':
 # 参数值与类型无关、但有更贴切仓颉类型的特例
 NAME_TYPE_OVERRIDE = {'timeout': 'Duration', 'block': 'Duration', 'min-idle-time': 'Int64'}
 
+# 协议要求毫秒编码的 timeout 字段所属命令；阻塞命令（BLPOP 等）仍按秒编码。
+MILLIS_COMMANDS = {'CLIENT PAUSE', 'MIGRATE', 'WAIT', 'WAITAOF', 'FT.AGGREGATE', 'FT.HYBRID', 'FT.SEARCH'}
+
+TOKEN_NAME_SPECIAL = {'+': 'plus', '-': 'minus', '~': 'tilde', '': 'emptyString'}
+
 
 def camel(name: str) -> str:
-    parts = [x for x in re.split(r'[\s\.\-_]+', name.strip()) if x]
+    raw = name.strip()
+    if raw in TOKEN_NAME_SPECIAL:
+        return TOKEN_NAME_SPECIAL[raw]
+    parts = [x for x in re.split(r'[\s\.\-_]+', raw) if x]
     if not parts:
         return 'arg'
-    out = parts[0][:1].lower() + parts[0][1:] + ''.join(p[:1].upper() + p[1:] for p in parts[1:])
+    norm = []
+    for p in parts:
+        norm.append(p.lower() if p.isupper() else p)
+    out = norm[0][:1].lower() + norm[0][1:] + ''.join(p[:1].upper() + p[1:] for p in norm[1:])
     out = re.sub(r'[^A-Za-z0-9]', '', out)
     if not out:
         out = 'arg'
@@ -625,13 +647,23 @@ def _is_count_arg(a):
 
 
 def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False, emit_tok=None, group=None):
-    """把一个命令参数展开成若干具名形参（追加到 out）。"""
+    """把一个命令参数展开成若干具名形参（追加到 out），并在 RECORDING 时记录发射计划树。"""
     t = a.get('type', '')
     multi = a.get('multiple', False)
     optional = a.get('optional', False) or inherit_optional
     count_from = bool(a.get('_count_from'))
+    recording = globals().get('RECORDING')
+    stack = PLAN_STACK if recording else None
 
-    def add(name, typ, opt, multi_, tok=None, kind='value', group=None):
+    def record(node, count_name=None, count_optional=False):
+        if not recording:
+            return
+        cur = stack[-1]['children']
+        if count_name is not None:
+            cur.append({'kind': 'count', 'name': count_name, 'optional': count_optional})
+        cur.append(node)
+
+    def add(name, typ, opt, multi_, tok=None, kind='value', per_item=False, count_name=None, arity=2):
         no_default = globals().get('SUPPRESS_DEFAULTS', False)
         if prefix and not camel(name).lower().startswith(prefix.lower()):
             name = prefix + name[:1].upper() + name[1:]
@@ -655,100 +687,138 @@ def _expand_arg(a, out, used, prefix='', inherit_optional=False, is_keynum=False
         else:
             decl = f'{n}: {typ}'
         out.append(decl)
-        if globals().get('RECORDING'):
+        if recording:
             k = kind
             if k == 'value':
                 if multi_:
                     k = 'pair' if typ.startswith('(') else 'list'
-            PLAN_STACK[-1]['children'].append({'kind': k, 'name': n, 'type': typ,
-                                               'token': tok, 'optional': opt, 'multi': multi_})
+            node = {'kind': k, 'name': n, 'type': typ, 'token': tok,
+                    'optional': opt, 'multi': multi_, 'per_item': per_item, 'arity': arity}
+            record(node, count_name=(n if count_name else None), count_optional=opt)
         return n
 
-    def insert_count_before(marker, node):
-        if globals().get('RECORDING') and marker >= 0 and node is not None and node.get('name'):
-            PLAN_STACK[-1]['children'].insert(marker, {'kind': 'count', 'name': node['name'],
-                                                        'optional': node.get('optional', False)})
+    if t == 'pure-token':
+        tok = a.get('token')
+        if tok is None:
+            tok = a.get('name') or ''
+        add(_join_token(a), 'Bool', optional, False, tok=tok, kind='flag')
+        return
 
-    count_marker = len(PLAN_STACK[-1]['children']) if (globals().get('RECORDING') and count_from) else -1
+    if t == 'oneof':
+        tok = a.get('token')
+        kids = a.get('arguments') or []
+        group_node = None
+        if recording:
+            group_node = {'kind': 'group', 'token': tok, 'children': [],
+                          'oneof': not a.get('multiple', False), 'multiple': bool(a.get('multiple', False))}
+            record(group_node)
+            stack.append(group_node)
+        for x in kids:
+            _expand_arg(x, out, used, prefix=prefix, inherit_optional=True, group=group_node)
+        if recording and group_node is not None:
+            stack.pop()
+        return
 
     if t == 'block':
         tok = a.get('token')
-        kids = a.get('arguments', [])
-        pre = camel(tok.lower() if tok.isupper() else tok) if (tok and len(tok) >= 2 and re.fullmatch(r'[A-Za-z0-9_]+', tok)) else ''
-        # 「FIELDS numfields field ...」「MEMBERS nummembers member ...」「FIELDS numfields field value ...」：
-        # 计数字段由后续集合长度推导、不生成形参；计数（必要时连同 token）在集合之前发出
+        kids = list(a.get('arguments') or [])
+        # 无 token 块若首子项是纯 token 关键字（CAPACITY/EXACT/REDUCE...），把它提升为组引导 token
+        if tok is None and kids and kids[0].get('type') == 'pure-token' and kids[0].get('token'):
+            tok = kids[0].get('token')
+            kids = kids[1:]
+
+        # 计数字段由后续集合长度推导：FIELDS numfields field ...
         if len(kids) >= 2 and _is_count_arg(kids[0]) and kids[1].get('multiple') and not kids[0].get('multiple'):
-            ck = kids[0]
-            gt = tok or ck.get('token')
-            cpre = pre
+            gt = tok or kids[0].get('token')
+            pfx = prefix
             if gt and len(gt) >= 2 and re.fullmatch(r'[A-Za-z0-9_]+', gt):
-                cpre = camel(gt.lower() if gt.isupper() else gt)
+                pfx = camel(gt.lower() if gt.isupper() else gt)
             group_node = None
-            if gt is not None and globals().get('RECORDING'):
-                group_node = {'kind': 'group', 'token': gt, 'children': []}
-                PLAN_STACK[-1]['children'].append(group_node)
-                PLAN_STACK.append(group_node)
-            marker = len(PLAN_STACK[-1]['children']) if globals().get('RECORDING') else -1
+            if recording and gt is not None:
+                group_node = {'kind': 'group', 'token': gt, 'children': [], 'oneof': False}
+                record(group_node)
+                stack.append(group_node)
+            marker = len(stack[-1]['children']) if recording else -1
             ch = kids[1]
             if ch.get('type') == 'block':
                 gk = ch.get('arguments', [])
                 t1 = TYPE_MAP.get(gk[0].get('type')) if len(gk) == 2 and not gk[0].get('multiple') and not gk[1].get('multiple') else None
                 t2 = TYPE_MAP.get(gk[1].get('type')) if len(gk) == 2 and not gk[0].get('multiple') and not gk[1].get('multiple') else None
                 if t1 and t2 and t1 != 'Bool' and t2 != 'Bool':
-                    pname = a.get('name') or ck.get('name') or 'item'
+                    pname = a.get('name') or kids[0].get('name') or 'item'
                     add(camel(pname), f'({t1}, {t2})', optional, True, kind='pair')
                 else:
-                    _expand_arg(ch, out, used, prefix=cpre, inherit_optional=optional)
+                    _expand_arg(ch, out, used, prefix=pfx, inherit_optional=optional)
             else:
-                _expand_arg(ch, out, used, prefix=cpre, inherit_optional=optional)
-            if globals().get('RECORDING') and len(PLAN_STACK[-1]['children']) > marker:
-                first = PLAN_STACK[-1]['children'][marker]
+                _expand_arg(ch, out, used, prefix=pfx, inherit_optional=optional)
+            if recording and len(stack[-1]['children']) > marker:
+                first = stack[-1]['children'][marker]
                 if first.get('name'):
-                    PLAN_STACK[-1]['children'].insert(marker, {'kind': 'count', 'name': first['name'],
-                                                               'optional': first.get('optional', False)})
+                    stack[-1]['children'].insert(marker, {'kind': 'count', 'name': first['name'],
+                                                           'optional': first.get('optional', False)})
             for x in kids[2:]:
-                _expand_arg(x, out, used, prefix=cpre, inherit_optional=optional)
+                _expand_arg(x, out, used, prefix=pfx, inherit_optional=optional)
             if group_node is not None:
-                PLAN_STACK.pop()
+                stack.pop()
             return
-        # 「score member ...」这类成对参数：合并为 Array<(T1, T2)>
-        if len(kids) == 2 and (a.get('multiple') or kids[1].get('multiple')) and not kids[0].get('multiple'):
-            t1, t2 = TYPE_MAP.get(kids[0].get('type'), 'String'), TYPE_MAP.get(kids[1].get('type'), 'String')
-            if t1 != 'Bool' and t2 != 'Bool':
-                pname = kids[0].get('name') or 'item'
-                marker = len(PLAN_STACK[-1]['children']) if globals().get('RECORDING') else -1
-                n = add(pname, f'({t1}, {t2})', optional, True, kind='pair')
-                if globals().get('RECORDING') and count_from and marker >= 0:
-                    PLAN_STACK[-1]['children'].insert(marker, {'kind': 'count', 'name': n, 'optional': optional})
-                return
-        # 带 token 且多子参数一律成组：整块要么一起发、要么都不发（含必填子参数的情形）
-        need_group = tok is not None and len(kids) > 1
-        node = None
-        if need_group and globals().get('RECORDING'):
-            node = {'kind': 'group', 'token': tok, 'children': []}
-            PLAN_STACK[-1]['children'].append(node)
-            PLAN_STACK.append(node)
-        for idx, x in enumerate(kids):
-            _expand_arg(x, out, used, prefix=pre, inherit_optional=optional,
-                        emit_tok=(tok if (idx == 0 and not need_group) else None))
-        if node is not None:
-            PLAN_STACK.pop()
+
+        # 「score member ...」这类成对/三元参数：合并为 Array<(T1, T2)>（或由调用方特殊处理）
+        if len(kids) >= 2:
+            scalar_kids = all(k.get('type') not in ('block', 'oneof', 'pure-token') for k in kids)
+            pairish = (multi or a.get('multiple_token') or (len(kids) == 2 and kids[1].get('multiple'))) and not kids[0].get('multiple')
+            if scalar_kids and pairish and not any(k.get('multiple') for k in kids[:-1]):
+                types = [TYPE_MAP.get(k.get('type'), 'String') for k in kids]
+                if all(t != 'Bool' for t in types):
+                    pname = a.get('name') or kids[0].get('name') or 'item'
+                    if len(kids) == 2:
+                        pname = kids[0].get('name') or a.get('name') or 'item'
+                    typ_text = '(' + ', '.join(types) + ')' if len(kids) > 1 else types[0]
+                    per_item = bool(multi or a.get('multiple_token'))
+                    add(pname, typ_text, optional, True, tok=tok,
+                        kind='pair', per_item=per_item, count_name=(True if count_from else None),
+                        arity=len(kids))
+                    return
+
+        # 无 token 块（纯分组）直接展开子项
+        if tok is None:
+            for x in kids:
+                _expand_arg(x, out, used, prefix=prefix, inherit_optional=optional)
+            return
+
+        # 有 token 块：整块成组，条件满足时先发 token 再发子项
+        pfx = prefix
+        if len(tok) >= 2 and re.fullmatch(r'[A-Za-z0-9_]+', tok):
+            pfx = camel(tok.lower() if tok.isupper() else tok)
+        group_node = None
+        if recording:
+            group_node = {'kind': 'group', 'token': tok, 'children': [], 'oneof': False}
+            record(group_node)
+            stack.append(group_node)
+        for x in kids:
+            _expand_arg(x, out, used, prefix=pfx, inherit_optional=optional, group=group_node)
+        if recording and group_node is not None:
+            stack.pop()
         return
-    if t == 'oneof':
-        for x in a.get('arguments', []):
-            _expand_arg(x, out, used, prefix=prefix, inherit_optional=True, group=group)
-        return
+
     typ = TYPE_MAP.get(t)
     raw_name = (a.get('name') or a.get('token') or 'arg').lower()
-    if raw_name in NAME_TYPE_OVERRIDE:
+    if typ != 'Bool' and t != 'pure-token' and raw_name in NAME_TYPE_OVERRIDE:
         typ = NAME_TYPE_OVERRIDE[raw_name]
+    if globals().get('CURRENT_CMD') == 'ZINCRBY' and raw_name == 'increment':
+        typ = 'Float64'
+    tok = a.get('token')
     if typ is None:
-        n = add(_join_token(a), 'String', optional, multi)
-    else:
-        n = add(_join_token(a), typ, optional, multi, tok=(a.get('token') if a.get('token') is not None else emit_tok),
-                kind='flag' if typ == 'Bool' else 'value', group=group)
-    if count_marker >= 0:
-        insert_count_before(count_marker, {'name': n, 'optional': optional})
+        add(_join_token(a), 'String', optional, multi, tok=tok,
+            kind='value', count_name=(True if count_from else None))
+        return
+    if typ == 'Bool':
+        if tok is None:
+            tok = a.get('name') or ''
+        add(_join_token(a), 'Bool', optional, False, tok=tok, kind='flag')
+        return
+    n = _join_token(a)
+    add(n, typ, optional, multi, tok=tok, kind='value',
+        count_name=(True if count_from else None))
 
 
 def _drop_keynum(args):
@@ -770,6 +840,7 @@ def _drop_keynum(args):
 
 
 def signature(entry, method, cmd, ret, todo):
+    globals()['CURRENT_CMD'] = cmd
     args = entry.get('arguments')
     suffix = f': {ret}' + ('  // 返回类型待核定' if todo else '')
     if not args:
@@ -874,8 +945,8 @@ RETURN_OVERRIDES = {
     'COMMAND COUNT': 'Int64',
     'XINFO GROUPS': 'ArrayList<HashMap<String, String>>',
     'XINFO CONSUMERS': 'ArrayList<HashMap<String, String>>',
-    'XREAD': 'ArrayList<StreamRead>',
-    'XREADGROUP': 'ArrayList<StreamRead>',
+    'XREAD': '?ArrayList<StreamRead>',
+    'XREADGROUP': '?ArrayList<StreamRead>',
     'XINFO STREAM': 'StreamInfo',
     'XCLAIM': 'ArrayList<StreamEntry>',
     'XAUTOCLAIM': 'AutoClaimResult',
@@ -1036,6 +1107,7 @@ def strip_defaults(params_text):
 def params_for_cj(row, with_defaults=False):
     """按元数据展开形参（无默认值），供接口与占位实现共用。"""
     cmd = row[0]
+    globals()['CURRENT_CMD'] = cmd
     entry = EXTRA_LOOKUP.get(cmd)
     if entry is not None:
         return ', '.join(entry['params'])
@@ -1086,8 +1158,8 @@ def unavailable_class(rows):
              'public class UnavailableNodeCommand <: Command {',
              '    private let peer: String',
              '',
-             '    public init(peer: String) {',
-             '        this.peer = peer',
+             '    protected init(host: String, port: UInt16) {',
+             '        this.peer = host + ":" + port.toString()',
              '    }',
              '',
              '    public func isClosed(): Bool {',
@@ -1196,7 +1268,9 @@ CONV = {
     '?(String, String)': 'asOptStringString',
     '?(String, Float64)': 'asOptStringFloat',
     'ArrayList<StreamEntry>': 'asStreamEntries',
+    '?ArrayList<StreamRead>': 'asStreamReads',
     'ArrayList<StreamRead>': 'asStreamReads',
+    'XPendingResult': 'asXPending',
     'StreamInfo': 'asStreamInfo',
     'AutoClaimResult': 'asAutoClaim',
     '?AclUser': 'asOptAclUser',
@@ -1217,6 +1291,17 @@ CONV = {
     'HashMap<String, String>': 'asFlatMap',
     'HashMap<String, Int64>': 'asStringIntMap',
 }
+
+
+CMD_CONV_OVERRIDE = {
+    'CLIENT KILL': 'asClientKill',
+    'SET': 'asSetResult',
+    **{c: 'asZRange' for c in RET_ZRANGE_SCORED},
+}
+JSON_STRICT_CONV = {'JSON.GET', 'JSON.MGET', 'JSON.NUMINCRBY', 'JSON.NUMMULTBY', 'JSON.NUMPOWBY'}
+JSON_FLEX_CONV = {'JSON.ARRPOP'}
+for _c in [k for k, v in json.load(open(DATA, encoding='utf-8')).items() if v.get('group') == 'json'] if os.path.exists(DATA) else []:
+    CMD_CONV_OVERRIDE[_c] = 'asJsonStrict' if _c in JSON_STRICT_CONV else ('asJsonFlexible' if _c in JSON_FLEX_CONV else 'asJsonText')
 
 
 class Unsupported(Exception):
@@ -1407,7 +1492,7 @@ def client_method(row):
     params = params_for_cj(row, with_defaults=True)
     lines = ['        let a = ArrayList<String>()']
     try:
-        emit_nodes(prune_plan(plan, EXCLUDE_PARAMS.get(cmd, set())), lines)
+        emit_nodes(prune_plan(plan, EXCLUDE_PARAMS.get(cmd, set())), lines, ctx=[0, cmd])
     except Unsupported:
         return ('    public func ' + m + '(' + params + '): PendingReply {\n'
                 + '        return PendingReply.error("参数拼装待完善（T5.1b3）：' + cmd + '")\n    }')
@@ -1420,25 +1505,55 @@ def node_cond(n):
     if k == 'flag':
         return n['name']
     if k == 'group':
-        conds = [node_cond(c) for c in n['children']]
-        # 只要组里有一个必填子参数，这个块就永远要发：整组条件恒真，外层 if 应省略
-        if not conds or any(c == 'true' for c in conds):
+        conds = [node_cond(c) for c in n.get('children', []) if c['kind'] != 'count']
+        conds = [c for c in conds if c != 'false']
+        if not conds:
+            return 'false'
+        if any(c == 'true' for c in conds):
             return 'true'
-        inner = ' || '.join(conds)
-        return '(' + inner + ')'
+        uniq = []
+        for c in conds:
+            if c not in uniq:
+                uniq.append(c)
+        return '(' + ' || '.join(uniq) + ')'
     if k in ('list', 'pair'):
         return n['name'] + '.size > 0'
     if k == 'count':
-        return n['name'] + '.size > 0' if n.get('optional') else 'true'
+        return 'false'
     if n.get('optional'):
         return n['name'] + '.isSome()'
     return 'true'
 
 
-def emit_leaf(n, lines, indent, skip_token):
+def _emit_oneof_validation(n, lines, indent, ctx):
+    if n.get('multiple'):
+        return
+    choices = [c for c in n.get('children', []) if c['kind'] != 'count']
+    if len(choices) <= 1:
+        return
+    conds = []
+    for c in choices:
+        cond = node_cond(c)
+        if cond not in ('false', 'true') and cond not in conds:
+            conds.append(cond)
+    if len(conds) <= 1:
+        return
+    ctx[0] += 1
+    var = '__sel' + str(ctx[0])
+    lines.append(indent + 'var ' + var + ' = 0')
+    for cond in conds:
+        lines.append(indent + 'if (' + cond + ') { ' + var + ' += 1 }')
+    lines.append(indent + 'if (' + var + ' > 1) { throw RedisErrorException("mutually exclusive options cannot be combined") }')
+
+
+def emit_leaf(n, lines, indent, skip_token, ctx=None):
+    if ctx is None:
+        ctx = [0, '']
     kind = n['kind']
     name = n['name']
     tok = n.get('token')
+    use_millis = n.get('type') == 'Duration' and ctx[1] in MILLIS_COMMANDS
+    ev = 'elemMillis' if use_millis else 'elem'
     if kind == 'flag':
         if skip_token:
             return
@@ -1448,6 +1563,11 @@ def emit_leaf(n, lines, indent, skip_token):
     elif kind == 'list':
         if tok is None:
             lines.append(indent + 'for (x in ' + name + ') { a.add(elem(x)) }')
+        elif n.get('per_item'):
+            lines.append(indent + 'for (x in ' + name + ') {')
+            lines.append(indent + '    a.add("' + tok + '")')
+            lines.append(indent + '    a.add(elem(x))')
+            lines.append(indent + '}')
         elif n.get('optional'):
             lines.append(indent + 'if (' + name + '.size > 0) {')
             lines.append(indent + '    a.add("' + tok + '")')
@@ -1457,22 +1577,52 @@ def emit_leaf(n, lines, indent, skip_token):
             lines.append(indent + 'a.add("' + tok + '")')
             lines.append(indent + 'for (x in ' + name + ') { a.add(elem(x)) }')
     elif kind == 'pair':
-        lines.append(indent + 'for (kv in ' + name + ') {')
-        lines.append(indent + '    a.add(elem(kv[0]))')
-        lines.append(indent + '    a.add(elem(kv[1]))')
-        lines.append(indent + '}')
+        arity = n.get('arity', 2)
+        body = []
+        for j in range(arity):
+            body.append('a.add(elem(kv[' + str(j) + ']))')
+        if tok is not None and n.get('per_item'):
+            lines.append(indent + 'for (kv in ' + name + ') {')
+            lines.append(indent + '    a.add("' + tok + '")')
+            for st in body:
+                lines.append(indent + '    ' + st)
+            lines.append(indent + '}')
+        else:
+            if tok is not None:
+                if n.get('optional'):
+                    lines.append(indent + 'if (' + name + '.size > 0) {')
+                    lines.append(indent + '    a.add("' + tok + '")')
+                    lines.append(indent + '    for (kv in ' + name + ') {')
+                    for st in body:
+                        lines.append(indent + '        ' + st)
+                    lines.append(indent + '    }')
+                    lines.append(indent + '}')
+                else:
+                    lines.append(indent + 'a.add("' + tok + '")')
+                    lines.append(indent + 'for (kv in ' + name + ') {')
+                    for st in body:
+                        lines.append(indent + '    ' + st)
+                    lines.append(indent + '}')
+            else:
+                lines.append(indent + 'for (kv in ' + name + ') {')
+                for st in body:
+                    lines.append(indent + '    ' + st)
+                lines.append(indent + '}')
     elif kind == 'count':
-        lines.append(indent + 'a.add(' + name + '.size.toString())')
+        if n.get('optional'):
+            lines.append(indent + 'if (' + name + '.size > 0) { a.add(' + name + '.size.toString()) }')
+        else:
+            lines.append(indent + 'a.add(' + name + '.size.toString())')
     else:
         if n.get('optional'):
             if tok is not None and not skip_token:
-                lines.append(indent + 'if (let Some(x) <- ' + name + ') { a.add("' + tok + '"); a.add(elem(x)) }')
+                lines.append(indent + 'if (let Some(x) <- ' + name + ') { a.add("' + tok + '"); a.add(' + ev + '(x)) }')
             else:
-                lines.append(indent + 'if (let Some(x) <- ' + name + ') { a.add(elem(x)) }')
+                lines.append(indent + 'if (let Some(x) <- ' + name + ') { a.add(' + ev + '(x)) }')
         else:
             if tok is not None and not skip_token:
                 lines.append(indent + 'a.add("' + tok + '")')
-            lines.append(indent + 'a.add(elem(' + name + '))')
+            lines.append(indent + 'a.add(' + ev + '(' + name + '))')
 
 
 def prune_plan(nodes, excl):
@@ -1491,19 +1641,28 @@ def prune_plan(nodes, excl):
     return out
 
 
-def emit_nodes(nodes, lines, indent='        '):
+def emit_nodes(nodes, lines, indent='        ', ctx=None):
+    if ctx is None:
+        ctx = [0, '']
     for n in nodes:
         if n['kind'] != 'group':
-            emit_leaf(n, lines, indent, False)
+            emit_leaf(n, lines, indent, False, ctx)
             continue
+        if n.get('oneof'):
+            _emit_oneof_validation(n, lines, indent, ctx)
         cond = node_cond(n)
-        if cond == 'true':
-            lines.append(indent + 'a.add("' + n['token'] + '")')
-            emit_nodes(n['children'], lines, indent)
+        tok = n.get('token')
+        if tok is None:
+            emit_nodes(n['children'], lines, indent, ctx)
+        elif cond == 'true':
+            lines.append(indent + 'a.add("' + tok + '")')
+            emit_nodes(n['children'], lines, indent, ctx)
+        elif cond == 'false':
+            pass
         else:
             lines.append(indent + 'if (' + cond + ') {')
-            lines.append(indent + '    a.add("' + n['token'] + '")')
-            emit_nodes(n['children'], lines, indent + '    ')
+            lines.append(indent + '    a.add("' + tok + '")')
+            emit_nodes(n['children'], lines, indent + '    ', ctx)
             lines.append(indent + '}')
 
 
@@ -1541,15 +1700,15 @@ def client_body(method, params, ret, todo, cmd, body_lines, is_write):
         body_lines = fixed
     lines.extend(body_lines)
     if eff == 'PendingReply':
-        lines.append('        let r = this.dispatch("' + wire_cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + ')')
+        lines.append('        let r = this.dispatch("' + wire_cmd + '", a.toArray())')
         lines.append('        return PendingReply(r)')
         lines.append('    }')
         return '\n'.join(lines)
-    lines.append('        let r = this.dispatch("' + wire_cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + ')')
+    lines.append('        let r = this.dispatch("' + wire_cmd + '", a.toArray())')
     if ret == 'Unit':
         lines.append('    }')
         return '\n'.join(lines)
-    conv = CONV.get(ret)
+    conv = CMD_CONV_OVERRIDE.get(cmd, CONV.get(ret))
     if conv is None:
         lines.append('        return PendingReply(r)')
     else:
@@ -1596,7 +1755,7 @@ MANUAL_METHODS = [
      ['        let a = ArrayList<String>()',
       '        a.add(elem(key))',
       '        for (op in ops) { op.appendTo(a) }',
-      '        let r = this.dispatch("BITFIELD", a.toArray(), true)',
+      '        let r = this.dispatch("BITFIELD", a.toArray())',
       '        return asOptIntList(r)'], 'key', True),
 ]
 
@@ -1605,7 +1764,7 @@ VARIANT_SPECS = [
     ('generic', 'GenericCommand', 'sortStore', 'SORT', 'destination: String',
      ['        a.add("STORE")', '        a.add(elem(destination))'], 'Int64', 'asInt', True),
     ('geo', 'GeospatialCommand', 'georadiusWithDetail', 'GEORADIUS', '',
-     ['        a.add("WITHDIST")', '        a.add("WITHCOORD")'], 'ArrayList<GeoResult>', 'asGeoResults', True),
+     ['        a.add("WITHDIST")', '        a.add("WITHCOORD")'], 'ArrayList<GeoResult>', 'asGeoResults', False),
     ('geo', 'GeospatialCommand', 'geosearchWithDetail', 'GEOSEARCH', '',
      ['        a.add("WITHDIST")', '        a.add("WITHCOORD")'], 'ArrayList<GeoResult>', 'asGeoResults', False),
 ]
@@ -1715,31 +1874,63 @@ def unavailable_variant_lines():
     return out
 
 
+def _sort_store_key_lines(parts):
+    """SORT ... STORE 路由键：key + destination + BY/GET 模式中的外部键。"""
+    lines = []
+    lines.append('        let __allKeys = ArrayList<String>()')
+    lines.append('        __allKeys.add(key)')
+    lines.append('        __allKeys.add(destination)')
+    lines.append('        if (let Some(__p) <- byPattern) {')
+    lines.append('            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }')
+    lines.append('        }')
+    lines.append('        for (__p in getPatterns) {')
+    lines.append('            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }')
+    lines.append('        }')
+    return lines
+
+
 def delegate_variant_lines(kind):
     out = []
     for m in _variant_meta():
         call = m['name'] + '(' + _call_args(m['params']) + ')'
         key = m['key'] or 'key'
+        parts = split_params(m['params']) if m['params'] else []
+        write_key = 'destination' if m['name'] == 'sortStore' else key
         out.append('    public func ' + m['name'] + '(' + m['params'] + '): ' + m['ret'] + ' {')
         if kind == 'single':
             out.append('        return doExecute({ c: SingleClient => c.' + call + ' })')
         elif kind == 'master':
             if m['is_write']:
-                out.append('        return doExecuteMaster({ c: SingleClient => c.' + call + ' })')
+                out.append('        let __r = doExecuteMaster({ c: SingleClient => c.' + call + ' })')
+                out.append('        markWriteKey(' + write_key + ')')
+                out.append('        return __r')
             else:
                 out.append('        return doExecuteRead(Some(' + key + '), { c: SingleClient => c.' + call + ' })')
         elif kind == 'multi':
-            out.append('        return doExecuteKeyed(' + key + ', { c: SingleClient => c.' + call + ' })')
+            if m['name'] == 'sortStore':
+                out.extend(_sort_store_key_lines(parts))
+                out.append('        let __peer = requireSameNode(__allKeys.toArray())')
+                out.append('        return doExecuteOn(__peer, { c: SingleClient => c.' + call + ' })')
+            else:
+                out.append('        return doExecuteKeyed(' + key + ', { c: SingleClient => c.' + call + ' })')
         elif kind == 'multimaster':
-            out.append('        let __peer = peerOf(' + key + ')')
+            if m['name'] == 'sortStore':
+                out.extend(_sort_store_key_lines(parts))
+                out.append('        let __peer = requireSameNode(__allKeys.toArray())')
+            else:
+                out.append('        let __peer = peerOf(' + key + ')')
             if m['is_write']:
                 out.append('        let __r = doExecuteOn(__peer, { c: SingleClient => c.' + call + ' })')
-                out.append('        masters[__peer].markWriteKey(' + key + ')')
+                out.append('        markWriteKeyOn(__peer, ' + write_key + ')')
                 out.append('        return __r')
             else:
                 out.append('        return doExecuteReadOn(__peer, Some(' + key + '), { c: SingleClient => c.' + call + ' })')
         elif kind == 'cluster':
-            out.append('        return doExecuteKeyed(' + key + ', { shard: Command => shard.' + call + ' })')
+            if m['name'] == 'sortStore':
+                out.extend(_sort_store_key_lines(parts))
+                out.append('        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.' + call + ' })')
+            else:
+                out.append('        return doExecuteKeyed(' + key + ', { shard: Command => shard.' + call + ' })')
         elif kind in ('sentinel', 'wrapper'):
             out.append('        return doExecute({ shard: Command => shard.' + call + ' })')
         out.append('    }')
@@ -1747,8 +1938,144 @@ def delegate_variant_lines(kind):
     return out
 
 
+KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'newkey', 'destkey', 'dst', 'src', 'source', 'destination',
+                   'sourceKey', 'destKey', 'destinationKey')
+KEY_ARRAY_NAMES = ('keys', 'streamsKeys', 'sources', 'sourcekeys', 'sourceKeys')
+FORCE_READ_COMMANDS = {'SORT', 'GEORADIUS', 'GEORADIUSBYMEMBER', 'GEORADIUS_RO', 'GEORADIUSBYMEMBER_RO'}
+WRITE_KEY_OVERRIDES = {
+    'BITOP': ['destkey'],
+    'BITROAROP': ['destkey'],
+    'BITCONVERT': ['key'],
+    'CMS.MERGE': ['key'],
+    'COPY': ['destination'],
+    'GEOSEARCHSTORE': ['destination'],
+    'PFMERGE': ['destkey'],
+    'TDIGEST.MERGE': ['destinationKey'],
+    'TS.CREATERULE': ['destKey'],
+    'TS.DELETERULE': ['destKey'],
+    'SDIFFSTORE': ['destination'],
+    'SINTERSTORE': ['destination'],
+    'SUNIONSTORE': ['destination'],
+    'ZDIFFSTORE': ['destination'],
+    'ZINTERSTORE': ['destination'],
+    'ZUNIONSTORE': ['destination'],
+    'ZRANGESTORE': ['dst'],
+    'SORT': [],
+}
+STATEFUL_METHODS = {
+    'multi', 'exec', 'discard', 'watch', 'unwatch', 'select', 'auth', 'hello',
+    'clientReply', 'clientTracking', 'clientCaching', 'clientNoEvict', 'clientNoTouch',
+    'clientSetname', 'readonly', 'readwrite', 'asking', 'monitor', 'psync', 'sync',
+    'quit', 'reset',
+}
+
+
+def _key_params(parts):
+    singles = []
+    arrs = []
+    pairs = []
+    for d in parts:
+        head, _, typ = d.partition(':')
+        name = head.replace('!', '').strip()
+        typ = typ.strip()
+        if ' = ' in typ:
+            typ = typ.split(' = ', 1)[0].strip()
+        if name in KEY_PARAM_NAMES and typ in ('String', '?String'):
+            singles.append((name, typ.startswith('?')))
+        elif name in KEY_ARRAY_NAMES and typ == 'Array<String>':
+            arrs.append(name)
+        elif name in KEY_ARRAY_NAMES and typ == 'Array<(String, String)>':
+            pairs.append(name)
+    return singles, arrs, pairs
+
+
+def _sort_extra_key_lines(parts, indent='        '):
+    names = []
+    for d in parts:
+        name = d.split(':')[0].replace('!', '').strip()
+        if name in ('byPattern', 'getPatterns'):
+            names.append((name, '?String' if name == 'byPattern' else 'Array<String>'))
+    return names
+
+
+def _route_key_info(parts):
+    """路由用键参数：非可选单键、数组键、成对键；可选单键单独返回用于标记。"""
+    singles, arrs, pairs = _key_params(parts)
+    req = [x[0] for x in singles if not x[1]]
+    opt = [x[0] for x in singles if x[1]]
+    return req, opt, arrs, pairs
+
+
+def _mark_lines(kind, cmd, parts, indent='        '):
+    """生成写后读己之写标记代码。kind: master / multimaster; multimaster 使用 __peer。"""
+    singles, arrs, pairs = _key_params(parts)
+    override = WRITE_KEY_OVERRIDES.get(cmd)
+    if override is not None:
+        wanted = set(override)
+        singles = [x for x in singles if x[0] in wanted]
+        arrs = [x for x in arrs if x in wanted]
+        pairs = [x for x in pairs if x in wanted]
+    lines = []
+    if cmd == 'JSON.MSET':
+        if kind == 'master':
+            lines.append(indent + 'for ((__k, _, _) in triplets) { markWriteKey(__k) }')
+        else:
+            lines.append(indent + 'let __wkeys = ArrayList<String>()')
+            lines.append(indent + 'for ((__k, _, _) in triplets) { __wkeys.add(__k) }')
+            lines.append(indent + 'markWriteKeysOn(__peer, __wkeys.toArray())')
+        return lines
+    if kind == 'master':
+        for p in pairs:
+            lines.append(indent + 'for ((__k, _) in ' + p + ') { markWriteKey(__k) }')
+        for a in arrs:
+            lines.append(indent + 'markWriteKeys(' + a + ')')
+        for (n, opt) in singles:
+            if opt:
+                lines.append(indent + 'if (let Some(__k) <- ' + n + ') { markWriteKey(__k) }')
+            else:
+                lines.append(indent + 'markWriteKey(' + n + ')')
+    else:
+        for p in pairs:
+            lines.append(indent + 'let __wkeys_' + p + ' = ArrayList<String>()')
+            lines.append(indent + 'for ((__k, _) in ' + p + ') { __wkeys_' + p + '.add(__k) }')
+            lines.append(indent + 'markWriteKeysOn(__peer, __wkeys_' + p + '.toArray())')
+        for a in arrs:
+            lines.append(indent + 'markWriteKeysOn(__peer, ' + a + ')')
+        for (n, opt) in singles:
+            if opt:
+                lines.append(indent + 'if (let Some(__k) <- ' + n + ') { markWriteKeyOn(__peer, __k) }')
+            else:
+                lines.append(indent + 'markWriteKeyOn(__peer, ' + n + ')')
+    return lines
+
+
+def _read_key_setup(cmd, parts):
+    """返回 (lines, expr, has_keys) 用于构造读键数组（master/multimaster 多键只读）。"""
+    singles, arrs, pairs = _key_params(parts)
+    lines = []
+    expr = '[]'
+    if len(singles) == 1 and not arrs and not pairs:
+        name, opt = singles[0]
+        return ([], name if opt else 'Some(' + name + ')', True, True)
+    if len(singles) == 0 and len(arrs) == 1 and not pairs:
+        return ([], arrs[0], True, False)
+    if not singles and not arrs and not pairs:
+        return ([], 'None', False, False)
+    lines.append('        let __readKeys = ArrayList<String>()')
+    for a in arrs:
+        lines.append('        for (__k in ' + a + ') { __readKeys.add(__k) }')
+    for p in pairs:
+        lines.append('        for ((__k, _) in ' + p + ') { __readKeys.add(__k) }')
+    for (n, opt) in singles:
+        if opt:
+            lines.append('        if (let Some(__k) <- ' + n + ') { __readKeys.add(__k) }')
+        else:
+            lines.append('        __readKeys.add(' + n + ')')
+    return (lines, '__readKeys.toArray()', True, False)
+
+
 def delegate_method(r, kind):
-    """把一条命令生成为委派实现。multi 类：有键按哈希定位子池；无键显式不支持。"""
+    """把一条命令生成为委派实现；共享池拒绝连接级有状态命令并修正读写标记。"""
     cmd = r[0]
     params = params_for_cj(r, with_defaults=True)
     ret = effective_ret(r[6], r[7])
@@ -1760,44 +2087,60 @@ def delegate_method(r, kind):
     call = r[1] + '(' + ', '.join(args) + ')'
     out = []
     out.append('    public func ' + r[1] + '(' + params + '): ' + ret + ' {')
+    if kind in ('single', 'master', 'multi', 'multimaster', 'sentinel') and r[1] in STATEFUL_METHODS:
+        out.append('        throw RedisErrorException("' + cmd + ' is a connection-stateful command and cannot run on a shared pool")')
+        out.append('    }')
+        return out
     if kind in ('sentinel', 'wrapper'):
         out.append('        return doExecute({ shard: Command => shard.' + call + ' })')
         out.append('    }')
         return out
     if kind == 'cluster':
         pos = [d for d in parts if '!:' not in d]
-        keys_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<String>'), None)
-        pair_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<(String, String)>'), None)
-        KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'newkey', 'destkey', 'source', 'destination')
-        key_names = [d.split(':')[0].strip() for d in pos
-                     if d.split(':')[1].strip() in ('String', '?String')
-                     and d.split(':')[0].strip() in KEY_PARAM_NAMES]
-        has_keys = keys_arr is not None or pair_arr is not None
-        if has_keys and len(key_names) == 0:
-            if pair_arr is not None:
+        singles, arrs, pairs = _key_params(parts)
+        key_names = [x[0] for x in singles if not x[1]]
+        opt_keys = [x[0] for x in singles if x[1]]
+        has_keys = len(arrs) > 0 or len(pairs) > 0 or len(opt_keys) > 0
+        sort_extras = _sort_extra_key_lines(parts) if cmd in ('SORT', 'SORT_RO') else []
+        if sort_extras:
+            has_keys = True
+        if has_keys and len(key_names) == 0 and len(opt_keys) == 0 and not sort_extras:
+            if len(pairs) > 0:
+                pname = pairs[0]
                 out.append('        let __pairKeys = ArrayList<String>()')
-                out.append('        for ((__k, _) in keys) { __pairKeys.add(__k) }')
+                out.append('        for ((__k, _) in ' + pname + ') { __pairKeys.add(__k) }')
                 out.append('        return doExecuteSlot(slotOfKeys(__pairKeys.toArray()), { shard: Command => shard.' + call + ' })')
             else:
-                out.append('        return doExecuteSlot(slotOfKeys(keys), { shard: Command => shard.' + call + ' })')
-        elif not has_keys and len(key_names) == 1:
+                out.append('        return doExecuteSlot(slotOfKeys(' + arrs[0] + '), { shard: Command => shard.' + call + ' })')
+        elif len(arrs) == 0 and len(pairs) == 0 and len(opt_keys) == 0 and len(sort_extras) == 0 and len(key_names) == 1:
             out.append('        return doExecuteKeyed(' + key_names[0] + ', { shard: Command => shard.' + call + ' })')
-        elif has_keys or len(key_names) > 1:
-            # 多键命令：所有键（含 destkey/destination/source/成对键首项等）必须同槽，生成完整校验
+        elif has_keys or len(key_names) > 1 or len(sort_extras) > 0:
             out.append('        let __allKeys = ArrayList<String>()')
-            if keys_arr is not None:
-                out.append('        for (__k in keys) { __allKeys.add(__k) }')
-            if pair_arr is not None:
-                out.append('        for ((__k, _) in keys) { __allKeys.add(__k) }')
+            for a in arrs:
+                out.append('        for (__k in ' + a + ') { __allKeys.add(__k) }')
+            for p in pairs:
+                out.append('        for ((__k, _) in ' + p + ') { __allKeys.add(__k) }')
             for kn in key_names:
                 out.append('        __allKeys.add(' + kn + ')')
+            for kn in opt_keys:
+                out.append('        if (let Some(__k) <- ' + kn + ') { __allKeys.add(__k) }')
+            for (nm, typ) in sort_extras:
+                if typ == '?String':
+                    out.append('        if (let Some(__p) <- ' + nm + ') {')
+                    out.append('            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }')
+                    out.append('        }')
+                else:
+                    out.append('        for (__p in ' + nm + ') {')
+                    out.append('            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }')
+                    out.append('        }')
             out.append('        return doExecuteSlot(slotOfKeys(__allKeys.toArray()), { shard: Command => shard.' + call + ' })')
         else:
             out.append('        throw RedisErrorException("' + cmd + ' is not supported on a cluster client")')
         out.append('    }')
         return out
     blocking = r[1] in BLOCKING_METHODS
-    conditional_block = cmd in ('XREAD', 'XREADGROUP')
+    conditional_block = cmd in ('XREAD', 'XREADGROUP', 'TS.READ')
+    pos = [d for d in parts if '!:' not in d]
     if kind == 'single':
         if conditional_block:
             out.append('        if (blockMilliseconds.isSome()) {')
@@ -1807,160 +2150,188 @@ def delegate_method(r, kind):
         else:
             fn = 'doExecuteBlocking' if blocking else 'doExecute'
             out.append('        return ' + fn + '({ c: SingleClient => c.' + call + ' })')
-    elif kind == 'master':
+        out.append('    }')
+        return out
+    e = EXTRA_CACHE['data'].get(cmd)
+    flags = (e.get('command_flags') or []) if e else []
+    is_write = (('write' in flags) or cmd in ('BITCONVERT', 'BITROAROP')) and cmd not in FORCE_READ_COMMANDS
+    is_readonly = (('readonly' in flags) and not ('write' in flags) and cmd not in ('BITCONVERT', 'BITROAROP')) or cmd in FORCE_READ_COMMANDS
+    FIXED_MASTER = {'KEYS', 'SCAN', 'MULTI', 'EXEC', 'DISCARD', 'WATCH', 'UNWATCH', 'SELECT', 'PING'}
+    if kind == 'master':
         if conditional_block:
-            out.append('        if (blockMilliseconds.isSome()) {')
-            out.append('            return doExecuteBlocking({ c: SingleClient => c.' + call + ' })')
-            out.append('        }')
+            if is_write:
+                out.append('        if (blockMilliseconds.isSome()) {')
+                out.append('            let __r = doExecuteBlocking({ c: SingleClient => c.' + call + ' })')
+                out.extend(_mark_lines('master', cmd, parts, '            '))
+                out.append('            return __r')
+                out.append('        }')
+            else:
+                out.append('        if (blockMilliseconds.isSome()) {')
+                out.append('            return doExecuteBlocking({ c: SingleClient => c.' + call + ' })')
+                out.append('        }')
         if blocking:
-            out.append('        return doExecuteBlocking({ c: SingleClient => c.' + call + ' })')
+            if is_write:
+                out.append('        let __r = doExecuteBlocking({ c: SingleClient => c.' + call + ' })')
+                out.extend(_mark_lines('master', cmd, parts))
+                out.append('        return __r')
+            else:
+                out.append('        return doExecuteBlocking({ c: SingleClient => c.' + call + ' })')
             out.append('    }')
             return out
-        e = EXTRA_CACHE['data'].get(cmd)
-        flags = (e.get('command_flags') or []) if e else []
-        is_write = 'write' in flags
-        is_readonly = ('readonly' in flags) and not is_write
-        FIXED_MASTER = {'KEYS', 'SCAN', 'MULTI', 'EXEC', 'DISCARD', 'WATCH', 'UNWATCH', 'SELECT', 'PING'}
-        pos = [d for d in parts if '!:' not in d]
-        KEY_NAMES = ('key', 'key1', 'key2', 'source', 'destination')
-        key_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys'
-                        and d.split(':')[1].strip() == 'Array<String>'), None)
-        key_single = next((d for d in pos if d.split(':')[1].strip() in ('String', '?String')
-                           and d.split(':')[0].strip() in KEY_NAMES), None)
-        if cmd in FIXED_MASTER or not (is_write or is_readonly):
+        if cmd in FIXED_MASTER or (not is_write and not is_readonly):
             out.append('        return doExecuteMaster({ c: SingleClient => c.' + call + ' })')
         elif is_write:
             out.append('        let __r = doExecuteMaster({ c: SingleClient => c.' + call + ' })')
-            if key_single is not None:
-                kn = key_single.split(':')[0].strip()
-                if '?String' in key_single:
-                    out.append('        if (let Some(__k) <- ' + kn + ') { markWriteKey(__k) }')
-                else:
-                    out.append('        markWriteKey(' + kn + ')')
-            elif key_arr is not None:
-                out.append('        markWriteKeys(keys)')
+            out.extend(_mark_lines('master', cmd, parts))
             out.append('        return __r')
         else:
-            # readonly：读从，主读回退由池内处理
-            if key_single is not None:
-                kn = key_single.split(':')[0].strip()
-                if '?String' in key_single:
-                    out.append('        return doExecuteRead(' + kn + ', { c: SingleClient => c.' + call + ' })')
-                else:
-                    out.append('        return doExecuteRead(Some(' + kn + '), { c: SingleClient => c.' + call + ' })')
-            elif key_arr is not None:
-                out.append('        return doExecuteReadKeys(keys, { c: SingleClient => c.' + call + ' })')
-            else:
+            setup, expr, has_keys, single = _read_key_setup(cmd, parts)
+            out.extend(setup)
+            if not has_keys:
                 out.append('        return doExecuteRead(None, { c: SingleClient => c.' + call + ' })')
+            elif single:
+                out.append('        return doExecuteRead(' + expr + ', { c: SingleClient => c.' + call + ' })')
+            else:
+                out.append('        return doExecuteReadKeys(' + expr + ', { c: SingleClient => c.' + call + ' })')
         out.append('    }')
         return out
-    elif kind == 'multimaster':
+    if kind == 'multimaster':
         if cmd == 'KEYS':
-            # 全库键遍历（一次性模式）：逐分片主节点 KEYS 并去重
             out.append('        let __out = ArrayList<String>()')
-            out.append('        for ((_, __mp) in masters) {')
-            out.append('            for (__k in __mp.keys(pattern)) {')
-            out.append('                if (!__out.contains(__k)) { __out.add(__k) }')
+            out.append('        let __it = keyIteratorByKeys(pattern)')
+            out.append('        while (true) {')
+            out.append('            match (__it.next()) {')
+            out.append('                case Some(__k) => __out.add(__k)')
+            out.append('                case None => break')
             out.append('            }')
             out.append('        }')
             out.append('        return __out')
             out.append('    }')
             return out
-        pos = [d for d in parts if '!:' not in d]
-        keys_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<String>'), None)
-        KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'newkey', 'destkey', 'source', 'destination')
-        key_names = [d.split(':')[0].strip() for d in pos
-                     if d.split(':')[1].strip() in ('String', '?String')
-                     and d.split(':')[0].strip() in KEY_PARAM_NAMES]
-        if keys_arr is None and len(key_names) == 0:
+        key_names, opt_keys, arrs, pairs = _route_key_info(parts)
+        sort_extras = _sort_extra_key_lines(parts) if cmd in ('SORT', 'SORT_RO') else []
+        if len(arrs) == 0 and len(pairs) == 0 and len(key_names) == 0 and len(sort_extras) == 0:
             out.append('        throw RedisErrorException("' + cmd + ' is not supported on a multi-node pool")')
             out.append('    }')
             return out
-        if keys_arr is not None or len(key_names) > 1:
+        if len(arrs) > 0 or len(pairs) > 0 or len(key_names) > 1 or len(opt_keys) > 0 or len(sort_extras) > 0:
             out.append('        let __allKeys = ArrayList<String>()')
-            if keys_arr is not None:
-                out.append('        for (__k in keys) { __allKeys.add(__k) }')
+            for a in arrs:
+                out.append('        for (__k in ' + a + ') { __allKeys.add(__k) }')
+            for p in pairs:
+                out.append('        for ((__k, _) in ' + p + ') { __allKeys.add(__k) }')
             for kn in key_names:
                 out.append('        __allKeys.add(' + kn + ')')
+            for kn in opt_keys:
+                out.append('        if (let Some(__k) <- ' + kn + ') { __allKeys.add(__k) }')
+            for (nm, typ) in sort_extras:
+                if typ == '?String':
+                    out.append('        if (let Some(__p) <- ' + nm + ') {')
+                    out.append('            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }')
+                    out.append('        }')
+                else:
+                    out.append('        for (__p in ' + nm + ') {')
+                    out.append('            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }')
+                    out.append('        }')
             out.append('        let __peer = requireSameNode(__allKeys.toArray())')
         else:
             out.append('        let __peer = peerOf(' + key_names[0] + ')')
+        if conditional_block:
+            if is_write:
+                out.append('        if (blockMilliseconds.isSome()) {')
+                out.append('            let __r = doExecuteBlockingOn(__peer, { c: SingleClient => c.' + call + ' })')
+                out.extend(_mark_lines('multimaster', cmd, parts, '            '))
+                out.append('            return __r')
+                out.append('        }')
+            else:
+                out.append('        if (blockMilliseconds.isSome()) {')
+                out.append('            return doExecuteBlockingOn(__peer, { c: SingleClient => c.' + call + ' })')
+                out.append('        }')
         if blocking:
-            out.append('        return doExecuteBlockingOn(__peer, { c: SingleClient => c.' + call + ' })')
+            if is_write:
+                out.append('        let __r = doExecuteBlockingOn(__peer, { c: SingleClient => c.' + call + ' })')
+                out.extend(_mark_lines('multimaster', cmd, parts))
+                out.append('        return __r')
+            else:
+                out.append('        return doExecuteBlockingOn(__peer, { c: SingleClient => c.' + call + ' })')
             out.append('    }')
             return out
-        e = EXTRA_CACHE['data'].get(cmd)
-        flags = (e.get('command_flags') or []) if e else []
-        is_write = 'write' in flags
-        is_readonly = ('readonly' in flags) and not is_write
-        FIXED_MASTER = {'KEYS', 'SCAN', 'MULTI', 'EXEC', 'DISCARD', 'WATCH', 'UNWATCH', 'SELECT', 'PING'}
-        if cmd in FIXED_MASTER or not (is_write or is_readonly):
+        if cmd in FIXED_MASTER or (not is_write and not is_readonly):
             out.append('        return doExecuteOn(__peer, { c: SingleClient => c.' + call + ' })')
         elif is_write:
             out.append('        let __r = doExecuteOn(__peer, { c: SingleClient => c.' + call + ' })')
-            if keys_arr is not None:
-                out.append('        masters[__peer].markWriteKeys(keys)')
-            elif len(key_names) > 1:
-                for kn in key_names:
-                    out.append('        masters[__peer].markWriteKey(' + kn + ')')
-            else:
-                out.append('        masters[__peer].markWriteKey(' + key_names[0] + ')')
+            out.extend(_mark_lines('multimaster', cmd, parts))
             out.append('        return __r')
         else:
-            if keys_arr is not None:
-                out.append('        return doExecuteReadKeysOn(__peer, keys, { c: SingleClient => c.' + call + ' })')
-            elif len(key_names) == 1:
-                out.append('        return doExecuteReadOn(__peer, Some(' + key_names[0] + '), { c: SingleClient => c.' + call + ' })')
+            setup, expr, has_keys, single = _read_key_setup(cmd, parts)
+            out.extend(setup)
+            if not has_keys:
+                out.append('        return doExecuteReadOn(__peer, None, { c: SingleClient => c.' + call + ' })')
+            elif single:
+                out.append('        return doExecuteReadOn(__peer, ' + expr + ', { c: SingleClient => c.' + call + ' })')
             else:
-                out.append('        let __readKeys: Array<String> = [' + ', '.join(key_names) + ']')
-                out.append('        return doExecuteReadKeysOn(__peer, __readKeys, { c: SingleClient => c.' + call + ' })')
+                out.append('        return doExecuteReadKeysOn(__peer, ' + expr + ', { c: SingleClient => c.' + call + ' })')
         out.append('    }')
         return out
-    else:
-        if cmd == 'KEYS' and kind in ('multi', 'multimaster'):
-            # 全库键遍历（一次性模式）：逐节点 KEYS 并去重
-            if kind == 'multi':
-                out.append('        let __nodes = sortedNodes()')
-                out.append('        let __out = ArrayList<String>()')
-                out.append('        for (__n in __nodes) {')
-                out.append('            for (__k in pools[__n].keys(pattern)) {')
-                out.append('                if (!__out.contains(__k)) { __out.add(__k) }')
-                out.append('            }')
+    # multi / wrapper kinds
+    if kind == 'multi' and cmd in ('MGET', 'DEL', 'UNLINK', 'TOUCH', 'EXISTS'):
+        mode = 'MergeMode.ConcatOrdered' if cmd == 'MGET' else 'MergeMode.Sum'
+        conv = 'asOptStringList' if cmd == 'MGET' else 'asInt'
+        out.append('        let __merged = executeMultiKey("' + cmd + '", keys, ' + mode + ')')
+        out.append('        return ' + conv + '(__merged)')
+        out.append('    }')
+        return out
+    if cmd == 'KEYS':
+        out.append('        let __out = ArrayList<String>()')
+        out.append('        let __it = keyIteratorByKeys(pattern)')
+        out.append('        while (true) {')
+        out.append('            match (__it.next()) {')
+        out.append('                case Some(__k) => __out.add(__k)')
+        out.append('                case None => break')
+        out.append('            }')
+        out.append('        }')
+        out.append('        return __out')
+        out.append('    }')
+        return out
+    key_names, opt_keys, arrs, pairs = _route_key_info(parts)
+    sort_extras = _sort_extra_key_lines(parts) if cmd in ('SORT', 'SORT_RO') else []
+    on_fn = 'doExecuteBlockingOn' if blocking else 'doExecuteOn'
+    keyed_fn = 'doExecuteBlockingKeyed' if blocking else 'doExecuteKeyed'
+    if len(arrs) > 0 or len(pairs) > 0 or len(key_names) > 1 or len(opt_keys) > 0 or len(sort_extras) > 0:
+        out.append('        let __allKeys = ArrayList<String>()')
+        for a in arrs:
+            out.append('        for (__k in ' + a + ') { __allKeys.add(__k) }')
+        for p in pairs:
+            out.append('        for ((__k, _) in ' + p + ') { __allKeys.add(__k) }')
+        for kn in key_names:
+            out.append('        __allKeys.add(' + kn + ')')
+        for kn in opt_keys:
+            out.append('        if (let Some(__k) <- ' + kn + ') { __allKeys.add(__k) }')
+        for (nm, typ) in sort_extras:
+            if typ == '?String':
+                out.append('        if (let Some(__p) <- ' + nm + ') {')
+                out.append('            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }')
                 out.append('        }')
             else:
-                out.append('        let __out = ArrayList<String>()')
-                out.append('        for ((_, __mp) in masters) {')
-                out.append('            for (__k in __mp.keys(pattern)) {')
-                out.append('                if (!__out.contains(__k)) { __out.add(__k) }')
-                out.append('            }')
+                out.append('        for (__p in ' + nm + ') {')
+                out.append('            if (let Some(__ek) <- externalKeyOfPattern(__p)) { __allKeys.add(__ek) }')
                 out.append('        }')
-            out.append('        return __out')
-            out.append('    }')
-            return out
-        pos = [d for d in parts if '!:' not in d]
-        keys_arr = next((d for d in pos if d.split(':')[0].strip() == 'keys' and d.split(':')[1].strip() == 'Array<String>'), None)
-        KEY_PARAM_NAMES = ('key', 'key1', 'key2', 'newkey', 'destkey', 'source', 'destination')
-        key_names = [d.split(':')[0].strip() for d in pos
-                     if d.split(':')[1].strip() in ('String', '?String')
-                     and d.split(':')[0].strip() in KEY_PARAM_NAMES]
-        on_fn = 'doExecuteBlockingOn' if blocking else 'doExecuteOn'
-        keyed_fn = 'doExecuteBlockingKeyed' if blocking else 'doExecuteKeyed'
-        if keys_arr is not None or len(key_names) > 1:
-            # 多键命令：所有键必须同节点（含 destkey/destination/source 等）
-            if keys_arr is not None:
-                out.append('        let __allKeys = ArrayList<String>()')
-                out.append('        for (__k in keys) { __allKeys.add(__k) }')
-                for kn in key_names:
-                    out.append('        __allKeys.add(' + kn + ')')
-                expr = '__allKeys.toArray()'
-            else:
-                expr = '[' + ', '.join(key_names) + ']'
-            out.append('        let __peer = requireSameNode(' + expr + ')')
-            out.append('        return ' + on_fn + '(__peer, { c: SingleClient => c.' + call + ' })')
-        elif len(key_names) == 1:
-            out.append('        return ' + keyed_fn + '(' + key_names[0] + ', { c: SingleClient => c.' + call + ' })')
+        out.append('        let __peer = requireSameNode(__allKeys.toArray())')
+        if conditional_block:
+            out.append('        if (blockMilliseconds.isSome()) {')
+            out.append('            return doExecuteBlockingOn(__peer, { c: SingleClient => c.' + call + ' })')
+            out.append('        }')
+        out.append('        return ' + on_fn + '(__peer, { c: SingleClient => c.' + call + ' })')
+    elif len(key_names) == 1:
+        if conditional_block:
+            out.append('        if (blockMilliseconds.isSome()) {')
+            out.append('            return doExecuteBlockingKeyed(' + key_names[0] + ', { c: SingleClient => c.' + call + ' })')
+            out.append('        }')
+            out.append('        return doExecuteKeyed(' + key_names[0] + ', { c: SingleClient => c.' + call + ' })')
         else:
-            out.append('        throw RedisErrorException("' + cmd + ' is not supported on a multi-node pool")')
+            out.append('        return ' + keyed_fn + '(' + key_names[0] + ', { c: SingleClient => c.' + call + ' })')
+    else:
+        out.append('        throw RedisErrorException("' + cmd + ' is not supported on a multi-node pool")')
     out.append('    }')
     return out
 
@@ -1995,7 +2366,7 @@ def delegate_helpers(kind):
                 '        return doExecuteSlot(slotOf(key), body)',
                 '    }',
                 '',
-                '    /** 在给定槽的分片上执行：MOVED 刷新重路由、ASK 同连接 ASKING 一次性转向、CLUSTERDOWN 刷新重试。 */',
+                '    /** 在给定槽的分片上执行：MOVED 用 withRange 更新单槽重路由、ASK 一次性转向、CLUSTERDOWN 刷新重试。 */',
                 '    private func doExecuteSlot<T>(slot: Int64, body: (Command) -> T): T {',
                 '        var redirects: Int64 = 0',
                 '        var current = slot',
@@ -2025,7 +2396,7 @@ def delegate_helpers(kind):
                 '                                throw AskRedirectException(re.message)',
                 '                            }',
                 '                            if (moved) {',
-                '                                refreshSlots()',
+                '                                updateSlot(newSlot, node)',
                 '                                current = newSlot',
                 '                            } else {',
                 '                                return executeAsk(node, body)',
@@ -2043,50 +2414,58 @@ def delegate_helpers(kind):
                 '        throw RedisErrorException("unreachable")',
                 '    }']
     if kind == 'multimaster':
-        return ['    /** 有键命令：按 key 哈希定位到分片（MasterSlavePool）后走其 active（写/固定走主用）。 */',
+        return ['    /** 有键命令：按 key 哈希定位到分片后执行；分片在借出前快照一次，归还不再查表。 */',
                 '    private func doExecuteKeyed<T>(key: String, body: (SingleClient) -> T): T {',
                 '        return doExecuteOn(peerOf(key), body)',
                 '    }',
                 '',
-                '    /** 在已定位的主从组上执行（写/固定走主）：借 active 连接，归还凭 (node, client)。 */',
                 '    private func doExecuteOn<T>(peer: String, body: (SingleClient) -> T): T {',
-                '        let (__node, __client) = masters[peer].borrow()',
+                '        let __mp = shardOf(peer)',
+                '        let (__node, __client) = __mp.borrow()',
+                '        var ok = false',
                 '        try {',
                 '            let r = body(__client)',
-                '            masters[peer].release(__node, __client)',
+                '            ok = true',
                 '            return r',
-                '        } catch (e: Exception) {',
-                '            masters[peer].releaseAfterFailure(__node, __client)',
-                '            throw e',
+                '        } finally {',
+                '            if (ok) {',
+                '                try { __mp.release(__node, __client) } catch (e: Exception) { __client.close() }',
+                '            } else {',
+                '                try { __mp.releaseAfterFailure(__node, __client) } catch (e: Exception) { __client.close() }',
+                '            }',
                 '        }',
+                '        throw RedisErrorException("unreachable")',
                 '    }',
                 '',
-                '    /** 只读带键命令：委派给分片的 MasterSlavePool.doExecuteRead（读从/读己之写/主不可用降级）。 */',
                 '    private func doExecuteReadOn<T>(peer: String, key: ?String, body: (SingleClient) -> T): T {',
-                '        return masters[peer].doExecuteRead(key, body)',
+                '        return shardOf(peer).doExecuteRead(key, body)',
                 '    }',
                 '',
-                '    /** 只读多键命令：委派给分片的 MasterSlavePool.doExecuteReadKeys。 */',
                 '    private func doExecuteReadKeysOn<T>(peer: String, keys: Array<String>, body: (SingleClient) -> T): T {',
-                '        return masters[peer].doExecuteReadKeys(keys, body)',
+                '        return shardOf(peer).doExecuteReadKeys(keys, body)',
                 '    }']
     if kind == 'multi':
-        return ['    /** 有键命令：哈希定位到子池后执行。 */',
+        return ['    /** 有键命令：哈希定位到子池后执行（池引用快照一次，节点被摘除也能安全归还）。 */',
                 '    private func doExecuteKeyed<T>(key: String, body: (SingleClient) -> T): T {',
                 '        return doExecuteOn(peerOf(key), body)',
                 '    }',
                 '',
-                '    /** 在已定位的子池上执行（多键同节点命令）。 */',
                 '    private func doExecuteOn<T>(peer: String, body: (SingleClient) -> T): T {',
-                '        let client = pools[peer].borrowRaw()',
+                '        let __p = poolOf(peer)',
+                '        let client = __p.borrowRaw()',
+                '        var ok = false',
                 '        try {',
                 '            let r = body(client)',
-                '            pools[peer].releaseClient(client)',
+                '            ok = true',
                 '            return r',
-                '        } catch (e: Exception) {',
-                '            pools[peer].releaseClientAfterFailure(client)',
-                '            throw e',
+                '        } finally {',
+                '            try {',
+                '                if (ok) { __p.releaseClient(client) } else { __p.releaseClientAfterFailure(client) }',
+                '            } catch (e: Exception) {',
+                '                client.close()',
+                '            }',
                 '        }',
+                '        throw RedisErrorException("unreachable")',
                 '    }']
     return ['    /** 借 active 节点执行；成功归还、失败按判活归还。 */',
             '    private func doExecuteMaster<T>(body: (SingleClient) -> T): T {',
@@ -2119,30 +2498,26 @@ def blocking_helpers(kind):
                 '    }']
     if kind == 'multi':
         return ['',
-                '    /** 阻塞命令（单键）：按 key 定位后走对应节点的阻塞池。 */',
                 '    private func doExecuteBlockingKeyed<T>(key: String, body: (SingleClient) -> T): T {',
-                '        let (node, client) = borrowBlocking(key)',
-                '        try {',
-                '            let r = body(client)',
-                '            releaseBlocking(node, client)',
-                '            return r',
-                '        } catch (e: Exception) {',
-                '            releaseBlockingAfterFailure(node, client)',
-                '            throw e',
-                '        }',
+                '        return doExecuteBlockingOn(peerOf(key), body)',
                 '    }',
                 '',
-                '    /** 阻塞命令（已定位节点）：走该节点的阻塞池。 */',
                 '    private func doExecuteBlockingOn<T>(peer: String, body: (SingleClient) -> T): T {',
-                '        let (node, client) = borrowBlockingOf(peer)',
+                '        let __p = poolOf(peer)',
+                '        let (node, client) = __p.borrowBlocking()',
+                '        var ok = false',
                 '        try {',
                 '            let r = body(client)',
-                '            releaseBlocking(node, client)',
+                '            ok = true',
                 '            return r',
-                '        } catch (e: Exception) {',
-                '            releaseBlockingAfterFailure(node, client)',
-                '            throw e',
+                '        } finally {',
+                '            try {',
+                '                if (ok) { __p.releaseBlocking(node, client) } else { __p.releaseBlockingAfterFailure(node, client) }',
+                '            } catch (e: Exception) {',
+                '                client.close()',
+                '            }',
                 '        }',
+                '        throw RedisErrorException("unreachable")',
                 '    }']
     if kind == 'multimaster':
         return ['',
@@ -2151,15 +2526,21 @@ def blocking_helpers(kind):
                 '    }',
                 '',
                 '    private func doExecuteBlockingOn<T>(peer: String, body: (SingleClient) -> T): T {',
-                '        let (node, client) = masters[peer].borrowBlocking()',
+                '        let __mp = shardOf(peer)',
+                '        let (node, client) = __mp.borrowBlocking()',
+                '        var ok = false',
                 '        try {',
                 '            let r = body(client)',
-                '            masters[peer].releaseBlocking(node, client)',
+                '            ok = true',
                 '            return r',
-                '        } catch (e: Exception) {',
-                '            masters[peer].releaseBlockingAfterFailure(node, client)',
-                '            throw e',
+                '        } finally {',
+                '            try {',
+                '                if (ok) { __mp.releaseBlocking(node, client) } else { __mp.releaseBlockingAfterFailure(node, client) }',
+                '            } catch (e: Exception) {',
+                '                client.close()',
+                '            }',
                 '        }',
+                '        throw RedisErrorException("unreachable")',
                 '    }']
     return []
 
@@ -2188,6 +2569,43 @@ def emit_delegate_class(cls, kind, filename, header_imports):
     with open(target, 'w', encoding='utf-8') as f:
         f.write('\n'.join(body) + '\n')
     print('emitted', cls, len(rows))
+
+
+def emit_all_delegates():
+    """重新生成全部池/集群/哨兵命令委派类。"""
+    emit_delegate_class('ClientPool', 'single', 'client_pool_command.cj', [
+        '',
+        'import fountain::f_redis.command.*',
+        'import fountain::f_redis.client.SingleClient',
+        'import fountain::f_redis.exception.RedisErrorException'])
+    emit_delegate_class('MasterSlavePool', 'master', 'master_slave_pool_command.cj', [
+        '',
+        'import fountain::f_redis.command.*',
+        'import fountain::f_redis.client.SingleClient',
+        'import fountain::f_redis.exception.RedisErrorException'])
+    emit_delegate_class('MultiPool', 'multi', 'multi_pool_command.cj', [
+        '',
+        'import fountain::f_redis.command.*',
+        'import fountain::f_redis.client.SingleClient',
+        'import fountain::f_redis.exception.RedisErrorException',
+        'import fountain::f_redis.convert.*',
+        'import fountain::f_redis.ring.{MergeMode, externalKeyOfPattern}'])
+    emit_delegate_class('MultiMasterSlavePool', 'multimaster', 'multi_master_slave_pool_command.cj', [
+        '',
+        'import fountain::f_redis.command.*',
+        'import fountain::f_redis.client.SingleClient',
+        'import fountain::f_redis.exception.RedisErrorException',
+        'import fountain::f_redis.ring.externalKeyOfPattern'])
+    emit_delegate_class('ClusterClient', 'cluster', 'cluster_client_command.cj', [
+        '',
+        'import fountain::f_redis.command.*',
+        'import fountain::f_redis.exception.{AskRedirectException, ConnectionException, MovedRedirectException, RedisErrorException}',
+        'import fountain::f_redis.ring.externalKeyOfPattern'])
+    emit_delegate_class('SentinelClient', 'sentinel', 'sentinel_client_command.cj', [
+        '',
+        'import fountain::f_redis.command.*',
+        'import fountain::f_redis.exception.RedisErrorException'])
+    emit_static_sentinel()
 
 
 def emit_static_sentinel():
@@ -2237,7 +2655,7 @@ def emit_static_sentinel():
     body.append('        if (let sw: UnavailableSwitch <- inner) {')
     body.append('            return sw.isUnavailable(peer)')
     body.append('        }')
-    body.append('        return false')
+    body.append('        throw RedisErrorException("static sentinel topology does not support isUnavailable")')
     body.append('    }')
     body.append('')
     body.append('    public func isClosed(): Bool {')
@@ -2277,7 +2695,7 @@ def emit_client():
     body.append('import fountain::f_redis.convert.*')
     body.append('import fountain::f_redis.exception.RedisErrorException')
     body.append('import fountain::f_redis.value.*')
-    body.append('import fountain::f_redis.resp.{Reply, Resp}')
+    body.append('import fountain::f_redis.resp.{PushFrame, Reply, Resp}')
     body.append('')
     body.append('public class SingleClient <: Command {')
     body.append('    private let resp: Resp')
@@ -2317,6 +2735,13 @@ def emit_client():
     body.append('')
     body.append('    private func elem(value: Float64): String { return value.toString() }')
     body.append('')
+    body.extend([
+        '    /** 毫秒字段（CLIENT PAUSE/WAIT/MIGRATE/FT.* TIMEOUT 等）：按整数毫秒编码。 */',
+        '    private func elemMillis(value: Duration): String {',
+        '        return millis(value).toString()',
+        '    }',
+        '',
+    ])
     # 阻塞命令（BLPOP/BZPOPMIN 等）的 timeout 单位是**秒**（可为小数），不是毫秒
     body.extend([
         '    private func elem(value: Duration): String {',
@@ -2330,17 +2755,35 @@ def emit_client():
         '    }',
     ])
     body.append('')
-    body.append('    /** 原样执行一条命令（内部用：多键聚合、裸命令、脚本调用）。 */')
-    body.append('    public func rawExecute(command: String, args: Array<String>): Reply {')
-    body.append('        return this.dispatch(command, args, false)')
+    body.append('    /** 原始回复逃生口（模块内部/测试用）：不做类型转换。 */')
+    body.append('    protected func rawExecuteReply(command: String, args: Array<String>): Reply {')
+    body.append('        return this.dispatch(command, args)')
     body.append('    }')
     body.append('')
-    body.append('    /** 二进制安全逃生口：参数按原始字节编码发送（不做 UTF-8 转换）。 */')
-    body.append('    public func rawExecuteBytes(command: String, args: Array<Array<Byte>>): Reply {')
+    body.append('    protected func rawExecuteBytesReply(command: String, args: Array<Array<Byte>>): Reply {')
     body.append('        return resp.executeBytes(command, args, timeout: timeout)')
     body.append('    }')
     body.append('')
-    body.append('    private func dispatch(command: String, args: Array<String>, isWrite: Bool): Reply {')
+    body.append('    /** 原样执行一条命令（外部逃生口，返回 PendingReply 不暴露内部 Reply 类型）。 */')
+    body.append('    public func rawExecute(command: String, args: Array<String>): PendingReply {')
+    body.append('        return PendingReply(this.rawExecuteReply(command, args))')
+    body.append('    }')
+    body.append('')
+    body.append('    /** 二进制安全逃生口：参数按原始字节编码发送（不做 UTF-8 转换）。 */')
+    body.append('    public func rawExecuteBytes(command: String, args: Array<Array<Byte>>): PendingReply {')
+    body.append('        return PendingReply(this.rawExecuteBytesReply(command, args))')
+    body.append('    }')
+    body.append('')
+    body.append('    /** 注册 RESP3 推送回调（如 CLIENT TRACKING 失效通知）；推送帧不进入命令回复流。 */')
+    body.append('    public func onPush(handler: (PushFrame) -> Unit): Unit {')
+    body.append('        resp.onPush(handler)')
+    body.append('    }')
+    body.append('')
+    body.append('    public func droppedPushCount(): Int64 {')
+    body.append('        return resp.droppedPushCount()')
+    body.append('    }')
+    body.append('')
+    body.append('    private func dispatch(command: String, args: Array<String>): Reply {')
     body.append('        return resp.execute(command, args, timeout: timeout)')
     body.append('    }')
     body.append('')
@@ -2364,7 +2807,7 @@ def emit_client():
             else:
                 body.append('        a.add(elem(' + pname + '))')
         cmd_text = base_cmd + (' ' + ' '.join(tokens) if tokens else '')
-        body.append('        let r = this.dispatch("' + cmd_text + '", a.toArray(), false)')
+        body.append('        let r = this.dispatch("' + cmd_text + '", a.toArray())')
         body.append('        return ' + cast + '(r)')
         body.append('    }')
         body.append('')
@@ -2385,9 +2828,9 @@ def emit_client():
         globals()['RECORDING'] = False
         body.append('    public func ' + name + '(' + merged + '): ' + ret + ' {')
         body.append('        let a = ArrayList<String>()')
-        emit_nodes(prune_plan(plan, EXCLUDE_PARAMS.get(base_cmd, set())), body)
+        emit_nodes(prune_plan(plan, EXCLUDE_PARAMS.get(base_cmd, set())), body, ctx=[0, base_cmd])
         body.extend(extra_lines)
-        body.append('        let r = this.dispatch("' + base_cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + ')')
+        body.append('        let r = this.dispatch("' + base_cmd + '", a.toArray())')
         body.append('        return ' + cast + '(r)')
         body.append('    }')
         body.append('')
@@ -2399,7 +2842,7 @@ def emit_client():
             body.append('        a.add(elem(' + pname + '))')
         for tok in tokens:
             body.append('        a.add("' + tok + '")')
-        body.append('        return ' + cast + '(this.dispatch("' + cmd + '", a.toArray(), ' + ('true' if is_write else 'false') + '))')
+        body.append('        return ' + cast + '(this.dispatch("' + cmd + '", a.toArray()))')
         body.append('    }')
         body.append('')
     body.append('}')
@@ -2424,6 +2867,10 @@ def main():
             rt, todo = return_type(group, cmd)
             rt = norm_rt(rt, e, cmd)
             if rt != 'T':
+                todo = False
+            # 与 rows_of 双路径对齐：JSON 家族统一返回 ?JsonValue，不再标待核定
+            if group == 'json' and rt == 'T':
+                rt = '?JsonValue'
                 todo = False
             rows.append((cmd, m, (cmd + ' ' + syn).strip() if syn else cmd + ' <见官方文档>',
                          short_complexity(e.get('complexity') or ''),
@@ -2580,6 +3027,15 @@ if __name__ == '__main__':
         sys.exit(main_check())
     if cmd == '--emit-client':
         emit_client()
+        sys.exit(0)
+    if cmd == '--emit-delegates':
+        emit_all_delegates()
+        sys.exit(0)
+    if cmd == '--emit-all':
+        emit_cj()
+        emit_client()
+        emit_all_delegates()
+        main()
         sys.exit(0)
     if cmd == '--check-cj':
         sys.exit(check_cj())

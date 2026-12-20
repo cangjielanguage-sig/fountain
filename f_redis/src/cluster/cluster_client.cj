@@ -6,6 +6,12 @@ you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
     http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
  */
 package fountain::f_redis.cluster
 
@@ -15,9 +21,9 @@ import std.sync.*
 import std.time.*
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.command.Command
-import fountain::f_redis.config.{EndpointConfig, GroupOptions}
-import fountain::f_redis.exception.{CrossSlotException, RedisErrorException}
-import fountain::f_redis.pool.{ClientPool, MasterSlavePool}
+import fountain::f_redis.config.{EndpointConfig, GroupOptions, parseNodeAddress}
+import fountain::f_redis.exception.{BroadcastException, ConnectionException, CrossSlotException, RedisErrorException}
+import fountain::f_redis.pool.{BroadcastResult, ClientPool, MasterSlavePool}
 import fountain::f_redis.resp.Resp
 import fountain::f_redis.value.{ClusterSlot, asClusterSlots}
 
@@ -41,6 +47,7 @@ public class ClusterClient {
     private let slotTable = AtomicReference<SlotTable>(SlotTable.empty())
     private let replicas: HashMap<String, ArrayList<EndpointConfig>>
     private let mutex = Mutex()
+    private let refreshMutex = Mutex()
     let maxRedirects: Int64
     private let commandTimeout: ?Duration
     private let initSize: Int64
@@ -55,19 +62,15 @@ public class ClusterClient {
     private var lastRefreshAt: MonoTime = MonoTime.now()
     /** 刷新代次：并发触发时后来者看到代次已变直接复用新表，不再重复拉取。 */
     private let refreshGeneration = AtomicInt64(0)
-    private var closed = false
-    /** 门面下发的不可用节点摘除开关（仅内部多主分片池将来使用）。 */
-    private let kickUnavailable: Bool
-
+    private let closed = AtomicBool(false)
     public init(seeds: Array<EndpointConfig>, maxRedirects!: Int64 = 5,
                 commandTimeout!: ?Duration = None,
-                options!: ?GroupOptions = None, kickUnavailable!: Bool = false,
+                options!: ?GroupOptions = None,
                 refreshInterval!: ?Duration = Some(60 * Duration.second),
                 initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
                 borrowTimeout!: Duration = Duration.Max,
                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
                 checkOnReturning!: Bool = false) {
-        this.kickUnavailable = kickUnavailable
         if (seeds.size == 0) {
             throw RedisErrorException("cluster seeds must not be empty")
         }
@@ -100,38 +103,65 @@ public class ClusterClient {
      * 并发触发时首个调用者完成刷新并推高代次，其余等待者进入后看到代次已变直接返回并读取新表。
      */
     private func refreshSlotsFrom(seen: Int64): Unit {
-        synchronized(mutex) {
-            if (refreshGeneration.load() != seen) {
+        synchronized(refreshMutex) {
+            var skip = false
+            synchronized(mutex) {
+                if (closed.load()) {
+                    throw ConnectionException("cluster client is closed")
+                }
+                if (refreshGeneration.load() != seen) {
+                    skip = true
+                }
+            }
+            if (skip) {
                 return
             }
             var lastError: ?Exception = None
-            var ok = false
+            var parsed: ?ArrayList<ClusterSlot> = None
             for (seed in seeds) {
+                var resp: ?Resp = None
                 try {
-                    let resp = Resp(seed)
-                    let reply = resp.execute("CLUSTER", ["SLOTS"])
-                    resp.close()
-                    applySlotsLocked(asClusterSlots(reply))
-                    ok = true
+                    let r = Resp(seed)
+                    resp = Some(r)
+                    let reply = r.execute("CLUSTER", ["SLOTS"])
+                    parsed = Some(asClusterSlots(reply))
                     break
                 } catch (e: Exception) {
                     lastError = e
+                } finally {
+                    match (resp) {
+                        case Some(r) => r.close()
+                        case None => ()
+                    }
                 }
             }
-            if (!ok) {
+            if (parsed.isNone()) {
                 throw RedisErrorException("cannot refresh cluster slots: " +
                     (match (lastError) {
                         case Some(e) => e.message
                         case None => "no seed replied"
                     }))
             }
-            refreshGeneration.fetchAdd(1)
-            lastRefreshAt = MonoTime.now()
+            let toClose = ArrayList<Command>()
+            synchronized(mutex) {
+                if (closed.load()) {
+                    throw ConnectionException("cluster client is closed")
+                }
+                let stale = applySlotsLocked(parsed.getOrThrow())
+                for (p in stale) {
+                    toClose.add(p)
+                }
+                refreshGeneration.fetchAdd(1)
+                lastRefreshAt = MonoTime.now()
+            }
+            for (p in toClose) {
+                p.close()
+            }
         }
     }
 
-    /** 将解析结果构建为不可变槽表，更新副本表并关闭消失节点的连接池（调用方持 mutex）。 */
-    private func applySlotsLocked(slots: ArrayList<ClusterSlot>): Unit {
+    /** 将解析结果构建为不可变槽表，更新副本表并返回需关闭的旧池（调用方持 mutex；关池在锁外）。 */
+    private func applySlotsLocked(slots: ArrayList<ClusterSlot>): ArrayList<Command> {
         let nextTable = SlotTable.fromSlots(slots)
         let nextReplicas = HashMap<String, ArrayList<EndpointConfig>>()
         for (s in slots) {
@@ -143,17 +173,27 @@ public class ClusterClient {
             nextReplicas[node] = slaves
         }
         let newNodes = nextTable.allNodes()
-        let gone = ArrayList<String>()
-        for ((node, _) in pools) {
-            if (!newNodes.contains(node)) {
-                gone.add(node)
+        let stale = ArrayList<Command>()
+        let staleNodes = ArrayList<String>()
+        for ((node, pool) in pools) {
+            var changed = !newNodes.contains(node)
+            if (!changed) {
+                let oldList = match (replicas.get(node)) {
+                    case Some(l) => l
+                    case None => ArrayList<EndpointConfig>()
+                }
+                let newList = match (nextReplicas.get(node)) {
+                    case Some(l) => l
+                    case None => ArrayList<EndpointConfig>()
+                }
+                changed = !sameEndpoints(oldList, newList)
+            }
+            if (changed) {
+                staleNodes.add(node)
+                stale.add(pool)
             }
         }
-        for (node in gone) {
-            match (pools.get(node)) {
-                case Some(p) => p.close()
-                case None => ()
-            }
+        for (node in staleNodes) {
             pools.remove(node)
         }
         replicas.clear()
@@ -161,6 +201,19 @@ public class ClusterClient {
             replicas[k] = v
         }
         slotTable.store(nextTable)
+        return stale
+    }
+
+    private func sameEndpoints(a: ArrayList<EndpointConfig>, b: ArrayList<EndpointConfig>): Bool {
+        if (a.size != b.size) {
+            return false
+        }
+        for (i in 0..a.size) {
+            if (a[i].peer() != b[i].peer()) {
+                return false
+            }
+        }
+        return true
     }
 
     /** 解析节点地址并继承种子连接配置（认证/DB/超时）。 */
@@ -176,19 +229,15 @@ public class ClusterClient {
     }
 
     private func parseNode(node: String): EndpointConfig {
-        let parts = splitBy(node, 58)   // ':'
-        if (parts.size != 2) {
-            throw RedisErrorException("invalid node address: " + node)
-        }
-        let port = match (Int64.tryParse(parts[1])) {
-            case Some(v) => UInt16(v)
-            case None => throw RedisErrorException("invalid node port: " + parts[1])
-        }
-        return resolvedEndpoint(parts[0], port)
+        let parsed = parseNodeAddress(node)
+        return resolvedEndpoint(parsed[0], parsed[1])
     }
 
     /** 槽 → 分片（`Command`）；未覆盖时刷新一次再查。 */
     func shardAt(slot: Int64): Command {
+        if (closed.load()) {
+            throw ConnectionException("cluster client is closed")
+        }
         var node = ""
         match (slotTable.load().lookup(slot)) {
             case Some(n) => node = n
@@ -209,13 +258,22 @@ public class ClusterClient {
 
     /** 某节点（`host:port`）的分片池；不存在则按槽表副本信息懒建（ASK 目标节点可不在槽表）。 */
     func poolForNode(node: String): Command {
+        var existing: ?Command = None
         synchronized(mutex) {
+            if (closed.load()) {
+                throw ConnectionException("cluster client is closed")
+            }
             match (pools.get(node)) {
-                case Some(c) => return c
+                case Some(c) => existing = Some(c)
                 case None => ()
             }
-            let master = parseNode(node)
-            let slaveConfigs = ArrayList<EndpointConfig>()
+        }
+        if (let Some(c) <- existing) {
+            return c
+        }
+        let master = parseNode(node)
+        let slaveConfigs = ArrayList<EndpointConfig>()
+        synchronized(mutex) {
             match (replicas.get(node)) {
                 case Some(list) =>
                     for (cfg in list) {
@@ -223,20 +281,50 @@ public class ClusterClient {
                     }
                 case None => ()
             }
-            let shard: Command = if (slaveConfigs.size == 0) {
-                ClientPool.regular(master, initSize: initSize, minSize: minSize, maxSize: maxSize,
-                                   borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
-                                   checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                                   checkOnReturning: checkOnReturning)
-            } else {
-                MasterSlavePool(master, slaveConfigs.toArray(), initSize: initSize, minSize: minSize,
-                                maxSize: maxSize, borrowTimeout: borrowTimeout,
-                                commandTimeout: commandTimeout, checkOnCreation: checkOnCreation,
-                                checkOnBorrowing: checkOnBorrowing, checkOnReturning: checkOnReturning,
-                                readFromReplicas: true, readonlyOnReplicas: true)
+        }
+        let shard: Command = if (slaveConfigs.size == 0) {
+            ClientPool.regular(master, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                               borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
+                               checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
+                               checkOnReturning: checkOnReturning)
+        } else {
+            MasterSlavePool(master, slaveConfigs.toArray(), initSize: initSize, minSize: minSize,
+                            maxSize: maxSize, borrowTimeout: borrowTimeout,
+                            commandTimeout: commandTimeout, checkOnCreation: checkOnCreation,
+                            checkOnBorrowing: checkOnBorrowing, checkOnReturning: checkOnReturning,
+                            readFromReplicas: true, readonlyOnReplicas: true)
+        }
+        var chosen: Command = shard
+        var inserted = false
+        synchronized(mutex) {
+            if (closed.load()) {
+                shard.close()
+                throw ConnectionException("cluster client is closed")
             }
-            pools[node] = shard
-            return shard
+            match (pools.get(node)) {
+                case Some(c) =>
+                    shard.close()
+                    chosen = c
+                case None =>
+                    pools[node] = shard
+                    inserted = true
+            }
+        }
+        return chosen
+    }
+
+    /** 单槽 MOVED 修正：只更新受影响槽位归属，不触发全量槽表刷新。 */
+    func updateSlot(slot: Int64, node: String): Unit {
+        synchronized(mutex) {
+            if (closed.load()) {
+                throw ConnectionException("cluster client is closed")
+            }
+            try {
+                let next = slotTable.load().withRange(slot, slot, node)
+                slotTable.store(next)
+            } catch (e: Exception) {
+                // 槽表不完整/重叠时退化为不修改，交由下一次重试与重定向上限兜底
+            }
         }
     }
 
@@ -249,7 +337,7 @@ public class ClusterClient {
         if (let cp: ClientPool <- shard) {
             let client = cp.borrowRaw()
             try {
-                let _ = client.rawExecute("ASKING", [])
+                let _ = client.rawExecuteReply("ASKING", [])
                 let r = body(client)
                 cp.releaseClient(client)
                 return r
@@ -261,7 +349,7 @@ public class ClusterClient {
         if (let msp: MasterSlavePool <- shard) {
             let (n, client) = msp.borrow()
             try {
-                let _ = client.rawExecute("ASKING", [])
+                let _ = client.rawExecuteReply("ASKING", [])
                 let r = body(client)
                 msp.release(n, client)
                 return r
@@ -345,19 +433,120 @@ public class ClusterClient {
         return Some((moved, slot, fields[2]))
     }
 
+    /** 无键命令广播到全部槽表节点（排序后逐个执行，失败不影响其他节点）。 */
+    public func broadcast(command: String, args: Array<String>, allowPartial!: Bool = false): BroadcastResult {
+        let snap = HashMap<String, Command>()
+        synchronized(mutex) {
+            if (closed.load()) {
+                throw ConnectionException("cluster client is closed")
+            }
+            for ((k, v) in pools) {
+                snap[k] = v
+            }
+        }
+        let notes = ArrayList<String>()
+        for ((k, _) in snap) {
+            notes.add(k)
+        }
+        // 字典序稳定顺序
+        var i = 1
+        while (i < notes.size) {
+            let v = notes[i]
+            var j = i - 1
+            while (j >= 0 && notes[j] > v) {
+                notes[j + 1] = notes[j]
+                j -= 1
+            }
+            notes[j + 1] = v
+            i += 1
+        }
+        let succeeded = ArrayList<String>()
+        let failed = ArrayList<(String, String)>()
+        for (node in notes) {
+            let shard = snap[node]
+            try {
+                rawOn(shard, command, args)
+                succeeded.add(node)
+            } catch (e: Exception) {
+                failed.add((node, e.message))
+            }
+        }
+        if (!allowPartial && failed.size > 0) {
+            let parts = ArrayList<String>()
+            for ((node, msg) in failed) {
+                parts.add(node + "=" + msg)
+            }
+            throw BroadcastException("broadcast ${command} failed on ${failed.size} node(s): " +
+                String.join(parts.toArray(), delimiter: ", "))
+        }
+        return BroadcastResult(succeeded, failed)
+    }
+
+    private func rawOn(shard: Command, command: String, args: Array<String>): Unit {
+        if (let cp: ClientPool <- shard) {
+            let c = cp.borrowRaw()
+            try {
+                let _ = c.rawExecuteReply(command, args)
+                try {
+                    cp.releaseClient(c)
+                } catch (e: Exception) {
+                    c.close()
+                }
+            } catch (e: Exception) {
+                try {
+                    cp.releaseClientAfterFailure(c)
+                } catch (e2: Exception) {
+                    c.close()
+                }
+                throw e
+            }
+            return
+        }
+        if (let msp: MasterSlavePool <- shard) {
+            let (node, c) = msp.borrow()
+            try {
+                let _ = c.rawExecuteReply(command, args)
+                try {
+                    msp.release(node, c)
+                } catch (e: Exception) {
+                    c.close()
+                }
+            } catch (e: Exception) {
+                try {
+                    msp.releaseAfterFailure(node, c)
+                } catch (e2: Exception) {
+                    c.close()
+                }
+                throw e
+            }
+            return
+        }
+        throw RedisErrorException("unsupported cluster shard for broadcast")
+    }
+
     public func isClosed(): Bool {
-        return closed
+        return closed.load()
     }
 
     public func close(): Unit {
-        if (closed) {
+        var first = false
+        let snapshot = ArrayList<Command>()
+        synchronized(mutex) {
+            if (!closed.load()) {
+                closed.store(true)
+                first = true
+                for ((_, p) in pools) {
+                    snapshot.add(p)
+                }
+                pools.clear()
+            }
+        }
+        if (!first) {
             return
         }
-        closed = true
-        for ((_, p) in pools) {
+        for (p in snapshot) {
             p.close()
         }
-        pools.clear()
     }
 }
 

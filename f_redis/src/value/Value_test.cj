@@ -1,6 +1,22 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.value
 
 import fountain::f_base.UnsafeBytes
+import fountain::f_redis.exception.RedisErrorException
 import fountain::f_redis.resp.{Reply, ReplyArray, ReplyBulk, ReplyDouble, ReplyInteger, ReplyNull}
 import std.collection.ArrayList
 import std.unittest.*
@@ -204,4 +220,78 @@ public class Value_test {
         @Assert(Some("search"), list[0].get("name"))
         @Assert(Some("20800"), list[0].get("ver"))
     }
+    @TestCase
+    public func luaScalarIsNotArrayAndStrReturnsNone(): Unit {
+        let n = asLuaValue(ReplyInteger(1))
+        @Assert(false, n.isArray())
+        @Assert(true, n.str().isNone())
+        let m = asLuaValue(ReplyNull())
+        @Assert(false, m.isArray())
+    }
+
+    @TestCase
+    public func flatMapRejectsNullKeyOddLengthAndSkipsUnexpressibleValues(): Unit {
+        var rejected = false
+        try {
+            asFlatMap(arr([ReplyNull(), bulk("v")]))
+        } catch (e: RedisErrorException) {
+            rejected = true
+        }
+        @Assert(true, rejected)
+        rejected = false
+        try {
+            asFlatMap(arr([bulk("dangling")]))
+        } catch (e: RedisErrorException) {
+            rejected = true
+        }
+        @Assert(true, rejected)
+        // null / 嵌套数组在扁平 Map<String,String> 中无对应表达：跳过而非伪造空串
+        let m = asFlatMap(arr([bulk("ok"), bulk("v"), bulk("nil"), ReplyNull(),
+                              bulk("nested"), arr([bulk("inner")])]))
+        @Assert(1, m.size)
+        @Assert(Some("v"), m.get("ok"))
+        @Assert(true, m.get("nil").isNone())
+        @Assert(true, m.get("nested").isNone())
+    }
+
+    @TestCase
+    public func stringIntMapRejectsNullKeyValueAndOddLength(): Unit {
+        var rejected = false
+        try {
+            asStringIntMap(arr([ReplyNull(), ReplyInteger(1)]))
+        } catch (e: RedisErrorException) {
+            rejected = true
+        }
+        @Assert(true, rejected)
+        rejected = false
+        try {
+            asStringIntMap(arr([bulk("ch"), ReplyNull()]))
+        } catch (e: RedisErrorException) {
+            rejected = true
+        }
+        @Assert(true, rejected)
+        rejected = false
+        try {
+            asStringIntMap(arr([bulk("ch")]))
+        } catch (e: RedisErrorException) {
+            rejected = true
+        }
+        @Assert(true, rejected)
+    }
+
+    @TestCase
+    public func xpendingSummaryAndEntriesParse(): Unit {
+        let consumers = arr([arr([bulk("c1"), ReplyInteger(2)])])
+        let summary = arr([ReplyInteger(5), bulk("1-0"), bulk("9-0"), consumers])
+        let r = asXPending(summary)
+        @Assert(5, r.count)
+        @Assert(Some("1-0"), r.minId)
+        @Assert(1, r.consumers.size)
+        @Assert("c1", r.consumers[0][0])
+        let entries = arr([arr([bulk("1-0"), bulk("c1"), ReplyInteger(10), ReplyInteger(3)])])
+        let e = asXPending(entries)
+        @Assert(1, e.entries.size)
+        @Assert(Some("c1"), Some(e.entries[0].consumer))
+    }
+
 }

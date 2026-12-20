@@ -17,6 +17,7 @@ package fountain::f_redis.ring
 
 import std.collection.{ArrayList, HashMap}
 import fountain::f_util.{murmurHash, UInt128}
+import fountain::f_redis.exception.RedisErrorException
 
 /**
  * 一致性哈希环：每个节点 160 个虚拟节点，键按 `murmurHash` 的**完整 128 位**落到环上。
@@ -155,8 +156,10 @@ protected class HashRing {
 
     private func removeSorted(h: UInt128): Unit {
         let idx = lowerBound(h)
-        if (idx < vkeys.size) {
+        if (idx < vkeys.size && vkeys[idx] == h) {
             vkeys.remove(at: idx)
+        } else {
+            throw RedisErrorException("virtual node not found in hash ring")
         }
     }
 }

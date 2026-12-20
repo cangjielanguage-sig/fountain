@@ -89,6 +89,23 @@
 | V12 | 轻微 | `ClusterClient.kickUnavailable` 写入后无读取（死字段） | 按门面契约生效或移除字段并统一提示口径 | T6.6 |
 | V13 | 轻微 | `docs/08` 仍称 `PushFrame` 为 `protected`/无公开 API，与 `onPush` 公开不符 | 同步 `docs/08`、`docs/01`/`docs/07` 类型可见性说明 | T6.6 |
 
+### 2.7 verify 二次复核发现（W1–W9）
+
+第二轮 apply 后复核：2 CRITICAL / 6 WARNING / 1 SUGGESTION，已作为 T7.1–T7.9 实施；第三次复核又指出的场景测试与文档追溯项进入第 8 节 T8.x：
+
+| 编号 | 级别 | 问题摘要 | 修复方案 | 任务 |
+| --- | --- | --- | --- | --- |
+| W1 | 严重(CRITICAL) | 负向解码用例恒真（`Exception` 吞 `@Fail`） | 只捕获并断言 `RedisErrorException`，`@Fail` 移出 `try` | T7.1 |
+| W2 | 严重(CRITICAL) | `ErrorPropagation_test` 虚假覆盖且泄漏假服务端 | 成功握手+命令错误帧分离，保留并关闭 `server`，断言命令路径 | T7.2 |
+| W3 | 一般 | 关键路径测试缺 `try/finally` 清理 | 关键测试统一 `try/finally` 关闭资源 | T7.3 |
+| W4 | 一般 | docs/README/统计与实现不一致 | 同步 docs/01、03、04、07、08、README 与计数 | T7.4 |
+| W5 | 一般 | `lenientText` null 静默降级 | 严格路径改抛 `RedisErrorException`，补回归 | T7.5 |
+| W6 | 一般 | `parseRespDouble` 缺尾数位数上限 | 增加位数上限常量并立即拒绝 | T7.6 |
+| W7 | 一般 | 池入口推送分发不完整 | `ClientPool` 补 `droppedPushCount()` 与统一推送状态 | T7.7 |
+| W8 | 一般 | 多处规格场景缺针对性测试 | 补 IPv6/端口、Handshake、Sentinel、Cluster、订阅、主从并发、Resp 关闭等用例 | T7.8 |
+| W9 | 轻微 | `MergeMode.AllTrue` 命名与 Sum 语义不符 | 更名 `HitCount` 并同步注释与测试 | T7.9 |
+| W10–W16 | 一般/轻微 | 第三次复核：6 类场景用例不足、集成冒烟无 `finally`、tasks 标题与 design 追溯缺漏 | 补场景回归与集成清理；校正任务标题并补本表 | T8.1–T8.7 |
+
 ## 3. 兼容性与公开 API 影响
 
 - **返回值/签名修正**：`clientId`、`clusterKeyslot`、`clustermigration` 等返回真实类型；`lcs` 以 `PendingReply` 承载默认/`LEN`/`IDX` 异构回复，`xpending`、JSON 系列、`TS.*`、`ZRANGE* WITHSCORES` 等修正为与真实回复匹配的返回类型或重载；`*BLOCK` 重复策略改为可表达 `BLOCK` 令牌的签名；仓颉接口不声明默认值，默认值由实现类提供，经 `Command` 调用需显式传命名参数并由 `docs/02` 说明。

@@ -1,3 +1,18 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.convert
 
 import fountain::f_redis.exception.RedisErrorException
@@ -71,12 +86,15 @@ public class Convert_test {
     }
 
     @TestCase
-    public func stringListSkipsNulls(): Unit {
+    public func stringListRejectsNulls(): Unit {
         let r = arr([bulk("a"), ReplyNull(), bulk("c")])
-        let out = asStringList(r)
-        @Assert(2, out.size)
-        @Assert("a", out[0])
-        @Assert("c", out[1])
+        var rejected = false
+        try {
+            let _ = asStringList(r)
+        } catch (e: RedisErrorException) {
+            rejected = true
+        }
+        @Assert(true, rejected)
     }
 
     @TestCase
@@ -182,4 +200,24 @@ public class Convert_test {
         @Assert(true, list[1].isNone())
         @Assert(Some("c"), list[2])
     }
+    @TestCase
+    public func strictFloatAndMapNullContracts(): Unit {
+        @Assert(1e-5, asFloat(bulk("1e-05")))
+        @Assert(1.5e10, asFloat(bulk("1.5e+10")))
+        @Assert(true, asFloat(bulk("inf")) > 1e300)
+        @Assert(true, asFloat(bulk("-inf")) < -1e300)
+        @Assert(true, asFloat(bulk("nan")).isNaN())
+        var bad = false
+        try { asFloat(bulk("1.5abc")) } catch (e: RedisErrorException) { bad = true }
+        @Assert(true, bad)
+        var mapNullRejected = false
+        let pairs = ArrayList<(Reply, Reply)>()
+        pairs.add((ReplyNull(), bulk("v")))
+        try { asStringMap(ReplyMap(pairs)) } catch (e: RedisErrorException) { mapNullRejected = true }
+        @Assert(true, mapNullRejected)
+        var oddRejected = false
+        try { asStringIntPairs(arr([bulk("k")])) } catch (e: RedisErrorException) { oddRejected = true }
+        @Assert(true, oddRejected)
+    }
+
 }

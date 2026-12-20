@@ -1,6 +1,22 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.resp
 
 import std.collection.ArrayList
+import fountain::f_redis.exception.RedisErrorException
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -164,11 +180,29 @@ public class Resp2Decoder_test {
     public func invalidPrefixIsRejected(): Unit {
         let d = Resp2Decoder()
         d.feed("%2\r\n".toArray())
+        var rejected = false
+        var message = ""
         try {
-            d.next()
-            @Fail("expected an exception for RESP3-only prefix")
-        } catch (e: Exception) {
-            @Assert(true, e is Exception)
+            let _ = d.next()
+        } catch (e: RedisErrorException) {
+            rejected = true
+            message = e.message
         }
+        @Assert(true, rejected)
+        @Assert("unsupported RESP2 prefix: 37", message)
+    }
+
+    /** V6：RESP2 bulk 声明超限时在等待数据前立即拒绝。 */
+    @TestCase
+    public func oversizedBulkLengthRejectedBeforeData(): Unit {
+        let d = Resp2Decoder()
+        d.feed(("$" + (MAX_RESP_BULK + 1).toString() + "\r\n").toArray())
+        var rejected = false
+        try {
+            let _ = d.next()
+        } catch (e: RedisErrorException) {
+            rejected = e.message.contains("bulk length exceeds limit")
+        }
+        @Assert(true, rejected)
     }
 }

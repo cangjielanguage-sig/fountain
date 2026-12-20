@@ -28,7 +28,7 @@ public interface ConnectionCommand {
     func clientGetname(): ?String
     func clientGetredir(): Int64
     func clientHelp(): ArrayList<String>
-    func clientId(): String
+    func clientId(): Int64
     func clientInfo(): String
     func clientKill(oldFormat!: ?String, idClientId!: ?Int64, normal!: Bool, master!: Bool, slave!: Bool, replica!: Bool, pubsub!: Bool, username!: ?String, addr!: ?String, laddr!: ?String, yes!: Bool, no!: Bool, maxage!: ?Int64): Int64
     func clientList(normal!: Bool, master!: Bool, replica!: Bool, pubsub!: Bool, idClientIds!: Array<Int64>): String
@@ -40,7 +40,7 @@ public interface ConnectionCommand {
     func clientSetname(connectionName: String): Bool
     func clientTracking(on!: Bool, off!: Bool, redirectClientId!: ?Int64, prefixs!: Array<String>, bcast!: Bool, optin!: Bool, optout!: Bool, noloop!: Bool): Bool
     func clientTrackinginfo(): HashMap<String, String>
-    func clientUnblock(clientId: Int64, timeout!: ?Duration, error!: Bool): Int64
+    func clientUnblock(clientId: Int64, timeout!: Bool, error!: Bool): Int64
     func clientUnpause(): Bool
     func echo(message: String): String
     func hello(protover!: ?Int64, authUsername!: ?String, authPassword!: ?String, setnameClientname!: ?String): HashMap<String, String>

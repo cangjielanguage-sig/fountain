@@ -1,3 +1,18 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.resp
 
 import fountain::f_base.UnsafeBytes
@@ -35,21 +50,24 @@ public class Pipeline_test {
         let cmds: Array<(String, Array<String>)> = [
             pair("SET", ["k", "v"]), pair("INCR", ["k"]), pair("GET", ["k"])
         ]
-        let replies = r.pipeline(cmds)
-        @Assert(3, replies.size)
-        if (let _: ReplySimple <- replies[0]) {} else { @Fail("第 1 条应为简单串") }
-        if (let i: ReplyInteger <- replies[1]) {
-            @Assert(1, i.value)
-        } else {
-            @Fail("第 2 条应为整数")
+        try {
+            let replies = r.pipeline(cmds)
+            @Assert(3, replies.size)
+            if (let _: ReplySimple <- replies[0]) {} else { @Fail("第 1 条应为简单串") }
+            if (let i: ReplyInteger <- replies[1]) {
+                @Assert(1, i.value)
+            } else {
+                @Fail("第 2 条应为整数")
+            }
+            if (let b: ReplyBulk <- replies[2]) {
+                @Assert("ab", String.fromUtf8(b.bytes))
+            } else {
+                @Fail("第 3 条应为批量串")
+            }
+        } finally {
+            r.close()
+            server.close()
         }
-        if (let b: ReplyBulk <- replies[2]) {
-            @Assert("ab", String.fromUtf8(b.bytes))
-        } else {
-            @Fail("第 3 条应为批量串")
-        }
-        r.close()
-        server.close()
     }
 
     @TestCase
@@ -60,18 +78,21 @@ public class Pipeline_test {
         let cmds: Array<(String, Array<String>)> = [
             pair("BAD", ["x"]), pair("SET", ["k", "v"])
         ]
-        var thrown = false
-        var message = ""
         try {
-            r.pipeline(cmds)
-        } catch (e: Exception) {
-            thrown = true
-            message = e.message
+            var thrown = false
+            var message = ""
+            try {
+                r.pipeline(cmds)
+            } catch (e: Exception) {
+                thrown = true
+                message = e.message
+            }
+            @Assert(true, thrown)
+            @Assert("ERR bad", message)
+        } finally {
+            r.close()
+            server.close()
         }
-        @Assert(true, thrown)
-        @Assert("ERR bad", message)
-        r.close()
-        server.close()
     }
 
     /** 规格：流水线执行 MULTI / 命令 / EXEC 时，EXEC 数组逐项对应且内嵌错误元素不丢失。 */
@@ -82,30 +103,33 @@ public class Pipeline_test {
         let cmds: Array<(String, Array<String>)> = [
             pair("MULTI", []), pair("INCR", ["k"]), pair("EXEC", [])
         ]
-        let replies = r.pipeline(cmds)
-        @Assert(3, replies.size)
-        if (let exec: ReplyArray <- replies[2]) {
-            @Assert(3, exec.items.size)
-            if (let ok: ReplySimple <- exec.items[0]) {
-                @Assert("OK", ok.text)
+        try {
+            let replies = r.pipeline(cmds)
+            @Assert(3, replies.size)
+            if (let exec: ReplyArray <- replies[2]) {
+                @Assert(3, exec.items.size)
+                if (let ok: ReplySimple <- exec.items[0]) {
+                    @Assert("OK", ok.text)
+                } else {
+                    @Fail("EXEC[0] 应为简单串")
+                }
+                if (let n: ReplyInteger <- exec.items[1]) {
+                    @Assert(2, n.value)
+                } else {
+                    @Fail("EXEC[1] 应为整数")
+                }
+                if (let err: ReplyError <- exec.items[2]) {
+                    @Assert("ERR bad element", err.message)
+                } else {
+                    @Fail("EXEC[2] 的错误元素被丢失")
+                }
             } else {
-                @Fail("EXEC[0] 应为简单串")
+                @Fail("EXEC 应返回数组")
             }
-            if (let n: ReplyInteger <- exec.items[1]) {
-                @Assert(2, n.value)
-            } else {
-                @Fail("EXEC[1] 应为整数")
-            }
-            if (let err: ReplyError <- exec.items[2]) {
-                @Assert("ERR bad element", err.message)
-            } else {
-                @Fail("EXEC[2] 的错误元素被丢失")
-            }
-        } else {
-            @Fail("EXEC 应返回数组")
+        } finally {
+            r.close()
+            server.close()
         }
-        r.close()
-        server.close()
     }
 
     @TestCase
@@ -113,9 +137,12 @@ public class Pipeline_test {
         let (server, port) = serve("%1\r\n+proto\r\n:3\r\n+PONG\r\n")
         let r = Resp(EndpointConfig("127.0.0.1", port))
         let cmds: Array<(String, Array<String>)> = []
-        let replies = r.pipeline(cmds)
-        @Assert(0, replies.size)
-        r.close()
-        server.close()
+        try {
+            let replies = r.pipeline(cmds)
+            @Assert(0, replies.size)
+        } finally {
+            r.close()
+            server.close()
+        }
     }
 }

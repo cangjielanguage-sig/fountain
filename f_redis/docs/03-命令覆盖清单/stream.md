@@ -32,10 +32,10 @@
 | `XINFO STREAM` | `xinfoStream` | `XINFO STREAM key [FULL [COUNT count]]` | O(1) | `R · 2` | `StreamInfo` | 5.0.0 |
 | `XLEN` | `xlen` | `XLEN key` | O(1) | `R · 1` | `Int64` | 5.0.0 |
 | `XNACK` | `xnack` | `XNACK key group SILENT \| FAIL \| FATAL IDS numids id ... [RETRYCOUNT count] FORCE` | O(1) for each message ID processed | `W · 1` | `ArrayList<Int64>` | 8.8.0 |
-| `XPENDING` | `xpending` | `XPENDING key group [[IDLE min-idle-time] start end count [consumer]]` | O(N) with N being the number of elements ret… | `R · 1` | `HashMap<String, String>` | 5.0.0 |
+| `XPENDING` | `xpending` | `XPENDING key group [[IDLE min-idle-time] start end count [consumer]]` | O(N) with N being the number of elements ret… | `R · 1` | `XPendingResult` | 5.0.0 |
 | `XRANGE` | `xrange` | `XRANGE key start end [COUNT count]` | O(N) with N being the number of elements bei… | `R · 1` | `ArrayList<StreamEntry>` | 5.0.0 |
-| `XREAD` | `xread` | `XREAD [COUNT count] [MAXCOUNT maxcount] [MAXSIZE maxsize] [BLOCK milliseconds] STREAMS key ... id ...` | — | `RB · kw:STREAMS,(incomplete)` | `ArrayList<StreamRead>` | 5.0.0 |
-| `XREADGROUP` | `xreadgroup` | `XREADGROUP GROUP group consumer [COUNT count] [MAXCOUNT maxcount] [MAXSIZE maxsize] [BLOCK milliseconds] [CLAIM min-idle-time] NOACK STREAMS key ... id ...` | For each stream mentioned: O(M) with M being… | `WB · kw:STREAMS,(incomplete)` | `ArrayList<StreamRead>` | 5.0.0 |
+| `XREAD` | `xread` | `XREAD [COUNT count] [MAXCOUNT maxcount] [MAXSIZE maxsize] [BLOCK milliseconds] STREAMS key ... id ...` | — | `RB · kw:STREAMS,(incomplete)` | `?ArrayList<StreamRead>` | 5.0.0 |
+| `XREADGROUP` | `xreadgroup` | `XREADGROUP GROUP group consumer [COUNT count] [MAXCOUNT maxcount] [MAXSIZE maxsize] [BLOCK milliseconds] [CLAIM min-idle-time] NOACK STREAMS key ... id ...` | For each stream mentioned: O(M) with M being… | `WB · kw:STREAMS,(incomplete)` | `?ArrayList<StreamRead>` | 5.0.0 |
 | `XREVRANGE` | `xrevrange` | `XREVRANGE key end start [COUNT count]` | O(N) with N being the number of elements ret… | `R · 1` | `ArrayList<StreamEntry>` | 5.0.0 |
 | `XSETID` | `xsetid` | `XSETID key last-id [ENTRIESADDED entries-added] [MAXDELETEDID max-deleted-id]` | O(1) | `W · 1` | `Bool` | 5.0.0 |
 | `XTRIM` | `xtrim` | `XTRIM key MAXLEN \| MINID [= \| ~] threshold [LIMIT count] [KEEPREF \| DELREF \| ACKED]` | O(N) , with N being the number of evicted en… | `W · 1` | `Int64` | 5.0.0 |
@@ -135,7 +135,7 @@ public interface StreamCommand {
     func xinfoConsumers(key: String, group: String): ArrayList<HashMap<String, String>>
     func xinfoGroups(key: String): ArrayList<HashMap<String, String>>
     func xinfoHelp(): ArrayList<String>
-    func xinfoStream(key: String, full!: Bool = false, count!: ?Int64 = None): StreamInfo
+    func xinfoStream(key: String, fullCount!: ?Int64 = None): StreamInfo
     func xlen(key: String): Int64
     func xnack(
         key: String,
@@ -155,7 +155,7 @@ public interface StreamCommand {
         end!: ?String = None,
         count!: ?Int64 = None,
         consumer!: ?String = None
-    ): HashMap<String, String>
+    ): XPendingResult
     func xrange(
         key: String,
         start: String,
@@ -169,7 +169,7 @@ public interface StreamCommand {
         blockMilliseconds!: ?Int64 = None,
         streamsKeys: Array<String>,
         streamsIds: Array<String>
-    ): ArrayList<StreamRead>
+    ): ?ArrayList<StreamRead>
     func xreadgroup(
         group: String,
         groupConsumer: String,
@@ -181,7 +181,7 @@ public interface StreamCommand {
         noack!: Bool = false,
         streamsKeys: Array<String>,
         streamsIds: Array<String>
-    ): ArrayList<StreamRead>
+    ): ?ArrayList<StreamRead>
     func xrevrange(
         key: String,
         end: String,

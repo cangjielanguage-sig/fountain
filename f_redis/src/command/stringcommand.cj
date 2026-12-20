@@ -36,7 +36,7 @@ public interface StringCommand {
     func incrby(key: String, increment: Int64): Int64
     func incrbyfloat(key: String, increment: Float64): Float64
     func increx(key: String, byfloatFloat!: ?Float64, byintInteger!: ?Int64, saturate!: Bool, lboundLowerbound!: ?String, uboundUpperbound!: ?String, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, persist!: Bool, enx!: Bool): ?Int64
-    func lcs(key1: String, key2: String, len!: Bool, idx!: Bool, minMatchLen!: ?Int64, withmatchlen!: Bool): ?String
+    func lcs(key1: String, key2: String, len!: Bool, idx!: Bool, minMatchLen!: ?Int64, withmatchlen!: Bool): PendingReply
     func mget(keys: Array<String>): ArrayList<?String>
     func mset(keys: Array<(String, String)>): Bool
     func msetex(keys: Array<(String, String)>, nx!: Bool, xx!: Bool, exSeconds!: ?Int64, pxMilliseconds!: ?Int64, exatUnixTimeSeconds!: ?Int64, pxatUnixTimeMilliseconds!: ?Int64, keepttl!: Bool): Bool

@@ -1,3 +1,18 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.client
 
 import fountain::f_base.UnsafeBytes
@@ -32,31 +47,40 @@ public class PendingReply_test {
     public func internalBitmapCommandsForwardRawAndWrapPendingReply(): Unit {
         // 内部位图命令（BITCONVERT/BITROAROP）已改为照发原始命令并把回复装进 PendingReply
         let (c, server) = openClient("%1\r\n+proto\r\n:3\r\n+PONG\r\n$2\r\nok\r\n")
-        let r = c.bitconvert("k")
-        @Assert(false, r.isError())
-        @Assert(Some("ok"), r.text())
-        c.close()
-        server.close()
+        try {
+            let r = c.bitconvert("k")
+            @Assert(false, r.isError())
+            @Assert(Some("ok"), r.text())
+        } finally {
+            c.close()
+            server.close()
+        }
     }
 
     @TestCase
     public func realReplyIsHeldAndReadable(): Unit {
         // PFDEBUG 返回类型仍未定型：命令照发，回复装进 PendingReply
         let (c, server) = openClient("%1\r\n+proto\r\n:3\r\n+PONG\r\n$3\r\nfoo\r\n")
-        let r = c.pfdebug("sub", "h")
-        @Assert(false, r.isError())
-        @Assert(Some("foo"), r.text())
-        c.close()
-        server.close()
+        try {
+            let r = c.pfdebug("sub", "h")
+            @Assert(false, r.isError())
+            @Assert(Some("foo"), r.text())
+        } finally {
+            c.close()
+            server.close()
+        }
     }
 
     @TestCase
     public func nullReplyIsDistinguishable(): Unit {
         let (c, server) = openClient("%1\r\n+proto\r\n:3\r\n+PONG\r\n$-1\r\n")
-        let r = c.pfdebug("sub", "h")
-        @Assert(true, r.isNull())
-        @Assert(true, r.text().isNone())
-        c.close()
-        server.close()
+        try {
+            let r = c.pfdebug("sub", "h")
+            @Assert(true, r.isNull())
+            @Assert(true, r.text().isNone())
+        } finally {
+            c.close()
+            server.close()
+        }
     }
 }

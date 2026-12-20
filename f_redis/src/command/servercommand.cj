@@ -96,12 +96,12 @@ public interface ServerCommand {
     func monitor(): Bool
     func psync(replicationid: String, offset: Int64): String
     func replconf(): String
-    func replicaof(host!: ?String, port!: ?Int64, no!: Bool, one!: Bool): Bool
+    func replicaof(host!: ?String, port!: ?Int64, noOne!: Bool): Bool
     func restoreAsking(key: String, ttl: Int64, serializedValue: String, replace!: Bool, absttl!: Bool, idletimeSeconds!: ?Int64, frequency!: ?Int64): Bool
     func role(): PendingReply
     func save(): Bool
     func shutdown(nosave!: Bool, save!: Bool, now!: Bool, force!: Bool, abort!: Bool): Bool
-    func slaveof(host!: ?String, port!: ?Int64, no!: Bool, one!: Bool): Bool
+    func slaveof(host!: ?String, port!: ?Int64, noOne!: Bool): Bool
     func slowlog(args: Array<String>): PendingReply
     func slowlogGet(count!: ?Int64): ArrayList<SlowlogEntry>
     func slowlogHelp(): ArrayList<String>

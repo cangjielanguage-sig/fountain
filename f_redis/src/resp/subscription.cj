@@ -6,6 +6,12 @@ you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
     http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
  */
 package fountain::f_redis.resp
 
@@ -13,20 +19,32 @@ import std.collection.ArrayList
 import std.sync.*
 import std.time.*
 import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.exception.ConnectionException
 import fountain::f_redis.exception.RedisErrorException
 
-/** 一条 pub/sub 消息（或订阅/退订确认）。 */
+internal const SUBSCRIPTION_QUEUE_LIMIT: Int64 = 10000
+
+/** 一条 pub/sub 消息（或订阅/退订确认）；payload 保留原始字节以支持非 UTF-8 消息。 */
 public class PubSubMessage {
     public let kind: String          // message / pmessage / subscribe / unsubscribe / ...
     public let channel: String
-    public let payload: String
+    public let payload: Array<Byte>
     public let pattern: ?String      // 仅 pmessage
 
-    init(kind: String, channel: String, payload: String, pattern: ?String) {
+    init(kind: String, channel: String, payload: Array<Byte>, pattern: ?String) {
         this.kind = kind
         this.channel = channel
         this.payload = payload
         this.pattern = pattern
+    }
+
+    /** UTF-8 文本视图；payload 不是合法 UTF-8 时返回 None。 */
+    public func payloadText(): ?String {
+        try {
+            return Some(String.fromUtf8(payload))
+        } catch (e: Exception) {
+            return None
+        }
     }
 }
 
@@ -34,17 +52,16 @@ public class PubSubMessage {
  * 订阅连接：**独立连接**，与命令池完全隔离（订阅模式连接不能再发普通命令）。
  *
  * 工作方式：后台读线程持续 `readRawFrame()`，把推送帧转成 `PubSubMessage` 入队；
- * `next(timeout)` 从队列取消息（1ms 轮询；超时或连接已关返回 `None`，**不关闭连接**）。
- *
- * 注意：本类在自己包内直接读 `Resp` 内部帧——订阅的"确认"是推送帧而非回复，
- * 走普通 `execute` 会永远等不到非推送回复。
+ * `next(timeout)` 从队列取消息（有界队列，满时丢弃最旧消息；超时或连接已关返回 `None`，**不关闭连接**）。
  */
 public class Subscription <: Resource {
     private let resp: Resp
     private let mutex = Mutex()
+    private let writeMutex = Mutex()
     private let queue = ArrayList<PubSubMessage>()
     private var closed = false
     private var readerStopped = false
+    private var dropped: Int64 = 0
     private let subChannels = ArrayList<String>()
     private let subPatterns = ArrayList<String>()
 
@@ -58,24 +75,34 @@ public class Subscription <: Resource {
     /** 订阅频道（确认帧以 `kind == "subscribe"` 进队列）。 */
     public func subscribe(channels: Array<String>): Unit {
         synchronized(mutex) {
+            if (closed) {
+                throw ConnectionException("subscription is closed")
+            }
             for (c in channels) {
                 if (!subChannels.contains(c)) {
                     subChannels.add(c)
                 }
             }
         }
-        resp.submit("SUBSCRIBE", channels)
+        synchronized(writeMutex) {
+            resp.submit("SUBSCRIBE", channels)
+        }
     }
 
     public func psubscribe(patterns: Array<String>): Unit {
         synchronized(mutex) {
+            if (closed) {
+                throw ConnectionException("subscription is closed")
+            }
             for (p in patterns) {
                 if (!subPatterns.contains(p)) {
                     subPatterns.add(p)
                 }
             }
         }
-        resp.submit("PSUBSCRIBE", patterns)
+        synchronized(writeMutex) {
+            resp.submit("PSUBSCRIBE", patterns)
+        }
     }
 
     /** 退订指定频道；传空数组等价于退订全部频道（与 Redis 语义一致）。 */
@@ -96,7 +123,9 @@ public class Subscription <: Resource {
                 }
             }
         }
-        resp.submit("UNSUBSCRIBE", channels)
+        synchronized(writeMutex) {
+            resp.submit("UNSUBSCRIBE", channels)
+        }
     }
 
     public func punsubscribe(patterns: Array<String>): Unit {
@@ -116,12 +145,18 @@ public class Subscription <: Resource {
                 }
             }
         }
-        resp.submit("PUNSUBSCRIBE", patterns)
+        synchronized(writeMutex) {
+            resp.submit("PUNSUBSCRIBE", patterns)
+        }
     }
 
     /** 取下一条消息；超时/已关闭返回 `None`。 */
     public func next(timeout!: ?Duration = None): ?PubSubMessage {
-        let start = DateTime.now()
+        let deadline: ?MonoTime = match (timeout) {
+            case Some(d) =>
+                if (d <= Duration.Zero) { Some(MonoTime.now()) } else { Some(MonoTime.now() + d) }
+            case None => None
+        }
         while (true) {
             synchronized(mutex) {
                 if (queue.size > 0) {
@@ -133,12 +168,10 @@ public class Subscription <: Resource {
                     return None
                 }
             }
-            match (timeout) {
-                case Some(d) =>
-                    if ((DateTime.now() - start).toMilliseconds() >= d.toMilliseconds()) {
-                        return None
-                    }
-                case None => ()
+            if (let Some(dl) <- deadline) {
+                if (MonoTime.now() >= dl) {
+                    return None
+                }
             }
             sleep(1 * Duration.millisecond)
         }
@@ -146,13 +179,22 @@ public class Subscription <: Resource {
     }
 
     public func isClosed(): Bool {
-        return closed
+        synchronized(mutex) {
+            return closed
+        }
     }
 
     /** 后台读线程是否已停止（对端断开/读异常）；队列中已收消息仍可取完。 */
     public func isStopped(): Bool {
         synchronized(mutex) {
             return readerStopped
+        }
+    }
+
+    /** 队列满时丢弃的最旧消息计数。 */
+    public func droppedCount(): Int64 {
+        synchronized(mutex) {
+            return dropped
         }
     }
 
@@ -163,29 +205,36 @@ public class Subscription <: Resource {
     public func close(): Unit {
         var channels: Array<String> = []
         var patterns: Array<String> = []
+        var alreadyClosed = false
         synchronized(mutex) {
             if (closed) {
-                return
-            }
-            closed = true
-            channels = subChannels.toArray()
-            patterns = subPatterns.toArray()
-            subChannels.clear()
-            subPatterns.clear()
-        }
-        if (channels.size > 0) {
-            try {
-                resp.submit("UNSUBSCRIBE", channels)
-            } catch (e: Exception) {
+                alreadyClosed = true
+            } else {
+                closed = true
+                channels = subChannels.toArray()
+                patterns = subPatterns.toArray()
+                subChannels.clear()
+                subPatterns.clear()
             }
         }
-        if (patterns.size > 0) {
-            try {
-                resp.submit("PUNSUBSCRIBE", patterns)
-            } catch (e: Exception) {
-            }
+        if (alreadyClosed) {
+            return
         }
-        resp.close()
+        synchronized(writeMutex) {
+            if (channels.size > 0) {
+                try {
+                    resp.submit("UNSUBSCRIBE", channels)
+                } catch (e: Exception) {
+                }
+            }
+            if (patterns.size > 0) {
+                try {
+                    resp.submit("PUNSUBSCRIBE", patterns)
+                } catch (e: Exception) {
+                }
+            }
+            resp.close()
+        }
     }
 
     private func readLoop(): Unit {
@@ -202,36 +251,69 @@ public class Subscription <: Resource {
                 return
             }
             let f = frame.getOrThrow()
-            match (f) {
-                case push: ReplyPush =>
-                    translate(push)
-                case _ => ()   // 非推送帧忽略（不应出现）
+            try {
+                match (f) {
+                    case push: ReplyPush => translate(push.items)
+                    case arr: ReplyArray => translate(arr.items)
+                    case _ => ()
+                }
+            } catch (e: Exception) {
+                // 单条畸形帧不应杀死读线程；跳过继续处理后续消息
             }
         }
     }
 
-    private func translate(push: ReplyPush): Unit {
-        let parts = push.items.toArray()
+    private func translate(parts: ArrayList<Reply>): Unit {
         if (parts.size == 0) {
             return
         }
-        let kind = parts[0].textValue() ?? ""
+        let kind = replyText(parts[0])
         var channel = ""
-        var payload = ""
+        var payload: Array<Byte> = []
         var pattern: ?String = None
         if (kind == "message" && parts.size >= 3) {
-            channel = parts[1].textValue() ?? ""
-            payload = parts[2].textValue() ?? ""
+            channel = replyText(parts[1])
+            payload = replyBytes(parts[2])
         } else if (kind == "pmessage" && parts.size >= 4) {
-            pattern = parts[1].textValue()
-            channel = parts[2].textValue() ?? ""
-            payload = parts[3].textValue() ?? ""
+            pattern = Some(replyText(parts[1]))
+            channel = replyText(parts[2])
+            payload = replyBytes(parts[3])
         } else if (parts.size >= 2) {
             // subscribe/unsubscribe 确认：第三项是整数计数，不做字符串转换
-            channel = parts[1].textValue() ?? ""
+            channel = replyText(parts[1])
         }
         synchronized(mutex) {
+            if (closed) {
+                return
+            }
+            if (queue.size >= SUBSCRIPTION_QUEUE_LIMIT) {
+                queue.remove(at: 0)
+                dropped += 1
+            }
             queue.add(PubSubMessage(kind, channel, payload, pattern))
         }
+    }
+
+    private func replyText(reply: Reply): String {
+        match (reply.textValue()) {
+            case Some(s) => return s
+            case None => throw RedisErrorException("subscription frame text expected")
+        }
+    }
+
+    private func replyBytes(reply: Reply): Array<Byte> {
+        if (let b: ReplyBulk <- reply) {
+            return b.bytes
+        }
+        if (let s: ReplySimple <- reply) {
+            return s.text.toArray()
+        }
+        if (let v: ReplyVerbatim <- reply) {
+            return v.text.toArray()
+        }
+        if (let n: ReplyBigNumber <- reply) {
+            return n.text.toArray()
+        }
+        return []
     }
 }

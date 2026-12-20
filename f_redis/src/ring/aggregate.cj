@@ -32,8 +32,8 @@ protected enum MergeMode {
     | ConcatOrdered
     /** 求和（`DEL`/`UNLINK`/`TOUCH`） */
     | Sum
-    /** 全真才真（`EXISTS` 的"每个键是否都存在"语义由调用方决定，这里按 1/0 合并） */
-    | AllTrue
+    /** 命中计数（`EXISTS` 等）：求和各节点返回的命中数 */
+    | HitCount
 }
 
 /** 一次多键命令的分片计划：每个节点负责哪些原下标。 */
@@ -47,6 +47,9 @@ protected class KeyPartition {
 
 /** 按键所属节点分组，保持原下标（用于合并时还原顺序）。 */
 protected func partitionByNode(ring: HashRing, keys: Array<String>): KeyPartition {
+    if (keys.size == 0) {
+        throw RedisErrorException("multi-key command requires at least one key")
+    }
     let order = ArrayList<String>()      // 节点首次出现顺序
     let buckets = HashMap<String, ArrayList<Int64>>()
     for (i in 0..keys.size) {
@@ -101,12 +104,12 @@ protected func mergeReplies(mode: MergeMode, parts: KeyPartition, results: Array
                 total += asInt(r)
             }
             return ReplyInteger(total)
-        case AllTrue =>
+        case HitCount =>
+            // 多键 EXISTS/命中计数语义：求和各节点命中数；空分片返回 0
+            var total: Int64 = 0
             for (r in results) {
-                if (asInt(r) == 0) {
-                    return ReplyInteger(0)
-                }
+                total += asInt(r)
             }
-            return ReplyInteger(1)
+            return ReplyInteger(total)
     }
 }

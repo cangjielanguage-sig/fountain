@@ -15,14 +15,14 @@ limitations under the License.
  */
 package fountain::f_redis.pool
 
-import std.time.*
 import std.sync.*
 import fountain::f_pool.Pool
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.resp.Reply
 import fountain::f_redis.config.EndpointConfig
-import fountain::f_redis.exception.{PoolExhaustedException, RedisErrorException, UnavailableNodeException}
-import fountain::f_redis.resp.Resp
+import fountain::f_redis.exception.{ConnectionException, PoolExhaustedException, RedisErrorException, UnavailableNodeException}
+import fountain::f_redis.value.PendingReply
+import fountain::f_redis.resp.{PushFrame, Resp}
 
 /**
  * 单节点连接池：池项是 `SingleClient`（一个客户端 = 一条连接）。
@@ -40,6 +40,36 @@ import fountain::f_redis.resp.Resp
  * `checkOnBorrowing = true`（借出时 `PING`）；归还检查普通池默认 `false`（省一次 RTT）、
  * 阻塞池默认 `true`（阻塞连接最易被服务端 timeout 掐断，归还前 `PING` 判活）。
  */
+protected class PushState {
+    let mutex = Mutex()
+    var handler: ?(PushFrame) -> Unit = None
+    private let dropped = AtomicInt64(0)
+
+    init() {}
+
+    func setHandler(handler: (PushFrame) -> Unit): Unit {
+        synchronized(mutex) {
+            this.handler = Some(handler)
+        }
+    }
+
+    /** 所有池化连接共用的推送出口：有回调则转发，无回调则丢弃并累计。 */
+    func emit(frame: PushFrame): Unit {
+        var h: ?(PushFrame) -> Unit = None
+        synchronized(mutex) {
+            h = handler
+        }
+        match (h) {
+            case Some(fn) => fn(frame)
+            case None => dropped.fetchAdd(1)
+        }
+    }
+
+    func droppedCount(): Int64 {
+        return dropped.load()
+    }
+}
+
 public class ClientPool <: UnavailableSwitch {
     private let pool: Pool<SingleClient>
     private let borrowTimeout: Duration
@@ -50,17 +80,24 @@ public class ClientPool <: UnavailableSwitch {
     private var blocking: ?Pool<SingleClient> = None
     private let blockingMutex = Mutex()
     private let blockingReady = AtomicBool(false)
+    private let closed = AtomicBool(false)
+    private let closeMutex = Mutex()
+    private let pushState: PushState
     /** 手动节点不可用标记（静态哨兵单主拓扑的手动主开关）：置位后借出/阻塞借出均抛 UnavailableNodeException。 */
     private let primaryDown = AtomicBool(false)
 
     private init(config: EndpointConfig, initSize: Int64, minSize: Int64, maxSize: Int64,
                  borrowTimeout: Duration, commandTimeout: ?Duration,
-                 checkOnCreation: Bool, checkOnBorrowing: Bool, checkOnReturning: Bool) {
+                 checkOnCreation: Bool, checkOnBorrowing: Bool, checkOnReturning: Bool,
+                 pushState: PushState) {
         this.endpoint = config.peer()
         this.borrowTimeout = borrowTimeout
         this.config = config
         this.commandTimeout = commandTimeout
+        this.pushState = pushState
         let cfg = config
+        let st = pushState
+        let maxWait = if (borrowTimeout == Duration.Max) { 30 * Duration.second } else { borrowTimeout }
         this.pool = Pool<SingleClient>.builder()
             .setInitSize(initSize)
             .setMinSize(minSize)
@@ -70,12 +107,15 @@ public class ClientPool <: UnavailableSwitch {
             .setCheckOnReturning(checkOnReturning)
             .setChecker({ c: SingleClient => c.isAlive() })
             .setCreator({ =>
-                SingleClient(Resp(cfg), timeout: commandTimeout)
+                let c = SingleClient(Resp(cfg), timeout: commandTimeout)
+                c.onPush({ f: PushFrame => st.emit(f) })
+                c
             })
             .setDestroier({ c: SingleClient =>
                 c.close()
             })
             .setCheckInterval(100 * Duration.millisecond)
+            .setMaxWaiting(maxWait)
             .build()
     }
 
@@ -85,7 +125,7 @@ public class ClientPool <: UnavailableSwitch {
                        commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
                        checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false): ClientPool {
         return ClientPool(config, initSize, minSize, maxSize, borrowTimeout, commandTimeout,
-                          checkOnCreation, checkOnBorrowing, checkOnReturning)
+                          checkOnCreation, checkOnBorrowing, checkOnReturning, PushState())
     }
 
     /**
@@ -96,12 +136,20 @@ public class ClientPool <: UnavailableSwitch {
      */
     private func blockingPool(): Pool<SingleClient> {
         if (blockingReady.load()) {
-            return blocking.getOrThrow()
+            synchronized(blockingMutex) {
+                if (blockingReady.load()) {
+                    return blocking.getOrThrow()
+                }
+            }
         }
         synchronized(blockingMutex) {
+            if (closed.load()) {
+                throw ConnectionException(endpoint + " pool is closed")
+            }
             if (blocking.isNone()) {
                 let cfg = config
-                blocking = Some(Pool<SingleClient>.builder()
+                let st = pushState
+                let bp = Pool<SingleClient>.builder()
                     .setInitSize(0)
                     .setMinSize(0)
                     .setMaxSize(4)
@@ -110,13 +158,21 @@ public class ClientPool <: UnavailableSwitch {
                     .setCheckOnReturning(true)
                     .setChecker({ c: SingleClient => c.isAlive() })
                     .setCreator({ =>
-                        SingleClient(Resp(cfg), timeout: commandTimeout)
+                        let c = SingleClient(Resp(cfg), timeout: commandTimeout)
+                        c.onPush({ f: PushFrame => st.emit(f) })
+                        c
                     })
                     .setDestroier({ c: SingleClient =>
                         c.close()
                     })
                     .setCheckInterval(100 * Duration.millisecond)
-                    .build())
+                    .setMaxWaiting(100 * Duration.millisecond)
+                    .build()
+                if (closed.load()) {
+                    bp.close()
+                    throw ConnectionException(endpoint + " pool is closed")
+                }
+                blocking = Some(bp)
                 blockingReady.store(true)
             }
         }
@@ -125,11 +181,11 @@ public class ClientPool <: UnavailableSwitch {
 
     /** 借一条**阻塞专用**连接：池不预热、借不到 100ms 内快速失败。 */
     public func borrowBlocking(): (String, SingleClient) {
+        if (closed.load()) {
+            throw ConnectionException(endpoint + " pool is closed")
+        }
         if (primaryDown.load()) {
             throw UnavailableNodeException(endpoint)
-        }
-        if (pool.isClosed()) {
-            throw PoolExhaustedException(endpoint + " pool is closed")
         }
         match (blockingPool().get(timeout: 100 * Duration.millisecond)) {
             case Some(c) => return (endpoint, c)
@@ -174,11 +230,11 @@ public class ClientPool <: UnavailableSwitch {
     }
 
     public func borrowRaw(): SingleClient {
+        if (closed.load()) {
+            throw ConnectionException(endpoint + " pool is closed")
+        }
         if (primaryDown.load()) {
             throw UnavailableNodeException(endpoint)
-        }
-        if (pool.isClosed()) {
-            throw PoolExhaustedException(endpoint + " pool is closed")
         }
         match (pool.get(timeout: borrowTimeout)) {
             case Some(c) => return c
@@ -190,10 +246,26 @@ public class ClientPool <: UnavailableSwitch {
      * 逃生口：绕过 `Command` 类型化方法，直接发一条原始命令（借还/判活规则与类型化命令一致）。
      * 供尚未定型的命令或测试造数使用。
      */
-    public func rawExecute(command: String, args: Array<String>): Reply {
+    protected func rawExecuteReply(command: String, args: Array<String>): Reply {
         let client = borrowRaw()
         try {
-            let r = client.rawExecute(command, args)
+            let r = client.rawExecuteReply(command, args)
+            releaseClient(client)
+            return r
+        } catch (e: Exception) {
+            releaseClientAfterFailure(client)
+            throw e
+        }
+    }
+
+    public func rawExecute(command: String, args: Array<String>): PendingReply {
+        return PendingReply(rawExecuteReply(command, args))
+    }
+
+    protected func rawExecuteBytesReply(command: String, args: Array<Array<Byte>>): Reply {
+        let client = borrowRaw()
+        try {
+            let r = client.rawExecuteBytesReply(command, args)
             releaseClient(client)
             return r
         } catch (e: Exception) {
@@ -203,16 +275,8 @@ public class ClientPool <: UnavailableSwitch {
     }
 
     /** 二进制安全逃生口：参数按原始字节编码发送（含 0x00/0xFF 等非 UTF-8 字节时保持原样）。 */
-    public func rawExecuteBytes(command: String, args: Array<Array<Byte>>): Reply {
-        let client = borrowRaw()
-        try {
-            let r = client.rawExecuteBytes(command, args)
-            releaseClient(client)
-            return r
-        } catch (e: Exception) {
-            releaseClientAfterFailure(client)
-            throw e
-        }
+    public func rawExecuteBytes(command: String, args: Array<Array<Byte>>): PendingReply {
+        return PendingReply(rawExecuteBytesReply(command, args))
     }
 
     public func borrow(): (String, SingleClient) {
@@ -266,20 +330,40 @@ public class ClientPool <: UnavailableSwitch {
         return peer == endpoint && primaryDown.load()
     }
 
+    /** 注册推送回调：对所有连接生效（含已存在的主池/阻塞池连接）。 */
+    public func onPush(handler: (PushFrame) -> Unit): Unit {
+        pushState.setHandler(handler)
+    }
+
+    /** 未注册回调时池内所有连接丢弃的推送帧累计数。 */
+    public func droppedPushCount(): Int64 {
+        return pushState.droppedCount()
+    }
+
     public func isClosed(): Bool {
-        return pool.isClosed()
+        return closed.load() || pool.isClosed()
     }
 
     public func close(): Unit {
+        synchronized(closeMutex) {
+            if (closed.load()) {
+                return
+            }
+            closed.store(true)
+        }
         pool.close()
         pool.awaitTermination(timeout: 2 * Duration.second)
-        if (blockingReady.load()) {
-            match (blocking) {
-                case Some(b) =>
-                    b.close()
-                    b.awaitTermination(timeout: 2 * Duration.second)
-                case None => ()
-            }
+        var bp: ?Pool<SingleClient> = None
+        synchronized(blockingMutex) {
+            bp = blocking
+            blocking = None
+            blockingReady.store(false)
+        }
+        match (bp) {
+            case Some(b) =>
+                b.close()
+                b.awaitTermination(timeout: 2 * Duration.second)
+            case None => ()
         }
     }
 }

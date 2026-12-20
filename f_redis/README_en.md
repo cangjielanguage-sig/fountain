@@ -6,17 +6,21 @@ Redis client in Cangjie: RESP3, a unified `Command` interface (599 commands), si
 
 | Area | Notes |
 |---|---|
-| Commands | `Command` interface of 599 commands (implemented by `SingleClient` and every pool). `DBSIZE`/`FLUSHALL` are not in the interface; global operations go through `broadcast(rawExecute)`. Untyped/dispatcher commands forward raw commands wrapped in `PendingReply`; `ClientPool.rawExecute` is the general escape hatch |
+| Commands | `Command` interface of 599 commands (implemented by `SingleClient` and every pool). `DBSIZE`/`FLUSHALL` are not in the interface; global operations go through `broadcast(rawExecute)`. Untyped/dispatcher commands forward raw commands wrapped in `PendingReply`; `ClientPool.rawExecute`/`rawExecuteBytes` return `PendingReply` as the general escape hatch |
 | Protocol | RESP3 (handshake `HELLO 3` + `PING` check); RESP2 frames are also parsed |
 | Pools | Liveness check on borrow (`isAlive()`: `PING == "PONG"`); after a command throws, liveness decides reuse vs. close; blocking connections are created lazily |
 | Topologies | single / master-replica / multi-master (consistent hashing) / multi-master-multi-replica / Sentinel / Cluster |
-| Pub/Sub | `Subscription` (dedicated connection), `MultiSubscription` (one per node; any disconnect closes the whole group) |
+| Pub/Sub | `Subscription` (dedicated connection, bounded queue), `MultiSubscription` (one per node; any disconnect closes the whole group); `PubSubMessage.payload` is binary-safe `Array<Byte>` |
+| Key iteration | `KeyIterator`: `keyIteratorByKeys` (one-shot) and `keyIteratorByScan` (cursor batches) on `MultiPool`/`MultiMasterSlavePool`, with cross-node dedup, `dedup` switch and `bytesNext` binary keys |
+| Global broadcast | `Redis.broadcast(client, command, args, allowPartial!)` supports `MultiPool`, `MultiMasterSlavePool`, `SentinelClient` (including static sentinel unwrap) and `ClusterClient`; returns per-node `BroadcastResult` |
+| Static sentinel & recovery | `Redis.sentinel(shards: Array<MasterSlaves>)` returns `StaticSentinelClient` without a control connection; dynamic `SentinelClient` supports `startEventListener()`/`stopEventListener()` topology events plus periodic full refresh, and manual `markUnavailable(peer, unavailable!)`/`isUnavailable(peer)` |
+| Push dispatch | `SingleClient` and `ClientPool` expose `onPush((PushFrame) -> Unit)` and `droppedPushCount(): Int64` (covering RESP3 `CLIENT TRACKING` pushes; pool counts aggregate main + lazily built blocking connections) |
 | Facade | `Redis` static factories (`fountain::f_redis.facade`) + `MasterSlaves` value type, all returning `Command`; subscriptions use `Redis.subscription(cfg)` / `Redis.multiSubscription(nodes)` dedicated-connection handles |
 
 ### Semantics of the command layer
 
 - **Keyed commands** route to the owning node/shard by hash (or slot).
-- **Keyless commands** are explicitly unsupported on multi-node pools/cluster clients (`RedisErrorException("<CMD> is not supported on a multi-node pool")`): a single return value cannot express per-node results, and returning one arbitrary node's value is misleading. Use `broadcast` for global work (returns `BroadcastResult` with per-node success/failure).
+- **Keyless commands** are explicitly unsupported on multi-node pools/cluster clients (`RedisErrorException("<CMD> is not supported on a multi-node pool")`): a single return value cannot express per-node results, and returning one arbitrary node's value is misleading. Use `broadcast` for global work (supports `MultiPool`, `MultiMasterSlavePool`, `SentinelClient` and `ClusterClient`; returns `BroadcastResult` with per-node success/failure).
 - **`PING`** is implemented only on single-node pools (`ClientPool`/`MasterSlavePool`); multi-node pools rely on their inner single-node pools for liveness.
 - **Timeouts**: facade factories default `commandTimeout` to `Some(30s)`. With `None`, a half frame or lost reply blocks forever.
 
@@ -50,7 +54,7 @@ sentinel.syncMaster()   // on master change, tells the master-replica pool to sw
 let cluster = Redis.cluster([EndpointConfig("127.0.0.1", 7000), EndpointConfig("127.0.0.1", 7001)])
 
 // Use through Command uniformly; close when done
-single.set("k", "v")
+single.set("k", "v", nx: false, xx: false, ifeqValue: None, ifneValue: None, ifdeqDigest: None, ifdneDigest: None, get: false, exSeconds: None, pxMilliseconds: None, exatUnixTimeSeconds: None, pxatUnixTimeMilliseconds: None, keepttl: false)
 let v: ?String = single.get("k")
 single.close()
 ```
@@ -75,8 +79,8 @@ let multi = MultiSubscription([cfgA, cfgB])   // one connection per node; any di
 | Object | Connections |
 |---|---|
 | `ClientPool.regular(initSize, minSize, maxSize)` | Prewarms `initSize`, bounded by `maxSize` (default 5/5/64) |
-| Blocking connections | Dedicated blocking pool created lazily on first blocking borrow (no prewarm, max 4, fails fast after 100 ms) |
-| `MasterSlavePool` | Pools **only the active node**; on switch a new active pool is built and the old one closed |
+| Blocking connections | Dedicated blocking pool created lazily on first blocking borrow (no prewarm, max 4, fails fast after 100 ms, liveness check on return) |
+| `MasterSlavePool` | Active master `ClientPool` (default `initSize=5`) + lazily built `ClientPool` per replica on first replica read; bound `maxSize × (1 + accessed replicas)`; `switchActive` swaps the active pool and closes the old one |
 | `ClusterClient` | One pool per slot-owning shard (master-only → `ClientPool`, master+replicas → `MasterSlavePool`); slot refresh replaces the whole table |
 | `SentinelClient` | 1 control connection + 1 lazily built data pool |
 | `Subscription` / `MultiSubscription` | 1 dedicated connection per subscription, outside command pools |
@@ -91,7 +95,7 @@ let multi = MultiSubscription([cfgA, cfgB])   // one connection per node; any di
 ## Testing
 
 ```bash
-cjpm test                                  # 270 tests: 252 fake-server unit tests + 18 real integration tests (integration returns early unless F_REDIS_SMOKE=1)
+cjpm test                                  # 316 tests: 298 fake-server unit tests + 18 real integration tests (integration returns early unless F_REDIS_SMOKE=1)
 bash scripts/smoke_real_redis.sh           # full real redis-server 8.12.2 run: start instances -> F_REDIS_SMOKE=1 cjpm test -> cleanup
 ```
 

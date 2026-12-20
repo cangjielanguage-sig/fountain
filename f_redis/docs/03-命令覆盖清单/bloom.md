@@ -34,25 +34,25 @@ RedisBloom 模块的五个子族合并在一个接口：布隆过滤器（`BF.*`
 | `CF.MEXISTS` | `cfMexists` | `CF.MEXISTS key item ...` | O(k * n) , where k is the number of sub-filt… | `R · 1` | `ArrayList<Bool>` | 1.0.0 |
 | `CF.RESERVE` | `cfReserve` | `CF.RESERVE key capacity [BUCKETSIZE bucketsize] [MAXITERATIONS maxiterations] [EXPANSION expansion]` | O(1) | `W · 1` | `Bool` | 1.0.0 |
 | `CF.SCANDUMP` | `cfScandump` | `CF.SCANDUMP key iterator` | O(n) , where n is the capacity | `R · 1` | `(Int64, Array<Byte>)` | 1.0.0 |
-| `CMS.INCRBY` | `cmsIncrby` | `CMS.INCRBY key item increment ...` | O(n) where n is the number of items | `W · 1` | `Int64` | 2.0.0 |
+| `CMS.INCRBY` | `cmsIncrby` | `CMS.INCRBY key item increment ...` | O(n) where n is the number of items | `W · 1` | `ArrayList<Int64>` | 2.0.0 |
 | `CMS.INFO` | `cmsInfo` | `CMS.INFO key` | O(1) | `R · 1` | `HashMap<String, String>` | 2.0.0 |
 | `CMS.INITBYDIM` | `cmsInitbydim` | `CMS.INITBYDIM key width depth [CELL_SIZE size]` | O(1) | `W · 1` | `Bool` | 2.0.0 |
 | `CMS.INITBYPROB` | `cmsInitbyprob` | `CMS.INITBYPROB key error probability [CELL_SIZE size]` | O(1) | `W · 1` | `Bool` | 2.0.0 |
 | `CMS.MERGE` | `cmsMerge` | `CMS.MERGE key numKeys source ... [WEIGHTS weight ...]` | O(n) where n is the number of sketches | `W · 1,num@2,key@3,+1` | `Bool` | 2.0.0 |
-| `CMS.QUERY` | `cmsQuery` | `CMS.QUERY key item ...` | O(n) where n is the number of items | `R · 1` | `Int64` | 2.0.0 |
+| `CMS.QUERY` | `cmsQuery` | `CMS.QUERY key item ...` | O(n) where n is the number of items | `R · 1` | `ArrayList<Int64>` | 2.0.0 |
 | `TDIGEST.ADD` | `tdigestAdd` | `TDIGEST.ADD key value ...` | O(N) , where N is the number of samples to add | `W · 1` | `Int64` | 2.4.0 |
-| `TDIGEST.BYRANK` | `tdigestByrank` | `TDIGEST.BYRANK key rank ...` | O(N) where N is the number of ranks specified | `R · 1` | `Int64` | 2.4.0 |
-| `TDIGEST.BYREVRANK` | `tdigestByrevrank` | `TDIGEST.BYREVRANK key reverse_rank ...` | O(N) where N is the number of reverse ranks… | `R · 1` | `Int64` | 2.4.0 |
-| `TDIGEST.CDF` | `tdigestCdf` | `TDIGEST.CDF key value ...` | O(N) where N is the number of values specified | `R · 1` | `Float64` | 2.4.0 |
+| `TDIGEST.BYRANK` | `tdigestByrank` | `TDIGEST.BYRANK key rank ...` | O(N) where N is the number of ranks specified | `R · 1` | `ArrayList<Float64>` | 2.4.0 |
+| `TDIGEST.BYREVRANK` | `tdigestByrevrank` | `TDIGEST.BYREVRANK key reverse_rank ...` | O(N) where N is the number of reverse ranks… | `R · 1` | `ArrayList<Float64>` | 2.4.0 |
+| `TDIGEST.CDF` | `tdigestCdf` | `TDIGEST.CDF key value ...` | O(N) where N is the number of values specified | `R · 1` | `ArrayList<Float64>` | 2.4.0 |
 | `TDIGEST.CREATE` | `tdigestCreate` | `TDIGEST.CREATE key [COMPRESSION compression]` | O(1) | `W · 1` | `Bool` | 2.4.0 |
 | `TDIGEST.INFO` | `tdigestInfo` | `TDIGEST.INFO key` | O(1) | `R · 1` | `HashMap<String, String>` | 2.4.0 |
-| `TDIGEST.MAX` | `tdigestMax` | `TDIGEST.MAX key` | O(1) | `R · 1` | `Int64` | 2.4.0 |
+| `TDIGEST.MAX` | `tdigestMax` | `TDIGEST.MAX key` | O(1) | `R · 1` | `Float64` | 2.4.0 |
 | `TDIGEST.MERGE` | `tdigestMerge` | `TDIGEST.MERGE destination-key numkeys source-key ... [COMPRESSION compression] OVERRIDE` | O(N*K) , where N is the number of centroids… | `W · 1,num@2,key@3,+1` | `Bool` | 2.4.0 |
-| `TDIGEST.MIN` | `tdigestMin` | `TDIGEST.MIN key` | O(1) | `R · 1` | `Int64` | 2.4.0 |
+| `TDIGEST.MIN` | `tdigestMin` | `TDIGEST.MIN key` | O(1) | `R · 1` | `Float64` | 2.4.0 |
 | `TDIGEST.QUANTILE` | `tdigestQuantile` | `TDIGEST.QUANTILE key quantile ...` | O(N) where N is the number of quantiles spec… | `R · 1` | `ArrayList<Float64>` | 2.4.0 |
-| `TDIGEST.RANK` | `tdigestRank` | `TDIGEST.RANK key value ...` | O(N) where N is the number of values specified | `R · 1` | `Int64` | 2.4.0 |
+| `TDIGEST.RANK` | `tdigestRank` | `TDIGEST.RANK key value ...` | O(N) where N is the number of values specified | `R · 1` | `ArrayList<Int64>` | 2.4.0 |
 | `TDIGEST.RESET` | `tdigestReset` | `TDIGEST.RESET key` | O(1) | `W · 1` | `Bool` | 2.4.0 |
-| `TDIGEST.REVRANK` | `tdigestRevrank` | `TDIGEST.REVRANK key value ...` | O(N) where N is the number of values specified | `R · 1` | `Int64` | 2.4.0 |
+| `TDIGEST.REVRANK` | `tdigestRevrank` | `TDIGEST.REVRANK key value ...` | O(N) where N is the number of values specified | `R · 1` | `ArrayList<Int64>` | 2.4.0 |
 | `TDIGEST.TRIMMED_MEAN` | `tdigestTrimmedMean` | `TDIGEST.TRIMMED_MEAN key low_cut_quantile high_cut_quantile` | O(N) where N is the number of centroids | `R · 1` | `Float64` | 2.4.0 |
 | `TOPK.ADD` | `topkAdd` | `TOPK.ADD key item ...` | O(n * k) where n is the number of items and… | `W · 1` | `ArrayList<?String>` | 2.0.0 |
 | `TOPK.COUNT` | `topkCount` | `TOPK.COUNT key item ...` | O(n) where n is the number of items | `R · 1` | `ArrayList<Int64>` | 2.0.0 |
@@ -73,10 +73,10 @@ public interface BloomCommand {
     func bfInfo(
         key: String,
         capacityCapcaity!: Bool = false,
-        sIZE!: Bool = false,
-        fILTERS!: Bool = false,
-        iTEMS!: Bool = false,
-        eXPANSION!: Bool = false
+        size!: Bool = false,
+        filters!: Bool = false,
+        items!: Bool = false,
+        expansion!: Bool = false
     ): HashMap<String, String>
     func bfInsert(
         key: String,
@@ -109,16 +109,14 @@ public interface BloomCommand {
     func cfInfo(key: String): HashMap<String, String>
     func cfInsert(
         key: String,
-        capacity!: Bool = false,
-        capacity2!: ?Int64 = None,
+        capacity!: ?Int64 = None,
         nocreate!: Bool = false,
         items!: Bool = false,
         items2: Array<String>
     ): ArrayList<Bool>
     func cfInsertnx(
         key: String,
-        capacity!: Bool = false,
-        capacity2!: ?Int64 = None,
+        capacity!: ?Int64 = None,
         nocreate!: Bool = false,
         items!: Bool = false,
         items2: Array<String>
@@ -133,48 +131,40 @@ public interface BloomCommand {
         expansion!: ?Int64 = None
     ): Bool
     func cfScandump(key: String, iterator: Int64): (Int64, Array<Byte>)
-    func cmsIncrby(key: String, items: Array<(String, Int64)>): Int64
+    func cmsIncrby(key: String, items: Array<(String, Int64)>): ArrayList<Int64>
     func cmsInfo(key: String): HashMap<String, String>
     func cmsInitbydim(
         key: String,
         width: Int64,
         depth: Int64,
-        cellSize!: Bool = false,
-        size!: ?Int64 = None
+        cellSizeSize!: ?Int64 = None
     ): Bool
     func cmsInitbyprob(
         key: String,
         error: Float64,
         probability: Float64,
-        cellSize!: Bool = false,
-        size!: ?Int64 = None
+        cellSizeSize!: ?Int64 = None
     ): Bool
-    func cmsMerge(
-        key: String,
-        sources: Array<String>,
-        weights!: Bool = false,
-        weights2!: Array<Float64> = []
-    ): Bool
-    func cmsQuery(key: String, items: Array<String>): Int64
+    func cmsMerge(key: String, sources: Array<String>, weightsWeights!: Array<Float64> = []): Bool
+    func cmsQuery(key: String, items: Array<String>): ArrayList<Int64>
     func tdigestAdd(key: String, values: Array<Float64>): Int64
-    func tdigestByrank(key: String, ranks: Array<Float64>): Int64
-    func tdigestByrevrank(key: String, reverseRanks: Array<Float64>): Int64
-    func tdigestCdf(key: String, values: Array<Float64>): Float64
-    func tdigestCreate(key: String, compressionToken!: Bool = false, compression!: ?Int64 = None): Bool
+    func tdigestByrank(key: String, ranks: Array<Float64>): ArrayList<Float64>
+    func tdigestByrevrank(key: String, reverseRanks: Array<Float64>): ArrayList<Float64>
+    func tdigestCdf(key: String, values: Array<Float64>): ArrayList<Float64>
+    func tdigestCreate(key: String, compression!: ?Int64 = None): Bool
     func tdigestInfo(key: String): HashMap<String, String>
-    func tdigestMax(key: String): Int64
+    func tdigestMax(key: String): Float64
     func tdigestMerge(
         destinationKey: String,
         sourceKeys: Array<String>,
-        compressionToken!: Bool = false,
         compression!: ?Int64 = None,
         overrideCmd!: Bool = false
     ): Bool
-    func tdigestMin(key: String): Int64
+    func tdigestMin(key: String): Float64
     func tdigestQuantile(key: String, quantiles: Array<Float64>): ArrayList<Float64>
-    func tdigestRank(key: String, values: Array<Float64>): Int64
+    func tdigestRank(key: String, values: Array<Float64>): ArrayList<Int64>
     func tdigestReset(key: String): Bool
-    func tdigestRevrank(key: String, values: Array<Float64>): Int64
+    func tdigestRevrank(key: String, values: Array<Float64>): ArrayList<Int64>
     func tdigestTrimmedMean(key: String, lowCutQuantile: Float64, highCutQuantile: Float64): Float64
     func topkAdd(key: String, items: Array<String>): ArrayList<?String>
     func topkCount(key: String, items: Array<String>): ArrayList<Int64>

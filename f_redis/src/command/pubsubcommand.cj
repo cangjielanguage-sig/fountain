@@ -27,8 +27,8 @@ public interface PubSubCommand {
     func pubsubChannels(pattern!: ?String): ArrayList<String>
     func pubsubHelp(): ArrayList<String>
     func pubsubNumpat(): Int64
-    func pubsubNumsub(channels!: Array<String>): ArrayList<(String, Int64)>
+    func pubsubNumsub(channels!: Array<String>): HashMap<String, Int64>
     func pubsubShardchannels(pattern!: ?String): ArrayList<String>
-    func pubsubShardnumsub(shardchannels!: Array<String>): ArrayList<(String, Int64)>
+    func pubsubShardnumsub(shardchannels!: Array<String>): HashMap<String, Int64>
     func spublish(shardchannel: String, message: String): Int64
 }

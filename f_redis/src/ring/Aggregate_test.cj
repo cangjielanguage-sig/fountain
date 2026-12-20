@@ -1,3 +1,18 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.ring
 
 import fountain::f_redis.resp.*
@@ -90,13 +105,13 @@ public class Aggregate_test {
     }
 
     @TestCase
-    public func existsMergeRequiresAllTrue(): Unit {
+    public func hitCountMergeSumsCounts(): Unit {
         let r = ring3()
         let keys: Array<String> = ["k:1", "k:2", "k:3"]
         let parts = partitionByNode(r, keys)
         let truthy = ArrayList<Reply>(parts.groups.size) { _ => ReplyInteger(1) }
-        if (let b: ReplyInteger <- mergeReplies(MergeMode.AllTrue, parts, truthy)) {
-            @Assert(1, b.value)
+        if (let b: ReplyInteger <- mergeReplies(MergeMode.HitCount, parts, truthy)) {
+            @Assert(parts.groups.size, b.value)
         } else {
             @Fail("expected ReplyInteger")
         }
@@ -104,11 +119,18 @@ public class Aggregate_test {
         for (i in 0..parts.groups.size) {
             mixed.add(ReplyInteger(if (i == 0) { 0 } else { 1 }))
         }
-        if (let b: ReplyInteger <- mergeReplies(MergeMode.AllTrue, parts, mixed)) {
-            @Assert(0, b.value)
+        if (let b: ReplyInteger <- mergeReplies(MergeMode.HitCount, parts, mixed)) {
+            @Assert(parts.groups.size - 1, b.value)
         } else {
             @Fail("expected ReplyInteger")
         }
+        var emptyRejected = false
+        try {
+            let _ = partitionByNode(r, Array<String>())
+        } catch (e: Exception) {
+            emptyRejected = true
+        }
+        @Assert(true, emptyRejected)
     }
 
     @TestCase

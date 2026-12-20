@@ -29,9 +29,7 @@ public interface GeospatialCommand {
         nx!: Bool = false,
         xx!: Bool = false,
         change!: Bool = false,
-        longitude: Float64,
-        latitude: Float64,
-        member: String
+        datas: Array<(Float64, Float64, String)>
     ): Int64
     func geodist(
         key: String,

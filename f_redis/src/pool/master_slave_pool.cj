@@ -23,7 +23,7 @@ import fountain::f_redis.client.SingleClient
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.{ConnectionException, PoolExhaustedException, RedisErrorException, UnavailableNodeException}
 
-/** 主从组里的一个节点。`isActive` 是**派生观测值**，真源是 `MasterSlavePool.active`。 */
+/** 主从组里的一个节点。`isActive` 是**派生观测值**，真源是 `MasterSlavePool.state`。 */
 protected class MasterSlave {
     private let active: AtomicBool
 
@@ -45,25 +45,32 @@ protected class MasterSlave {
     }
 }
 
+/** 一次借用的目标快照（节点标识 + 池）：切换时整体替换，避免 active/pool 错配。 */
+protected class ActiveSnapshot {
+    let key: String
+    let pool: ClientPool
+
+    init(key: String, pool: ClientPool) {
+        this.key = key
+        this.pool = pool
+    }
+}
+
 /**
- * 主从池：**只为当前 active 节点建池**，其余节点只记配置不建连接。
- *
- * 理由：业务只访问主节点，替每个从节点预先建池等于常驻一批永远用不上的连接。
- * 切换时为目标节点按配置**新建**一个池，替换引用后关闭旧池。
- * 读写路径：现阶段 active 是唯一可用节点（读分流见 design §14.4，尚未实现）。
+ * 主从池：只为当前 active 节点建普通池；从节点池在首次读分流时懒建。
  */
 public class MasterSlavePool <: UnavailableSwitch {
-    private let pool: AtomicReference<ClientPool>
-    private let active: AtomicReference<Box<String>>
+    private let state: AtomicReference<ActiveSnapshot>
     private let hosts: HashMap<String, MasterSlave>
     private let configs: HashMap<String, EndpointConfig>
     private let mutex = Mutex()
-    /** 从节点池（按构造顺序；主动节点若在从列表中会被跳过）。懒建连接，构造不连。 */
+    private let switchMutex = Mutex()
+    /** 从节点池（懒建；读写受 mutex 保护）。 */
     private let replicaPools: HashMap<String, ClientPool>
     private let replicaOrder: ArrayList<String>
     /** 本线程刚写过的键（读己之写）：命中则同线程读同一键回主读；每条线程最多保留 128 个。 */
     private let recentWrites = ThreadLocal<ArrayList<String>>()
-    private var closed = false
+    private let closed = AtomicBool(false)
     private let initSize: Int64
     private let minSize: Int64
     private let maxSize: Int64
@@ -74,9 +81,9 @@ public class MasterSlavePool <: UnavailableSwitch {
     private let checkOnReturning: Bool
     /** 是否启用读分流到从节点。 */
     private let readFromReplicas: Bool
-    /** 读从前是否先向从连接发送 `READONLY`（集群从节点必须开启才允许在从节点执行读命令）。 */
+    /** 读从前是否先向从连接发送 `READONLY`。 */
     private let readonlyOnReplicas: Bool
-    /** 主节点是否被标记不可用（T9.4b）：写/固定走主立即失败，读降级到从。 */
+    /** 主节点是否被标记不可用：写/固定走主立即失败，读降级到从。 */
     private let primaryDown: AtomicBool
 
     /** 第一个配置是主，其余为从；构造时只为主动节点建池。 */
@@ -125,17 +132,13 @@ public class MasterSlavePool <: UnavailableSwitch {
         let firstKey = master.host + ":" + master.port.toString()
         this.hosts = hosts
         this.configs = configs
-        // 主不可用场景（Sentinel 探测主不可达、从可达）：主池以 0 预热 / 0 最小值懒壳创建，
-        // 不发起任何指向主节点的建连；borrow/borrowBlocking 会先因 primaryDown 直接失败。
         let eagerInit = if (primaryUnavailable) { 0 } else { initSize }
         let eagerMin = if (primaryUnavailable) { 0 } else { minSize }
-        this.pool = AtomicReference<ClientPool>(
+        this.state = AtomicReference<ActiveSnapshot>(ActiveSnapshot(firstKey,
             ClientPool.regular(master, initSize: eagerInit, minSize: eagerMin, maxSize: maxSize,
                                borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
                                checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                               checkOnReturning: checkOnReturning))
-        this.active = AtomicReference<Box<String>>(Box<String>(firstKey))
-        // 从池**真懒建**：初始化不创建任何从池（也不建连接）；首次读分流借用时才创建
+                               checkOnReturning: checkOnReturning)))
         this.replicaPools = HashMap<String, ClientPool>()
         let order = ArrayList<String>()
         for (cfg in slaves) {
@@ -147,23 +150,43 @@ public class MasterSlavePool <: UnavailableSwitch {
         this.replicaOrder = order
     }
 
-    /** 懒建某从节点池（加锁；初始化阶段不建从池）。 */
+    private func buildPool(cfg: EndpointConfig): ClientPool {
+        return ClientPool.regular(cfg, initSize: initSize, minSize: minSize, maxSize: maxSize,
+                                  borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
+                                  checkOnCreation: checkOnCreation,
+                                  checkOnBorrowing: checkOnBorrowing,
+                                  checkOnReturning: checkOnReturning)
+    }
+
+    /** 懒建某从节点池：构造在锁外完成，锁内只处理映射与关闭竞态。 */
     private func replicaPoolFor(rk: String): ClientPool {
         synchronized(mutex) {
-            if (closed) {
-                throw PoolExhaustedException("master-slave pool is closed")
+            if (closed.load()) {
+                throw ConnectionException("master-slave pool is closed")
             }
             match (replicaPools.get(rk)) {
                 case Some(p) => return p
                 case None => ()
             }
-            let cfg = configs[rk]
-            let p = ClientPool.regular(cfg, initSize: initSize, minSize: minSize, maxSize: maxSize,
-                                       borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
-                                       checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                                       checkOnReturning: checkOnReturning)
-            replicaPools[rk] = p
-            return p
+        }
+        let cfg = match (configs.get(rk)) {
+            case Some(c) => c
+            case None => throw RedisErrorException("unknown replica node in master-slave group: " + rk)
+        }
+        let built = buildPool(cfg)
+        synchronized(mutex) {
+            if (closed.load()) {
+                built.close()
+                throw ConnectionException("master-slave pool is closed")
+            }
+            match (replicaPools.get(rk)) {
+                case Some(existing) =>
+                    built.close()
+                    return existing
+                case None =>
+                    replicaPools[rk] = built
+                    return built
+            }
         }
     }
 
@@ -194,14 +217,10 @@ public class MasterSlavePool <: UnavailableSwitch {
 
     /**
      * 只读命令读分流：有从节点且有键时优先从节点（轮询尝试可用从节点），否则主节点。
-     * - 延迟不等待：直接读从节点；
-     * - 同线程刚写过该键（读己之写）→ 回主读；
-     * - 从池借不出连接时顺延下一个从，全部失败回落到主；
-     * - 命令本身抛错（如 WRONGTYPE）直接上报，不偷偷改走主重试。
      */
     public func doExecuteRead<T>(key: ?String, body: (SingleClient) -> T): T {
-        if (closed) {
-            throw PoolExhaustedException("master-slave pool is closed")
+        if (closed.load()) {
+            throw ConnectionException("master-slave pool is closed")
         }
         if (!readFromReplicas) {
             return execMaster(body)
@@ -214,8 +233,9 @@ public class MasterSlavePool <: UnavailableSwitch {
                 }
             }
         }
+        let activeKey = activeNode()
         for (rk in replicaOrder) {
-            if (rk == activeNode()) {
+            if (rk == activeKey) {
                 continue
             }
             let rp = replicaPoolFor(rk)
@@ -228,14 +248,21 @@ public class MasterSlavePool <: UnavailableSwitch {
             let c = client.getOrThrow()
             try {
                 if (readonlyOnReplicas) {
-                    let _rk = c.rawExecute("READONLY", [])
+                    let _rk = c.rawExecuteReply("READONLY", [])
                 }
                 let r = body(c)
-                rp.releaseClient(c)
+                try {
+                    rp.releaseClient(c)
+                } catch (e: Exception) {
+                    c.close()
+                }
                 return r
             } catch (e: Exception) {
-                rp.releaseClientAfterFailure(c)
-                // 连接/超时类失败：该从节点视为不可用，顺延下一个从节点；服务端语义错误直接上报，不改走他处重试
+                try {
+                    rp.releaseClientAfterFailure(c)
+                } catch (e2: Exception) {
+                    c.close()
+                }
                 if (let ce: ConnectionException <- e) {
                     continue
                 }
@@ -260,7 +287,7 @@ public class MasterSlavePool <: UnavailableSwitch {
         return doExecuteRead(None, body)
     }
 
-    /** 主节点执行（读分流回退与读己之写内部使用；生成侧的 doExecuteMaster 负责显式走主）。 */
+    /** 主节点执行（读分流回退与读己之写内部使用）。 */
     private func execMaster<T>(body: (SingleClient) -> T): T {
         let (node, client) = borrow()
         try {
@@ -273,25 +300,13 @@ public class MasterSlavePool <: UnavailableSwitch {
         }
     }
 
-    private func buildPool(cfg: EndpointConfig): ClientPool {
-        return ClientPool.regular(cfg, initSize: initSize, minSize: minSize, maxSize: maxSize,
-                                  borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
-                                  checkOnCreation: checkOnCreation,
-                                  checkOnBorrowing: checkOnBorrowing,
-                                  checkOnReturning: checkOnReturning)
-    }
-
     /** 当前 active 节点（"host:port"）。 */
     public func activeNode(): String {
-        return active.load().value
+        return state.load().key
     }
 
     /**
-     * 主节点可用性开关（T9.4b）：将当前 active 主节点标记不可用/恢复。
-     * - 不可用：写命令（含阻塞/事务）立即抛 `UnavailableNodeException(peer)`；读命令忽略读己之写标记、降级到从节点；
-     *   主从池保持存在，不以占位命令替换（占位只用于 Sentinel 单主池，见 design §18）。
-     * - 恢复：后续读写恢复正常；读己之写标记仍按线程保留（保守，宁可多读主）。
-     * 传入非 active 节点抛 `RedisErrorException`。
+     * 主节点可用性开关：将当前 active 主节点标记不可用/恢复。
      */
     public func markUnavailable(peer: String, unavailable!: Bool = true): Unit {
         synchronized(mutex) {
@@ -310,17 +325,12 @@ public class MasterSlavePool <: UnavailableSwitch {
         return primaryDown.load()
     }
 
-    /**
-     * 切换 active。目标必须已存在；重复切到当前 active 幂等。
-     *
-     * `active` 与 `pool` 在同一把锁内一起改，避免"标记指向 A、实际写 B"。
-     */
+    /** 切换 active：active + pool 一次性原子替换；清理目标节点可能存在的从池并关闭旧池。 */
     public func switchActive(host: String, port: UInt16): Unit {
         let key = host + ":" + port.toString()
-        var previous: ?ClientPool = None
-        synchronized(mutex) {
-            if (closed) {
-                throw PoolExhaustedException("master-slave pool is closed")
+        synchronized(switchMutex) {
+            if (closed.load()) {
+                throw ConnectionException("master-slave pool is closed")
             }
             if (activeNode() == key) {
                 return
@@ -329,97 +339,150 @@ public class MasterSlavePool <: UnavailableSwitch {
                 case Some(c) => c
                 case None => throw RedisErrorException("unknown node in master-slave group: " + key)
             }
-            match (hosts.get(activeNode())) {
-                case Some(old) => old.isActive = false
-                case None => ()
-            }
-            let target = hosts.get(key).getOrThrow()
             let next = buildPool(cfg)
-            previous = Some(pool.load())
-            target.isActive = true
-            pool.store(next)
-            active.store(Box<String>(key))
-            // 新 active 是经探测可达的提升节点：清除旧主不可用标记
-            primaryDown.store(false)
-        }
-        // 旧池已无用（业务只访问 active），关闭以释放连接；放在锁外避免阻塞后续切换
-        match (previous) {
-            case Some(p) => p.close()
-            case None => ()
+            var previous: ?ClientPool = None
+            var staleReplica: ?ClientPool = None
+            var accepted = false
+            synchronized(mutex) {
+                if (closed.load()) {
+                    next.close()
+                    throw ConnectionException("master-slave pool is closed")
+                }
+                if (activeNode() == key) {
+                    next.close()
+                    return
+                }
+                match (hosts.get(activeNode())) {
+                    case Some(old) => old.isActive = false
+                    case None => ()
+                }
+                let target = hosts.get(key).getOrThrow()
+                target.isActive = true
+                let prev = state.load()
+                previous = Some(prev.pool)
+                state.store(ActiveSnapshot(key, next))
+                primaryDown.store(false)
+                match (replicaPools.get(key)) {
+                    case Some(p) =>
+                        staleReplica = Some(p)
+                        replicaPools.remove(key)
+                    case None => ()
+                }
+                accepted = true
+            }
+            if (accepted) {
+                match (staleReplica) {
+                    case Some(p) => p.close()
+                    case None => ()
+                }
+                match (previous) {
+                    case Some(p) => p.close()
+                    case None => ()
+                }
+            }
         }
     }
 
-    /** 借一个 active 节点的客户端，返回 `(节点, 客户端)`：切换期间借出的连接凭节点归还。 */
+    /** 借一个 active 节点的客户端：返回同一快照下的 (节点, 客户端)。 */
     public func borrow(): (String, SingleClient) {
-        if (closed) {
-            throw PoolExhaustedException("master-slave pool is closed")
+        if (closed.load()) {
+            throw ConnectionException("master-slave pool is closed")
         }
+        let st = state.load()
         if (primaryDown.load()) {
-            throw UnavailableNodeException(activeNode())
+            throw UnavailableNodeException(st.key)
         }
-        let key = activeNode()
-        return (key, pool.load().borrowRaw())
+        return (st.key, st.pool.borrowRaw())
     }
 
-    /** 命令抛错后的归还：节点不符直接关闭；否则交给 active 池判活并归还（死连接关闭后归池待借出重建）。 */
     public func releaseAfterFailure(node: String, client: SingleClient): Unit {
-        if (node != activeNode()) {
+        let st = state.load()
+        if (node != st.key) {
             client.close()
             return
         }
-        pool.load().releaseClientAfterFailure(client)
+        try {
+            st.pool.releaseClientAfterFailure(client)
+        } catch (e: Exception) {
+            client.close()
+        }
     }
 
-    /** 归还到当前池；若期间发生切换（节点不符），直接关闭该连接，避免把旧主连接塞进新主的池。 */
     public func release(node: String, client: SingleClient): Unit {
-        if (node == activeNode()) {
-            pool.load().releaseClient(client)
+        let st = state.load()
+        if (node == st.key) {
+            try {
+                st.pool.releaseClient(client)
+            } catch (e: Exception) {
+                client.close()
+            }
         } else {
             client.close()
         }
     }
 
-    /** 借 active 分片的阻塞专用连接（独立阻塞池，不占普通连接）。 */
     public func borrowBlocking(): (String, SingleClient) {
-        if (closed) {
-            throw PoolExhaustedException("master-slave pool is closed")
+        if (closed.load()) {
+            throw ConnectionException("master-slave pool is closed")
         }
+        let st = state.load()
         if (primaryDown.load()) {
-            throw UnavailableNodeException(activeNode())
+            throw UnavailableNodeException(st.key)
         }
-        return pool.load().borrowBlocking()
+        return st.pool.borrowBlocking()
     }
 
-    /** 归还阻塞连接：节点不符（期间切换 active）或分片换了池则关闭。 */
     public func releaseBlocking(node: String, client: SingleClient): Unit {
-        if (node == activeNode()) {
-            pool.load().releaseBlocking(node, client)
+        let st = state.load()
+        if (node == st.key) {
+            try {
+                st.pool.releaseBlocking(node, client)
+            } catch (e: Exception) {
+                client.close()
+            }
         } else {
             client.close()
         }
     }
 
     public func releaseBlockingAfterFailure(node: String, client: SingleClient): Unit {
-        if (node == activeNode()) {
-            pool.load().releaseBlockingAfterFailure(node, client)
+        let st = state.load()
+        if (node == st.key) {
+            try {
+                st.pool.releaseBlockingAfterFailure(node, client)
+            } catch (e: Exception) {
+                client.close()
+            }
         } else {
             client.close()
         }
     }
 
     public func isClosed(): Bool {
-        return closed
+        return closed.load()
     }
 
     public func close(): Unit {
+        var first = false
         synchronized(mutex) {
-            if (closed) {
-                return
+            if (!closed.load()) {
+                closed.store(true)
+                first = true
             }
-            closed = true
         }
-        pool.load().close()
-        for ((_, rp) in replicaPools) {
+        if (!first) {
+            return
+        }
+        let st = state.load()
+        let replicas = ArrayList<ClientPool>()
+        synchronized(mutex) {
+            for ((_, rp) in replicaPools) {
+                replicas.add(rp)
+            }
+            replicaPools.clear()
+        }
+        st.pool.close()
+        for (rp in replicas) {
             rp.close()
         }
     }

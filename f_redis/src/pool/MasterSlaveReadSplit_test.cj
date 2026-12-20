@@ -1,3 +1,18 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.pool
 
 import std.collection.ArrayList
@@ -171,4 +186,62 @@ public class MasterSlaveReadSplit_test {
         master.close()
         replica.close()
     }
+    @TestCase
+    public func writeMarkersCoverDestAndReadOwnWriteForLcs(): Unit {
+        let master = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "BITOP") { ":1\r\n" }
+            else if (c == "LCS") { "$1\r\nM\r\n" }
+            else if (c == "SET") { "+OK\r\n" }
+            else { "$1\r\nR\r\n" }
+        })
+        let replica = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "LCS") { "$1\r\nR\r\n" }
+            else { "$1\r\nR\r\n" }
+        })
+        let pool = MasterSlavePool(EndpointConfig("127.0.0.1", master.port),
+                                   [EndpointConfig("127.0.0.1", replica.port)],
+                                   initSize: 1, minSize: 1, maxSize: 1,
+                                   commandTimeout: Some(1 * Duration.second))
+        try {
+            @Assert(1, pool.bitop("dst", ["src"]))
+            @Assert(true, pool.hasPendingWrite("dst"))
+            @Assert(false, pool.hasPendingWrite("src"))
+            @Assert(true, pool.set("k2", "v"))
+            let lcs = pool.lcs("k1", "k2")
+            @Assert(Some("M"), lcs.text())
+        } finally {
+            pool.close()
+            master.close()
+            replica.close()
+        }
+    }
+
+    /** V2：CMS.MERGE 只标目标键；JSON.MSET 标记全部 triplet 首项键。 */
+    @TestCase
+    public func cmsMergeAndJsonMsetMarkWrittenKeysOnly(): Unit {
+        let master = serve("M", "M")
+        let replica = serve("R", "R")
+        let pool = MasterSlavePool(EndpointConfig("127.0.0.1", master.port),
+                                   [EndpointConfig("127.0.0.1", replica.port)],
+                                   initSize: 1, minSize: 1, maxSize: 1,
+                                   commandTimeout: Some(1 * Duration.second))
+        try {
+            @Assert(true, pool.cmsMerge("dst", ["src1", "src2"]))
+            @Assert(true, pool.hasPendingWrite("dst"))
+            @Assert(false, pool.hasPendingWrite("src1"))
+            @Assert(false, pool.hasPendingWrite("src2"))
+            let _j = pool.jsonMset([("j1", "$.a", "1"), ("j2", "$.b", "2")])
+            @Assert(true, pool.hasPendingWrite("j1"))
+            @Assert(true, pool.hasPendingWrite("j2"))
+        } finally {
+            pool.close()
+            master.close()
+            replica.close()
+        }
+    }
+
 }

@@ -1,3 +1,18 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.pool
 
 import std.collection.ArrayList
@@ -43,22 +58,25 @@ public class MultiPoolUnavailable_test {
         nodes.add(cB)
         let pool = MultiPool(nodes, initSize: 1, minSize: 1, maxSize: 2,
                              commandTimeout: Some(2 * Duration.second), kickUnavailable: true)
-        let (keyA, keyB) = pickKeys(pool, peerA, peerB)
-        @Assert(true, keyA.size > 0 && keyB.size > 0)
-        @Assert(Some("A"), pool.get(keyA))
-        @Assert(Some("B"), pool.get(keyB))
-        // 摘除 A：keyA 改由剩余节点 B 承接；恢复后回到 A
-        pool.markUnavailable(peerA)
-        @Assert(true, pool.isUnavailable(peerA))
-        @Assert(peerB, pool.peerOf(keyA))
-        @Assert(Some("B"), pool.get(keyA))
-        pool.markUnavailable(peerA, unavailable: false)
-        @Assert(false, pool.isUnavailable(peerA))
-        @Assert(peerA, pool.peerOf(keyA))
-        @Assert(Some("A"), pool.get(keyA))
-        pool.close()
-        a.close()
-        b.close()
+        try {
+            let (keyA, keyB) = pickKeys(pool, peerA, peerB)
+            @Assert(true, keyA.size > 0 && keyB.size > 0)
+            @Assert(Some("A"), pool.get(keyA))
+            @Assert(Some("B"), pool.get(keyB))
+            // 摘除 A：keyA 改由剩余节点 B 承接；恢复后回到 A
+            pool.markUnavailable(peerA)
+            @Assert(true, pool.isUnavailable(peerA))
+            @Assert(peerB, pool.peerOf(keyA))
+            @Assert(Some("B"), pool.get(keyA))
+            pool.markUnavailable(peerA, unavailable: false)
+            @Assert(false, pool.isUnavailable(peerA))
+            @Assert(peerA, pool.peerOf(keyA))
+            @Assert(Some("A"), pool.get(keyA))
+        } finally {
+            pool.close()
+            a.close()
+            b.close()
+        }
     }
 
     @TestCase
@@ -72,22 +90,25 @@ public class MultiPoolUnavailable_test {
         nodes.add(EndpointConfig("127.0.0.1", b.port))
         let pool = MultiPool(nodes, initSize: 1, minSize: 1, maxSize: 2,
                              commandTimeout: Some(2 * Duration.second), kickUnavailable: false)
-        let (keyA, keyB) = pickKeys(pool, peerA, peerB)
-        pool.markUnavailable(peerA)
-        @Assert(peerA, pool.peerOf(keyA))
-        var failed = false
         try {
-            pool.get(keyA)
-        } catch (e: Exception) {
-            failed = true
+            let (keyA, keyB) = pickKeys(pool, peerA, peerB)
+            pool.markUnavailable(peerA)
+            @Assert(peerA, pool.peerOf(keyA))
+            var failed = false
+            try {
+                pool.get(keyA)
+            } catch (e: Exception) {
+                failed = true
+            }
+            @Assert(true, failed)
+            @Assert(Some("B"), pool.get(keyB))
+            pool.markUnavailable(peerA, unavailable: false)
+            @Assert(Some("A"), pool.get(keyA))
+        } finally {
+            pool.close()
+            a.close()
+            b.close()
         }
-        @Assert(true, failed)
-        @Assert(Some("B"), pool.get(keyB))
-        pool.markUnavailable(peerA, unavailable: false)
-        @Assert(Some("A"), pool.get(keyA))
-        pool.close()
-        a.close()
-        b.close()
     }
 
     @TestCase
@@ -103,33 +124,36 @@ public class MultiPoolUnavailable_test {
         ]
         let pool = MultiMasterSlavePool(shards, initSize: 1, minSize: 1, maxSize: 2,
                                         commandTimeout: Some(2 * Duration.second), kickUnavailable: false)
-        var keyA = ""
-        var keyB = ""
-        for (i in 0..300) {
-            let k = "m" + i.toString()
-            let p = pool.peerOf(k)
-            if (p == peerA && keyA.size == 0) { keyA = k }
-            if (p == peerB && keyB.size == 0) { keyB = k }
-        }
-        // 读分流：A 分片有可达从节点 a2 → 只读带键命令读从
-        @Assert(Some("a"), pool.get(keyA))
-        pool.markUnavailable(peerA)
-        var failed = false
         try {
-            pool.get(keyA)
-        } catch (e: Exception) {
-            failed = true
+            var keyA = ""
+            var keyB = ""
+            for (i in 0..300) {
+                let k = "m" + i.toString()
+                let p = pool.peerOf(k)
+                if (p == peerA && keyA.size == 0) { keyA = k }
+                if (p == peerB && keyB.size == 0) { keyB = k }
+            }
+            // 读分流：A 分片有可达从节点 a2 → 只读带键命令读从
+            @Assert(Some("a"), pool.get(keyA))
+            pool.markUnavailable(peerA)
+            var failed = false
+            try {
+                pool.get(keyA)
+            } catch (e: Exception) {
+                failed = true
+            }
+            @Assert(true, failed)
+            @Assert(Some("B"), pool.get(keyB))
+            pool.markUnavailable(peerA, unavailable: false)
+            @Assert(false, pool.isUnavailable(peerA))
+            // 恢复后重建主从分片：写走主并记录读己之写，同线程读回主；新线程读仍分流到从
+            @Assert(true, pool.set(keyA, "v"))
+            @Assert(Some("A"), pool.get(keyA))
+        } finally {
+            pool.close()
+            a.close()
+            a2.close()
+            b.close()
         }
-        @Assert(true, failed)
-        @Assert(Some("B"), pool.get(keyB))
-        pool.markUnavailable(peerA, unavailable: false)
-        @Assert(false, pool.isUnavailable(peerA))
-        // 恢复后重建主从分片：写走主并记录读己之写，同线程读回主；新线程读仍分流到从
-        @Assert(true, pool.set(keyA, "v"))
-        @Assert(Some("A"), pool.get(keyA))
-        pool.close()
-        a.close()
-        a2.close()
-        b.close()
     }
 }

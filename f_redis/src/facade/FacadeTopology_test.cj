@@ -1,3 +1,18 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.facade
 
 import fountain::f_redis.command.Command
@@ -42,12 +57,15 @@ public class FacadeTopology_test {
         let client: Command = Redis.sentinel(EndpointConfig("127.0.0.1", sentinel.port), "mymaster",
                                              commandTimeout: Some(2 * Duration.second),
                                              initSize: 1, minSize: 1, maxSize: 2)
-        @Assert(Some("M"), client.get("k"))
-        @Assert(true, sentinel.accepted.load() >= 1)
-        @Assert(true, master.accepted.load() >= 1)
-        client.close()
-        sentinel.close()
-        master.close()
+        try {
+            @Assert(Some("M"), client.get("k"))
+            @Assert(true, sentinel.accepted.load() >= 1)
+            @Assert(true, master.accepted.load() >= 1)
+        } finally {
+            client.close()
+            sentinel.close()
+            master.close()
+        }
     }
 
     @TestCase
@@ -72,10 +90,13 @@ public class FacadeTopology_test {
         let client = Redis.cluster([EndpointConfig("127.0.0.1", node.port)],
                                    commandTimeout: Some(2 * Duration.second),
                                    initSize: 0, minSize: 0, maxSize: 1)
-        @Assert(Some("C"), client.get("foo"))
-        @Assert(true, node.accepted.load() >= 1)
-        client.close()
-        node.close()
+        try {
+            @Assert(Some("C"), client.get("foo"))
+            @Assert(true, node.accepted.load() >= 1)
+        } finally {
+            client.close()
+            node.close()
+        }
     }
 
     @TestCase
@@ -85,29 +106,32 @@ public class FacadeTopology_test {
         let client = Redis.sentinel([MasterSlaves(EndpointConfig("127.0.0.1", node.port))],
                                     commandTimeout: Some(1 * Duration.second),
                                     initSize: 0, minSize: 0, maxSize: 1, checkOnBorrowing: false)
-        @Assert(Some("M"), client.get("k"))
-        client.markUnavailable(peer)
-        @Assert(true, client.isUnavailable(peer))
-        var failed = false
         try {
-            let _v = client.get("k")
-        } catch (e: UnavailableNodeException) {
-            failed = true
+            @Assert(Some("M"), client.get("k"))
+            client.markUnavailable(peer)
+            @Assert(true, client.isUnavailable(peer))
+            var failed = false
+            try {
+                let _v = client.get("k")
+            } catch (e: UnavailableNodeException) {
+                failed = true
+            }
+            @Assert(true, failed)
+            client.markUnavailable(peer, unavailable: false)
+            @Assert(false, client.isUnavailable(peer))
+            @Assert(Some("M"), client.get("k"))
+            // 单节点池对未知 peer 的标记必须拒绝
+            var rejected = false
+            try {
+                client.markUnavailable("127.0.0.1:1")
+            } catch (e: RedisErrorException) {
+                rejected = true
+            }
+            @Assert(true, rejected)
+        } finally {
+            client.close()
+            node.close()
         }
-        @Assert(true, failed)
-        client.markUnavailable(peer, unavailable: false)
-        @Assert(false, client.isUnavailable(peer))
-        @Assert(Some("M"), client.get("k"))
-        // 单节点池对未知 peer 的标记必须拒绝
-        var rejected = false
-        try {
-            client.markUnavailable("127.0.0.1:1")
-        } catch (e: RedisErrorException) {
-            rejected = true
-        }
-        @Assert(true, rejected)
-        client.close()
-        node.close()
     }
 
     @TestCase
@@ -119,29 +143,32 @@ public class FacadeTopology_test {
                                               replicas: [EndpointConfig("127.0.0.1", replica.port)])],
                                 commandTimeout: Some(1 * Duration.second),
                                 initSize: 0, minSize: 0, maxSize: 1, checkOnBorrowing: false)
-        @Assert(Some("R"), ms.get("k"))
-        @Assert(true, ms.set("k", "v"))
-        ms.markUnavailable(masterPeer)
-        @Assert(true, ms.isUnavailable(masterPeer))
-        let holder = AtomicReference<Box<String>>(Box<String>(""))
-        spawn { holder.store(Box<String>(ms.get("k") ?? "")) }
-        for (_ in 0..100) {
-            if (holder.load().value.size > 0) {
-                break
-            }
-            sleep(10 * Duration.millisecond)
-        }
-        @Assert("R", holder.load().value)
-        var writeFailed = false
         try {
-            let _w = ms.set("k", "v2")
-        } catch (e: UnavailableNodeException) {
-            writeFailed = true
+            @Assert(Some("R"), ms.get("k"))
+            @Assert(true, ms.set("k", "v"))
+            ms.markUnavailable(masterPeer)
+            @Assert(true, ms.isUnavailable(masterPeer))
+            let holder = AtomicReference<Box<String>>(Box<String>(""))
+            spawn { holder.store(Box<String>(ms.get("k") ?? "")) }
+            for (_ in 0..100) {
+                if (holder.load().value.size > 0) {
+                    break
+                }
+                sleep(10 * Duration.millisecond)
+            }
+            @Assert("R", holder.load().value)
+            var writeFailed = false
+            try {
+                let _w = ms.set("k", "v2")
+            } catch (e: UnavailableNodeException) {
+                writeFailed = true
+            }
+            @Assert(true, writeFailed)
+            ms.markUnavailable(masterPeer, unavailable: false)
+            @Assert(Some("M"), ms.get("k"))
+        } finally {
+            ms.close()
         }
-        @Assert(true, writeFailed)
-        ms.markUnavailable(masterPeer, unavailable: false)
-        @Assert(Some("M"), ms.get("k"))
-        ms.close()
         // 多主静态哨兵：Redis.broadcast 解包后对全部主广播
         let a = dataNode("A")
         let b = dataNode("B")
@@ -149,13 +176,16 @@ public class FacadeTopology_test {
                                  MasterSlaves(EndpointConfig("127.0.0.1", b.port))],
                                 commandTimeout: Some(1 * Duration.second),
                                 initSize: 1, minSize: 1, maxSize: 1)
-        let r = Redis.broadcast(mp, "FLUSHALL", [])
-        @Assert(true, r.isComplete())
-        @Assert(2, r.succeeded.size)
-        mp.close()
-        master.close()
-        replica.close()
-        a.close()
-        b.close()
+        try {
+            let r = Redis.broadcast(mp, "FLUSHALL", [])
+            @Assert(true, r.isComplete())
+            @Assert(2, r.succeeded.size)
+        } finally {
+            mp.close()
+            master.close()
+            replica.close()
+            a.close()
+            b.close()
+        }
     }
 }

@@ -15,13 +15,16 @@ python3 scripts/gen_commands.py --snapshot      # 写签名基线 signatures.bas
 python3 scripts/gen_commands.py --check-snapshot # 校验签名未漂移（方法名/形参/返回类型）
 python3 scripts/gen_commands.py --emit-cj       # 生成 src/command 下的 22 个接口 + Command + UnavailableNodeCommand
 python3 scripts/gen_commands.py --check-cj      # 校验 src/command 与命令库一致（CI 用）
+python3 scripts/gen_commands.py --emit-client   # 重新生成 SingleClient
+python3 scripts/gen_commands.py --emit-delegates # 重新生成各池/集群/哨兵的委派实现
+python3 scripts/gen_commands.py --emit-all      # 一次性同步接口、SingleClient、委派与 03 清单
 ```
 
 ## 生成规则（与 `docs/02-命令接口规范.md` 4.1/4.2 对应）
 
 - 命令按 `group` 归入 22 个分类接口；`suggestion` 并入 `SearchCommand`，`bf/cf/cms/topk/tdigest` 合并为 `BloomCommand`。
 - 参数**逐项展开**为具名形参：键/字符串 → `String`，整数/时间 → `Int64`，双精度 → `Float64`，阻塞时长 → `Duration`，token → `Bool = false`，可选 → `?T = None`，可重复 → `Array<T>`，成对重复 → `Array<(K, V)>`；`numkeys`/`numfields` 计数不生成形参。
-- 返回类型只用仓颉侧类型；尚未核定的标 `T`（接口中为 `PendingReply`）并计入「待核定」（当前 56/599）。
+- 返回类型只用仓颉侧类型；尚未核定的标 `T`（接口中为 `PendingReply`）并计入「待核定」（当前 57/607，含容器/分派器命令）。
 - 20 个容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等）保留 `args: Array<String>` 兜底。
 
 ## 内置校验

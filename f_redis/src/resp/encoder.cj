@@ -59,9 +59,9 @@ private func encodeParts(parts: ArrayList<Array<Byte>>, maxBulk: Int64): Array<B
         throw RedisErrorException("empty command name")
     }
     for (b in name) {
-        // 命令名不得含空白或控制字符
-        if (b == 32 || b == 9 || b == 10 || b == 13) {
-            throw RedisErrorException("invalid command name: contains whitespace")
+        // 命令名不得含空白或任意 ASCII 控制字符
+        if (b <= 32 || b == 127) {
+            throw RedisErrorException("invalid command name: contains whitespace or control character")
         }
     }
     let out = ArrayList<Byte>()

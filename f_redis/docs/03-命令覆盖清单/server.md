@@ -208,12 +208,7 @@ public interface ServerCommand {
     func monitor(): Bool
     func psync(replicationid: String, offset: Int64): String
     func replconf(): String
-    func replicaof(
-        host!: ?String = None,
-        port!: ?Int64 = None,
-        no!: Bool = false,
-        one!: Bool = false
-    ): Bool
+    func replicaof(host!: ?String = None, port!: ?Int64 = None, noOne!: Bool = false): Bool
     func restoreAsking(
         key: String,
         ttl: Int64,
@@ -232,12 +227,7 @@ public interface ServerCommand {
         force!: Bool = false,
         abort!: Bool = false
     ): Bool
-    func slaveof(
-        host!: ?String = None,
-        port!: ?Int64 = None,
-        no!: Bool = false,
-        one!: Bool = false
-    ): Bool
+    func slaveof(host!: ?String = None, port!: ?Int64 = None, noOne!: Bool = false): Bool
     // 容器命令兜底：子命令均已具名方法
     func slowlog(args: Array<String>): T  // 返回类型待核定
     func slowlogGet(count!: ?Int64 = None): ArrayList<SlowlogEntry>

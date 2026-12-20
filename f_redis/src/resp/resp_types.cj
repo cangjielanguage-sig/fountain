@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_redis.resp
 
 import std.collection.ArrayList
+import fountain::f_redis.exception.RedisErrorException
 
 /** 增量帧解码器：两种协议各一个实现，Resp 只需面向这个接口。 */
 internal interface FrameDecoder {
@@ -44,7 +45,7 @@ protected enum RespProtocol <: Equatable<RespProtocol> {
 /**
  * 协议无关的回复中间表示。RESP2 与 RESP3 解码器都产出它，由命令层再转成仓颉侧类型。
  */
-public abstract class Reply {
+protected abstract class Reply {
     /** 文本值（简单串/批量串/整数；其余 `None`）。订阅消息解析用，避免跨包 convert 依赖。 */
     protected open func textValue(): ?String {
         return None
@@ -215,10 +216,25 @@ protected class ReplyPush <: Reply {
 }
 
 /** 推送帧：已从回复流中分离出来的一帧。 */
-protected class PushFrame {
+public class PushFrame {
     protected let items: ArrayList<Reply>
 
     protected init(items: ArrayList<Reply>) {
         this.items = items
+    }
+
+    public func size(): Int64 {
+        return items.size
+    }
+
+    public func texts(): ArrayList<String> {
+        let out = ArrayList<String>()
+        for (r in items) {
+            match (r.textValue()) {
+                case Some(s) => out.add(s)
+                case None => throw RedisErrorException("push frame item is not text")
+            }
+        }
+        return out
     }
 }

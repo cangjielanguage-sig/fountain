@@ -26,7 +26,7 @@ public interface BloomCommand {
     func bfCard(key: String): Int64
     func bfDebug(key: String): HashMap<String, String>
     func bfExists(key: String, item: String): Bool
-    func bfInfo(key: String, capacityCapcaity!: Bool, sIZE!: Bool, fILTERS!: Bool, iTEMS!: Bool, eXPANSION!: Bool): HashMap<String, String>
+    func bfInfo(key: String, capacityCapcaity!: Bool, size!: Bool, filters!: Bool, items!: Bool, expansion!: Bool): HashMap<String, String>
     func bfInsert(key: String, items2: Array<String>, capacity!: ?Int64, error!: ?Float64, expansion!: ?Int64, nocreate!: Bool, nonscaling!: Bool, items!: Bool): ArrayList<Bool>
     func bfLoadchunk(key: String, iterator: Int64, data: String): Bool
     func bfMadd(key: String, items: Array<String>): ArrayList<Bool>
@@ -41,31 +41,31 @@ public interface BloomCommand {
     func cfDel(key: String, item: String): Bool
     func cfExists(key: String, item: String): Bool
     func cfInfo(key: String): HashMap<String, String>
-    func cfInsert(key: String, items2: Array<String>, capacity!: Bool, capacity2!: ?Int64, nocreate!: Bool, items!: Bool): ArrayList<Bool>
-    func cfInsertnx(key: String, items2: Array<String>, capacity!: Bool, capacity2!: ?Int64, nocreate!: Bool, items!: Bool): ArrayList<Bool>
+    func cfInsert(key: String, items2: Array<String>, capacity!: ?Int64, nocreate!: Bool, items!: Bool): ArrayList<Bool>
+    func cfInsertnx(key: String, items2: Array<String>, capacity!: ?Int64, nocreate!: Bool, items!: Bool): ArrayList<Bool>
     func cfLoadchunk(key: String, iterator: Int64, data: String): Bool
     func cfMexists(key: String, items: Array<String>): ArrayList<Bool>
     func cfReserve(key: String, capacity: Int64, bucketsize!: ?Int64, maxiterations!: ?Int64, expansion!: ?Int64): Bool
     func cfScandump(key: String, iterator: Int64): (Int64, Array<Byte>)
-    func cmsIncrby(key: String, items: Array<(String, Int64)>): Int64
+    func cmsIncrby(key: String, items: Array<(String, Int64)>): ArrayList<Int64>
     func cmsInfo(key: String): HashMap<String, String>
-    func cmsInitbydim(key: String, width: Int64, depth: Int64, cellSize!: Bool, size!: ?Int64): Bool
-    func cmsInitbyprob(key: String, error: Float64, probability: Float64, cellSize!: Bool, size!: ?Int64): Bool
-    func cmsMerge(key: String, sources: Array<String>, weights!: Bool, weights2!: Array<Float64>): Bool
-    func cmsQuery(key: String, items: Array<String>): Int64
+    func cmsInitbydim(key: String, width: Int64, depth: Int64, cellSizeSize!: ?Int64): Bool
+    func cmsInitbyprob(key: String, error: Float64, probability: Float64, cellSizeSize!: ?Int64): Bool
+    func cmsMerge(key: String, sources: Array<String>, weightsWeights!: Array<Float64>): Bool
+    func cmsQuery(key: String, items: Array<String>): ArrayList<Int64>
     func tdigestAdd(key: String, values: Array<Float64>): Int64
-    func tdigestByrank(key: String, ranks: Array<Float64>): Int64
-    func tdigestByrevrank(key: String, reverseRanks: Array<Float64>): Int64
-    func tdigestCdf(key: String, values: Array<Float64>): Float64
-    func tdigestCreate(key: String, compressionToken!: Bool, compression!: ?Int64): Bool
+    func tdigestByrank(key: String, ranks: Array<Float64>): ArrayList<Float64>
+    func tdigestByrevrank(key: String, reverseRanks: Array<Float64>): ArrayList<Float64>
+    func tdigestCdf(key: String, values: Array<Float64>): ArrayList<Float64>
+    func tdigestCreate(key: String, compression!: ?Int64): Bool
     func tdigestInfo(key: String): HashMap<String, String>
-    func tdigestMax(key: String): Int64
-    func tdigestMerge(destinationKey: String, sourceKeys: Array<String>, compressionToken!: Bool, compression!: ?Int64, overrideCmd!: Bool): Bool
-    func tdigestMin(key: String): Int64
+    func tdigestMax(key: String): Float64
+    func tdigestMerge(destinationKey: String, sourceKeys: Array<String>, compression!: ?Int64, overrideCmd!: Bool): Bool
+    func tdigestMin(key: String): Float64
     func tdigestQuantile(key: String, quantiles: Array<Float64>): ArrayList<Float64>
-    func tdigestRank(key: String, values: Array<Float64>): Int64
+    func tdigestRank(key: String, values: Array<Float64>): ArrayList<Int64>
     func tdigestReset(key: String): Bool
-    func tdigestRevrank(key: String, values: Array<Float64>): Int64
+    func tdigestRevrank(key: String, values: Array<Float64>): ArrayList<Int64>
     func tdigestTrimmedMean(key: String, lowCutQuantile: Float64, highCutQuantile: Float64): Float64
     func topkAdd(key: String, items: Array<String>): ArrayList<?String>
     func topkCount(key: String, items: Array<String>): ArrayList<Int64>

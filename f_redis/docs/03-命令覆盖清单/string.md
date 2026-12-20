@@ -3,7 +3,7 @@
 键值均为字符串的命令，含 `SET` 家族的全部条件/过期选项、`GETEX`/`GETDEL`、`LCS`、位无关的原子增减。
 
 - Redis 命令组：`string`
-- 返回类型：已定 **26** 条 / 待核定 **0** 条（`T`）
+- 返回类型：已定 **25** 条 / 待核定 **1** 条（`T`）
 - 命令数：**26**（含容器命令与子命令）
 - 数据来源：`redis/docs` 命令库（Redis 8.12），★ 标记表示 8.12 新增或变更
 
@@ -23,7 +23,7 @@
 | `INCRBY` | `incrby` | `INCRBY key increment` | O(1) | `W · 1` | `Int64` | 1.0.0 |
 | `INCRBYFLOAT` | `incrbyfloat` | `INCRBYFLOAT key increment` | O(1) | `W · 1` | `Float64` | 2.6.0 |
 | `INCREX` | `increx` | `INCREX key [BYFLOAT float \| BYINT integer] SATURATE [LBOUND lowerbound] [UBOUND upperbound] [EX seconds \| PX milliseconds \| EXAT unix-time-seconds \| PXAT unix-time-milliseconds \| PERSIST] ENX` | O(1) | `W · 1` | `?Int64` | 8.8.0 |
-| `LCS` | `lcs` | `LCS key1 key2 LEN IDX [MINMATCHLEN min-match-len] WITHMATCHLEN` | O(N*M) where N and M are the lengths of s1 a… | `R · 1,2` | `?String` | 7.0.0 |
+| `LCS` | `lcs` | `LCS key1 key2 LEN IDX [MINMATCHLEN min-match-len] WITHMATCHLEN` | O(N*M) where N and M are the lengths of s1 a… | `R · 1,2` | `T`（待核定） | 7.0.0 |
 | `MGET` | `mget` | `MGET key ...` | O(N) where N is the number of keys to retrieve | `R · 1..N` | `ArrayList<?String>` | 1.0.0 |
 | `MSET` | `mset` | `MSET key value ...` | O(N) where N is the number of keys to set | `W · 1,3,…` | `Bool` | 1.0.1 |
 | `MSETEX` | `msetex` | `MSETEX numkeys key value ... [NX \| XX] [EX seconds \| PX milliseconds \| EXAT unix-time-seconds \| PXAT unix-time-milliseconds \| KEEPTTL]` | O(N) where N is the number of keys to set | `W · num@1,key@2,+2` | `Bool` | 8.4.0 |
@@ -87,7 +87,7 @@ public interface StringCommand {
         idx!: Bool = false,
         minMatchLen!: ?Int64 = None,
         withmatchlen!: Bool = false
-    ): ?String
+    ): T  // 返回类型待核定
     func mget(keys: Array<String>): ArrayList<?String>
     func mset(keys: Array<(String, String)>): Bool
     func msetex(

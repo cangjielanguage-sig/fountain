@@ -30,18 +30,18 @@
 | `ZPOPMAX` | `zpopmax` | `ZPOPMAX key [count]` | O(log(N) *M) with N being the number of elem… | `W · 1` | `ArrayList<(String, Float64)>` | 5.0.0 |
 | `ZPOPMIN` | `zpopmin` | `ZPOPMIN key [count]` | O(log(N) *M) with N being the number of elem… | `W · 1` | `ArrayList<(String, Float64)>` | 5.0.0 |
 | `ZRANDMEMBER` | `zrandmember` | `ZRANDMEMBER key [count WITHSCORES]` | O(N) where N is the number of members returned | `R · 1` | `?String` | 6.2.0 |
-| `ZRANGE` | `zrange` | `ZRANGE key start stop [BYSCORE \| BYLEX] REV [LIMIT offset count] WITHSCORES` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<String>` | 1.2.0 |
+| `ZRANGE` | `zrange` | `ZRANGE key start stop [BYSCORE \| BYLEX] REV [LIMIT offset count] WITHSCORES` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<(String, Float64)>` | 1.2.0 |
 | `ZRANGEBYLEX` | `zrangebylex` | `ZRANGEBYLEX key min max [LIMIT offset count]` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<String>` | 2.8.9 |
-| `ZRANGEBYSCORE` | `zrangebyscore` | `ZRANGEBYSCORE key min max WITHSCORES [LIMIT offset count]` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<String>` | 1.0.5 |
+| `ZRANGEBYSCORE` | `zrangebyscore` | `ZRANGEBYSCORE key min max WITHSCORES [LIMIT offset count]` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<(String, Float64)>` | 1.0.5 |
 | `ZRANGESTORE` | `zrangestore` | `ZRANGESTORE dst src min max [BYSCORE \| BYLEX] REV [LIMIT offset count]` | O(log(N) +M) with N being the number of elem… | `W · 1,2` | `Int64` | 6.2.0 |
 | `ZRANK` | `zrank` | `ZRANK key member WITHSCORE` | O(log(N) ) | `R · 1` | `?Int64` | 2.0.0 |
 | `ZREM` | `zrem` | `ZREM key member ...` | O(M*log(N) ) with N being the number of elem… | `W · 1` | `Int64` | 1.2.0 |
 | `ZREMRANGEBYLEX` | `zremrangebylex` | `ZREMRANGEBYLEX key min max` | O(log(N) +M) with N being the number of elem… | `W · 1` | `Int64` | 2.8.9 |
 | `ZREMRANGEBYRANK` | `zremrangebyrank` | `ZREMRANGEBYRANK key start stop` | O(log(N) +M) with N being the number of elem… | `W · 1` | `Int64` | 2.0.0 |
 | `ZREMRANGEBYSCORE` | `zremrangebyscore` | `ZREMRANGEBYSCORE key min max` | O(log(N) +M) with N being the number of elem… | `W · 1` | `Int64` | 1.2.0 |
-| `ZREVRANGE` | `zrevrange` | `ZREVRANGE key start stop WITHSCORES` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<String>` | 1.2.0 |
+| `ZREVRANGE` | `zrevrange` | `ZREVRANGE key start stop WITHSCORES` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<(String, Float64)>` | 1.2.0 |
 | `ZREVRANGEBYLEX` | `zrevrangebylex` | `ZREVRANGEBYLEX key max min [LIMIT offset count]` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<String>` | 2.8.9 |
-| `ZREVRANGEBYSCORE` | `zrevrangebyscore` | `ZREVRANGEBYSCORE key max min WITHSCORES [LIMIT offset count]` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<String>` | 2.2.0 |
+| `ZREVRANGEBYSCORE` | `zrevrangebyscore` | `ZREVRANGEBYSCORE key max min WITHSCORES [LIMIT offset count]` | O(log(N) +M) with N being the number of elem… | `R · 1` | `ArrayList<(String, Float64)>` | 2.2.0 |
 | `ZREVRANK` | `zrevrank` | `ZREVRANK key member WITHSCORE` | O(log(N) ) | `R · 1` | `?Int64` | 2.0.0 |
 | `ZSCAN` | `zscan` | `ZSCAN key cursor [MATCH pattern] [COUNT count]` | O(1) for every call | `R · 1` | `(Int64, ArrayList<(String, Float64)>)` | 2.8.0 |
 | `ZSCORE` | `zscore` | `ZSCORE key member` | O(1) | `R · 1` | `?Float64` | 1.2.0 |
@@ -83,7 +83,7 @@ public interface SortedSetCommand {
     func zcount(key: String, min: Float64, max: Float64): Int64
     func zdiff(keys: Array<String>, withscores!: Bool = false): ArrayList<String>
     func zdiffstore(destination: String, keys: Array<String>): Int64
-    func zincrby(key: String, increment: Int64, member: String): Float64
+    func zincrby(key: String, increment: Float64, member: String): Float64
     func zinter(
         keys: Array<String>,
         weightsWeights!: Array<Int64> = [],
@@ -109,9 +109,8 @@ public interface SortedSetCommand {
         destination: String,
         min!: Bool = false,
         max!: Bool = false,
-        byscore!: Bool = false,
-        scoreMin!: ?Float64 = None,
-        scoreMax!: ?Float64 = None,
+        byscoreScoreMin!: ?Float64 = None,
+        byscoreScoreMax!: ?Float64 = None,
         count!: ?Int64 = None
     ): ?String
     func zmovemember(
@@ -141,7 +140,7 @@ public interface SortedSetCommand {
         limitOffset!: ?Int64 = None,
         limitCount!: ?Int64 = None,
         withscores!: Bool = false
-    ): ArrayList<String>
+    ): ArrayList<(String, Float64)>
     func zrangebylex(
         key: String,
         min: String,
@@ -156,7 +155,7 @@ public interface SortedSetCommand {
         withscores!: Bool = false,
         limitOffset!: ?Int64 = None,
         limitCount!: ?Int64 = None
-    ): ArrayList<String>
+    ): ArrayList<(String, Float64)>
     func zrangestore(
         dst: String,
         src: String,
@@ -178,7 +177,7 @@ public interface SortedSetCommand {
         start: Int64,
         stop: Int64,
         withscores!: Bool = false
-    ): ArrayList<String>
+    ): ArrayList<(String, Float64)>
     func zrevrangebylex(
         key: String,
         max: String,
@@ -193,7 +192,7 @@ public interface SortedSetCommand {
         withscores!: Bool = false,
         limitOffset!: ?Int64 = None,
         limitCount!: ?Int64 = None
-    ): ArrayList<String>
+    ): ArrayList<(String, Float64)>
     func zrevrank(key: String, member: String, withscore!: Bool = false): ?Int64
     func zscan(
         key: String,

@@ -6,6 +6,12 @@ you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
     http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
  */
 package fountain::f_redis.pool
 
@@ -15,7 +21,7 @@ import std.sync.*
 import std.time.*
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.client.SingleClient
-import fountain::f_redis.exception.{BroadcastException, PoolExhaustedException, RedisErrorException}
+import fountain::f_redis.exception.{BroadcastException, ConnectionException, PoolExhaustedException, RedisErrorException}
 import fountain::f_redis.ring.{HashRing, sameNodeOrThrow}
 
 /**
@@ -39,7 +45,7 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
     private let checkOnBorrowing: Bool
     private let checkOnReturning: Bool
     private let mutex = Mutex()
-    private var closed = false
+    private let closed = AtomicBool(false)
     private let kickUnavailable: Bool
     private let shardConfigs = HashMap<String, (EndpointConfig, Array<EndpointConfig>)>()
     private let downShards = HashSet<String>()
@@ -107,11 +113,56 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
                                checkOnReturning: checkOnReturning)
     }
 
+    func shardOf(peer: String): MasterSlavePool {
+        synchronized(mutex) {
+            if (closed.load()) {
+                throw ConnectionException("multi master-slave pool is closed")
+            }
+            match (masters.get(peer)) {
+                case Some(p) => return p
+                case None => throw RedisErrorException("no active shard for peer: " + peer)
+            }
+        }
+    }
+
+    func maybeShard(peer: String): ?MasterSlavePool {
+        synchronized(mutex) {
+            return masters.get(peer)
+        }
+    }
+
+    func snapshotShards(): HashMap<String, MasterSlavePool> {
+        let out = HashMap<String, MasterSlavePool>()
+        synchronized(mutex) {
+            for ((k, v) in masters) {
+                out[k] = v
+            }
+        }
+        return out
+    }
+
+    func markWriteKeyOn(peer: String, key: String): Unit {
+        match (maybeShard(peer)) {
+            case Some(p) => p.markWriteKey(key)
+            case None => ()
+        }
+    }
+
+    func markWriteKeysOn(peer: String, keys: Array<String>): Unit {
+        match (maybeShard(peer)) {
+            case Some(p) => p.markWriteKeys(keys)
+            case None => ()
+        }
+    }
+
     /** 分片可用性开关（T9.4c）：语义同 MultiPool（kick 摘环/保留位置）。 */
     public func markUnavailable(peer: String, unavailable!: Bool = true): Unit {
+        var toClose: ?MasterSlavePool = None
+        var buildCfg: ?(EndpointConfig, Array<EndpointConfig>) = None
+        var shouldKick = false
         synchronized(mutex) {
-            if (closed) {
-                throw PoolExhaustedException("multi master-slave pool is closed")
+            if (closed.load()) {
+                throw ConnectionException("multi master-slave pool is closed")
             }
             match (shardConfigs.get(peer)) {
                 case None => throw RedisErrorException("unknown shard in multi master-slave pool: " + peer)
@@ -126,13 +177,13 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
                     ring.removeNode(peer)
                     match (masters.get(peer)) {
                         case Some(p) =>
-                            p.close()
+                            toClose = Some(p)
                             masters.remove(peer)
                         case None => ()
                     }
                 } else {
                     match (masters.get(peer)) {
-                        case Some(p) => p.close()
+                        case Some(p) => toClose = Some(p)
                         case None => ()
                     }
                 }
@@ -141,22 +192,49 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
                     return
                 }
                 downShards.remove(peer)
-                let cfg = shardConfigs[peer]
-                masters[peer] = buildShardPool(cfg[0], cfg[1])
-                if (kickUnavailable) {
-                    ring.addNode(peer)
+                buildCfg = Some(shardConfigs[peer])
+                shouldKick = kickUnavailable
+            }
+        }
+        match (toClose) {
+            case Some(p) => p.close()
+            case None => ()
+        }
+        if (let Some(cfg) <- buildCfg) {
+            let built = buildShardPool(cfg[0], cfg[1])
+            var discard = false
+            synchronized(mutex) {
+                if (closed.load()) {
+                    discard = true
+                } else {
+                    if (downShards.contains(peer)) {
+                        discard = true
+                    } else {
+                        masters[peer] = built
+                        if (shouldKick) {
+                            ring.addNode(peer)
+                        }
+                    }
                 }
+            }
+            if (discard) {
+                built.close()
             }
         }
     }
 
     public func isUnavailable(peer: String): Bool {
-        return downShards.contains(peer)
+        synchronized(mutex) {
+            return downShards.contains(peer)
+        }
     }
 
     /** 键所属分片（主节点 `host:port`）。环上残留的无分片条目跳过并惰性清理。 */
     func peerOf(key: String): String {
         synchronized(mutex) {
+            if (closed.load()) {
+                throw ConnectionException("multi master-slave pool is closed")
+            }
             let (found, stale) = ring.routeSkippingStale(key, { p: String => masters.contains(p) })
             for (s in stale) {
                 ring.removeNode(s)
@@ -171,8 +249,10 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
     /** 分片名（主节点 host:port）字典序快照。 */
     private func sortedMasters(): ArrayList<String> {
         let order = ArrayList<String>()
-        for ((k, _) in masters) {
-            order.add(k)
+        synchronized(mutex) {
+            for ((k, _) in masters) {
+                order.add(k)
+            }
         }
         var i = 1
         while (i < order.size) {
@@ -192,7 +272,7 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
     public func keyIteratorByScan(matchPattern!: ?String = None, count!: Int64 = 10,
                                   dedup!: Bool = true): KeyIterator {
         let nodes = sortedMasters()
-        let shards = masters
+        let shards = snapshotShards()
         let pat = matchPattern
         return KeyIterator.byScan(nodes.toArray(), { n: String, cur: String, c: Int64 =>
             let (next, ks) = shards[n].scan(Int64.parse(cur), matchCmdPattern: pat, count: c)
@@ -203,32 +283,55 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
     /** 一次性模式键遍历：逐分片 KEYS 并去重（仅适合小库/离线任务）。 */
     public func keyIteratorByKeys(pattern: String, dedup!: Bool = true): KeyIterator {
         let nodes = sortedMasters()
-        let shards = masters
+        let shards = snapshotShards()
         return KeyIterator.byKeys(nodes.toArray(), { n: String => shards[n].keys(pattern) }, dedup: dedup)
     }
 
     /** 无键命令广播到每个分片的 active 主节点（节点字典序；失败清单/allowPartial 语义同 MultiPool）。 */
     public func broadcast(command: String, args: Array<String>, allowPartial!: Bool = false): BroadcastResult {
-        if (closed) {
-            throw PoolExhaustedException("multi master-slave pool is closed")
+        if (closed.load()) {
+            throw ConnectionException("multi master-slave pool is closed")
         }
         let order = sortedMasters()
+        let snap = snapshotShards()
         let succeeded = ArrayList<String>()
         let failed = ArrayList<(String, String)>()
         for (peer in order) {
-            let pool = masters[peer]
+            var pool: ?MasterSlavePool = None
             var held: ?(String, SingleClient) = None
             try {
-                let (node, client) = pool.borrow()
+                let p = match (snap.get(peer)) {
+                    case Some(x) => x
+                    case None => throw RedisErrorException("shard removed during broadcast: " + peer)
+                }
+                pool = Some(p)
+                let (node, client) = p.borrow()
                 held = Some((node, client))
-                client.rawExecute(command, args)
+                client.rawExecuteReply(command, args)
                 succeeded.add(peer)
-                pool.release(node, client)
+                match (held) {
+                    case Some((n, c)) =>
+                        held = None
+                        try {
+                            p.release(n, c)
+                        } catch (e: Exception) {
+                            c.close()
+                        }
+                    case None => ()
+                }
             } catch (e: Exception) {
-                // 借连接失败（分片池关闭/不可用）与命令失败同样记入 failed，不中断其余分片
                 failed.add((peer, e.message))
                 match (held) {
-                    case Some((node, client)) => pool.releaseAfterFailure(node, client)
+                    case Some((node, client)) =>
+                        match (pool) {
+                            case Some(p) =>
+                                try {
+                                    p.releaseAfterFailure(node, client)
+                                } catch (e2: Exception) {
+                                    client.close()
+                                }
+                            case None => client.close()
+                        }
                     case None => ()
                 }
             }
@@ -246,32 +349,48 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
 
     /** 包内：切换某个分片的 active（供测试与上层切换策略调用）。 */
     func switchActiveOf(peer: String, host: String, port: UInt16): Unit {
-        match (masters.get(peer)) {
-            case Some(p) => p.switchActive(host, port)
-            case None => throw RedisErrorException("unknown shard: " + peer)
-        }
+        let p = shardOf(peer)
+        p.switchActive(host, port)
     }
 
     /** 多键命令要求同分片，返回该分片；否则抛错。 */
     func requireSameNode(keys: Array<String>): String {
         synchronized(mutex) {
+            if (closed.load()) {
+                throw ConnectionException("multi master-slave pool is closed")
+            }
             ring.pruneMissing({ p: String => masters.contains(p) })
             return sameNodeOrThrow(ring, keys)
         }
     }
 
     public func isClosed(): Bool {
-        return closed
+        return closed.load()
     }
 
     public func close(): Unit {
-        if (closed) {
+        var first = false
+        synchronized(mutex) {
+            if (!closed.load()) {
+                closed.store(true)
+                first = true
+            }
+        }
+        if (!first) {
             return
         }
-        closed = true
-        for ((_, p) in masters) {
+        let snapshot = ArrayList<MasterSlavePool>()
+        synchronized(mutex) {
+            for ((_, p) in masters) {
+                snapshot.add(p)
+            }
+            masters.clear()
+            shardConfigs.clear()
+            downShards.clear()
+            initialDown.clear()
+        }
+        for (p in snapshot) {
             p.close()
         }
-        masters.clear()
     }
 }

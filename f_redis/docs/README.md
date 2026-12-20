@@ -18,18 +18,18 @@
 | 6 | [03-命令覆盖清单](./03-命令覆盖清单/00-索引.md) | 对照实现进度：逐命令语法/复杂度/标志/键位/接口骨架 |
 | 7 | [08-RESP层设计](./08-RESP层设计.md) | 写协议层之前：`Resp`（protected）、握手与协议协商、帧归一、pipeline/推送 |
 | 8 | [09-门面API设计](./09-门面API设计.md) | 业务接入前：`Redis` 工厂与 `MasterSlaves`，一条语句建出任意拓扑 |
-| 9 | [07-待确认清单](./07-待确认清单.md) | **每轮评审先看**：20 项决策记录（全部已定） |
+| 9 | [07-待确认清单](./07-待确认清单.md) | **每轮评审先看**：22 项决策记录（P1~P22 已定 / 约束 C1~C22，含已废止例外） |
 
 ## 一句话架构
 
 ```
-业务 ──> Command 接口（21 类命令 + Resource）
+业务 ──> Command 接口（22 个分类接口 + Resource）
            ▲
-           ├─ SingleClient / MasterSlaveClient / SentinelClient / ClusterClient
-           ├─ SinglePool / MultiPool / MasterSlavePool / MultiMasterSlavePool
+           ├─ SingleClient / ClientPool / MasterSlavePool / MultiPool / MultiMasterSlavePool
+           ├─ SentinelClient / StaticSentinelClient / ClusterClient
            └─ UnavailableNodeCommand（拓扑不可用时的占位）
                        │
-                    f_pool.Pool<V> ── Resp（protected）── TcpSocket ── RESP2/RESP3
+                    f_pool.Pool<SingleClient> ── Resp（protected）── TcpSocket ── RESP2/RESP3
 ```
 
 ## 术语

@@ -15,7 +15,7 @@
 | `CLIENT GETNAME` | `clientGetname` | `CLIENT GETNAME <见官方文档>` | O(1) | `S · —` | `?String` | 2.6.9 |
 | `CLIENT GETREDIR` | `clientGetredir` | `CLIENT GETREDIR <见官方文档>` | O(1) | `S · —` | `Int64` | 6.0.0 |
 | `CLIENT HELP` | `clientHelp` | `CLIENT HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 5.0.0 |
-| `CLIENT ID` | `clientId` | `CLIENT ID <见官方文档>` | O(1) | `S · —` | `String` | 5.0.0 |
+| `CLIENT ID` | `clientId` | `CLIENT ID <见官方文档>` | O(1) | `S · —` | `Int64` | 5.0.0 |
 | `CLIENT INFO` | `clientInfo` | `CLIENT INFO <见官方文档>` | O(1) | `S · —` | `String` | 6.2.0 |
 | `CLIENT KILL` | `clientKill` | `CLIENT KILL ip:port \| [ID client-id] \| [TYPE NORMAL \| MASTER \| SLAVE \| REPLICA \| PUBSUB] \| [USER username] \| [ADDR ip:port] \| [LADDR ip:port] \| [SKIPME YES \| NO] \| [MAXAGE maxage] ...` | O(N) where N is the number of client connect… | `AS · —` | `Int64` | 2.4.0 |
 | `CLIENT LIST` | `clientList` | `CLIENT LIST [TYPE NORMAL \| MASTER \| REPLICA \| PUBSUB] [ID client-id ...]` | O(N) where N is the number of client connect… | `AS · —` | `String` | 2.4.0 |
@@ -47,7 +47,7 @@ public interface ConnectionCommand {
     func clientGetname(): ?String
     func clientGetredir(): Int64
     func clientHelp(): ArrayList<String>
-    func clientId(): String
+    func clientId(): Int64
     func clientInfo(): String
     func clientKill(
         oldFormat!: ?String = None,
@@ -88,7 +88,7 @@ public interface ConnectionCommand {
         noloop!: Bool = false
     ): Bool
     func clientTrackinginfo(): HashMap<String, String>
-    func clientUnblock(clientId: Int64, timeout!: ?Duration = None, error!: Bool = false): Int64
+    func clientUnblock(clientId: Int64, timeout!: Bool = false, error!: Bool = false): Int64
     func clientUnpause(): Bool
     func echo(message: String): String
     func hello(

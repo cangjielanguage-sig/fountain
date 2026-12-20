@@ -41,14 +41,10 @@ public interface ArrayCommand {
         key: String,
         start: String,
         end: String,
-        exact!: Bool = false,
-        string!: ?String = None,
-        matchCmd!: Bool = false,
-        string2!: ?String = None,
-        glob!: Bool = false,
-        pattern!: ?String = None,
-        re!: Bool = false,
-        pattern2!: ?String = None,
+        exactString!: ?String = None,
+        matchCmdString!: ?String = None,
+        globPattern!: ?String = None,
+        rePattern!: ?String = None,
         and!: Bool = false,
         or!: Bool = false,
         limit!: ?Int64 = None,
@@ -72,8 +68,7 @@ public interface ArrayCommand {
         and!: Bool = false,
         or!: Bool = false,
         xor!: Bool = false,
-        matchCmd!: Bool = false,
-        value!: ?String = None,
+        matchCmdValue!: ?String = None,
         used!: Bool = false
     ): T  // 返回类型待核定
     func arring(key: String, size: Int64, values: Array<String>): Int64

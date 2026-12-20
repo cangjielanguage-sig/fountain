@@ -6,6 +6,12 @@ you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
     http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
  */
 package fountain::f_redis.pool
 
@@ -15,6 +21,7 @@ import std.net.*
 import std.sync.*
 import std.time.*
 import fountain::f_base.UnsafeBytes
+import fountain::f_redis.exception.RedisErrorException
 
 /**
  * 可编程假 Redis（**仅供测试**）：按请求内容逐条应答，而不是按固定脚本回放。
@@ -31,9 +38,13 @@ public class TestFakeRedis {
     private let handler: (String, ArrayList<String>) -> String
     private let accepts: Int64
     public let accepted = AtomicInt64(0)
-    private var running = true
+    private let running = AtomicBool(true)
+    private let clientsMutex = Mutex()
+    private let clients = ArrayList<TcpSocket>()
+    /** 已结束（对端关闭/读写失败）的连接数，用于断言客户端关闭连接。 */
+    public let closed = AtomicInt64(0)
 
-    public init(handler: (String, ArrayList<String>) -> String, accepts!: Int64 = 32) {
+    public init(handler: (String, ArrayList<String>) -> String, accepts!: Int64 = 256) {
         this.handler = handler
         this.accepts = accepts
         this.server = TcpServerSocket(bindAt: 0)
@@ -41,15 +52,34 @@ public class TestFakeRedis {
         this.port = (server.localAddress as IPSocketAddress)?.port ?? 0
         spawn {
             for (_ in 0..accepts) {
-                if (!running) {
+                if (!running.load()) {
                     break
                 }
-                let socket = server.accept()
+                let socket = try {
+                    server.accept()
+                } catch (e: Exception) {
+                    break
+                }
+                if (!running.load()) {
+                    try {
+                        socket.close()
+                    } catch (e: Exception) {}
+                    break
+                }
                 accepted.fetchAdd(1)
+                synchronized(clientsMutex) {
+                    clients.add(socket)
+                }
                 // 每条连接独立线程：否则并发测试会被服务端的串行 accept 掩盖
                 spawn {
-                    try (client = socket) {
-                        serveConnection(client)
+                    try {
+                        serveConnection(socket)
+                    } catch (e: Exception) {
+                    } finally {
+                        closed.fetchAdd(1)
+                        try {
+                            socket.close()
+                        } catch (e: Exception) {}
                     }
                 }
             }
@@ -153,7 +183,99 @@ public class TestFakeRedis {
     }
 
     public func close(): Unit {
-        running = false
-        server.close()
+        synchronized(clientsMutex) {
+            if (!running.load()) {
+                return
+            }
+            running.store(false)
+        }
+        try {
+            server.close()
+        } catch (e: Exception) {
+        }
+        let snapshot = ArrayList<TcpSocket>()
+        synchronized(clientsMutex) {
+            for (c in clients) {
+                snapshot.add(c)
+            }
+            clients.clear()
+        }
+        for (c in snapshot) {
+            try {
+                c.close()
+            } catch (e: Exception) {
+            }
+        }
+    }
+}
+
+/**
+ * 测试用异步结果采集器：区分“未完成 / 返回 None / 抛异常”，超时时显式报错，
+ * 避免用空串或固定 sleep 猜测后台线程状态。
+ */
+public class TestCollector<T> {
+    private let mutex = Mutex()
+    private var finished = false
+    private var value: ?T = None
+    private var failure: ?Exception = None
+
+    public init() {}
+
+    public func run(body: () -> T): Unit {
+        spawn {
+            try {
+                let v = body()
+                synchronized(mutex) {
+                    value = Some(v)
+                    finished = true
+                }
+            } catch (e: Exception) {
+                synchronized(mutex) {
+                    failure = Some(e)
+                    finished = true
+                }
+            }
+        }
+    }
+
+    public func await(timeout!: Duration = 2 * Duration.second): T {
+        let deadline = MonoTime.now() + timeout
+        while (true) {
+            var done = false
+            var err: ?Exception = None
+            var v: ?T = None
+            synchronized(mutex) {
+                done = finished
+                err = failure
+                v = value
+            }
+            if (done) {
+                if (let Some(e) <- err) {
+                    throw e
+                }
+                match (v) {
+                    case Some(x) => return x
+                    case None => throw RedisErrorException("async task produced no value")
+                }
+            }
+            if (MonoTime.now() >= deadline) {
+                throw RedisErrorException("timeout waiting for async task result")
+            }
+            sleep(5 * Duration.millisecond)
+        }
+        throw RedisErrorException("unreachable")
+    }
+}
+
+/** 按 tag 返回固定 GET/KEYS 结果的测试 handler（主从读分流用例共用）。 */
+public func testHandlerByTag(tag: String, keysTag!: ?String = None): (String, ArrayList<String>) -> String {
+    let kt = keysTag ?? tag
+    return { c: String, _: ArrayList<String> =>
+        if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+        else if (c == "PING") { "+PONG\r\n" }
+        else if (c == "GET") { "$1\r\n" + tag + "\r\n" }
+        else if (c == "SET") { "+OK\r\n" }
+        else if (c == "KEYS") { "*1\r\n$1\r\n" + kt + "\r\n" }
+        else { "+OK\r\n" }
     }
 }

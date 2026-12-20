@@ -19,6 +19,12 @@ import std.collection.ArrayList
 import fountain::f_base.UnsafeBytes
 import fountain::f_redis.exception.RedisErrorException
 
+internal const MAX_RESP_LINE: Int64 = 1024 * 1024
+internal const MAX_RESP_AGGREGATE: Int64 = 1024 * 1024
+internal const MAX_RESP_DEPTH: Int64 = 128
+internal const MAX_RESP_BUFFER: Int64 = 512 * 1024 * 1024
+internal const MAX_RESP_BULK: Int64 = 64 * 1024 * 1024
+
 /** 帧尚未收完整：内部信号，不对外抛出。 */
 internal class IncompleteFrame <: Exception {
     init() {
@@ -34,15 +40,19 @@ internal class IncompleteFrame <: Exception {
 internal class Resp2Decoder <: FrameDecoder {
     private var buf = ArrayList<Byte>()
     private var pos: Int64 = 0
+    private var depth: Int64 = 0
 
     init() {}
 
     /** 追加字节（可多次调用以模拟分片到达）。 */
     public func feed(bytes: Array<Byte>): Unit {
+        if (Int64(buf.size) + Int64(bytes.size) > MAX_RESP_BUFFER) {
+            throw RedisErrorException("RESP buffer exceeds limit")
+        }
         buf.add(all: bytes)
     }
 
-    /** 取下一个完整帧；缓冲区不足时返回 None 且不消耗任何字节。 */
+    /** 取下一个完整帧；缓冲区不足时返回 None 且不消耗任何字节；协议错误回滚位置并抛出。 */
     public func next(): ?Reply {
         let save = pos
         try {
@@ -52,6 +62,9 @@ internal class Resp2Decoder <: FrameDecoder {
         } catch (e: IncompleteFrame) {
             pos = save
             return None
+        } catch (e: Exception) {
+            pos = save
+            throw e
         }
     }
 
@@ -67,29 +80,41 @@ internal class Resp2Decoder <: FrameDecoder {
         if (pos >= buf.size) {
             throw IncompleteFrame()
         }
-        let prefix = Int64(buf[pos])
-        pos += 1
-        if (prefix == 43) { // '+'
-            return ReplySimple(readLine())
+        if (depth >= MAX_RESP_DEPTH) {
+            throw RedisErrorException("RESP nesting depth exceeds limit")
         }
-        if (prefix == 45) { // '-'
-            return ReplyError(readLine())
+        depth += 1
+        try {
+            let prefix = Int64(buf[pos])
+            pos += 1
+            if (prefix == 43) { // '+'
+                return ReplySimple(readLine())
+            }
+            if (prefix == 45) { // '-'
+                return ReplyError(readLine())
+            }
+            if (prefix == 58) { // ':'
+                return ReplyInteger(parseNumber(readLine()))
+            }
+            if (prefix == 36) { // '$'
+                return parseBulk()
+            }
+            if (prefix == 42) { // '*'
+                return parseArray()
+            }
+            throw RedisErrorException("unsupported RESP2 prefix: ${prefix}")
+        } finally {
+            depth -= 1
         }
-        if (prefix == 58) { // ':'
-            return ReplyInteger(parseNumber(readLine()))
-        }
-        if (prefix == 36) { // '$'
-            return parseBulk()
-        }
-        if (prefix == 42) { // '*'
-            return parseArray()
-        }
-        throw RedisErrorException("unsupported RESP2 prefix: ${prefix}")
     }
 
     private func readLine(): String {
         var i = pos
+        let limit = pos + MAX_RESP_LINE
         while (i + 1 < buf.size) {
+            if (i > limit) {
+                throw RedisErrorException("RESP line exceeds limit")
+            }
             if (buf[i] == 13 && buf[i + 1] == 10) {
                 let bytes = slice(pos, i)
                 pos = i + 2
@@ -104,37 +129,29 @@ internal class Resp2Decoder <: FrameDecoder {
         return buf[start..end].toArray()
     }
 
-    /** 十进制解析：RESP 的整数/长度都是纯十进制，手写解析避免依赖 std 的转换入口。 */
     private func parseNumber(text: String): Int64 {
-        let bytes = text.unsafeBytes()
-        var i = 0
-        var sign: Int64 = 1
-        if (bytes.size > 0 && bytes[0] == 45) { // '-'
-            sign = -1
-            i = 1
+        match (parseRespInt(text)) {
+            case Some(v) => return v
+            case None => throw RedisErrorException("invalid integer in RESP frame: ${text}")
         }
-        if (i >= bytes.size) {
-            throw RedisErrorException("invalid integer in RESP frame: ${text}")
-        }
-        var value: Int64 = 0
-        while (i < bytes.size) {
-            let c = Int64(bytes[i])
-            if (c < 48 || c > 57) {
-                throw RedisErrorException("invalid integer in RESP frame: ${text}")
-            }
-            value = value * 10 + (c - 48)
-            i += 1
-        }
-        return value * sign
     }
 
     private func parseBulk(): Reply {
         let len = parseNumber(readLine())
-        if (len < 0) {
+        if (len == -1) {
             return ReplyNull()
+        }
+        if (len < -1) {
+            throw RedisErrorException("invalid bulk length: ${len}")
+        }
+        if (len > MAX_RESP_BULK) {
+            throw RedisErrorException("RESP bulk length exceeds limit: ${len}")
         }
         if (pos + len + 2 > buf.size) {
             throw IncompleteFrame()
+        }
+        if (Int64(buf[pos + len]) != 13 || Int64(buf[pos + len + 1]) != 10) {
+            throw RedisErrorException("RESP bulk body missing CRLF")
         }
         let body = slice(pos, pos + len)
         pos = pos + len + 2
@@ -143,9 +160,19 @@ internal class Resp2Decoder <: FrameDecoder {
 
     private func parseArray(): Reply {
         let n = parseNumber(readLine())
-        if (n < 0) {
+        if (n == -1) {
             return ReplyNull()
         }
-        return ReplyArray(ArrayList<Reply>(n) { _ => parse() })
+        if (n < -1) {
+            throw RedisErrorException("invalid array length: ${n}")
+        }
+        if (n > MAX_RESP_AGGREGATE) {
+            throw RedisErrorException("RESP array length exceeds limit: ${n}")
+        }
+        let items = ArrayList<Reply>()
+        for (_ in 0..n) {
+            items.add(parse())
+        }
+        return ReplyArray(items)
     }
 }

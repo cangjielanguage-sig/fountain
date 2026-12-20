@@ -45,13 +45,40 @@
 
 > 首轮 apply 后 `opsx-verify` 复核结果：1 CRITICAL / 10 WARNING / 2 SUGGESTION（V1–V13，见 design §2.6）。按 TDD 先补失败用例再修复，跑绿才勾选。
 
-- [ ] T6.1 [严重] `MultiPoolCommand` 阻塞分流：`tsRead`/`xread`/`xreadgroup` 在 `blockMilliseconds` 为 `Some` 时改走独立阻塞池路径（保留多键同节点校验），补单测断言阻塞命令不占用普通池（V1）
-- [ ] T6.2 [一般] 写键标记与外部键校验纠错：`MasterSlavePoolCommand`/`MultiMasterSlavePoolCommand` 的 `cmsMerge` 仅标记目标键 `key`、不标记只读源键；`jsonMset` 在支持的池（`ClientPool`/`MasterSlavePool`）标记全部 triplet 首项键；Cluster/`MultiPool`/`MultiMasterSlavePool` 的 `sort`/`sortStore` 将 `BY`/`GET` 外部键纳入同槽/同节点校验；补回归用例（V2, V3）
-- [ ] T6.3 [一般] Sentinel 锁粒度与周期参数：`refreshShard`/`shard` 降级重探测/`rebuildLocked`/`close` 的网络探活、建池与旧池关闭移出 `poolMutex`（构造新池→原子替换→锁外关闭旧池）；`periodicRefreshInterval` 改为构造参数（默认 30s）并透传门面/静态工厂；补并发刷新/关闭、周期刷新与配置透传用例（V4, V7）
-- [ ] T6.4 [一般] 协议与订阅边界：清理剩余静默降级转换（`convert.cj` 等 `?? ""`、null 跳过、奇数长度丢尾，仅保留文档化的 `asStringOrEmpty` 例外）；`MultiSubscription` 暴露 `droppedCount()` 并补有界队列丢弃用例；RESP2 `parseBulk` 增加显式 bulk 长度上限并在等待数据前拒绝；补超限/丢弃用例（V5, V6）
-- [ ] T6.5 [一般] 文档示例与测试清理：修正 `README.md`/`README_en.md`/`docs/09` 的 `single.set("k","v")` 示例（`Command` 接口不声明默认值，改为显式传命名参数或具体客户端变量）并编译核对；测试关键路径补 `try/finally` 清理（假服务端/池/监听 socket）与失败路径；补 Cluster 从节点变更/MOVED、RESP 边界、Sentinel 刷新/关闭、Command 委派等回归缺口（V8, V9, V10）
-- [ ] T6.6 [轻微] 静态清理与文档对齐：移除 `single_client.cj` 重复 import；处理 `ClusterClient.kickUnavailable` 死字段（按门面契约生效或移除并统一提示）；同步 `docs/08`（及 `docs/01`/`docs/07`）中 `PushFrame` 公开可见性与 `Reply`/`rawExecute` 返回 `PendingReply` 的描述（V11, V12, V13）
-- [ ] T6.7 复核验收：全量 `cjpm test`、真实 Redis 8 冒烟、`gen_commands.py --check`/`--check-cj`/`--check-snapshot` 全绿；重跑 `opsx-verify` 确认 CRITICAL 清零、WARNING 收敛；同步 `f_redis/doc/spec/f-redis-review-fixes/`
+- [x] T6.1 [严重] `MultiPoolCommand` 阻塞分流：`tsRead`/`xread`/`xreadgroup` 在 `blockMilliseconds` 为 `Some` 时改走独立阻塞池路径（保留多键同节点校验），补单测断言阻塞命令不占用普通池（V1）
+- [x] T6.2 [一般] 写键标记与外部键校验纠错：`MasterSlavePoolCommand`/`MultiMasterSlavePoolCommand` 的 `cmsMerge` 仅标记目标键 `key`、不标记只读源键；`jsonMset` 在支持的池（`ClientPool`/`MasterSlavePool`）标记全部 triplet 首项键；Cluster/`MultiPool`/`MultiMasterSlavePool` 的 `sort`/`sortStore` 将 `BY`/`GET` 外部键纳入同槽/同节点校验；补回归用例（V2, V3）
+- [x] T6.3 [一般] Sentinel 锁粒度与周期参数：`refreshShard`/`shard` 降级重探测/`rebuildLocked`/`close` 的网络探活、建池与旧池关闭移出 `poolMutex`（构造新池→原子替换→锁外关闭旧池）；`periodicRefreshInterval` 改为构造参数（默认 30s）并透传门面/静态工厂；补并发刷新/关闭、周期刷新与配置透传用例（V4, V7）
+- [x] T6.4 [一般] 协议与订阅边界：清理剩余静默降级转换（`convert.cj` 等 `?? ""`、null 跳过、奇数长度丢尾，仅保留文档化的 `asStringOrEmpty` 例外）；`MultiSubscription` 暴露 `droppedCount()` 并补有界队列丢弃用例；RESP2 `parseBulk` 增加显式 bulk 长度上限并在等待数据前拒绝；补超限/丢弃用例（V5, V6）
+- [x] T6.5 [一般] 文档示例与测试清理：修正 `README.md`/`README_en.md`/`docs/09` 的 `single.set("k","v")` 示例（`Command` 接口不声明默认值，改为显式传命名参数或具体客户端变量）并编译核对；测试关键路径补 `try/finally` 清理（假服务端/池/监听 socket）与失败路径；补 Cluster 从节点变更/MOVED、RESP 边界、Sentinel 刷新/关闭、Command 委派等回归缺口（V8, V9, V10）
+- [x] T6.6 [轻微] 静态清理与文档对齐：移除 `single_client.cj` 重复 import；处理 `ClusterClient.kickUnavailable` 死字段（按门面契约生效或移除并统一提示）；同步 `docs/08`（及 `docs/01`/`docs/07`）中 `PushFrame` 公开可见性与 `Reply`/`rawExecute` 返回 `PendingReply` 的描述（V11, V12, V13）
+- [x] T6.7 复核验收：全量 `cjpm test`、真实 Redis 8 冒烟、`gen_commands.py --check`/`--check-cj`/`--check-snapshot` 全绿；重跑 `opsx-verify` 确认 CRITICAL 清零、WARNING 收敛；同步 `f_redis/doc/spec/f-redis-review-fixes/`
+
+## 7. verify 第二轮复核修复（W1–W9）
+
+> 第二轮 apply 后 `opsx-verify` 复核结果：2 CRITICAL / 6 WARNING / 1 SUGGESTION。按 TDD 先补失败用例再修复，跑绿才勾选。
+
+- [x] T7.1 [严重] 修复恒真负向解码用例：`Resp2Decoder_test.cj` / `Resp3Decoder_test.cj` 的非法前缀用例只捕获并断言 `RedisErrorException`（含期望消息），`@Fail` 移出 `try` 或改用标志位，确保解码器不抛错时用例失败（W1）
+- [x] T7.2 [严重] 修复 `ErrorPropagation_test` 虚假覆盖与资源泄漏：假服务端脚本分离为「成功握手（HELLO+PONG）+ 指定命令错误帧」，保留并 `try/finally` 关闭 `server`，断言命令路径确实执行且错误来自命令帧（W2）
+- [x] T7.3 [一般] 关键路径测试补 `try/finally` 清理：覆盖 `Subscription_test`、`CommandWire_test`、`ConnectTimeout_test`、`MultiPoolTopology_test`、`Broadcast_test`、`ConcurrentBroadcast_test`、`ClientPoolBlocking_test`、`SingleClient_test` 等创建 socket/池/订阅/`Resp` 的用例，并补失败路径清理断言（W3）
+- [x] T7.4 [一般] 文档与实现/统计同步：`docs/01`/`docs/04` 对象模型（`SinglePool`/`MasterSlaveClient`/`PoolOptions`）；`docs/07`/`docs/08` 的 `retryOnWrite` 标为未实现例外或移除；`docs/README` 计数；`docs/08` 代码示例 `timeout!: ?Duration = None`；`docs/03/json.md` 待核定计数与返回列；README/README_en 测试数（292=274+18）及公开能力（`KeyIterator`、`Redis.broadcast`、`StaticSentinelClient`、事件监听、手动可用性开关）（W4）
+- [x] T7.5 [一般] 转换器严格化：`value/convert.cj` 的 `lenientText` 对 `ReplyNull`/不支持形状改抛 `RedisErrorException`（或为扁平映射/搜索结果/地理/流/ACL/延迟路径提供严格文本 helper 并替换）；补 `asFlatMap`/`asStringIntMap` 的 null 与奇数长度回归（W5）
+- [x] T7.6 [一般] RESP3 double 数字位数上限：`resp/number_text.cj` 的 `parseRespDouble` 增加最大尾数数字位数常量并在累加时立即拒绝，抛 `RedisErrorException`；补超长尾数/前导零/指数边界测试（W6）
+- [x] T7.7 [一般] 推送分发在池入口补全：`ClientPool` 补 `droppedPushCount()`（覆盖主/阻塞/销毁连接或按设计主池）并在各池 `Command` 委派（或 `ClientPool` 公开入口）暴露 `onPush`/`droppedPushCount`，同步 design/docs/08；补 `SingleClient`/`ClientPool` 的 `CLIENT TRACKING` 推送接线用例（W7）
+- [x] T7.8 [一般] 场景回归补齐：IPv6/端口边界（`parseNodeAddress`/`parsePort`）、`Handshake_test` user-only 回落、Sentinel 假死超时轮转与多主 `kickUnavailable=false` 保留环位、Cluster 种子 `CLUSTER SLOTS` 异常关闭临时 `Resp`、高频带超时命令线程数不线性增长、`Subscription` 队列上限/丢弃计数/并发订阅与关闭、`MasterSlavePool` 并发 `switchActive` 借还、`Resp` 写失败后 `close` 幂等（W8）
+- [x] T7.9 [轻微] `ring/aggregate.cj` 的 `MergeMode.AllTrue` 更名（`Sum`/`HitCount`）或删除未用模式并同步注释与 `Aggregate_test` 用例名（W9）
+- [x] T7.10 复核验收：全量 `cjpm test`、真实 Redis 8 冒烟、`gen_commands.py --check`/`--check-cj`/`--check-snapshot` 全绿；重跑 `opsx-verify` 确认 CRITICAL 清零、WARNING 收敛；同步 doc/spec 副本
+
+## 8. 场景覆盖与集成清理（第三次复核）
+
+> 第二轮复核后再次 `opsx-verify`：CRITICAL 0、6 WARNING（场景用例覆盖不足 + 集成冒烟无 finally）、1 SUGGESTION（文档追溯）。按 TDD 补齐，跑绿才勾选。
+
+- [x] T8.1 补「多组重复参数」线协议断言：`geoadd`/`jsonMset`/`tsMadd` 一次携带全部组（在 `CommandWire_test` 或 `Command_test`）
+- [x] T8.2 补「互斥选项」用例：`SET NX/XX`、`BLMOVE LEFT/RIGHT`、`BITOP` 多操作符均抛 `RedisErrorException`
+- [x] T8.3 补「毫秒超时与特殊令牌」编码断言：`wait`/`waitaof`/`migrate`/`ftAggregate(timeout:)`/`tsAdd(duplicatePolicyBLOCK:)`
+- [x] T8.4 补「LCS 多形态回复」用例：`lcs(..., len: true)` 与 `idx: true` 经 `PendingReply` 正确读取
+- [x] T8.5 补「协议解析中途失败」Resp 层用例：假服务端返回畸形帧后 `Resp.isClosed()` 为真且再次 `execute` 抛 `ConnectionException`
+- [x] T8.6 `RealRedisSmoke_test.cj` 的 18 个集成用例统一补 `try/finally` 资源清理（或抽取清理 helper）
+- [x] T8.7 复核验收：全量 `cjpm test`、真实 Redis 8 冒烟、生成器三项 `--check` 全绿；重跑 `opsx-verify` 确认 WARNING 收敛；同步 doc/spec 副本
 
 ## 问题编号映射表
 
@@ -253,3 +280,17 @@
 | V11 | 轻微 | `single_client.cj` 重复 import | T6.6 |
 | V12 | 轻微 | `ClusterClient.kickUnavailable` 死字段 | T6.6 |
 | V13 | 轻微 | `docs/08` 中 `PushFrame` 可见性描述与公开 API 不符 | T6.6 |
+
+## verify 第二轮复核问题映射表（W1–W9）
+
+| 编号 | 级别 | 问题摘要 | 主任务 |
+| --- | --- | --- | --- |
+| W1 | 严重(CRITICAL) | 负向解码用例恒真（`Exception` 吞 `@Fail`） | T7.1 |
+| W2 | 严重(CRITICAL) | `ErrorPropagation_test` 虚假覆盖且泄漏假服务端 | T7.2 |
+| W3 | 一般 | 关键路径测试缺 `try/finally` 清理（35/49 文件） | T7.3 |
+| W4 | 一般 | docs/01/03/04/07/08/README 与实现/统计不一致 | T7.4 |
+| W5 | 一般 | `lenientText` null 静默降级违反严格转换契约 | T7.5 |
+| W6 | 一般 | `parseRespDouble` 缺尾数位数上限 | T7.6 |
+| W7 | 一般 | 池入口推送分发不完整（`ClientPool.droppedPushCount`/委派缺失） | T7.7 |
+| W8 | 一般 | 多处规格场景缺针对性测试 | T7.8 |
+| W9 | 轻微 | `MergeMode.AllTrue` 命名与 Sum 语义不符 | T7.9 |

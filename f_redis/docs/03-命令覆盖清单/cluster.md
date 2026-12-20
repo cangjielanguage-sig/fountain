@@ -13,7 +13,7 @@
 | `CLUSTER` | `cluster` | `CLUSTER <见官方文档>` | Depends on subcommand. | `— · —` | `T`（待核定） | 3.0.0 |
 | `CLUSTER ADDSLOTS` | `clusterAddslots` | `CLUSTER ADDSLOTS slot ...` | O(N) where N is the total number of hash slo… | `A · —` | `Bool` | 3.0.0 |
 | `CLUSTER ADDSLOTSRANGE` | `clusterAddslotsrange` | `CLUSTER ADDSLOTSRANGE start-slot end-slot ...` | O(N) where N is the total number of the slot… | `A · —` | `Bool` | 7.0.0 |
-| `CLUSTER BUMPEPOCH` | `clusterBumpepoch` | `CLUSTER BUMPEPOCH <见官方文档>` | O(1) | `A · —` | `Bool` | 3.0.0 |
+| `CLUSTER BUMPEPOCH` | `clusterBumpepoch` | `CLUSTER BUMPEPOCH <见官方文档>` | O(1) | `A · —` | `String` | 3.0.0 |
 | `CLUSTER COUNT-FAILURE-REPORTS` | `clusterCountFailureReports` | `CLUSTER COUNT-FAILURE-REPORTS node-id` | O(N) where N is the number of failure reports | `A · —` | `Int64` | 3.0.0 |
 | `CLUSTER COUNTKEYSINSLOT` | `clusterCountkeysinslot` | `CLUSTER COUNTKEYSINSLOT slot` | O(1) | `— · —` | `Int64` | 3.0.0 |
 | `CLUSTER DELSLOTS` | `clusterDelslots` | `CLUSTER DELSLOTS slot ...` | O(N) where N is the total number of hash slo… | `A · —` | `Bool` | 3.0.0 |
@@ -24,7 +24,7 @@
 | `CLUSTER GETKEYSINSLOT` | `clusterGetkeysinslot` | `CLUSTER GETKEYSINSLOT slot count` | O(N) where N is the number of requested keys | `— · —` | `ArrayList<String>` | 3.0.0 |
 | `CLUSTER HELP` | `clusterHelp` | `CLUSTER HELP <见官方文档>` | O(1) | `— · —` | `ArrayList<String>` | 5.0.0 |
 | `CLUSTER INFO` | `clusterInfo` | `CLUSTER INFO <见官方文档>` | O(1) | `— · —` | `String` | 3.0.0 |
-| `CLUSTER KEYSLOT` | `clusterKeyslot` | `CLUSTER KEYSLOT key` | O(N) where N is the number of bytes in the key | `— · —` | `String` | 3.0.0 |
+| `CLUSTER KEYSLOT` | `clusterKeyslot` | `CLUSTER KEYSLOT key` | O(N) where N is the number of bytes in the key | `— · —` | `Int64` | 3.0.0 |
 | `CLUSTER LINKS` | `clusterLinks` | `CLUSTER LINKS <见官方文档>` | O(N) where N is the total number of Cluster… | `— · —` | `T`（待核定） | 7.0.0 |
 | `CLUSTER MEET` | `clusterMeet` | `CLUSTER MEET ip port [cluster-bus-port]` | O(1) | `A · —` | `Bool` | 3.0.0 |
 | `CLUSTER MIGRATION` | `clusterMigration` | `CLUSTER MIGRATION IMPORT start-slot end-slot ... \| CANCEL ID task-id \| ALL \| STATUS [ID task-id] \| ALL` | O(N) where N is the total number of the slot… | `A · —` | `T`（待核定） | 8.4.0 |
@@ -54,7 +54,7 @@ public interface ClusterCommand {
     func cluster(args: Array<String>): T  // 返回类型待核定
     func clusterAddslots(slots: Array<Int64>): Bool
     func clusterAddslotsrange(startSlots: Array<(Int64, Int64)>): Bool
-    func clusterBumpepoch(): Bool
+    func clusterBumpepoch(): String
     func clusterCountFailureReports(nodeId: String): Int64
     func clusterCountkeysinslot(slot: Int64): Int64
     func clusterDelslots(slots: Array<Int64>): Bool
@@ -65,7 +65,7 @@ public interface ClusterCommand {
     func clusterGetkeysinslot(slot: Int64, count: Int64): ArrayList<String>
     func clusterHelp(): ArrayList<String>
     func clusterInfo(): String
-    func clusterKeyslot(key: String): String
+    func clusterKeyslot(key: String): Int64
     func clusterLinks(): T  // 返回类型待核定
     func clusterMeet(ip: String, port: Int64, clusterBusPort!: ?Int64 = None): Bool
     func clusterMigration(
@@ -102,7 +102,8 @@ public interface ClusterCommand {
     ): T  // 返回类型待核定
     func clusterSlots(): ArrayList<ClusterSlot>
     func clusterSyncslots(
-        taskIds!: Array<(String, String)> = [],
+        syncTaskId!: ?String = None,
+        syncStartSlots!: Array<(Int64, Int64)> = [],
         rdbchannelTaskId!: ?String = None,
         snapshotEof!: Bool = false,
         streamEof!: Bool = false,

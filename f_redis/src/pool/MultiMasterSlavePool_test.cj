@@ -1,7 +1,22 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.pool
 
 import fountain::f_redis.config.EndpointConfig
-import fountain::f_redis.exception.UnavailableNodeException
+import fountain::f_redis.exception.{CrossSlotException, UnavailableNodeException}
 import std.collection.ArrayList
 import std.sync.*
 import std.time.*
@@ -188,5 +203,76 @@ public class MultiMasterSlavePool_test {
         mA.close()
         sA.close()
         mB.close()
+    }
+
+    /** V2：CMS.MERGE 只标记目标键，不标记只读源键。 */
+    @TestCase
+    public func cmsMergeMarksOnlyDestinationKey(): Unit {
+        let mA = TestFakeRedis(handlerFor("A"))
+        let mB = TestFakeRedis(handlerFor("B"))
+        let shards: Array<(EndpointConfig, Array<EndpointConfig>)> = [
+            (EndpointConfig("127.0.0.1", mA.port), []),
+            (EndpointConfig("127.0.0.1", mB.port), [])
+        ]
+        let pool = MultiMasterSlavePool(shards, initSize: 0, minSize: 0, maxSize: 2,
+                                        commandTimeout: Some(1 * Duration.second))
+        let peerA = "127.0.0.1:" + mA.port.toString()
+        let key1 = firstKeyFor(pool, peerA, "cm1:")
+        var key2 = ""
+        for (i in 0..1000) {
+            let k = "cm2:" + i.toString()
+            if (pool.peerOf(k) == peerA && k != key1) {
+                key2 = k
+                break
+            }
+        }
+        @Assert(true, key1.size > 0 && key2.size > 0)
+        try {
+            @Assert(true, pool.cmsMerge(key1, [key2]))
+            @Assert(true, pool.masters[peerA].hasPendingWrite(key1))
+            @Assert(false, pool.masters[peerA].hasPendingWrite(key2))
+        } finally {
+            pool.close()
+            mA.close()
+            mB.close()
+        }
+    }
+
+    /** V3：SORT BY/GET 外部键跨分片时在发送前拒绝。 */
+    @TestCase
+    public func sortExternalKeysAreValidatedAcrossShards(): Unit {
+        let mA = TestFakeRedis(handlerFor("A"))
+        let mB = TestFakeRedis(handlerFor("B"))
+        let shards: Array<(EndpointConfig, Array<EndpointConfig>)> = [
+            (EndpointConfig("127.0.0.1", mA.port), []),
+            (EndpointConfig("127.0.0.1", mB.port), [])
+        ]
+        let pool = MultiMasterSlavePool(shards, initSize: 0, minSize: 0, maxSize: 2,
+                                        commandTimeout: Some(1 * Duration.second))
+        let peerA = "127.0.0.1:" + mA.port.toString()
+        let peerB = "127.0.0.1:" + mB.port.toString()
+        let keyA = firstKeyFor(pool, peerA, "sxa:")
+        let keyB = firstKeyFor(pool, peerB, "sxb:")
+        @Assert(true, keyA.size > 0 && keyB.size > 0)
+        try {
+            var rejected = false
+            try {
+                let _ = pool.sort(keyA, byPattern: Some(keyB + "->f"))
+            } catch (e: CrossSlotException) {
+                rejected = true
+            }
+            @Assert(true, rejected)
+            rejected = false
+            try {
+                let _ = pool.sortStore(keyA, keyA, getPatterns: [keyB + "->f"])
+            } catch (e: CrossSlotException) {
+                rejected = true
+            }
+            @Assert(true, rejected)
+        } finally {
+            pool.close()
+            mA.close()
+            mB.close()
+        }
     }
 }

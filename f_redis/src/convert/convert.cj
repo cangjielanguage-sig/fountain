@@ -44,7 +44,18 @@ protected func asString(reply: Reply): ?String {
     if (let v: ReplyVerbatim <- reply) {
         return Some(v.text)
     }
+    if (let n: ReplyBigNumber <- reply) {
+        return Some(n.text)
+    }
     throw unexpected("string", reply)
+}
+
+/** 严格取字符串：空值或非字符串一律抛错（不得静默降级为空串）。 */
+private func stringOf(reply: Reply, what: String): String {
+    match (asString(reply)) {
+        case Some(s) => return s
+        case None => throw RedisErrorException("${what} must not be null")
+    }
 }
 
 /** 同 `asString`，但空值给空串（少数命令把"无值"视作空串上报）。 */
@@ -66,7 +77,23 @@ protected func asInt(reply: Reply): Int64 {
         return i.value
     }
     if (let b: ReplyBulk <- reply) {
-        return parseI64(String.fromUtf8(b.bytes))
+        let text = String.fromUtf8(b.bytes)
+        match (parseRespInt(text)) {
+            case Some(v) => return v
+            case None => throw RedisErrorException("invalid integer: ${text}")
+        }
+    }
+    if (let b: ReplyBigNumber <- reply) {
+        match (parseRespInt(b.text)) {
+            case Some(v) => return v
+            case None => throw RedisErrorException("invalid integer: ${b.text}")
+        }
+    }
+    if (let s: ReplySimple <- reply) {
+        match (parseRespInt(s.text)) {
+            case Some(v) => return v
+            case None => throw RedisErrorException("invalid integer: ${s.text}")
+        }
     }
     throw unexpected("integer", reply)
 }
@@ -79,13 +106,31 @@ protected func asFloat(reply: Reply): Float64 {
     if (let d: ReplyDouble <- reply) {
         return d.value
     }
+    var text = ""
+    var hasText = false
     if (let b: ReplyBulk <- reply) {
-        return parseF64(String.fromUtf8(b.bytes))
+        text = String.fromUtf8(b.bytes)
+        hasText = true
+    } else if (let s: ReplySimple <- reply) {
+        text = s.text
+        hasText = true
+    } else if (let n: ReplyBigNumber <- reply) {
+        text = n.text
+        hasText = true
+    } else if (let v: ReplyVerbatim <- reply) {
+        text = v.text
+        hasText = true
+    }
+    if (hasText) {
+        match (parseRespDouble(text)) {
+            case Some(v) => return v
+            case None => throw RedisErrorException("invalid double: ${text}")
+        }
     }
     throw unexpected("double", reply)
 }
 
-/** 状态/整数 → `Bool`：`OK`、1 为真；空值与 0 为假。 */
+/** 状态/整数 → `Bool`：`OK`、`1`、`true` 为真；空值、`0`、`NO`、`false` 为假。 */
 protected func asBool(reply: Reply): Bool {
     if (reply.isNull()) {
         return false
@@ -97,22 +142,44 @@ protected func asBool(reply: Reply): Bool {
         return i.value != 0
     }
     if (let s: ReplySimple <- reply) {
-        return s.text != ""
+        return truthyText(s.text)
+    }
+    if (let b: ReplyBulk <- reply) {
+        return truthyText(String.fromUtf8(b.bytes))
+    }
+    if (let v: ReplyVerbatim <- reply) {
+        return truthyText(v.text)
+    }
+    if (let n: ReplyBigNumber <- reply) {
+        return truthyText(n.text)
     }
     throw unexpected("boolean", reply)
 }
 
-/** 数组/集合 → `ArrayList<String>`，跳过空值元素。 */
+private func truthyText(text: String): Bool {
+    let t = text.trimAscii().toAsciiUpper()
+    if (t == "" || t == "0" || t == "FALSE" || t == "NO" || t == "NIL") {
+        return false
+    }
+    match (parseRespInt(t)) {
+        case Some(v) => return v != 0
+        case None => ()
+    }
+    return true
+}
+
+/** 数组/集合 → `ArrayList<String>`；空值元素违反契约（可空数组用 `asOptStringList`）。 */
 protected func asStringList(reply: Reply): ArrayList<String> {
     let out = ArrayList<String>()
     for (item in itemsOf(reply)) {
-        if (item.isNull()) {
-            continue
-        }
         if (let b: ReplyBulk <- item) {
             out.add(String.fromUtf8(b.bytes))
         } else if (let s: ReplySimple <- item) {
             out.add(s.text)
+        } else if (let v: ReplyVerbatim <- item) {
+            out.add(v.text)
+        } else if (let n: ReplyBigNumber <- item) {
+            out.add(n.text)
         } else {
             throw unexpected("string element", item)
         }
@@ -125,8 +192,8 @@ protected func asStringMap(reply: Reply): HashMap<String, String> {
     let out = HashMap<String, String>()
     if (let m: ReplyMap <- reply) {
         for (kv in m.pairs) {
-            let key = asString(kv[0]) ?? ""
-            let value = asString(kv[1]) ?? ""
+            let key = stringOf(kv[0], "map key")
+            let value = stringOf(kv[1], "map value")
             out[key] = value
         }
         return out
@@ -151,10 +218,57 @@ protected func asScoredPairs(reply: Reply): ArrayList<(String, Float64)> {
             if (pair.items.size != 2) {
                 throw RedisErrorException("scored pair must have 2 elements, got ${pair.items.size}")
             }
-            out.add((asString(pair.items[0]) ?? "", asFloat(pair.items[1])))
+            out.add((stringOf(pair.items[0], "scored member"), asFloat(pair.items[1])))
         } else {
             throw unexpected("scored pair", item)
         }
+    }
+    return out
+}
+
+/** `CLIENT KILL`：旧格式返回 Simple `OK`，新格式返回整数；统一转成计数。 */
+protected func asClientKill(reply: Reply): Int64 {
+    if (let s: ReplySimple <- reply) {
+        if (s.text.toAsciiUpper() == "OK") {
+            return 1
+        }
+    }
+    return asInt(reply)
+}
+
+/** `SET`：普通返回 `OK`，带 `GET` 返回旧值或 nil；非空值视为真。 */
+protected func asSetResult(reply: Reply): Bool {
+    if (reply.isNull()) {
+        return false
+    }
+    if (let b: ReplyBool <- reply) {
+        return b.value
+    }
+    if (let i: ReplyInteger <- reply) {
+        return i.value != 0
+    }
+    return true
+}
+
+/**
+ * `ZRANGE*`：带 `WITHSCORES` 时回复已归一为成对序列；不带时是纯成员数组。
+ * 后者按成员名 + 0.0 分值表示，保持返回类型统一且不静默丢弃成员。
+ */
+protected func asZRange(reply: Reply): ArrayList<(String, Float64)> {
+    let items = itemsOf(reply)
+    if (items.size == 0) {
+        return ArrayList<(String, Float64)>()
+    }
+    var nested = false
+    if (let _: ReplyArray <- items[0]) {
+        nested = true
+    }
+    if (nested) {
+        return asScoredPairs(reply)
+    }
+    let out = ArrayList<(String, Float64)>()
+    for (item in items) {
+        out.add((stringOf(item, "zrange member"), 0.0))
     }
     return out
 }
@@ -202,60 +316,6 @@ private func typeName(reply: Reply): String {
         case _: ReplyPush => return "push"
         case _ => return "unknown"
     }
-}
-
-private func parseI64(text: String): Int64 {
-    let bytes = text.toArray()
-    var i = 0
-    var sign: Int64 = 1
-    if (bytes.size > 0 && bytes[0] == 45) {
-        sign = -1
-        i = 1
-    }
-    if (i >= bytes.size) {
-        throw RedisErrorException("invalid integer: ${text}")
-    }
-    var v: Int64 = 0
-    while (i < bytes.size) {
-        let c = Int64(bytes[i])
-        if (c < 48 || c > 57) {
-            throw RedisErrorException("invalid integer: ${text}")
-        }
-        v = v * 10 + (c - 48)
-        i += 1
-    }
-    return v * sign
-}
-
-private func parseF64(text: String): Float64 {
-    let bytes = text.toArray()
-    var i = 0
-    var sign: Float64 = 1.0
-    if (i < bytes.size && bytes[i] == 45) {
-        sign = -1.0
-        i += 1
-    }
-    var mantissa: Float64 = 0.0
-    var digits = 0
-    while (i < bytes.size && bytes[i] >= 48 && bytes[i] <= 57) {
-        mantissa = mantissa * 10.0 + Float64(Int64(bytes[i]) - 48)
-        digits += 1
-        i += 1
-    }
-    if (i < bytes.size && bytes[i] == 46) {
-        i += 1
-        var scale: Float64 = 0.1
-        while (i < bytes.size && bytes[i] >= 48 && bytes[i] <= 57) {
-            mantissa = mantissa + Float64(Int64(bytes[i]) - 48) * scale
-            scale = scale / 10.0
-            digits += 1
-            i += 1
-        }
-    }
-    if (digits == 0) {
-        throw RedisErrorException("invalid double: ${text}")
-    }
-    return sign * mantissa
 }
 
 /** 数组 → `ArrayList<Int64>`（`LRANGE` 的索引类、`BITCOUNT` 批量等）。 */
@@ -330,39 +390,35 @@ protected func asBytes(reply: Reply): Array<Byte> {
     throw unexpected("bulk string", reply)
 }
 
-/** `[cursor, [key...]]` → `(Int64, ArrayList<String>)`（`SCAN`/`SSCAN`/`HSCAN`）。 */
-protected func asCursorList(reply: Reply): (Int64, ArrayList<String>) {
+private func requireTwo(reply: Reply, what: String): ArrayList<Reply> {
     let items = itemsOf(reply)
     if (items.size != 2) {
-        throw RedisErrorException("cursor reply must have 2 elements, got ${items.size}")
+        throw RedisErrorException("${what} must have 2 elements, got ${items.size}")
     }
+    return items
+}
+
+/** `[cursor, [key...]]` → `(Int64, ArrayList<String>)`（`SCAN`/`SSCAN`/`HSCAN`）。 */
+protected func asCursorList(reply: Reply): (Int64, ArrayList<String>) {
+    let items = requireTwo(reply, "cursor reply")
     return (asInt(items[0]), asStringList(items[1]))
 }
 
 /** `[cursor, [[member, score]...]]` → `(Int64, ArrayList<(String, Float64)>)`（`ZSCAN`）。 */
 protected func asCursorScored(reply: Reply): (Int64, ArrayList<(String, Float64)>) {
-    let items = itemsOf(reply)
-    if (items.size != 2) {
-        throw RedisErrorException("cursor reply must have 2 elements, got ${items.size}")
-    }
+    let items = requireTwo(reply, "cursor reply")
     return (asInt(items[0]), asScoredPairs(items[1]))
 }
 
-/** `[cursor, bytes]` → `(Int64, Array<Byte>)`（`BITPOS` 的游标+字节对形态）。 */
+/** `[cursor, bytes]` → `(Int64, Array<Byte>)`（`BF.SCANDUMP`/`CF.SCANDUMP` 的游标+字节对形态）。 */
 protected func asCursorBytes(reply: Reply): (Int64, Array<Byte>) {
-    let items = itemsOf(reply)
-    if (items.size != 2) {
-        throw RedisErrorException("cursor reply must have 2 elements, got ${items.size}")
-    }
+    let items = requireTwo(reply, "cursor reply")
     return (asInt(items[0]), asBytes(items[1]))
 }
 
 /** 两个整数 → `(Int64, Int64)`。 */
 protected func asIntPair(reply: Reply): (Int64, Int64) {
-    let items = itemsOf(reply)
-    if (items.size != 2) {
-        throw RedisErrorException("pair reply must have 2 elements, got ${items.size}")
-    }
+    let items = requireTwo(reply, "pair reply")
     return (asInt(items[0]), asInt(items[1]))
 }
 
@@ -374,7 +430,7 @@ protected func asStringIntPairs(reply: Reply): ArrayList<(String, Int64)> {
         if (pair.size != 2) {
             throw RedisErrorException("pair element must have 2 elements")
         }
-        out.add((asString(pair[0]) ?? "", asInt(pair[1])))
+        out.add((stringOf(pair[0], "pair key"), asInt(pair[1])))
     }
     return out
 }
@@ -397,11 +453,8 @@ protected func asOptStringString(reply: Reply): Option<(String, String)> {
     if (reply.isNull()) {
         return None
     }
-    let items = itemsOf(reply)
-    if (items.size != 2) {
-        throw RedisErrorException("pair reply must have 2 elements, got ${items.size}")
-    }
-    return Some((asString(items[0]) ?? "", asString(items[1]) ?? ""))
+    let items = requireTwo(reply, "pair reply")
+    return Some((stringOf(items[0], "pair first"), stringOf(items[1], "pair second")))
 }
 
 /** `(String, Float64)` 可空组。 */
@@ -409,19 +462,13 @@ protected func asOptStringFloat(reply: Reply): Option<(String, Float64)> {
     if (reply.isNull()) {
         return None
     }
-    let items = itemsOf(reply)
-    if (items.size != 2) {
-        throw RedisErrorException("pair reply must have 2 elements, got ${items.size}")
-    }
-    return Some((asString(items[0]) ?? "", asFloat(items[1])))
+    let items = requireTwo(reply, "pair reply")
+    return Some((stringOf(items[0], "pair first"), asFloat(items[1])))
 }
 
 /** `HSCAN`：`[cursor, [field, value, ...]]` → `(Int64, ArrayList<(String, String)>)`。 */
 protected func asCursorPairs(reply: Reply): (Int64, ArrayList<(String, String)>) {
-    let items = itemsOf(reply)
-    if (items.size != 2) {
-        throw RedisErrorException("cursor reply must have 2 elements, got ${items.size}")
-    }
+    let items = requireTwo(reply, "cursor reply")
     let arr = itemsOf(items[1])
     if (arr.size % 2 != 0) {
         throw RedisErrorException("HSCAN element list must have even length, got ${arr.size}")
@@ -429,7 +476,7 @@ protected func asCursorPairs(reply: Reply): (Int64, ArrayList<(String, String)>)
     let out = ArrayList<(String, String)>()
     var i = 0
     while (i + 1 < arr.size) {
-        out.add((asString(arr[i]) ?? "", asString(arr[i + 1]) ?? ""))
+        out.add((stringOf(arr[i], "HSCAN field"), stringOf(arr[i + 1], "HSCAN value")))
         i += 2
     }
     return (asInt(items[0]), out)
@@ -440,11 +487,8 @@ protected func asOptKeyList(reply: Reply): ?(String, ArrayList<String>) {
     if (reply.isNull()) {
         return None
     }
-    let items = itemsOf(reply)
-    if (items.size != 2) {
-        throw RedisErrorException("LMPOP reply must have 2 elements, got ${items.size}")
-    }
-    return Some((asString(items[0]) ?? "", asStringList(items[1])))
+    let items = requireTwo(reply, "LMPOP reply")
+    return Some((stringOf(items[0], "LMPOP key"), asStringList(items[1])))
 }
 
 /** `ZMPOP`/`BZMPOP`：nil → `None`；`[key, [[member, score]...]]` → `Some`。 */
@@ -452,11 +496,8 @@ protected func asOptKeyScored(reply: Reply): ?(String, ArrayList<(String, Float6
     if (reply.isNull()) {
         return None
     }
-    let items = itemsOf(reply)
-    if (items.size != 2) {
-        throw RedisErrorException("ZMPOP reply must have 2 elements, got ${items.size}")
-    }
-    return Some((asString(items[0]) ?? "", asScoredPairs(items[1])))
+    let items = requireTwo(reply, "ZMPOP reply")
+    return Some((stringOf(items[0], "ZMPOP key"), asScoredPairs(items[1])))
 }
 
 /** `ZMSCORE`：每个成员一个分数或 nil。 */

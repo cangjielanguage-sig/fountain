@@ -6,11 +6,15 @@
 
 | 能力 | 说明 |
 |---|---|
-| 命令覆盖 | `Command` 接口 599 条命令（`SingleClient` 与各类池均实现）；`DBSIZE`/`FLUSHALL` 不在接口内，全局操作走 `broadcast(rawExecute)`；未定型/分派器命令照发原始命令并包 `PendingReply`（`ClientPool.rawExecute` 为通用逃生口） |
+| 命令覆盖 | `Command` 接口 599 条命令（`SingleClient` 与各类池均实现）；`DBSIZE`/`FLUSHALL` 不在接口内，全局操作走 `broadcast(rawExecute)`（支持多主池/多主多从池/SentinelClient/ClusterClient）；未定型/分派器命令照发原始命令并包 `PendingReply`（`ClientPool.rawExecute`/`rawExecuteBytes` 为通用逃生口） |
 | 协议 | RESP3（握手 `HELLO 3` + `PING` 校验）；兼容 RESP2 帧解析 |
 | 连接池 | 借出判活（`isAlive()`：`PING == "PONG"`）、命令抛错后**判活决定复用或关闭**、阻塞连接按需懒创建 |
 | 拓扑 | 单节点 / 主从 / 多主（一致性哈希）/ 多主多从 / Sentinel / Cluster |
-| 订阅 | `Subscription`（独立连接）、`MultiSubscription`（每节点一条，任一断开整体关闭） |
+| 订阅 | `Subscription`（独立连接，有界队列）、`MultiSubscription`（每节点一条，任一断开整体关闭）；`PubSubMessage.payload` 为二进制安全 `Array<Byte>` |
+| 键遍历 | `KeyIterator`：`MultiPool`/`MultiMasterSlavePool` 的 `keyIteratorByKeys`（一次性）与 `keyIteratorByScan`（游标分批），支持跨节点去重、`dedup` 与 `bytesNext` 二进制键 |
+| 全局广播 | `Redis.broadcast(client, command, args, allowPartial!)`：支持 `MultiPool`、`MultiMasterSlavePool`、`SentinelClient`（含静态哨兵解包）、`ClusterClient`；返回逐节点成功/失败清单 `BroadcastResult` |
+| 静态哨兵与自愈 | `Redis.sentinel(shards: Array<MasterSlaves>)` 返回 `StaticSentinelClient`（不建控制连接）；动态 `SentinelClient` 支持 `startEventListener()`/`stopEventListener()` 订阅拓扑事件并定期全量刷新，`markUnavailable(peer, unavailable!)`/`isUnavailable(peer)` 手动开关节点可用性 |
+| 推送分发 | `SingleClient` 与 `ClientPool` 公开 `onPush((PushFrame) -> Unit)` 与 `droppedPushCount(): Int64`（覆盖 RESP3 `CLIENT TRACKING` 推送；池共享计数取主池与懒建阻塞池之和） |
 | 门面 | `Redis` 静态工厂（`fountain::f_redis.facade`）+ `MasterSlaves` 值对象，统一返回 `Command`；订阅走 `Redis.subscription(cfg)` / `Redis.multiSubscription(nodes)` 独立连接句柄 |
 
 ### 命令层语义约定
@@ -50,7 +54,7 @@ sentinel.syncMaster()   // 主变更时通知主从池 switchActive
 let cluster = Redis.cluster([EndpointConfig("127.0.0.1", 7000), EndpointConfig("127.0.0.1", 7001)])
 
 // 统一按 Command 使用；用完 close
-single.set("k", "v")
+single.set("k", "v", nx: false, xx: false, ifeqValue: None, ifneValue: None, ifdeqDigest: None, ifdneDigest: None, get: false, exSeconds: None, pxMilliseconds: None, exatUnixTimeSeconds: None, pxatUnixTimeMilliseconds: None, keepttl: false)
 let v: ?String = single.get("k")
 single.close()
 ```
@@ -75,8 +79,8 @@ let multi = MultiSubscription([cfgA, cfgB])   // 每节点一条；任一断开 
 | 对象 | 连接 |
 |---|---|
 | `ClientPool.regular(initSize, minSize, maxSize)` | 预热 `initSize`，上限 `maxSize`（默认 5/5/64） |
-| 阻塞连接 | 首次调用阻塞借用时懒创建独立阻塞池（不预热、上限 4、借不到 100ms 快速失败） |
-| `MasterSlavePool` | **只为 active 建池**；切换时为新 active 建池，旧池关闭 |
+| 阻塞连接 | 首次调用阻塞借用时懒创建独立阻塞池（不预热、上限 4、借不到 100ms 快速失败；归还前探活） |
+| `MasterSlavePool` | active 主节点 `ClientPool`（默认 `initSize=5`）+ 每个从节点首次读分流时懒建 `ClientPool`；连接上界 `maxSize × (1 + 被访问从节点数)`；`switchActive` 时替换 active 主池并关闭旧池 |
 | `ClusterClient` | 每个槽归属分片按其主节点建池（一主无从 `ClientPool`，一主多从 `MasterSlavePool`）；刷新槽表为整表替换 |
 | `SentinelClient` | 1 条控制连接 + 1 个数据池（懒建） |
 | `Subscription` / `MultiSubscription` | 每订阅独立 1 条连接，不占命令池 |
@@ -91,7 +95,7 @@ let multi = MultiSubscription([cfgA, cfgB])   // 每节点一条；任一断开 
 ## 测试
 
 ```bash
-cjpm test                                  # 270 条测试：252 假服务端单测 + 18 真实集成（集成在 F_REDIS_SMOKE≠1 时直接返回）
+cjpm test                                  # 316 条测试：298 假服务端单测 + 18 真实集成（集成在 F_REDIS_SMOKE≠1 时直接返回）
 bash scripts/smoke_real_redis.sh           # 真实 redis-server 8.12.2 全量：起实例 → F_REDIS_SMOKE=1 cjpm test → 清理
 ```
 

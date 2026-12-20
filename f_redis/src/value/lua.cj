@@ -38,7 +38,22 @@ public class LuaValue {
     }
 
     public func isArray(): Bool {
-        return itemsOf(reply).size > 0 || (isArrayReply(reply) && itemsOf(reply).size == 0)
+        match (reply) {
+            case _: ReplyArray => return true
+            case _: ReplySet => return true
+            case _: ReplyMap => return true
+            case _ => return false
+        }
+    }
+
+    private func stringValue(): Option<String> {
+        match (reply) {
+            case b: ReplyBulk => return Some(String.fromUtf8(b.bytes))
+            case s: ReplySimple => return Some(s.text)
+            case v: ReplyVerbatim => return Some(v.text)
+            case n: ReplyBigNumber => return Some(n.text)
+            case _ => return None
+        }
     }
 
     /** 整数取值：整数/浮点/可解析字符串都接受，形状不符返回 `None`。 */
@@ -62,12 +77,12 @@ public class LuaValue {
     }
 
     public func str(): Option<String> {
-        return asString(reply)
+        return stringValue()
     }
 
     /** 数组元素（每个再包装为 `LuaValue`）；非数组时返回 `None`。 */
     public func items(): Option<ArrayList<LuaValue>> {
-        if (!isArrayReply(reply)) {
+        if (!isArray()) {
             return None
         }
         let out = ArrayList<LuaValue>()

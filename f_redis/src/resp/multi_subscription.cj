@@ -6,6 +6,12 @@ you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
     http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
  */
 package fountain::f_redis.resp
 
@@ -27,13 +33,22 @@ public class MultiSubscription <: Resource {
     private let mutex = Mutex()
     private let queue = ArrayList<PubSubMessage>()
     private var closed = false
+    private var dropped: Int64 = 0
 
     public init(nodes: Array<EndpointConfig>) {
         if (nodes.size == 0) {
             throw RedisErrorException("multi subscription requires at least one node")
         }
-        for (n in nodes) {
-            subs.add(Subscription(n))
+        try {
+            for (n in nodes) {
+                subs.add(Subscription(n))
+            }
+        } catch (e: Exception) {
+            for (s in subs) {
+                s.close()
+            }
+            subs.clear()
+            throw e
         }
         for (s in subs) {
             spawn {
@@ -48,7 +63,6 @@ public class MultiSubscription <: Resource {
             try {
                 s.subscribe(channels)
             } catch (e: Exception) {
-                // 任一节点写失败：整体关闭（语义同任一订阅断开）
                 close()
                 return
             }
@@ -57,13 +71,22 @@ public class MultiSubscription <: Resource {
 
     public func psubscribe(patterns: Array<String>): Unit {
         for (s in subs) {
-            s.psubscribe(patterns)
+            try {
+                s.psubscribe(patterns)
+            } catch (e: Exception) {
+                close()
+                return
+            }
         }
     }
 
     /** 取下一条消息（多节点混合）；超时或整体关闭返回 `None`。 */
     public func next(timeout!: ?Duration = None): ?PubSubMessage {
-        let start = DateTime.now()
+        let deadline: ?MonoTime = match (timeout) {
+            case Some(d) =>
+                if (d <= Duration.Zero) { Some(MonoTime.now()) } else { Some(MonoTime.now() + d) }
+            case None => None
+        }
         while (true) {
             synchronized(mutex) {
                 if (queue.size > 0) {
@@ -75,12 +98,10 @@ public class MultiSubscription <: Resource {
                     return None
                 }
             }
-            match (timeout) {
-                case Some(d) =>
-                    if ((DateTime.now() - start).toMilliseconds() >= d.toMilliseconds()) {
-                        return None
-                    }
-                case None => ()
+            if (let Some(dl) <- deadline) {
+                if (MonoTime.now() >= dl) {
+                    return None
+                }
             }
             sleep(1 * Duration.millisecond)
         }
@@ -88,15 +109,29 @@ public class MultiSubscription <: Resource {
     }
 
     public func isClosed(): Bool {
-        return closed
+        synchronized(mutex) {
+            return closed
+        }
+    }
+
+    /** 聚合队列满时丢弃的最旧消息计数。 */
+    public func droppedCount(): Int64 {
+        synchronized(mutex) {
+            return dropped
+        }
     }
 
     public func close(): Unit {
+        var alreadyClosed = false
         synchronized(mutex) {
             if (closed) {
-                return
+                alreadyClosed = true
+            } else {
+                closed = true
             }
-            closed = true
+        }
+        if (alreadyClosed) {
+            return
         }
         for (s in subs) {
             s.close()
@@ -107,11 +142,20 @@ public class MultiSubscription <: Resource {
         while (true) {
             match (sub.next(timeout: None)) {
                 case Some(msg) =>
+                    var isClosed = false
                     synchronized(mutex) {
                         if (closed) {
-                            return
+                            isClosed = true
+                        } else {
+                            if (queue.size >= SUBSCRIPTION_QUEUE_LIMIT) {
+                                queue.remove(at: 0)
+                                dropped += 1
+                            }
+                            queue.add(msg)
                         }
-                        queue.add(msg)
+                    }
+                    if (isClosed) {
+                        return
                     }
                 case None =>
                     // 任一订阅结束 → 整体关闭（幂等；其它 pump 会被 close 唤醒）

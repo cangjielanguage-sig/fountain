@@ -1,3 +1,18 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
 package fountain::f_redis.resp
 
 import fountain::f_base.UnsafeBytes
@@ -33,23 +48,29 @@ public class PushDispatch_test {
         r.onPush({ f: PushFrame =>
             frames.add(f.items.size)
         })
-        let reply = r.execute("PING", Array<String>())
-        if (let _: ReplySimple <- reply) {} else { @Fail("expected ReplySimple") }
-        @Assert(1, frames.size)
-        @Assert(2, frames[0])
-        r.close()
-        server.close()
+        try {
+            let reply = r.execute("PING", Array<String>())
+            if (let _: ReplySimple <- reply) {} else { @Fail("expected ReplySimple") }
+            @Assert(1, frames.size)
+            @Assert(2, frames[0])
+        } finally {
+            r.close()
+            server.close()
+        }
     }
 
     @TestCase
     public func pushWithoutHandlerIsCounted(): Unit {
         let (server, port) = serve("%1\r\n+proto\r\n:3\r\n+PONG\r\n>1\r\n+message\r\n+OK\r\n")
         let r = Resp(EndpointConfig("127.0.0.1", port))
-        let reply = r.execute("PING", Array<String>())
-        if (let _: ReplySimple <- reply) {} else { @Fail("expected ReplySimple") }
-        @Assert(1, r.droppedPushCount())
-        r.close()
-        server.close()
+        try {
+            let reply = r.execute("PING", Array<String>())
+            if (let _: ReplySimple <- reply) {} else { @Fail("expected ReplySimple") }
+            @Assert(1, r.droppedPushCount())
+        } finally {
+            r.close()
+            server.close()
+        }
     }
 
     @TestCase
@@ -60,16 +81,19 @@ public class PushDispatch_test {
         r.onPush({ _: PushFrame =>
             hits.add(true)
         })
-        let cmds: Array<(String, Array<String>)> = [("SET", ["k", "v"]), ("INCR", ["k"])]
-        let replies = r.pipeline(cmds)
-        @Assert(2, replies.size)
-        @Assert(1, hits.size)
-        if (let i: ReplyInteger <- replies[1]) {
-            @Assert(2, i.value)
-        } else {
-            @Fail("第 2 条应为整数")
+        try {
+            let cmds: Array<(String, Array<String>)> = [("SET", ["k", "v"]), ("INCR", ["k"])]
+            let replies = r.pipeline(cmds)
+            @Assert(2, replies.size)
+            @Assert(1, hits.size)
+            if (let i: ReplyInteger <- replies[1]) {
+                @Assert(2, i.value)
+            } else {
+                @Fail("第 2 条应为整数")
+            }
+        } finally {
+            r.close()
+            server.close()
         }
-        r.close()
-        server.close()
     }
 }
