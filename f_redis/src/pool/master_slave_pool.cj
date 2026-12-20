@@ -322,7 +322,7 @@ public class MasterSlavePool <: UnavailableSwitch {
                 if (unavailable) {
                     log.warn{"node ${peer} marked unavailable in master-slave pool"}
                 } else {
-                    log.info{"node ${peer} restored in master-slave pool"}
+                    log.debug{"node ${peer} restored in master-slave pool"}
                 }
             }
         }
@@ -383,7 +383,7 @@ public class MasterSlavePool <: UnavailableSwitch {
                 accepted = true
             }
             if (accepted) {
-                log.info{"master-slave active switched ${oldActive} -> ${key}"}
+                log.debug{"master-slave active switched ${oldActive} -> ${key}"}
                 match (staleReplica) {
                     case Some(p) => p.close()
                     case None => ()

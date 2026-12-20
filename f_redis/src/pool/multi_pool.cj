@@ -219,7 +219,7 @@ public class MultiPool <: UnavailableSwitch {
             log.warn{"node ${peer} marked unavailable in multi pool (kick=${kickUnavailable})"}
         }
         if (markedUp) {
-            log.info{"node ${peer} restored in multi pool (kick=${kickUnavailable})"}
+            log.debug{"node ${peer} restored in multi pool (kick=${kickUnavailable})"}
         }
         match (toClose) {
             case Some(p) => p.close()

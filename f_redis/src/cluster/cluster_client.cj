@@ -162,7 +162,7 @@ public class ClusterClient {
             }
             let slotRangeCount = parsed.getOrThrow().size
             let closedPoolCount = toClose.size
-            log.info{"cluster slot table refreshed: ${slotRangeCount} range(s), closed ${closedPoolCount} stale pool(s)"}
+            log.debug{"cluster slot table refreshed: ${slotRangeCount} range(s), closed ${closedPoolCount} stale pool(s)"}
         }
     }
 
@@ -329,7 +329,7 @@ public class ClusterClient {
             try {
                 let next = slotTable.load().withRange(slot, slot, node)
                 slotTable.store(next)
-                log.info{"cluster slot ${slot} redirected to ${node}"}
+                log.debug{"cluster slot ${slot} redirected to ${node}"}
             } catch (e: Exception) {
                 // 槽表不完整/重叠时退化为不修改，交由下一次重试与重定向上限兜底
             }

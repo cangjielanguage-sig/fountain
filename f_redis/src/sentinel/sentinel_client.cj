@@ -453,7 +453,7 @@ public class SentinelClient {
         if (let Some(prev) <- old) {
             prev.close()
         }
-        log.info{"sentinel data pool rebuilt (master=${masterName}): active=${built.activeAddr}, degraded=${built.degraded}"}
+        log.debug{"sentinel data pool rebuilt (master=${masterName}): active=${built.activeAddr}, degraded=${built.degraded}"}
         return built.pool
     }
 
@@ -727,7 +727,7 @@ public class SentinelClient {
                             lastBuildAt = MonoTime.now()
                             topologySignature = sig
                         }
-                        log.info{"sentinel syncMaster switched active to ${target} (master=${masterName})"}
+                        log.debug{"sentinel syncMaster switched active to ${target} (master=${masterName})"}
                         return true
                     }
                 case None => ()
@@ -983,7 +983,7 @@ public class SentinelClient {
                 }
                 log.warn{"sentinel node ${peer} marked unavailable: replaced by placeholder"}
             } else if (mode == 3) {
-                log.info{"sentinel node ${peer} restored (unavailable=${unavailable}), rebuilding data pool"}
+                log.debug{"sentinel node ${peer} restored (unavailable=${unavailable}), rebuilding data pool"}
                 let _ = rebuildUnderGuard()
             }
         }
