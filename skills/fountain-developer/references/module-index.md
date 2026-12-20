@@ -1,6 +1,6 @@
 ﻿# fountain 模块索引与选型
 
-索引快照时间：2026-12-15（1.3.2029，master），取自根 `README.md`「各模块详细文档」。
+索引快照时间：2026-12-20（1.3.2030，master），取自根 `README.md`「各模块详细文档」。
 **可能滞后**：以 `fountain_lookup.py modules` 的现场输出与各模块 README 为准；现场查询按**在用版本**（脚本会把文档副本切到该版本，输出头部标注版本，见 SKILL.md「定位 fountain 仓库与查询版本」）。
 每个模块的详细用法读 `<模块>/README.md`（英文镜像 `<模块>/README_en.md`），特性语义与限制读 `<模块>/doc/**/*.md`，细节核对 `<模块>/src/`。
 
@@ -48,10 +48,12 @@
 | `f_orm` | ORM：连接池、DAO、事务、驱动注册 | 数据库访问 |
 | `f_pool` | 对象池/数组池/`KeyPool`/`ArrayListPool`（`close()` + `awaitTermination(timeout!)`） | 池化复用、优雅关停 |
 | `f_probe` | 服务器监控扩展契约：监控项 `ProbeAgent`、告警渠道 `AlarmMessageChannel`、线程安全注册表 | 自定义监控项 / 告警渠道（配 `fprobe`） |
+| `f_qrcode` | QR Code 家族编码与异形艺术化渲染：ISO/IEC 18004 Model 2（V1–40）与 Micro QR（M1–M4）、ISO/IEC 23941 rMQR（32 个尺寸）、汉字 / 日文 / ECI / FNC1 / 结构化追加；基于 `f_svg` 输出 SVG / PNG，支持渐变、Logo、框架与辐射状太阳码等样式 | 二维码生成、艺术化二维码渲染 |
+| `f_qwensvg` | Qwen-SVG 纯代码多模态表征：CodeImage / CodeVideo / CodeLanguage / CodeAudio 的统一解析、检查、编辑、CSS 关键帧求值与 C-DCT 音频编解码 | SVG 多模态表征的解析、编辑与音频编解码 |
 | `f_process` | 进程扩展 | 子进程管理 |
 | `f_protocol` | 网络通讯协议实现 | fleet / fmq 等上层协议 |
 | `f_random` | 随机数扩展：ThreadLocalRandom、蓄水池、随机字符串 | 随机数/随机 ID |
-| `f_redis` | 纯仓颉实现的 Redis 客户端（设计阶段占位模块：仅有版本常量与设计文档，尚未实现命令 / 连接 / 拓扑） | 暂不可用；不发布中心仓（`.modules` `[exclude]`） |
+| `f_redis` | 纯仓颉实现的 Redis 客户端：RESP3 协议、统一 `Command` 接口（599 条命令）、单节点 / 主从 / 多主 / 多主多从 / Sentinel / Cluster 六种拓扑、连接池、订阅与 `Redis` 门面 | 访问 Redis；随 `.modules` `[include]` 发布 |
 | `f_regex` | 正则扩展、缓存、DSL | 文本处理 |
 | `f_rpc` | RPC：服务注册发现、负载均衡、心跳 | 服务间调用 |
 | `f_rule` | 规则引擎：事实库、Rete 网络、议程、决策表与决策流（声明式规则与 `f_jit` 脚本共用同一套事实模型） | 业务规则、决策表、风控 |
@@ -59,7 +61,7 @@
 | `f_security` | 配合 MVC 使用的安全模块 | 权限/认证（与 f_jwt 配套） |
 | `f_svg` | SVG 1.1 静态文档：值类型、类型化 DOM、解析与生成、未知内容无损保留、安全过滤与规模上限 | 生成/解析 SVG（`f_chart` 的底层） |
 | `f_store` | LSM-TREE 键值存储 | 本地 KV、前缀遍历 |
-| `f_ticktock` | CRON 定时器（按时间索引筛候选，语义与全量匹配一致；`@TicktockTasks` 注解式声明任务） | 定时任务、注解式任务登记 |
+| `f_ticktock` | CRON 定时器（按时间索引筛候选，语义与全量匹配一致；`@TicktockTasks` 注解式声明任务、`@WeavedTicktockTasks` 同时织入切面） | 定时任务、注解式任务登记 |
 | `f_time` | 时间 API 扩展 | 时间换算/格式化 |
 | `f_tui` | Unix 终端后端：POSIX `termios` raw mode、终端尺寸、按键解码、ANSI 差分渲染 | 终端 UI（`f_chart.tui` 的底层） |
 | `f_util` | crc16/密钥交换/命名风格转换/设计模式/geohash/snowflake/UUID/murmur/FNV/路径匹配/文本模板/树结构 | 各种工具 |
@@ -86,7 +88,7 @@
 | `fmcpdemo` | MCP 端到端示例（server / client 两个动态模块） | workspace |
 | `fprobe` | 服务器监控可执行程序：`fprobe agent` 采集 + `fprobe supervisor` 聚合（TUI、告警、内联 SVG 报表、可选 LLM 参谋） | 可执行工具 |
 
-**发布登记以根 `.modules` 为准**：`[include]` 段里的模块才发布中心仓（含 `f_jit` / `f_mq` / `f_dbd` / `f_dbm` / `fmq` / `fdbm` / `fboot` / `f_jsonrpc` / `f_mcp` / `f_xml` / `f_svg` / `f_chart` / `f_zip` / `f_excel` / `f_rule` / `f_probe` / `f_tui` / `f_hydra` / `f_a2a` / `f_llm`），`[exclude]` 段当前是 `f_redis`（设计阶段占位模块，不发布），`[detention]` 段明确不发布（当前 `fleet`）。注意 `[include]` 与 `[exclude]` 不能同时非空（否则 `fboot pub` 抛异常）。
+**发布登记以根 `.modules` 为准**：`[include]` 段里的模块才发布中心仓（当前含 `f_jit` / `f_mq` / `f_dbd` / `f_dbm` / `fmq` / `fdbm` / `fboot` / `f_jsonrpc` / `f_mcp` / `f_xml` / `f_svg` / `f_chart` / `f_qrcode` / `f_qwensvg` / `f_zip` / `f_excel` / `f_rule` / `f_probe` / `f_tui` / `f_hydra` / `f_a2a` / `f_llm` / `f_redis` 等），`[exclude]` 段当前为空，`[detention]` 段明确不发布（当前 `fleet`）。`[include]` 与 `[exclude]` 同时存在时 exclude 从 include 中剔除（`fboot pub` 与 `fboot unittest` 共用同一套解析）；发布范围里的模块若依赖同项目未包含的模块会报错。
 「已登记」= 会随发布进中心仓，但**不等于目标版本已有制品**：`f_jit` / `f_dbd` / `f_dbm` / `fdbm` 是刚登记的新模块，早于其发布版本的依赖版本里没有制品。加依赖前先看 `.modules`，解析不到时按 `references/project-setup.md` 退 path 依赖。
 
 ## 2. 选型速查（需求 → 模块）
@@ -102,7 +104,7 @@
 | 日志 | `f_log` | — |
 | 配置读取 | `f_config` | — |
 | 登录认证 / 权限 | `f_jwt` + `f_security` | `f_mvc` 的 `@IgnoreSecurity` 等注解 |
-| 定时任务 | `f_ticktock` | 注解式 `@TicktockTasks`（方法上 `@CronTask` / `@DelayedTask`）；也可参考 `fdemo/user/src/util` 里的 cron 用法 |
+| 定时任务 | `f_ticktock` | 注解式 `@TicktockTasks`（方法上 `@CronTask` / `@DelayedTask`）；需要切面织入时类上改用 `@WeavedTicktockTasks`；也可参考 `fdemo/user/src/util` 里的 cron 用法 |
 | 调用外部 HTTP 服务 | `f_httpclient` | — |
 | 本地缓存 | `f_cache` | — |
 | 限流 / 负载均衡 | `f_concurrent` | — |
@@ -129,7 +131,9 @@
 | 业务规则 / 决策表 / 决策流 | `f_rule` | `f_jit`（脚本段）、`f_egraph`（流程） |
 | 向量检索 / 语义记忆 | `f_hydra` | 默认 `llm_memoryStore=f_hydra`；远程部署用 `fhydra`（JSON-RPC） |
 | 服务器监控 / 采集 / 告警 | `fprobe`（agent + supervisor） | 自定义扩展 `f_probe` |
-| Redis 客户端 | `f_redis`（设计阶段占位，尚无可用 API） | — |
+| 二维码生成 / 艺术化二维码渲染 | `f_qrcode` | 样式与校验 `QrStyle` / `QrStyleValidator`；示例见模块 README |
+| SVG 多模态表征（图像 / 视频 / 语言 / 音频） | `f_qwensvg` | 依赖 `f_svg`；按子包导入 |
+| Redis 客户端 | `f_redis`（`Redis` 门面六种拓扑、`Command` 599 条命令、`Subscription`） | 真实集成测试需本机 `redis-server`（`f_redis/scripts/smoke_real_redis.sh`） |
 
 **注意**：JSON 相关的具体写法以 `f_codec` README 与 `fdemo` 实际用法为准；不要凭其它语言经验直接写。
 凡是「需求有、模块没覆盖」的，按 SKILL.md 工作流 F 步骤 2 处理（停下问用户），不许造 API。
@@ -145,7 +149,7 @@
   `f_dbd/README.md`（应用侧驱动 + 配置项）→ `fdbm/README.md`（SQL 能力、分库、部署）→ `f_dbm/README.md`（扩展）；
   `f_jit/README.md`（API / 语法 / 何时不 JIT）→ `f_jit/doc/`（规格与验收）。
 - 想知道某模块的顶层公开声明清单：`python scripts/fountain_lookup.py api f_mvc`。
-- 想查某个具体版本（而非项目在用版本）：加 `--version 1.3.2029`（或 `--version release-1.3.2029`）；
+- 想查某个具体版本（而非项目在用版本）：加 `--version 1.3.2030`（或 `--version release-1.3.2030`）；
   脚本会先把技能目录下的文档副本切到该版本再检索，输出头部标注实际版本。
 - 模块 README 的「其他公开 API」小节是自动生成的签名清单，适合快速扫 API 面；配置项（环境变量）一般在 README 的配置表中。
 - 依赖关系与分层：根 `README.md` 的两张依赖图；生成脚本在 `docs/模块依赖图/`。
