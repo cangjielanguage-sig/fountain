@@ -6,14 +6,17 @@
 
 ```cangjie
 public class SentinelClient <: Command {
-    private let pool: AtomicReference<Command>       // 当前生效的 Command
-    private let sentinels: Array<EndpointConfig>     // Sentinel 地址列表
-    private let masterName: String                   // 被监视的 master 名称
-    private let kickUnavailable: Bool                // 仅多主场景生效
-    private let retryOnWrite: Bool                   // 透传给 CREATION 构造出的所有池
-    public init(sentinels: Array<EndpointConfig>, masterName: String,
-                poolOptions!: PoolOptions = PoolOptions(), kickUnavailable!: Bool = false,
-                retryOnWrite!: Bool = false)
+    private let dataPool: AtomicReference<Command>    // 当前生效的 Command（懒建）
+    private let sentinels: Array<EndpointConfig>      // Sentinel 地址列表
+    private let masterName: String                    // 被监视的 master 名称
+    private let kickUnavailable: Bool                 // 仅多主场景生效
+    public init(config: EndpointConfig, masterName: String,
+                timeout!: ?Duration = None, kickUnavailable!: Bool = false,
+                periodicRefreshInterval!: Duration = 30 * Duration.second,
+                initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
+                borrowTimeout!: Duration = Duration.Max,
+                checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
+                checkOnReturning!: Bool = false)
 }
 ```
 
@@ -72,7 +75,7 @@ public struct Topology {
 
 异常处理：
 
-- `retryOnWrite` 只保存不外用，全部转交给第 3 步 CREATION 造出来的池（`SinglePool`/`MasterSlavePool`/`MultiPool`/`MultiMasterSlavePool`），重建时同样沿用同一个值（见 04 文档 8.1）。
+- 控制命令复用配置的 `timeout`（`sendSentinel` 透传 `Resp.execute` 超时），失败即关闭控制连接并轮转下一个 Sentinel 地址；无 `retryOnWrite`，数据面命令不做自动重试（见 04 文档 8.1）。
 - 全部 Sentinel 不可达 → 抛 `ConnectionException`（启动失败，不做"空拓扑降级"，否则客户端会持有 `UnavailableNodeCommand` 而业务全然不知）。
 - 拓扑拉取成功但没有任何健康节点 → 用 Sentinel 上报的 master 地址构造 `UnavailableNodeCommand(masterHost, masterPort)` 占位，控制连接继续监听（等拓扑恢复）；若连 master 地址都拿不到 → 抛启动异常，不构造占位（没有 `host:port` 的占位对象对排查毫无价值）。
 
@@ -175,3 +178,11 @@ public struct Topology {
 - Sentinel 控制连接是否需要 `AUTH`（Redis 6+ 的 `requirepass` 与 `sentinel auth-user`）——建议复用主节点的用户名/密码配置。
 - 多 `masterName` 的配置粒度：单个 `SentinelClient` 监视多个 master 名称，还是每个名称一个实例？建议后者（实例语义更清晰）。
 - 事件去抖窗口（本文取 1 秒）是否可配置。
+
+
+## 补充说明（审查修复）
+
+- Sentinel 控制命令（`SENTINEL ...`）透传配置 `timeout`，不再无限阻塞。
+- 事件监听线程除订阅拓扑事件外，按 `periodicRefreshInterval`（默认 30s）执行定期全量刷新；重连指数退避仅在连接稳定超过 2s 后重置。
+- 多主拓扑中主与从均不可达的分片在 `kickUnavailable=false` 时保留哈希环位置并标记不可用，命中该分片命令失败而不迁键；`kickUnavailable=true` 时才摘环。
+- 单分片降级为 `ClientPool` 时同步 `activeAddr`，手动 `markUnavailable`/`isUnavailable` 可用；`syncMaster` 仅在拓扑签名变化时重建多主池。

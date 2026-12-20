@@ -3,7 +3,7 @@
 位图命令，含 `BITFIELD`/`BITFIELD_RO` 的位域读写与 8.12 的 Roaring 压缩位图内部命令（`BITCONVERT`/`BITROAROP`，仅复制/AOF 回放可用）。
 
 - Redis 命令组：`bitmap`
-- 返回类型：已定 **4** 条 / 待核定 **6** 条（`T`）
+- 返回类型：已定 **7** 条 / 待核定 **3** 条（`T`）
 - 命令数：**10**（含容器命令与子命令）
 - 数据来源：`redis/docs` 命令库（Redis 8.12），★ 标记表示 8.12 新增或变更
 
@@ -11,9 +11,9 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `BITCONVERT` ★ | `bitconvert` | `key` | O(N) ，N 为字符串长度 | `W · 1` | `T`（待核定） | 8.12.0 |
 | `BITCOUNT` | `bitcount` | `BITCOUNT key [start end [BYTE \| BIT]]` | O(N) | `R · 1` | `Int64` | 2.6.0 |
-| `BITFIELD` | `bitfield` | `BITFIELD key [GET encoding offset \| [OVERFLOW WRAP \| SAT \| FAIL] SET encoding offset value \| INCRBY encoding offset increment ...]` | O(1) for each subcommand specified | `W · 1` | `T`（待核定） | 3.2.0 |
-| `BITFIELD_RO` | `bitfieldRo` | `BITFIELD_RO key [GET encoding offset ...]` | O(1) for each subcommand specified | `R · 1` | `T`（待核定） | 6.0.0 |
-| `BITOP` | `bitop` | `BITOP AND \| OR \| XOR \| NOT \| DIFF \| DIFF1 \| ANDOR \| ONE destkey key ...` | O(N) | `W · 2,3..N` | `T`（待核定） | 2.6.0 |
+| `BITFIELD` | `bitfield` | `BITFIELD key [GET encoding offset \| [OVERFLOW WRAP \| SAT \| FAIL] SET encoding offset value \| INCRBY encoding offset increment ...]` | O(1) for each subcommand specified | `W · 1` | `ArrayList<?Int64>` | 3.2.0 |
+| `BITFIELD_RO` | `bitfieldRo` | `BITFIELD_RO key [GET encoding offset ...]` | O(1) for each subcommand specified | `R · 1` | `ArrayList<?Int64>` | 6.0.0 |
+| `BITOP` | `bitop` | `BITOP AND \| OR \| XOR \| NOT \| DIFF \| DIFF1 \| ANDOR \| ONE destkey key ...` | O(N) | `W · 2,3..N` | `Int64` | 2.6.0 |
 | `BITPOS` | `bitpos` | `BITPOS key bit [start [end [BYTE \| BIT]]]` | O(N) | `R · 1` | `Int64` | 2.8.7 |
 | `BITRANGEINTARRAY` ★ | `bitrangeintarray` | `BITRANGEINTARRAY key start end [BYTE \| BIT] [LIMIT count] ZEROS` | O(N + M) where N is the number of bytes in t… | `R · 1` | `T`（待核定） | 8.12.0 |
 | `BITROAROP` ★ | `bitroarop` | `AND \| OR \| XOR \| NOT \| DIFF \| DIFF1 \| ANDOR \| ONE destkey key [key ...]` | O(N) | `W · 1,2..N` | `T`（待核定） | 8.12.0 |
@@ -45,8 +45,8 @@ public interface BitmapCommand {
         incrbyEncoding!: ?String = None,
         incrbyOffset!: ?Int64 = None,
         incrbyIncrement!: ?Int64 = None
-    ): T  // 返回类型待核定
-    func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): T  // 返回类型待核定
+    ): ArrayList<?Int64>
+    func bitfieldRo(key: String, encodings!: Array<(String, Int64)> = []): ArrayList<?Int64>
     func bitop(
         and!: Bool = false,
         or!: Bool = false,
@@ -58,7 +58,7 @@ public interface BitmapCommand {
         one!: Bool = false,
         destkey: String,
         keys: Array<String>
-    ): T  // 返回类型待核定
+    ): Int64
     func bitpos(
         key: String,
         bit: Int64,
