@@ -64,7 +64,7 @@ private let facadeLog = LoggerFactory.getLogger('fountain::f_redis.facade')
 
 private func notifyKickIgnoredOnce(): Unit {
     if (kickIgnoredNotified.compareAndSwap(false, true)) {
-        facadeLog.warn("[f_redis] kickUnavailable 仅在多主拓扑生效，单主/集群拓扑忽略")
+        facadeLog.warn{"[f_redis] kickUnavailable 仅在多主拓扑生效，单主/集群拓扑忽略"}
     }
 }
 

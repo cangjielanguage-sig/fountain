@@ -73,7 +73,7 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
         for ((master, slaves) in shards) {
             addShard(master, slaves)
         }
-        log.debug("multi master-slave pool created with ${shards.size} shard(s)")
+        log.debug{"multi master-slave pool created with ${shards.size} shard(s)"}
     }
 
     /** 增一个分片（主从组）；主地址已存在则忽略。 */
@@ -204,10 +204,10 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
             }
         }
         if (markedDown) {
-            log.warn("shard ${peer} marked unavailable in multi master-slave pool (kick=${kickUnavailable})")
+            log.warn{"shard ${peer} marked unavailable in multi master-slave pool (kick=${kickUnavailable})"}
         }
         if (markedUp) {
-            log.info("shard ${peer} restored in multi master-slave pool (kick=${kickUnavailable})")
+            log.info{"shard ${peer} restored in multi master-slave pool (kick=${kickUnavailable})"}
         }
         match (toClose) {
             case Some(p) => p.close()
@@ -405,6 +405,6 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
         for (p in snapshot) {
             p.close()
         }
-        log.debug("multi master-slave pool closed (${snapshot.size} shard(s))")
+        log.debug{"multi master-slave pool closed (${snapshot.size} shard(s))"}
     }
 }

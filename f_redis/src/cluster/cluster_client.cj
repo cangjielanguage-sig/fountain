@@ -142,7 +142,7 @@ public class ClusterClient {
                     case Some(e) => e.message
                     case None => "no seed replied"
                 }
-                log.warn("cannot refresh cluster slots: ${reason}")
+                log.warn{"cannot refresh cluster slots: ${reason}"}
                 throw RedisErrorException("cannot refresh cluster slots: " + reason)
             }
             let toClose = ArrayList<Command>()
@@ -160,7 +160,9 @@ public class ClusterClient {
             for (p in toClose) {
                 p.close()
             }
-            log.info("cluster slot table refreshed: ${parsed.getOrThrow().size} range(s), closed ${toClose.size} stale pool(s)")
+            let slotRangeCount = parsed.getOrThrow().size
+            let closedPoolCount = toClose.size
+            log.info{"cluster slot table refreshed: ${slotRangeCount} range(s), closed ${closedPoolCount} stale pool(s)"}
         }
     }
 
@@ -205,7 +207,7 @@ public class ClusterClient {
             replicas[k] = v
         }
         slotTable.store(nextTable)
-        log.debug("cluster slot table applied: ${newNodes.size} node(s), ${staleNodes.size} stale node(s)")
+        log.debug{"cluster slot table applied: ${newNodes.size} node(s), ${staleNodes.size} stale node(s)"}
         return stale
     }
 
@@ -327,7 +329,7 @@ public class ClusterClient {
             try {
                 let next = slotTable.load().withRange(slot, slot, node)
                 slotTable.store(next)
-                log.info("cluster slot ${slot} redirected to ${node}")
+                log.info{"cluster slot ${slot} redirected to ${node}"}
             } catch (e: Exception) {
                 // 槽表不完整/重叠时退化为不修改，交由下一次重试与重定向上限兜底
             }
@@ -553,7 +555,7 @@ public class ClusterClient {
         for (p in snapshot) {
             p.close()
         }
-        log.debug("cluster client closed (${snapshot.size} pool(s))")
+        log.debug{"cluster client closed (${snapshot.size} pool(s))"}
     }
 }
 
