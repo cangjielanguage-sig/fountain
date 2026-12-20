@@ -15,4 +15,4 @@ limitations under the License.
  */
 package fountain::f_redis
 
-public let VERSION: String = "1.3.2028"
+public let VERSION: String = "1.3.2030"
