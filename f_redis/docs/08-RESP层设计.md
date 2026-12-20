@@ -4,16 +4,16 @@
 
 `fountain::f_redis.resp` 是**协议实现包**：负责 RESP2/RESP3 的编解码、连接建立（`AUTH` + `HELLO` 协商）、命令收发、pipeline 与推送帧分发。
 
-它**不对外暴露**：模块外（其他 fountain 模块、业务代码）看不到这个包的任何类型。模块内其他包（`client`/`pool`/`cluster`/`sentinel`/`pubsub`）通过 `protected` 级别的 API 使用它。
+协议实现类（`Resp`/`Reply`/编解码器）不对模块外暴露：模块外（其他 fountain 模块、业务代码）看不到这些类型；模块内其他包（`client`/`pool`/`cluster`/`sentinel`）通过 `protected` 级别的 API 使用它们。唯一对外可见的类型是推送帧载荷 `PushFrame`，供公开回调 `(PushFrame) -> Unit` 使用。
 
 ## 2. 可见性模型
 
 | 级别 | 成员 | 理由 |
 | --- | --- | --- |
-| `protected` | `class Resp`、`enum RespProtocol`、`class Reply`、`class PushFrame` | 模块内跨包可用（`protected` 的语义正是"仅当前模块内可见"），模块外一律不可见 |
+| `public` | `class PushFrame` | 公开推送回调 `onPush(handler: (PushFrame) -> Unit)` 的载荷类型，模块外可引用；`SingleClient` 的 `onPush`/`droppedPushCount`、`rawExecute`/`rawExecuteBytes`（返回 `PendingReply`）同属公开 API |
+| `protected` | `class Resp`、`enum RespProtocol`、`class Reply` | 模块内跨包可用（`protected` 的语义正是"仅当前模块内可见"），模块外一律不可见；`Reply` 不出现在任何公开签名里 |
 | `internal` | 具体编解码器 `Resp2Decoder` / `Resp3Decoder` / `Encoder` | 只在 `resp` 包内部使用，其他包不应知道实现分了几层 |
 | `private` | 缓冲区、游标、状态机细节 | 文件级实现细节 |
-| `public` | **无** | 本包没有任何公开 API |
 
 ```cangjie
 package fountain::f_redis.resp
@@ -31,11 +31,11 @@ protected class Resp <: Resource {
     protected prop peer: String                      // 'host:port'，用于异常消息
 
     /** 单条命令。args 不含命令名时由调用方拼好；timeout 覆盖 socket 读超时。 */
-    protected func execute(command: String, args: Array<String>, timeout!: Duration = Duration.Max): Reply
-    protected func executeBytes(command: String, args: Array<Array<Byte>>, timeout!: Duration = Duration.Max): Reply
+    protected func execute(command: String, args: Array<String>, timeout!: ?Duration = None): Reply
+    protected func executeBytes(command: String, args: Array<Array<Byte>>, timeout!: ?Duration = None): Reply
 
     /** 一次发出多条、按序收齐；用于 MULTI/EXEC、批量装载、pipeline 优化。 */
-    protected func pipeline(commands: Array<Array<String>>, timeout!: Duration = Duration.Max): Array<Reply>
+    protected func pipeline(commands: Array<(String, Array<String>)>, timeout!: ?Duration = None): Array<Reply>
 
     /** RESP3 的 `>` 推送帧（pub/sub、client tracking）分发。RESP2 连接调用即抛异常。 */
     protected func onPush(handler: (PushFrame) -> Unit): Unit
@@ -107,7 +107,7 @@ Resp.init(config) 依次执行：
 - 命令一律编码成 RESP 数组：`*N\r\n$len\r\nARG\r\n…`；命令名由调用方传入（大写）。
 - **二进制安全**：`executeBytes` 接受 `Array<Array<Byte>>`，不做 UTF-8 转换；`execute` 内部把 `String` 转 UTF-8 字节。
 - 参数长度上限取 `proto-max-bulk-len` 的保守值（默认 512 MB），超限在客户端就抛 `RedisErrorException`，不发出去。
-- 空参数数组、含 `\r`/`\n` 的字符串不需转义（RESP 是长度前缀协议），但**命令名必须非空且不含空白**，否则抛参数错误。
+- 空参数数组、含 `\r`/`\n` 的字符串不需转义（RESP 是长度前缀协议），但**命令名必须非空且不含空白/控制字符（ASCII <= 32 或 127）**，否则抛参数错误。
 
 ## 6. 读写与推送
 
@@ -121,7 +121,11 @@ Resp 内部：
 - **同步模型**：一条 `Resp` 同一时刻只允许一个线程使用（由池保证）。文档明确写"非线程安全"，不做内部加锁——加了锁也解决不了"两个命令交错在同一连接上"的语义问题。
 - **推送**：RESP3 连接上 `>` 帧可能在任意时刻插入。`execute` 的循环里遇到就分发；无 handler 时**丢弃并计数**（不阻塞，不抛错），因为丢弃的只可能是订阅/失效通知，不影响命令结果的完整性。
 - **RESP2 订阅**：`SUBSCRIBE` 后连接进入推送模式，服务端不再回普通错误帧；这种连接由 `Subscription`（04 文档 §4.2）独占，禁止再走 `execute`。
-- **pipeline**：`pipeline()` 一次性写入、按顺序收齐；中途某条回复是 `Error` 时**不中断**，把错误作为该项返回，由调用方决定语义（这与 `EXEC` 内逐条错误一致）。
+- **pipeline**：`pipeline()` 一次性写入、按顺序收齐；中途某条回复是 `Error` 时立即抛 `RedisErrorException` 并关闭连接（方向 B；未读回复不再复用连接）。`EXEC` 数组内的错误元素按值保留在 `ReplyArray` 中由上层决定语义。
+
+## 6.1 解码边界
+
+解码器对单行长度（1 MiB）、聚合元素数（1M）、嵌套深度（128）、单帧缓冲上限（512 MiB）、RESP2 批量串长度上限（64 MiB）、浮点尾数数字位数上限（1024）施加限制；十进制解析检查 `Int64` 溢出，浮点解析统一支持指数/`inf`/`nan` 且校验尾随字符。协议错误时回滚解码 `pos` 并关闭连接，错误连接不归还池；`Resp` 通过 `socket.readTimeout` 实现读超时，不再为每条命令创建看门狗线程。
 
 ## 7. 超时与错误
 
@@ -130,7 +134,7 @@ Resp 内部：
 | 连接超时（建连） | 抛 `ConnectionException`，连接对象不返回给池 |
 | 读超时（命令） | **不重试**：连接上可能还有半个帧，状态未知 → 关连接、抛 `ConnectionException` |
 | 半包 / 帧不完整 | 同上（这是"读超时"的一种具体形态） |
-| 服务端错误帧 | 抛 `RedisErrorException(message)`，连接保留可用；pipeline 场景按 §6 作为值返回 |
+| 服务端错误帧 | 抛 `RedisErrorException(message)`，连接保留可用；pipeline 场景抛错并关闭连接 |
 | `-MOVED` / `-ASK` | 由集群层解析（不在此层消化），`Resp` 只负责把错误原样带出 |
 | socket 已关闭再调用 | 抛 `ConnectionException`（`isClosed()` 为 `true` 时快速失败，不尝试写） |
 
@@ -142,14 +146,15 @@ Resp 内部：
 package fountain::f_redis.client
 
 public class SingleClient <: Command {
-    private let conn: Resp              // 不再是 TcpSocket
-    public init(config: EndpointConfig, retryOnWrite!: Bool = false)
-    // 命令方法：args → conn.execute(...) → Reply → 转成仓颉侧类型返回
+    private let resp: Resp              // 不再是 TcpSocket
+    public init(resp: Resp, timeout!: ?Duration = None)
+    // 命令方法：args → resp.execute(...) → Reply → 转成仓颉侧类型返回
 }
 ```
 
 - `SingleClient` **不直接持有 `TcpSocket`**，也不做任何字节级操作：连接建立、握手、编解码、推送分发全在 `Resp` 内。
-- `SingleClient` 的职责只剩三件：命令名 + 参数拼装、`Reply` → 仓颉类型的转换、`retryOnWrite` 相关的重试决策（与 `Resp` 的分工：`Resp` 报错，`SingleClient` 决定重不重试）。
+- `SingleClient` 的职责只剩两件：命令名 + 参数拼装、`Reply` → 仓颉类型的转换。**不提供 `retryOnWrite` 参数、不做任何自动重试**（失败即抛，路由修正由集群层按 `MOVED`/`ASK` 处理，不属于命令重试）。
+- 公开推送与原始逃生口：`SingleClient.onPush(handler: (PushFrame) -> Unit)` 注册推送回调，未注册回调时内建推送丢弃并累计到 `droppedPushCount(): Int64`；`rawExecute`/`rawExecuteBytes` 返回 `PendingReply`（`Reply` 不暴露在公开签名里）。池委派入口 `ClientPool` 提供同名 `onPush`/`droppedPushCount`：所有池化连接（主池与懒建阻塞池）通过共享 `PushState` 汇总丢弃计数，且回调对已存在连接同样生效。
 - 池的 `creator` 构造 `SingleClient`（其内部构造 `Resp`）；`destroier` 调 `close()`，最终关闭 `Resp` 与其 socket。
 - `Sentinel` 控制连接、`Subscription` 订阅连接同样直接持有 `Resp`，不经由池。
 

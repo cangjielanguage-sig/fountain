@@ -1,0 +1,86 @@
+/*
+Copyright (c) 2026 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+ */
+package fountain::f_redis.value
+
+import std.collection.{ArrayList, HashMap}
+import fountain::f_redis.convert.*
+import fountain::f_redis.resp.{Reply, ReplyError, ReplySimple}
+
+/**
+ * 返回类型尚未定型的命令的承载对象：**不抛异常，返回一个可检查的值**。
+ *
+ * 两种来源：
+ * - 服务端真实回复（`PendingReply(reply)`）：命令已执行，调用方用 `texts()/number()/...` 取值；
+ *
+ * 这样调用方永远拿到对象，用 `isError()` 判断即可，不需要 try/catch 包裹每次调用；
+ * T3.4 定型后这些签名会替换成专用类型，本类随之缩减。
+ */
+public class PendingReply {
+    private let reply: Reply
+
+    protected init(reply: Reply) {
+        this.reply = reply
+    }
+
+    public func isError(): Bool {
+        return this.reply.isError()
+    }
+
+    public func errorMessage(): ?String {
+        return this.reply.errorMessage()
+    }
+
+    public func isNull(): Bool {
+        return this.reply.isNull()
+    }
+
+    public func text(): ?String {
+        return asString(this.reply)
+    }
+
+    public func number(): Int64 {
+        return asInt(this.reply)
+    }
+
+    public func decimal(): Float64 {
+        return asFloat(this.reply)
+    }
+
+    public func flag(): Bool {
+        return asBool(this.reply)
+    }
+
+    public func texts(): ArrayList<String> {
+        return asStringList(this.reply)
+    }
+
+    /** 数组/集合/映射子项（映射按键值顺序展平为 `[k1, v1, k2, v2, ...]`），用于 LCS IDX 等嵌套回复。 */
+    public func elements(): ArrayList<PendingReply> {
+        let out = ArrayList<PendingReply>()
+        for (item in itemsOf(this.reply)) {
+            out.add(PendingReply(item))
+        }
+        return out
+    }
+
+    public func stringMap(): HashMap<String, String> {
+        return asStringMap(this.reply)
+    }
+
+    public func scoredPairs(): ArrayList<(String, Float64)> {
+        return asScoredPairs(this.reply)
+    }
+}
