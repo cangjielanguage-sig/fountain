@@ -26,7 +26,7 @@ let WAVEFORM_GREEN = "#00ff00"
 let WAVEFORM_ORANGE = "#e68e10"
 let WAVEFORM_STROKE = 9.0
 
-//f_svg/doc/image/chart.svg
+//f_svg/doc/image/SvgWaveformChart.svg
 /** 高亮折线段：曲线平缓处，连同圆角端点一起画实心绿线。 */
 private let WAVEFORM_CHUNKS: Array<Array<(Float64, Float64)>> = [
     [(61.0, 603.0), (61.0, 608.0)],
