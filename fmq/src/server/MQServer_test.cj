@@ -28,6 +28,7 @@ import fountain::f_mq.base.MQFilter
 import fountain::f_mq.base.model.MQSubscribeGroupMeta
 import fountain::f_mq.base.payload.MQTopicAssignment
 import fountain::fmq.manager.{MQManager, MQManagerArgs}
+import fountain::fmq.cluster.ClusterRole
 import fountain::fmq.meta.MetaStore
 import fountain::fmq.queue.CursorStore
 import fountain::fmq.test.TestDirs
@@ -74,13 +75,15 @@ class MQServerTest {
     }
 
     private static func options(root: String, port: UInt16, nodes: Array<String>,
-        selfIndex!: Int64 = 0): MQServerOptions {
+        selfIndex!: Int64 = 0, clusterProbeInterval!: Duration = Duration.second * 5,
+        clusterFailureThreshold!: Int64 = 3): MQServerOptions {
         if (exists(root)) {
             remove(root, recursive: true)
         }
         Directory.create(root, recursive: true)
         MQServerOptions(port, nodes, selfIndex, Duration.second * 10, 3, Duration.hour * 72,
-            "${root}/logs", "${root}/dead", 1024 * 1024, Duration.hour * 72, 0, "${root}/metas")
+            "${root}/logs", "${root}/dead", 1024 * 1024, Duration.hour * 72, 0, "${root}/metas",
+            clusterProbeInterval: clusterProbeInterval, clusterFailureThreshold: clusterFailureThreshold)
     }
 
     private static func canConnect(port: UInt16): Bool {
@@ -196,7 +199,7 @@ class MQServerTest {
                 names.add(name)
             }
             @Assert(String.join(names.toArray(), delimiter: ",") ==
-                "server,cleanupTimer,antiEntropy,backup,cleaner,consume,subscribers,backupStore," +
+                "server,cleanupTimer,antiEntropy,cluster,backup,cleaner,consume,subscribers,backupStore," +
                 "queues.sync,queues,deadLetter,meta,registry")
             server.close()
             @Assert(syncs.load() == 1)
@@ -657,6 +660,53 @@ class MQServerTest {
             server.close()
             @Assert(server.subscriptionRegistry.infos().size == 0)
             client.close()
+        } finally {
+            server.close()
+        }
+    }
+    /** 集群协调随服务启动：0 号节点成为主并完成同步后即可服务；关闭时一并关闭协调器。 */
+    @TestCase
+    public func clusterStartsPrimaryAndClosesCleanly(): Unit {
+        let root = TestDirs.of("server", "cluster_primary")
+        let port = ServerPortAllocator.freePort()
+        let server = MQServer(options(root, port, ["127.0.0.1:${port}"],
+            clusterProbeInterval: Duration.millisecond * 50, clusterFailureThreshold: 2))
+        try {
+            server.start()
+            waitReady(port)
+            @Assert(server.cluster.role == ClusterRole.Primary)
+            @Assert(server.cluster.currentTerm == 1)
+            @Assert(server.cluster.isServing)
+            server.close()
+            @Assert(server.cluster.isClosed())
+        } finally {
+            server.close()
+        }
+    }
+
+    /** 恢复节点（从节点且主不可达）在同步完成前拒绝业务命令，达到失效阈值自举并同步后才恢复服务。 */
+    @TestCase
+    public func recoveringNodeRejectsUntilSynced(): Unit {
+        let root = TestDirs.of("server", "cluster_recovering")
+        let port = ServerPortAllocator.freePort()
+        let nodes = ["127.0.0.1:1", "127.0.0.1:${port}"]
+        let server = MQServer(options(root, port, nodes, selfIndex: 1,
+            clusterProbeInterval: Duration.millisecond * 100, clusterFailureThreshold: 2))
+        try {
+            server.start()
+            waitReady(port)
+            @Assert(!server.cluster.isServing)
+            let rejected = register("127.0.0.1:${port}", "/late", 1)
+            @Assert(rejected != 0)
+            // 第二轮探测判主失效并自举，同步本地队列后恢复服务
+            var limited = 0
+            while (!server.cluster.isServing && limited < 200) {
+                sleep(Duration.millisecond * 20)
+                limited++
+            }
+            @Assert(server.cluster.isServing)
+            @Assert(server.cluster.role == ClusterRole.Primary)
+            @Assert(register("127.0.0.1:${port}", "/late", 1) == 0)
         } finally {
             server.close()
         }

@@ -24,7 +24,7 @@ import fountain::f_log.*
 import fountain::f_mq.base.payload.MQDeregisterPayload
 import fountain::f_net.server.Server
 import fountain::f_protocol.default.Message
-import fountain::fmq.cluster.{BackupReplicator, LogCleaner, MetaSyncer, NodeRegistry}
+import fountain::fmq.cluster.{BackupReplicator, ClusterCoordinator, LogCleaner, MetaSyncer, NodeRegistry}
 import fountain::fmq.meta.MetaStore
 import fountain::fmq.metrics.MQMetrics
 import fountain::fmq.queue.{CursorCatalog, CursorStore, DeadLetterQueue, MQMatcher, QueueManager}
@@ -53,6 +53,7 @@ protected class MQServer {
     private let backupStore: BackupStore
     private let backup: BackupReplicator
     private let cleaner: LogCleaner
+    private let clusterCoordinator: ClusterCoordinator
     private let executor: MQCommandExecutor
     private var server: ?Server<DataAny> = None
     private let started = AtomicBool(false)
@@ -110,8 +111,39 @@ protected class MQServer {
         this.consume = consumer
         // 备份要携带真实消费状态与位点（A26）
         this.backup.setStateSource(consumer)
+        let metaStoreForSync = metaStore
+        let queueManagerForSync = queueManager
+        let syncerForSync = syncer
+        let selfIndexForSync = options.selfIndex
+        let syncTask: (Int64) -> Bool = {primary =>
+            try {
+                if (primary != selfIndexForSync) {
+                    if (syncerForSync.syncFromPeer(primary)) {
+                        for (assignment in metaStoreForSync.topics()) {
+                            queueManagerForSync.openTopic(assignment, selfIndexForSync)
+                        }
+                        queueManagerForSync.sync()
+                        true
+                    } else {
+                        false
+                    }
+                } else {
+                    for (assignment in metaStoreForSync.topics()) {
+                        queueManagerForSync.openTopic(assignment, selfIndexForSync)
+                    }
+                    queueManagerForSync.sync()
+                    true
+                }
+            } catch (e: Exception) {
+                log.warn("cluster data sync from primary ${primary} failed: ${e.message}")
+                false
+            }
+        }
+        this.clusterCoordinator = ClusterCoordinator(registry,
+            probeInterval: options.clusterProbeInterval, failureThreshold: options.clusterFailureThreshold,
+            syncTask: syncTask)
         this.executor = MQCommandExecutor(meta, syncer, queues, cursorCatalog, subscribers, consume, backup,
-            backupStore, options.selfIndex)
+            backupStore, options.selfIndex, cluster: clusterCoordinator)
         // peer 墓碑生效后，对端也要清掉队列/游标/订阅/计数器（A25）
         let commandExecutor = this.executor
         syncer.onDeleted = {payload => commandExecutor.cleanupAfterDelete(payload)}
@@ -175,6 +207,8 @@ protected class MQServer {
             cleanupSubscribers()
             sweepTombstones()
         }))
+        // 集群协调：首轮探测与同步在绑定端口前同步完成；未同步完成时由命令门禁拒绝业务请求
+        clusterCoordinator.start()
         // 端口最后绑定：装配失败或定时器启动失败都不会留下已占用端口（R4-G2）
         match (beforeBind) {
             case Some(hook) => hook()
@@ -213,6 +247,7 @@ protected class MQServer {
             }),
             ("cleanupTimer", {=> cancelCleanupTimer()}),
             ("antiEntropy", {=> syncer.close()}),
+            ("cluster", {=> clusterCoordinator.close()}),
             ("backup", {=> backup.close()}),
             ("cleaner", {=> cleaner.close()}),
             ("consume", {=> consume.close()}),
@@ -259,6 +294,13 @@ protected class MQServer {
             if (!closeCompleted) {
                 log.error("close incomplete, retry later: ${failures.toString()}")
             }
+        }
+    }
+
+    /** 测试与装配观测：集群协调器。 */
+    protected prop cluster: ClusterCoordinator {
+        get() {
+            clusterCoordinator
         }
     }
 

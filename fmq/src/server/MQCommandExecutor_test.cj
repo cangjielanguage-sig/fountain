@@ -24,7 +24,7 @@ import fountain::f_mq.base.*
 import fountain::f_mq.base.model.*
 import fountain::f_mq.base.payload.*
 import fountain::f_protocol.default.*
-import fountain::fmq.cluster.{BackupReplicator, MetaSyncer, NodeRegistry}
+import fountain::fmq.cluster.{BackupReplicator, ClusterCoordinator, MetaSyncer, MQClusterState, NodeRegistry, clusterStateMessage}
 import fountain::fmq.meta.MetaStore
 import fountain::fmq.metrics.MQMetrics
 import fountain::fmq.queue.*
@@ -47,7 +47,7 @@ class ExecutorFixture <: Resource {
     let backupStore: BackupStore
 
     init(name: String, selfIndex!: Int64 = 0, nodes!: Array<String> = ["127.0.0.1:1"],
-        backupCount!: Int64 = 0) {
+        backupCount!: Int64 = 0, cluster!: ?ClusterCoordinator = None) {
         this.root = TestDirs.of("executor", name)
         if (exists(root)) {
             remove(root, recursive: true)
@@ -70,7 +70,7 @@ class ExecutorFixture <: Resource {
         let backupStore = BackupStore("${root}/logs", 1024 * 1024, 1)
         this.backupStore = backupStore
         this.executor = MQCommandExecutor(meta, syncer, queues, cursors, subscribers, consume, backup,
-            backupStore, selfIndex)
+            backupStore, selfIndex, cluster: cluster)
         // 与 `MQServer` 的装配保持一致：peer 墓碑生效后清理本机状态（A25）
         let commandExecutor = this.executor
         syncer.onDeleted = {payload => commandExecutor.cleanupAfterDelete(payload)}
@@ -695,6 +695,38 @@ class MQCommandExecutorTest {
             @Assert(text.contains("R\t/s\tg\t"))
         } finally {
             fixture.close()
+        }
+    }
+    /** 未就绪门禁：业务命令统一拒绝；集群控制/元数据/备份内部消息放行；同步完成后业务恢复。 */
+    @TestCase
+    public func notReadyGateRejectsBusinessCommandsAndAllowsControl(): Unit {
+        let transport = NodeRegistry(["127.0.0.1:1"], 0)
+        let coordinator = ClusterCoordinator(transport, probeInterval: Duration.millisecond * 50,
+            failureThreshold: 3, syncTask: {_ => true})
+        let fixture = ExecutorFixture("cluster_gate", cluster: Some(coordinator))
+        try {
+            @Assert(!coordinator.isServing)
+            let rejectedRegister = fixture.registerTopic("/gate", 1)
+            @Assert(codeOf(rejectedRegister) == MQErrorCode.INTERNAL)
+            @Assert(MQProtocol.asResult(rejectedRegister).message == "node not ready: data sync in progress")
+            let rejectedPublish = fixture.publish("/gate", 1i64.toData())
+            @Assert(codeOf(rejectedPublish) == MQErrorCode.INTERNAL)
+            @Assert(MQProtocol.asResult(rejectedPublish).message == "node not ready: data sync in progress")
+            // 集群控制消息放行并返回状态应答
+            let control = fixture.call(clusterStateMessage(MQClusterState(0, 0, -1, "standby")))
+            @Assert(MQProtocol.asPayload<MQClusterState>(control).isSome())
+            // 元数据复制与备份复制内部消息放行
+            let snapshotResponse = fixture.call(MQProtocol.metaSync(MQMetaSyncRequest(0)))
+            @Assert(snapshotResponse.command != Command.ERROR)
+            // 同步完成后业务命令恢复
+            coordinator.probeOnce()
+            @Assert(coordinator.isServing)
+            let accepted = fixture.registerTopic("/gate", 1)
+            @Assert(MQProtocol.asPayload<MQTopicAssignment>(accepted).isSome())
+        } finally {
+            fixture.close()
+            coordinator.close()
+            transport.close()
         }
     }
 }

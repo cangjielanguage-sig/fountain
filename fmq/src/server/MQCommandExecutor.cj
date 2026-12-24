@@ -25,12 +25,15 @@ import fountain::f_mq.base.payload.*
 import fountain::f_mq.exception.MQServiceException
 import fountain::f_net.SocketBuffer
 import fountain::f_protocol.default.*
-import fountain::fmq.cluster.{BackupReplicator, MetaSyncer}
+import fountain::fmq.cluster.{BackupReplicator, CLUSTER_INTERNAL_KIND, ClusterCoordinator, MetaSyncer}
 import fountain::fmq.meta.{MetaApplyResult, MetaStore}
 import fountain::fmq.queue.{CursorCatalog, MQMatcher, QueueManager}
 
 /** 无连接的哨兵值：只允许 `refEq` 比较，禁止解引用。 */
 internal let EMPTY_SOCKET_BUFFER = unsafeZeroValue<SocketBuffer>()
+
+/** 集群数据同步未完成时对外部业务命令的固定错误文案。 */
+protected const CLUSTER_NOT_READY_MESSAGE: String = "node not ready: data sync in progress"
 
 /**
  * 统计查询的组名来源桥：`ConsumeService.stats` 的 `groupsOf` 是 local 函数值；
@@ -76,10 +79,11 @@ protected class MQCommandExecutor {
     private let backup: BackupReplicator
     private let backupStore: BackupStore
     private let selfIndex: Int64
+    private let cluster: ?ClusterCoordinator
 
     protected init(store: MetaStore, syncer: MetaSyncer, queues: QueueManager, cursors: CursorCatalog,
         subscribers: SubscriberRegistry, consume: ConsumeService, backup: BackupReplicator,
-        backupStore: BackupStore, selfIndex: Int64) {
+        backupStore: BackupStore, selfIndex: Int64, cluster!: ?ClusterCoordinator = None) {
         this.store = store
         this.syncer = syncer
         this.queues = queues
@@ -89,6 +93,7 @@ protected class MQCommandExecutor {
         this.backup = backup
         this.backupStore = backupStore
         this.selfIndex = selfIndex
+        this.cluster = cluster
     }
 
     /** 生产入口：`f_net.Server.start` 直接传方法引用，连接恒非空。 */
@@ -103,6 +108,10 @@ protected class MQCommandExecutor {
 
     private func dispatch(buffer: SocketBuffer, request: Message): ?Message {
         try {
+            if (!gatePasses(request)) {
+                log.debug("rejected ${request.command} while cluster data sync is in progress")
+                return Some(MQProtocol.fail(request, MQErrorCode.INTERNAL, CLUSTER_NOT_READY_MESSAGE))
+            }
             match (request.command) {
                 case REGISTER => Some(onRegister(request))
                 case DEREGISTER => Some(onDeregister(request))
@@ -126,6 +135,38 @@ protected class MQCommandExecutor {
         } catch (e: Exception) {
             log.warn("execute ${request.command} failed: ${e.message}")
             Some(MQProtocol.fail(request, MQErrorCode.INTERNAL, e.message))
+        }
+    }
+
+    /** 服务门禁：未接入集群或已就绪时一律放行；未就绪时只放行集群控制/元数据/备份内部消息。 */
+    private func gatePasses(request: Message): Bool {
+        match (cluster) {
+            case None => true
+            case Some(coordinator) =>
+                if (coordinator.isServing) {
+                    true
+                } else {
+                    isClusterControlTraffic(request)
+                }
+        }
+    }
+
+    private func isClusterControlTraffic(request: Message): Bool {
+        match (request.command) {
+            case REGISTER => isAllowedInternalEnvelope(request)
+            case DEREGISTER => isAllowedInternalEnvelope(request)
+            case PUBLISH(_) => isAllowedInternalEnvelope(request)
+            case _ => false
+        }
+    }
+
+    private func isAllowedInternalEnvelope(request: Message): Bool {
+        match (MQProtocol.asInternal(request)) {
+            case Some(envelope) =>
+                envelope.kind == CLUSTER_INTERNAL_KIND ||
+                    envelope.kind == MQInternalKind.META_SYNC ||
+                    envelope.kind == MQInternalKind.BACKUP
+            case None => false
         }
     }
 
@@ -180,6 +221,19 @@ protected class MQCommandExecutor {
                 statsGroupsLeave()
             }
             return MQProtocol.respond<String>(request, String(text))
+        }
+        if (envelope.kind == CLUSTER_INTERNAL_KIND) {
+            match (cluster) {
+                case Some(coordinator) =>
+                    match (coordinator.onClusterRequest(request)) {
+                        case Some(reply) => return reply
+                        case None =>
+                            return MQProtocol.fail(request, MQErrorCode.INTERNAL,
+                                "cluster handler returned no response")
+                    }
+                case None =>
+                    return MQProtocol.fail(request, MQErrorCode.INTERNAL, "cluster coordinator is not configured")
+            }
         }
         if (envelope.kind != MQInternalKind.META_SYNC) {
             return MQProtocol.fail(request, MQErrorCode.INTERNAL, "unsupported internal kind '${envelope.kind}'")

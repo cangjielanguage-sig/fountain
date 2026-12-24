@@ -251,6 +251,35 @@ protected class MetaSyncer <: Resource {
         }
     }
 
+    /** 向指定节点做一次定向元数据同步：成功合并快照返回 true，不可达/错误/非快照返回 false。 */
+    protected func syncFromPeer(peer: Int64): Bool {
+        if (peer == transport.selfIndex) {
+            return true
+        }
+        if (peer < 0 || peer >= transport.nodeCount) {
+            return false
+        }
+        let response = transport.send(peer, MQProtocol.metaSync(MQMetaSyncRequest(transport.selfIndex)))
+        match (response) {
+            case None =>
+                log.warn("metadata sync from node ${peer} failed: connection unavailable")
+                false
+            case Some(message) =>
+                if (message.command == Command.ERROR) {
+                    log.warn("metadata sync from node ${peer} failed: ${MQProtocol.asResult(message).message}")
+                    return false
+                }
+                match (MQProtocol.asPayload<MQMetaSnapshot>(message)) {
+                    case Some(snapshot) =>
+                        mergeSnapshot(snapshot)
+                        true
+                    case None =>
+                        log.warn("metadata sync from node ${peer} failed: response is not a snapshot")
+                        false
+                }
+        }
+    }
+
     protected func applyRemote(assignment: MQTopicAssignment): MetaApplyResult {
         if (!MQAssignment.validate(assignment, transport.nodeCount)) {
             log.warn("reject malformed assignment for topic '${assignment.topic}' from node ${assignment.origin}")

@@ -38,12 +38,16 @@ protected struct MQServerOptions {
     let metaDir: String
     let tombstoneTTL: Duration
     let antiEntropyInterval: Duration
+    let clusterProbeInterval: Duration
+    let clusterFailureThreshold: Int64
 
     protected init(port: UInt16, nodes: Array<String>, selfIndex: Int64, ackTimeout: Duration,
         deadMsgThreshold: Int64, deadMsgTTL: Duration, segmentedLogDir: String, deadMsgDir: String,
         segmentedLogMaxSize: Int64, segmentedLogTTL: Duration, backup: Int64, metaDir: String,
         tombstoneTTL!: Duration = Duration.hour * 24 * 7,
-        antiEntropyInterval!: Duration = Duration.second * 30) {
+        antiEntropyInterval!: Duration = Duration.second * 30,
+        clusterProbeInterval!: Duration = Duration.second * 5,
+        clusterFailureThreshold!: Int64 = 3) {
         this.port = port
         this.nodes = nodes
         this.selfIndex = selfIndex
@@ -58,6 +62,8 @@ protected struct MQServerOptions {
         this.metaDir = metaDir
         this.tombstoneTTL = tombstoneTTL
         this.antiEntropyInterval = antiEntropyInterval
+        this.clusterProbeInterval = clusterProbeInterval
+        this.clusterFailureThreshold = clusterFailureThreshold
     }
 
     protected static func fromConfig(): MQServerOptions {
