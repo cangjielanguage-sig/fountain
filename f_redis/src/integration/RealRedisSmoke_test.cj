@@ -35,8 +35,10 @@ import fountain::f_redis.sentinel.SentinelClient
  * 需要的外部环境（由 scripts/smoke_real_redis.sh 启动）：
  * - 6390 / 6395：两个独立单机
  * - 6391 主 + 6392 从（REPLICAOF 6391）
- * - 26390：Sentinel 监控 mymaster=6391
+ * - 26390：Sentinel 监控 mymaster=6391 + secondmaster=6395（多主）
+ * - 6306 主 + 6307 从 + 26391 Sentinel 监控 failmaster=6306（专用主从切换）
  * - 7000/7001/7002：三主无从集群
+ * - 7100-7105 / 7200-7205：三主三从集群（后一组专用于集群失败转移）
  */
 @Test
 public class RealRedisSmoke_test {
@@ -615,6 +617,293 @@ public class RealRedisSmoke_test {
             @Assert(true, thrown)
         } finally {
             p.close()
+        }
+    }
+
+    private func roleOf(port: UInt16): String {
+        let p = ClientPool.regular(cfg(port), initSize: 1, minSize: 1, maxSize: 1,
+                                   commandTimeout: Some(2 * Duration.second))
+        try {
+            let parts = p.rawExecute("ROLE", []).elements()
+            if (parts.size > 0) {
+                return parts[0].text() ?? ""
+            }
+            return ""
+        } finally {
+            p.close()
+        }
+    }
+
+    private func waitRole(port: UInt16, expected: String): Bool {
+        for (_ in 0..100) {
+            try {
+                if (roleOf(port) == expected) {
+                    return true
+                }
+            } catch (e: Exception) {
+            }
+            sleep(150 * Duration.millisecond)
+        }
+        return false
+    }
+
+    private func triggerSentinelFailover(port: UInt16, masterName: String): Unit {
+        let ctl = ClientPool.regular(cfg(port), initSize: 1, minSize: 1, maxSize: 1,
+                                     commandTimeout: Some(3 * Duration.second))
+        try {
+            let rep = ctl.rawExecute("SENTINEL", ["FAILOVER", masterName])
+            @Assert(false, rep.isError())
+        } finally {
+            ctl.close()
+        }
+    }
+
+    private func triggerClusterFailover(port: UInt16): Unit {
+        let node = ClientPool.regular(cfg(port), initSize: 1, minSize: 1, maxSize: 1,
+                                      commandTimeout: Some(2 * Duration.second))
+        try {
+            let rep = node.rawExecute("CLUSTER", ["FAILOVER"])
+            @Assert(false, rep.isError())
+        } finally {
+            node.close()
+        }
+    }
+
+    @TestCase
+    public func commonCommandsReal(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let p = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                   commandTimeout: Some(2 * Duration.second))
+        try {
+            let _ = p.delKeys("smoke:cmd:*")
+            // String
+            @Assert(true, p.set("smoke:cmd:s1", "hello", exSeconds: Some(60)))
+            @Assert(Some("hello"), p.get("smoke:cmd:s1"))
+            @Assert(Some("hello"), p.getrange("smoke:cmd:s1", 0, 4))
+            @Assert(5, p.strlen("smoke:cmd:s1"))
+            @Assert(11, p.append("smoke:cmd:s1", " world"))
+            @Assert(11, p.strlen("smoke:cmd:s1"))
+            @Assert(11, p.setrange("smoke:cmd:s1", 0, "HELLO"))
+            @Assert(Some("HELLO world"), p.get("smoke:cmd:s1"))
+            @Assert(true, p.set("smoke:cmd:n", "10"))
+            @Assert(11, p.incr("smoke:cmd:n"))
+            @Assert(10, p.decr("smoke:cmd:n"))
+            @Assert(15, p.incrby("smoke:cmd:n", 5))
+            @Assert(12, p.decrby("smoke:cmd:n", 3))
+            @Assert(true, p.mset([("smoke:cmd:m1", "a"), ("smoke:cmd:m2", "b")]))
+            let mv = p.mget(["smoke:cmd:m1", "smoke:cmd:m2"])
+            @Assert(2, mv.size)
+            @Assert("a", mv[0])
+            @Assert("b", mv[1])
+            @Assert(true, p.expire("smoke:cmd:s1", 100))
+            @Assert(true, p.ttl("smoke:cmd:s1") > 0)
+            @Assert(true, p.persist("smoke:cmd:s1"))
+            @Assert(-1, p.ttl("smoke:cmd:s1"))
+            @Assert("string", p.typeCmd("smoke:cmd:s1"))
+            @Assert(1, p.exists(["smoke:cmd:s1"]))
+            // Hash
+            @Assert(2, p.hset("smoke:cmd:h", [("f1", "v1"), ("f2", "v2")]))
+            @Assert(Some("v1"), p.hget("smoke:cmd:h", "f1"))
+            @Assert(true, p.hexists("smoke:cmd:h", "f2"))
+            @Assert(2, p.hlen("smoke:cmd:h"))
+            let hall = p.hgetall("smoke:cmd:h")
+            @Assert(2, hall.size)
+            @Assert(Some("v1"), hall.get("f1"))
+            @Assert(2, p.hkeys("smoke:cmd:h").size)
+            @Assert(2, p.hvals("smoke:cmd:h").size)
+            @Assert(5, p.hincrby("smoke:cmd:h", "n", 5))
+            @Assert(1, p.hdel("smoke:cmd:h", ["f2"]))
+            // List
+            @Assert(3, p.rpush("smoke:cmd:l", ["a", "b", "c"]))
+            @Assert(3, p.llen("smoke:cmd:l"))
+            let lr = p.lrange("smoke:cmd:l", 0, -1)
+            @Assert(3, lr.size)
+            @Assert("a", lr[0])
+            @Assert("c", lr[2])
+            @Assert(Some("a"), p.lpop("smoke:cmd:l"))
+            @Assert(2, p.llen("smoke:cmd:l"))
+            // Set
+            @Assert(2, p.sadd("smoke:cmd:set", ["x", "y"]))
+            @Assert(2, p.scard("smoke:cmd:set"))
+            @Assert(true, p.sismember("smoke:cmd:set", "x"))
+            let members = p.smembers("smoke:cmd:set")
+            @Assert(2, members.size)
+            @Assert(true, members.contains("x"))
+            @Assert(1, p.srem("smoke:cmd:set", ["y"]))
+            // Sorted set
+            @Assert(2, p.zadd("smoke:cmd:z", [(1.0, "one"), (2.0, "two")]))
+            @Assert(2, p.zcard("smoke:cmd:z"))
+            @Assert(Some(1.0), p.zscore("smoke:cmd:z", "one"))
+            let zs = p.zrange("smoke:cmd:z", "0", "-1", withscores: true)
+            @Assert(2, zs.size)
+            @Assert("one", zs[0][0])
+            @Assert(1, p.zrem("smoke:cmd:z", ["two"]))
+            // Bitmap / HyperLogLog
+            @Assert(0, p.setbit("smoke:cmd:bits", 1, 1))
+            @Assert(1, p.getbit("smoke:cmd:bits", 1))
+            @Assert(1, p.bitcount("smoke:cmd:bits"))
+            @Assert(1, p.pfadd("smoke:cmd:hll", elements: ["a", "b", "c"]))
+            @Assert(true, p.pfcount(["smoke:cmd:hll"]) == 3)
+            // Keys / SCAN / delKeys
+            @Assert(10, p.keys("smoke:cmd:*").size)
+            let scanned = p.scan(0, matchCmdPattern: Some("smoke:cmd:*"), count: Some(100))
+            @Assert(true, scanned[1].size > 0)
+            @Assert(10, p.delKeys(3, "smoke:cmd:*"))
+            @Assert(0, p.delKeys("smoke:cmd:*"))
+        } finally {
+            p.close()
+        }
+    }
+
+    @TestCase
+    public func sentinelMultiMasterReal(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let sentinels: Array<EndpointConfig> = [cfg(26390)]
+        let names: Array<String> = ["mymaster", "secondmaster"]
+        let sc = SentinelClient(sentinels, names, timeout: Some(3 * Duration.second),
+                                initSize: 1, minSize: 1, maxSize: 2)
+        let m1 = ClientPool.regular(cfg(6391), initSize: 1, minSize: 1, maxSize: 2,
+                                    commandTimeout: Some(2 * Duration.second))
+        let m2 = ClientPool.regular(cfg(6395), initSize: 1, minSize: 1, maxSize: 2,
+                                    commandTimeout: Some(2 * Duration.second))
+        try {
+            let _ = sc.delKeys("smoke:sm:*")
+            for (i in 0..30) {
+                @Assert(true, sc.set("smoke:sm:${i}", "v${i}"))
+            }
+            for (i in 0..30) {
+                @Assert(Some("v${i}"), sc.get("smoke:sm:${i}"))
+            }
+            @Assert(true, m1.keys("smoke:sm:*").size > 0)
+            @Assert(true, m2.keys("smoke:sm:*").size > 0)
+            // 哨兵多主下常用的 hash/list/zset 命令也按键哈希落到对应主
+            @Assert(2, sc.hset("smoke:sm:h", [("f1", "v1"), ("f2", "v2")]))
+            @Assert(Some("v2"), sc.hget("smoke:sm:h", "f2"))
+            @Assert(2, sc.rpush("smoke:sm:l", ["a", "b"]))
+            @Assert(2, sc.llen("smoke:sm:l"))
+            @Assert(2, sc.zadd("smoke:sm:z", [(1.0, "a"), (2.0, "b")]))
+            @Assert(Some(2.0), sc.zscore("smoke:sm:z", "b"))
+            @Assert(33, sc.delKeys(10, "smoke:sm:*"))
+            @Assert(0, m1.keys("smoke:sm:*").size)
+            @Assert(0, m2.keys("smoke:sm:*").size)
+        } finally {
+            m1.close()
+            m2.close()
+            sc.close()
+        }
+    }
+
+    @TestCase
+    public func sentinelFailoverReal(): Unit {
+        if (!enabled()) {
+            return
+        }
+        @Assert("master", roleOf(6306))
+        let sc = SentinelClient(cfg(26391), "failmaster", timeout: Some(3 * Duration.second),
+                                initSize: 1, minSize: 1, maxSize: 2)
+        try {
+            @Assert(6306, sc.masterAddr()[1])
+            @Assert(true, sc.set("smoke:failover:1", "before"))
+            @Assert(Some("before"), sc.get("smoke:failover:1"))
+            waitReplicated(400)
+            triggerSentinelFailover(26391, "failmaster")
+            var newPort: UInt16 = 0
+            for (_ in 0..120) {
+                try {
+                    let a = sc.masterAddr()
+                    if (a[1] == 6307) {
+                        newPort = a[1]
+                        break
+                    }
+                } catch (e: Exception) {
+                }
+                sleep(150 * Duration.millisecond)
+            }
+            @Assert(6307, newPort)
+            @Assert(true, waitRole(6307, "master"))
+            var synced = false
+            for (_ in 0..30) {
+                try {
+                    if (sc.syncMaster()) {
+                        synced = true
+                        break
+                    }
+                } catch (e: Exception) {
+                }
+                sleep(100 * Duration.millisecond)
+            }
+            @Assert(true, synced)
+            @Assert(true, sc.set("smoke:failover:2", "after"))
+            @Assert(Some("after"), sc.get("smoke:failover:2"))
+            @Assert(Some("before"), sc.get("smoke:failover:1"))
+            @Assert(true, sc.delKeys("smoke:failover:*") == 2)
+        } finally {
+            sc.close()
+        }
+    }
+
+    @TestCase
+    public func clusterFailoverReal(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let seeds: Array<EndpointConfig> = [cfg(7200), cfg(7201), cfg(7202), cfg(7203), cfg(7204), cfg(7205)]
+        let cc = ClusterClient(seeds, commandTimeout: Some(3 * Duration.second),
+                               initSize: 1, minSize: 1, maxSize: 2)
+        try {
+            let _ = cc.delKeys("smoke:cf:*")
+            @Assert("master", roleOf(7200))
+            for (i in 0..60) {
+                @Assert(true, cc.set("smoke:cf:${i}", "v${i}"))
+            }
+            for (i in 0..60) {
+                @Assert(Some("v${i}"), cc.get("smoke:cf:${i}"))
+            }
+            // 对三个从节点依次触发集群失败转移，原三主降为从
+            let replicas: Array<UInt16> = [7203, 7204, 7205]
+            for (rp in replicas) {
+                @Assert(true, roleOf(rp) != "master")
+                triggerClusterFailover(rp)
+                @Assert(true, waitRole(rp, "master"))
+            }
+            @Assert(true, waitRole(7200, "slave"))
+            @Assert(true, waitRole(7201, "slave"))
+            @Assert(true, waitRole(7202, "slave"))
+            // 旧槽表仍指向原主，客户端应经 MOVED 修正单槽；随后 full refresh 收敛整表
+            var firstOk = false
+            var lastErr = ""
+            for (_ in 0..60) {
+                try {
+                    if (cc.get("smoke:cf:0") == Some("v0")) {
+                        firstOk = true
+                        break
+                    }
+                } catch (e: Exception) {
+                    lastErr = e.message
+                }
+                sleep(200 * Duration.millisecond)
+            }
+            if (!firstOk) {
+                @Fail("cluster failover not visible through cached slot table: " + lastErr)
+            }
+            cc.refreshSlots()
+            for (i in 0..60) {
+                @Assert(Some("v${i}"), cc.get("smoke:cf:${i}"))
+            }
+            for (i in 0..10) {
+                @Assert(true, cc.set("smoke:cf:new:${i}", "n${i}"))
+                @Assert(Some("n${i}"), cc.get("smoke:cf:new:${i}"))
+            }
+            @Assert(1, cc.hset("smoke:cf:h", [("f", "v")]))
+            @Assert(Some("v"), cc.hget("smoke:cf:h", "f"))
+            @Assert(71, cc.delKeys("smoke:cf:*"))
+            @Assert(0, cc.delKeys("smoke:cf:*"))
+        } finally {
+            cc.close()
         }
     }
 

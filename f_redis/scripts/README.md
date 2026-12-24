@@ -26,7 +26,7 @@ python3 scripts/gen_commands.py --emit-all      # 一次性同步接口、Single
 - 参数**逐项展开**为具名形参：键/字符串 → `String`，整数/时间 → `Int64`，双精度 → `Float64`，阻塞时长 → `Duration`，token → `Bool = false`，可选 → `?T = None`，可重复 → `Array<T>`，成对重复 → `Array<(K, V)>`；`numkeys`/`numfields` 计数不生成形参。
 - 返回类型只用仓颉侧类型；尚未核定的标 `T`（接口中为 `PendingReply`）并计入「待核定」（当前 57/607，含容器/分派器命令）。
 - 20 个容器命令（`CLIENT`/`CLUSTER`/`CONFIG` 等）保留 `args: Array<String>` 兜底。
-- `Command` 额外的 `delKeys` 两个重载、`UnavailableNodeCommand` 的 2 参占位实现、`SingleClient.delKeys`（单连接 SCAN 循环 + 每页按键数上限 1000 分批 DEL）与 `StaticSentinelClient.delKeys`（委派内部 `Command`）由 `--emit-cj` / `--emit-client` / `--emit-delegates` 一并生成；`--check-cj` 校验 `src/command` 含这些内容。
+- `Command` 额外的 `delKeys` 两个重载、`UnavailableNodeCommand` 的 2 参占位实现、`SingleClient.delKeys`（单连接 SCAN 循环 + 每页按键数上限 1000 分批 DEL）、`StaticSentinelClient.delKeys`（委派内部 `Command`）与 `ClusterClient.delKeys`（逐主 `SCAN` 后按槽分组经 `doExecuteSlot` 删除，避免集群跨槽 `DEL` 触发 `CROSSSLOT`）由 `--emit-cj` / `--emit-client` / `--emit-delegates` 一并生成；`--check-cj` 校验 `src/command` 含这些内容。
 
 ## 内置校验
 

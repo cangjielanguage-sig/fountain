@@ -190,6 +190,7 @@ execute(args)
 
 ## 补充说明（delKeys）
 
-- `ClusterClient.delKeys(scanSize, pattern)`：`scanSize <= 0` 先抛 `RedisErrorException`；遍历当前槽表 `SlotTable.allNodes()` 的**全部主节点**（含尚未懒建池的节点），按节点字典序通过 `poolForNode(node)` 取得分片池并调用其 `delKeys`，汇总删除数。
+- `ClusterClient.delKeys(scanSize, pattern)`：`scanSize <= 0` 先抛 `RedisErrorException`；遍历当前槽表 `SlotTable.allNodes()` 的**全部主节点**（含尚未懒建池的节点），按节点字典序对每个主节点执行节点级 `SCAN` 扫描本节点键并汇总删除数。
+- Redis Cluster 要求单条多键命令的键必须同槽，否则服务端返回 `CROSSSLOT`；因此每页扫描结果须先按 `slotOf` 分组，组内每批不超过 1000 键，再经集群槽路由（`doExecuteSlot`，处理 `MOVED`/`ASK`/`CLUSTERDOWN`）执行 `DEL`，禁止把页内跨槽键一次性 `del(Array<String>)`。
 - 单节点失败不中断其余节点，全部尝试后若有失败抛 `BroadcastException`（消息含失败节点与原因）；已删除节点不回滚、失败时不返回部分计数。
-- 集群上的 `SCAN` 命令仍不接受（`RedisErrorException: SCAN is not supported on a cluster client`）；分批删除发生在各分片单节点池内部（页内每批最多 1000 键）。
+- 集群上的 `SCAN` 命令仍不接受（`RedisErrorException: SCAN is not supported on a cluster client`）；节点级 `SCAN` 仅用于 `delKeys` 内部。

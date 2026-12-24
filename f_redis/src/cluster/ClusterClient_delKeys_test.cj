@@ -74,16 +74,29 @@ public class ClusterClient_delKeys_test {
         }
     }
 
+    private func keyInSlotRange(prefix: String, low: Int64, highInclusive: Int64): String {
+        for (i in 0..100000) {
+            let k = prefix + ":" + i.toString()
+            let slot = slotOf(k)
+            if (slot >= low && slot <= highInclusive) {
+                return k
+            }
+        }
+        return prefix + ":0"
+    }
+
     @TestCase
     public func delKeysCoversAllSlotMasterNodes(): Unit {
+        let keyA = keyInSlotRange("ka", 0, 8191)
+        let keyB = keyInSlotRange("kb", 8192, 16383)
         let scansA = AtomicInt64(0)
         let delsA = AtomicInt64(0)
         let scansB = AtomicInt64(0)
         let delsB = AtomicInt64(0)
         let portA = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
         let portB = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
-        let fakeA = TestFakeRedis(nodeHandler("a1", scansA, delsA, portA, portB, false))
-        let fakeB = TestFakeRedis(nodeHandler("b1", scansB, delsB, portA, portB, false))
+        let fakeA = TestFakeRedis(nodeHandler(keyA, scansA, delsA, portA, portB, false))
+        let fakeB = TestFakeRedis(nodeHandler(keyB, scansB, delsB, portA, portB, false))
         portA.store(Box<UInt16>(fakeA.port))
         portB.store(Box<UInt16>(fakeB.port))
         let seeds: Array<EndpointConfig> = [EndpointConfig("127.0.0.1", fakeA.port)]
@@ -106,14 +119,15 @@ public class ClusterClient_delKeys_test {
 
     @TestCase
     public func delKeysAggregatesFailureAndStillProcessesOtherNode(): Unit {
+        let keyB = keyInSlotRange("kb", 8192, 16383)
         let scansA = AtomicInt64(0)
         let delsA = AtomicInt64(0)
         let scansB = AtomicInt64(0)
         let delsB = AtomicInt64(0)
         let portA = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
         let portB = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
-        let fakeA = TestFakeRedis(nodeHandler("a1", scansA, delsA, portA, portB, true))
-        let fakeB = TestFakeRedis(nodeHandler("b1", scansB, delsB, portA, portB, false))
+        let fakeA = TestFakeRedis(nodeHandler("ka:0", scansA, delsA, portA, portB, true))
+        let fakeB = TestFakeRedis(nodeHandler(keyB, scansB, delsB, portA, portB, false))
         portA.store(Box<UInt16>(fakeA.port))
         portB.store(Box<UInt16>(fakeB.port))
         let seeds: Array<EndpointConfig> = [EndpointConfig("127.0.0.1", fakeA.port)]
@@ -133,6 +147,74 @@ public class ClusterClient_delKeys_test {
             @Assert(true, message.contains("127.0.0.1:" + fakeA.port.toString()))
             @Assert(true, message.contains("scan failed"))
             @Assert(1, delsB.load())
+        } finally {
+            client.close()
+            fakeA.close()
+            fakeB.close()
+        }
+    }
+
+    private func multiKeyDelHandler(keys: Array<String>, scans: AtomicInt64, dels: AtomicInt64,
+                                    portA: AtomicReference<Box<UInt16>>,
+                                    portB: AtomicReference<Box<UInt16>>): (String, ArrayList<String>) -> String {
+        return { c: String, a: ArrayList<String> =>
+            if (c == "HELLO") {
+                "%1\r\n+proto\r\n:3\r\n"
+            } else if (c == "PING") {
+                "+PONG\r\n"
+            } else if (c == "CLUSTER") {
+                slotsReply(portA.load().value.toString(), portB.load().value.toString())
+            } else if (c == "SCAN") {
+                scans.fetchAdd(1)
+                scanReply("0", keys)
+            } else if (c == "DEL") {
+                var bad = false
+                if (a.size > 1) {
+                    let firstSlot = slotOf(a[1])
+                    for (i in 2..a.size) {
+                        if (slotOf(a[i]) != firstSlot) {
+                            bad = true
+                        }
+                    }
+                }
+                if (bad) {
+                    "-CROSSSLOT Keys in request don't hash to the same slot\r\n"
+                } else {
+                    dels.fetchAdd(1)
+                    ":" + (a.size - 1).toString() + "\r\n"
+                }
+            } else {
+                "+OK\r\n"
+            }
+        }
+    }
+
+    @TestCase
+    public func delKeysGroupsPageBySlotAndAvoidsCrossSlotDel(): Unit {
+        let keys: Array<String> = ["k:a", "k:b", "k:c", "k:d", "k:e"]
+        var distinct = false
+        for (i in 1..keys.size) {
+            if (slotOf(keys[i]) != slotOf(keys[0])) {
+                distinct = true
+            }
+        }
+        @Assert(true, distinct)
+        let scansA = AtomicInt64(0)
+        let delsA = AtomicInt64(0)
+        let scansB = AtomicInt64(0)
+        let delsB = AtomicInt64(0)
+        let portA = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
+        let portB = AtomicReference<Box<UInt16>>(Box<UInt16>(0))
+        let fakeA = TestFakeRedis(multiKeyDelHandler(keys, scansA, delsA, portA, portB))
+        let fakeB = TestFakeRedis(multiKeyDelHandler(keys, scansB, delsB, portA, portB))
+        portA.store(Box<UInt16>(fakeA.port))
+        portB.store(Box<UInt16>(fakeB.port))
+        let seeds: Array<EndpointConfig> = [EndpointConfig("127.0.0.1", fakeA.port)]
+        let client = ClusterClient(seeds, commandTimeout: Some(1 * Duration.second),
+                                   initSize: 1, minSize: 1, maxSize: 1)
+        try {
+            @Assert(10, client.delKeys(10, "k*"))
+            @Assert(true, delsA.load() + delsB.load() >= 2)
         } finally {
             client.close()
             fakeA.close()

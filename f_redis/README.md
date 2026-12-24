@@ -12,7 +12,7 @@
 | 拓扑 | 单节点 / 主从 / 多主（一致性哈希）/ 多主多从 / Sentinel / Cluster |
 | 订阅 | `Subscription`（独立连接，有界队列）、`MultiSubscription`（每节点一条，任一断开整体关闭）；`PubSubMessage.payload` 为二进制安全 `Array<Byte>` |
 | 键遍历 | `KeyIterator`：`MultiPool`/`MultiMasterSlavePool` 的 `keyIteratorByKeys`（一次性）与 `keyIteratorByScan`（游标分批），支持跨节点去重、`dedup` 与 `bytesNext` 二进制键 |
-| 批量删除 | `Command.delKeys(pattern)` / `delKeys(scanSize, pattern)`：单节点（`SingleClient`/`ClientPool`/`MasterSlavePool`）循环 `SCAN`（`COUNT scanSize`，默认 `100000`）并按每批最多 **1000** 个键分批 `DEL`，直到游标归 0；多主/多主多从/集群逐主汇总删除数，单主失败仍尝试其余主后抛 `BroadcastException`；哨兵/静态哨兵委派当前内部拓扑；`UnavailableNodeCommand` 抛 `UnavailableNodeException`；返回实际删除键数，`scanSize <= 0` 抛 `RedisErrorException` |
+| 批量删除 | `Command.delKeys(pattern)` / `delKeys(scanSize, pattern)`：单节点（`SingleClient`/`ClientPool`/`MasterSlavePool`）循环 `SCAN`（`COUNT scanSize`，默认 `100000`）并按每批最多 **1000** 个键分批 `DEL`，直到游标归 0；多主/多主多从/集群逐主汇总删除数（集群页内键按槽分组删除以避免 `CROSSSLOT`），单主失败仍尝试其余主后抛 `BroadcastException`；哨兵/静态哨兵委派当前内部拓扑；`UnavailableNodeCommand` 抛 `UnavailableNodeException`；返回实际删除键数，`scanSize <= 0` 抛 `RedisErrorException` |
 | 全局广播 | `Redis.broadcast(client, command, args, allowPartial!)`：支持 `MultiPool`、`MultiMasterSlavePool`、`SentinelClient`（含静态哨兵解包）、`ClusterClient`；返回逐节点成功/失败清单 `BroadcastResult` |
 | 静态哨兵与自愈 | `Redis.sentinel(shards: Array<MasterSlaves>)` 返回 `StaticSentinelClient`（不建控制连接）；动态 `SentinelClient` 支持 `startEventListener()`/`stopEventListener()` 订阅拓扑事件并定期全量刷新，`markUnavailable(peer, unavailable!)`/`isUnavailable(peer)` 手动开关节点可用性 |
 | 推送分发 | `SingleClient` 与 `ClientPool` 公开 `onPush((PushFrame) -> Unit)` 与 `droppedPushCount(): Int64`（覆盖 RESP3 `CLIENT TRACKING` 推送；池共享计数取主池与懒建阻塞池之和） |
@@ -24,7 +24,7 @@
 - **有键命令**：按哈希（或集群槽）定位节点/分片后执行；
 - **无键命令**：多节点池/集群客户端**显式不支持**（抛 `RedisErrorException("<CMD> is not supported on a multi-node pool")`）——单返回值无法表达"每节点结果"，返回任意一个节点的值会误导调用方；全局操作请用 `broadcast`（返回 `BroadcastResult`，含每节点成功/失败清单）；
 - **`PING`**：只在单节点池（`ClientPool`/`MasterSlavePool`）实现；多节点池的判活由内部各单节点池承担；
-- **`delKeys`**：按模式批量删除并返回 `DEL` 实际删除数（非扫描数，键可能已过期或 `SCAN` 重复返回）；每页键按 1000 键/批分批删除，避免单条巨型 `DEL`。跨页/跨主删除非原子、不保证不漏键；多主任一失败时不回滚已删键、不返回部分计数，全部主尝试后抛 `BroadcastException`；
+- **`delKeys`**：按模式批量删除并返回 `DEL` 实际删除数（非扫描数，键可能已过期或 `SCAN` 重复返回）；每页键按 1000 键/批分批删除，避免单条巨型 `DEL`。跨页/跨主删除非原子、不保证不漏键；多主任一失败时不回滚已删键、不返回部分计数，全部主尝试后抛 `BroadcastException`；集群模式下页内键按槽分组并经槽路由删除（避免多键 `DEL` 跨槽）；
 - **超时**：门面工厂 `commandTimeout` 默认 `Some(30s)`；不设超时（`None`）时半包/丢帧会永久阻塞。
 
 ## 六种拓扑示例

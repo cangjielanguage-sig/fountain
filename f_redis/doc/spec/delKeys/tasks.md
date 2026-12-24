@@ -19,7 +19,7 @@
 - [x] 3.1 新增 `f_redis/src/pool/MultiPool_delKeys_test.cj`：两个主节点假服务端覆盖逐主 `SCAN`/`DEL` 与返回值求和、主节点字典序、单主单页返回超上限键时其 `DEL` 仍按上限分批、单主失败时另一主仍被尝试且最终抛含失败节点信息的 `BroadcastException`、已摘除节点不参与；先确认 RED，再在 `f_redis/src/pool/multi_pool.cj` 实现类内 `public func delKeys`（快照+字典序遍历、逐主调用 `ClientPool.delKeys`、失败聚合），运行该测试与 `MultiPool_test`/`MultiPoolCommand_test` 转绿
 - [x] 3.2 新增 `f_redis/src/pool/MultiMasterSlavePool_delKeys_test.cj`：两个分片（含从节点）覆盖逐主汇总、从节点不参与 `SCAN`/`DEL`、单分片失败聚合；先确认 RED，再在 `f_redis/src/pool/multi_master_slave_pool.cj` 实现类内 `public func delKeys`（`snapshotShards`+字典序遍历、调用各 `MasterSlavePool.delKeys`、失败聚合），运行该测试与 `MultiMasterSlavePool_test` 转绿
 - [x] 3.3 新增/扩展哨兵测试（`f_redis/src/sentinel/SentinelClient_delKeys_test.cj`、`f_redis/src/facade/FacadeDelKeys_test.cj`）：动态哨兵发现单主后 `delKeys`；多主/多分片拓扑逐主汇总；哨兵上报不可达主地址时进入占位态并抛带 `host:port` 的 `UnavailableNodeException`；`Redis.sentinel(shards)` 返回的 `StaticSentinelClient` 分别包装单节点/多主池时委派删除（另一占位异常契约由 `Command_test` 覆盖）；先确认 RED，再在 `src/sentinel/sentinel_client.cj` 增加类内 `public func delKeys`（`shard().delKeys(scanSize, pattern)`），并更新 `gen_commands.py` 的 `emit_static_sentinel` 与 `src/sentinel/static_sentinel_client.cj`（`doExecute({ shard: Command => shard.delKeys(scanSize, pattern) })`），运行相关哨兵/门面测试转绿
-- [x] 3.4 新增 `f_redis/src/cluster/ClusterClient_delKeys_test.cj`：`CLUSTER SLOTS` 返回两个主节点、此前仅路由过一个节点时 `cluster.delKeys` 仍覆盖两主并求和；单主失败时另一主仍被处理并抛 `BroadcastException`；`cluster.scan(...)` 仍抛 `RedisErrorException`；先确认 RED，再在 `f_redis/src/cluster/cluster_client.cj` 实现类内 `public func delKeys`（`slotTable.load().allNodes()` 字典序遍历、`poolForNode(node).delKeys`、失败聚合），运行该测试与 `ClusterClient_test` 转绿
+- [x] 3.4 新增 `f_redis/src/cluster/ClusterClient_delKeys_test.cj`：`CLUSTER SLOTS` 返回两个主节点、此前仅路由过一个节点时 `cluster.delKeys` 仍覆盖两主并求和；单主失败时另一主仍被处理并抛 `BroadcastException`；页内跨槽键按槽分组删除不触发 `CROSSSLOT`；`cluster.scan(...)` 仍抛 `RedisErrorException`；先确认 RED，再在 `cluster/cluster_client_command.cj` 的 `extend ClusterClient <: Command` 实现 `delKeys`（`masterNodes()` 槽表全部主节点逐节点 `SCAN`，页内键按 `slotOf` 分组、组内按 1000 键/批经 `doExecuteSlot` 路由删除、失败聚合），运行该测试与 `ClusterClient_test` 转绿
 - [x] 3.5 同步该组文档：`f_redis/docs/04-连接池设计.md` 多节点 `delKeys` 遍历/失败/节点集与 `DEL` 计数口径（单页键按上限 1000 分批删除、多主继承单节点语义）、`f_redis/docs/05-Sentinel设计.md` 哨兵委派说明，`f_redis/docs/06-Cluster设计.md` 槽表全部主节点与懒建池说明，`f_redis/README.md`/`README_en.md` 完整能力表与示例；核对文档与源码一致
 
 ## 4. 回归与验收
@@ -28,6 +28,8 @@
 - [x] 4.2 在 WSL 中运行 `f_redis` 全量 `cjpm test` 全绿（含全部既有用例）；记录实际执行结果，既有失败也如实报告
 - [x] 4.3 同步 `f_redis/scripts/README.md`（生成器输出 `delKeys`、22 分类接口 614 方法不变、`Command` 另含 2 个 `delKeys` 重载）；核对 `README.md`/`README_en.md`、`docs/02`、`docs/04`、`docs/05`、`docs/06` 与实现无漂移（含页内键按上限 1000 分批 `DEL` 的说明）；运行 `openspec validate del-keys --strict` 通过，并确认 `f_redis/doc/spec/delKeys/` 四件套副本与 `openspec/changes/del-keys/` 同步
 - [x] 4.4 冒烟：若环境有可用 Redis（本机 WSL 或容器），按既有 `f_redis/src/integration/RealRedisSmoke_test.cj` / `scripts/smoke_real_redis.sh` 补 `delKeys` 真实冒烟并运行通过；无 Redis 时在交付说明记录未执行原因，不伪造结果
+
+- [x] 4.5 扩展真实 Redis 8.12.0 冒烟并修复集群 `delKeys` 跨槽缺陷：在 `scripts/smoke_real_redis.sh` 增加 Sentinel 多主（secondmaster=6395）、Sentinel 主从切换专用组（6306/6307 + 26391）与集群失败转移专用组（7200-7205）；`RealRedisSmoke_test.cj` 覆盖常用命令、`sentinelMultiMasterReal`、`sentinelFailoverReal`、`clusterFailoverReal`；实测发现集群 `delKeys` 把节点级 `SCAN` 返回的跨槽页键一次性多键 `DEL` 触发 `CROSSSLOT`，改为按槽分组经 `doExecuteSlot` 删除并补假服务端回归用例；运行 `scripts/smoke_real_redis.sh` 全绿
 
 ## Workflow follow-up
 

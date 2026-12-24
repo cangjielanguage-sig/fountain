@@ -83,7 +83,7 @@ return deleted
 
 - `MultiPool.delKeys`：取 `snapshotPools()`/`sortedNodes()` 的字典序主节点列表，逐节点调用该 `ClientPool.delKeys(scanSize, pattern)` 并累加。
 - `MultiMasterSlavePool.delKeys`：取 `snapshotShards()` 的主节点字典序列表，逐分片调用该 `MasterSlavePool.delKeys(scanSize, pattern)` 并累加。
-- `ClusterClient.delKeys`：取当前 `slotTable.load().allNodes()`（`SlotTable.allNodes(): HashSet<String>`，`slot_table.cj:156`）全部主节点并排序；逐节点调用 `poolForNode(node).delKeys(scanSize, pattern)`（`cluster_client.cj:267`；`pools` 是懒建，不能只遍历已建池）；累加。
+- `ClusterClient.delKeys`：取当前槽表 `allNodes()`（`SlotTable.allNodes(): HashSet<String>`，`slot_table.cj:156`）全部主节点并排序；对每个主节点经 `poolForNode(node)` 执行节点级 `SCAN` 扫描本节点键，页内键按 `slotOf` 分组、组内每批最多 1000 键，再通过 `doExecuteSlot` 按槽路由（`MOVED`/`ASK`/`CLUSTERDOWN` 修正）执行 `DEL`——集群单条多键命令要求键同槽，禁止把跨槽页键一次性传 `del(Array<String>)`；逐节点累加删除数。
 - **失败策略**：每个实现先校验 `scanSize > 0`；对每个主尝试执行，单主异常记入失败列表并继续其余主；全部尝试后若失败列表非空，抛 `BroadcastException("delKeys failed on N node(s): <peer>=<msg>; ...")`；全部成功返回累加值。失败前已成功的删除不回滚、不单独返回计数（与 `broadcast` 的「先全部尝试再抛」一致；`BroadcastException` 已在三处类导入）。
 - **节点集合/可用性**：`MultiPool` 中已按 `kickUnavailable` 摘除的节点不在 `pools` 快照内 → 自然跳过；保留在 `pools` 但已关闭/不可用的节点会在调用时失败并进入失败列表。`MultiMasterSlavePool` 同理按 `masters` 快照（不可用分片保留时失败上报）。集群节点下线的旧池在槽表刷新后已被移除；对槽表中列出的主节点逐一执行。
 - **备选**：遇首个错误立即抛出（更简单但「遍历每个主」不完整）；跳过失败节点静默返回成功数（丢失错误信号）——不采纳。
@@ -101,7 +101,7 @@ return deleted
   - 手工同步对应文件：`src/command/command.cj`、`src/command/unavailable.cj`、`src/client/single_client.cj`、`src/sentinel/static_sentinel_client.cj`，使其与模板输出一致。
   - **注意**：仓库现有 `--emit-all` 与手改存在既有差异（`single_client.cj` 的 import 清理、`cluster_client_command.cj` 的日志增强），apply 时**不跑** `--emit-all`/`--emit-delegates` 全量重写，只做与模板一致的最小补丁，并保留既有改动。
 - **手写类文件（不改 614 方法生成文件）**：
-  - `src/pool/client_pool.cj`、`src/pool/master_slave_pool.cj`、`src/pool/multi_pool.cj`、`src/pool/multi_master_slave_pool.cj`、`src/sentinel/sentinel_client.cj`、`src/cluster/cluster_client.cj` 新增 `public func delKeys`（D2–D4 逻辑）。这些类已有 `extend X <: Command`，类内 public 方法即可满足一致性（`close`/`isClosed` 已同模式）。
+  - `src/pool/client_pool.cj`、`src/pool/master_slave_pool.cj`、`src/pool/multi_pool.cj`、`src/pool/multi_master_slave_pool.cj`、`src/sentinel/sentinel_client.cj` 新增类内 `public func delKeys`（D2–D4 逻辑）。这些类已有 `extend X <: Command`，类内 public 方法即可满足一致性（`close`/`isClosed` 已同模式）。`ClusterClient` 的 `delKeys` 因需调用 `extend` 内的 `doExecuteSlot` 做槽路由，放在生成的 `src/cluster/cluster_client_command.cj` 扩展中（同时新增 class 内 `masterNodes()` 提供槽表主节点字典序快照，生成器 `cluster_del_keys_lines` 支持重新生成）；`ClusterClient_delKeys_test` 含跨槽页分组回归用例。
 - **`scripts/README.md`**：补充生成器现已输出 `delKeys` 的说明，保留「22 个分类接口 614 方法不变、`Command` 另有 2 个 `delKeys` 重载」口径。
 
 ### D6. 文档同步
@@ -121,7 +121,7 @@ return deleted
 - **`pool/MultiPool_delKeys_test.cj`**（新）：两个 master 假服务端各自返回不同游标页（其中一个单页返回超上限键，验证分批语义在逐主调用下仍成立），断言两个主都收到 `SCAN`/`DEL`、返回值求和；一个主在 `SCAN` 返回错误时断言另一主仍被删除且最终抛 `BroadcastException`（消息含失败节点）；全部成功不抛。
 - **`pool/MultiMasterSlavePool_delKeys_test.cj`**（新）：两个分片（含从节点）测试逐主删除汇总、从节点不参与、失败聚合。
 - **`sentinel/SentinelClient_delKeys_test.cj` / `StaticSentinelClient`**（新增或扩展 `FacadeTopology_test.cj`）：动态哨兵发现单主后删除；多主/多分片拓扑逐主汇总；`Redis.sentinel(shards)`（`StaticSentinelClient`）分别包装单节点/主从/多主池委派删除；占位态抛 `UnavailableNodeException`。
-- **`cluster/ClusterClient_delKeys_test.cj`**（新）：`CLUSTER SLOTS` 返回两个主节点，未路由过第二个节点时 `cluster.delKeys` 仍覆盖两主并求和；单主失败时另一主仍被处理且抛 `BroadcastException`；`cluster.scan(...)` 仍抛 `RedisErrorException`。
+- **`cluster/ClusterClient_delKeys_test.cj`**（新）：`CLUSTER SLOTS` 返回两个主节点，未路由过第二个节点时 `cluster.delKeys` 仍覆盖两主并求和；单主失败时另一主仍被处理且抛 `BroadcastException`；单页返回跨槽键时按槽分组、每条 `DEL` 同槽且不触发假服务端 `-CROSSSLOT`；`cluster.scan(...)` 仍抛 `RedisErrorException`。
 - **断言纪律**：所有测试用 `try/finally` 关闭池/假服务端/`SingleClient`；不用恒真断言；先确认失败（编译缺方法 → 补声明/占位见断言失败）再实现转绿。
 
 ## Risks / Trade-offs
@@ -132,6 +132,7 @@ return deleted
 - [`scanSize` 直接作为 `COUNT`] → 过大可能加重服务端单页开销，过小增加 RTT；默认 100000 按需求固定，允许调用方显式传 `delKeys(scanSize, pattern)` 调优。
 - [多主失败聚合会丢失成功主计数] → 与既有 `broadcast` 一致：失败时抛 `BroadcastException` 不返回部分结果；异常消息需包含失败节点与原因。
 - [集群 `delKeys` 首次会为槽表全部主节点建池] → 可能建立到此前未路由节点的连接；这是覆盖全部主的必然代价，文档说明。
+- [集群单页 SCAN 返回的键跨多个槽，直接多键 `DEL` 会触发服务端 `CROSSSLOT`] → `ClusterClient.delKeys` 在每节点内按 `slotOf` 分组、组内按 1000 键/批并经 `doExecuteSlot` 路由删除；`ClusterClient_delKeys_test.delKeysGroupsPageBySlotAndAvoidsCrossSlotDel` 用会返回 `-CROSSSLOT` 的假服务端回归验证。
 - [生成器与手改漂移] → 只做定向补丁；用 `python scripts/gen_commands.py --check-cj`、`--check`、`--check-snapshot` 与全量 `cjpm test` 验证；不运行会覆盖既有漂移修复的 `--emit-all`。
 - [`MasterSlavePool` 的 `markWriteKeys` 仅保留线程内最近 128 个键] → 大批量删除后更早的键可能不再标记；与既有写命令语义一致，文档提示。
 - [接口新增抽象方法] → 模块外若存在自定义 `Command` 实现需补 `delKeys(scanSize, pattern)`；本仓库实现全部覆盖。
