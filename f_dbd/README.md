@@ -103,9 +103,11 @@ URL 形如 `fdbm://user:password@host:port/database`；端口缺省 `8112`，`da
 | `multidbm_databasePoolConnectTimeout` | `50`（毫秒） | 取连接超时 |
 | `multidbm_databasePoolMaxWaiting` | `30000`（毫秒，`0`=无限等待） | 池耗尽等待上限 |
 | `multidbm_databasePoolCheckSql` | `select 1` | 有效性检查 SQL |
+| `multidbm_nodeCheckInterval` | `5000`（毫秒） | 节点健康探活周期；非法/非正数回落默认值 |
+| `multidbm_nodeCheckTimeout` | `1000`（毫秒） | 单次节点探活建链 `PING` 超时；非法/非正数回落默认值 |
 
 时间单位：`IdleTimeout` / `ConnectionLife` / `CheckInterval` 为**秒**，
-`ConnectTimeout` / `MaxWaiting` 为**毫秒**。
+`ConnectTimeout` / `MaxWaiting` / `NodeCheckInterval` / `NodeCheckTimeout` 为**毫秒**。
 
 ## 多节点驱动
 
@@ -116,6 +118,10 @@ URL 形如 `fdbm://user:password@host:port/database`；端口缺省 `8112`，`da
   各节点凭据支持 `%XX` 编码，`opts` 的 `username` / `password` 可统一覆盖。
 - 节点顺序 = URL 中出现顺序 = 权重顺序；权重来自 `multidbm_loadbalance`。
 - 每个节点一个 `f_dbpool.DatabasePool`，参数见上表 `multidbm_databasePool*`。
+- **节点健康监听**：`MultiDatasource` 按 `multidbm_nodeCheckInterval` 周期对每个节点做独立探活（带
+  `multidbm_nodeCheckTimeout` 上限的建链 `PING`，不占用节点连接池）。探活失败的节点被标记离线并从
+  负载均衡选择表排除，但仍持续监听；探活成功后按原权重重新加入。排除与恢复只替换选择表，不重建
+  `DatabasePool` 或其中已有连接。全部节点离线时 `connect()` 抛 `DbdException(TIMEOUT)`。
 - `MultiD.preferredPooling = false`：数据源内部已按节点池化，上层不要再套一层。
 - 入口：单节点 `dbdDriver()`，多节点 `multiDDriver()`。
 

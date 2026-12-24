@@ -43,7 +43,9 @@ public class MultiDConfigTest {
             ('multidbm_databasePoolCheckInterval', '120'),
             ('multidbm_databasePoolConnectTimeout', '75'),
             ('multidbm_databasePoolMaxWaiting', '9000'),
-            ('multidbm_databasePoolCheckSql', 'select 2')
+            ('multidbm_databasePoolCheckSql', 'select 2'),
+            ('multidbm_nodeCheckInterval', '80'),
+            ('multidbm_nodeCheckTimeout', '120')
         ])
         @Assert(MultiDConfig.getLoadBalance(), 'roundrobin')
         let weights = MultiDConfig.getWeights()
@@ -62,6 +64,8 @@ public class MultiDConfigTest {
         @Assert(MultiDConfig.getConnectTimeout(), Duration.millisecond * 75)
         @Assert(MultiDConfig.getMaxWaiting(), Duration.millisecond * 9000)
         @Assert(MultiDConfig.getCheckSql(), 'select 2')
+        @Assert(MultiDConfig.getNodeCheckInterval(), Duration.millisecond * 80)
+        @Assert(MultiDConfig.getNodeCheckTimeout(), Duration.millisecond * 120)
     }
 
     /** `loadbalance` 的三种写法：算法+权重 / 纯权重（算法取默认 random）/ 纯算法。 */
@@ -111,6 +115,31 @@ public class MultiDConfigTest {
         @Assert(MultiDConfig.getConnectTimeout(), Duration.millisecond * 50)
         @Assert(MultiDConfig.getMaxWaiting(), Duration.millisecond * 30000)
         @Assert(MultiDConfig.getCheckSql(), 'select 1')
+    }
+
+    /** 节点监听两项：非正数与非法文本都回落默认值 `5000ms` / `1000ms`。 */
+    @TestCase
+    public func nodeCheckSettingsFallBackToDefaults(): Unit {
+        Config.set([
+            ('multidbm_nodeCheckInterval', '0'),
+            ('multidbm_nodeCheckTimeout', '-5')
+        ])
+        @Assert(MultiDConfig.getNodeCheckInterval(), Duration.millisecond * 5000)
+        @Assert(MultiDConfig.getNodeCheckTimeout(), Duration.millisecond * 1000)
+
+        Config.set([
+            ('multidbm_nodeCheckInterval', 'abc'),
+            ('multidbm_nodeCheckTimeout', '')
+        ])
+        @Assert(MultiDConfig.getNodeCheckInterval(), Duration.millisecond * 5000)
+        @Assert(MultiDConfig.getNodeCheckTimeout(), Duration.millisecond * 1000)
+
+        Config.set([
+            ('multidbm_nodeCheckInterval', '25'),
+            ('multidbm_nodeCheckTimeout', '75')
+        ])
+        @Assert(MultiDConfig.getNodeCheckInterval(), Duration.millisecond * 25)
+        @Assert(MultiDConfig.getNodeCheckTimeout(), Duration.millisecond * 75)
     }
 
     /** `MaxWaiting = 0` → 真无限等待（`Duration.Max`）。 */
