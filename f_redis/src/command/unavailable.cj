@@ -34,6 +34,10 @@ public class UnavailableNodeCommand <: Command {
 
     public func close(): Unit {}
 
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        throw UnavailableNodeException(peer)
+    }
+
     public func append(key: String, value: String): Int64 {
         throw UnavailableNodeException(peer)
     }

@@ -532,6 +532,52 @@ public class ClusterClient {
         throw RedisErrorException("unsupported cluster shard for broadcast")
     }
 
+    /**
+     * 按 pattern 遍历槽表全部主节点删除：按节点字典序确保每个主节点的分片池并调用其 delKeys；
+     * 单节点失败不中断其余节点，全部尝试后以 BroadcastException 汇总失败。
+     */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        if (scanSize <= 0) {
+            throw RedisErrorException("scanSize must be positive")
+        }
+        if (closed.load()) {
+            throw ConnectionException("cluster client is closed")
+        }
+        let order = ArrayList<String>()
+        for (n in slotTable.load().allNodes()) {
+            order.add(n)
+        }
+        var i = 1
+        while (i < order.size) {
+            let v = order[i]
+            var j = i - 1
+            while (j >= 0 && order[j] > v) {
+                order[j + 1] = order[j]
+                j -= 1
+            }
+            order[j + 1] = v
+            i += 1
+        }
+        var deleted: Int64 = 0
+        let failed = ArrayList<(String, String)>()
+        for (node in order) {
+            try {
+                deleted += poolForNode(node).delKeys(scanSize, pattern)
+            } catch (e: Exception) {
+                failed.add((node, e.message))
+            }
+        }
+        if (failed.size > 0) {
+            let parts = ArrayList<String>()
+            for ((node, msg) in failed) {
+                parts.add(node + "=" + msg)
+            }
+            throw BroadcastException("delKeys failed on ${failed.size} node(s): " +
+                String.join(parts.toArray(), delimiter: "; "))
+        }
+        return deleted
+    }
+
     public func isClosed(): Bool {
         return closed.load()
     }

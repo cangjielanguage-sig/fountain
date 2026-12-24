@@ -377,6 +377,43 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
         }
     }
 
+    /**
+     * 按 pattern 逐主（分片）批量删除：所有分片按主节点字典序调用 MasterSlavePool.delKeys 并汇总；
+     * 单分片失败不影响其余分片，全部尝试后以 BroadcastException 汇总失败。
+     */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        if (scanSize <= 0) {
+            throw RedisErrorException("scanSize must be positive")
+        }
+        if (closed.load()) {
+            throw ConnectionException("multi master-slave pool is closed")
+        }
+        let order = sortedMasters()
+        let snap = snapshotShards()
+        var deleted: Int64 = 0
+        let failed = ArrayList<(String, String)>()
+        for (peer in order) {
+            try {
+                let p = match (snap.get(peer)) {
+                    case Some(x) => x
+                    case None => throw RedisErrorException("shard removed during delKeys: " + peer)
+                }
+                deleted += p.delKeys(scanSize, pattern)
+            } catch (e: Exception) {
+                failed.add((peer, e.message))
+            }
+        }
+        if (failed.size > 0) {
+            let parts = ArrayList<String>()
+            for ((peer, msg) in failed) {
+                parts.add(peer + "=" + msg)
+            }
+            throw BroadcastException("delKeys failed on ${failed.size} shard(s): " +
+                String.join(parts.toArray(), delimiter: "; "))
+        }
+        return deleted
+    }
+
     public func isClosed(): Bool {
         return closed.load()
     }

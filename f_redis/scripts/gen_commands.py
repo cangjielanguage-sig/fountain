@@ -1149,7 +1149,15 @@ def iface_file(iface, rows, extra_lines=None):
 def command_root(groups):
     names = [g[2] for g in GROUPS]
     base = ' & '.join(['Resource'] + names)
-    lines = [CJ_HEADER, '', 'public interface Command <: ' + base + ' {', '}']
+    lines = [CJ_HEADER, '', 'public interface Command <: ' + base + ' {',
+             '    /** 按 pattern 扫描并分批删除匹配键，返回实际删除键数。 */',
+             '    func delKeys(scanSize: Int64, pattern: String): Int64',
+             '',
+             '    /** 等价于 delKeys(100000, pattern)。 */',
+             '    func delKeys(pattern: String): Int64 {',
+             '        delKeys(100000, pattern)',
+             '    }',
+             '}']
     return '\n'.join(lines) + '\n'
 
 
@@ -1167,6 +1175,10 @@ def unavailable_class(rows):
              '    }',
              '',
              '    public func close(): Unit {}',
+             '',
+             '    public func delKeys(scanSize: Int64, pattern: String): Int64 {',
+             '        throw UnavailableNodeException(peer)',
+             '    }',
              '']
     for r in rows:
         ret = cj_type(r[6])
@@ -2671,6 +2683,11 @@ def emit_static_sentinel():
     body.append('        }')
     body.append('    }')
     body.append('')
+    body.append('    /** 按 pattern 批量删除：委派给内部拓扑池（单节点扫描循环或逐主汇总）。 */')
+    body.append('    public func delKeys(scanSize: Int64, pattern: String): Int64 {')
+    body.append('        return doExecute({ shard: Command => shard.delKeys(scanSize, pattern) })')
+    body.append('    }')
+    body.append('')
     for r in rows:
         body.extend(delegate_method(r, 'wrapper'))
         body.append('')
@@ -2690,6 +2707,7 @@ def emit_client():
     rows.sort(key=lambda r: r[0])
     body = [CJ_HEADER.replace('package fountain::f_redis.command', 'package fountain::f_redis.client'), '']
     body.append('import std.collection.{ArrayList, HashMap, HashSet}')
+    body.append('import fountain::f_base.UnsafeData')
     body.append('import std.time.*')
     body.append('import fountain::f_redis.command.*')
     body.append('import fountain::f_redis.convert.*')
@@ -2700,6 +2718,7 @@ def emit_client():
     body.append('public class SingleClient <: Command {')
     body.append('    private let resp: Resp')
     body.append('    private let timeout: ?Duration')
+    body.append('    private static let DEL_KEYS_BATCH_SIZE: Int64 = 1000')
     body.append('')
     body.append('    protected init(resp: Resp, timeout!: ?Duration = None) {')
     body.append('        this.resp = resp')
@@ -2712,6 +2731,30 @@ def emit_client():
     body.append('')
     body.append('    public func close(): Unit {')
     body.append('        resp.close()')
+    body.append('    }')
+    body.append('')
+    body.append('    /** 按 pattern 扫描并分批删除匹配键：SCAN 游标循环，页内键按上限再分批 DEL；返回实际删除键数。 */')
+    body.append('    public func delKeys(scanSize: Int64, pattern: String): Int64 {')
+    body.append('        if (scanSize <= 0) {')
+    body.append('            throw RedisErrorException("scanSize must be positive")')
+    body.append('        }')
+    body.append('        var deleted: Int64 = 0')
+    body.append('        var cursor: Int64 = 0')
+    body.append('        while (true) {')
+    body.append('            let (next, keys) = this.scan(cursor, matchCmdPattern: Some(pattern), count: Some(scanSize))')
+    body.append('            let rawKeys = keys.unsafeData()')
+    body.append('            var offset: Int64 = 0')
+    body.append('            while (offset < rawKeys.size) {')
+    body.append('                let end = if (offset + DEL_KEYS_BATCH_SIZE < rawKeys.size) { offset + DEL_KEYS_BATCH_SIZE } else { rawKeys.size }')
+    body.append('                deleted += this.del(rawKeys[offset..end])')
+    body.append('                offset = end')
+    body.append('            }')
+    body.append('            cursor = next')
+    body.append('            if (cursor == 0) {')
+    body.append('                break')
+    body.append('            }')
+    body.append('        }')
+    body.append('        return deleted')
     body.append('    }')
     body.append('')
     body.append('    /**')

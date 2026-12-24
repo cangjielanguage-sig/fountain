@@ -186,3 +186,8 @@ public struct Topology {
 - 事件监听线程除订阅拓扑事件外，按 `periodicRefreshInterval`（默认 30s）执行定期全量刷新；重连指数退避仅在连接稳定超过 2s 后重置。
 - 多主拓扑中主与从均不可达的分片在 `kickUnavailable=false` 时保留哈希环位置并标记不可用，命中该分片命令失败而不迁键；`kickUnavailable=true` 时才摘环。
 - 单分片降级为 `ClientPool` 时同步 `activeAddr`，手动 `markUnavailable`/`isUnavailable` 可用；`syncMaster` 仅在拓扑签名变化时重建多主池。
+
+## 补充说明（delKeys）
+
+- `SentinelClient.delKeys(scanSize, pattern)`：`scanSize <= 0` 先抛 `RedisErrorException`；否则通过 `shard()` 取当前发现的数据池委派 `delKeys`——单主/主从池走 `SCAN` 游标循环（页内按键数上限 1000 分批 `DEL`），多主/多分片拓扑逐主汇总；数据池为 `UnavailableNodeCommand` 占位时抛 `UnavailableNodeException`。
+- `delKeys(pattern)` 由 `Command` 接口默认实现调用 `delKeys(100000, pattern)`，`SentinelClient` 无需重复实现。

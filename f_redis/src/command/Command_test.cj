@@ -80,4 +80,29 @@ public class Command_test {
         try { c.zrankWithScore("k", "m"); } catch (e: UnavailableNodeException) { hit += 1 }
         @Assert(6, hit)
     }
+
+    @TestCase
+    public func unavailableDelKeysThrowsWithNodeMessage(): Unit {
+        let c: Command = UnavailableNodeCommand("10.0.0.9", 6380)
+        var hits = 0
+        var msg1 = ""
+        try {
+            c.delKeys(10, "k:*")
+            @Fail("expected UnavailableNodeException for 2-arg delKeys")
+        } catch (e: UnavailableNodeException) {
+            hits += 1
+            msg1 = e.message
+        }
+        @Assert("10.0.0.9:6380", msg1)
+        var msg2 = ""
+        try {
+            c.delKeys("k:*")
+            @Fail("expected UnavailableNodeException for 1-arg delKeys")
+        } catch (e: UnavailableNodeException) {
+            hits += 1
+            msg2 = e.message
+        }
+        @Assert("10.0.0.9:6380", msg2)
+        @Assert(2, hits)
+    }
 }

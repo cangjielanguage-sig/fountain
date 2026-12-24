@@ -77,6 +77,11 @@ public class StaticSentinelClient <: Command & UnavailableSwitch {
         }
     }
 
+    /** 按 pattern 批量删除：委派给内部拓扑池（单节点扫描循环或逐主汇总）。 */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        return doExecute({ shard: Command => shard.delKeys(scanSize, pattern) })
+    }
+
     public func acl(args: Array<String>): PendingReply {
         return doExecute({ shard: Command => shard.acl(args) })
     }

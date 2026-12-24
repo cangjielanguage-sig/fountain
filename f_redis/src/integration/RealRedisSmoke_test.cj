@@ -24,7 +24,7 @@ import fountain::f_redis.cluster.ClusterClient
 import fountain::f_redis.convert.{asInt, asString}
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.facade.Redis
-import fountain::f_redis.exception.UnavailableNodeException
+import fountain::f_redis.exception.{RedisErrorException, UnavailableNodeException}
 import fountain::f_redis.pool.{ClientPool, MasterSlavePool, MultiPool}
 import fountain::f_redis.resp.{MultiSubscription, Subscription}
 import fountain::f_redis.sentinel.SentinelClient
@@ -583,6 +583,36 @@ public class RealRedisSmoke_test {
             let who = p.acl(["WHOAMI"])
             @Assert(false, who.isError())
             @Assert(Some("default"), who.text())
+        } finally {
+            p.close()
+        }
+    }
+
+    @TestCase
+    public func delKeysOnRealRedis(): Unit {
+        if (!enabled()) {
+            return
+        }
+        let p = ClientPool.regular(cfg(6390), initSize: 1, minSize: 1, maxSize: 2,
+                                   commandTimeout: Some(2 * Duration.second))
+        try {
+            let _ = p.delKeys("smoke:del:*")
+            for (i in 0..1205) {
+                @Assert(true, p.set("smoke:del:${i}", "v"))
+            }
+            @Assert(true, p.set("smoke:keep:1", "v"))
+            // 单页 1205 键超过 1000 上限：内部按 1000 + 205 分批 DEL
+            @Assert(1205, p.delKeys(500, "smoke:del:*"))
+            @Assert(0, p.delKeys("smoke:del:*"))
+            @Assert(Some("v"), p.get("smoke:keep:1"))
+            @Assert(1, p.delKeys("smoke:keep:*"))
+            var thrown = false
+            try {
+                p.delKeys(0, "*")
+            } catch (e: RedisErrorException) {
+                thrown = e.message == "scanSize must be positive"
+            }
+            @Assert(true, thrown)
         } finally {
             p.close()
         }

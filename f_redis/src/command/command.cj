@@ -22,4 +22,11 @@ import fountain::f_redis.value.*
 
 
 public interface Command <: Resource & StringCommand & HashCommand & ListCommand & SetCommand & SortedSetCommand & StreamCommand & BitmapCommand & ArrayCommand & HyperLogLogCommand & GeospatialCommand & JsonCommand & SearchCommand & TimeSeriesCommand & VectorSetCommand & PubSubCommand & TransactionCommand & ScriptingCommand & ConnectionCommand & ServerCommand & ClusterCommand & GenericCommand & BloomCommand {
+    /** 按 pattern 扫描并分批删除匹配键，返回实际删除键数。 */
+    func delKeys(scanSize: Int64, pattern: String): Int64
+
+    /** 等价于 delKeys(100000, pattern)。 */
+    func delKeys(pattern: String): Int64 {
+        delKeys(100000, pattern)
+    }
 }

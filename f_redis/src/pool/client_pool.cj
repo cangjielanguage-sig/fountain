@@ -15,7 +15,9 @@ limitations under the License.
  */
 package fountain::f_redis.pool
 
+import std.collection.ArrayList
 import std.sync.*
+import fountain::f_base.UnsafeData
 import fountain::f_log.*
 import fountain::f_pool.Pool
 import fountain::f_redis.client.SingleClient
@@ -73,6 +75,7 @@ protected class PushState {
 
 public class ClientPool <: UnavailableSwitch {
     private static let log = LoggerFactory.getLogger('fountain::f_redis.pool')
+    private static let DEL_KEYS_BATCH_SIZE: Int64 = 1000
     private let pool: Pool<SingleClient>
     private let borrowTimeout: Duration
     private let endpoint: String
@@ -350,6 +353,40 @@ public class ClientPool <: UnavailableSwitch {
     /** 未注册回调时池内所有连接丢弃的推送帧累计数。 */
     public func droppedPushCount(): Int64 {
         return pushState.droppedCount()
+    }
+
+    /**
+     * 按 pattern 扫描并分批删除：借一条连接从游标 0 起循环 SCAN（更新至游标 0 结束），
+     * 每页键按 1000 键上限再分批 DEL；返回实际删除键数。
+     */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        if (scanSize <= 0) {
+            throw RedisErrorException("scanSize must be positive")
+        }
+        let client = borrowRaw()
+        try {
+            var deleted: Int64 = 0
+            var cursor: Int64 = 0
+            while (true) {
+                let (next, keys) = client.scan(cursor, matchCmdPattern: Some(pattern), count: Some(scanSize))
+                let rawKeys = keys.unsafeData()
+                var offset: Int64 = 0
+                while (offset < rawKeys.size) {
+                    let end = if (offset + DEL_KEYS_BATCH_SIZE < rawKeys.size) { offset + DEL_KEYS_BATCH_SIZE } else { rawKeys.size }
+                    deleted += client.del(rawKeys[offset..end])
+                    offset = end
+                }
+                cursor = next
+                if (cursor == 0) {
+                    break
+                }
+            }
+            releaseClient(client)
+            return deleted
+        } catch (e: Exception) {
+            releaseClientAfterFailure(client)
+            throw e
+        }
     }
 
     public func isClosed(): Bool {

@@ -187,3 +187,9 @@ execute(args)
 ## 10. 待确认
 
 - 槽表刷新间隔与"刷新风暴"抑制策略。
+
+## 补充说明（delKeys）
+
+- `ClusterClient.delKeys(scanSize, pattern)`：`scanSize <= 0` 先抛 `RedisErrorException`；遍历当前槽表 `SlotTable.allNodes()` 的**全部主节点**（含尚未懒建池的节点），按节点字典序通过 `poolForNode(node)` 取得分片池并调用其 `delKeys`，汇总删除数。
+- 单节点失败不中断其余节点，全部尝试后若有失败抛 `BroadcastException`（消息含失败节点与原因）；已删除节点不回滚、失败时不返回部分计数。
+- 集群上的 `SCAN` 命令仍不接受（`RedisErrorException: SCAN is not supported on a cluster client`）；分批删除发生在各分片单节点池内部（页内每批最多 1000 键）。
