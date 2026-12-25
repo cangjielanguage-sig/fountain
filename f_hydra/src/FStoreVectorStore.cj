@@ -63,6 +63,8 @@ public class FStoreVectorStore <: VectorStore {
     internal func upsertStaged(collection: String, record: VectorRecord, beforeReady: () -> Unit): Unit {
         // 登记集合：批量重建倒排时要能枚举出所有集合
         store.add(collectionKey(collection).toArray(), [1u8])
+        // 改写前记录是否存在：用于自动重建策略只统计「新记录」，覆盖写不计入增长
+        let wasPresent = store.contains(payloadKey(collection, record.id).toArray())
         // 覆盖写：先撤销旧 ready，新版本全部写完前该记录不可见；再清旧派生项
         store.remove(readyKey(collection, record.id).toArray())
         deletePostings(collection, record.id)
@@ -99,6 +101,10 @@ public class FStoreVectorStore <: VectorStore {
         ivf(collection).record(record.id, record.dense)
         beforeReady()
         store.add(readyKey(collection, record.id).toArray(), [1u8])
+        if(!wasPresent){
+            // 新记录才计入自动重建策略；覆盖写不增加增长计数
+            ivf(collection).noteNewRecord()
+        }
         ()
     }
 
@@ -172,13 +178,15 @@ public class FStoreVectorStore <: VectorStore {
                 return finalize(scoreAllowed(query, ids, field), query.limit)
             case None => ()
         }
+        if(query.exact){
+            // 强制精确模式：跳过 IVF，与无索引时等价的全量扫描打分
+            return finalize(bruteForceField(query, allowed, field), query.limit)
+        }
         if(field == 'dense'){
             // 1. IVF 候选（未建索引时为空；IVF 只建在默认 dense 上）
-            let candidates = if(query.nprobe > 0){
-                ivf(query.collection).candidates(query.dense, nprobe: query.nprobe)
-            }else{
-                ivf(query.collection).candidates(query.dense)
-            }
+            let candidates = ivf(query.collection).candidates(
+                query.dense, nprobe: query.nprobe, nprobeRatio: query.nprobeRatio,
+                probeTargetCandidates: query.probeTargetCandidates)
             let fromIndex = scoreIds(query, candidates, allowed)
             if(Int64(fromIndex.size) >= query.limit){
                 return finalize(fromIndex, query.limit)
@@ -188,9 +196,16 @@ public class FStoreVectorStore <: VectorStore {
         finalize(bruteForceField(query, allowed, field), query.limit)
     }
 
-    /** 训练/重建 IVF；混合 dense 维度时抛 IllegalArgumentException（不改动旧索引） */
     public func buildIndex(collection: String, clusters!: Int64): Int64 {
-        ivf(collection).build(clusters)
+        buildIndex(collection, clusters: clusters,
+                   kmeansIterations: VectorTuning.DEFAULT_KMEANS_ITERATIONS,
+                   rebuildGrowthRatio: VectorTuning.DEFAULT_REBUILD_GROWTH_RATIO)
+    }
+
+    /** 训练/重建 IVF；混合 dense 维度时抛 IllegalArgumentException（不改动旧索引） */
+    public func buildIndex(collection: String, clusters!: Int64, kmeansIterations!: Int64,
+                           rebuildGrowthRatio!: Float64): Int64 {
+        ivf(collection).build(clusters, iterations: kmeansIterations, growthRatio: rebuildGrowthRatio)
     }
 
     /** 便捷重载：簇数交给实现按 √n 估算 */

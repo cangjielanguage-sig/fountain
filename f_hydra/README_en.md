@@ -29,6 +29,8 @@ public interface VectorStore {
     func count(collection: String): Int64
     func ids(collection: String, offset: Int64, limit: Int64): ArrayList<String>    // ascending by (saveTime, id)
     func buildIndex(collection: String, clusters!: Int64): Int64                    // IVF train / rebuild
+    func buildIndex(collection: String, clusters!: Int64, kmeansIterations!: Int64,  // with iterations and growth policy
+                    rebuildGrowthRatio!: Float64): Int64
     func indexClusters(collection: String): Int64
 
     func recover(collection: String): Int64                     // clean up half-written records
@@ -41,6 +43,8 @@ public interface VectorStore {
 
 `VectorRecord` fields: `id`, `payload` (opaque JSON), `dense`, `sparse`, `colbert`,
 `filters` (whitelisted fields, `kind`/`save_day`/`tags` by default, configurable), `vectors` (named dense, scheme C), `saveTime`.
+
+`VectorQuery` fields: `collection`, `dense`, `limit`, `filters`, `nprobe` (default 8; `<=0` falls back to 8), `nprobeRatio` (default 0 = off; `>0` overrides `nprobe`), `exact` (default false), `probeTargetCandidates` (default 0 = off); defaults live in `VectorTuning`.
 
 ## Storage layout
 
@@ -60,6 +64,7 @@ Prefix `h:{collection}:`, isolated from other business keys:
 | `hc:{collection}` | collection registry (used to enumerate when rebuilding postings in bulk) |
 | `h:__sys:filterFields` | whitelist in effect last time (compared at startup; rebuilt when changed) |
 | `m:ivf` / `m:cent:{i}` / `i:c:{i}:{id}` / `i:r:{id}` | IVF config / centroids / bucket members / back-pointers |
+| `m:ivfGrowth` / `m:ivfBuiltN` / `m:ivfAdded` / `m:ivfIter` | auto-rebuild policy: ratio / record count at build / new-record counter since build / k-means iterations |
 | `m:ttl` | collection TTL (epoch seconds) |
 | `r:{id}` | ready marker (last step of the two-phase write) |
 | `t:{id}` | saveTime (epoch seconds) |
@@ -96,6 +101,23 @@ store.rebuildFilterEntries('u1:global')                  // backfill the index f
 | **Rebuild is an O(records) full scan** | `rebuildFilterEntries` gets each record, deletes the old postings and rewrites them per the new whitelist; the larger the collection, the slower it gets, and it competes for read bandwidth | Only triggered when the whitelist really changes (no scan when unchanged); for very large stores change the configuration off-peak, or call `rebuildFilterEntries` collection by collection at your own pace |
 | **Rebuild is not atomic** | No transaction/snapshot: a crash midway leaves a mix of rebuilt and stale records | The configuration is written back **after** the rebuild, so the next startup still sees "configuration changed" and scans again — self-healing; to avoid waiting, call `applyFilterFields` once manually |
 | **A `,` inside a value is treated as a multi-value separator** | `filters = {"tags": "a,b"}` means `a` OR `b`, not the single value `a,b`; a value containing a comma gets split and filtering then matches the fragments | For fields whose values contain commas, use values without commas (`tag_a` / `tag_b`) or keep the field out of the whitelist and filter on the payload side |
+
+## Tuning parameters
+
+Defaults live in `VectorTuning` (fhydra request parameter defaults use the same values):
+
+| Parameter | Default | Semantics |
+|---|---|---|
+| `nprobe` | `DEFAULT_NPROBE = 8` | base number of probed clusters; `<= 0` falls back to 8; capped at the cluster count |
+| `nprobeRatio` | `DEFAULT_NPROBE_RATIO = 0.0` | when `> 0`, probes `ceil(clusters × ratio)` clusters (clamped to 1..clusters; `>= 1` means all clusters) and overrides `nprobe`; `<= 0` disables |
+| `exact` | `DEFAULT_EXACT = false` | when `true`, skips IVF and runs the exact full-scan path equivalent to no index (queries with `filters` and named vectors are already exact) |
+| `probeTargetCandidates` | `DEFAULT_PROBE_TARGET_CANDIDATES = 0` | when `> 0`, keeps probing clusters by centroid cosine beyond the base probes until the number of unique candidate ids reaches the target or all clusters are probed; `<= 0` disables |
+| `kmeansIterations` | `DEFAULT_KMEANS_ITERATIONS = 10` | k-means training iterations for `buildIndex`; `<= 0` falls back to 10 |
+| `rebuildGrowthRatio` | `DEFAULT_REBUILD_GROWTH_RATIO = 0.0` | `buildIndex` auto-rebuild policy; `> 0` enables and persists it, `<= 0` disables and clears it |
+
+- `VectorQuery` (and `hydra.searchDense`) uses the first four retrieval parameters; `buildIndex(collection, clusters!, kmeansIterations!, rebuildGrowthRatio!)` uses the last two; the legacy `buildIndex(collection, clusters!)` equals `kmeansIterations=10, rebuildGrowthRatio=0.0`.
+- Auto-rebuild policy: when a build succeeds with `rebuildGrowthRatio > 0`, it stores `h:{c}:m:ivfGrowth` (ratio), `m:ivfBuiltN` (record count at build), `m:ivfAdded` (initially `0`) and `m:ivfIter` (normalized iterations); afterwards each **new record** write (overwrites do not count; deletes do not decrement) increments `m:ivfAdded` after `ready` is written, and once `added >= builtN × ratio` (builtN > 0) it synchronously rebuilds with the current cluster count, stored iterations and the same ratio, then resets the baseline. If the rebuild fails (e.g. mixed dimensions slipped into the store), the old index is kept, the policy is cleared and the write still succeeds; empty-collection builds, rebuilds with `rebuildGrowthRatio <= 0`, and dimension invalidation clear the policy.
+- Priority: `nprobeRatio > 0` overrides `nprobe`; `exact=true`, non-empty `filters`, and named-vector fields do not use IVF probing parameters.
 
 ## Measured recall
 

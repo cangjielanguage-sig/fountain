@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_hydra
 
 import std.collection.*
+import std.convert.*
 import std.sync.*
 import std.time.DateTime
 import std.unittest.*
@@ -674,6 +675,262 @@ public class FStoreVectorStoreTest {
         let newHits = store.searchDense(VectorQuery('c', [1.0f64, 0.0f64, 0.0f64], limit: 1))
         @Expect(newHits.size, 1)
         @Expect(newHits[0].id, 'd3')
+        store.close()
+    }
+
+    @TestCase
+    func testNprobeRatioResolution(): Unit {
+        let store = newStore()
+        let a = [1.0f64, 0.0f64]
+        let bDir = [0.7660444431f64, 0.6427876097f64]
+        let s = [0.9335804265f64, 0.3583679495f64]
+        for(index in 0..10){
+            store.upsert('c', VectorRecord('a${index}', 'A', a))
+        }
+        for(index in 0..9){
+            store.upsert('c', VectorRecord('b${index}', 'B', bDir))
+        }
+        store.upsert('c', VectorRecord('b9', 'S', s))
+        let queryVec = [0.9510565163f64, 0.3090169944f64]
+        store.buildIndex('c', clusters: 2)
+
+        // 2 簇 × 0.5 → 探测 1 簇，结果应与显式 nprobe=1 一致（b9 在另一簇，不返回）
+        let one = store.searchDense(VectorQuery('c', queryVec, limit: 2, nprobe: 1))
+        let ratioHalf = store.searchDense(VectorQuery('c', queryVec, limit: 2, nprobeRatio: 0.5))
+        @Expect(ratioHalf.size, 2)
+        @Expect(ratioHalf[0].id, one[0].id)
+        @Expect(ratioHalf[1].id, one[1].id)
+        @Expect(ratioHalf[0].id != 'b9', true)
+
+        // ratio >= 1 等价探测全部簇，并覆盖同时传入的 nprobe=1
+        let ratioAll = store.searchDense(VectorQuery('c', queryVec, limit: 2,
+                                                      nprobe: 1, nprobeRatio: 1.0))
+        @Expect(ratioAll.size, 2)
+        @Expect(ratioAll[0].id, 'b9')
+        store.close()
+    }
+
+    @TestCase
+    func testProbeTargetCandidatesExtendsBuckets(): Unit {
+        let store = newStore()
+        let a = [1.0f64, 0.0f64]
+        let bDir = [0.7660444431f64, 0.6427876097f64]
+        let s = [0.9335804265f64, 0.3583679495f64]
+        for(index in 0..10){
+            store.upsert('c', VectorRecord('a${index}', 'A', a))
+        }
+        for(index in 0..9){
+            store.upsert('c', VectorRecord('b${index}', 'B', bDir))
+        }
+        store.upsert('c', VectorRecord('b9', 'S', s))
+        let queryVec = [0.9510565163f64, 0.3090169944f64]
+        store.buildIndex('c', clusters: 2)
+
+        // nprobe=1 只探 A（10 个候选）；目标 20 必须追加探测 B 才能命中 b9
+        let extended = store.searchDense(VectorQuery('c', queryVec, limit: 2,
+                                                     nprobe: 1, probeTargetCandidates: 20))
+        @Expect(extended.size, 2)
+        @Expect(extended[0].id, 'b9')
+
+        // 目标 5 已被基础 A 桶 10 个候选满足，不追加探测，结果与 nprobe=1 相同
+        let enough = store.searchDense(VectorQuery('c', queryVec, limit: 2,
+                                                   nprobe: 1, probeTargetCandidates: 5))
+        @Expect(enough.size, 2)
+        @Expect(enough[0].id != 'b9', true)
+        store.close()
+    }
+
+    @TestCase
+    func testExactSearchBypassesIvf(): Unit {
+        let store = newStore()
+        let a = [1.0f64, 0.0f64]
+        let bDir = [0.7660444431f64, 0.6427876097f64]
+        let s = [0.9335804265f64, 0.3583679495f64]
+        for(index in 0..10){
+            store.upsert('c', VectorRecord('a${index}', 'A', a))
+        }
+        for(index in 0..9){
+            store.upsert('c', VectorRecord('b${index}', 'B', bDir))
+        }
+        store.upsert('c', VectorRecord('b9', 'S', s))
+        let queryVec = [0.9510565163f64, 0.3090169944f64]
+        let baseline = store.searchDense(VectorQuery('c', queryVec, limit: 2))
+        store.buildIndex('c', clusters: 2)
+
+        // exact=true 即使 nprobe=1 也跳过 IVF，返回与暴力基线一致的结果
+        let exact = store.searchDense(VectorQuery('c', queryVec, limit: 2,
+                                                  nprobe: 1, exact: true))
+        @Expect(exact.size, baseline.size)
+        @Expect(exact[0].id, baseline[0].id)
+        @Expect(exact[1].id, baseline[1].id)
+        @Expect(exact[0].id, 'b9')
+        store.close()
+    }
+
+    private func bytesEqual(left: Array<Byte>, right: Array<Byte>): Bool {
+        if(left.size != right.size){
+            return false
+        }
+        for(index in 0..left.size){
+            if(left[index] != right[index]){
+                return false
+            }
+        }
+        true
+    }
+
+    @TestCase
+    func testKmeansIterationsEffectiveAndFallback(): Unit {
+        let raw = Store(newPath())
+        let store = FStoreVectorStore(raw)
+        // 6 点 2 簇：初始簇心取第 0 / 第 3 条（10°），1 轮与收敛后的 10 轮簇心不同
+        let seeds: Array<Array<Float64>> = [
+            [1.0f64, 0.0f64],
+            [0.6427876097f64, 0.7660444431f64],
+            [0.6427876097f64, 0.7660444431f64],
+            [0.984807753f64, 0.1736481777f64],
+            [0.984807753f64, -0.1736481777f64],
+            [0.984807753f64, -0.1736481777f64]
+        ]
+        var index: Int64 = 0
+        for(vector in seeds){
+            store.upsert('c', VectorRecord('p${index}', 'p', vector))
+            index++
+        }
+
+        store.buildIndex('c', clusters: 2, kmeansIterations: 1, rebuildGrowthRatio: 0.0)
+        let one0 = raw.get('h:c:m:cent:0'.toArray()).getOrThrow()
+        let one1 = raw.get('h:c:m:cent:1'.toArray()).getOrThrow()
+
+        store.buildIndex('c', clusters: 2, kmeansIterations: 10, rebuildGrowthRatio: 0.0)
+        let ten0 = raw.get('h:c:m:cent:0'.toArray()).getOrThrow()
+        let ten1 = raw.get('h:c:m:cent:1'.toArray()).getOrThrow()
+        @Expect(!(bytesEqual(one0, ten0) && bytesEqual(one1, ten1)), true)
+
+        // <=0 回退默认 10 轮
+        store.buildIndex('c', clusters: 2, kmeansIterations: 0, rebuildGrowthRatio: 0.0)
+        @Expect(bytesEqual(raw.get('h:c:m:cent:0'.toArray()).getOrThrow(), ten0), true)
+        @Expect(bytesEqual(raw.get('h:c:m:cent:1'.toArray()).getOrThrow(), ten1), true)
+        store.close()
+    }
+
+    private func keyInt(raw: Store, key: String): Int64 {
+        match(raw.get(key.toArray())){
+            case Some(bytes) => Int64.tryParse(String.fromUtf8(bytes)) ?? -1
+            case None => -1
+        }
+    }
+
+    private func keyFloat(raw: Store, key: String): Float64 {
+        match(raw.get(key.toArray())){
+            case Some(bytes) => Float64.tryParse(String.fromUtf8(bytes)) ?? -1.0f64
+            case None => -1.0f64
+        }
+    }
+
+    @TestCase
+    func testGrowthPolicyPersistsAndTriggersRebuild(): Unit {
+        let raw = Store(newPath())
+        let store = FStoreVectorStore(raw)
+        store.upsert('c', VectorRecord('p0', 'p', [1.0f64, 0.0f64]))
+        store.upsert('c', VectorRecord('p1', 'p', [0.0f64, 1.0f64]))
+        @Expect(store.buildIndex('c', clusters: 2, kmeansIterations: 3,
+                                 rebuildGrowthRatio: 0.5f64), 2)
+        @Expect(keyFloat(raw, 'h:c:m:ivfGrowth'), 0.5f64)
+        @Expect(keyInt(raw, 'h:c:m:ivfBuiltN'), 2)
+        @Expect(keyInt(raw, 'h:c:m:ivfAdded'), 0)
+        @Expect(keyInt(raw, 'h:c:m:ivfIter'), 3)
+
+        // 2 × 0.5 = 1：添 1 条新记录即触发自动重建，基线刷新为 3，比例/轮数保留
+        store.upsert('c', VectorRecord('p2', 'p', [1.0f64, 0.0f64]))
+        @Expect(keyFloat(raw, 'h:c:m:ivfGrowth'), 0.5f64)
+        @Expect(keyInt(raw, 'h:c:m:ivfBuiltN'), 3)
+        @Expect(keyInt(raw, 'h:c:m:ivfAdded'), 0)
+        @Expect(keyInt(raw, 'h:c:m:ivfIter'), 3)
+        let hits = store.searchDense(VectorQuery('c', [1.0f64, 0.0f64], limit: 2))
+        var found = false
+        for(hit in hits){
+            if(hit.id == 'p2'){
+                found = true
+            }
+        }
+        @Expect(found, true)
+        store.close()
+    }
+
+    @TestCase
+    func testGrowthPolicyBelowThresholdAndOverwrite(): Unit {
+        let raw = Store(newPath())
+        let store = FStoreVectorStore(raw)
+        store.upsert('c', VectorRecord('a', 'p', [1.0f64, 0.0f64]))
+        store.upsert('c', VectorRecord('b', 'p', [0.0f64, 1.0f64]))
+        store.upsert('c', VectorRecord('c0', 'p', [0.7f64, 0.7f64]))
+        @Expect(store.buildIndex('c', clusters: 2, kmeansIterations: 10,
+                                 rebuildGrowthRatio: 0.5f64), 2)
+        @Expect(keyInt(raw, 'h:c:m:ivfBuiltN'), 3)
+
+        // 3 × 0.5 = 1.5：新增 1 条未达阈值，不重建
+        store.upsert('c', VectorRecord('d', 'p', [1.0f64, 0.0f64]))
+        @Expect(keyInt(raw, 'h:c:m:ivfBuiltN'), 3)
+        @Expect(keyInt(raw, 'h:c:m:ivfAdded'), 1)
+
+        // 覆盖写已有 id 不增加新增计数，也不触发重建
+        store.upsert('c', VectorRecord('a', 'updated', [0.0f64, 1.0f64]))
+        @Expect(keyInt(raw, 'h:c:m:ivfBuiltN'), 3)
+        @Expect(keyInt(raw, 'h:c:m:ivfAdded'), 1)
+        @Expect(store.get('c', 'a').getOrThrow().payload, 'updated')
+        store.close()
+    }
+
+    @TestCase
+    func testGrowthPolicyDisabledAndInvalidated(): Unit {
+        let raw = Store(newPath())
+        let store = FStoreVectorStore(raw)
+        store.upsert('c', VectorRecord('a', 'p', [1.0f64, 0.0f64]))
+        store.upsert('c', VectorRecord('b', 'p', [0.0f64, 1.0f64]))
+        store.buildIndex('c', clusters: 2, kmeansIterations: 10, rebuildGrowthRatio: 0.5f64)
+        @Expect(raw.contains('h:c:m:ivfGrowth'.toArray()), true)
+
+        // 显式重建传 0 关闭策略
+        store.buildIndex('c', clusters: 2, kmeansIterations: 10, rebuildGrowthRatio: 0.0f64)
+        @Expect(raw.contains('h:c:m:ivfGrowth'.toArray()), false)
+        @Expect(raw.contains('h:c:m:ivfBuiltN'.toArray()), false)
+        @Expect(raw.contains('h:c:m:ivfAdded'.toArray()), false)
+        @Expect(raw.contains('h:c:m:ivfIter'.toArray()), false)
+
+        // 空集合构建不留下策略
+        store.buildIndex('empty', clusters: 2, kmeansIterations: 10, rebuildGrowthRatio: 0.5f64)
+        @Expect(raw.contains('h:empty:m:ivfGrowth'.toArray()), false)
+
+        // 维度不符使索引失效时同时清除策略
+        store.buildIndex('c', clusters: 2, kmeansIterations: 10, rebuildGrowthRatio: 0.5f64)
+        @Expect(raw.contains('h:c:m:ivfGrowth'.toArray()), true)
+        store.upsert('c', VectorRecord('d3', 'p', [1.0f64, 0.0f64, 0.0f64]))
+        @Expect(store.indexClusters('c'), 0)
+        @Expect(raw.contains('h:c:m:ivfGrowth'.toArray()), false)
+        @Expect(raw.contains('h:c:m:ivfBuiltN'.toArray()), false)
+        @Expect(raw.contains('h:c:m:ivfAdded'.toArray()), false)
+        @Expect(raw.contains('h:c:m:ivfIter'.toArray()), false)
+        store.close()
+    }
+
+    @TestCase
+    func testGrowthPolicyRebuildFailureKeepsIndexAndDisables(): Unit {
+        let raw = Store(newPath())
+        let store = FStoreVectorStore(raw)
+        store.upsert('c', VectorRecord('p0', 'p', [1.0f64, 0.0f64]))
+        store.upsert('c', VectorRecord('p1', 'p', [0.0f64, 1.0f64]))
+        store.buildIndex('c', clusters: 2, kmeansIterations: 10, rebuildGrowthRatio: 0.5f64)
+        @Expect(raw.contains('h:c:m:ivfGrowth'.toArray()), true)
+
+        // 绕过 upsert 注入异维度 dense，使下次自动重建在 clear 前抛 IllegalArgumentException
+        raw.add('h:c:v:d:bad'.toArray(), VectorCodec.encodeDense([1.0f64, 0.0f64, 0.0f64]))
+        store.upsert('c', VectorRecord('p2', 'p', [1.0f64, 0.0f64]))
+        @Expect(store.get('c', 'p2').isSome(), true)
+        @Expect(raw.contains('h:c:m:ivfGrowth'.toArray()), false)
+        @Expect(raw.contains('h:c:m:ivfBuiltN'.toArray()), false)
+        @Expect(store.indexClusters('c'), 2)
+        @Expect(store.searchDense(VectorQuery('c', [1.0f64, 0.0f64], limit: 2)).size, 2)
         store.close()
     }
 

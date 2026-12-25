@@ -29,6 +29,8 @@ public interface VectorStore {
     func count(collection: String): Int64
     func ids(collection: String, offset: Int64, limit: Int64): ArrayList<String>    // 按 (saveTime, id) 升序
     func buildIndex(collection: String, clusters!: Int64): Int64                    // IVF 训练/重建
+    func buildIndex(collection: String, clusters!: Int64, kmeansIterations!: Int64,  // 带轮数与自动重建策略
+                    rebuildGrowthRatio!: Float64): Int64
     func indexClusters(collection: String): Int64
 
     func recover(collection: String): Int64                     // 清理未写完的记录
@@ -41,6 +43,8 @@ public interface VectorStore {
 
 `VectorRecord` 字段：`id`、`payload`（不透明 JSON）、`dense`、`sparse`、`colbert`、
 `filters`（白名单字段，默认 `kind`/`save_day`/`tags`，可配置）、`vectors`（命名 dense，方案 C）、`saveTime`。
+
+`VectorQuery` 字段：`collection`、`dense`、`limit`、`filters`、`nprobe`（默认 8，`<=0` 回退 8）、`nprobeRatio`（默认 0 关闭；`>0` 覆盖 `nprobe`）、`exact`（默认 false）、`probeTargetCandidates`（默认 0 关闭）；默认值集中在 `VectorTuning`。
 
 ## 存储布局
 
@@ -60,6 +64,7 @@ public interface VectorStore {
 | `hc:{collection}` | 集合登记（批量重建倒排时枚举用） |
 | `h:__sys:filterFields` | 上次生效的过滤字段白名单（启动时比对，变了就重建） |
 | `m:ivf` / `m:cent:{i}` / `i:c:{i}:{id}` / `i:r:{id}` | IVF 配置 / 簇心 / 桶成员 / 反向指针 |
+| `m:ivfGrowth` / `m:ivfBuiltN` / `m:ivfAdded` / `m:ivfIter` | 自动重建策略：比例 / 构建时记录数 / 构建后新增计数 / k-means 轮数 |
 | `m:ttl` | 集合 TTL（epoch 秒） |
 | `r:{id}` | 就绪标记（两阶段写的最后一步） |
 | `t:{id}` | saveTime（epoch 秒） |
@@ -96,6 +101,23 @@ store.rebuildFilterEntries('u1:global')                  // 给已有记录补�
 | **重建是 O(记录数) 的全量扫描** | `rebuildFilterEntries` 逐条 `get` 记录、删旧倒排、按新白名单重写；集合越大越慢，且期间占用读带宽 | 只在白名单真正变化时触发（配置未变不做扫描）；超大库建议在低峰期改配置，或按集合分批 `rebuildFilterEntries` 自己控制节奏 |
 | **重建非原子** | 没有事务/快照：中途崩溃会留下「部分记录已重建、部分仍是旧索引」的中间态 | 配置写回发生在重建**之后**，所以崩溃下次启动仍会判定「配置已变」并重新扫一遍，可自愈；若不想等下次启动，手工再调一次 `applyFilterFields` 即可 |
 | **值内的 `,` 会被当作多值分隔符** | `filters = {"tags": "a,b"}` 表示 `a` 或 `b` 两个值（OR），不是单个值 `a,b`；值本身含逗号时会被拆开，导致过滤命中的是拆分后的片段 | 需要「值里有逗号」的字段，换成不含逗号的值（如 `tag_a` / `tag_b`），或把该字段排除在白名单外，改用 payload 侧过滤 |
+
+## 调优参数
+
+默认值集中在 `VectorTuning`（fhydra 请求参数默认值与之相同）：
+
+| 参数 | 默认 | 语义 |
+|---|---|---|
+| `nprobe` | `DEFAULT_NPROBE = 8` | 基础探测簇数；`<= 0` 回退 8；上限为当前簇数 |
+| `nprobeRatio` | `DEFAULT_NPROBE_RATIO = 0.0` | `> 0` 时按 `ceil(簇数 × ratio)` 探测（夹在 1..簇数；`>= 1` 等价全部簇），并覆盖 `nprobe`；`<= 0` 关闭 |
+| `exact` | `DEFAULT_EXACT = false` | `true` 跳过 IVF，走与无索引等价的全量精确扫描（`filters` 查询与命名向量本来就精确） |
+| `probeTargetCandidates` | `DEFAULT_PROBE_TARGET_CANDIDATES = 0` | `> 0` 时在基础探测簇之外继续按簇心余弦探测，直到累计唯一候选 id 数达标或探完全部簇；`<= 0` 关闭 |
+| `kmeansIterations` | `DEFAULT_KMEANS_ITERATIONS = 10` | `buildIndex` 的 k-means 训练轮数；`<= 0` 回退 10 |
+| `rebuildGrowthRatio` | `DEFAULT_REBUILD_GROWTH_RATIO = 0.0` | `buildIndex` 自动重建策略；`> 0` 启用并持久化，`<= 0` 关闭并清除 |
+
+- `VectorQuery`（及 `hydra.searchDense`）使用前 4 个检索参数；`buildIndex(collection, clusters!, kmeansIterations!, rebuildGrowthRatio!)` 使用后两个；旧 `buildIndex(collection, clusters!)` 等价 `kmeansIterations=10, rebuildGrowthRatio=0.0`。
+- 自动重建策略：构建成功且 `rebuildGrowthRatio > 0` 时写入 `h:{c}:m:ivfGrowth`（比例）、`m:ivfBuiltN`（构建时记录数）、`m:ivfAdded`（初始 `0`）、`m:ivfIter`（归一化轮数）；之后每写入一条**新记录**（覆盖写不计；删除不回退计数）在写完 `ready` 后把 `m:ivfAdded` 加一，当 `新增数 >= 构建时记录数 × ratio`（构建时记录数 > 0）时同步以当前簇数、已存轮数、同一比例重建索引并重置基线。重建失败（如底层混入异维度）保留原索引、清除策略、不阻断写入；空集合构建、`rebuildGrowthRatio <= 0` 重建、维度失效时清除策略。
+- 优先级：`nprobeRatio > 0` 覆盖 `nprobe`；`exact=true`、`filters` 非空或命名向量字段不使用 IVF 探测参数。
 
 ## 召回率实测
 

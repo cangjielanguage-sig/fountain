@@ -48,7 +48,6 @@ public class IvfConfig {
  */
 class IvfIndex {
     private static let MAX_ITERATIONS: Int64 = 10
-    private static let DEFAULT_NPROBE: Int64 = 8
 
     private let store: Store
     private let collection: String
@@ -77,11 +76,17 @@ class IvfIndex {
         }
     }
 
-    /** 训练/重建，返回簇数；数据为空时清空索引并返回 0；混合维度显式抛 IllegalArgumentException 且不改动旧索引 */
-    public func build(requested: Int64): Int64 {
+    /**
+     * 训练/重建，返回簇数；数据为空时清空索引与策略并返回 0；混合维度在 clear 前抛 IllegalArgumentException（不改动旧索引）。
+     * `iterations <= 0` 回退默认 10 轮；`growthRatio > 0` 持久化自动重建策略，`<= 0` 清除策略。
+     */
+    public func build(requested: Int64,
+                      iterations!: Int64 = VectorTuning.DEFAULT_KMEANS_ITERATIONS,
+                      growthRatio!: Float64 = VectorTuning.DEFAULT_REBUILD_GROWTH_RATIO): Int64 {
         let items = loadVectors()
         if(items.isEmpty()){
             clear()
+            clearPolicy()
             return 0
         }
         let dim = items[0].vector.size
@@ -107,7 +112,8 @@ class IvfIndex {
         for(index in 0..k){
             centroids.add(copyOf(items[Int64(index) * count / k].vector))
         }
-        for(_ in 0..MAX_ITERATIONS){
+        let rounds = if(iterations > 0){ iterations }else{ VectorTuning.DEFAULT_KMEANS_ITERATIONS }
+        for(_ in 0..rounds){
             let sums = ArrayList<Array<Float64>>()
             let counts = Array<Int64>(k, repeat: 0)
             for(_ in 0..k){
@@ -139,16 +145,25 @@ class IvfIndex {
             store.add(bucketKey(cluster, item.id).toArray(), [0u8])
             store.add(reverseKey(item.id).toArray(), cluster.toString().toArray())
         }
+        if(growthRatio > 0.0){
+            store.add(growthKey().toArray(), growthRatio.toString().toArray())
+            store.add(builtNKey().toArray(), count.toString().toArray())
+            store.add(addedKey().toArray(), '0'.toArray())
+            store.add(iterKey().toArray(), rounds.toString().toArray())
+        }else{
+            clearPolicy()
+        }
         k
     }
 
-    /** 增量挂桶：索引存在时把新向量挂到最近簇（簇心漂移由 build 纠正；维度不符使索引失效） */
+    /** 增量挂桶：索引存在时把新向量挂到最近簇（簇心漂移由 build 纠正；维度不符使索引失效并清策略） */
     public func record(id: String, vector: Array<Float64>): Unit {
         match(config()){
             case Some(cfg) =>
                 if(cfg.dim != vector.size){
                     // 维度漂移：使旧索引失效，检索回退全量精确扫描，不静默跳过
                     store.remove(cfgKey().toArray())
+                    clearPolicy()
                     return
                 }
                 let centroids = loadCentroids(cfg.clusters)
@@ -160,6 +175,76 @@ class IvfIndex {
                 store.add(reverseKey(id).toArray(), cluster.toString().toArray())
                 store.add(bucketKey(cluster, id).toArray(), [0u8])
             case None => ()
+        }
+    }
+
+    /**
+     * 新记录写入后调用：若启用了自动重建策略则累计新增计数；
+     * 达到 `构建时记录数 × ratio` 时以当前簇数/已存轮数/同一比例同步重建。
+     * 重建失败（如底层混入异维度）保留旧索引并清除策略，不向写入方抛错。
+     */
+    public func noteNewRecord(): Unit {
+        match(readPolicyRatio()){
+            case Some(ratio) =>
+                if(ratio <= 0.0){
+                    return
+                }
+                let builtN = readPolicyInt(builtNKey())
+                if(builtN <= 0){
+                    return
+                }
+                match(config()){
+                    case Some(cfg) =>
+                        let added = readPolicyInt(addedKey()) + 1
+                        store.add(addedKey().toArray(), added.toString().toArray())
+                        if(Float64(added) >= Float64(builtN) * ratio){
+                            let storedIterations = readPolicyInt(iterKey())
+                            try {
+                                build(cfg.clusters, iterations: storedIterations, growthRatio: ratio)
+                            } catch (e: Exception) {
+                                clearPolicy()
+                            }
+                        }
+                    case None => clearPolicy()
+                }
+            case None => ()
+        }
+    }
+
+    private func growthKey(): String {
+        'h:${collection}:m:ivfGrowth'
+    }
+
+    private func builtNKey(): String {
+        'h:${collection}:m:ivfBuiltN'
+    }
+
+    private func addedKey(): String {
+        'h:${collection}:m:ivfAdded'
+    }
+
+    private func iterKey(): String {
+        'h:${collection}:m:ivfIter'
+    }
+
+    private func clearPolicy(): Unit {
+        store.remove(growthKey().toArray())
+        store.remove(builtNKey().toArray())
+        store.remove(addedKey().toArray())
+        store.remove(iterKey().toArray())
+    }
+
+    private func readPolicyRatio(): ?Float64 {
+        match(store.get(growthKey().toArray())){
+            case Some(bytes) => Float64.tryParse(String.fromUtf8(bytes))
+            case None => None
+        }
+    }
+
+    private func readPolicyInt(key: String): Int64 {
+        match(store.get(key.toArray())){
+            case Some(bytes) => Int64.tryParse(String.fromUtf8(bytes)) ?? 0
+            case None => 0
         }
     }
 
@@ -176,7 +261,10 @@ class IvfIndex {
     }
 
     /** 返回探测到的候选 id（可能为空：索引未建/维度不符） */
-    public func candidates(query: Array<Float64>, nprobe!: Int64 = DEFAULT_NPROBE): ArrayList<String> {
+    public func candidates(query: Array<Float64>,
+                           nprobe!: Int64 = VectorTuning.DEFAULT_NPROBE,
+                           nprobeRatio!: Float64 = VectorTuning.DEFAULT_NPROBE_RATIO,
+                           probeTargetCandidates!: Int64 = VectorTuning.DEFAULT_PROBE_TARGET_CANDIDATES): ArrayList<String> {
         let ids = ArrayList<String>()
         match(config()){
             case Some(cfg) =>
@@ -193,10 +281,12 @@ class IvfIndex {
                                             VectorMath.cosine(query, centroids[cluster])))
                 }
                 sortClusters(scored)
-                let probes = if(nprobe < cfg.clusters){ nprobe }else{ cfg.clusters }
+                let probes = resolveProbes(cfg.clusters, nprobe, nprobeRatio)
                 let seen = HashMap<String, Bool>()
-                for(index in 0..probes){
-                    if(Int64(index) >= Int64(scored.size)){
+                var probed: Int64 = 0
+                for(index in 0..scored.size){
+                    if(probed >= probes &&
+                       (probeTargetCandidates <= 0 || Int64(ids.size) >= probeTargetCandidates)){
                         break
                     }
                     let cluster = scored[index].cluster
@@ -209,10 +299,39 @@ class IvfIndex {
                             ids.add(id)
                         }
                     }
+                    probed++
                 }
             case None => ()
         }
         ids
+    }
+
+    /** 基础探测簇数：ratio>0 覆盖 nprobe（按簇数比例取整），否则 nprobe>0 用它，<=0 回退默认值；上限为簇数 */
+    private static func resolveProbes(clusters: Int64, nprobe: Int64, nprobeRatio: Float64): Int64 {
+        let cap = if(clusters < 1){ 1 } else { clusters }
+        var probes: Int64 = 0
+        if(nprobeRatio > 0.0){
+            if(nprobeRatio >= 1.0){
+                probes = cap
+            }else{
+                let scaled = Float64(cap) * nprobeRatio
+                probes = Int64(scaled)
+                if(Float64(probes) < scaled){
+                    probes++
+                }
+                if(probes < 1){
+                    probes = 1
+                }
+            }
+        }else if(nprobe > 0){
+            probes = nprobe
+        }else{
+            probes = VectorTuning.DEFAULT_NPROBE
+        }
+        if(probes > cap){
+            probes = cap
+        }
+        probes
     }
 
     // ---- internal ----

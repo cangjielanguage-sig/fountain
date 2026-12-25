@@ -69,11 +69,11 @@ key 是字符串形式的 token id（JSON 限制），服务端转 `Int64`。
 | `hydra.upsertBatch` | `[record…]`（≤100） | 写入条数 | 10s | ✅ |
 | `hydra.get` | `{collection,id}` | `{found,id,payload,dense,titleDense,contentDense,tokenIds,weights,colbert,saveTime}` 对象 | 2s | ✅ |
 | `hydra.remove` | `{collection,id}` | `bool` | 2s | ✅ |
-| `hydra.searchDense` | `{collection,field?,dense\|denseB64,limit,kind?,saveDay?,tags?,nprobe?}` | `{"hits":[…]}` 对象 | 5s | ✅ |
+| `hydra.searchDense` | `{collection,field?,dense\|denseB64,limit,kind?,saveDay?,tags?,nprobe?,nprobeRatio?,exact?,probeTargetCandidates?}` | `{"hits":[…]}` 对象 | 5s | ✅ |
 | `hydra.searchSparse` | `{collection,tokenIds,weights,limit,filters?}` | `{"hits":[…]}` 对象 | 5s | ✅ |
 | `hydra.count` | `{collection}` | `Int64` | 2s | ✅ |
 | `hydra.ids` | `{collection,offset,limit}` | `{ids:[…]}` 对象 | 2s | ✅ |
-| `hydra.buildIndex` | `{collection,clusters}` | `Int64` 簇数 | 60s | ✅ |
+| `hydra.buildIndex` | `{collection,clusters,kmeansIterations?,rebuildGrowthRatio?}` | `Int64` 簇数 | 60s | ✅ |
 | `hydra.recover` | `{collection}` | 清理条数 | 60s | ✅ |
 | `hydra.setTtl` | `{collection,seconds}` | `true` | 2s | ✅ |
 | `hydra.ttl` | `{collection}` | epoch 秒 | 1s | ✅ |
@@ -89,8 +89,14 @@ key 是字符串形式的 token id（JSON 限制），服务端转 `Int64`。
 - 全部复合结果均为**对象**：`searchDense`/`searchSparse`/`rerank` 返回 `{"hits":[…]}`，
   `get` 返回 `{found,id,payload,dense}`，`ids` 返回 `{ids:[…]}`；
 - `denseB64` 为 f32 小端原始字节的 Base64（不带 count 头），优先于 `dense` 数组；
-- `hydra.searchDense` 未建 IVF 时自动暴力扫描；`clusters=0` 表示按 `√n` 估算；
-- `hydra.searchDense` 的 `nprobe` 可覆盖 IVF 探测簇数（缺省或 `<= 0` 用 8，只作用于默认 `dense` 字段）；
+- `hydra.searchDense` 未建 IVF 时自动暴力扫描；检索参数默认值以 f_hydra `VectorTuning` 为准：
+  `nprobe=8`（`<= 0` 回退 8）、`nprobeRatio=0.0`（`> 0` 覆盖 `nprobe`，按 `ceil(簇数 × ratio)` 探测且 `>= 1` 等价全部簇）、
+  `exact=false`（`true` 跳过 IVF 走精确扫描）、`probeTargetCandidates=0`（`> 0` 追加探测直到唯一候选 id 数达标或探完全部簇）；
+  这些参数仅影响默认 `dense` 字段且无过滤时的 IVF 探测，带 `filters` 与命名向量本身已精确；
+- `hydra.buildIndex`：`clusters=0` 表示按 `√n` 估算；`kmeansIterations=10`（`<= 0` 回退 10）；
+  `rebuildGrowthRatio=0.0` 关闭自动重建，`> 0` 时持久化策略（`h:{c}:m:ivfGrowth` / `m:ivfBuiltN` / `m:ivfAdded` / `m:ivfIter`），
+  之后每写入新记录（覆盖写不计）在达到 `构建时记录数 × ratio` 时随该次 `upsert` 同步重建并重置基线；
+  重建失败保留原索引、清除策略且不阻断写入；空集合构建、`<= 0` 重建或维度失效时清除策略；
 - `hydra.get` 对「未就绪 / 已删除 / 过期」一律返回 `"null"`，不泄漏写入中间态。
 
 ## 4. 示例

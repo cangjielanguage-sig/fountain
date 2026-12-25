@@ -71,21 +71,41 @@ public class VectorQuery {
     /** 过滤条件（AND）；空表示不过滤 */
     public let filters: HashMap<String, String>
     /**
-     * IVF 探测簇数；`<= 0` 表示用实现默认值（当前 8）。
+     * IVF 探测簇数；`<= 0` 回退默认 8（`VectorTuning.DEFAULT_NPROBE`）。
      *
      * 只影响默认 `dense` 字段的 IVF 检索：探测簇越多召回越高、候选打分越慢；
-     * 超过当前簇数时等价于探测全部簇。命名向量（`title`/`content`）不走 IVF，忽略此值。
+     * 超过当前簇数时等价于探测全部簇。`nprobeRatio > 0` 时优先按比例探测。
+     * 命名向量（`title`/`content`）不走 IVF，忽略此值。
      */
     public let nprobe: Int64
+    /**
+     * 按簇数比例探测（`ceil(簇数 × ratio)`，夹在 1..簇数；`>= 1` 等价全部簇）。
+     *
+     * `> 0` 时覆盖 `nprobe`；`<= 0` 关闭。只影响默认 `dense` 字段的 IVF 检索。
+     */
+    public let nprobeRatio: Float64
+    /** `true` 时跳过 IVF，走与无索引等价的暴力精确扫描；默认 `false` */
+    public let exact: Bool
+    /**
+     * 追加探测目标：在基础探测簇之外继续按簇心余弦探测，
+     * 直到累计唯一候选 id 数 `>= probeTargetCandidates` 或探完全部簇；`<= 0` 关闭。
+     */
+    public let probeTargetCandidates: Int64
 
     public init(collection: String, dense: Array<Float64>, limit!: Int64 = 10,
                 filters!: HashMap<String, String> = HashMap<String, String>(),
-                nprobe!: Int64 = 0) {
+                nprobe!: Int64 = VectorTuning.DEFAULT_NPROBE,
+                nprobeRatio!: Float64 = VectorTuning.DEFAULT_NPROBE_RATIO,
+                exact!: Bool = VectorTuning.DEFAULT_EXACT,
+                probeTargetCandidates!: Int64 = VectorTuning.DEFAULT_PROBE_TARGET_CANDIDATES) {
         this.collection = collection
         this.dense = dense
         this.limit = limit
         this.filters = filters
         this.nprobe = nprobe
+        this.nprobeRatio = nprobeRatio
+        this.exact = exact
+        this.probeTargetCandidates = probeTargetCandidates
     }
 }
 

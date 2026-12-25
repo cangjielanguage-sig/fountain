@@ -19,6 +19,7 @@ import std.collection.*
 
 import fountain::f_data.*
 import fountain::f_data.macros.DataAssist
+import fountain::f_hydra.*
 
 /** upsert 参数：过滤字段用显式三件套，避免 JSON 嵌套映射的不确定性 */
 @DataAssist[fields props]
@@ -73,8 +74,14 @@ public class SearchParam {
     /** f32 小端原始字节的 Base64；非空时优先于 `dense` */
     protected var denseB64: String = ''
     protected var limit: Int64 = 10
-    /** IVF 探测簇数；0 = 实现默认（当前 8）；仅默认 dense 字段的 IVF 检索生效 */
-    protected var nprobe: Int64 = 0
+    /** IVF 探测簇数；默认取 f_hydra `VectorTuning.DEFAULT_NPROBE`（8）；`<= 0` 同样回退默认值；仅默认 `dense` 字段的 IVF 检索生效 */
+    protected var nprobe: Int64 = VectorTuning.DEFAULT_NPROBE
+    /** 按簇数比例探测；`> 0` 时覆盖 `nprobe`（`>= 1` 等价全部簇）；默认 `VectorTuning.DEFAULT_NPROBE_RATIO`（0 = 关闭） */
+    protected var nprobeRatio: Float64 = VectorTuning.DEFAULT_NPROBE_RATIO
+    /** `true` 跳过 IVF 走精确扫描；默认 `VectorTuning.DEFAULT_EXACT`（false） */
+    protected var exact: Bool = VectorTuning.DEFAULT_EXACT
+    /** 追加探测直到累计唯一候选 id 数达标；默认 `VectorTuning.DEFAULT_PROBE_TARGET_CANDIDATES`（0 = 关闭） */
+    protected var probeTargetCandidates: Int64 = VectorTuning.DEFAULT_PROBE_TARGET_CANDIDATES
     protected var kind: String = ''
     protected var saveDay: String = ''
     protected var tags: String = ''
@@ -121,6 +128,10 @@ public class IdsParam {
 public class BuildIndexParam {
     protected var collection: String = ''
     protected var clusters: Int64 = 0
+    /** k-means 训练轮数；默认取 f_hydra `VectorTuning.DEFAULT_KMEANS_ITERATIONS`（10）；`<= 0` 回退默认值 */
+    protected var kmeansIterations: Int64 = VectorTuning.DEFAULT_KMEANS_ITERATIONS
+    /** 自动重建策略：构建后新增记录达到 `构建时记录数 × ratio` 时自动重建；默认 `VectorTuning.DEFAULT_REBUILD_GROWTH_RATIO`（0 = 关闭） */
+    protected var rebuildGrowthRatio: Float64 = VectorTuning.DEFAULT_REBUILD_GROWTH_RATIO
 
     public init() {
     }
