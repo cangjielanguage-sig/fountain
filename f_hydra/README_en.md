@@ -97,6 +97,41 @@ store.rebuildFilterEntries('u1:global')                  // backfill the index f
 | **Rebuild is not atomic** | No transaction/snapshot: a crash midway leaves a mix of rebuilt and stale records | The configuration is written back **after** the rebuild, so the next startup still sees "configuration changed" and scans again — self-healing; to avoid waiting, call `applyFilterFields` once manually |
 | **A `,` inside a value is treated as a multi-value separator** | `filters = {"tags": "a,b"}` means `a` OR `b`, not the single value `a,b`; a value containing a comma gets split and filtering then matches the fragments | For fields whose values contain commas, use values without commas (`tag_a` / `tag_b`) or keep the field out of the whitelist and filter on the payload side |
 
+## Measured recall
+
+Measured results after the recall hardening (`VectorQuery.nprobe` configurable, exact scoring for queries with `filters`, exact fallback on centroid / dimension / write-order anomalies). Method: on the same collection, run `searchDense` before building any index to get the exact brute-force top-10 baseline, then build the IVF index and run the same queries; `recall@10` is the ID overlap rate (`recall@1` is the top-1 agreement rate; limit=10). The benchmark lives in `src/IvfRecall_test.cj` and is skipped by default.
+
+| Scenario | n / dim | clusters k | nprobe | recall@10 | recall@1 |
+|---|---|---|---|---|---|
+| Query with `filters` (exact scoring, no IVF) | any | any | any | **1.000** (same result set as brute-force filtering) | 1.000 |
+| BGE-M3 real vectors, defaults | 800 / 1024 | 28 (√n) | 8 | 0.747 | 0.740 |
+| BGE-M3 real vectors | 800 / 1024 | 28 | 16 | 0.924 | 0.940 |
+| BGE-M3 real vectors | 800 / 1024 | 28 | 32 (all clusters) | 1.000 | 1.000 |
+| BGE-M3 real vectors | 800 / 1024 | 16 | 8 | 0.877 | 0.900 |
+| BGE-M3 real vectors | 800 / 1024 | 16 | 16 | 1.000 | 1.000 |
+| Synthetic clustered (128 latent clusters) | 2000 / 128 | 44 (√n) | 8 (default) | 0.994 | 1.000 |
+| Synthetic clustered | 2000 / 128 | 44 | 32 | 1.000 | 1.000 |
+| Synthetic uniform random (no structure, worst case) | 2000 / 128 | 44 (√n) | 8 (default) | 0.461 | 0.500 |
+| Synthetic uniform random | 2000 / 128 | 44 | 16 | 0.672 | 0.690 |
+| Synthetic uniform random | 2000 / 128 | 44 | 32 | 0.930 | 0.950 |
+| Synthetic uniform random | 4000 / 128 | 63 (√n) | 8 (default) | 0.362 | 0.400 |
+| Synthetic uniform random | 4000 / 128 | 63 | 32 | 0.820 | 0.860 |
+
+- BGE-M3 data: 800 paragraphs from the fountain docs (truncated to 260 chars) as corpus and 100 queries sampled from `f_llm/eval/retrieval_queries.tsv`, limit=10; the data file is not committed.
+- The default `nprobe=8` probes only `8/k` of the buckets, so recall drops as k grows (only 0.362 for 4000 uniform-random records under defaults); raising `nprobe` helps directly but candidate scoring grows linearly; for BGE-M3 with k=64, `nprobe=32` gives 0.965, and for uniform random with k=44, `nprobe=32` gives 0.930.
+- Queries with `filters` skip IVF and score exactly the id set returned by the filter postings, so the result set matches brute-force filtering (ties may be ordered differently) regardless of `nprobe` or whether an index exists; when the filter matches almost everything the cost approaches a full scan.
+- An unhealthy index still guarantees exact recall: missing / corrupted centroids fall back to a full scan; mixed-dimension builds are rejected; writing a record with a mismatched dimension invalidates the index (`indexClusters` returns 0); a write interrupted before `ready` is cleaned up by `recover`, never leaving a ready-but-unsearchable record.
+
+Reproduce:
+
+```bash
+cd f_hydra
+F_HYDRA_RECALL_BENCH=1 cjpm test --filter IvfRecall_test.testIvfRecallBenchmark --show-all-output
+F_HYDRA_RECALL_EMBEDDINGS=/tmp/hydra_bge_bench.bin cjpm test --filter IvfRecall_test.testIvfRecallEmbeddings --show-all-output
+```
+
+`F_HYDRA_RECALL_EMBEDDINGS` points to a binary vector file (format documented at the top of `src/IvfRecall_test.cj`); the synthetic benchmark needs no external file.
+
 ## Versions
 
 | Version | Content |
