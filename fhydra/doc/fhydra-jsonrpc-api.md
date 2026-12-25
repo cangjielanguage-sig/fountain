@@ -69,7 +69,7 @@ key 是字符串形式的 token id（JSON 限制），服务端转 `Int64`。
 | `hydra.upsertBatch` | `[record…]`（≤100） | 写入条数 | 10s | ✅ |
 | `hydra.get` | `{collection,id}` | `{found,id,payload,dense,titleDense,contentDense,tokenIds,weights,colbert,saveTime}` 对象 | 2s | ✅ |
 | `hydra.remove` | `{collection,id}` | `bool` | 2s | ✅ |
-| `hydra.searchDense` | `{collection,field?,dense\|denseB64,limit,kind?,saveDay?,tags?}` | `{"hits":[…]}` 对象 | 5s | ✅ |
+| `hydra.searchDense` | `{collection,field?,dense\|denseB64,limit,kind?,saveDay?,tags?,nprobe?}` | `{"hits":[…]}` 对象 | 5s | ✅ |
 | `hydra.searchSparse` | `{collection,tokenIds,weights,limit,filters?}` | `{"hits":[…]}` 对象 | 5s | ✅ |
 | `hydra.count` | `{collection}` | `Int64` | 2s | ✅ |
 | `hydra.ids` | `{collection,offset,limit}` | `{ids:[…]}` 对象 | 2s | ✅ |
@@ -90,6 +90,7 @@ key 是字符串形式的 token id（JSON 限制），服务端转 `Int64`。
   `get` 返回 `{found,id,payload,dense}`，`ids` 返回 `{ids:[…]}`；
 - `denseB64` 为 f32 小端原始字节的 Base64（不带 count 头），优先于 `dense` 数组；
 - `hydra.searchDense` 未建 IVF 时自动暴力扫描；`clusters=0` 表示按 `√n` 估算；
+- `hydra.searchDense` 的 `nprobe` 可覆盖 IVF 探测簇数（缺省或 `<= 0` 用 8，只作用于默认 `dense` 字段）；
 - `hydra.get` 对「未就绪 / 已删除 / 过期」一律返回 `"null"`，不泄漏写入中间态。
 
 ## 4. 示例

@@ -70,7 +70,7 @@ Prefix `h:{collection}:`, isolated from other business keys:
 - **f32 little endian**, byte-compatible with `f_llm.store.ColbertCodec` (the same colbert can move between a PG column and this store);
 - **colbert sharding**: 96 tokens × 1024 dims ≈ 384KB, sliced into 64KB chunks;
 - **Filtering**: multiple values of one field are OR'ed, different fields are AND'ed; queries on non-whitelisted fields never match; the whitelist is configurable via `setFilterFields([...])`, and existing records need `rebuildFilterEntries(collection)` afterwards;
-- **IVF**: deterministic k-means (evenly sampled initial centroids, 10 rounds), `nprobe` defaults to 8, falls back to a full scan when candidates are fewer than `limit`;
+- **IVF**: deterministic k-means (evenly sampled initial centroids, 10 rounds), `nprobe` defaults to 8, falls back to a full scan when candidates are fewer than `limit`; `VectorQuery.nprobe` overrides the default per request (`<= 0` uses the default 8; only applies to IVF on the default `dense` field);
 - **TTL**: reads on an expired collection return nothing; after cancelling the TTL the data becomes visible again (unless `purgeExpired` already removed it).
 
 ## Filter field configuration

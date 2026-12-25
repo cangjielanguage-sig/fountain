@@ -73,6 +73,8 @@ public class SearchParam {
     /** f32 小端原始字节的 Base64；非空时优先于 `dense` */
     protected var denseB64: String = ''
     protected var limit: Int64 = 10
+    /** IVF 探测簇数；0 = 实现默认（当前 8）；仅默认 dense 字段的 IVF 检索生效 */
+    protected var nprobe: Int64 = 0
     protected var kind: String = ''
     protected var saveDay: String = ''
     protected var tags: String = ''

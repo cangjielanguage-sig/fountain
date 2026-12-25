@@ -111,7 +111,8 @@ public class HydraRpc {
         let field = if(param.field.isEmpty()){ 'dense' }else{ param.field }
         let hits = store.searchDenseField(
             VectorQuery(param.collection, dense, limit: param.limit,
-                        filters: filtersOf(param.kind, param.saveDay, param.tags)), field)
+                        filters: filtersOf(param.kind, param.saveDay, param.tags),
+                        nprobe: param.nprobe), field)
         hitsDto(hits)
     }
 

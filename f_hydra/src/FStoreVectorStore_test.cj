@@ -410,6 +410,40 @@ public class FStoreVectorStoreTest {
     }
 
     @TestCase
+    func testNprobeControlsBucketProbing(): Unit {
+        let store = newStore()
+        // 簇 A（0°）×10；簇 B（约 38°）×10，其中 b9 在 21°（靠近 A/B 边界，归 B 桶）
+        let a = [1.0f64, 0.0f64]
+        let bDir = [0.7660444431f64, 0.6427876097f64]
+        let s = [0.9335804265f64, 0.3583679495f64]
+        for(index in 0..10){
+            store.upsert('c', VectorRecord('a${index}', 'A', a))
+        }
+        for(index in 0..9){
+            store.upsert('c', VectorRecord('b${index}', 'B', bDir))
+        }
+        store.upsert('c', VectorRecord('b9', 'S', s))
+        let queryVec = [0.9510565163f64, 0.3090169944f64]   // 18°
+        let exact = store.searchDense(VectorQuery('c', queryVec, limit: 2))
+        @Expect(exact[0].id, 'b9')
+
+        store.buildIndex('c', clusters: 2)
+        // 默认 nprobe（8 ≥ 簇数 2）：两个桶都探到，与暴力一致
+        let defaults = store.searchDense(VectorQuery('c', queryVec, limit: 2))
+        @Expect(defaults[0].id, 'b9')
+        // nprobe=1：只探最近簇 A，b9 挂在 B 桶里不召回；
+        // A 桶有 10 条 ≥ limit，不会触发「候选不足回退全量扫描」
+        let one = store.searchDense(VectorQuery('c', queryVec, limit: 2, nprobe: 1))
+        @Expect(one.size, 2)
+        @Expect(one[0].id != 'b9', true)
+        @Expect(one[1].id != 'b9', true)
+        // nprobe=2：两个桶都探，b9 回来
+        let two = store.searchDense(VectorQuery('c', queryVec, limit: 2, nprobe: 2))
+        @Expect(two[0].id, 'b9')
+        store.close()
+    }
+
+    @TestCase
     func testBuildEmptyCollectionReturnsZero(): Unit {
         let store = newStore()
         @Expect(store.buildIndex('empty'), 0)

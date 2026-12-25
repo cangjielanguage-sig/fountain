@@ -70,7 +70,7 @@ public interface VectorStore {
 - **f32 小端**，与 `f_llm.store.ColbertCodec` 字节兼容（同一条 colbert 可在 PG 列与本库之间搬移）；
 - **colbert 分片**：96 token × 1024 维 ≈ 384KB，按 64KB 切片；
 - **过滤**：同字段多值 OR、跨字段 AND；白名单外字段查询恒不命中；白名单可用 `setFilterFields([...])` 配置，改后需 `rebuildFilterEntries(collection)` 重建旧记录的索引；
-- **IVF**：确定性 k-means（初始簇心等距抽样，10 轮），`nprobe` 默认 8，候选不足 `limit` 时回退全量扫描；
+- **IVF**：确定性 k-means（初始簇心等距抽样，10 轮），`nprobe` 默认 8，候选不足 `limit` 时回退全量扫描；`VectorQuery.nprobe` 可按请求覆盖默认值（`<= 0` 用默认 8，仅默认 `dense` 字段的 IVF 检索生效）；
 - **TTL**：过期集合读操作返回空；取消 TTL 后数据重新可见（未被 `purgeExpired` 时）。
 
 ## 过滤字段配置

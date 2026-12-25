@@ -70,13 +70,22 @@ public class VectorQuery {
     public let limit: Int64
     /** 过滤条件（AND）；空表示不过滤 */
     public let filters: HashMap<String, String>
+    /**
+     * IVF 探测簇数；`<= 0` 表示用实现默认值（当前 8）。
+     *
+     * 只影响默认 `dense` 字段的 IVF 检索：探测簇越多召回越高、候选打分越慢；
+     * 超过当前簇数时等价于探测全部簇。命名向量（`title`/`content`）不走 IVF，忽略此值。
+     */
+    public let nprobe: Int64
 
     public init(collection: String, dense: Array<Float64>, limit!: Int64 = 10,
-                filters!: HashMap<String, String> = HashMap<String, String>()) {
+                filters!: HashMap<String, String> = HashMap<String, String>(),
+                nprobe!: Int64 = 0) {
         this.collection = collection
         this.dense = dense
         this.limit = limit
         this.filters = filters
+        this.nprobe = nprobe
     }
 }
 

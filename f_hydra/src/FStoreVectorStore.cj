@@ -160,7 +160,11 @@ public class FStoreVectorStore <: VectorStore {
         let allowed = allowedIds(query.collection, query.filters)
         if(field == 'dense'){
             // 1. IVF 候选（未建索引时为空；IVF 只建在默认 dense 上）
-            let candidates = ivf(query.collection).candidates(query.dense)
+            let candidates = if(query.nprobe > 0){
+                ivf(query.collection).candidates(query.dense, nprobe: query.nprobe)
+            }else{
+                ivf(query.collection).candidates(query.dense)
+            }
             let fromIndex = scoreIds(query, candidates, allowed)
             if(Int64(fromIndex.size) >= query.limit){
                 return finalize(fromIndex, query.limit)
