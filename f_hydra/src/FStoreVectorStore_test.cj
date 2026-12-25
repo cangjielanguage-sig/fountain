@@ -32,6 +32,14 @@ class PathSeqBox {
     public var value: Int64 = 0
 }
 
+class UpsertObs {
+    public var readyAbsent: Bool = false
+    public var filterWritten: Bool = false
+    public var reverseWritten: Bool = false
+    public var hidden: Bool = false
+    public var crashed: Bool = false
+}
+
 private func newPath(): String {
     let box = PathSeqBox()
     synchronized(pathSeqMutex){
@@ -440,6 +448,232 @@ public class FStoreVectorStoreTest {
         // nprobe=2：两个桶都探，b9 回来
         let two = store.searchDense(VectorQuery('c', queryVec, limit: 2, nprobe: 2))
         @Expect(two[0].id, 'b9')
+        store.close()
+    }
+
+    @TestCase
+    func testFilteredDenseSearchExactAcrossUnprobedBucket(): Unit {
+        let store = newStore()
+        let a = [1.0f64, 0.0f64]
+        let bDir = [0.7660444431f64, 0.6427876097f64]
+        let s = [0.9335804265f64, 0.3583679495f64]
+        let all = filters([('kind', 'all')])
+        for(index in 0..10){
+            store.upsert('c', VectorRecord('a${index}', 'A', a, filters: all))
+        }
+        for(index in 0..9){
+            store.upsert('c', VectorRecord('b${index}', 'B', bDir, filters: all))
+        }
+        store.upsert('c', VectorRecord('b9', 'S', s, filters: all))
+
+        let queryVec = [0.9510565163f64, 0.3090169944f64]
+        let baseline = store.searchDense(VectorQuery('c', queryVec, limit: 2, filters: all))
+        @Expect(baseline[0].id, 'b9')
+
+        store.buildIndex('c', clusters: 2)
+        // nprobe=1 只探最近簇 A；过滤命中的 b9 在 B 桶，但过滤查询必须仍返回精确结果
+        let hits = store.searchDense(VectorQuery('c', queryVec, limit: 2, filters: all, nprobe: 1))
+        @Expect(hits.size, 2)
+        @Expect(hits[0].id, baseline[0].id)
+        @Expect(hits[1].id, baseline[1].id)
+        store.close()
+    }
+
+    @TestCase
+    func testFilteredNamedFieldSearchMatchesBruteForce(): Unit {
+        let store = newStore()
+        let r1Vectors = HashMap<String, Array<Float64>>()
+        r1Vectors['title'] = [1.0f64, 0.0f64]
+        let r2Vectors = HashMap<String, Array<Float64>>()
+        r2Vectors['title'] = [0.0f64, 1.0f64]
+        let r3Vectors = HashMap<String, Array<Float64>>()
+        r3Vectors['title'] = [0.7f64, 0.7f64]
+        store.upsert('c', VectorRecord('r1', 'p1', [1.0f64, 0.0f64], vectors: r1Vectors,
+                                       filters: filters([('kind', 'note')])))
+        store.upsert('c', VectorRecord('r2', 'p2', [0.0f64, 1.0f64], vectors: r2Vectors,
+                                       filters: filters([('kind', 'fact')])))
+        store.upsert('c', VectorRecord('r3', 'p3', [0.7f64, 0.7f64], vectors: r3Vectors,
+                                       filters: filters([('kind', 'fact')])))
+
+        let hits = store.searchDenseField(
+            VectorQuery('c', [0.9f64, 0.1f64], limit: 2, filters: filters([('kind', 'fact')])), 'title')
+        @Expect(hits.size, 2)
+        @Expect(hits[0].id, 'r3')
+        @Expect(hits[1].id, 'r2')
+        @Expect(store.searchDenseField(
+            VectorQuery('c', [0.9f64, 0.1f64], limit: 2, filters: filters([('kind', 'note')])), 'title')[0].id, 'r1')
+        store.close()
+    }
+
+    @TestCase
+    func testUpsertWritesIndexesBeforeReady(): Unit {
+        let raw = Store(newPath())
+        let store = FStoreVectorStore(raw)
+        store.upsert('c', VectorRecord('seed0', 'p', [1.0f64, 0.0f64]))
+        store.upsert('c', VectorRecord('seed1', 'p', [0.0f64, 1.0f64]))
+        store.buildIndex('c', clusters: 2)
+
+        let obs = UpsertObs()
+        store.upsertStaged('c', VectorRecord('r2', 'p2', [1.0f64, 0.0f64],
+                                              filters: kindFilters('note')), {=>
+            obs.readyAbsent = !raw.contains('h:c:r:r2'.toArray())
+            obs.filterWritten = raw.contains('h:c:fl:r2'.toArray())
+            obs.reverseWritten = raw.contains('h:c:i:r:r2'.toArray())
+            obs.hidden = store.get('c', 'r2').isNone()
+        })
+        @Expect(obs.readyAbsent, true)
+        @Expect(obs.filterWritten, true)
+        @Expect(obs.reverseWritten, true)
+        @Expect(obs.hidden, true)
+        @Expect(store.get('c', 'r2').isSome(), true)
+        store.close()
+    }
+
+    @TestCase
+    func testOverwriteClearsOldReadyBeforeNewReady(): Unit {
+        let raw = Store(newPath())
+        let store = FStoreVectorStore(raw)
+        store.upsert('c', VectorRecord('r2', 'old', [1.0f64, 0.0f64],
+                                       filters: kindFilters('note')))
+        @Expect(store.get('c', 'r2').isSome(), true)
+
+        let obs = UpsertObs()
+        store.upsertStaged('c', VectorRecord('r2', 'new', [0.0f64, 1.0f64],
+                                              filters: kindFilters('fact')), {=>
+            obs.readyAbsent = !raw.contains('h:c:r:r2'.toArray())
+            obs.hidden = store.get('c', 'r2').isNone()
+        })
+        @Expect(obs.readyAbsent, true)
+        @Expect(obs.hidden, true)
+        let latest = store.get('c', 'r2').getOrThrow()
+        @Expect(latest.payload, 'new')
+        @Expect(store.searchDense(VectorQuery('c', [0.0f64, 1.0f64], limit: 2,
+                                              filters: kindFilters('fact'))).size, 1)
+        store.close()
+    }
+
+    @TestCase
+    func testCrashBeforeReadyIsRecovered(): Unit {
+        let raw = Store(newPath())
+        let store = FStoreVectorStore(raw)
+        store.upsert('c', VectorRecord('seed0', 'p', [1.0f64, 0.0f64]))
+        store.upsert('c', VectorRecord('seed1', 'p', [0.0f64, 1.0f64]))
+        store.buildIndex('c', clusters: 2)
+
+        let obs = UpsertObs()
+        try {
+            store.upsertStaged('c', VectorRecord('r2', 'p2', [1.0f64, 0.1f64],
+                                                  filters: kindFilters('note')), {=>
+                obs.filterWritten = raw.contains('h:c:fl:r2'.toArray())
+                obs.reverseWritten = raw.contains('h:c:i:r:r2'.toArray())
+                throw Exception('simulated crash before ready')
+            })
+        } catch (e: Exception) {
+            obs.crashed = true
+        }
+        @Expect(obs.crashed, true)
+        @Expect(obs.filterWritten, true)
+        @Expect(obs.reverseWritten, true)
+        @Expect(store.get('c', 'r2').isNone(), true)
+        @Expect(store.searchDense(VectorQuery('c', [1.0f64, 0.1f64], limit: 2)).size, 2)
+        @Expect(store.recover('c') >= 1, true)
+        @Expect(raw.contains('h:c:d:r2'.toArray()), false)
+        @Expect(raw.contains('h:c:fl:r2'.toArray()), false)
+        @Expect(raw.contains('h:c:i:r:r2'.toArray()), false)
+        @Expect(raw.contains('h:c:i:c:0:r2'.toArray()), false)
+        @Expect(raw.contains('h:c:i:c:1:r2'.toArray()), false)
+        store.close()
+    }
+
+    @TestCase
+    func testMissingCentroidFallsBackToExactScan(): Unit {
+        let raw = Store(newPath())
+        let store = FStoreVectorStore(raw)
+        let a = [1.0f64, 0.0f64]
+        let bDir = [0.7660444431f64, 0.6427876097f64]
+        let s = [0.9335804265f64, 0.3583679495f64]
+        for(index in 0..10){
+            store.upsert('c', VectorRecord('a${index}', 'A', a))
+        }
+        for(index in 0..9){
+            store.upsert('c', VectorRecord('b${index}', 'B', bDir))
+        }
+        store.upsert('c', VectorRecord('b9', 'S', s))
+        let queryVec = [0.9510565163f64, 0.3090169944f64]
+        let baseline = store.searchDense(VectorQuery('c', queryVec, limit: 2))
+        @Expect(baseline[0].id, 'b9')
+
+        store.buildIndex('c', clusters: 2)
+        // 人为删掉一个簇心键：索引不完整，检索必须回退全量扫描而不是按紧凑下标读错桶
+        raw.remove('h:c:m:cent:0'.toArray())
+        let after = store.searchDense(VectorQuery('c', queryVec, limit: 2))
+        @Expect(after.size, 2)
+        @Expect(after[0].id, baseline[0].id)
+        @Expect(after[1].id, baseline[1].id)
+
+        // 簇心损坏状态下增量写入不得落到错位簇桶里
+        store.upsert('c', VectorRecord('b10', 'X', s))
+        @Expect(raw.contains('h:c:i:r:b10'.toArray()), false)
+        store.close()
+    }
+
+    @TestCase
+    func testMixedDimensionsBuildRejected(): Unit {
+        let store = newStore()
+        store.upsert('c', VectorRecord('d2a', 'p', [1.0f64, 0.0f64]))
+        store.upsert('c', VectorRecord('d2b', 'p', [0.0f64, 1.0f64]))
+        store.upsert('c', VectorRecord('d3', 'p', [1.0f64, 0.0f64, 0.0f64]))
+        var threw = false
+        try {
+            store.buildIndex('c', clusters: 2)
+        } catch (e: IllegalArgumentException) {
+            threw = true
+        }
+        @Expect(threw, true)
+        @Expect(store.indexClusters('c'), 0)
+        store.close()
+
+        // 已有有效索引时，底层数据混入异维度记录 → build 拒绝且不改动原索引
+        let raw = Store(newPath())
+        let guarded = FStoreVectorStore(raw)
+        guarded.upsert('c', VectorRecord('d2a', 'p', [1.0f64, 0.0f64]))
+        guarded.upsert('c', VectorRecord('d2b', 'p', [0.0f64, 1.0f64]))
+        @Expect(guarded.buildIndex('c', clusters: 2), 2)
+        let before = guarded.searchDense(VectorQuery('c', [1.0f64, 0.0f64], limit: 2))
+        @Expect(before[0].id, 'd2a')
+
+        raw.add('h:c:v:d:d3'.toArray(), VectorCodec.encodeDense([1.0f64, 0.0f64, 0.0f64]))
+        var threwAgain = false
+        try {
+            guarded.buildIndex('c', clusters: 2)
+        } catch (e: IllegalArgumentException) {
+            threwAgain = true
+        }
+        @Expect(threwAgain, true)
+        @Expect(guarded.indexClusters('c'), 2)
+        let after = guarded.searchDense(VectorQuery('c', [1.0f64, 0.0f64], limit: 2))
+        @Expect(after.size, 2)
+        @Expect(after[0].id, before[0].id)
+        guarded.close()
+    }
+
+    @TestCase
+    func testDimensionMismatchUpsertInvalidatesIndex(): Unit {
+        let store = newStore()
+        store.upsert('c', VectorRecord('d2a', 'p', [1.0f64, 0.0f64]))
+        store.upsert('c', VectorRecord('d2b', 'p', [0.0f64, 1.0f64]))
+        @Expect(store.buildIndex('c', clusters: 2), 2)
+        @Expect(store.indexClusters('c'), 2)
+
+        store.upsert('c', VectorRecord('d3', 'p', [1.0f64, 0.0f64, 0.0f64]))
+        @Expect(store.indexClusters('c'), 0)
+
+        let oldHits = store.searchDense(VectorQuery('c', [1.0f64, 0.0f64], limit: 2))
+        @Expect(oldHits.size, 2)
+        @Expect(oldHits[0].id, 'd2a')
+        let newHits = store.searchDense(VectorQuery('c', [1.0f64, 0.0f64, 0.0f64], limit: 1))
+        @Expect(newHits.size, 1)
+        @Expect(newHits[0].id, 'd3')
         store.close()
     }
 

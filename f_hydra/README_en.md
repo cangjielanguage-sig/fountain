@@ -66,11 +66,11 @@ Prefix `h:{collection}:`, isolated from other business keys:
 
 ## Encoding and semantics
 
-- **Two-phase write**: `payload → dense → sparse → colbert shards → postings → ready`; every read path checks `r:{id}` first;
+- **Two-phase write**: `payload → dense → sparse → colbert shards → postings → filter postings → IVF bucketing (reverse pointer, then bucket member) → ready`; overwriting removes the old `ready` first and only re-sets it after the new version is fully written; every read path checks `r:{id}` first, and `recover` cleans leftovers of crashed writes (including filter postings and IVF bucket / reverse pointers);
 - **f32 little endian**, byte-compatible with `f_llm.store.ColbertCodec` (the same colbert can move between a PG column and this store);
 - **colbert sharding**: 96 tokens × 1024 dims ≈ 384KB, sliced into 64KB chunks;
-- **Filtering**: multiple values of one field are OR'ed, different fields are AND'ed; queries on non-whitelisted fields never match; the whitelist is configurable via `setFilterFields([...])`, and existing records need `rebuildFilterEntries(collection)` afterwards;
-- **IVF**: deterministic k-means (evenly sampled initial centroids, 10 rounds), `nprobe` defaults to 8, falls back to a full scan when candidates are fewer than `limit`; `VectorQuery.nprobe` overrides the default per request (`<= 0` uses the default 8; only applies to IVF on the default `dense` field);
+- **Filtering**: multiple values of one field are OR'ed, different fields are AND'ed; queries on non-whitelisted fields never match; the whitelist is configurable via `setFilterFields([...])`, and existing records need `rebuildFilterEntries(collection)` afterwards; dense / named-field queries with non-empty `filters` score exactly the id set returned by the filter postings (no IVF bucket probing; identical to brute-force filtering, and close to a full scan when the filter matches almost everything);
+- **IVF**: deterministic k-means (evenly sampled initial centroids, 10 rounds), `nprobe` defaults to 8, falls back to a full scan when candidates are fewer than `limit`; `VectorQuery.nprobe` overrides the default per request (`<= 0` uses the default 8; only applies to IVF on the default `dense` field); missing or undecodable centroids make the index unusable: searches fall back to an exact full scan and incremental writes never land in misaligned buckets; `buildIndex` throws `IllegalArgumentException` when the collection mixes dense dimensions (without touching an existing index), and writing a record whose dimension differs from the built index invalidates the index (`indexClusters` returns 0; no automatic bucketing until rebuilt);
 - **TTL**: reads on an expired collection return nothing; after cancelling the TTL the data becomes visible again (unless `purgeExpired` already removed it).
 
 ## Filter field configuration

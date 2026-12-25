@@ -40,9 +40,9 @@ import fountain::f_base.*
  * h:{collection}:r:{id}           就绪标记（两阶段写的最后一步）
  * ```
  *
- * 写入顺序：payload → dense → sparse → colbert 分片 → 倒排 → **ready**。
- * 读路径一律先校验 `ready`，未就绪的半成品对查询不可见；启动时可调 `recover()`
- * 清理崩溃遗留。
+ * 写入顺序：payload → dense → sparse → colbert 分片 → 倒排 → 过滤倒排 → IVF 挂桶 → **ready**。
+ * 覆盖写先撤销旧 `ready`，新版本全部写完才重新置位；读路径一律先校验 `ready`，未就绪的
+ * 半成品对查询不可见；启动时可调 `recover()` 清理崩溃遗留（含过滤倒排与 IVF 桶/反向指针）。
  */
 public class FStoreVectorStore <: VectorStore {
     private let store: Store
@@ -56,9 +56,15 @@ public class FStoreVectorStore <: VectorStore {
     }
 
     public func upsert(collection: String, record: VectorRecord): Unit {
+        upsertStaged(collection, record, {=>})
+    }
+
+    /** 包内写入入口：`beforeReady` 在写 `ready` 之前调用（测试用于校验写入顺序与模拟中断） */
+    internal func upsertStaged(collection: String, record: VectorRecord, beforeReady: () -> Unit): Unit {
         // 登记集合：批量重建倒排时要能枚举出所有集合
         store.add(collectionKey(collection).toArray(), [1u8])
-        // 覆盖写：先清掉旧稀疏倒排、旧 colbert 分片与旧过滤索引，否则残留
+        // 覆盖写：先撤销旧 ready，新版本全部写完前该记录不可见；再清旧派生项
+        store.remove(readyKey(collection, record.id).toArray())
         deletePostings(collection, record.id)
         deleteColbertParts(collection, record.id)
         deleteFilterEntries(collection, record.id)
@@ -87,10 +93,12 @@ public class FStoreVectorStore <: VectorStore {
         for((token, weight) in record.sparse){
             store.add(postingKey(collection, token, record.id).toArray(), weight.toString().toArray())
         }
-        store.add(readyKey(collection, record.id).toArray(), [1u8])
+        // 两阶段写：过滤倒排与 IVF 挂桶必须在 ready 之前落盘；ready 是最后一步
         writeFilterEntries(collection, record)
         // 索引已存在时增量挂桶；未建索引则什么都不做（检索走暴力扫描）
         ivf(collection).record(record.id, record.dense)
+        beforeReady()
+        store.add(readyKey(collection, record.id).toArray(), [1u8])
         ()
     }
 
@@ -158,6 +166,12 @@ public class FStoreVectorStore <: VectorStore {
             return ArrayList<VectorHit>()
         }
         let allowed = allowedIds(query.collection, query.filters)
+        match(allowed){
+            case Some(ids) =>
+                // 带过滤条件：按过滤倒排命中的 id 集精确打分，不探 IVF 桶（与暴力过滤结果一致）
+                return finalize(scoreAllowed(query, ids, field), query.limit)
+            case None => ()
+        }
         if(field == 'dense'){
             // 1. IVF 候选（未建索引时为空；IVF 只建在默认 dense 上）
             let candidates = if(query.nprobe > 0){
@@ -174,6 +188,7 @@ public class FStoreVectorStore <: VectorStore {
         finalize(bruteForceField(query, allowed, field), query.limit)
     }
 
+    /** 训练/重建 IVF；混合 dense 维度时抛 IllegalArgumentException（不改动旧索引） */
     public func buildIndex(collection: String, clusters!: Int64): Int64 {
         ivf(collection).build(clusters)
     }
@@ -209,6 +224,31 @@ public class FStoreVectorStore <: VectorStore {
                 continue
             }
             hits.add(VectorHit(id, payloadOf(query.collection, id), VectorMath.cosine(query.dense, denseBuf)))
+        }
+        hits
+    }
+
+    /** 过滤命中集的精确打分：与暴力过滤等价，不依赖 IVF 桶 */
+    private func scoreAllowed(query: VectorQuery, allowed: HashMap<String, Bool>,
+                              field: String): ArrayList<VectorHit> {
+        let hits = ArrayList<VectorHit>()
+        let denseBuf = Array<Float64>(query.dense.size, repeat: 0.0)
+        for((id, _) in allowed){
+            if(!isReady(query.collection, id)){
+                continue
+            }
+            let key = if(field == 'dense'){ denseKey(query.collection, id) }
+                      else { fieldKey(query.collection, field, id) }
+            match(store.get(key.toArray())){
+                case Some(bytes) =>
+                    let count = VectorCodec.decodeDenseInto(bytes, denseBuf)
+                    if(count != query.dense.size){
+                        continue
+                    }
+                    hits.add(VectorHit(id, payloadOf(query.collection, id),
+                                       VectorMath.cosine(query.dense, denseBuf)))
+                case None => ()
+            }
         }
         hits
     }

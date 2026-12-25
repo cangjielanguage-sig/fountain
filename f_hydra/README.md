@@ -66,11 +66,11 @@ public interface VectorStore {
 
 ## 编码与语义
 
-- **两阶段写**：`payload → dense → sparse → colbert 分片 → 倒排 → ready`；读路径一律先校验 `r:{id}`；
+- **两阶段写**：`payload → dense → sparse → colbert 分片 → 倒排 → 过滤倒排 → IVF 挂桶（先反向指针再桶成员）→ ready`；覆盖写先撤销旧 `ready`，新版本全部写完才重新置位；读路径一律先校验 `r:{id}`，`recover` 清理崩溃遗留（含过滤倒排与 IVF 桶/反向指针）；
 - **f32 小端**，与 `f_llm.store.ColbertCodec` 字节兼容（同一条 colbert 可在 PG 列与本库之间搬移）；
 - **colbert 分片**：96 token × 1024 维 ≈ 384KB，按 64KB 切片；
-- **过滤**：同字段多值 OR、跨字段 AND；白名单外字段查询恒不命中；白名单可用 `setFilterFields([...])` 配置，改后需 `rebuildFilterEntries(collection)` 重建旧记录的索引；
-- **IVF**：确定性 k-means（初始簇心等距抽样，10 轮），`nprobe` 默认 8，候选不足 `limit` 时回退全量扫描；`VectorQuery.nprobe` 可按请求覆盖默认值（`<= 0` 用默认 8，仅默认 `dense` 字段的 IVF 检索生效）；
+- **过滤**：同字段多值 OR、跨字段 AND；白名单外字段查询恒不命中；白名单可用 `setFilterFields([...])` 配置，改后需 `rebuildFilterEntries(collection)` 重建旧记录的索引；带 `filters` 的 dense/命名字段检索按过滤倒排命中的 id 集精确打分（不探 IVF 桶，与暴力过滤结果一致；过滤命中接近全量时开销接近全量扫描）；
+- **IVF**：确定性 k-means（初始簇心等距抽样，10 轮），`nprobe` 默认 8，候选不足 `limit` 时回退全量扫描；`VectorQuery.nprobe` 可按请求覆盖默认值（`<= 0` 用默认 8，仅默认 `dense` 字段的 IVF 检索生效）；簇心缺失或损坏时索引视为不可用：检索回退全量精确扫描，增量写入不写错桶；集合内存在多种 dense 维度时 `buildIndex` 抛 `IllegalArgumentException`（不改动旧索引），已建索引后写入维度不符记录使索引失效（`indexClusters` 归 0，重建前不自动挂桶）；
 - **TTL**：过期集合读操作返回空；取消 TTL 后数据重新可见（未被 `purgeExpired` 时）。
 
 ## 过滤字段配置

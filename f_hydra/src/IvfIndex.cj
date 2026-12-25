@@ -44,6 +44,7 @@ public class IvfConfig {
  *
  * 训练用确定性 k-means（初始簇心按等距抽样，迭代 10 轮），不引入随机性，便于测试复现。
  * 写入时若索引已存在，会按最近簇心增量挂桶；簇心变化后通过 `build()` 重建纠正。
+ * 簇心缺失或解码失败时索引视为不可用：检索回退全量扫描，增量写入不写桶（避免紧凑下标错位）。
  */
 class IvfIndex {
     private static let MAX_ITERATIONS: Int64 = 10
@@ -76,13 +77,24 @@ class IvfIndex {
         }
     }
 
-    /** 训练/重建，返回簇数；数据为空时清空索引并返回 0 */
+    /** 训练/重建，返回簇数；数据为空时清空索引并返回 0；混合维度显式抛 IllegalArgumentException 且不改动旧索引 */
     public func build(requested: Int64): Int64 {
         let items = loadVectors()
-        clear()
         if(items.isEmpty()){
+            clear()
             return 0
         }
+        let dim = items[0].vector.size
+        var mismatched: Int64 = 0
+        for(item in items){
+            if(item.vector.size != dim){
+                mismatched++
+            }
+        }
+        if(mismatched > 0){
+            throw IllegalArgumentException('mixed dense dimensions in collection ${collection}: expected ${dim}, ${mismatched} mismatched')
+        }
+        clear()
         let count = Int64(items.size)
         var k = if(requested > 0){ requested }else{ Int64(sqrt(Float64(count))) }
         if(k < 1){
@@ -91,7 +103,6 @@ class IvfIndex {
         if(k > count){
             k = count
         }
-        let dim = items[0].vector.size
         let centroids = ArrayList<Array<Float64>>()
         for(index in 0..k){
             centroids.add(copyOf(items[Int64(index) * count / k].vector))
@@ -103,9 +114,6 @@ class IvfIndex {
                 sums.add(Array<Float64>(dim, repeat: 0.0f64))
             }
             for(item in items){
-                if(item.vector.size != dim){
-                    continue
-                }
                 let cluster = nearest(centroids, item.vector)
                 counts[cluster] = counts[cluster] + 1
                 for(index in 0..dim){
@@ -127,9 +135,6 @@ class IvfIndex {
             store.add(centroidKey(cluster).toArray(), VectorCodec.encodeDense(centroids[cluster]))
         }
         for(item in items){
-            if(item.vector.size != dim){
-                continue
-            }
             let cluster = nearest(centroids, item.vector)
             store.add(bucketKey(cluster, item.id).toArray(), [0u8])
             store.add(reverseKey(item.id).toArray(), cluster.toString().toArray())
@@ -137,20 +142,23 @@ class IvfIndex {
         k
     }
 
-    /** 增量挂桶：索引存在时把新向量挂到最近簇（簇心漂移由 build 纠正） */
+    /** 增量挂桶：索引存在时把新向量挂到最近簇（簇心漂移由 build 纠正；维度不符使索引失效） */
     public func record(id: String, vector: Array<Float64>): Unit {
         match(config()){
             case Some(cfg) =>
                 if(cfg.dim != vector.size){
+                    // 维度漂移：使旧索引失效，检索回退全量精确扫描，不静默跳过
+                    store.remove(cfgKey().toArray())
                     return
                 }
                 let centroids = loadCentroids(cfg.clusters)
-                if(centroids.isEmpty()){
+                if(centroids.isEmpty() || !centroidsValid(centroids, cfg)){
                     return
                 }
                 let cluster = nearest(centroids, vector)
-                store.add(bucketKey(cluster, id).toArray(), [0u8])
+                // 先写反向指针再写桶成员：中途崩溃时 unrecord 能定位并清掉桶项
                 store.add(reverseKey(id).toArray(), cluster.toString().toArray())
+                store.add(bucketKey(cluster, id).toArray(), [0u8])
             case None => ()
         }
     }
@@ -176,6 +184,9 @@ class IvfIndex {
                     return ids
                 }
                 let centroids = loadCentroids(cfg.clusters)
+                if(centroids.isEmpty() || !centroidsValid(centroids, cfg)){
+                    return ids
+                }
                 let scored = ArrayList<ClusterScore>()
                 for(cluster in 0..centroids.size){
                     scored.add(ClusterScore(Int64(cluster),
@@ -220,15 +231,32 @@ class IvfIndex {
         items
     }
 
+    /**
+     * 按 0..k-1 读取簇心并保留位置：缺失或无法解码的簇用空数组占位，
+     * 避免「紧凑下标」被误当作真实簇号（桶错位）。
+     */
     private func loadCentroids(k: Int64): ArrayList<Array<Float64>> {
         let centroids = ArrayList<Array<Float64>>()
         for(cluster in 0..k){
             match(store.get(centroidKey(cluster).toArray())){
                 case Some(bytes) => centroids.add(VectorCodec.decodeDense(bytes))
-                case None => ()
+                case None => centroids.add(Array<Float64>())
             }
         }
         centroids
+    }
+
+    /** 簇心完整且维度与配置一致；不完整时索引不可用，检索回退全量扫描 */
+    private func centroidsValid(centroids: ArrayList<Array<Float64>>, cfg: IvfConfig): Bool {
+        if(Int64(centroids.size) != cfg.clusters){
+            return false
+        }
+        for(centroid in centroids){
+            if(centroid.isEmpty() || Int64(centroid.size) != cfg.dim){
+                return false
+            }
+        }
+        true
     }
 
     private func clear(): Unit {
