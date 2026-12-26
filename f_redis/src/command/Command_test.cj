@@ -16,6 +16,8 @@ limitations under the License.
 package fountain::f_redis.command
 
 import fountain::f_redis.exception.UnavailableNodeException
+import std.sync.AtomicInt64
+import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -104,5 +106,61 @@ public class Command_test {
         }
         @Assert("10.0.0.9:6380", msg2)
         @Assert(2, hits)
+    }
+
+    @TestCase
+    public func unavailableGetObjectFromJsonThrowsWithNodeMessage(): Unit {
+        let c: Command = UnavailableNodeCommand("10.0.0.10", 6381)
+        let expireAt = DateTime.ofUTC(year: 2026, month: 1, dayOfMonth: 1)
+        var hits = 0
+        let supplied = AtomicInt64(0)
+        let supplier: () -> Int64 = { =>
+            supplied.fetchAdd(1)
+            7
+        }
+        try {
+            c.getObjectFromJson<Int64>("k")
+            @Fail("expected UnavailableNodeException for getObjectFromJson(key)")
+        } catch (e: UnavailableNodeException) {
+            hits += 1
+            @Assert("10.0.0.10:6381", e.message)
+        }
+        try {
+            c.getObjectFromJson<Int64>("k", 60)
+            @Fail("expected UnavailableNodeException for getObjectFromJson(key, expire)")
+        } catch (e: UnavailableNodeException) {
+            hits += 1
+            @Assert("10.0.0.10:6381", e.message)
+        }
+        try {
+            c.getObjectFromJson<Int64>("k", expireAt)
+            @Fail("expected UnavailableNodeException for getObjectFromJson(key, expireAt)")
+        } catch (e: UnavailableNodeException) {
+            hits += 1
+            @Assert("10.0.0.10:6381", e.message)
+        }
+        try {
+            c.getObjectFromJson<Int64>("k", supplier)
+            @Fail("expected UnavailableNodeException for getObjectFromJson(key, supplier)")
+        } catch (e: UnavailableNodeException) {
+            hits += 1
+            @Assert("10.0.0.10:6381", e.message)
+        }
+        try {
+            c.getObjectFromJson<Int64>("k", 60, supplier)
+            @Fail("expected UnavailableNodeException for getObjectFromJson(key, expire, supplier)")
+        } catch (e: UnavailableNodeException) {
+            hits += 1
+            @Assert("10.0.0.10:6381", e.message)
+        }
+        try {
+            c.getObjectFromJson<Int64>("k", expireAt, supplier)
+            @Fail("expected UnavailableNodeException for getObjectFromJson(key, expireAt, supplier)")
+        } catch (e: UnavailableNodeException) {
+            hits += 1
+            @Assert("10.0.0.10:6381", e.message)
+        }
+        @Assert(6, hits)
+        @Assert(0, supplied.load())
     }
 }

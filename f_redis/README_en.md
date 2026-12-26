@@ -13,6 +13,7 @@ Redis client in Cangjie: RESP3, a unified `Command` interface (599 commands), si
 | Pub/Sub | `Subscription` (dedicated connection, bounded queue), `MultiSubscription` (one per node; any disconnect closes the whole group); `PubSubMessage.payload` is binary-safe `Array<Byte>` |
 | Key iteration | `KeyIterator`: `keyIteratorByKeys` (one-shot) and `keyIteratorByScan` (cursor batches) on `MultiPool`/`MultiMasterSlavePool`, with cross-node dedup, `dedup` switch and `bytesNext` binary keys |
 | Bulk delete | `Command.delKeys(pattern)` / `delKeys(scanSize, pattern)`: single-node topologies (`SingleClient`/`ClientPool`/`MasterSlavePool`) loop `SCAN` (`COUNT scanSize`, default `100000`) and delete each page in batches of at most **1000** keys via `DEL` until the cursor returns to 0; multi-master / multi-master-multi-replica / cluster traverse every master and sum deleted counts (cluster groups page keys by slot to avoid `CROSSSLOT`) (on a master failure all masters are still attempted, then `BroadcastException` is thrown); sentinel and static sentinel delegate to the current inner topology; `UnavailableNodeCommand` throws `UnavailableNodeException`; returns the actual deleted count; `scanSize <= 0` throws `RedisErrorException` |
+| Object JSON | `Command.getObjectFromJson<T>` with six default-implemented overloads (`key`, `key+expire`, `key+expireAt`, `key+supplier`, `key+expire+supplier`, `key+expireAt+supplier`, `T <: DataFields<T>`): prefers `JSON.GET`/`JSON.SET` and falls back to `GET`/`GETEX`/`SET` only on a server unknown-command error; `expire`/`expireAt` refreshes the key TTL on hit, and a `supplier` miss invokes `supplier` once and writes the object with the TTL applied; JSON parse/convert failures throw instead of silently returning `None`/overwriting; a missing key without `supplier` returns `None` without writing; `UnavailableNodeCommand` throws `UnavailableNodeException`; the six methods are excluded from the 614-command coverage and signature baseline |
 | Global broadcast | `Redis.broadcast(client, command, args, allowPartial!)` supports `MultiPool`, `MultiMasterSlavePool`, `SentinelClient` (including static sentinel unwrap) and `ClusterClient`; returns per-node `BroadcastResult` |
 | Static sentinel & recovery | `Redis.sentinel(shards: Array<MasterSlaves>)` returns `StaticSentinelClient` without a control connection; dynamic `SentinelClient` supports `startEventListener()`/`stopEventListener()` topology events plus periodic full refresh, and manual `markUnavailable(peer, unavailable!)`/`isUnavailable(peer)` |
 | Push dispatch | `SingleClient` and `ClientPool` expose `onPush((PushFrame) -> Unit)` and `droppedPushCount(): Int64` (covering RESP3 `CLIENT TRACKING` pushes; pool counts aggregate main + lazily built blocking connections) |
@@ -25,7 +26,37 @@ Redis client in Cangjie: RESP3, a unified `Command` interface (599 commands), si
 - **Keyless commands** are explicitly unsupported on multi-node pools/cluster clients (`RedisErrorException("<CMD> is not supported on a multi-node pool")`): a single return value cannot express per-node results, and returning one arbitrary node's value is misleading. Use `broadcast` for global work (supports `MultiPool`, `MultiMasterSlavePool`, `SentinelClient` and `ClusterClient`; returns `BroadcastResult` with per-node success/failure).
 - **`PING`** is implemented only on single-node pools (`ClientPool`/`MasterSlavePool`); multi-node pools rely on their inner single-node pools for liveness.
 - **`delKeys`** deletes keys matching a pattern and returns the actual `DEL` count (not the scan count; keys may expire or `SCAN` may return duplicates). Each scanned page is deleted in batches capped at 1000 keys, avoiding one giant `DEL`. Cross-page/cross-master deletion is non-atomic and `SCAN` may miss keys; on multi-master failure already deleted keys are not rolled back, no partial count is returned, and `BroadcastException` is thrown after all masters are attempted; in cluster mode page keys are grouped by slot and deleted through slot routing to avoid cross-slot `DEL`.
+- **`getObjectFromJson`** converts objects and JSON text via `fountain::f_data.json.toJson`/`fromJson`; reads/writes try `JSON.GET`/`JSON.SET` (root path `$`) first and fall back to `GET`/`GETEX`/`SET` only when the server reports the corresponding command as unknown, while `WRONGTYPE` and other errors propagate unchanged; `expire` is relative seconds and `expireAt` is converted to Unix seconds; a hit refreshes the key TTL and a `supplier` miss calls `supplier` once and writes the result with the TTL applied; a missing key without `supplier` returns `None` without writing; invalid JSON or a value not convertible to `T` throws instead of being treated as a miss or overwriting via `supplier`; `UnavailableNodeCommand` throws `UnavailableNodeException` for all six overloads.
 - **Timeouts**: facade factories default `commandTimeout` to `Some(30s)`. With `None`, a half frame or lost reply blocks forever.
+
+### Object JSON example
+
+```cangjie
+import fountain::f_redis.facade.Redis
+import fountain::f_redis.config.EndpointConfig
+import std.time.DateTime
+
+@DataAssist[equal props fields]
+class UserProfile {
+    private var id: Int64 = 0
+    private var name: String = ""
+}
+
+let cmd = Redis.single(EndpointConfig("127.0.0.1", 6379))
+
+// Read only (missing key -> None); a hit refreshes the TTL to 60 seconds
+let one: ?UserProfile = cmd.getObjectFromJson<UserProfile>("user:1")
+let refreshed: ?UserProfile = cmd.getObjectFromJson<UserProfile>("user:1", 60)
+
+// Cache-aside: supplier runs only on miss; the write applies absolute expiry
+let loaded: UserProfile = cmd.getObjectFromJson<UserProfile>("user:2", DateTime.now(), { => UserProfile() })
+
+// Any DataFields<T> type works (built-in types qualify too)
+let n: ?Int64 = cmd.getObjectFromJson<Int64>("counter")
+cmd.close()
+```
+
+> `UserProfile` needs `@DataAssist[props fields]` to generate field metadata (`import fountain::f_data.macros.DataAssist`, `import fountain::f_data.*`); `expireAt` is an absolute expiry time, `expire` is relative seconds.
 
 ## Six topologies
 

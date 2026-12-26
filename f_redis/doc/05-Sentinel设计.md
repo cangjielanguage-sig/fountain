@@ -191,3 +191,8 @@ public struct Topology {
 
 - `SentinelClient.delKeys(scanSize, pattern)`：`scanSize <= 0` 先抛 `RedisErrorException`；否则通过 `shard()` 取当前发现的数据池委派 `delKeys`——单主/主从池走 `SCAN` 游标循环（页内按键数上限 1000 分批 `DEL`），多主/多分片拓扑逐主汇总；数据池为 `UnavailableNodeCommand` 占位时抛 `UnavailableNodeException`。
 - `delKeys(pattern)` 由 `Command` 接口默认实现调用 `delKeys(100000, pattern)`，`SentinelClient` 无需重复实现。
+
+## 补充说明（getObjectFromJson）
+
+- `getObjectFromJson<T>` 六个方法由 `Command` 默认实现提供，`SentinelClient` 与 `StaticSentinelClient` 无需重复实现：动态哨兵通过 `shard()`、静态哨兵通过 `doExecute` 把调用的底层命令路由到当前内部数据池，JSON 插件优先/字符串回退、TTL 与 supplier 语义在所有单主/多主/多主多从内部池上一致。
+- 数据池为 `UnavailableNodeCommand` 占位时，六个重载均抛带 `host:port` 的 `UnavailableNodeException`，`supplier` 不被调用。

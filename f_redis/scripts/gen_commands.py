@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""生成 f_redis 命令覆盖清单文档（docs/03-命令覆盖清单/*.md）。
+"""生成 f_redis 命令覆盖清单文档（doc/03-命令覆盖清单/*.md）。
 
 数据源：redis/docs 的 commands.json（Redis 8.12 命令库）。
 """
@@ -8,7 +8,7 @@ import json, os, re, collections
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODULE = os.path.dirname(HERE)
-OUT = os.path.join(MODULE, 'docs', '03-命令覆盖清单')
+OUT = os.path.join(MODULE, 'doc', '03-命令覆盖清单')
 DATA = os.path.join(HERE, 'commands.json')
 BASELINE = os.path.join(HERE, 'signatures.baseline.txt')
 
@@ -1146,10 +1146,116 @@ def iface_file(iface, rows, extra_lines=None):
     return '\n'.join(lines) + '\n'
 
 
+OBJECT_JSON_HELPERS = r'''private func unixSeconds(time: DateTime): Int64 {
+    return time.toUnixTimeStamp().toSeconds()
+}
+
+private func isUnknownJsonCommand(e: RedisErrorException, command: String): Bool {
+    let message = e.message.toAsciiLower()
+    return message.contains("unknown command") && message.contains(command.toAsciiLower())
+}
+
+private func refreshExpire(cmd: Command, key: String, expireSeconds: ?Int64, expireAtUnixSeconds: ?Int64): Unit {
+    if (let Some(seconds) <- expireSeconds) {
+        cmd.expire(key, seconds, nx: false, xx: false, gt: false, lt: false)
+    } else if (let Some(unix) <- expireAtUnixSeconds) {
+        cmd.expireat(key, unix, nx: false, xx: false, gt: false, lt: false)
+    }
+}
+
+private func decodeObject<T>(text: String, key: String): ?T where T <: DataFields<T> {
+    let value: ?T = fromJson<T>(text, flag: THROWING_ON_INT_OVERFLOW)
+    match (value) {
+        case Some(obj) => return Some<T>(obj)
+        case None => throw RedisErrorException("stored JSON for key '" + key + "' cannot be converted")
+    }
+}
+
+private func readStringObject<T>(cmd: Command, key: String, expireSeconds: ?Int64,
+                                 expireAtUnixSeconds: ?Int64): ?T where T <: DataFields<T> {
+    let text: ?String = if (expireSeconds.isSome() || expireAtUnixSeconds.isSome()) {
+        cmd.getex(key, exSeconds: expireSeconds, pxMilliseconds: None,
+                  exatUnixTimeSeconds: expireAtUnixSeconds, pxatUnixTimeMilliseconds: None, persist: false)
+    } else {
+        cmd.get(key)
+    }
+    match (text) {
+        case Some(value) => return decodeObject<T>(value, key)
+        case None => return None<T>
+    }
+}
+
+private func readObjectFromJson<T>(cmd: Command, key: String, expireSeconds: ?Int64,
+                                   expireAtUnixSeconds: ?Int64): ?T where T <: DataFields<T> {
+    var jsonValue: ?JsonValue = None<JsonValue>
+    var useStringPath = false
+    try {
+        jsonValue = cmd.jsonGet(key, indent: None, newline: None, space: None,
+                                formatSTRING: false, formatEXPAND1: false, formatEXPAND: false, paths: [])
+    } catch (e: RedisErrorException) {
+        if (!isUnknownJsonCommand(e, "JSON.GET")) {
+            throw e
+        }
+        useStringPath = true
+    }
+    if (useStringPath) {
+        return readStringObject<T>(cmd, key, expireSeconds, expireAtUnixSeconds)
+    }
+    match (jsonValue) {
+        case Some(value) =>
+            refreshExpire(cmd, key, expireSeconds, expireAtUnixSeconds)
+            return decodeObject<T>(value.toJsonString(false), key)
+        case None => return None<T>
+    }
+}
+
+private func writeObjectFromJson<T>(cmd: Command, key: String, value: T, expireSeconds: ?Int64,
+                                    expireAtUnixSeconds: ?Int64): Unit where T <: DataFields<T> {
+    let text = toJson<T>(value)
+    var storedByJson = false
+    try {
+        cmd.jsonSet(key, "$", text, nx: false, xx: false,
+                    fphaBF16: false, fphaFP16: false, fphaFP32: false, fphaFP64: false,
+                    formatSTRING: false, formatJSON: false, formatBSON: false)
+        storedByJson = true
+    } catch (e: RedisErrorException) {
+        if (!isUnknownJsonCommand(e, "JSON.SET")) {
+            throw e
+        }
+    }
+    if (storedByJson) {
+        refreshExpire(cmd, key, expireSeconds, expireAtUnixSeconds)
+    } else {
+        cmd.set(key, text, nx: false, xx: false, ifeqValue: None, ifneValue: None,
+                ifdeqDigest: None, ifdneDigest: None, get: false,
+                exSeconds: expireSeconds, pxMilliseconds: None,
+                exatUnixTimeSeconds: expireAtUnixSeconds, pxatUnixTimeMilliseconds: None,
+                keepttl: false)
+    }
+}
+
+private func getOrCreateObjectFromJson<T>(cmd: Command, key: String, expireSeconds: ?Int64,
+                                          expireAtUnixSeconds: ?Int64, supplier: () -> T): T where T <: DataFields<T> {
+    match (readObjectFromJson<T>(cmd, key, expireSeconds, expireAtUnixSeconds)) {
+        case Some(value) => return value
+        case None =>
+            let value = supplier()
+            writeObjectFromJson<T>(cmd, key, value, expireSeconds, expireAtUnixSeconds)
+            return value
+    }
+}'''
+
+
 def command_root(groups):
     names = [g[2] for g in GROUPS]
     base = ' & '.join(['Resource'] + names)
-    lines = [CJ_HEADER, '', 'public interface Command <: ' + base + ' {',
+    lines = [CJ_HEADER,
+             'import std.time.DateTime',
+             'import fountain::f_data.base.{DataFields, THROWING_ON_INT_OVERFLOW}',
+             'import fountain::f_data.json.{fromJson, toJson}',
+             'import fountain::f_redis.exception.RedisErrorException',
+             '',
+             'public interface Command <: ' + base + ' {',
              '    /** 按 pattern 扫描并分批删除匹配键，返回实际删除键数。 */',
              '    func delKeys(scanSize: Int64, pattern: String): Int64',
              '',
@@ -1157,7 +1263,39 @@ def command_root(groups):
              '    func delKeys(pattern: String): Int64 {',
              '        delKeys(100000, pattern)',
              '    }',
-             '}']
+             '',
+             '    /** 读取 JSON 对象；键不存在或无法还原时分别返回 None / 抛异常。 */',
+             '    func getObjectFromJson<T>(key: String): ?T where T <: DataFields<T> {',
+             '        return readObjectFromJson<T>(this, key, None<Int64>, None<Int64>)',
+             '    }',
+             '',
+             '    /** 读取 JSON 对象并把键的过期时间刷新为 expire 秒。 */',
+             '    func getObjectFromJson<T>(key: String, expire: Int64): ?T where T <: DataFields<T> {',
+             '        return readObjectFromJson<T>(this, key, Some(expire), None<Int64>)',
+             '    }',
+             '',
+             '    /** 读取 JSON 对象并把键的过期时间刷新为 expireAt 对应的 Unix 秒。 */',
+             '    func getObjectFromJson<T>(key: String, expireAt: DateTime): ?T where T <: DataFields<T> {',
+             '        return readObjectFromJson<T>(this, key, None<Int64>, Some(unixSeconds(expireAt)))',
+             '    }',
+             '',
+             '    /** 读取 JSON 对象；未命中时调用 supplier 写入并返回其结果。 */',
+             '    func getObjectFromJson<T>(key: String, supplier: () -> T): T where T <: DataFields<T> {',
+             '        return getOrCreateObjectFromJson<T>(this, key, None<Int64>, None<Int64>, supplier)',
+             '    }',
+             '',
+             '    /** 读取 JSON 对象并刷新 expire 秒 TTL；未命中时调用 supplier 并以该 TTL 写入。 */',
+             '    func getObjectFromJson<T>(key: String, expire: Int64, supplier: () -> T): T where T <: DataFields<T> {',
+             '        return getOrCreateObjectFromJson<T>(this, key, Some(expire), None<Int64>, supplier)',
+             '    }',
+             '',
+             '    /** 读取 JSON 对象并刷新 expireAt 对应 TTL；未命中时调用 supplier 并以该 TTL 写入。 */',
+             '    func getObjectFromJson<T>(key: String, expireAt: DateTime, supplier: () -> T): T where T <: DataFields<T> {',
+             '        return getOrCreateObjectFromJson<T>(this, key, None<Int64>, Some(unixSeconds(expireAt)), supplier)',
+             '    }',
+             '}',
+             '',
+             OBJECT_JSON_HELPERS]
     return '\n'.join(lines) + '\n'
 
 
@@ -3099,7 +3237,7 @@ def collect_signatures():
 
 
 def main_check():
-    """--check：重新生成到临时目录，与 docs/ 逐字节比对；不一致即失败。"""
+    """--check：重新生成到临时目录，与 doc/ 逐字节比对；不一致即失败。"""
     import tempfile, difflib
     with tempfile.TemporaryDirectory() as tmp:
         global OUT
@@ -3119,7 +3257,7 @@ def main_check():
             if diffs:
                 print('\n'.join(diffs))
                 return 1
-            print('OK: docs/03 与命令库一致（%d 个文件）' % len(os.listdir(real_out)))
+            print('OK: doc/03 与命令库一致（%d 个文件）' % len(os.listdir(real_out)))
             return 0
         finally:
             OUT = real_out
@@ -3173,7 +3311,7 @@ if __name__ == '__main__':
     if cmd == '--check-snapshot':
         sys.exit(main_check_snapshot())
     if cmd in ('-h', '--help'):
-        print('用法：\n  gen_commands.py          生成 docs/03-命令覆盖清单\n'
+        print('用法：\n  gen_commands.py          生成 doc/03-命令覆盖清单\n'
               '  --check                   校验 docs 与命令库一致（CI 用）\n'
               '  --snapshot                写签名基线 scripts/signatures.baseline.txt\n'
               '  --check-snapshot          校验签名未漂移')

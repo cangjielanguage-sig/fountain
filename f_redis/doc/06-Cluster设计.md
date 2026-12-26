@@ -194,3 +194,8 @@ execute(args)
 - Redis Cluster 要求单条多键命令的键必须同槽，否则服务端返回 `CROSSSLOT`；因此每页扫描结果须先按 `slotOf` 分组，组内每批不超过 1000 键，再经集群槽路由（`doExecuteSlot`，处理 `MOVED`/`ASK`/`CLUSTERDOWN`）执行 `DEL`，禁止把页内跨槽键一次性 `del(Array<String>)`。
 - 单节点失败不中断其余节点，全部尝试后若有失败抛 `BroadcastException`（消息含失败节点与原因）；已删除节点不回滚、失败时不返回部分计数。
 - 集群上的 `SCAN` 命令仍不接受（`RedisErrorException: SCAN is not supported on a cluster client`）；节点级 `SCAN` 仅用于 `delKeys` 内部。
+
+## 补充说明（getObjectFromJson）
+
+- `getObjectFromJson<T>` 六个方法由 `Command` 默认实现提供，`ClusterClient` 无需重复实现；`JSON.GET`/`JSON.SET`/`GET`/`GETEX`/`SET`/`EXPIRE`/`EXPIREAT` 均按 key 槽路由到所属节点，回退判定（unknown command）与 TTL/supplier 语义与单节点一致。
+- 单条命令跨节点不成立（对象读取只操作单 key），无需槽分组；解析/转换失败抛异常，不静默降级为 `None`。

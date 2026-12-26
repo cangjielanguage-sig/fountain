@@ -27,7 +27,7 @@ import std.unittest.*
 import std.unittest.testmacro.*
 
 /** 本包内的最小可编程假 RESP 服务端：避免 client 测试反向依赖 pool 包（会造成包循环依赖）。 */
-private class MiniFakeRedis {
+class MiniFakeRedis {
     private let server: TcpServerSocket
     public let port: UInt16
     private let handler: (String, ArrayList<String>) -> String

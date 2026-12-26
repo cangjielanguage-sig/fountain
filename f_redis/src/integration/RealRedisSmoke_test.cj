@@ -15,7 +15,7 @@ limitations under the License.
  */
 package fountain::f_redis.integration
 
-import std.collection.ArrayList
+import std.collection.{ArrayList, HashMap}
 import std.env.*
 import std.time.*
 import std.unittest.*
@@ -70,6 +70,17 @@ public class RealRedisSmoke_test {
             @Assert(Some("v1"), p.get("smoke:k"))
             @Assert(true, p.set("smoke:k", "v2"))
             @Assert(Some("v2"), p.get("smoke:k"))
+            let objKey = "smoke:obj"
+            let obj = HashMap<String, Int64>()
+            obj.add("a", 1)
+            obj.add("b", 2)
+            let created = p.getObjectFromJson<HashMap<String, Int64>>(objKey, 60, { => obj })
+            @Assert(Some(1), created.get("a"))
+            @Assert(Some(2), created.get("b"))
+            let loaded = p.getObjectFromJson<HashMap<String, Int64>>(objKey)
+            @Assert(true, loaded.isSome())
+            @Assert(Some(1), loaded.getOrThrow().get("a"))
+            @Assert(true, p.pttl(objKey) > 0)
         } finally {
             p.close()
         }
