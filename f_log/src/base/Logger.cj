@@ -35,14 +35,30 @@ public abstract class Logger <: StdLogger {
 
     protected func append(level: LogLevel, message: () -> String, ex: ?Exception): Unit
     protected func append(level: LogLevel, message: () -> String): Unit {
+        if (!logLevelEnabled(level)) {
+            return
+        }
         append(level, message, None<Exception>)
     }
     protected func append(level: LogLevel, message: String): Unit {
-        append(level, message, None<Exception>)
+        if (!logLevelEnabled(level)) {
+            return
+        }
+        appendString(level, message, None<Exception>)
+    }
+
+    /**
+     * 字符串消息快速路径：避免为普通 String 日志构造闭包。
+     */
+    protected open func appendString(level: LogLevel, message: String, ex: ?Exception): Unit {
+        append(level, {=> message}, ex)
     }
 
     public func append(level: LogLevel, message: String, ex: Option<Exception>): Unit {
-        append(level, {=> message}, ex)
+        if (!logLevelEnabled(level)) {
+            return
+        }
+        appendString(level, message, ex)
     }
     public func append<T>(level: LogLevel, message: String, args: Array<T>, ex: ?Exception): Unit where T <: ToString {
         append(

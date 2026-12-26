@@ -83,6 +83,6 @@ Other configuration items: `loggerAsyncBufsize` (initial size of the asynchronou
 
 ## Notes
 
-- Log writes go through an asynchronous queue (`LoggerAppenderFacade <: AsyncLogger`); when the queue is full, entries are dropped according to the policy instead of blocking business threads; `loggerAsyncBufsize` only affects the initial size of the buffer pool.
+- Log writes go through each appender's asynchronous queue (`AsyncLogger` subclasses), and `LoggerAppenderFacade` only dispatches to enabled appenders; when the queue is full, entries are handled according to `loggerAsyncTimeout`/`loggerAsyncTimeoutPolicy`; `loggerAsyncBufsize` only affects the initial async buffer capacity.
 - `Logger.level` is a `mut prop` and can be adjusted at runtime; `traceEnabled`/`debugEnabled`/... are used to avoid building expensive log arguments.
 - `%app`/`%appver` come from `f_version.AppVersion` and are empty strings when the application has not called `AppVersion.set`.

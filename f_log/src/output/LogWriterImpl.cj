@@ -17,7 +17,7 @@ package fountain::f_log.output
 
 import std.time.DateTime
 import stdx.log.{LogWriter, LogValue}
-import fountain::f_base.{printStackTrace, BaseException}
+import fountain::f_base.{printStackTrace, BaseException, UnsafeBytes}
 
 protected class LogWriterImpl <: LogWriter {
     public LogWriterImpl(private let writer: OutputStream) {}
@@ -38,7 +38,7 @@ protected class LogWriterImpl <: LogWriter {
         writeString(v.toString())
     }
     public func writeString(v: String): Unit {
-        writer.write(v.toArray())
+        writer.write(v.unsafeBytes())
     }
     public func writeDateTime(v: DateTime): Unit {
         writeString(v.toString())
