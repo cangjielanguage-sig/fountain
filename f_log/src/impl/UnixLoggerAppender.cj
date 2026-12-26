@@ -72,7 +72,7 @@ public class UnixLoggerParams <: BaseLoggerParams<UnixLoggerParams> {
         private let bufSize: ?Int64
     ){
         super(level, pattern)
-        h = HashBuilder().append(level).append(pattern).append(path).append(writeTimeout).append(bufSize).build()
+        h = HashBuilder().append(level.toString()).append(pattern).append(path).append(writeTimeout).append(bufSize).build()
     }
     public operator func ==(that: UnixLoggerParams): Bool {
         this.h == that.h && this.level == that.level && this.pattern == that.pattern && 
