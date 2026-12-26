@@ -20,6 +20,7 @@
 #   <ver> = first [0-9]+(\.[0-9]+)+ match of the asset filename's version
 #           (1.3.0-alpha.20261015001050.1 -> 1.3.0 ; 1.0.4.1 -> 1.0.4.1 ; 1.2.0 -> 1.2.0)
 set -euo pipefail
+shopt -s inherit_errexit
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd -P)
 CONF=$SCRIPT_DIR/../config.env
@@ -59,9 +60,14 @@ fetch() {
 }
 
 download() {
-  if dry; then echo "[dry-run] download $1 -> $2"; return 0; fi
-  if command -v curl >/dev/null 2>&1; then curl -fL --retry 3 --progress-bar -o "$2" "$1"
-  else wget -q --show-progress -O "$2" "$1"; fi
+  local url=$1 out=$2
+  if [[ -n ${GITHUB_MIRROR:-} && $url == https://github.com/* ]]; then
+    url=$GITHUB_MIRROR$url
+  fi
+  if dry; then echo "[dry-run] download $url -> $out"; return 0; fi
+  if command -v curl >/dev/null 2>&1; then
+    curl -fL --http1.1 --retry 5 --retry-all-errors --retry-delay 3 -C - --progress-bar -o "$out" "$url"
+  else wget -q --show-progress -O "$out" "$url"; fi
 }
 
 extract_archive() {
