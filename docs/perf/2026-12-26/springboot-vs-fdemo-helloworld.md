@@ -282,6 +282,42 @@ public class HellowordController {
 - **cjcj 编译器缺陷（阻塞复现）**：cjcj 0.0.4 编译调用用户宏的包（`f_health.HealthData` 的 `@DataAssist`、`f_mvc.health.MVCHealthMonitor` 与 `hello.controller` 的 `@Controller`）时，编译器自身 GC 会 SIGABRT（`F Check failed: !mutator->InSaferegion()` / `Mutator to be fini should not be in saferegion`），单线程 GC 环境变量（`cjParallelGCThreads=1` 等）与 4GB/12GB 堆均无法稳定规避。本次构建改用旧 SDK 生成的三份宏展开 `.cj.macrocall` 作为普通源码替换后，cjcj 编译其余全部包并运行成功，产物与源码保存在 `.autocode/perf/cjcj-workspace/prebuilt/` 与 README 中说明，仓库跟踪源码未改动。
 - 环境与构建记录：workspace `.autocode/perf/cjcj-workspace/`，启动脚本 `.autocode/perf/run_cjcj_ws.sh`，压测脚本 `.autocode/perf/run_bench_cjcj_ws.sh`，原始结果 `.autocode/perf/results/cjcj_ws-*`。
 
+## 10. 补充：Spire（Soulsoft 天擎）`GET /helloworld` 对比测试
+
+在同一台 WSL 主机、同一 cjcj 工具链（此时 SDK 已更新为 **`cjc 0.0.7 (cjcj)`**、`cjpm 1.3.0-alpha.08`，stdx 为 `stdx/cjcj`）上，用 Spire（`/mnt/d/docs/work/cangjie/projects/spire`）的 `soulsoft_web_hosting` / `soulsoft_web_routing` 实现最小 `GET /helloworld`（响应 `text/plain`、body `helloworld`，监听 `127.0.0.1:8088`，`-O2` 构建，无自定义中间件/日志）。
+
+- 压测规程与前文一致：wrk `-t min(N,8) -c N -d10s --latency`，每档 2s 预热 + 3 轮 × 10s 取中位数；仅发送 `Accept: text/plain`；日志无逐请求输出（仅连接在压测结束时关闭产生 broken pipe 异常日志）。
+- 构建适配（均只改 `/tmp` 副本和本 workspace，不改 spire 仓库）：spire 模块 `output-type` 从 `static` 改为 `dynamic`（cjcj 链接静态库进可执行文件时反射 `TypeInfo` 缺失，启动报 `TypeInfo 'soulsoft_extensions_logging_console.ConsoleLoggerOptions' not found`）；去掉在当前 stdx 布局下 ld.lld 找不到的 `-lcangjie-dynamicLoader-opensslFFI` 链接项；`CANGJIE_STDX_PATH` 指向 `stdx/cjcj/linux_x86_64_cjnative/dynamic/stdx`。cjcj 0.0.7 未再出现上一节 0.0.4 的编译期宏 GC 崩溃（spire 的宏包亦可直接编译）。
+
+| 并发 | RPS（中位） | RPS 范围 | p50（无停顿轮次） | p99（无停顿轮次） | 服务端 CPU 核（中位） | 错误 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 13,656 | 10,095–13,893 | 0.062 ms | 0.25 ms | 1.09 | 0 |
+| 2 | 22,064 | 19,294–27,084 | 0.065 ms | 0.272 ms | 1.71 | 0 |
+| 4 | 35,016 | 30,467–35,017 | 0.090 ms | 0.386 ms | 3.97 | 0 |
+| 8 | 50,995 | 42,033–51,406 | 0.134 ms | 0.487 ms | 7.92 | 0 |
+| 16 | 94,674 | 76,934–96,403 | 0.142 ms | 0.587 ms | 10.93 | 0 |
+| 32 | 130,391 | 112,897–138,778 | 0.196 ms | 0.875 ms | 11.96 | 0 |
+| 64 | 163,088 | 136,053–166,664 | 0.245 ms | 1.21 ms | 13.14 | 0 |
+| 128 | **184,999** | 154,857–186,067 | 0.617 ms | 4.00 ms | 14.44 | 0 |
+
+对比：
+
+| 并发 | Spire RPS | Spring Boot RPS | Spire / SB | cjcj f_mvc RPS（第 9 节） | Spire / f_mvc |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 13,656 | 11,397 | 1.20× | 9,901 | 1.38× |
+| 2 | 22,064 | 23,176 | 0.95× | 19,263 | 1.15× |
+| 4 | 35,016 | 36,926 | 0.95× | 30,069 | 1.16× |
+| 8 | 50,995 | 65,315 | 0.78× | 49,124 | 1.04× |
+| 16 | 94,674 | 114,688 | 0.83× | 78,173 | 1.21× |
+| 32 | 130,391 | 173,132 | 0.75× | 111,261 | 1.17× |
+| 64 | 163,088 | 216,368 | 0.75× | 112,476 | 1.45× |
+| 128 | 184,999 | 244,013 | 0.76× | 59,030 | 3.13× |
+
+- Spire 在 c=1 略高于 Spring Boot（1.20×），c≥8 稳定在 Spring Boot 的 75%–83%，128 并发达到峰值 **184,999 req/s（洁净轮次 186,067）**，为 Spring Boot 峰值的 75.8%；相对 cjcj 下 fountain f_mvc workspace，在 c=64/c=128 领先 1.45×/3.13×，且同样随并发单调上升、未出现 f_mvc 的 c=128 吞吐回落。
+- Spire 的吞吐曲线明显更接近 Spring Boot；同机 Spring Boot c=128 p99 2.63 ms（中位），Spire 洁净轮次 p99 4.24 ms，属于同一量级。
+- 长尾停顿仍出现：本轮 24 次测量有 11 次出现约 2.0–2.7 秒停顿（c=2 有 2 轮），与 f_mvc/fdemo 中观察到的约 1.5–2.5 秒停顿同源，并非 Spire 独有。
+- 产物：workspace `.autocode/perf/spire-workspace/`（源码 `src/main.cj`、构建/适配说明见 README.md），脚本 `.autocode/perf/{prep_spire.sh,build_spire.sh,run_spire.sh,run_bench_spire.sh}`，原始结果 `.autocode/perf/results/spire-*`。
+
 ## References
 
 - [Amazon Corretto 27 Downloads](https://corretto.aws/downloads/latest/amazon-corretto-27-x64-linux-jdk.tar.gz)
