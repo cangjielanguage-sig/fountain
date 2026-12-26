@@ -83,6 +83,6 @@ public func foo(name: String): Unit {
 
 ## 注意事项
 
-- 日志写入走异步队列（`LoggerAppenderFacade <: AsyncLogger`），队列满时会按策略丢弃而不是阻塞业务线程；`loggerAsyncBufsize`只影响缓冲池初始化大小。
+- 日志写入由各 appender 的异步队列完成（`AsyncLogger` 子类），`LoggerAppenderFacade` 只负责分发给已启用的 appender；队列满时按 `loggerAsyncTimeout`/`loggerAsyncTimeoutPolicy` 策略处理，`loggerAsyncBufsize`只影响异步缓冲的初始容量。
 - `Logger.level`是`mut prop`，可以在运行期调整；`traceEnabled`/`debugEnabled`/... 用于避免构造昂贵的日志参数。
 - `%app`/`%appver`取自`f_version.AppVersion`，应用未调用`AppVersion.set`时为空字符串。

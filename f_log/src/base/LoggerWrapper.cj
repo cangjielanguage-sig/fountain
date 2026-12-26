@@ -36,6 +36,9 @@ public class LoggerWrapper <: AbstractLogger {
     public open func log(record: LogRecord): Unit {
         facade.load().log(record)
     }
+    protected func appendString(level: LogLevel, message: String, now: DateTime, tid: Int64, ex: ?Exception): Unit {
+        facade.load().appendString(level, message, now, tid, ex)
+    }
     protected func append(level: LogLevel, message: () -> String, now: DateTime, tid: Int64, ex: Option<Exception>): Unit {
         facade.load().append(level, message, now, tid, ex)
     }

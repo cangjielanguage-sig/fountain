@@ -178,12 +178,136 @@ class AppVersionLogPart <: LogPart {
 }
 
 class TimeLogPart <: LogPart {
-    TimeLogPart(private let format: String) {}
+    private let format: String
+    private let fast: ?FastTimeFormat
+    TimeLogPart(format: String) {
+        this.format = format
+        this.fast = TimeLogPart.compileFormat(format)
+    }
     init() {
-        this('yyyy-MM-dd,HH:mm:ss.SSS')
+        this("yyyy-MM-dd,HH:mm:ss.SSS")
     }
     public func generate(_: String, _: LogLevel, _: ToString, datetime: DateTime, _: Int64, writer: LogWriter): Unit {
+        if (let Some(f) <- fast) {
+            if (datetime.year >= 0 && datetime.year <= 9999) {
+                writer.writeString(f.format(datetime))
+                return
+            }
+        }
         writer.writeString(datetime.format(format))
+    }
+    private static func compileFormat(fmt: String): ?FastTimeFormat {
+        let bytes = fmt.unsafeBytes()
+        if (bytes.size == 0) {
+            return None<FastTimeFormat>
+        }
+        let kinds = ArrayList<Int64>()
+        let texts = ArrayList<String>()
+        let literal = ArrayList<Byte>()
+        func flushLiteral(): Unit {
+            if (literal.size > 0) {
+                kinds.add(0)
+                texts.add(String.unsafeUtf8(literal.toArray()))
+                literal.clear()
+            }
+        }
+        var i = 0
+        while (i < bytes.size) {
+            let c = bytes[i]
+            if (c == b'y' || c == b'M' || c == b'd' || c == b'H' || c == b'm' || c == b's' || c == b'S') {
+                var j = i + 1
+                while (j < bytes.size && bytes[j] == c) {
+                    j++
+                }
+                let count = j - i
+                let kind: Int64 = if (c == b'y') {
+                    if (count == 4) { 1 } else if (count == 2) { 2 } else { -1 }
+                } else if (c == b'M') {
+                    if (count == 2) { 3 } else { -1 }
+                } else if (c == b'd') {
+                    if (count == 2) { 4 } else { -1 }
+                } else if (c == b'H') {
+                    if (count == 2) { 5 } else { -1 }
+                } else if (c == b'm') {
+                    if (count == 2) { 6 } else { -1 }
+                } else if (c == b's') {
+                    if (count == 2) { 7 } else { -1 }
+                } else {
+                    if (count == 1) { 8 } else if (count == 2) { 9 } else if (count == 3) { 10 } else { -1 }
+                }
+                if (kind < 0) {
+                    return None<FastTimeFormat>
+                }
+                flushLiteral()
+                kinds.add(kind)
+                texts.add("")
+                i = j
+            } else if ((c >= b'a' && c <= b'z') || (c >= b'A' && c <= b'Z')) {
+                return None<FastTimeFormat>
+            } else {
+                literal.add(c)
+                i++
+            }
+        }
+        flushLiteral()
+        Some(FastTimeFormat(kinds.toArray(), texts.toArray()))
+    }
+}
+
+class FastTimeFormat {
+    private static let DIGITS: Array<String> = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    FastTimeFormat(private let kinds: Array<Int64>, private let texts: Array<String>) {}
+    func format(dt: DateTime): String {
+        let sb = StringBuilder()
+        let year = dt.year
+        let month = dt.month.toInteger()
+        let day = dt.dayOfMonth
+        let hour = dt.hour
+        let minute = dt.minute
+        let second = dt.second
+        let ns = dt.nanosecond
+        for (i in 0..kinds.size) {
+            let k = kinds[i]
+            if (k == 0) {
+                sb.append(texts[i])
+            } else if (k == 1) {
+                sb.append(FastTimeFormat.DIGITS[year / 1000])
+                sb.append(FastTimeFormat.DIGITS[(year / 100) % 10])
+                sb.append(FastTimeFormat.DIGITS[(year / 10) % 10])
+                sb.append(FastTimeFormat.DIGITS[year % 10])
+            } else if (k == 2) {
+                FastTimeFormat.append2(sb, year % 100)
+            } else if (k == 3) {
+                FastTimeFormat.append2(sb, month)
+            } else if (k == 4) {
+                FastTimeFormat.append2(sb, day)
+            } else if (k == 5) {
+                FastTimeFormat.append2(sb, hour)
+            } else if (k == 6) {
+                FastTimeFormat.append2(sb, minute)
+            } else if (k == 7) {
+                FastTimeFormat.append2(sb, second)
+            } else if (k == 8) {
+                FastTimeFormat.append3(sb, ns / 1_000_000)
+            } else if (k == 9) {
+                FastTimeFormat.append3(sb, ns / 1_000_000)
+                FastTimeFormat.append3(sb, (ns / 1_000) % 1_000)
+            } else {
+                FastTimeFormat.append3(sb, ns / 1_000_000)
+                FastTimeFormat.append3(sb, (ns / 1_000) % 1_000)
+                FastTimeFormat.append3(sb, ns % 1_000)
+            }
+        }
+        sb.toString()
+    }
+    private static func append2(sb: StringBuilder, v: Int64): Unit {
+        sb.append(DIGITS[v / 10])
+        sb.append(DIGITS[v % 10])
+    }
+    private static func append3(sb: StringBuilder, v: Int64): Unit {
+        sb.append(DIGITS[v / 100])
+        sb.append(DIGITS[(v / 10) % 10])
+        sb.append(DIGITS[v % 10])
     }
 }
 
