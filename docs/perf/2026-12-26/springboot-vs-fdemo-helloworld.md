@@ -253,6 +253,35 @@ public class HellowordController {
 
 结论：干净 workspace 的曲线与 `fdemo_raw` 基本一致——峰值提高到 **73,536 req/s（c=32）**，为 Spring Boot 峰值 244,013 的 **30.1%**，c=1 为 9,339（Spring Boot 的 0.82×）；c=16/32 达到 68k/73.5k 后，c=64/128 回落到 48.7k/30.9k，服务端 CPU 核从 11.38 回落到 8.15/6.47。24 轮测量中仍有 8 轮出现 1.27–1.49 s 长尾停顿（含 c=1 第 3 轮），且无任何业务逻辑/日志/事务。由此可以排除 fdemo 代码与默认配置的影响，确认该峰值与回落来自 **f_mvc / stdx.net.http / Cangjie 运行时（或本机 WSL 环境对 fboot 进程的调度）**本身；具体根因仍需 profile（GC/线程模型/网络栈）。
 
+## 9. 补充：cjcj SDK（`cjc 0.0.4 (cjcj)`）重测
+
+2026-12-26 晚 WSL Ubuntu 24.04 的仓颉 SDK 切换到 `cangjie-linux-bin/sdk/cjcj/cangjie`（`cjc 0.0.4 (cjcj)`、`cjpm 1.3.0-alpha.08`，stdx 为 `stdx/cjcj/linux_x86_64_cjnative`）。重新创建了独立 workspace `.autocode/perf/cjcj-workspace`（`boot` / `hello` / `runner` 三个模块，`hello/src/controller/HelloController.cj` 仅 `@Controller` + `@GetMapping[path: "/helloworld", produces: 'text/plain']` + `@IgnoreSecurity`；目标平台 `-O2 --lto=full`；因旧 `fboot` 与 cjcj 产物不兼容，用 cjcj 编译 `runner` 可执行模块加载 `f_app` 启动），其余压测规程与第 8 节完全一致（相同 22 vCPU WSL 主机、wrk `-c N -d10s --latency`、每档 2s 预热 + 3 轮 × 10s 中位数、日志 ERROR、只发 `Accept: text/plain`）。
+
+| 并发 | RPS（中位） | RPS 范围 | 平均 ms | p50 ms | p90 ms | p99 ms | Max ms | 服务端 CPU 核 | 错误 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 9,901 | 9,645–9,903 | 0.104 | 0.085 | 0.154 | 0.312 | 2.94 | 1.53 | 0 |
+| 2 | 19,263 | 16,767–20,509 | 0.107 | 0.090 | 0.164 | 0.327 | 9.21 | 2.65 | 0 |
+| 4 | 30,069 | 26,229–30,762 | 0.135 | 0.123 | 0.214 | 0.351 | 2.70 | 4.28 | 0 |
+| 8 | 49,124 | 41,698–49,781 | 0.166 | 0.151 | 0.255 | 0.452 | 5.47 | 7.78 | 0 |
+| 16 | 78,173 | 68,028–80,484 | 0.208 | 0.172 | 0.340 | 0.694 | 4.93 | 10.35 | 0 |
+| 32 | 111,261 | 106,812–112,681 | 0.303 | 0.238 | 0.558 | 1.220 | 6.05 | 12.05 | 0 |
+| 64 | **112,476** | 92,875–115,020 | 0.684 | 0.445 | 1.540 | 3.620 | 14.13 | 12.00 | 0 |
+| 128 | 59,030 | 51,662–69,429 | 3.300 | 1.950 | 8.580 | 17.980 | 48.23 | 8.07 | 0 |
+
+与旧 SDK 的同语义干净 workspace（第 8 节 `clean_ws`）逐档对比（cjcj / 旧 SDK）：
+
+| 并发 | 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 旧 SDK RPS | 9,339 | 18,664 | 27,955 | 42,298 | 68,156 | 73,536 | 48,744 | 30,876 |
+| cjcj RPS | 9,901 | 19,263 | 30,069 | 49,124 | 78,173 | 111,261 | 112,476 | 59,030 |
+| 倍数 | 1.06× | 1.03× | 1.08× | 1.16× | 1.15× | 1.51× | 2.31× | 1.91× |
+
+- cjcj 下峰值 **112,476 req/s（c=64）**，较旧 SDK 干净 workspace 峰值 73,536 提高 **1.53×**，c=64/c=128 提升达 2.31×/1.91×；相对同机 Spring Boot 4.2.1 峰值 244,013 仍为 **46%**（c=64 为 Spring Boot 的 0.52×，c=128 为 0.24×）。
+- 延迟前段（c≤32）改善有限，p50 与旧 SDK 同量级（0.085→0.238 ms）；c=128 仍出现吞吐回落（112k→59k），c=32 后服务端 CPU 达 12 核，继续加并发不再提升。
+- **长尾停顿仍存在**：24 轮中有 6 轮出现 1.36–2.57 秒停顿（c=2/4/8/16/64/128 各 1 轮，c=64 第 2 轮 2.57 s），现象与旧 SDK 相同；cjcj 使用新 ZGC 风格运行时且仍是编译/运行期自研组件，说明该停顿并非旧 SDK 特有，需继续定位（HTTP 栈/运行时/宿主调度）。
+- **cjcj 编译器缺陷（阻塞复现）**：cjcj 0.0.4 编译调用用户宏的包（`f_health.HealthData` 的 `@DataAssist`、`f_mvc.health.MVCHealthMonitor` 与 `hello.controller` 的 `@Controller`）时，编译器自身 GC 会 SIGABRT（`F Check failed: !mutator->InSaferegion()` / `Mutator to be fini should not be in saferegion`），单线程 GC 环境变量（`cjParallelGCThreads=1` 等）与 4GB/12GB 堆均无法稳定规避。本次构建改用旧 SDK 生成的三份宏展开 `.cj.macrocall` 作为普通源码替换后，cjcj 编译其余全部包并运行成功，产物与源码保存在 `.autocode/perf/cjcj-workspace/prebuilt/` 与 README 中说明，仓库跟踪源码未改动。
+- 环境与构建记录：workspace `.autocode/perf/cjcj-workspace/`，启动脚本 `.autocode/perf/run_cjcj_ws.sh`，压测脚本 `.autocode/perf/run_bench_cjcj_ws.sh`，原始结果 `.autocode/perf/results/cjcj_ws-*`。
+
 ## References
 
 - [Amazon Corretto 27 Downloads](https://corretto.aws/downloads/latest/amazon-corretto-27-x64-linux-jdk.tar.gz)
