@@ -3,6 +3,7 @@
 # Subcommands:
 #   nightly                      install latest complete nightly_build release (sdk+stdx+docs+stdx-docs)
 #   official <version> [arch]    install official SDK from cangjie-lang.cn (arch default: auto-detect)
+#   cjcj [version]               install cjcj SDK + stdx from github.com/cjcj-dev/cjcj releases (default: latest)
 #   setenv <sdk_ver> <stdx_ver>  rewrite the 'cj env' line at the end of cangjie.sh
 #   versions                     report latest NIGHTLY / STS / LTS full versions
 #   set-root <install-root>      persist the install root to config.env (once, on first use)
@@ -14,6 +15,8 @@
 #   stdx      -> $CANGJIE_ROOT/cangjie-linux-bin/stdx/<ver>/  (archive deleted after extract, extracts to linux_x86_64_cjnative/)
 #   docs      -> $CANGJIE_ROOT/cangjie-doc/<ver>/
 #   stdx-docs -> $CANGJIE_ROOT/cangjie-doc/stdx/<ver>/
+#   cjcj sdk  -> $CANGJIE_ROOT/cangjie-linux-bin/sdk/cjcj/    (fixed folder name, replaced cleanly on reinstall)
+#   cjcj stdx -> $CANGJIE_ROOT/cangjie-linux-bin/stdx/cjcj/   (fixed folder name, replaced cleanly on reinstall)
 #   <ver> = first [0-9]+(\.[0-9]+)+ match of the asset filename's version
 #           (1.3.0-alpha.20261015001050.1 -> 1.3.0 ; 1.0.4.1 -> 1.0.4.1 ; 1.2.0 -> 1.2.0)
 set -euo pipefail
@@ -26,6 +29,7 @@ if [[ -f $CONF ]]; then
 fi
 CANGJIE_ROOT=${CANGJIE_ROOT:-}
 RELEASES_API=https://gitcode.com/api/v5/repos/Cangjie/nightly_build/releases
+CJCJ_RELEASES_API=https://api.github.com/repos/cjcj-dev/cjcj/releases
 SITE=https://cangjie-lang.cn
 
 log() { printf '[install.sh] %s\n' "$*" >&2; }
@@ -125,6 +129,48 @@ install_asset() { # install_asset <kind> <url>; echoes "<kind> <ver> <dest> inst
   echo "$kind $ver $dest installed"
 }
 
+install_fixed_asset() { # install_fixed_asset <kind> <url> <folder>; echoes "<kind> <folder> <dest> installed|skip"
+  # Fixed folder name (cjcj): the destination is never version-numbered, so a
+  # different release replaces the whole tree (staged next to it, then swapped).
+  local kind=$1 url=$2 folder=$3 name base dest marker stage old
+  name=$(printf '%s' "$url" | sed -n 's/.*[?&]fileName=\([^&]*\).*/\1/p')
+  [[ -n ${name:-} ]] || name=$(basename "${url%%\?*}")
+  case $kind in
+    sdk)  base=$BIN_ROOT/sdk ;;
+    stdx) base=$BIN_ROOT/stdx ;;
+    *) die "unknown fixed kind: $kind" ;;
+  esac
+  dest=$base/$folder
+  marker=$dest/.installed-$name
+  if [[ -f $marker ]]; then
+    log "[$kind] $name already installed at $dest - skip"
+    echo "$kind $folder $dest skip"
+    return 0
+  fi
+  if dry; then
+    echo "[dry-run] download $url -> $dest/$name"
+    echo "[dry-run] extract $dest/$name -> $dest (replaces old tree)"
+    echo "$kind $folder $dest DRYRUN"
+    return 0
+  fi
+  stage=$dest.new
+  rm -rf -- "$stage"
+  mkdir -p "$stage"
+  log "[$kind] downloading $url"
+  download "$url" "$stage/$name"
+  log "[$kind] extracting into $stage (replacing $dest)"
+  extract_archive "$stage/$name" "$stage"
+  rm -f "$stage/$name"
+  touch "$stage/.installed-$name"
+  old=$dest.old
+  rm -rf -- "$old"
+  if [[ -d $dest ]]; then mv -- "$dest" "$old"; fi
+  mv -- "$stage" "$dest"
+  rm -rf -- "$old"
+  log "[$kind] removed archive $name"
+  echo "$kind $folder $dest installed"
+}
+
 cmd_nightly() {
   local arch; arch=$(detect_arch)
   command -v python3 >/dev/null 2>&1 || die "python3 not found in WSL distro"
@@ -191,6 +237,52 @@ cmd_official() {
   ver=$(printf '%s' "$out" | awk '$1=="sdk"{print $2}')
   printf 'SDK_VER=%s\n' "$ver"
   printf 'NOTE=cangjie.sh needs TWO versions: cj env %s <stdx_ver> - ask the user for stdx_ver\n' "$ver"
+}
+
+cmd_cjcj() {
+  local version=${1:-} arch; arch=$(detect_arch)
+  command -v python3 >/dev/null 2>&1 || die "python3 not found in WSL distro"
+  local tmp; tmp=$(mktemp /tmp/cj-cjcj.XXXXXX)
+  log "arch=$arch; querying cjcj releases (github.com/cjcj-dev/cjcj)..."
+  fetch "$CJCJ_RELEASES_API?per_page=30" > "$tmp.json" || die "cannot query $CJCJ_RELEASES_API"
+  local picks tag out kind url
+  picks=$(python3 - "$arch" "$version" "$tmp.json" <<'PY'
+import json, sys
+arch, want, path = sys.argv[1], sys.argv[2], sys.argv[3]
+rels = json.load(open(path, encoding='utf-8'))
+if not isinstance(rels, list):
+    print(f'ERROR: unexpected GitHub API response: {str(rels)[:200]}', file=sys.stderr)
+    sys.exit(2)
+if want and not want.startswith('v'):
+    want = 'v' + want
+for rel in rels:
+    if rel.get('draft') or rel.get('prerelease'):
+        continue
+    tag = rel.get('tag_name', '')
+    if want and tag != want:
+        continue
+    ver = tag[1:] if tag.startswith('v') else tag
+    assets = {a['name']: a['browser_download_url'] for a in rel.get('assets', []) if a.get('state') == 'uploaded'}
+    got = {
+        'sdk':  assets.get(f'cjcj-{ver}-linux-{arch}.tar.gz'),
+        'stdx': assets.get(f'cjcj-stdx-{ver}-linux-{arch}.zip'),
+    }
+    if all(got.values()):
+        print(f'# release {tag}')
+        for k in ('sdk', 'stdx'):
+            print(f'{k}\t{got[k]}')
+        sys.exit(0)
+sys.exit(2)
+PY
+) || die "no complete cjcj release found${version:+ for version $version} (needs cjcj-<ver>-linux-$arch.tar.gz and cjcj-stdx-<ver>-linux-$arch.zip) - check $CJCJ_RELEASES_API"
+  tag=$(printf '%s\n' "$picks" | sed -n 's/^# release //p')
+  log "picked release: $tag"
+  while IFS=$'\t' read -r kind url; do
+    out=$(install_fixed_asset "$kind" "$url" cjcj)
+    printf '%s\n' "$out"
+  done < <(printf '%s\n' "$picks" | grep -v '^#')
+  printf 'INSTALLED_TAG=%s\nSDK_VER=cjcj\nSTDX_VER=cjcj\nSUGGESTED_ENV=cj env cjcj cjcj\n' "$tag"
+  rm -f "$tmp.json"
 }
 
 cmd_setenv() {
@@ -279,8 +371,9 @@ cmd_set_root() {
 case ${1:-} in
   nightly) shift; cmd_nightly "$@" ;;
   official) shift; cmd_official "$@" ;;
+  cjcj)    shift; cmd_cjcj "$@" ;;
   setenv)  shift; cmd_setenv "$@" ;;
   versions) shift; cmd_versions "$@" ;;
   set-root) shift; cmd_set_root "$@" ;;
-  *) die "usage: install.sh nightly | official <version> [arch] | setenv <sdk_ver> <stdx_ver> | versions | set-root <install-root>" ;;
+  *) die "usage: install.sh nightly | official <version> [arch] | cjcj [version] | setenv <sdk_ver> <stdx_ver> | versions | set-root <install-root>" ;;
 esac
