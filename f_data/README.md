@@ -13,6 +13,7 @@
 - 可以随时为指定名称的公共成员赋值
 - 可以在不同的类实例之间互相复制
 - 可以为任意类的实例和JSON之间互相复制
+- 未实现 `DataFields<T>` 的类可通过 `ExternDataObject<T>` 获得同样的按名读写、复制与 JSON 能力（不支持继承成员）
 
 
 ## `@DataAssist` 属性
@@ -262,6 +263,88 @@ let first: Int64 = list.getData<Int64>(0)
 - `parse` / `tryParse` 名字叫 parse，但**不做任何解析**：直接把入参字符串当数据（`s.toData()`），等价于 `DataString(s)`。
 - `tryFromData(data, flag)` 对**任何** `Data` 都成功（不是 `DataAny` 就包一层），因此 `DataAny` 作为 `V` 参与 Map 解码时永不返回 `None`。
 - `DataAny` 在 JSON 输出里就是它包着的那个值：`JsonValue` 家族中凡收 `data: Data` 的入口（如 `JsonValue.from`）都可以直接收 `DataAny`，结果与传内层 `Data` 相同。
+
+
+## `ExternDataObject`：未实现 `DataFields<T>` 的类的数据对象
+
+`ExternDataObject<T>`（定义在 `fountain::f_data.base`，由 `fountain::f_data` 重导出）为**没有实现 `DataFields<T>` 的类**提供与 `DataObject<T>` 等价的数据能力：按名读写公共实例成员、字段枚举、注解、复制与 JSON 互转；同时能与实现了 `DataFields<T>` 的类双向复制。它不要求 `T` 实现 `DataFields<T>` / `ObjectData<T>`，也不修改 `DataObject`、`DataFields` 或 `@DataAssist`。
+
+底层通过 SDK 1.3.0 的 `std.core.Extern<T>` 机制实现动态成员访问：
+
+- `ExternDataRuntime <: ForeignRuntime<ExternDataRuntime>` 是配套运行时类型；`Extern<ExternDataRuntime>` 以任意值为 payload；
+- `memberAccess` / `indexedAccess`（`index` 为 `String` 字段名）/ `memberUpdate` / `indexedUpdate` 基于 `std.reflect` 的 public 成员元数据动态读写，`fromExtern` / `toExtern` 负责包装与还原，`functionCall` 不支持（抛 `ExternFunctionAccessException`）；
+- `ExternDataObject<T>` 的字段读写、转换均走这条通道；`Data` ↔ 字段类型转换使用 `DataFields<T>` 的静态转换语义（经反射调用泛型 `convert<T>`）。
+
+### 基本用法
+
+```cj
+import fountain::f_data.*
+
+class Plain {
+    public var name: String = 'alice'
+    public var age: Int64 = 30
+    public let id: String = 'fixed'          // 只读字段：可读不可写
+    private var secret: Int64 = 1            // 不暴露
+    public static var counter: Int64 = 0     // 不暴露
+}
+
+let p = Plain()
+let eo = ExternDataObject<Plain>(p)
+let name: ?String = eo.get<String>('name', DEFAULT_DATA_FLAG)
+eo.set('age', 31.toData())                    // DataString('31') 也可按数值规则转换
+let json = toJson(eo)                         // {"name":"alice","age":31,"id":"fixed"}
+let p2 = ExternDataObject<Plain>.populate(JsonValue.fromStr(json).toData()).getOrThrow()
+```
+
+直接使用 Extern 动态访问（字段名以字面量出现时可用成员访问语法）：
+
+```cj
+let e: Extern<ExternDataRuntime> = Plain()
+let current = ExternDataRuntime.fromExtern<String>(e.name)
+e.name = 'bob'
+let age = ExternDataRuntime.fromExtern<Int64>(e['age'])
+e['age'] = 31
+```
+
+### 与 `DataObject<T>` 双向复制
+
+```cj
+@DataAssist[props fields]
+public class Modern {
+    private var name: String = ''
+    private var age: Int64 = 0
+}
+
+let plain = Plain()
+let outer = ExternDataObject<Plain>(plain)
+// 未实现 DataFields -> 已实现
+let modern = DataObject<Modern>.populate(outer).getOrThrow()
+let targetModern = Modern()
+DataObject<Modern>.populate(outer, targetModern)
+// 已实现 DataFields -> 未实现（新实例 / 已有实例 / 经 DataObject 数据）
+let p3 = ExternDataObject<Plain>.populate(modern).getOrThrow()
+let p4 = ExternDataObject<Plain>.populate(DataObject<Modern>(modern)).getOrThrow()
+let targetPlain = Plain()
+ExternDataObject<Plain>.populate(modern, targetPlain)
+// 未实现 -> 未实现
+let p5 = ExternDataObject<PlainOther>.populate(outer).getOrThrow()
+```
+
+`populate` 与 `DataObject<T>` 保持同一套 flag 语义：`DEFAULT_DATA_FLAG`（`SILENCE`）、`IGNORE_FIELD_NOT_FOUND`、
+`IGNORE_FIELD_NOT_CONVERTABLE`、`IGNORE_NONE`、`DEEP`、数值溢出策略（`WRAPPING` / `THROWING` / `SATURATING_ON_INT_OVERFLOW`）、
+`IGNORE_VALIDATION` / `IGNORE_NOT_MATCHED_VALIDATION`；缺失字段、只读字段、转换失败与 `DataObject` 走相同的 `DataException` / 忽略规则。
+`DEEP` 未设置且来源是同类型 `ExternDataObject<T>` 时 `populate(src)` 直接复用来源实例；设置 `DEEP` 或缺省无参构造时创建新实例。
+
+### 字段规则与限制
+
+- **只支持实例运行时类型自身声明的 public 实例成员变量 / 成员属性**（含 `public mut prop`）：私有、`internal`、受保护与静态成员不可见；`let` 与只读属性可读不可写（写入按「缺失字段」规则处理：`IGNORE_FIELD_NOT_FOUND`）。
+  - **不支持继承成员**：`std.reflect` 的成员读取/写入严格要求实例运行时类型等于声明类型，基类成员信息无法作用于子类实例（探针实测 `IllegalTypeException`），因此子类实例只暴露本类声明的 public 成员；这是与 `@DataAssist[fields]` 的主要差异，需要继承成员时请仍使用 `@DataAssist[fields]`。
+- 支持 `@FieldAlias` 别名读写；`@Validator` 注解与 `IGNORE_VALIDATION` / `IGNORE_NOT_MATCHED_VALIDATION` 生效（与 `MutableField.set` 相同）。
+- 字段类型需满足其一：实现 `DataFields<字段类型>`（数值、`String`、`Bool`、`DateTime`、`Duration`、`Unit`、`Option<T>`、`Array<T>` / `ArrayList<T>` / `HashMap` 等容器、`@DataAssist[fields]` 类等）；或是未实现 `DataFields` 的普通类（递归处理：读方向转 `DataDict`，写方向优先原地填充现有字段实例，否则用 public 无参构造创建后写入）。
+- 自动创建新实例（`populate(src)` / `dataCreator()`）要求目标类有 **public 无参构造函数**，否则抛 `DataException`；`populate(src, target)` 可作用于已有实例。目标不是类实例时构造/`populate` 抛 `DataException`。
+- `ExternDataObject<T>` 自身实现 `SimpleDataObject & Collection<(String, Data)> & NamedData`（含 `Data` / `ToData`）：`toData()` 返回自身（与 `DataObject<T>` 相同），`toJson(eo)` / `JsonValue.from(eo.toData())` 均可直接生成 JSON 对象；`populate` 的 `src` 支持 `Data`（`DataObject` / `ExternDataObject` / `DataDict` / `DataJsonObject` / `DataAny` 等）与 `S <: ObjectData<S>`（`@DataAssist[fields]` 类实例）。
+- 不支持：继承成员、循环引用对象图、`tryParse` / `parse`（依赖 `Parsable<T>`）、`populate(src, map)` 的 Map 导出重载；`@DataAssist` 的 `DataTypeRegistry` 自动登记同样不覆盖 `ExternDataObject`（跨模块解码请转换为 `DataFields` 类型或自行处理）。
+- 源码：`src/base/ExternDataRuntime.cj`、`src/base/ExternDataObject.cj`；测试：`src/test/ExternDataObject_test.cj`。
 
 
 ## 数据验证
@@ -918,7 +1001,8 @@ depth=n: match(...match(@.name, 'Alice')..., 'Alice')
   `ReadableField.validator` 可读取；失败抛 `ValidationException`。
 - **异常家族**（`src/exception/`）：`DataException`、`DataParsableException`、`JsonException`、`ValidationException`。
 - **数据对象扩展点**：`ObjectData<T>` / `DataFields<T>` / `ObjectFields` / `MutableField` / `ReadonlyField`；
-  `DataObject<T>` 提供多个 `populate` 重载、`set/get(name, flag)` 与公共字段 `data`。
+  `DataObject<T>` 提供多个 `populate` 重载、`set/get(name, flag)` 与公共字段 `data`；
+  未实现 `DataFields<T>` 的类用 `ExternDataObject<T>`（配套 `ExternDataRuntime`），同样提供 `populate` 重载与 `set/get`。
 - **注解补充**：`@DataExclude[prop|hash|equal|compare|tostring|field]`、`@FieldAlias(name)`、
   `@DateTimeConverter(format)`；校验器组合 `AndValidator` / `OrValidator` / `NotValidator` / `DummyValidator`、
   `CombinedValidator(validator)`。
