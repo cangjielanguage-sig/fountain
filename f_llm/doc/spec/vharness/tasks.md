@@ -41,7 +41,7 @@
 
 - [x] 8.1 `cjpm build` + f_llm 全量 `cjpm test` 已执行（WSL Ubuntu 24.04，真实 PostgreSQL/MySQL/bge-m3）：loom 包 321/321 通过；仅余与本变更无关的基线失败（EvolutionLease/TimeUuid 3 条与 MySQL 集成 10 条，独立复跑可复现，本变更未触碰 store/dao/f_util）。
 - [x] 8.2 `openspec validate vharness --strict` 通过，按 verify 检查三对齐；验证：validate 退出码 0，verify 报告无 CRITICAL。
-- [ ] 8.3 归档后以 OpenSpec 最终版覆盖更新 `f_llm/doc/spec/vharness/`；验证：目录与归档版逐文件一致。
+- [x] 8.3 归档后以 OpenSpec 最终版覆盖更新 `f_llm/doc/spec/vharness/`；验证：目录与归档版逐文件一致。
 
 ## Workflow follow-up
 
