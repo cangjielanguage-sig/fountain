@@ -246,13 +246,14 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
   * 先查中心仓该模块的最新已发布版本（`getPackageMetadata?group=<org>&moduleName=<模块>`，不带 `version`；`600009` 表示中心仓尚无该模块）：
     * 中心仓没有该模块 → 打包发布；
     * 中心仓已有 → 用最新已发布版本号定位对应 `release-<版本>`（或 `.alpha` / `.beta`）tag，以 `git diff` 判断自该版本以来是否有实质变更（只改 `cjpm.toml` 的 `version` / `cjc-version`、`FountainVersion.cj` 的 `Version` 常量不算变更）：未变更就跳过，有变更才打包发布；
-  * 发布某模块时，它的内部依赖也必须随当前版本一起发布（其 `cjpm.toml` 会把所有内部依赖改写成当前版本号），这些依赖即使未变更也会被强制打包发布；同时把依赖它的模块重新加入队列（未变更的依赖方仍按上一条跳过）；
+  * 发布某模块时，把依赖它的模块重新加入队列（未变更的依赖方仍按上一条跳过）；
+  * 依赖版本改写：发布某模块时，其 `cjpm.toml` 中同项目模块依赖的版本号取该依赖模块的**最新已发布版本**——本次发布的依赖写当前发布版本，本次跳过的依赖写它在中心仓的最新已发布版本（未变更的依赖本次不会产生新版本，不能写成当前发布版本）；
   * 找不到对应 tag、git 不可用或不在 git 仓库时，保守地视为「有变更」按原流程全部发布；
   * 被跳过的模块不执行任何 `cjpm` 命令，直接移出待发布队列（依赖方也不必再等它）。
 * 每个模块的发布步骤：
   1. `checkPublished(..., once: true)` 先探测制品仓库是否已存在该版本，存在则跳过实际发布（`https://pkg.cangjie-lang.cn/v1/artifact/getPackageMetadata?...`）；
      注意探测失败（响应解析异常、body 为空）会被**吞掉并返回「未发布」**、按退避无限重试；`once=true` 也不会因失败而返回 false；
-  2. 改写其 `cjpm.toml` 的 `version` 为发布版本、把同项目的 `path` / `git` 依赖改写成 `"x.y.z"`，
+  2. 改写其 `cjpm.toml` 的 `version` 为发布版本、把同项目的 `path` / `git` 依赖改写成该依赖模块的最新已发布版本（本次发布的依赖写成发布版本，跳过的依赖写成其中心仓最新版本），
      然后才把当前内容备份为 `cjpm.toml.bak`（发布结束在 `finally` 中还原 ⇒ **还原回来的 `version` 仍是发布版本**）；
   3. `cjpm clean` → 删除 `cjpm.lock` → `cjpm bundle ...` → `cjpm publish`；
   4. 若该模块被其它模块依赖，则以斐波那契退避轮询仓库，直到该版本可被安装，
@@ -282,7 +283,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 | `internal func confirmTargetPath(args: Array<String>): Path` | 传入的 `args` 已去掉子命令名，`args[0]` 不以 `-` 开头时视为路径（不存在则创建），否则用当前工作目录；返回规范化后的绝对路径 |
 | `internal let log` | `LoggerFactory.getLogger<App>()` |
 | `internal func parseModulesSelection / resolveModulesSelection / allModules` | `.modules` 解析（include/exclude/detention、`.` 映射、缺失文件返回空选择）、include 存在校验与模块选择、工作目录顶层模块发现（含 `cjpm.toml` 的目录；跳过隐藏目录），由 `PublishCommand` 与 `UnitTestCommand` 共用 |
-| `internal func planPublish / findReleaseTag / isVersionOnlyLine / isVersionOnlyDiff / modulesOfChangedFiles / gitOutput / gitTags / gitChangedModules`（`f_app/src/PublishPlan.cj`） | 增量发布规划：候选队列判定（中心仓缺失/有变更才发布、发布模块的内部依赖强制随当前版本发布、依赖方重新入队）、按版本号定位 release tag、仅版本号改动的 diff 识别、git 变更文件到模块名的映射与 git 子进程查询 |
+| `internal func planPublish / findReleaseTag / isVersionOnlyLine / isVersionOnlyDiff / modulesOfChangedFiles / resolveDependencyVersions / dependencyTargetVersion / gitOutput / gitTags / gitChangedModules`（`f_app/src/PublishPlan.cj`） | 增量发布规划：候选队列判定（中心仓缺失/有变更才发布、依赖方重新入队）、按版本号定位 release tag、仅版本号改动的 diff 识别、git 变更文件到模块名的映射、依赖版本号解析（发布模块→当前发布版本，跳过模块→中心仓最新已发布版本）与 git 子进程查询 |
 
 > 本文档未覆盖的行为以 `f_app/src/**/*.cj` 为准（原 `f_app/doc/*.md` 的按主题摘录已删除，本 README 是唯一出处）。
 

@@ -110,7 +110,7 @@ diff --git a/f_version/src/FountainVersion.cj b/f_version/src/FountainVersion.cj
     }
 
     @TestCase
-    public func publishesNewModuleAndItsDependencies(): Unit {
+    public func publishesNewModuleWithoutUnchangedDependencies(): Unit {
         let deps = HashMap<String, Array<String>>()
         deps['f_data'] = ['f_base', 'f_io']
         deps['f_base'] = Array<String>()
@@ -119,10 +119,8 @@ diff --git a/f_version/src/FountainVersion.cj b/f_version/src/FountainVersion.cj
         center['f_base'] = '1.3.2030'
         center['f_io'] = '1.3.2030'
         let plan = planFor(['f_data', 'f_base', 'f_io'], deps, center, Array<String>())
-        @Assert(plan.toPublish.contains('f_data'))
-        @Assert(plan.toPublish.contains('f_io'))
-        @Assert(plan.toPublish.contains('f_base'))
-        @Assert(plan.skipped.isEmpty())
+        @Assert(plan.toPublish.size == 1 && plan.toPublish.contains('f_data'))
+        @Assert(plan.skipped.size == 2 && plan.skipped.contains('f_base') && plan.skipped.contains('f_io'))
     }
 
     @TestCase
@@ -139,7 +137,7 @@ diff --git a/f_version/src/FountainVersion.cj b/f_version/src/FountainVersion.cj
     }
 
     @TestCase
-    public func publishesChangedModuleAndDependenciesOnly(): Unit {
+    public func publishesChangedModuleOnly(): Unit {
         let deps = HashMap<String, Array<String>>()
         deps['f_data'] = ['f_base']
         deps['f_base'] = Array<String>()
@@ -149,10 +147,8 @@ diff --git a/f_version/src/FountainVersion.cj b/f_version/src/FountainVersion.cj
         center['f_base'] = '1.3.2030'
         center['f_excel'] = '1.3.2030'
         let plan = planFor(['f_data', 'f_base', 'f_excel'], deps, center, ['f_data'])
-        @Assert(plan.toPublish.contains('f_data'))
-        @Assert(plan.toPublish.contains('f_base'))
-        @Assert(!plan.toPublish.contains('f_excel'))
-        @Assert(plan.skipped.contains('f_excel'))
+        @Assert(plan.toPublish.size == 1 && plan.toPublish.contains('f_data'))
+        @Assert(plan.skipped.size == 2 && plan.skipped.contains('f_base') && plan.skipped.contains('f_excel'))
     }
 
     @TestCase
@@ -178,7 +174,7 @@ diff --git a/f_version/src/FountainVersion.cj b/f_version/src/FountainVersion.cj
     }
 
     @TestCase
-    public func reopensPreviouslySkippedDependency(): Unit {
+    public func skipsUnchangedTransitiveDependencies(): Unit {
         let deps = HashMap<String, Array<String>>()
         deps['a'] = ['b']
         deps['b'] = ['c']
@@ -188,10 +184,33 @@ diff --git a/f_version/src/FountainVersion.cj b/f_version/src/FountainVersion.cj
         center['b'] = '1.3.2030'
         center['c'] = '1.3.2030'
         let plan = planFor(['a', 'b', 'c'], deps, center, ['a'])
-        @Assert(plan.toPublish.contains('a'))
-        @Assert(plan.toPublish.contains('b'))
-        @Assert(plan.toPublish.contains('c'))
-        @Assert(plan.skipped.isEmpty())
+        @Assert(plan.toPublish.size == 1 && plan.toPublish.contains('a'))
+        @Assert(plan.skipped.size == 2 && plan.skipped.contains('b') && plan.skipped.contains('c'))
+    }
+
+    @TestCase
+    public func resolvesDependencyVersionsForPublishedAndSkippedModules(): Unit {
+        let includes = HashSet<String>(['f_data', 'f_base', 'f_io', 'f_excel'])
+        let toPublish = HashSet<String>(['f_data'])
+        let center = HashMap<String, String>()
+        center['f_data'] = '1.3.2030'
+        center['f_base'] = '1.3.2030'
+        center['f_io'] = '1.3.2029'
+        let versions = resolveDependencyVersions(includes, toPublish, {m: String => center.get(m)}, '1.3.2031')
+        @Assert(versions['f_data'] == '1.3.2031')
+        @Assert(versions['f_base'] == '1.3.2030')
+        @Assert(versions['f_io'] == '1.3.2029')
+        @Assert(versions['f_excel'] == '1.3.2031')
+    }
+
+    @TestCase
+    public func parsesDependencyTargetVersionFromLine(): Unit {
+        let versions = HashMap<String, String>()
+        versions['f_base'] = '1.3.2030'
+        versions['f_data'] = '1.3.2029'
+        @Assert(dependencyTargetVersion('  "fountain::f_base" = {path = "../f_base"}', versions, '1.3.2031') == '1.3.2030')
+        @Assert(dependencyTargetVersion('  f_data = {path = "../f_data"}', versions, '1.3.2031') == '1.3.2029')
+        @Assert(dependencyTargetVersion('  "fountain::f_unknown" = {path = "../f_unknown"}', versions, '1.3.2031') == '1.3.2031')
     }
 
     @TestCase

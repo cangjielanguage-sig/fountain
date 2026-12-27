@@ -97,8 +97,10 @@ internal func modulesOfChangedFiles(files: Array<String>, moduleNames: HashSet<S
  * 候选集均匀入队 q，逐个出队 m（已判定的忽略）：
  * 1. 中心仓没有 m → 打包发布 m；
  * 2. 中心仓已有 m → 自上一发布版本有变更才发布，未变更跳过；
- * 3. 发布 m 时，把 m 的内部依赖标记为「必须随当前版本一起发布」并重新入队（即使未变更也要发布，
- *    因为 m 发布时其 cjpm.toml 会把所有内部依赖改写成当前发布版本号）；同时把依赖 m 的模块重新入队。
+ * 3. 发布 m 时，把依赖 m 的模块重新入队（未变更的依赖方仍会被跳过）。
+ *
+ * 未变更的模块不会产生当前发布版本；发布模块的 cjpm.toml 里依赖版本由 `resolveDependencyVersions` 给出
+ * （本次发布的依赖写当前发布版本，跳过的依赖写它在中心仓的最新已发布版本）。
  */
 internal func planPublish(
     includes: HashSet<String>,
@@ -124,7 +126,6 @@ internal func planPublish(
     }
     let plan = PublishPlan()
     let settled = HashSet<String>()
-    let required = HashSet<String>()
     let centerCache = HashMap<String, Option<String>>()
     let q = ArrayQueue<String>()
     for (m in includes) {
@@ -143,7 +144,7 @@ internal func planPublish(
             queried
         }
         let toPublish = if (let Some(version) <- lastVersion) {
-            required.contains(m) || changed(m, version)
+            changed(m, version)
         } else {
             true
         }
@@ -153,16 +154,6 @@ internal func planPublish(
         }
         plan.toPublish.add(m)
         plan.skipped.remove(m)
-        if (let Some(deps) <- dependencies.get(m)) {
-            for (dep in deps) {
-                if (dep == m || !includes.contains(dep) || plan.toPublish.contains(dep)) {
-                    continue
-                }
-                required.add(dep)
-                settled.remove(dep)
-                q.add(dep)
-            }
-        }
         if (let Some(list) <- dependents.get(m)) {
             for (dependent in list) {
                 if (!settled.contains(dependent)) {
@@ -172,6 +163,48 @@ internal func planPublish(
         }
     }
     plan
+}
+
+/**
+ * 计算本次发布模块 `cjpm.toml` 中每个内部依赖应写入的版本号：
+ * - 本次要发布的模块（`toPublish`）→ 当前发布版本 `publishVersion`；
+ * - 本次跳过的模块 → 它在中心仓的最新已发布版本（本次不会产生它的新版本）；
+ * - 中心仓查不到时回退到 `publishVersion`。
+ */
+internal func resolveDependencyVersions(
+    includes: HashSet<String>,
+    toPublish: HashSet<String>,
+    latestPublished: (String) -> Option<String>,
+    publishVersion: String
+): HashMap<String, String> {
+    let versions = HashMap<String, String>()
+    for (m in includes) {
+        let version = if (toPublish.contains(m)) {
+            publishVersion
+        } else {
+            match (latestPublished(m)) {
+                case Some(latest) => latest
+                case None => publishVersion
+            }
+        }
+        versions[m] = version
+    }
+    versions
+}
+
+/**
+ * 取一条依赖声明行应改写成的版本号：从 `key = {path/git = ...}` 的 key 解析模块名
+ * （去掉首尾引号与 `organization::` 前缀），在 `versions` 中查找，查不到回退 `fallback`。
+ */
+internal func dependencyTargetVersion(line: String, versions: HashMap<String, String>, fallback: String): String {
+    var dep = line.split('=')[0].trimAscii()
+    if (dep.size >= 2 && dep.startsWith('"') && dep.endsWith('"')) {
+        dep = dep[1 .. dep.size - 1]
+    }
+    if (let Some(index) <- dep.indexOf('::')) {
+        dep = dep[index + 2 ..]
+    }
+    versions.get(dep) ?? fallback
 }
 
 /** 在 root 下执行 git 命令并取标准输出；命令失败或 git 不可用时返回 None。 */

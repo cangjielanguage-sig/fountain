@@ -164,7 +164,7 @@ public class PublishCommand <: SubCommand {
         q
     }
     
-    private func replaceDependencies(path: Path, organization: String, all: HashMap<String, Path>, dry: Bool){
+    private func replaceDependencies(path: Path, organization: String, all: HashMap<String, Path>, dependencyVersions: HashMap<String, String>, dry: Bool){
         let cjpmPath = path.join('cjpm.toml')
         var cjpmContent = String.fromUtf8(File.readFrom(cjpmPath))
         cjpmContent = Regex(#'\s+version\s*=\s*"(.+)"'#).replace(cjpmContent, '\n  version = "${version}"')
@@ -185,11 +185,12 @@ public class PublishCommand <: SubCommand {
             regexGen.append(m)
         }
         let moduleRegex = Regex('^\\s*"?(${organization}::)?(${regexGen})"?\\s*=\\s*\\{.*(path|git)\\s*=\\s*".+".*\\}\\s*$')
+        let depreg = Regex('\\{.*(path|git)\\s*=\\s*".+".*\\}')
         let replaced = StringGenerator()
         for(line in this.lines(cjpmPath)){
             let replacedLine = if(moduleRegex.matches(line)){
-                let depreg = Regex('\\{.*(path|git)\\s*=\\s*".+".*\\}')
-                depreg.replaceAll(line, '"${version}"')
+                let target = dependencyTargetVersion(line, dependencyVersions, this.version)
+                depreg.replaceAll(line, '"${target}"')
             }else{
                 line
             }
@@ -290,9 +291,10 @@ public class PublishCommand <: SubCommand {
     }
     /**
      * 产出本次发布计划：候选集按 `.modules` 选定（即 includes），其中中心仓已有且自上一发布版本
-     * 未变更的模块跳过，其余打包发布（发布模块的内部依赖也必须在当前版本发布）。
+     * 未变更的模块跳过，其余打包发布。同时给出每个内部依赖在发布模块 cjpm.toml 中应写入的版本：
+     * 本次发布的依赖写当前发布版本，跳过的依赖写它在中心仓的最新已发布版本。
      */
-    private func planPublishModules(includes: HashSet<String>, moduleInfos: HashMap<String, ModuleInfo>): PublishPlan {
+    private func planPublishModules(includes: HashSet<String>, moduleInfos: HashMap<String, ModuleInfo>): (PublishPlan, HashMap<String, String>) {
         let root = canonicalize('./')
         let rootModule = root.fileName
         let tags = gitTags(root)
@@ -333,12 +335,14 @@ public class PublishCommand <: SubCommand {
         for ((module, info) in moduleInfos) {
             dependencies[module] = info.dependencing
         }
-        planPublish(includes, dependencies, latestPublished, changedSince)
+        let plan = planPublish(includes, dependencies, latestPublished, changedSince)
+        let dependencyVersions = resolveDependencyVersions(includes, plan.toPublish, latestPublished, this.version)
+        (plan, dependencyVersions)
     }
     private func publish(includes: HashSet<String>, all: HashMap<String, Path>): Unit {
         let pout = getStdOut()
         let moduleInfos = extractCjpm(includes, all)
-        let plan = planPublishModules(includes, moduleInfos)
+        let (plan, dependencyVersions) = planPublishModules(includes, moduleInfos)
         println('modules to publish (${plan.toPublish.size}): ${plan.toPublish}')
         println('modules skipped (${plan.skipped.size}): ${plan.skipped}')
         let q = populateQueue(includes)
@@ -357,7 +361,7 @@ public class PublishCommand <: SubCommand {
                         return
                     }
                     println('publishing ${info.organization}::${m} ...')
-                    replaceDependencies(path, info.organization, all, dry)
+                    replaceDependencies(path, info.organization, all, dependencyVersions, dry)
                     try{
                         cjpm(path, 'cjpm clean success', ['clean'], dry)
                         removeIfExists(path.join('cjpm.lock'))
