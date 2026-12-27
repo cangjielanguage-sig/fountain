@@ -129,3 +129,28 @@ public func foo(name: String): Unit {
 - **disabled**：Log4j2 为 0.5–3.5 ns/op。JDK JIT 会把级别检查和常量日志调用内联/提升，禁用路径接近空循环；且固定总调用数下，64/128 线程的耗时主要来自 Java 线程创建/join（本机 128 线程空转测试约 12–17 ms，与 128 线程中位耗时 14.1 ms 同量级），因此该列反映的是“JIT 优化后的禁用调用 + 线程调度开销”，不宜与 AOT 编译的 f_log 数值直接比较。f_log 在 16 线程及以上已快于 Log4j2（0.50 vs 0.6 ns/op 起，128 线程 0.47 vs 3.5 ns/op），1–8 线程仍略慢（0.65–2.18 vs 0.5–0.6 ns/op）。
 - **enabled**：Log4j2 在 1 线程达到峰值 1,122,155 条/s（891.1 ns/op，2 线程 1,010,020 条/s），之后随线程数增加持续下降，128 线程仅 80,752 条/s（12,383.5 ns/op）。对比上文：f_log 在 1–128 线程全部比 Log4j2 快，吞吐比为 1.72×–7.86×（1 线程 1,931,670 vs 1,122,155 条/s，2 线程 2,346,682 vs 1,010,020 条/s，64 线程 858,067 vs 109,122 条/s 达 7.86×，128 线程 572,481 vs 80,752 条/s 为 7.09×）。Log4j2 的高线程下降与 AsyncAppender 默认 1024 缓冲、`blocking=true` 队列在生产者线程增多时的锁竞争一致；16 线程以上测量波动较大。
 - 格式差异：Log4j2 每行 143 字节（毫秒 3 位），f_log 完整 pattern 每行 149 字节（纳秒 9 位）；两者输出量级接近。
+
+---
+
+## 其他公开 API
+
+以下声明未在上文展开，按「模块级 / 类型」分组列出（`extend` 里的成员归到被扩展的类型）；完整语义见 `src/` 下对应文件。
+
+- 模块级：`AbstractLogger`（class）、`AsyncTimeoutPolicy`（enum）、`BaseLoggerParams`（class）、`DummyLogFilter`（struct）、`ExtendLogLevel`（interface）、`LineBuffer`（class）、`LineOutputStream`（interface）、`LogException`（class）、`LoggerAppenderCreator`（class）、`LoggerWrapper`（class）、`SyncQueueOutputStream`（struct）
+- `AbstractLogger`：`open func close(): Unit`、`open func isClosed(): Bool`、`func withAttrs(attrs: Array<Attr>): Logger`
+- `AsyncLogger`：`open func close(): Unit`、`open func isClosed(): Bool`
+- `BaseLoggerParams`：`func hashCode(): Int64`
+- `DummyLogFilter`：`static let instance = DummyLogFilter()`
+- `LineBuffer`：`func append(bytes: Array<Byte>): Unit`、`func append2(v: Int64): Unit`、`func append3(v: Int64): Unit`、`func append4(v: Int64): Unit`、`func appendByte(b: Byte): Unit`、`func appendInt(v: Int64): Unit`、`var data: Array<Byte>`、`func ensure(extra: Int64): Unit`、`var len: Int64 = 0`、`func reset(): Unit`、`func take(): Array<Byte>`
+- `LogFileCompressFormat`：`func hashCode(): Int64`、`func toString(): String`
+- `LogLevel`：`prop text: String`
+- `LogPattern`：`static let default = LogPattern(                                               )`、`generate`（func）、`generateFast`（func）、`func hashCode(): Int64`
+- `Logger`：`append`（func）、`prop errorEnabled: Bool`、`fatal`（func）、`prop fatalEnabled: Bool`、`prop infoEnabled: Bool`、`open func logLevelEnabled(level: LogLevel): Bool`、`trace`（func）、`prop warnEnabled: Bool`
+- `LoggerAppenderCreator`：`static func create(name: String): LoggerAppenderFacade`、`register`（func）
+- `LoggerAppenderFacade`：`func close(): Unit`、`func logLevelEnabled(level: LogLevel): Bool`
+- `LoggerConfig`：`static func createFacade(name: String): LoggerAppenderFacade`、`static func getAppenders(kind: String): Array<String>`、`static func getAsyncBufSize(): Int64`、`static func getAsyncTimeout(): Duration`、`static func getAsyncTimeoutPolicy(): AsyncTimeoutPolicy`、`static func getAsyncWaitTimeout(): Duration`、`static func getLevelConf(appender: String): LogLevel`、`static func getLogFileCompressFormat(appender: String): String`、`static func getLogFilePath(appender: String): String`、`static func getLogFileRotateDuration(appender: String): String`、`static func getLogFileRotateSize(appender: String): String`、`static func getPatternConf(appender: String): LogPattern`、`getString`（func）、`static func getTcpHost(appender: String): String`、`static func getTcpPort(appender: String): String`、`static func getTcpSendBufSize(appender: String): ?Int64`、`static func getUdpHost(appender: String): String`、`static func getUdpPort(appender: String): String`、`static func getUdpSendTimeout(appender: String): ?Duration`、`static func getUnixBufSize(appender: String): ?Int64`、`static func getUnixPath(appender: String): String`、`static func getUnixWriteTimeout(appender: String): ?Duration`
+- `LoggerFactory`：`static func refresh()`
+- `LoggerWrapper`：`func logLevelEnabled(level: LogLevel): Bool`、`func refresh()`
+- `NoneLogAppender`：`static let instance = NoneLogAppender()`、`register`（func）
+- `RotatableFileParams`：`func hashCode(): Int64`
+- `SyncQueueOutputStream`：`func submitLine(bytes: Array<Byte>): Unit`、`func write(bytes: Array<Byte>): Unit`

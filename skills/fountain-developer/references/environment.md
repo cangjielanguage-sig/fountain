@@ -134,6 +134,6 @@ bash <skill-root>/scripts/install_fboot.sh version [--root DIR]   # 环境未配
 ## 7. 验证清单
 
 1. `fboot version` 有输出且版本与预期的 fountain 版本一致。
-2. `fboot help` 列出内置命令（run / module / workspace / build / test / count / version / pub / randhex …）。
+2. `fboot help` 列出内置命令（run / module / workspace / build / test / unittest / count / version / pub / randhex …）。
 3. `echo $CANGJIE_STDX_DYNAMIC_PATH` 指向真实存在的 stdx 动态库目录（`ls` 能看到 `libstdx.*`）。
 4. 应用项目 `fboot build` 通过后，`.so` 产物能被 `fboot run` 的 `--dylibPattern` 匹配到。

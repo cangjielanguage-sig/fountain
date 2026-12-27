@@ -537,6 +537,11 @@ A Redis client implemented in Cangjie
 
 **See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_redis/README_en.md>
 
+### `fountain::f_cjrepo`
+Implementation of the Cangjie central repository protocol: artifact index/metadata models, local cache layout, and `/pkg` and `/index` HTTP client and server
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_cjrepo/README_en.md>
+
 ## Stargazers over time
 
 ![Stargazers over time](https://atomgit.com/Cangjie-TPC/fountain/starcharts.svg?variant=adaptive)
