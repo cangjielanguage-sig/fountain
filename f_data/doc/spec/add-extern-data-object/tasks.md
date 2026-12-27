@@ -44,5 +44,5 @@
 
 ## 7. 归档（按流程门禁）
 
-- [ ] 7.1 `openspec validate add-extern-data-object` 通过、`opsx:verify` 无 CRITICAL。
-- [ ] 7.2 提交（当前 worktree 分支 `feature/f_data-extern`）并 `opsx:archive`；用最终版覆盖更新 `f_data/doc/spec/add-extern-data-object/` 四件套（含此前放宽/修订的继承限制与 `toData()` 语义）；不清理其他会话的 worktree/分支。
+- [x] 7.1 `openspec validate add-extern-data-object` 通过；人工按 `opsx-verify` 口径核对 spec 场景与 13 个用例/实现一一对应（无 CRITICAL）。
+- [x] 7.2 已提交到 worktree 分支 `feature/f_data-extern`（`e3f070a65`）并执行 `openspec archive add-extern-data-object --yes`（归档为 `2026-12-27-add-extern-data-object`，同步主 spec）；本文件为最终版覆盖更新 `f_data/doc/spec/add-extern-data-object/` 四件套（含继承限制与 `toData()` 语义）；未清理其他会话的 worktree/分支。
