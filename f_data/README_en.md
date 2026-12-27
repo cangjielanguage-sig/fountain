@@ -13,6 +13,7 @@ Configure the environment variable: `export CANGJIE_STDX_DYNAMIC_PATH=/path/to/d
 - A public member with a given name can be assigned at any time
 - Instances of different classes can be copied into each other
 - Instances of any class can be copied to and from JSON
+- Classes that do not implement `DataFields<T>` gain the same named access, copying and JSON support through `ExternDataObject<T>` (inherited members are covered when accessors are registered with `@ExternDataFields`)
 
 
 ## The `@DataAssist` attributes
@@ -265,6 +266,120 @@ Semantics:
 - `tryFromData(data, flag)` succeeds for **any** `Data` (anything that is not a `DataAny` is wrapped), so a `DataAny` used as the `V` of a map decode never yields `None`.
 - In JSON output a `DataAny` is exactly the value it wraps: every `JsonValue` entry point that takes `data: Data` (for example `JsonValue.from`) accepts a `DataAny` directly and produces the same result as the inner `Data`.
 
+
+## `ExternDataObject`: data objects for classes that do not implement `DataFields<T>`
+
+`ExternDataObject<T>` (defined in `fountain::f_data.base` and re-exported by `fountain::f_data`) gives **classes that do not implement `DataFields<T>`** the same data capabilities as `DataObject<T>`: named read/write of public instance members, field enumeration, annotations, copying, and JSON round-trips; it also copies in both directions with classes that implement `DataFields<T>`. `T` is not required to implement `DataFields<T>` / `ObjectData<T>`, and `DataObject`, `DataFields` and `@DataAssist` are left unchanged.
+
+It is built on the SDK 1.3.0 `std.core.Extern<T>` mechanism for dynamic member access:
+
+- `ExternDataRuntime <: ForeignRuntime<ExternDataRuntime>` is the companion runtime type; `Extern<ExternDataRuntime>` carries any value as its payload;
+- `memberAccess` / `indexedAccess` (`index` is a `String` field name) / `memberUpdate` / `indexedUpdate` dynamically read and write via `std.reflect` public member metadata, `fromExtern` / `toExtern` wrap and unwrap, and `functionCall` is unsupported (throws `ExternFunctionAccessException`);
+- `ExternDataObject<T>` reads and writes fields through this channel; `Data` ↔ field type conversion follows the static conversion semantics of `DataFields<T>` (reflecting `convert<T>`).
+
+### Basic usage
+
+```cj
+import fountain::f_data.*
+
+class Plain {
+    public var name: String = 'alice'
+    public var age: Int64 = 30
+    public let id: String = 'fixed'          // read-only: readable, not writable
+    private var secret: Int64 = 1            // not exposed
+    public static var counter: Int64 = 0     // not exposed
+}
+
+let p = Plain()
+let eo = ExternDataObject<Plain>(p)
+let name: ?String = eo.get<String>('name', DEFAULT_DATA_FLAG)
+eo.set('age', 31.toData())                    // DataString('31') also converts by numeric rules
+let json = toJson(eo)                         // {"name":"alice","age":31,"id":"fixed"}
+let p2 = ExternDataObject<Plain>.populate(JsonValue.fromStr(json).toData()).getOrThrow()
+```
+
+Direct Extern dynamic access (member syntax works when the field name is a literal):
+
+```cj
+let e: Extern<ExternDataRuntime> = Plain()
+let current = ExternDataRuntime.fromExtern<String>(e.name)
+e.name = 'bob'
+let age = ExternDataRuntime.fromExtern<Int64>(e['age'])
+e['age'] = 31
+```
+
+### Copying to and from `DataObject<T>`
+
+```cj
+@DataAssist[props fields]
+public class Modern {
+    private var name: String = ''
+    private var age: Int64 = 0
+}
+
+let plain = Plain()
+let outer = ExternDataObject<Plain>(plain)
+// no DataFields -> DataFields
+let modern = DataObject<Modern>.populate(outer).getOrThrow()
+let targetModern = Modern()
+DataObject<Modern>.populate(outer, targetModern)
+// DataFields -> no DataFields (new instance / existing instance / via DataObject data)
+let p3 = ExternDataObject<Plain>.populate(modern).getOrThrow()
+let p4 = ExternDataObject<Plain>.populate(DataObject<Modern>(modern)).getOrThrow()
+let targetPlain = Plain()
+ExternDataObject<Plain>.populate(modern, targetPlain)
+// no DataFields -> no DataFields
+let p5 = ExternDataObject<PlainOther>.populate(outer).getOrThrow()
+```
+
+`populate` keeps the same flag semantics as `DataObject<T>`: `DEFAULT_DATA_FLAG` (`SILENCE`),
+`IGNORE_FIELD_NOT_FOUND`, `IGNORE_FIELD_NOT_CONVERTABLE`, `IGNORE_NONE`, `DEEP`, numeric overflow strategies
+(`WRAPPING` / `THROWING` / `SATURATING_ON_INT_OVERFLOW`), `IGNORE_VALIDATION` / `IGNORE_NOT_MATCHED_VALIDATION`;
+missing fields, read-only fields and conversion failures follow the same `DataException` / ignore rules as `DataObject`.
+When `DEEP` is clear and the source is an `ExternDataObject<T>` of the same type, `populate(src)` reuses the source instance;
+with `DEEP` set, or when no zero-argument constructor exists, it creates a new instance.
+
+### Field rules and limitations
+
+- **Only public instance member variables / properties declared by the instance's runtime type are supported** (including `public mut prop`): private, `internal`, `protected` and static members are invisible; `let` and read-only properties are readable but not writable (writes follow the "missing field" rule governed by `IGNORE_FIELD_NOT_FOUND`).
+  - **Inherited members are not supported**: `std.reflect` reads/writes require the instance's runtime type to equal the declaring type, so base-class member info cannot operate on a subclass instance (probe result: `IllegalTypeException`). A subclass instance therefore exposes only the public members declared directly on its class; this is the main difference from `@DataAssist[fields]`. Use `@DataAssist[fields]` when inherited members are needed.
+- `@FieldAlias` aliases work, and `@Validator` annotations with `IGNORE_VALIDATION` / `IGNORE_NOT_MATCHED_VALIDATION` behave as in `MutableField.set`.
+- A field type must be one of: a type implementing `DataFields<FieldType>` (numbers, `String`, `Bool`, `DateTime`, `Duration`, `Unit`, `Option<T>`, `Array<T>` / `ArrayList<T>` / `HashMap` and other containers, `@DataAssist[fields]` classes, ...); or a plain class that does not implement `DataFields` (recursive: reading produces a `DataDict`; writing fills an existing field instance in place, otherwise creates one via a public zero-argument constructor).
+- Automatic creation (`populate(src)` / `dataCreator()`) requires a **public zero-argument constructor**, otherwise `DataException` is thrown; `populate(src, target)` works with an existing instance. Non-class targets are rejected with `DataException`.
+- `ExternDataObject<T>` implements `SimpleDataObject & Collection<(String, Data)> & NamedData` (hence `Data` / `ToData`): `toData()` returns itself (same as `DataObject<T>`), and `toJson(eo)` / `JsonValue.from(eo.toData())` produce a JSON object directly; `populate` accepts `Data` (`DataObject` / `ExternDataObject` / `DataDict` / `DataJsonObject` / `DataAny`, ...) and `S <: ObjectData<S>` (`@DataAssist[fields]` instances).
+- Not supported: inherited members, cyclic object graphs, `tryParse` / `parse` (depend on `Parsable<T>`), the `populate(src, map)` Map-export overloads; automatic `DataTypeRegistry` registration is likewise not done for `ExternDataObject`.
+- Source: `src/base/ExternDataRuntime.cj`, `src/base/ExternDataObject.cj`; tests: `src/test/ExternDataObject_test.cj`.
+
+
+## `@ExternDataFields`: generate Extern field accessors for dependency classes
+
+Generates Extern data-access capability for **classes in dependency packages** (path/git/central-repository dependencies that may not use f_data) without modifying dependency sources and without interface `extend` on dependency classes (Cangjie forbids orphan interface extensions).
+
+In a project using f_data, import the target types first and call the non-attribute macro at file top level:
+
+```cj
+import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
+import org::mod.pkg.ClassName        // import target types first
+
+@ExternDataFields(
+    org::mod.pkg.ClassName
+    org::mod.pkg.*
+    org::mod.pkg.{ClassName1, Class2}
+    org::mod.pkg.Box<Int64>        // concrete generic instantiation
+    mod.pkg.ClassName              // module without organization
+)
+
+public func demo(obj: ClassName): Int64 {
+    let eo = ExternDataObject<ClassName>(obj)   // use via ExternDataObject
+    eo.set("field", 1.toData())
+    eo.get<Int64>("field", DEFAULT_DATA_FLAG) ?? 0
+}
+```
+
+At expansion the macro reads the project `cjpm.toml` `[dependencies]`, resolves module sources (`~/.cjpm/cangjie-repo.toml`, default `~/.cjpm`; path dependencies directly; git dependencies under `${p}/git` with `git clone` when absent; central repository dependencies from the cached `source` tree or downloaded through `f_cjrepo.client` and unpacked with `stdx.compress.tar`), parses target classes with `std.ast` (non-class targets report `diagReport(ERROR)` and throw), recursively queues field types that are not built-in/std containers or `Option`, collects public instance fields/properties of the target class and all ancestors, and emits `ExternFieldAccessor` registrations via `ExternDataRegistry.register`. `ExternDataObject` / `ExternDataRuntime` consume the registered accessors through `Extern<ExternDataRuntime>`, covering inherited fields without the reflection type-check limitation.
+
+Limitations: the calling file must import target types and field type names; generic classes must be given with concrete type arguments (e.g. `Box<Int64>`), and type parameters in field types are substituted before registering each instantiation; public instance members only; a no-arg constructor is needed for `populate(src)` / `dataCreator` (`populate(src, target)` does not require it).
 
 ## Data validation
 
@@ -926,7 +1041,8 @@ During the execution of server business logic, executing `BreakingCommand.new(va
   `ReadableField.validator` can be read; a failure throws `ValidationException`.
 - **Exception family** (`src/exception/`): `DataException`, `DataParsableException`, `JsonException`, `ValidationException`.
 - **Data object extension points**: `ObjectData<T>` / `DataFields<T>` / `ObjectFields` / `MutableField` / `ReadonlyField`;
-  `DataObject<T>` provides several `populate` overloads, `set/get(name, flag)` and the public field `data`.
+  `DataObject<T>` provides several `populate` overloads, `set/get(name, flag)` and the public field `data`;
+  `ExternDataObject<T>` (with `ExternDataRuntime`) provides the same `populate` overloads and `set/get` for classes that do not implement `DataFields<T>`.
 - **Additional annotations**: `@DataExclude[prop|hash|equal|compare|tostring|field]`, `@FieldAlias(name)`,
   `@DateTimeConverter(format)`; validator combinations `AndValidator` / `OrValidator` / `NotValidator` / `DummyValidator`,
   `CombinedValidator(validator)`.
