@@ -5,6 +5,8 @@
 - `f_app/src/PublishPlan.cj`（新增，internal）：
   - `PublishPlan`：`toPublish`（本次打包发布的模块）/ `skipped`（跳过的模块）；
   - `planPublish(includes, dependencies, latestPublished, changed)`：候选队列规划（纯逻辑，外部依赖用回调注入）；
+  - `resolveDependencyVersions(includes, toPublish, latestPublished, publishVersion)`：依赖版本号解析；
+  - `dependencyTargetVersion(line, versions, fallback)`：从依赖声明行解析模块名并取目标版本；
   - `findReleaseTag(tags, version)`：按版本号定位 `release-x.y.z` / `.alpha` / `.beta`；
   - `isVersionOnlyLine(line)` / `isVersionOnlyDiff(diff)`：识别纯版本号改动；
   - `modulesOfChangedFiles(files, moduleNames, rootModule)`：git 变更路径 → 模块名映射；
@@ -25,19 +27,21 @@
      纯版本号改动（`cjpm.toml` 的 `version` / `cjc-version`、`FountainVersion.cj` 的 `Version` 常量）不算变更；
    - 未变更 → 跳过；
    - 有变更 → 发布 `m`，同时把依赖 `m` 的模块重新入队；
-4. 发布 `m` 时把 `m` 的内部依赖标记为「必须在当前版本发布」并重新入队（即使未变更也发布），
-   保证 `m` 发布后 `cjpm.toml` 中改写成当前版本号的依赖都真实存在；
+4. 依赖版本改写：发布某模块时，其 `cjpm.toml` 中同项目模块依赖的版本号取该依赖模块的**最新已发布版本**——
+   本次发布的依赖写当前发布版本 `publishVersion`，本次跳过的依赖写它在中心仓的最新已发布版本
+   （未变更的依赖本次没有新版本，写成当前发布版本会指向不存在的制品）；中心仓查不到时回退 `publishVersion`。
+   `replaceDependencies` 接收 `dependencyVersions`，逐行用 `dependencyTargetVersion` 取目标版本；
 5. 回退：找不到对应 tag、git 不可用、非 git 仓库时 `changed` 视为 `true`（保守地全部发布）。
 
 ## 边界场景
 
-- 同名模块重复入队（依赖方/被依赖方重入队）：已判定集合 + 中心仓查询缓存保证每个模块只判定一次；
-- 先被判为跳过、后被其他模块的发布标记为「必须发布」：从 `s` 中移除并重新入队，发布时从 `skipped` 移除；
+- 同名模块重复入队（依赖方重入队）：已判定集合 + 中心仓查询缓存保证每个模块只判定一次；
 - 依赖环：与旧逻辑一致不做特殊处理；
 - 已发布到当前版本（中断后重跑）：`checkPublished(..., once: true)` 原样保留（dry 模式跳过实际 `cjpm`）。
 
 ## 测试
 
 `f_app/src/PublishPlan_test.cj`：`findReleaseTag`、`isVersionOnlyLine`、`isVersionOnlyDiff`、
-`modulesOfChangedFiles`、`planPublish`（新模块/未变更跳过/变更发布+强制依赖/依赖方重入队且只判定一次/先跳过后强制重开）
+`modulesOfChangedFiles`、`planPublish`（新模块/未变更跳过/变更只发布自身/依赖方重入队且只判定一次/未变更传递依赖跳过）、
+`resolveDependencyVersions`、`dependencyTargetVersion`，
 以及 `gitChangedModules` 的真实临时 git 仓库集成用例。
