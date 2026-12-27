@@ -26,6 +26,34 @@ import fountain::f_llm.llm.*
 
 let TOOL_CALL_RESP = '{"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"call_1","type":"function","function":{"name":"loopEcho","arguments":"{}"}}]}}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}'
 let PLAIN_RESP = '{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"done"}}],"usage":{"prompt_tokens":2,"completion_tokens":2,"total_tokens":4}}'
+let TWO_CALLS_RESP = '{"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"call_1","type":"function","function":{"name":"loopEcho","arguments":"{}"}},{"id":"call_2","type":"function","function":{"name":"loopEcho","arguments":"{}"}}]}}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}'
+
+class LoopCancelGuard <: ToolLoopGuard {
+    public var beforeCalls: Int64 = 0
+
+    public func beforeCall(name: String, argsJson: String): Unit {
+        beforeCalls++
+    }
+
+    public func isCancelled(): Bool {
+        beforeCalls >= 1
+    }
+}
+
+class LoopRejectFirstGuard <: ToolLoopGuard {
+    public var attempts: Int64 = 0
+
+    public func beforeCall(name: String, argsJson: String): Unit {
+        attempts++
+        if (attempts == 1) {
+            throw IllegalStateException('guard denied')
+        }
+    }
+
+    public func isCancelled(): Bool {
+        false
+    }
+}
 
 @DataAssist[props fields]
 class LoopEchoParams {
@@ -112,5 +140,58 @@ public class LLMToolLoopTest {
         let response = LLMToolLoop.run(ArrayList<LLMConf>([loopConf(83)]), loopParams(), enabled: true, maxRounds: 2)
         @Expect(transport.calls, 2)
         @Expect(response.finishReason, 'rounds_exceeded')
+    }
+
+    @TestCase
+    func testGuardCancelPairsRemainingToolCalls(): Unit {
+        try{
+            FunctionMediator.register(LoopEchoFunction())
+        }catch(_: Exception){}
+        let transport = LoopTransport(ArrayList<String>([TWO_CALLS_RESP, PLAIN_RESP]))
+        LLM.setTransport(transport)
+        let params = loopParams()
+        let guard = LoopCancelGuard()
+        let response = LLMToolLoop.run(ArrayList<LLMConf>([loopConf(84)]), params, enabled: true, maxRounds: 2,
+            guard: guard)
+        @Expect(transport.calls, 1)
+        @Expect(response.finishReason, 'cancelled')
+        @Expect(params.messages.size, 3)
+        var paired: Int64 = 0
+        var cancelledMessages: Int64 = 0
+        for (message in params.messages) {
+            if (let tool: ToolMessage <- message) {
+                paired++
+                if (tool.content.contains('已取消')) {
+                    cancelledMessages++
+                }
+            }
+        }
+        @Expect(paired, 2)
+        @Expect(cancelledMessages, 1)
+    }
+
+    @TestCase
+    func testGuardDeniedCallStillPaired(): Unit {
+        try{
+            FunctionMediator.register(LoopEchoFunction())
+        }catch(_: Exception){}
+        let transport = LoopTransport(ArrayList<String>([TWO_CALLS_RESP, PLAIN_RESP]))
+        LLM.setTransport(transport)
+        let params = loopParams()
+        let guard = LoopRejectFirstGuard()
+        let response = LLMToolLoop.run(ArrayList<LLMConf>([loopConf(85)]), params, enabled: true,
+            guard: guard)
+        @Expect(transport.calls, 2)
+        @Expect(response.finishReason, 'stop')
+        @Expect(params.messages.size, 3)
+        let toolMessages = ArrayList<ToolMessage>()
+        for (message in params.messages) {
+            if (let tool: ToolMessage <- message) {
+                toolMessages.add(tool)
+            }
+        }
+        @Expect(toolMessages.size, 2)
+        @Expect(toolMessages[0].content.contains('[工具调用失败]'), true)
+        @Expect(toolMessages[1].content, 'tool-output')
     }
 }

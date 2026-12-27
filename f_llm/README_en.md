@@ -821,6 +821,8 @@ Integration tests probe connectivity and skip themselves when the database is un
 | `doc/dev-env.md` | Development environment |
 | `doc/todo.md` | Open items |
 | `doc/spec/add-loom-supervisor/` | Spec copies for flow routing (proposal / spec / design / tasks) |
+| `doc/spec/vharness/` | Spec copies for loom async execution safety (context isolation, cancellation/timeouts, tool authorization, definition versioning) |
+| `doc/vharness/` | vHarness paper notes, PDF and loom improvement plan |
 
 ---
 

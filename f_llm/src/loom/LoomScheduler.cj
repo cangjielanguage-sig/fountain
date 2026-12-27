@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_llm.loom
 
+import std.collection.*
+import std.sync.*
 import fountain::f_ticktock.*
 
 /**
@@ -66,5 +68,37 @@ public class LoomSchedules {
 
     public static func reset(): Unit {
         scheduler = None
+    }
+}
+
+class GateBoolBox {
+    public var value: Bool = false
+}
+
+/** 定时任务重入守卫：同名任务上一轮未结束时下一轮跳过（对应 vHarness 的活跃依赖不换代） */
+class LoomTaskGate {
+    private static let mutex = Mutex()
+    private static let running = HashMap<String, Bool>()
+
+    private init() {
+    }
+
+    static func enter(name: String): Bool {
+        let box = GateBoolBox()
+        synchronized(mutex) {
+            if (running.get(name) ?? false) {
+                box.value = false
+            } else {
+                running[name] = true
+                box.value = true
+            }
+        }
+        box.value
+    }
+
+    static func leave(name: String): Unit {
+        synchronized(mutex) {
+            running.remove(name)
+        }
     }
 }

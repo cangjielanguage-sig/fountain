@@ -28,12 +28,15 @@ public class SupervisorRoute {
     public let description: String
     public let event: String
     public let status: String
+    /** 登记时对应流程的版本；0 表示未带版本（仅做状态校验） */
+    public let version: Int64
 
-    public init(name: String, description: String, event: String, status: String) {
+    public init(name: String, description: String, event: String, status: String, version!: Int64 = 0) {
         this.name = name
         this.description = description
         this.event = event
         this.status = status
+        this.version = version
     }
 }
 
@@ -103,7 +106,7 @@ public class Supervisor {
             installed = Some(supervisor)
         }
         for (flow in flows) {
-            let _ = supervisor.register(flow.name, flow.description, status: flow.status)
+            let _ = supervisor.register(flow.name, flow.description, status: flow.status, version: flow.version)
         }
         supervisor
     }
@@ -118,7 +121,8 @@ public class Supervisor {
             return
         }
         match (current()) {
-            case Some(supervisor) => let _ = supervisor.register(flow.name, flow.description, status: flow.status)
+            case Some(supervisor) =>
+                let _ = supervisor.register(flow.name, flow.description, status: flow.status, version: flow.version)
             case None => ()
         }
     }
@@ -179,21 +183,24 @@ public class Supervisor {
             case Some(name) => name
             case None => return onNoUsable(prompt, service, host)
         }
-        // 路由表可能落后于流程库（比如刚被改回 pending）：派发前再确认一次。
-        // 不一致就把这条陈旧路由摘掉——否则它会一直被模型选中、每次白烧一次选路调用。
-        let stillCompiled = try {
-            service.status(chosen) == LoomStatus.COMPILED
-        } catch (e: Exception) {
-            false
+        var routeVersion: Int64 = 0
+        for (route in candidates) {
+            if (route.name == chosen) {
+                routeVersion = route.version
+                break
+            }
         }
-        if (!stillCompiled) {
-            let _ = unregister(chosen)
-            return SupervisorOutcome(SupervisorOutcome.NO_USABLE, message: NO_USABLE_MESSAGE)
-        }
+        // 路由表可能落后于流程库（状态或版本变化）：原子校验失败就摘掉陈旧路由并返回无可用流程
         let event = Supervisor.eventName(chosen)
-        let result = service.executeNow(chosen, host,
+        let result = service.executeNowIf(chosen, routeVersion, host,
             StartEvent(category: 'supervisor', tag: chosen, name: event, data: prompt))
-        SupervisorOutcome(SupervisorOutcome.DISPATCHED, flow: chosen, event: event, result: Some(result))
+        match (result) {
+            case Some(value) =>
+                SupervisorOutcome(SupervisorOutcome.DISPATCHED, flow: chosen, event: event, result: Some(value))
+            case None =>
+                let _ = unregister(chosen)
+                SupervisorOutcome(SupervisorOutcome.NO_USABLE, message: NO_USABLE_MESSAGE)
+        }
     }
 
     /**
@@ -299,11 +306,12 @@ public class Supervisor {
      *
      * @throws LoomException 流程名为空
      */
-    public func register(name: String, description: String, status!: String = LoomStatus.COMPILED): ?SupervisorRoute {
+    public func register(name: String, description: String, status!: String = LoomStatus.COMPILED,
+        version!: Int64 = 0): ?SupervisorRoute {
         if (name.trimAscii().isEmpty()) {
             throw LoomException('loom supervisor route name must not be blank')
         }
-        let route = SupervisorRoute(name, description, Supervisor.eventName(name), status)
+        let route = SupervisorRoute(name, description, Supervisor.eventName(name), status, version: version)
         synchronized(mutex) {
             var found = -1
             for (index in 0..table.size) {

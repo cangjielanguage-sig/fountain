@@ -510,6 +510,68 @@ SkillEvolutionJob.schedule('nightly-skill', '0 0 3 * * * *', TicktockScheduler()
 - 模板 `{stepId.output}` 由 `LoomHostApi` 的跨步骤输出表替换，**渲染是单遍扫描、锁外执行**：锁内只拷贝已产出步骤的快照，替换在锁外一次扫完（不再对每个步骤全串 `replace`）。未命中的占位符原样保留；
 - 每次执行用 `loom/{name}#{seq}` 作为流程 tag，执行完 `flow.remove()` 释放派发器——否则重复执行同一计划会撞上 `StartExecutor has already been registered`。
 
+## 执行上下文、取消与工具授权（vHarness 机制）
+
+参考 `doc/vharness/loom-improvements.md`，loom 的执行运行态从进程级静态变量迁到了**每执行上下文**，并补齐失败收敛、超时吊销、工具授权与流程定义版本（对应 OpenSpec 变更 `vharness`）。
+
+### 每执行上下文
+
+- 一次 `LoomRunner.run*` / `runHandle` 创建一个 `LoomExecution`：持有本次执行的 host、步骤输出表（原 `LoomHostApi.values`）、启动时 pin 的人格/技能/策略快照、对话上下文（原 `LoomContextLog.turns`）、工具白名单、配额、代次（`epoch`）与可选的 `LoomExecutionObserver`。
+- 步骤在 `LoomRunner.bodyOf` 中通过 `LoomExecutionContext.enter/exit` 绑定到执行线程（线程局部帧栈，支持并发流程与流程内嵌套执行）；`LoomHostApi.callLlm/callTool/taskEvent/render` 与 `LoomContextLog` 静态方法优先读当前帧的执行上下文。
+- **legacy 回落**：没有执行帧时（测试/脚本直接 `LoomHostApi.bind(host)` 后调 JIT 步骤），仍走旧的进程级槽位；`LoomRunner` 不再调用 `bind/unbind/setPersona/clearPersona/setSkills/clearSkills`/`LoomContextLog.begin/clear`。
+- `JitTicktockTask.create(..., host: Some(host))` 每次触发也创建独立执行上下文；不传 `host` 时保持旧路径（依赖外部 `bind`）。
+
+### 失败与取消的配对结算
+
+- 步骤抛异常或执行被取消时，`LoomRunner` 把该步骤记为 `failed`/`cancelled`，并沿出边把后继标记为 `blocked`（墓碑传播）：后继步骤体不执行，但仍发出事件让汇聚屏障（`JoinBarrier`）结算；sink 仍发出 `End` 事件，因此 `parallel: true` 分支异常不再让 `waiter.get()` 永久阻塞。
+- 流程结束后：有首个失败则原样抛出该异常；仅被取消则抛 `LoomException('loom flow cancelled: <name>')`；`finally` 仍以 `failed`/`cancelled` 结果提炼记忆与经验。
+- 取消/超时是**协作式**的：已经进入外部 I/O（LLM/工具/宿主回调）的步骤无法被强杀，会在返回后的检查点发现代次已变并丢弃结果（计入 `droppedLate`）；不保证外部副作用回滚。
+
+### 超时与取消
+
+| 能力 | 用法 | 语义 |
+|---|---|---|
+| `LoomTimeout.call(action, timeoutMs, token: ...)` | 超时返回 `timeout after Nms`，并在超时时取消传入的 `LoomCancelToken` | `TimeoutBox` 字段加锁；超时后动作继续在后台收尾，但检查到令牌取消就应放弃写外部状态 |
+| `MemoryRecorderTask.recordWithTimeout` / `recordWithToken` | 定时记忆写入 | 超时/已取消的令牌下放弃写入，不产生迟到记录 |
+| `LoomRunner.runHandle(plan, host, input, ...)` | 返回 `LoomExecutionHandle` | 驱动线程运行流程；`handle.execution.cancel()` 单调推进 epoch；`handle.wait(timeoutMs!)` 限时等待并返回事件/抛出流程错误/超时返回 `None` |
+| `LoomRunner.run/runCompiled`、`LoomService.executeNow` 的 `timeoutMs` | `timeoutMs: 60000` | 到点后调用方有界返回并抛 `loom flow timeout: <name> after Nms`，后台在检查点收尾；已结束则正常返回 |
+
+检查点：步骤入口/出口、`callLlm` 调用前后、`callTool` 授权/消费时。
+
+### 执行点工具授权与配额
+
+- **白名单**：`flow.tools` / `flow.mcps` 都是逗号分隔的工具名。两者都为空 = 未声明白名单（保持既有不限制行为）；任一非空时：
+  - `confirmFlow` 在编译前用 `ToolScope.verifyPlanNames` 拒绝白名单外的 `tool`/`mcp` 步骤；
+  - `executeNow` 把白名单 pin 进执行上下文，运行时 `LoomHostApi.callTool`（包含 `jit` 片段里的 `loomCallTool`）对白名单外调用抛 `tool <name> is not allowed in flow <name> ...`。
+- **一次性能力**：每次上下文工具调用经 `LoomExecution.authorizeTool → claimTool`：`LoomActionCap` 绑定 `executionId + epoch + tool + argsJson`，只能消费一次；取消、代次过期、参数或工具名变化、重复消费都抛 `invalid or expired loom tool capability`。
+- **配额**：`LoomExecutionLimits(maxLlmCalls!, maxToolCalls!)`（默认 `-1` 不限制）在 `LoomRunner.run/runCompiled/runHandle` 与 `LoomService.executeNow` 可选传入；超限在调用宿主前 fail-closed 抛 `loom llm/tool quota exceeded`。
+- **LLM 工具循环**：`LLMToolLoop.run(..., guard: Some(guard))` 可选传入 `ToolLoopGuard`：`beforeCall` 抛异常 → 该调用结果为 `[工具调用失败] name: ...` 并继续配对；`isCancelled()` 为真 → 剩余调用补 `[工具调用已取消]` 的 `ToolMessage`、`finishReason='cancelled'` 且不再请求模型。
+
+### 流程定义提交门控与版本
+
+- `LoomFlow.version` 由 `LoomRegistry` 在每次成功写入时 +1（进程内计数，不落库）。
+- `LoomRegistry.put/update/remove` 先成功写 store 再发布内存：store 抛错时内存保持旧值；`get` 与 `compiledFlows` 返回深拷贝快照，外部改快照不影响注册表；`update(name, transform)` 在同一把锁内原子读改写；`restore` 把无版本记录归一为 1。
+- `LoomService`：
+  - `confirmFlow` 拒绝 `clarifying`（抛 `loom flow is clarifying, cannot compile`），编译失败保持原状态；
+  - `execute` 对同名已 `compiled` 流程默认抛 `loom flow already compiled`，需显式 `overwrite: true`；`pending`/`clarifying`/`failed` 仍可重新编排覆盖；
+  - `executeNowIf(name, version, ...)` 原子校验存在、`compiled` 与版本（`version<=0` 不校验版本），不满足返回 `None`。
+- `Supervisor` 路由记录登记时的流程版本（`SupervisorRoute.version`，`tap`/`install` 自动带入）；`dispatch` 选路后用 `executeNowIf` 校验，失败即摘除陈旧路由并返回 `noUsableFlow`（路由版本为 0 的手工登记只做状态校验）。
+
+### 生命周期、观测与装配
+
+- **定时任务重入守卫**：`LoomTaskGate` 按任务名（步骤 `jit:<name>`、流程 `flow:<name>`）记录运行中标记；上一轮未结束时下一轮触发跳过并记 warn；步骤/流程异常记 warn 不穿透调度线程。
+- **执行观察者**：`LoomRunner.run/runCompiled/runHandle`/`LoomService.executeNow` 可选 `observer: Some(observer)`，流程结束时收到 `LoomExecutionSummary(executionId, flowName, outcome, llmCalls, toolCalls, droppedLate, errorMessage)`；观察者抛异常只记 warn，不影响流程结果。
+- **`LoomWiring.reset()`**：清理 `Supervisor`、`LoomServices`、`LoomSchedules`、`LoomMemoryPolicy`、`LoomCharacterScope`、`SkillCatalog`、`LoomHostApi` 的网关与 legacy 绑定。
+
+### 已知边界（vharness）
+
+| 项 | 说明 |
+|---|---|
+| 取消是协作式 | 已进入外部 I/O 的步骤等其返回后在检查点丢弃结果；不中断外部调用、不回滚已发生的副作用 |
+| 流程版本仅进程内 | `LoomFlow.version` 不落 SQL/store，多进程同时写流程定义仍可能后写覆盖（跨进程 CAS 留待后续） |
+| legacy 绑定仅限直接步骤调用 | `LoomHostApi.bind` 只服务测试/脚本直接调 JIT 步骤；`LoomRunner` 执行的流程不读 legacy 槽位 |
+| 白名单空白名单语义 | `tools` 与 `mcps` 都为空 = 不限制（兼容存量流程）；要禁用工具需显式声明一个不存在的占位名或收紧流程 |
+
 ## 存储
 
 流程定义存**源码与状态**，不存编译产物（`JitFunction` 不可序列化），启动时重新编译。

@@ -830,6 +830,8 @@ cjpm test                 # 真库用例连得上就跑，连不上打印 SKIP �
 | `doc/dev-env.md` | 开发环境与依赖 |
 | `doc/todo.md` | 未实现项 |
 | `doc/spec/add-loom-supervisor/` | 流程路由的规格副本（proposal / spec / design / tasks） |
+| `doc/spec/vharness/` | loom 异步执行安全（上下文隔离、取消/超时、工具授权、定义版本）的规格副本 |
+| `doc/vharness/` | vHarness 论文笔记、原文 PDF 与 loom 改进方案 |
 
 ---
 
