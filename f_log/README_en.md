@@ -98,17 +98,17 @@ Measured on 2026-12-27 on the same WSL2 Ubuntu 24.04 host (Intel Core Ultra 7 15
 
 | Threads | disabled ns/op | disabled calls/s | enabled ns/op | enabled calls/s |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 | 26.2 | 38,131,055 | 662.8 | 1,508,742 |
-| 2 | 13.9 | 72,190,260 | 408.5 | 2,447,689 |
-| 4 | 8.6 | 116,611,790 | 578.2 | 1,729,426 |
-| 8 | 6.5 | 154,386,036 | 702.5 | 1,423,567 |
-| 16 | 5.2 | 190,809,116 | 830.6 | 1,203,981 |
-| 32 | 4.0 | 251,098,351 | 1,009.7 | 990,433 |
-| 64 | 4.8 | 209,465,736 | 1,208.4 | 827,555 |
-| 128 | 4.0 | 252,312,491 | 2,077.7 | 481,310 |
+| 1 | 2.18 | 459,265,345 | 517.7 | 1,931,670 |
+| 2 | 1.11 | 896,860,987 | 426.1 | 2,346,682 |
+| 4 | 0.67 | 1,483,652,560 | 661.9 | 1,510,847 |
+| 8 | 0.65 | 1,542,928,316 | 720.0 | 1,388,989 |
+| 16 | 0.50 | 2,002,641,484 | 890.0 | 1,123,620 |
+| 32 | 0.46 | 2,176,971,452 | 1,006.4 | 993,613 |
+| 64 | 0.43 | 2,319,190,139 | 1,165.4 | 858,067 |
+| 128 | 0.47 | 2,111,086,423 | 1,746.8 | 572,481 |
 
-- **Disabled level**: f_log goes from 26.2 ns/op at 1 thread to 4.0 ns/op at 128 threads (throughput 38.1M -> 252.3M calls/s); it flattens after 8-16 threads (the test machine has 22 vCPU).
-- **Enabled output**: f_log peaks at 2 threads with 408.5 ns/op (2,447,689 calls/s), with 578.2 ns/op at 4 threads (1,729,426 calls/s) and 2,077.7 ns/op at 128 threads (481,310 calls/s); the drop above 16 threads mainly comes from contention on the shared asynchronous queue and the single console consumer. Two single-thread runs measured 530.6/662.8 ns/op median; the table shows the latest run (662.8 ns/op).
+- **Disabled level**: f_log goes from 2.18 ns/op at 1 thread to 0.43 ns/op at 64 threads (throughput 459M -> 2,319M calls/s); from 16 threads onward it stays in the 0.4-0.5 ns/op range (the test machine has 22 vCPU).
+- **Enabled output**: f_log measures 517.7 ns/op at 1 thread (1,931,670 calls/s), peaks at 2 threads with 426.1 ns/op (2,346,682 calls/s), and reaches 1,746.8 ns/op at 128 threads (572,481 calls/s); the drop above 16 threads mainly comes from contention on the shared asynchronous queue and the single console consumer.
 - The benchmark uses a fixed total call count, so calls per thread shrink at high thread counts and thread creation/join is included in the timing; only the console appender is measured with output discarded to `/dev/null`, which does not represent file/network or real terminal I/O; high-thread results have scheduling noise.
 
 ### Reference: JDK 27 + Log4j2 2.26.1 (1-128 threads)
@@ -126,6 +126,6 @@ Measured on the same host with `Amazon Corretto 27.0.1.1.4` (OpenJDK 27.0.1.1+4-
 | 64 | 1.9 | 520,973,548 | 9,164.0 | 109,122 |
 | 128 | 3.5 | 283,480,902 | 12,383.5 | 80,752 |
 
-- **disabled**: Log4j2 measures 0.5-3.5 ns/op. JDK JIT inlines/hoists the level check and the constant logging call, so the disabled path is close to an empty loop; with a fixed total call count, the 64/128-thread timings are dominated by Java thread creation/join (an empty 128-thread spawn measured about 12-17ms on this host, the same scale as the 14.1ms median at 128 threads). This column therefore reflects "JIT-optimized disabled calls + thread scheduling overhead" and is not directly comparable to the AOT-compiled f_log numbers.
-- **enabled**: Log4j2 peaks at 1 thread with 1,122,155 calls/s (891.1 ns/op; 1,010,020 calls/s at 2 threads), then declines as threads increase, reaching 80,752 calls/s (12,383.5 ns/op) at 128 threads. Compared with the results above: f_log is faster than Log4j2 at all thread counts from 1 to 128, with throughput ratios of 1.34x-7.58x (at 1 thread 1,508,742 vs 1,122,155 calls/s; at 2 threads 2,447,689 vs 1,010,020 calls/s; at 64 threads 827,555 vs 109,122 calls/s, 7.58x; at 128 threads 481,310 vs 80,752 calls/s, 5.96x; another single-thread f_log run measured 530.6 ns/op, about 1.68x). Log4j2's high-thread decline is consistent with lock contention on the AsyncAppender queue (default buffer 1024, `blocking=true`) as producer threads increase; measurements above 16 threads show significant variance.
+- **disabled**: Log4j2 measures 0.5-3.5 ns/op. JDK JIT inlines/hoists the level check and the constant logging call, so the disabled path is close to an empty loop; with a fixed total call count, the 64/128-thread timings are dominated by Java thread creation/join (an empty 128-thread spawn measured about 12-17ms on this host, the same scale as the 14.1ms median at 128 threads). This column therefore reflects "JIT-optimized disabled calls + thread scheduling overhead" and is not directly comparable to the AOT-compiled f_log numbers. f_log is already faster than Log4j2 from 16 threads onward (from 0.50 vs 0.6 ns/op, and 0.47 vs 3.5 ns/op at 128 threads); at 1-8 threads it is still slightly slower (0.65-2.18 vs 0.5-0.6 ns/op).
+- **enabled**: Log4j2 peaks at 1 thread with 1,122,155 calls/s (891.1 ns/op; 1,010,020 calls/s at 2 threads), then declines as threads increase, reaching 80,752 calls/s (12,383.5 ns/op) at 128 threads. Compared with the results above: f_log is faster than Log4j2 at all thread counts from 1 to 128, with throughput ratios of 1.72x-7.86x (at 1 thread 1,931,670 vs 1,122,155 calls/s; at 2 threads 2,346,682 vs 1,010,020 calls/s; at 64 threads 858,067 vs 109,122 calls/s, 7.86x; at 128 threads 572,481 vs 80,752 calls/s, 7.09x). Log4j2's high-thread decline is consistent with lock contention on the AsyncAppender queue (default buffer 1024, `blocking=true`) as producer threads increase; measurements above 16 threads show significant variance.
 - Format difference: Log4j2 writes 143 bytes per line (3-digit milliseconds), while f_log's full pattern writes 149 bytes per line (9-digit nanoseconds); output sizes are in the same range.
