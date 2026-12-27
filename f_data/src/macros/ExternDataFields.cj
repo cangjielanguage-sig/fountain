@@ -149,7 +149,20 @@ public macro ExternDataFields(input: Tokens): Tokens {
                 } else {
                     for (ci in moduleIndex.byName.get(ref.simple) ?? ArrayList<ClassInfo>()) {
                         target = ci
+                        depModule = ci.moduleKey
                         break
+                    }
+                    if (target.isNone()) {
+                        for ((mk, midx) in project.modules) {
+                            for (ci in midx.byName.get(ref.simple) ?? ArrayList<ClassInfo>()) {
+                                target = ci
+                                depModule = mk
+                                break
+                            }
+                            if (target.isSome()) {
+                                break
+                            }
+                        }
                     }
                 }
                 if (let Some(ci) <- target) {
@@ -478,13 +491,18 @@ private func scanModuleFiles(index: ModuleIndex): Unit {
         return
     }
     let files = ArrayList<Path>()
-    Directory.walk(index.srcRoot) {fi =>
-        let p = fi.path
-        if (fi.isRegular() && p.toString().endsWith(".cj")) {
-            files.add(p)
+    func collect(dir: Path): Unit {
+        Directory.walk(dir) {fi =>
+            let p = fi.path
+            if (fi.isDirectory()) {
+                collect(p)
+            } else if (fi.isRegular() && p.toString().endsWith(".cj")) {
+                files.add(p)
+            }
+            true
         }
-        true
     }
+    collect(index.srcRoot)
     for (file in files) {
         let text = String.fromUtf8(File.readFrom(file))
         let program = try {
@@ -626,7 +644,17 @@ private func collectFieldsWithParents(project: ProjectInfo, info: ClassInfo, inp
         if (parentName == "Object" || parentName == "Any") {
             continue
         }
-        for (parent in moduleIndex.byName.get(parentName) ?? ArrayList<ClassInfo>()) {
+        var parents = moduleIndex.byName.get(parentName) ?? ArrayList<ClassInfo>()
+        if (parents.isEmpty() && refs[0].moduleKey.isNone()) {
+            for ((mk, midx) in project.modules) {
+                let list = midx.byName.get(parentName) ?? ArrayList<ClassInfo>()
+                if (!list.isEmpty()) {
+                    parents = list
+                    break
+                }
+            }
+        }
+        for (parent in parents) {
             for (field in collectFieldsWithParents(project, parent, input, seen)) {
                 if (!names.contains(field.name)) {
                     names.add(field.name)
