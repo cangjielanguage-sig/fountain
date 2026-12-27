@@ -15,6 +15,8 @@ limitations under the License.
  */
 package fountain::f_data.test.enclavefixture
 
+import std.collection.*
+
 public open class EnclaveBase {
     public var baseValue: Int64 = 7
     public var parentLabel: String = "p"
@@ -53,4 +55,36 @@ public class GenericBox<T> {
         this.item = item
         this.label = label
     }
+}
+
+public open class PlainLeafBase {
+    public var baseLabel: String = "base"
+}
+
+public class PlainLeaf <: PlainLeafBase {
+    public var n: Int64 = 0
+    public var label: String = "leaf"
+
+    public init() {}
+}
+
+public class PlainGeneric<T> {
+    public var tag: String = "box"
+    public var items: ArrayList<T> = ArrayList<T>()
+
+    public init() {}
+}
+
+public class PlainCollection {
+    public var maybe: ?PlainLeaf = Some<PlainLeaf>(PlainLeaf())
+    public var maybeNone: ?PlainLeaf = None<PlainLeaf>
+    public var list: ArrayList<PlainLeaf> = ArrayList<PlainLeaf>()
+    public var array: Array<PlainLeaf> = []
+    public var map: HashMap<String, PlainLeaf> = HashMap<String, PlainLeaf>()
+    public var nestedList: ArrayList<ArrayList<PlainLeaf>> = ArrayList<ArrayList<PlainLeaf>>()
+    public var deepMaybe: ?ArrayList<PlainLeaf> = None<ArrayList<PlainLeaf>>
+    public var box: PlainGeneric<PlainLeaf> = PlainGeneric<PlainLeaf>()
+    public var maybeBox: ?PlainGeneric<PlainLeaf> = Some<PlainGeneric<PlainLeaf>>(PlainGeneric<PlainLeaf>())
+
+    public init() {}
 }

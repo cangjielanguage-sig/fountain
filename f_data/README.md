@@ -338,13 +338,14 @@ let p5 = ExternDataObject<PlainOther>.populate(outer).getOrThrow()
 ### 字段规则与限制
 
 - **只支持实例运行时类型自身声明的 public 实例成员变量 / 成员属性**（含 `public mut prop`）：私有、`internal`、受保护与静态成员不可见；`let` 与只读属性可读不可写（写入按「缺失字段」规则处理：`IGNORE_FIELD_NOT_FOUND`）。
-  - **不支持继承成员**：`std.reflect` 的成员读取/写入严格要求实例运行时类型等于声明类型，基类成员信息无法作用于子类实例（探针实测 `IllegalTypeException`），因此子类实例只暴露本类声明的 public 成员；这是与 `@DataAssist[fields]` 的主要差异，需要继承成员时请仍使用 `@DataAssist[fields]`。
+  - **反射兜底不支持继承成员**：`std.reflect` 的成员读取/写入严格要求实例运行时类型等于声明类型，基类成员信息无法直接作用于子类实例（探针实测 `IllegalTypeException`），只经构造器读取的普通类实例只暴露本类声明的 public 成员；经 `@ExternDataFields` 生成的访问器注册后（`ExternFields` 优先使用注册访问器）可覆盖所有父类字段。
 - 支持 `@FieldAlias` 别名读写；`@Validator` 注解与 `IGNORE_VALIDATION` / `IGNORE_NOT_MATCHED_VALIDATION` 生效（与 `MutableField.set` 相同）。
-- 字段类型需满足其一：实现 `DataFields<字段类型>`（数值、`String`、`Bool`、`DateTime`、`Duration`、`Unit`、`Option<T>`、`Array<T>` / `ArrayList<T>` / `HashMap` 等容器、`@DataAssist[fields]` 类等）；或是未实现 `DataFields` 的普通类（递归处理：读方向转 `DataDict`，写方向优先原地填充现有字段实例，否则用 public 无参构造创建后写入）。
+- 字段类型需满足其一：实现 `DataFields<字段类型>`（数值、`String`、`Bool`、`DateTime`、`Duration`、`Unit`、`Option<T>`、`Array<T>` / `ArrayList<T>` / `HashMap` 等容器、`@DataAssist[fields]` 类等）；或是未实现 `DataFields` 的普通类（递归处理：读方向转 `DataDict`，写方向优先原地填充现有字段实例，否则用 public 无参构造创建后写入）；或上述普通类出现在 `Option` / `Array` / `ArrayList` / `LinkedList` / `HashSet` / `TreeSet` / `LinkedHashSet` / `HashMap` / `LinkedHashMap` / `TreeMap` / `ConcurrentHashMap` 及其任意嵌套组合中（`ExternDataObject` 动态递归转换，不要求元素实现 `DataFields`）。
+- `ExternDataObject<T>` 提供 `Option` 重载：`optionToData(Option<T>)`、`populateOption(Data, flag)`、`populate(Data, Option<T>, flag)`；`DataNone` 在未设置 `IGNORE_NONE` 时写回 `None`，设置时按既有语义忽略。
 - 自动创建新实例（`populate(src)` / `dataCreator()`）要求目标类有 **public 无参构造函数**，否则抛 `DataException`；`populate(src, target)` 可作用于已有实例。目标不是类实例时构造/`populate` 抛 `DataException`。
 - `ExternDataObject<T>` 自身实现 `SimpleDataObject & Collection<(String, Data)> & NamedData`（含 `Data` / `ToData`）：`toData()` 返回自身（与 `DataObject<T>` 相同），`toJson(eo)` / `JsonValue.from(eo.toData())` 均可直接生成 JSON 对象；`populate` 的 `src` 支持 `Data`（`DataObject` / `ExternDataObject` / `DataDict` / `DataJsonObject` / `DataAny` 等）与 `S <: ObjectData<S>`（`@DataAssist[fields]` 类实例）。
-- 不支持：继承成员、循环引用对象图、`tryParse` / `parse`（依赖 `Parsable<T>`）、`populate(src, map)` 的 Map 导出重载；`@DataAssist` 的 `DataTypeRegistry` 自动登记同样不覆盖 `ExternDataObject`（跨模块解码请转换为 `DataFields` 类型或自行处理）。
-- 源码：`src/base/ExternDataRuntime.cj`、`src/base/ExternDataObject.cj`；测试：`src/test/ExternDataObject_test.cj`。
+- 不支持：未注册访问器时的继承成员、循环引用对象图、`tryParse` / `parse`（依赖 `Parsable<T>`）、`populate(src, map)` 的 Map 导出重载；`@DataAssist` 的 `DataTypeRegistry` 自动登记同样不覆盖 `ExternDataObject`（跨模块解码请转换为 `DataFields` 类型或自行处理）。
+- 源码：`src/base/ExternDataRuntime.cj`、`src/base/ExternDataObject.cj`、`src/base/ExternDataContainer.cj`；测试：`src/test/ExternDataObject_test.cj`、`src/test/ExternDataFields_test.cj`。
 
 
 ## `@ExternDataFields`：为依赖类生成 Extern 字段访问器
@@ -373,9 +374,9 @@ public func demo(obj: ClassName): Int64 {
 }
 ```
 
-宏展开时：解析当前项目 `cjpm.toml` 的 `[dependencies]` 判断模块类型；按 `~/.cjpm/cangjie-repo.toml`（缺省 `~/.cjpm`）解析依赖源码：路径依赖直接定位；git 依赖在 `${p}/git` 查找或 `git clone`；中心仓依赖在缓存 `source` 目录查找或经 `f_cjrepo.client` 下载并用 `stdx.compress.tar` 解压。随后用 `std.ast` 解析目标类源码：目标不是类时 `diagReport(ERROR)` 并终止；把目标类及递归发现的字段类型（内置类型、`String`、`DateTime`、`Duration`、数组/集合/`Option` 排除；依赖模块的类及同目标模块类型加入 `ArrayQueue`）源码解析，收集**目标类自身及所有父类的 public 实例变量/属性**，生成 `ExternFieldAccessor` 并以 `ExternDataRegistry.register` 注册到 f_data；`ExternDataObject` / `ExternDataRuntime` 通过 `Extern<ExternDataRuntime>` 读取这些访问器。返回结果的类是依赖包中未实现 `DataFields<T>` 的类也能被 `ExternDataObject` 读写、与 `DataFields` 类复制及 JSON 互转。
+宏展开时：解析当前项目 `cjpm.toml` 的 `[dependencies]` 判断模块类型；按 `~/.cjpm/cangjie-repo.toml`（缺省 `~/.cjpm`）解析依赖源码：路径依赖直接定位；git 依赖在 `${p}/git` 查找或 `git clone`；中心仓依赖在缓存 `source` 目录查找或经 `f_cjrepo.client` 下载并用 `stdx.compress.tar` 解压。随后用 `std.ast` 解析目标类源码：目标不是类时 `diagReport(ERROR)` 并终止；把目标类及递归发现的字段类型（内置类型、`String`、`DateTime`、`Duration` 排除；依赖模块的类及同目标模块类型加入 `ArrayQueue`；`Option` / 集合 / 泛型字段类型本身及其任意嵌套类型实参递归入队，泛型类成员按具体实参入队）源码解析，收集**目标类自身及所有父类的 public 实例变量/属性**，生成 `ExternFieldAccessor` 并以 `ExternDataRegistry.register` 注册到 f_data；`ExternDataObject` / `ExternDataRuntime` 通过 `Extern<ExternDataRuntime>` 读取这些访问器。返回结果的类是依赖包中未实现 `DataFields<T>` 的类也能被 `ExternDataObject` 读写、与 `DataFields` 类复制及 JSON 互转。
 
-限制：调用文件需先 `import` 目标类型及字段类型名；泛型类须以具体类型实参形式传入（如 `Box<Int64>`），字段类型中的类型形参按实参替换后分别注册；仅公共实例成员；类需有可用的无参构造（`populate(src)`/`dataCreator` 需要，`populate(src, target)` 不要求）；未覆盖父类闭包引用的字段类型需在作用域可见。
+限制：调用文件需先 `import` 目标类型及字段类型名；泛型类须以具体类型实参形式传入（如 `Box<Int64>`），字段类型中的类型形参按实参替换后分别注册；成员字段中的集合并发者与嵌套泛型实参自动入队（也可在 `@ExternDataFields(...)` 中显式列出）；仅公共实例成员；类需有可用的无参构造（`populate(src)`/`dataCreator` 以及容器/`Option` 写方向新建元素时需要，`populate(src, target)` 不要求）；未覆盖父类闭包引用的字段类型需在作用域可见。
 
 ## 数据验证
 

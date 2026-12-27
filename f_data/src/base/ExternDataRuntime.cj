@@ -274,7 +274,7 @@ internal class ExternFields {
         infos[name] = info
         ordered.add(info)
         let dataGetter: (Any) -> Data = {
-            instance => ExternDataSupport.valueToData(ExternDataSupport.readViaExtern(instance, name))
+            instance => ExternDynamicConvert.valueToDataTyped(ExternDataSupport.readViaExtern(instance, name), info.typeInfo)
         }
         if (mutable) {
             let dataSetter: (Any, Data, UInt64) -> Bool = {
@@ -389,14 +389,15 @@ internal class ExternDataSupport {
                 let dict = DataDict()
                 let cti = ClassTypeInfo.of(obj)
                 for (info in ExternFields.get(cti).orderedInfos()) {
-                    dict.add(info.name, valueToData(readViaExtern(obj, info.name)))
+                    dict.add(info.name,
+                        ExternDynamicConvert.valueToDataTyped(readViaExtern(obj, info.name), info.typeInfo))
                 }
                 return dict
             case None => throw DataException('value is not convertible to Data')
         }
     }
 
-    private static func convertDataFields(fieldType: TypeInfo, data: Data,
+    internal static func convertDataFields(fieldType: TypeInfo, data: Data,
         flag: DataConversionFlag): ?Any {
         let raw: Any = convertFunction.apply([fieldType], [data, flag])
         let optionType = TypeInfo.of(raw)
@@ -411,11 +412,35 @@ internal class ExternDataSupport {
 
     public static func setFieldValue(info: ExternFieldInfo, instance: Any, data: Data,
         flag: DataConversionFlag): Bool {
+        let isOption = ExternDynamicConvert.isOptionType(info.typeInfo)
         if (data is DataNone) {
+            if (isOption) {
+                if ((flag & IGNORE_NONE) != 0) {
+                    return false
+                }
+                match (ExternDynamicConvert.makeNoneValue(info.typeInfo)) {
+                    case Some(noneValue) =>
+                        writeViaExtern(instance, info.name, noneValue)
+                        return true
+                    case None => return false
+                }
+            }
             if ((flag & IGNORE_NONE) == 0) {
                 throw DataException('data none for field ${info.name} of ${info.classTypeInfo}')
             }
             return false
+        }
+        if (ExternDynamicConvert.isDynamicType(info.typeInfo)) {
+            match (ExternDynamicConvert.dataToValue(data, info.typeInfo, flag)) {
+                case Some(value) =>
+                    writeViaExtern(instance, info.name, value)
+                    return true
+                case None =>
+                    if ((flag & IGNORE_FIELD_NOT_CONVERTABLE) == 0) {
+                        throw DataException('data ${data} cannot be converted to ${info.typeInfo}')
+                    }
+                    return false
+            }
         }
         let converted: ?Any = try {
             convertDataFields(info.typeInfo, data, flag)
