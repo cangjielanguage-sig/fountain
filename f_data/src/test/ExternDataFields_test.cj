@@ -29,6 +29,7 @@ import std.unittest.testmacro.*
     fountain::f_data.test.enclavefixture.{EnclaveNested, EnclaveSibling}
     fountain::f_data.test.enclavefixture.GenericBox<Int64>
     fountain::f_data.test.enclavefixture.GenericBox<String>
+    fountain::f_data.test.enclavefixture.PlainCollection
     fountain::f_data.test.enclavefixture2.*
 )
 
@@ -126,6 +127,77 @@ public class ExternDataFieldsTest {
         @Assert(strBox.item == "b")
         @Assert(intBox.item == 42)
         @Assert(strObj.size == 2)
+    }
+
+    @TestCase
+    public func testOptionAndCollectionFields(): Unit {
+        let holder = PlainCollection()
+        let leaf = PlainLeaf()
+        leaf.baseLabel = "base1"
+        leaf.n = 7
+        leaf.label = "l1"
+        holder.maybe = Some<PlainLeaf>(leaf)
+        holder.maybeNone = None<PlainLeaf>
+        let listLeaf = PlainLeaf()
+        listLeaf.n = 1
+        listLeaf.label = "list"
+        holder.list = ArrayList<PlainLeaf>([listLeaf])
+        let arrayLeaf = PlainLeaf()
+        arrayLeaf.baseLabel = "base2"
+        arrayLeaf.n = 2
+        arrayLeaf.label = "arr"
+        holder.array = [arrayLeaf]
+        let mapLeaf = PlainLeaf()
+        mapLeaf.n = 3
+        mapLeaf.label = "map"
+        holder.map = HashMap<String, PlainLeaf>([("k", mapLeaf)])
+        holder.nestedList = ArrayList<ArrayList<PlainLeaf>>([ArrayList<PlainLeaf>([listLeaf])])
+        holder.deepMaybe = Some<ArrayList<PlainLeaf>>(ArrayList<PlainLeaf>([arrayLeaf]))
+        holder.box.items = ArrayList<PlainLeaf>([mapLeaf])
+        let maybeBox = PlainGeneric<PlainLeaf>()
+        maybeBox.tag = "mb"
+        let mbLeaf = PlainLeaf()
+        mbLeaf.baseLabel = "base9"
+        mbLeaf.n = 9
+        mbLeaf.label = "mb"
+        maybeBox.items.add(mbLeaf)
+        holder.maybeBox = Some<PlainGeneric<PlainLeaf>>(maybeBox)
+
+        let eo = ExternDataObject<PlainCollection>(holder)
+        let copy = ExternDataObject<PlainCollection>.populate(eo, flag: DEFAULT_DATA_FLAG | DEEP).getOrThrow()
+        @Assert(copy.maybe.getOrThrow().n == 7)
+        @Assert(copy.maybe.getOrThrow().baseLabel == "base1")
+        @Assert(copy.maybeNone.isNone())
+        @Assert(copy.list.size == 1 && copy.list[0].n == 1 && copy.list[0].label == "list")
+        @Assert(copy.array.size == 1 && copy.array[0].n == 2 && copy.array[0].baseLabel == "base2")
+        @Assert(copy.map.get("k").isSome() && copy.map["k"].n == 3)
+        @Assert(copy.nestedList.size == 1 && copy.nestedList[0].size == 1 && copy.nestedList[0][0].n == 1)
+        @Assert(copy.deepMaybe.getOrThrow().size == 1 && copy.deepMaybe.getOrThrow()[0].n == 2)
+        @Assert(copy.box.tag == "box" && copy.box.items.size == 1 && copy.box.items[0].n == 3)
+        @Assert(copy.maybeBox.getOrThrow().tag == "mb")
+        @Assert(copy.maybeBox.getOrThrow().items.size == 1 && copy.maybeBox.getOrThrow().items[0].n == 9)
+        @Assert(copy.maybeBox.getOrThrow().items[0].baseLabel == "base9")
+
+        let json = toJson(eo)
+        let fromJson = ExternDataObject<PlainCollection>.populate(JsonValue.fromStr(json).toData()).getOrThrow()
+        @Assert(fromJson.maybe.getOrThrow().n == 7)
+        @Assert(fromJson.list.size == 1 && fromJson.list[0].label == "list")
+        @Assert(fromJson.array.size == 1 && fromJson.array[0].n == 2)
+        @Assert(fromJson.map["k"].n == 3)
+        @Assert(fromJson.deepMaybe.getOrThrow().size == 1)
+        @Assert(fromJson.maybeBox.getOrThrow().items.size == 1)
+
+        eo.set("maybe", DataNone.INSTANCE, IGNORE_FIELD_NOT_FOUND)
+        @Assert(holder.maybe.isNone())
+
+        let optData = ExternDataObject<PlainLeaf>.optionToData(Some<PlainLeaf>(leaf))
+        @Assert(ExternDataObject<PlainLeaf>.populateOption(optData).getOrThrow().getOrThrow().n == 7)
+        @Assert(ExternDataObject<PlainLeaf>.optionToData(None<PlainLeaf>) is DataNone)
+        @Assert(ExternDataObject<PlainLeaf>.populateOption(DataNone.INSTANCE).getOrThrow().isNone())
+        let optTarget = PlainLeaf()
+        let optPopulated = ExternDataObject<PlainLeaf>.populate(optData, Some<PlainLeaf>(optTarget),
+            flag: DEFAULT_DATA_FLAG).getOrThrow()
+        @Assert(optPopulated.isSome() && optTarget.n == 7 && optTarget.baseLabel == "base1")
     }
 
     @TestCase

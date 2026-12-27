@@ -148,12 +148,8 @@ public macro ExternDataFields(input: Tokens): Tokens {
         let fields = collectFieldsWithParents(project, info, input, HashSet<String>(), subst)
         extensions.add(generateRegistration(info, fields))
         let moduleIndex = resolveModule(project, info.moduleKey, input)
-        for (field in fields) {
-            let typeRefs = scanTypeNames(field.typeTokens.toString())
-            for (ref in typeRefs) {
-                if (BUILTIN_TYPES.contains(ref.simple)) {
-                    continue
-                }
+        func processTypeRef(ref: TypeNameRef): Unit {
+            if (!BUILTIN_TYPES.contains(ref.simple)) {
                 var target: ?ClassInfo = None
                 var depModule = info.moduleKey
                 if (let Some(mk) <- ref.moduleKey) {
@@ -194,6 +190,26 @@ public macro ExternDataFields(input: Tokens): Tokens {
                             }
                         }
                     }
+                    if (target.isNone()) {
+                        for ((depKey, _) in project.deps) {
+                            if (project.modules.contains(depKey)) {
+                                continue
+                            }
+                            try {
+                                let idx = resolveModule(project, depKey, input)
+                                for (ci in idx.byName.get(ref.simple) ?? ArrayList<ClassInfo>()) {
+                                    target = ci
+                                    depModule = depKey
+                                    break
+                                }
+                            } catch (_: Exception) {
+                                continue
+                            }
+                            if (target.isSome()) {
+                                break
+                            }
+                        }
+                    }
                 }
                 if (let Some(ci) <- target) {
                     // 规则：org::mod 不是当前正在编译的项目，或与指定类型同模块，认为未实现 DataFields
@@ -207,6 +223,17 @@ public macro ExternDataFields(input: Tokens): Tokens {
                         }
                     }
                 }
+            }
+            // 集合/Option/泛型类的类型实参也要入队（如 ArrayList<Plain>、?Plain、Wrap<Option<Plain>>）
+            for (arg in ref.typeArgs) {
+                for (sub in scanTypeNames(arg)) {
+                    processTypeRef(sub)
+                }
+            }
+        }
+        for (field in fields) {
+            for (ref in scanTypeNames(field.typeTokens.toString())) {
+                processTypeRef(ref)
             }
         }
     }
@@ -1087,7 +1114,8 @@ private func captureAngleGroup(text: String, start: Int64): (String, Int64) {
 
 private func scanTypeNames(typeText: String): ArrayList<TypeNameRef> {
     let result = ArrayList<TypeNameRef>()
-    let chars = typeText.toArray()
+    let text = typeText.replace(" ", "").replace("\t", "").replace("\n", "").replace("\r", "")
+    let chars = text.toArray()
     var i = 0
     while (i < chars.size) {
         let c = chars[i]
@@ -1098,7 +1126,7 @@ private func scanTypeNames(typeText: String): ArrayList<TypeNameRef> {
                 i++
             }
             let chain = ArrayList<String>()
-            chain.add(typeText[start .. i])
+            chain.add(text[start .. i])
             var hasScope = false
             while (i < chars.size) {
                 if (i + 1 < chars.size && chars[i] == b':' && chars[i + 1] == b':') {
@@ -1115,14 +1143,14 @@ private func scanTypeNames(typeText: String): ArrayList<TypeNameRef> {
                     while (i < chars.size && isIdentPart(chars[i])) {
                         i++
                     }
-                    chain.add(typeText[s2 .. i])
+                    chain.add(text[s2 .. i])
                 } else {
                     break
                 }
             }
             let args = ArrayList<String>()
             if (i < chars.size && chars[i] == b'<') {
-                let (argText, next) = captureAngleGroup(typeText, i)
+                let (argText, next) = captureAngleGroup(text, i)
                 i = next
                 for (part in splitTopLevel(argText, b',')) {
                     let trimmed = part.trimAscii()

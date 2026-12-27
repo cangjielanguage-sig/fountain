@@ -178,4 +178,38 @@ public class ExternDataObject<T> <: SimpleDataObject & Collection<(String, Data)
         where S <: ObjectData<S> {
         populate(DataObject<S>(src), flag: flag)
     }
+
+    /** 将 Option<T> 转为 Data：None 为 DataNone，Some(v) 为 v 的数据表示（普通类递归为 DataDict）。 */
+    public static func optionToData(value: Option<T>): Data {
+        ExternDynamicConvert.valueToDataTyped(value, TypeInfo.of<Option<T>>())
+    }
+
+    /** 从 Data 还原 Option<T>：DataNone 得 None，其余与 populate(src) 相同。 */
+    public static func populateOption(src: Data, flag!: DataConversionFlag = DEFAULT_DATA_FLAG): ?Option<T> {
+        match (ExternDynamicConvert.dataToValue(src, TypeInfo.of<Option<T>>(), flag)) {
+            case Some(v) =>
+                match (v as Option<T>) {
+                    case Some(o) => Some<Option<T>>(o)
+                    case None => None<Option<T>>
+                }
+            case None => None<Option<T>>
+        }
+    }
+
+    /** Option 目标重载：Some 目标原地填充；DataNone 在未设置 IGNORE_NONE 时返回 None；新建 Some 需 T 有无参构造。 */
+    public static func populate(src: Data, target: Option<T>, flag!: DataConversionFlag = DEFAULT_DATA_FLAG): ?Option<T> {
+        match (target) {
+            case Some(existing) =>
+                if (src is DataNone) {
+                    if ((flag & IGNORE_NONE) == 0) {
+                        return Some<Option<T>>(None<T>)
+                    }
+                    return Some<Option<T>>(target)
+                }
+                let targetData = ExternDataObject<T>(existing)
+                ExternDataSupport.populatePlain(targetData.classInfo, existing, src, flag)
+                Some<Option<T>>(target)
+            case None => populateOption(src, flag: flag)
+        }
+    }
 }

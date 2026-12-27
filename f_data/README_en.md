@@ -342,44 +342,138 @@ with `DEEP` set, or when no zero-argument constructor exists, it creates a new i
 ### Field rules and limitations
 
 - **Only public instance member variables / properties declared by the instance's runtime type are supported** (including `public mut prop`): private, `internal`, `protected` and static members are invisible; `let` and read-only properties are readable but not writable (writes follow the "missing field" rule governed by `IGNORE_FIELD_NOT_FOUND`).
-  - **Inherited members are not supported**: `std.reflect` reads/writes require the instance's runtime type to equal the declaring type, so base-class member info cannot operate on a subclass instance (probe result: `IllegalTypeException`). A subclass instance therefore exposes only the public members declared directly on its class; this is the main difference from `@DataAssist[fields]`. Use `@DataAssist[fields]` when inherited members are needed.
+  - **Reflection fallback does not support inherited members**: `std.reflect` reads/writes require the instance's runtime type to equal the declaring type, so base-class member info cannot be applied to a subclass instance directly (probe result: `IllegalTypeException`). Without registered accessors, a plain class instance exposes only the public members declared on its own class; once accessors are registered by `@ExternDataFields` (`ExternFields` prefers registered accessors), all ancestor fields are covered.
 - `@FieldAlias` aliases work, and `@Validator` annotations with `IGNORE_VALIDATION` / `IGNORE_NOT_MATCHED_VALIDATION` behave as in `MutableField.set`.
-- A field type must be one of: a type implementing `DataFields<FieldType>` (numbers, `String`, `Bool`, `DateTime`, `Duration`, `Unit`, `Option<T>`, `Array<T>` / `ArrayList<T>` / `HashMap` and other containers, `@DataAssist[fields]` classes, ...); or a plain class that does not implement `DataFields` (recursive: reading produces a `DataDict`; writing fills an existing field instance in place, otherwise creates one via a public zero-argument constructor).
+- A field type must be one of: a type implementing `DataFields<FieldType>` (numbers, `String`, `Bool`, `DateTime`, `Duration`, `Unit`, `Option<T>`, `Array<T>` / `ArrayList<T>` / `HashMap` and other containers, `@DataAssist[fields]` classes, ...); or a plain class that does not implement `DataFields` (recursive: reading produces a `DataDict`; writing fills an existing field instance in place, otherwise creates one via a public zero-argument constructor); or such plain classes nested in `Option` / `Array` / `ArrayList` / `LinkedList` / `HashSet` / `TreeSet` / `LinkedHashSet` / `HashMap` / `LinkedHashMap` / `TreeMap` / `ConcurrentHashMap` at any depth (converted recursively by `ExternDataObject`; elements need not implement `DataFields`).
+- `ExternDataObject<T>` provides `Option` overloads: `optionToData(Option<T>)`, `populateOption(Data, flag)`, and `populate(Data, Option<T>, flag)`; `DataNone` writes `None` unless `IGNORE_NONE` is set, in which case it is ignored as before.
 - Automatic creation (`populate(src)` / `dataCreator()`) requires a **public zero-argument constructor**, otherwise `DataException` is thrown; `populate(src, target)` works with an existing instance. Non-class targets are rejected with `DataException`.
 - `ExternDataObject<T>` implements `SimpleDataObject & Collection<(String, Data)> & NamedData` (hence `Data` / `ToData`): `toData()` returns itself (same as `DataObject<T>`), and `toJson(eo)` / `JsonValue.from(eo.toData())` produce a JSON object directly; `populate` accepts `Data` (`DataObject` / `ExternDataObject` / `DataDict` / `DataJsonObject` / `DataAny`, ...) and `S <: ObjectData<S>` (`@DataAssist[fields]` instances).
-- Not supported: inherited members, cyclic object graphs, `tryParse` / `parse` (depend on `Parsable<T>`), the `populate(src, map)` Map-export overloads; automatic `DataTypeRegistry` registration is likewise not done for `ExternDataObject`.
-- Source: `src/base/ExternDataRuntime.cj`, `src/base/ExternDataObject.cj`; tests: `src/test/ExternDataObject_test.cj`.
+- Not supported: inherited members without registered accessors, cyclic object graphs, `tryParse` / `parse` (depend on `Parsable<T>`), the `populate(src, map)` Map-export overloads; automatic `DataTypeRegistry` registration is likewise not done for `ExternDataObject`.
+- Source: `src/base/ExternDataRuntime.cj`, `src/base/ExternDataObject.cj`, `src/base/ExternDataContainer.cj`; tests: `src/test/ExternDataObject_test.cj`, `src/test/ExternDataFields_test.cj`.
 
 
 ## `@ExternDataFields`: generate Extern field accessors for dependency classes
 
-Generates Extern data-access capability for **classes in dependency packages** (path/git/central-repository dependencies that may not use f_data) without modifying dependency sources and without interface `extend` on dependency classes (Cangjie forbids orphan interface extensions).
+Generates Extern data-access capability for **classes in dependency packages** (path/git/central-repository dependencies that may not use f_data) without modifying dependency sources and without interface `extend` on dependency classes (Cangjie forbids orphan interface extensions). `@ExternDataFields` is a **non-attribute macro** that decorates no declaration; at file top level it expands to `ExternDataRegistry.register(...)` statements.
 
-In a project using f_data, import the target types first and call the non-attribute macro at file top level:
+### Invocation and pattern syntax
+
+In a project using f_data, import the target types together with nested types / generic type arguments used by their fields, then invoke the macro at file top level:
 
 ```cj
 import fountain::f_data.*
 import fountain::f_data.macros.ExternDataFields
-import org::mod.pkg.ClassName        // import target types first
+import org::mod.pkg.ClassName
+import org::mod.pkg.PlainLeaf
+import org::mod.pkg.PlainGeneric
 
 @ExternDataFields(
-    org::mod.pkg.ClassName
-    org::mod.pkg.*
-    org::mod.pkg.{ClassName1, Class2}
-    org::mod.pkg.Box<Int64>        // concrete generic instantiation
-    mod.pkg.ClassName              // module without organization
+    org::mod.pkg.ClassName                         // single class
+    org::mod.pkg.*                                 // wildcard: non-generic classes only (generic classes are skipped)
+    org::mod.pkg.{ClassName1, Class2}              // multiple classes in one package
+    org::mod.pkg.Box<Int64>                        // concrete generic instantiation
+    org::mod.pkg.Pair<String, PlainLeaf>           // multiple type arguments; args may be plain classes / other generics
+    org::mod.pkg.Outer<org::mod.pkg.Inner<Int64>>  // arbitrarily nested generics
+    mod.pkg.ClassName                              // module without organization (dependency key has no `::`)
+    mod.pkg.KeyPool<String, PlainLeaf>             // unorganized generic module
 )
-
-public func demo(obj: ClassName): Int64 {
-    let eo = ExternDataObject<ClassName>(obj)   // use via ExternDataObject
-    eo.set("field", 1.toData())
-    eo.get<Int64>("field", DEFAULT_DATA_FLAG) ?? 0
-}
 ```
 
-At expansion the macro reads the project `cjpm.toml` `[dependencies]`, resolves module sources (`~/.cjpm/cangjie-repo.toml`, default `~/.cjpm`; path dependencies directly; git dependencies under `${p}/git` with `git clone` when absent; central repository dependencies from the cached `source` tree or downloaded through `f_cjrepo.client` and unpacked with `stdx.compress.tar`), parses target classes with `std.ast` (non-class targets report `diagReport(ERROR)` and throw), recursively queues field types that are not built-in/std containers or `Option`, collects public instance fields/properties of the target class and all ancestors, and emits `ExternFieldAccessor` registrations via `ExternDataRegistry.register`. `ExternDataObject` / `ExternDataRuntime` consume the registered accessors through `Extern<ExternDataRuntime>`, covering inherited fields without the reflection type-check limitation.
+- Patterns are separated by newlines or top-level commas; brace groups use commas; angle brackets are depth-tracked, so commas and package qualifiers inside type arguments never split a pattern.
+- Generic classes require **concrete type arguments**: a bare generic pattern, type arguments on a non-generic class, or an arity mismatch reports `diagReport(ERROR)` and throws `DataException`; `pkg.*` skips generic classes (list concrete instantiations explicitly when needed).
+- `org::mod` is the module (`"org::mod"` key under `[dependencies]` in `cjpm.toml`); a module without organization uses the key `"mod"` and is written `mod.pkg.Class`. Matched targets must be class declarations in module sources; non-class targets report `diagReport(ERROR)` and throw at expansion.
+- Generated code uses **simple class names** (package prefixes are stripped from type arguments), so the calling file must import the target classes and every class referenced by nested types / generic arguments.
 
-Limitations: the calling file must import target types and field type names; generic classes must be given with concrete type arguments (e.g. `Box<Int64>`), and type parameters in field types are substituted before registering each instantiation; public instance members only; a no-arg constructor is needed for `populate(src)` / `dataCreator` (`populate(src, target)` does not require it).
+### Automatic queueing and inherited fields
+
+The macro parses the current and dependency module sources with `std.ast`, enqueues matched classes in an `ArrayQueue`, and recursively processes:
+
+- Public instance variables, `mut prop`, read-only `prop` / `let` members of the target class and **all ancestors** (read-only members get read-only accessors).
+- Classes referenced by field types: built-in/primitive types, `String`, `DateTime`, `Duration`, `Data*`, etc. are excluded; classes from dependency modules and from the target class's own module are queued.
+- Type arguments of `Option<T>` and collection fields (`Array` / `ArrayList` / `LinkedList` / `HashSet` / `TreeSet` / `LinkedHashSet` / `HashMap` / `LinkedHashMap` / `TreeMap` / `ConcurrentHashMap`) are scanned recursively and queued; generic class member fields are scanned after substituting type parameters (e.g. `ArrayList<T>` in `PlainGeneric<PlainLeaf>` becomes `ArrayList<PlainLeaf>`).
+- Plain classes used as the inner type of `Option<T>`, collection elements, or generic arguments are queued and registered the same way: for fields `var maybe: ?PlainLeaf`, `var map: HashMap<String, ArrayList<PlainLeaf>>`, `var box: PlainGeneric<PlainLeaf>`, listing only the outer `PlainCollection` auto-discovers and registers `PlainLeaf` and `PlainGeneric<PlainLeaf>`, including ancestor fields such as `PlainLeafBase`.
+- These plain classes / generic instantiations may also be listed explicitly in `@ExternDataFields(...)`; explicit listing and auto-queueing are unioned (`visited` deduplicates).
+- When a simple class name in a field is not found in the target module or already resolved modules, the macro tries resolving the remaining `cjpm.toml` dependency modules to locate it.
+- Only classes with registered `@ExternDataFields` accessors expose ancestor fields; without registration `ExternDataObject` falls back to reflection and only sees public members declared on the runtime type itself.
+
+### Dependency source resolution
+
+At expansion the macro finds `cjpm.toml` upward from the current directory and reads `[dependencies]`:
+
+- Path dependencies `{ path = ... }` are located directly.
+- Git dependencies `{ git = ..., branch/tag/commitId = ... }` reuse an existing checkout (`${cache}/git/<name>@<org>` or `${cache}/git/<name>` without organization, or cjpm's own `${cache}/git/<name>/<commit>/cjpm.toml`); otherwise they run `git clone` and check out `commitId` when specified.
+- Central-repository dependencies (version string or `{ version = ... }`): look up `${cache}/repository/home-<hash>/source/<org>/<name>-<version>` first; when absent, `f_cjrepo.client.CentralRepoClient` downloads the index and artifact, verifies SHA-256, and `stdx.compress.tar.TarGzip` extracts it into the cache.
+- The dependency source root comes from the dependency `cjpm.toml` `[package]` (`name` / `organization` / `src-dir`).
+
+The cache path, registry and token come from `~/.cjpm/cangjie-repo.toml` (`[repository.cache].path`, `[repository.home].registry` / `token`; default `~/.cjpm`). Deleting the downloaded / cloned / extracted cache directories makes the next expansion download them again.
+
+### Usage examples
+
+Cross-module and third-party dependencies (path / central repository / git):
+
+```cj
+// cjpm.toml:
+// "crosstest::mod_a" = { path = "../mod_a" }
+// "ystyle::dlopen" = "0.1.0"
+// "pool24cj" = { git = "https://gitcode.com/cangjie-fountain/pool4cj.git" }
+import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
+import crosstest::mod_a.model.*
+import ystyle::dlopen.DynamicLibraryException
+import pool24cj.*
+
+@ExternDataFields(
+    crosstest::mod_a.model.Person
+    crosstest::mod_a.model.WrapItem<Int64>
+    crosstest::mod_a.model.WrapItem<String>
+    ystyle::dlopen.DynamicLibraryException
+    pool24cj.KeyPoolBuilder<String, crosstest::mod_a.model.Person>
+)
+
+let eo = ExternDataObject<Person>(person)
+eo.set("age", 31.toData())
+let age: ?Int64 = eo.get<Int64>("age", DEFAULT_DATA_FLAG)
+```
+
+Plain classes that do not use f_data as fields (including `Option` / collections / nested generics):
+
+```cj
+// PlainLeaf <: PlainLeafBase; PlainGeneric<T> has ArrayList<T>;
+// PlainCollection has ?PlainLeaf / ArrayList<PlainLeaf> / Array<PlainLeaf> /
+// HashMap<String, PlainLeaf> / ArrayList<ArrayList<PlainLeaf>> /
+// ?ArrayList<PlainLeaf> / PlainGeneric<PlainLeaf> / ?PlainGeneric<PlainLeaf>
+@ExternDataFields(
+    fountain::f_data.test.enclavefixture.PlainCollection
+)
+
+let holder = PlainCollection()
+let eo = ExternDataObject<PlainCollection>(holder)
+let json = toJson(eo)
+let copy = ExternDataObject<PlainCollection>.populate(JsonValue.fromStr(json).toData()).getOrThrow()
+// PlainLeaf and PlainGeneric<PlainLeaf> are auto-queued from field types; PlainLeafBase fields are copied too
+```
+
+Field read/write semantics and `Option` overloads:
+
+- Field `?T`: `None` reads as `DataNone`; `Some(v)` reads as the data representation of `v` (`DataDict` recursively when `v` is a plain class). On write, `DataNone` writes back `None` when `IGNORE_NONE` is not set, and is ignored when set. Plain objects, `Option`, collections and nested generics compose recursively to any depth.
+- Collections read as `Iterable<Data>` (`DataList` or the existing `DataCollection`), maps read as `Iterable<(Data, Data)>` (`DataTuples` or `DataMap`); they convert to/from JSON arrays/objects.
+- `ExternDataObject<T>` provides `Option` overloads:
+
+```cj
+let od: Data = ExternDataObject<PlainLeaf>.optionToData(Some<PlainLeaf>(leaf))
+let back: Option<PlainLeaf> = ExternDataObject<PlainLeaf>.populateOption(od).getOrThrow()
+let target = PlainLeaf()
+ExternDataObject<PlainLeaf>.populate(od, Some<PlainLeaf>(target))   // populate an existing Some instance in place
+```
+
+### Limitations
+
+- The calling file must import target types and every nested type / generic argument name.
+- Generic classes must be given with concrete type arguments (e.g. `Box<Int64>`); `pkg.*` matches only non-generic classes.
+- Public instance members only; automatic instance creation (`populate(src)`, `dataCreator()`, creating new elements when writing containers/`Option`) requires a public no-arg constructor; `populate(src, target)` / `populate(src, Option<T>)` can reuse existing instances.
+- Cyclic object graphs are unsupported; no interface `extend` is emitted and no `tryParse` / `parse` is provided.
+- Field types referenced in ancestor closures must be importable in the calling file's scope.
+- Dependency source caches can be deleted directly to force re-download.
 
 ## Data validation
 
@@ -1056,10 +1150,13 @@ During the execution of server business logic, executing `BreakingCommand.new(va
 - The 9 test files under `src/path/` are published with the package (`include = ["src","doc"]` in `cjpm.toml`).
 - **Outdated document**: many "Missing" items in `doc/RFC9535_GAPS.md` are actually implemented (`count/value` comparison inside filters,
   I-JSON validation, object/array structural equality, `in [null]`); `doc/RFC9535_COVERAGE.md` and the source code are authoritative.
-- **Equality semantics (since 2026-10-15)**: the per-field equality generated by `@DataAssist[equal]` treats a field that is not
+- **Equality semantics (since 2026-10-15; ordinary path restored 2026-12-27)**: the per-field equality generated by `@DataAssist[equal]` treats a field that is not
   comparable (its type implements neither `Equatable` nor `Comparable`) as **reference equality** — the same instance is equal,
   different instances are not — instead of silently reporting equality; the `hashCode` fast path still returns `true` when no hash
-  can be computed (it is not a disproof). See `doc/REVIEW_2026-10-15.md` §5.1 for the background and impact.
+  can be computed (it is not a disproof). For classes with both `equal` and `compare`, the macro again generates non-modal
+  `==` / `!=` that call `f_data_hash_eq` and `f_data_eq` per field (with the `refEq` fallback above), so they are no longer
+  misclassified as equal by `LocalComparable`'s `compare == EQ`; `localEq` / `localCompare` only serve local views.
+  See `doc/REVIEW_2026-10-15.md` §5.1 for the background and impact.
 - **Top-level `@` path**: the validity check of `DataPath` also accepts a top-level `@` / `@.` / `@[` (inner filter compilation
   relies on it), so it is no longer "valid only inside a filter". See `doc/REVIEW_2026-10-15.md` for the review and fix list.
 
