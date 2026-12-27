@@ -532,6 +532,28 @@ public class ClusterClient {
         throw RedisErrorException("unsupported cluster shard for broadcast")
     }
 
+    /** 当前槽表包含的全部主节点（字典序；供集群级扫描型命令使用）。 */
+    func masterNodes(): ArrayList<String> {
+        let order = ArrayList<String>()
+        synchronized(mutex) {
+            for (n in slotTable.load().allNodes()) {
+                order.add(n)
+            }
+        }
+        var i = 1
+        while (i < order.size) {
+            let v = order[i]
+            var j = i - 1
+            while (j >= 0 && order[j] > v) {
+                order[j + 1] = order[j]
+                j -= 1
+            }
+            order[j + 1] = v
+            i += 1
+        }
+        return order
+    }
+
     public func isClosed(): Bool {
         return closed.load()
     }

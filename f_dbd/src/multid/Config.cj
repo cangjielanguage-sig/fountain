@@ -41,6 +41,8 @@ protected struct MultiDConfig {
     static const CONNECT_TIMEOUT: String = 'multidbm_databasePoolConnectTimeout'
     static const MAX_WAITING: String = 'multidbm_databasePoolMaxWaiting'
     static const CHECK_SQL: String = 'multidbm_databasePoolCheckSql'
+    static const NODE_CHECK_INTERVAL: String = 'multidbm_nodeCheckInterval'
+    static const NODE_CHECK_TIMEOUT: String = 'multidbm_nodeCheckTimeout'
 
     /**
      * 负载均衡算法名（`random` / `roundrobin`）。
@@ -140,6 +142,28 @@ protected struct MultiDConfig {
             'select 1'
         } else {
             sql
+        }
+    }
+
+    /** 节点健康探活周期（毫秒，默认 5000）；非法或非正数回落默认值。 */
+    public static func getNodeCheckInterval(): Duration {
+        positiveMillisOf(NODE_CHECK_INTERVAL, 5000)
+    }
+
+    /** 单次节点探活建链 `PING` 超时（毫秒，默认 1000）；非法或非正数回落默认值。 */
+    public static func getNodeCheckTimeout(): Duration {
+        positiveMillisOf(NODE_CHECK_TIMEOUT, 1000)
+    }
+
+    private static func positiveMillisOf(key: String, fallback: Int64): Duration {
+        match (Config.getValue<Int64>(key)) {
+            case Some(value) =>
+                if (value > 0) {
+                    Duration.millisecond * value
+                } else {
+                    Duration.millisecond * fallback
+                }
+            case None => Duration.millisecond * fallback
         }
     }
 

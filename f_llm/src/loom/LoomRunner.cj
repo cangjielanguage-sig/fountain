@@ -117,42 +117,81 @@ public class LoomRunner {
      * @return 最后一个步骤产出的事件（名字为步骤 id）
      */
     public func run(plan: FlowPlan, host: LoomHost, input: Event, parallel!: Bool = false,
-        skills!: Array<String> = Array<String>()): Event {
+        skills!: Array<String> = Array<String>(), allowedTools!: ?HashSet<String> = None,
+        limits!: ?LoomExecutionLimits = None, observer!: ?LoomExecutionObserver = None,
+        timeoutMs!: ?Int64 = None): Event {
         plan.validate()
         let order = topologicalOrder(plan)
         if (order.isEmpty()) {
             throw LoomException('loom plan has no steps to run')
         }
         let steps = compiler.compileSteps(plan)
-        runCompiled(plan, steps, host, input, parallel: parallel, skills: skills)
+        runCompiled(plan, steps, host, input, parallel: parallel, skills: skills, allowedTools: allowedTools,
+            limits: limits, observer: observer, timeoutMs: timeoutMs)
     }
 
-    /** 用已编译好的步骤闭包执行（`LoomProgram` 复用，避免重复编译） */
+    /** 用已编译好的步骤闭包执行（`LoomProgram` 复用，避免重复编译）；timeoutMs 到点有界返回 */
     public func runCompiled(plan: FlowPlan, steps: HashMap<String, (Event) -> Event>, host: LoomHost, input: Event,
-        parallel!: Bool = false, skills!: Array<String> = Array<String>()): Event {
-        let order = topologicalOrder(plan)
-        let successors = successorsOf(plan)
-        let barrier = JoinBarrier(indegreesOf(plan))
-        let record = LastEventBox()
-        let tag = nextTag(plan.name)
-
-        let bodies = HashMap<String, (Event) -> Event>()
-        let producing = HashMap<String, Array<String>>()
-        for (id in order) {
-            let compiled = match (steps.get(id)) {
-                case Some(value) => value
-                case None => throw LoomException('loom step is not compiled: ${id}')
-            }
-            let next = successors.get(id) ?? ArrayList<String>()
-            let sink = next.isEmpty()
-            producing[id] = if (sink) {
-                [EventType.End.toString()]
-            } else {
-                next.toArray()
-            }
-            bodies[id] = bodyOf(id, next, sink, compiled, barrier, record)
+        parallel!: Bool = false, skills!: Array<String> = Array<String>(),
+        allowedTools!: ?HashSet<String> = None, limits!: ?LoomExecutionLimits = None,
+        observer!: ?LoomExecutionObserver = None, timeoutMs!: ?Int64 = None): Event {
+        match (timeoutMs) {
+            case Some(ms) =>
+                let waitMs = if (ms < 0) {
+                    0
+                } else {
+                    ms
+                }
+                let handle = startHandle(plan, steps, host, input, parallel: parallel, skills: skills,
+                    allowedTools: allowedTools, limits: limits, observer: observer)
+                match (handle.wait(timeoutMs: waitMs)) {
+                    case Some(event) => return event
+                    case None =>
+                        handle.cancel()
+                        throw LoomException('loom flow timeout: ${plan.name} after ${waitMs}ms')
+                }
+            case None => ()
         }
+        let execution = prepareExecution(plan, host, input, skills: skills, allowedTools: allowedTools,
+            limits: limits, observer: observer)
+        executeWith(plan, steps, execution, input, parallel: parallel)
+    }
 
+    /** 异步执行句柄：驱动线程运行流程，支持外部 cancel 与限时 wait */
+    public func runHandle(plan: FlowPlan, host: LoomHost, input: Event, parallel!: Bool = false,
+        skills!: Array<String> = Array<String>(), allowedTools!: ?HashSet<String> = None,
+        limits!: ?LoomExecutionLimits = None, observer!: ?LoomExecutionObserver = None): LoomExecutionHandle {
+        plan.validate()
+        let order = topologicalOrder(plan)
+        if (order.isEmpty()) {
+            throw LoomException('loom plan has no steps to run')
+        }
+        let steps = compiler.compileSteps(plan)
+        startHandle(plan, steps, host, input, parallel: parallel, skills: skills, allowedTools: allowedTools,
+            limits: limits, observer: observer)
+    }
+
+    private func startHandle(plan: FlowPlan, steps: HashMap<String, (Event) -> Event>, host: LoomHost,
+        input: Event, parallel!: Bool, skills!: Array<String>, allowedTools!: ?HashSet<String>,
+        limits!: ?LoomExecutionLimits, observer!: ?LoomExecutionObserver): LoomExecutionHandle {
+        let execution = prepareExecution(plan, host, input, skills: skills, allowedTools: allowedTools,
+            limits: limits, observer: observer)
+        let handle = LoomExecutionHandle(execution)
+        spawn { =>
+            try {
+                let event = executeWith(plan, steps, execution, input, parallel: parallel)
+                handle.complete(Some(event), None)
+            } catch (error: Exception) {
+                handle.complete(None, Some(error))
+            }
+        }
+        handle
+    }
+
+    /** 解析 persona/skills/policy 并 pin 进本次执行的上下文（不触碰进程级 legacy 槽位） */
+    private func prepareExecution(plan: FlowPlan, host: LoomHost, input: Event, skills!: Array<String>,
+        allowedTools!: ?HashSet<String>, limits!: ?LoomExecutionLimits,
+        observer!: ?LoomExecutionObserver): LoomExecution {
         // 计划指定的「人格/提示词」：先按提示词名查库，查不到就当字面文本；
         // persona 为空时回落到该用户 character 里记录的 key
         // 人格归属独立于记忆策略：装了就用人格作用域，没装才回落策略里的 userId
@@ -190,9 +229,6 @@ public class LoomRunner {
                 '${persona}\n\n${extra}'
             }
         }
-        if (!persona.isEmpty()) {
-            LoomHostApi.setPersona(persona)
-        }
         // 技能：显式给了标题就按标题加载；没给就按任务描述自动挑（SkillCatalog）
         let policy = LoomMemoryPolicy.effective()
         let taskText = taskTextOf(plan, input)
@@ -210,51 +246,102 @@ public class LoomRunner {
             }
             skillBlock = resolveSkills(hints)
         }
-        if (!skillBlock.isEmpty()) {
-            LoomHostApi.setSkills(skillBlock)
-        }
+        // vharness：一次执行一个上下文，启动时 pin 住人格/技能/策略/白名单/预算
+        let execution = LoomExecution(LoomExecutionContext.allocateId(), plan.name, host, persona: persona,
+            skills: skillBlock, policy: policy, allowedTools: allowedTools, limits: limits, observer: observer)
         if (policy.enabled) {
-            LoomContextLog.begin()
+            execution.beginLog()
         }
-        LoomHostApi.bind(host)
-        let outcome = OutcomeBox()
+        execution
+    }
+
+    /** 用给定执行上下文驱动整条流程（同步/并行共用；负责失败收敛、记忆提炼与观察者通知） */
+    private func executeWith(plan: FlowPlan, steps: HashMap<String, (Event) -> Event>, execution: LoomExecution,
+        input: Event, parallel!: Bool): Event {
+        let order = topologicalOrder(plan)
+        let successors = successorsOf(plan)
+        let barrier = JoinBarrier(indegreesOf(plan))
+        let record = LastEventBox()
+        let tag = nextTag(plan.name)
+
+        let bodies = HashMap<String, (Event) -> Event>()
+        let producing = HashMap<String, Array<String>>()
+        for (id in order) {
+            let compiled = match (steps.get(id)) {
+                case Some(value) => value
+                case None => throw LoomException('loom step is not compiled: ${id}')
+            }
+            let next = successors.get(id) ?? ArrayList<String>()
+            let sink = next.isEmpty()
+            producing[id] = if (sink) {
+                [EventType.End.toString()]
+            } else {
+                next.toArray()
+            }
+            bodies[id] = bodyOf(id, next, sink, compiled, barrier, record, execution)
+        }
+
+        var outcome = 'success'
         try {
             if (parallel) {
-                runAsync(plan, order, bodies, producing, tag, input)
+                runAsync(plan, order, bodies, producing, tag, input, execution)
             } else {
                 runSync(plan, order, bodies, producing, tag, input)
             }
+            match (execution.firstError()) {
+                case Some(error) => throw error
+                case None => ()
+            }
+            if (execution.isCancelled()) {
+                throw LoomException('loom flow cancelled: ${plan.name}')
+            }
         } catch (error: Exception) {
-            // 失败的流程也要留下经验：先记结果，再原样抛回调用方
-            outcome.value = 'failed'
+            outcome = execution.outcome()
+            if (outcome == 'success') {
+                outcome = 'failed'
+            }
             throw error
         } finally {
-            // 先取快照并关闭记录，再解绑——提炼阶段自己发的模型请求不会被记进来
-            let turns = LoomContextLog.snapshot()
-            LoomContextLog.clear()
-            LoomHostApi.unbind()
-            LoomHostApi.clearPersona()
-            LoomHostApi.clearSkills()
-            if (policy.enabled && !turns.isEmpty()) {
-                try {
-                    let written = LoomMemoryExtractor.extract(plan.name, turns, host, policy, outcome: outcome.value)
-                    if (written == 0 && policy.enabled) {
-                        // 提炼「成功但一条没写」是最难查的静默失败：留一条 warn 便于定位
-                        LoggerFactory
-                            .getLogger<LoomRunner>()
-                            .warn('loom extract wrote nothing: flow=${plan.name}, turns=${turns.size}')
-                    }
-                } catch (error: Exception) {
-                    // 记忆提炼失败不影响流程结果，但必须留痕
-                    LoggerFactory
-                        .getLogger<LoomRunner>()
-                        .warn('loom extract failed: flow=${plan.name}, ${error.message}')
-                }
-            }
+            finishExecution(plan, execution, outcome)
         }
         match (record.get()) {
             case Some(event) => event
             case None => DummyEvent.instance
+        }
+    }
+
+    /** 收尾：快照并关闭上下文日志 → 提炼记忆/经验 → 通知可选观察者（观察者失败不影响流程） */
+    private func finishExecution(plan: FlowPlan, execution: LoomExecution, outcome: String): Unit {
+        let turns = execution.snapshotTurns()
+        execution.closeLog()
+        let policy = execution.policy
+        let host = execution.host
+        if (policy.enabled && !turns.isEmpty()) {
+            try {
+                let written = LoomMemoryExtractor.extract(plan.name, turns, host, policy, outcome: outcome)
+                if (written == 0 && policy.enabled) {
+                    // 提炼「成功但一条没写」是最难查的静默失败：留一条 warn 便于定位
+                    LoggerFactory
+                        .getLogger<LoomRunner>()
+                        .warn('loom extract wrote nothing: flow=${plan.name}, turns=${turns.size}')
+                }
+            } catch (error: Exception) {
+                // 记忆提炼失败不影响流程结果，但必须留痕
+                LoggerFactory
+                    .getLogger<LoomRunner>()
+                    .warn('loom extract failed: flow=${plan.name}, ${error.message}')
+            }
+        }
+        match (execution.observer) {
+            case Some(observer) =>
+                try {
+                    observer.onComplete(execution.summary())
+                } catch (error: Exception) {
+                    LoggerFactory
+                        .getLogger<LoomRunner>()
+                        .warn('loom observer failed: flow=${plan.name}, ${error.message}')
+                }
+            case None => ()
         }
     }
 
@@ -290,7 +377,7 @@ public class LoomRunner {
     }
 
     private func runAsync(plan: FlowPlan, order: ArrayList<String>, bodies: HashMap<String, (Event) -> Event>,
-        producing: HashMap<String, Array<String>>, tag: String, input: Event): Unit {
+        producing: HashMap<String, Array<String>>, tag: String, input: Event, execution: LoomExecution): Unit {
         ensureAsyncDispatcher()
         let flow = AsyncFlow(category: 'loom', tag: tag)
         flow.registerStart(order[0])
@@ -299,12 +386,13 @@ public class LoomRunner {
         }
         flow.registerEnd()
         try {
-            let waiter = match (input as DataEvent) {
-                case Some(event) => flow.start(event.data)
-                case None => flow.start(input)
+            match (input as DataEvent) {
+                case Some(event) => let _ = flow.start(event.data)
+                case None => let _ = flow.start(input)
             }
-            // 异步派发需要显式等待结束（EndExecutor 由 sink 步骤的 End 事件触发）
-            waiter.get()
+            // 用本执行自己的结束闸门等待 sink 的 End 或墓碑传播终点：
+            // 不再依赖 AsyncDispatcher 的全局 get（weakref/共享条件变量在多流程下会串扰）
+            execution.waitEnded()
         } finally {
             release(flow)
         }
@@ -330,22 +418,82 @@ public class LoomRunner {
         }
     }
 
-    /** 单步骤的任务体：屏障 → 执行 → 按边改写事件名 */
+    /** 失败/取消的墓碑沿出边传播：后继先被标记 blocked，汇聚屏障仍能结算 */
+    private static func propagateBlocked(e: Event, next: ArrayList<String>, sink: Bool,
+        execution: LoomExecution): Event {
+        if (sink) {
+            execution.markEnded()
+            return DataEvent(eventType: EventType.End, category: e.category, tag: e.tag, name: EventType
+                .End
+                .toString(), data: '')
+        }
+        for (target in next) {
+            execution.markBlocked(target)
+        }
+        if (next.size == 1) {
+            return DataEvent(eventType: EventType.Task, category: e.category, tag: e.tag, name: next[0], data: '')
+        }
+        let events = ArrayList<Event>()
+        for (target in next) {
+            events.add(
+                DataEvent(eventType: EventType.Task, category: e.category, tag: e.tag, name: target, data: ''))
+        }
+        MultiEvent(category: e.category, tag: e.tag, name: EventType.Multi.toString(), events: events)
+    }
+
+    /** 单步骤的任务体：屏障 → 执行 → 按边改写事件名；失败/取消按墓碑传播 */
     private static func bodyOf(id: String, next: ArrayList<String>, sink: Bool, compiled: (Event) -> Event,
-        barrier: JoinBarrier, record: LastEventBox): (Event) -> Event {
+        barrier: JoinBarrier, record: LastEventBox, execution: LoomExecution): (Event) -> Event {
         {
             e: Event =>
                 // 汇聚节点：前驱没到齐就吞掉本次事件（Dummy 会被派发循环跳过）
                 if (!barrier.release(id)) {
                     return DummyEvent.instance
                 }
-                let produced = compiled(e)
-                record.set(produced)
-                let data = match (produced as DataEvent) {
+                if (execution.isCancelled()) {
+                    execution.markStep(id, 'cancelled')
+                    return propagateBlocked(e, next, sink, execution)
+                }
+                if (execution.isBlocked(id)) {
+                    execution.markStep(id, 'skipped')
+                    return propagateBlocked(e, next, sink, execution)
+                }
+                let birth = execution.epoch()
+                LoomExecutionContext.enter(execution, birthEpoch: birth)
+                var failed: ?Exception = None
+                var produced: ?Event = None
+                try {
+                    produced = Some(compiled(e))
+                } catch (error: Exception) {
+                    failed = Some(error)
+                } finally {
+                    LoomExecutionContext.exit()
+                }
+                match (failed) {
+                    case Some(error) =>
+                        if (execution.isCancelled()) {
+                            execution.markStep(id, 'cancelled')
+                        } else {
+                            execution.markStep(id, 'failed')
+                            execution.recordFailure(error)
+                        }
+                        return propagateBlocked(e, next, sink, execution)
+                    case None => ()
+                }
+                if (execution.isCancelled() || execution.epoch() != birth) {
+                    execution.noteDroppedLate()
+                    execution.markStep(id, 'cancelled')
+                    return propagateBlocked(e, next, sink, execution)
+                }
+                let result = produced.getOrThrow()
+                record.set(result)
+                execution.markStep(id, 'ok')
+                let data = match (result as DataEvent) {
                     case Some(event) => event.data
                     case None => ''
                 }
                 if (sink) {
+                    execution.markEnded()
                     DataEvent(eventType: EventType.End, category: e.category, tag: e.tag, name: EventType
                         .End
                         .toString(), data: data)

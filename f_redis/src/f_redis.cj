@@ -14,5 +14,3 @@ See the License for the specific language governing permissions and
 limitations under the License.
  */
 package fountain::f_redis
-
-public let VERSION: String = "1.3.2030"

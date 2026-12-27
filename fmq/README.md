@@ -59,8 +59,27 @@ bash fmq.sh restart   # 先 stop 再 start
 备份载荷携带每组真实位点（`cursors`），恢复时据此不回放已确认消息；备份段按位点与 `segmentedLogTTL`
 一起参与清理，磁盘不会无界增长。`fmq server --help` 打印全部配置项。
 
+## 集群角色、节点监听与故障转移
+
+服务端节点表仍由 `mqClient_hosts` 给出（下标即顺序），每个节点运行 `ClusterCoordinator`：
+
+- **持续监听**：按探测周期（默认 5s，`MQServerOptions.clusterProbeInterval`）主动探测其余全部节点；
+  已判定失效的节点继续每轮探测。连续失败达到阈值（默认 3 次，`clusterFailureThreshold`）才标记失效，
+  一次成功即恢复存活。
+- **主从与任期**：0 号节点在无更高任期信息时初始为主（`term = 1`），其余为从；节点采纳更高任期或
+  同任期更小主下标的状态广播。
+- **自动故障转移**：主节点失效后，存活从节点中下标最小者自动升主（`term + 1`）并广播；其它从节点
+  采纳新主。主节点存活时任意从节点失效不改变角色。
+- **恢复与主从互换**：失效节点恢复后自动采纳当前更高任期与主下标成为从，原主不回切；若原主仍自认主，
+  收到更高任期后降级为从。
+- **先同步后服务**：节点确定角色后须完成数据同步——从当前主定向拉取元数据快照、按最新分配补齐并打开
+  本机队列、刷盘；完成前 `serving = false`，外部业务命令（发布/订阅/消费/确认、管理端注册/注销/统计）
+  返回 `ERROR(INTERNAL, "node not ready: data sync in progress")`，集群控制、元数据复制与备份复制仍放行。
+  同步失败保持门禁并在每个探测周期重试，成功后恢复服务。
+- 集群控制消息复用 `REGISTER` + `MQInternalMessage{kind = "cluster"}`，不新增协议命令号。
+
 `SIGTERM`/`SIGINT` 会触发优雅关闭：退出钩子调用 `MQServer.close()`，按固定顺序释放
-server → 定时器 → 反熵 → 备份 → 清理器 → 消费 → 订阅表 → 备份存储 → `queues.sync` → 队列 →
+server → 定时器 → 反熵 → 集群协调 → 备份 → 清理器 → 消费 → 订阅表 → 备份存储 → `queues.sync` → 队列 →
 死信 → 元数据 → 节点连接；单步失败不影响其它步骤，再次调用 `close()` 只重试失败步骤。
 
 ## local mode 与 `cjLocalRegionMaxSize`
@@ -193,7 +212,8 @@ skippedUnreadable / skippedNoMatch / skippedUnsupported`：
 ## 已知限制
 
 - at-least-once：未确认消息会被重复投递。
-- 无自动故障转移：备份副本只保证落盘，不自动接管。
+- 集群主从是协调层领导者语义：不迁移队列所有权、不做数据重分片，也无多数派仲裁；主节点失效期间
+  其持有队列的写入不会被其它节点接管，网络分区时两侧可能各自认为主。
 - manager 与普通客户端共用 TCP 协议，没有强身份隔离（客户端 API 不提供注册入口）。
 - BODY 为未注册对象类型且存在非空 filter 的活跃订阅时，发布返回 `FILTER_UNSUPPORTED_BODY`
   且不落盘；空 filter 不需要服务端解码 BODY。

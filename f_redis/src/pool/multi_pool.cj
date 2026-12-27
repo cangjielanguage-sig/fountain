@@ -595,6 +595,43 @@ public class MultiPool <: UnavailableSwitch {
         return out
     }
 
+    /**
+     * 按 pattern 逐主批量删除：当前每个主节点按字典序调用其 delKeys 并汇总删除数；
+     * 单主失败不影响其余主，全部尝试后以 BroadcastException 汇总失败。
+     */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        if (scanSize <= 0) {
+            throw RedisErrorException("scanSize must be positive")
+        }
+        if (closed.load()) {
+            throw ConnectionException("multi pool is closed")
+        }
+        let order = sortedNodes()
+        let snap = snapshotPools()
+        var deleted: Int64 = 0
+        let failed = ArrayList<(String, String)>()
+        for (node in order) {
+            try {
+                let p = match (snap.get(node)) {
+                    case Some(x) => x
+                    case None => throw RedisErrorException("node removed during delKeys: " + node)
+                }
+                deleted += p.delKeys(scanSize, pattern)
+            } catch (e: Exception) {
+                failed.add((node, e.message))
+            }
+        }
+        if (failed.size > 0) {
+            let parts = ArrayList<String>()
+            for ((node, msg) in failed) {
+                parts.add(node + "=" + msg)
+            }
+            throw BroadcastException("delKeys failed on ${failed.size} node(s): " +
+                String.join(parts.toArray(), delimiter: "; "))
+        }
+        return deleted
+    }
+
     public func isClosed(): Bool {
         return closed.load()
     }

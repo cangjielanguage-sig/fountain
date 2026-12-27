@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_redis.cluster
 
 import std.collection.{ArrayList, HashMap, HashSet}
+import fountain::f_base.UnsafeData
 import fountain::f_log.*
 import fountain::f_data.json.JsonValue
 import fountain::f_redis.exception.UnavailableNodeException
@@ -24,7 +25,7 @@ import fountain::f_redis.value.*
 
 
 import fountain::f_redis.command.*
-import fountain::f_redis.exception.{AskRedirectException, ConnectionException, MovedRedirectException, RedisErrorException}
+import fountain::f_redis.exception.{AskRedirectException, BroadcastException, ConnectionException, MovedRedirectException, RedisErrorException}
 import fountain::f_redis.ring.externalKeyOfPattern
 
 private let commandLog = LoggerFactory.getLogger('fountain::f_redis.cluster')
@@ -90,6 +91,82 @@ extend ClusterClient <: Command {
             }
         }
         throw RedisErrorException("unreachable")
+    }
+
+    /**
+     * 按 pattern 遍历槽表全部主节点删除：每个主节点用节点级 SCAN 扫本节点键，
+     * 页内键按槽分组（组内按 1000 键/批）经 doExecuteSlot 删除，避免集群多键 DEL 跨槽报 CROSSSLOT；
+     * 单节点失败不中断其余节点，全部尝试后以 BroadcastException 汇总失败。
+     */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        if (scanSize <= 0) {
+            throw RedisErrorException("scanSize must be positive")
+        }
+        if (isClosed()) {
+            throw ConnectionException("cluster client is closed")
+        }
+        let order = masterNodes()
+        var deleted: Int64 = 0
+        let failed = ArrayList<(String, String)>()
+        for (node in order) {
+            try {
+                deleted += delKeysOnNode(node, scanSize, pattern)
+            } catch (e: Exception) {
+                failed.add((node, e.message))
+            }
+        }
+        if (failed.size > 0) {
+            let parts = ArrayList<String>()
+            for ((node, msg) in failed) {
+                parts.add(node + "=" + msg)
+            }
+            throw BroadcastException("delKeys failed on ${failed.size} node(s): " +
+                String.join(parts.toArray(), delimiter: "; "))
+        }
+        return deleted
+    }
+
+    private func delKeysOnNode(node: String, scanSize: Int64, pattern: String): Int64 {
+        let batchLimit: Int64 = 1000
+        let shard = poolForNode(node)
+        var deleted: Int64 = 0
+        var cursor: Int64 = 0
+        while (true) {
+            let (next, keys) = shard.scan(cursor, matchCmdPattern: Some(pattern), count: Some(scanSize), typeCmd: None)
+            let rawKeys = keys.unsafeData()
+            if (rawKeys.size > 0) {
+                let bySlot = HashMap<Int64, ArrayList<String>>()
+                for (k in rawKeys) {
+                    let slot = slotOf(k)
+                    match (bySlot.get(slot)) {
+                        case Some(list) => list.add(k)
+                        case None =>
+                            let list = ArrayList<String>()
+                            list.add(k)
+                            bySlot[slot] = list
+                    }
+                }
+                for ((slot, list) in bySlot) {
+                    let slotKeys = list.unsafeData()
+                    var offset: Int64 = 0
+                    while (offset < slotKeys.size) {
+                        let end = if (offset + batchLimit < slotKeys.size) {
+                            offset + batchLimit
+                        } else {
+                            slotKeys.size
+                        }
+                        let batch = slotKeys[offset..end]
+                        deleted += doExecuteSlot(slot, { s: Command => s.del(batch) })
+                        offset = end
+                    }
+                }
+            }
+            cursor = next
+            if (cursor == 0) {
+                break
+            }
+        }
+        return deleted
     }
 
     public func acl(args: Array<String>): PendingReply {

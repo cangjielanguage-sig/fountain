@@ -49,7 +49,7 @@ public class FileLoggerParams <: BaseLoggerParams<FileLoggerParams> {
         protected let params: RotatableFileParams
     ){
         super(level, pattern)
-        h = HashBuilder().append(level).append(pattern).append(url).append(params).build()
+        h = HashBuilder().append(level.toString()).append(pattern).append(url).append(params).build()
     }
     public operator func ==(that: FileLoggerParams): Bool {
         this.h == that.h && this.level == that.level && this.pattern == that.pattern && 

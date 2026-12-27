@@ -67,7 +67,7 @@ public class UnixDatagramLoggerParams <: BaseLoggerParams<UnixDatagramLoggerPara
         private let bufSize: ?Int64
     ){
         super(level, pattern)
-        h = HashBuilder().append(level).append(pattern).append(path).append(sendTimeout).append(bufSize).build()
+        h = HashBuilder().append(level.toString()).append(pattern).append(path).append(sendTimeout).append(bufSize).build()
     }
     public operator func ==(that: UnixDatagramLoggerParams): Bool {
         this.h == that.h && this.level == that.level && this.pattern == that.pattern && 

@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_llm.loom
 
 import std.collection.*
+import std.sync.*
 import std.time.DateTime
 import fountain::f_llm.channel.*
 import fountain::f_llm.config.LLMConfig
@@ -34,8 +35,9 @@ import fountain::f_llm.store.*
  * 之所以不放进 `StoreWiring`：chat 回调依赖具体的 LLM 客户端与模型配置，
  * 由宿主决定比框架内写死更可控（也便于测试替换）。
  */
-/** 懒建一次的网关持有者：首次 store 调用时建，之后复用 */
+/** 懒建一次的网关持有者：首次 store 调用时建，之后复用（加锁防并发首调建两份） */
 class LoomGatewayHolder {
+    private let mutex = Mutex()
     private var value: ?LoomStoreGateway = None
 
     func get(injected: ?LoomStoreGateway): LoomStoreGateway {
@@ -43,14 +45,22 @@ class LoomGatewayHolder {
             case Some(gateway) => return gateway
             case None => ()
         }
-        match (value) {
-            case Some(gateway) => return gateway
-            case None => ()
+        let box = GatewayHolderBox()
+        synchronized(mutex) {
+            match (value) {
+                case Some(gateway) => box.value = Some(gateway)
+                case None =>
+                    let built = LoomStoreGateway()
+                    value = Some(built)
+                    box.value = Some(built)
+            }
         }
-        let built = LoomStoreGateway()
-        value = Some(built)
-        built
+        box.value.getOrThrow()
     }
+}
+
+class GatewayHolderBox {
+    public var value: ?LoomStoreGateway = None
 }
 
 public class LoomWiring {
@@ -151,6 +161,21 @@ public class LoomWiring {
 
     public static func lastReload(): ?ReloadResult {
         reload
+    }
+
+    /** 清理全部进程级单例与 legacy 绑定（测试/重装用；不清理已落库的流程定义） */
+    public static func reset(): Unit {
+        Supervisor.reset()
+        LoomServices.reset()
+        LoomSchedules.reset()
+        LoomMemoryPolicy.reset()
+        LoomCharacterScope.reset()
+        SkillCatalog.reset()
+        LoomHostApi.resetStore()
+        LoomHostApi.unbind()
+        LoomHostApi.clearPersona()
+        LoomHostApi.clearSkills()
+        reload = None
     }
 
     /** 演进侧的归属：显式值优先，否则跟随记忆策略（写端与读端同源） */

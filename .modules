@@ -10,6 +10,8 @@ f_macros
 f_regex
 f_time
 f_io
+f_toml
+f_cjrepo
 f_data
 f_config
 f_util

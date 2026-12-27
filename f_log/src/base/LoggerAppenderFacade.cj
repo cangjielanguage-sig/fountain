@@ -20,17 +20,17 @@ import std.time.DateTime
 import stdx.log.{LogLevel, LogRecord}
 import fountain::f_io.DummyOutputStream
 
-public class LoggerAppenderFacade <: AsyncLogger {
+public class LoggerAppenderFacade <: AbstractLogger {
     private let appenders: AtomicReference<Box<Array<AbstractLogger>>>
     public init(name: String, appenders: Array<AbstractLogger>) {
         super(name, LogLevel.ALL, LogPattern.default, DummyOutputStream.THROW_ON_ACCESSING,
             'f_log.LoggerAppenderFacade_${name}')
         this.appenders = AtomicReference<Box<Array<AbstractLogger>>>(Box<Array<AbstractLogger>>(appenders))
     }
-    private func loadAppenders(){
+    private func loadAppenders(): Array<AbstractLogger> {
         appenders.load().value
     }
-    func isEmpty(){
+    func isEmpty(): Bool {
         loadAppenders().isEmpty()
     }
     public func logLevelEnabled(level: LogLevel): Bool {
@@ -40,17 +40,20 @@ public class LoggerAppenderFacade <: AsyncLogger {
         return false
     }
     public open func log(record: LogRecord): Unit {
-        append {
-            for (appender in loadAppenders()) {
+        for (appender in loadAppenders()) {
+            if (appender.logLevelEnabled(record.level)) {
                 appender.log(record)
             }
         }
     }
+    protected func appendString(level: LogLevel, message: String, now: DateTime, tid: Int64, ex: ?Exception): Unit {
+        for (appender in loadAppenders()) {
+            appender.appendString(level, message, now, tid, ex)
+        }
+    }
     protected func append(level: LogLevel, message: () -> String, now: DateTime, tid: Int64, ex: Option<Exception>): Unit {
-        append {
-            for (appender in loadAppenders()) {
-                appender.append(level, message, now, tid, ex)
-            }
+        for (appender in loadAppenders()) {
+            appender.append(level, message, now, tid, ex)
         }
     }
     public func close(): Unit {

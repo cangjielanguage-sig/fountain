@@ -21,6 +21,7 @@ import fountain::f_data.macros.*
 import fountain::f_egraph.base.*
 
 import fountain::f_llm.tool.*
+import fountain::f_log.*
 
 /** 注册一个定时任务：到点执行同名 loom 流程（若已安装服务与宿主） */
 @DataAssist[props fields]
@@ -78,15 +79,24 @@ public class ScheduleCreateFunction <: FunctionCalling<ScheduleCreateParam> {
         }
     }
 
-    /** 触发时按名执行一次流程；宿主缺失时静默跳过（不打断调度线程） */
+    /** 触发时按名执行一次流程；宿主缺失时静默跳过（不打断调度线程）；同名任务不并发重入 */
     private static func runFlow(service: LoomService, name: String, payload: String): Unit {
         match(LoomServices.currentHost()){
             case Some(host) =>
+                let gateKey = 'flow:${name}'
+                if (!LoomTaskGate.enter(gateKey)) {
+                    LoggerFactory.getLogger<ScheduleCreateFunction>()
+                        .warn('loom scheduled flow still running, skip tick: ${name}')
+                    return
+                }
                 try{
                     service.executeNow(name, host,
                         StartEvent(category: 'loom', tag: name, name: 'start', data: payload))
                 }catch(error: Exception){
-                    ()
+                    LoggerFactory.getLogger<ScheduleCreateFunction>()
+                        .warn('loom scheduled flow failed: ${name}, ${error.message}')
+                }finally{
+                    LoomTaskGate.leave(gateKey)
                 }
             case None => ()
         }

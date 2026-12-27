@@ -111,7 +111,9 @@ public class HydraRpc {
         let field = if(param.field.isEmpty()){ 'dense' }else{ param.field }
         let hits = store.searchDenseField(
             VectorQuery(param.collection, dense, limit: param.limit,
-                        filters: filtersOf(param.kind, param.saveDay, param.tags)), field)
+                        filters: filtersOf(param.kind, param.saveDay, param.tags),
+                        nprobe: param.nprobe, nprobeRatio: param.nprobeRatio,
+                        exact: param.exact, probeTargetCandidates: param.probeTargetCandidates), field)
         hitsDto(hits)
     }
 
@@ -164,7 +166,9 @@ public class HydraRpc {
     @JsonRpcMeta['训练/重建 IVF', '60s']
     public func buildIndex(param: BuildIndexParam): Int64 {
         HydraAuth.require()
-        store.buildIndex(param.collection, clusters: param.clusters)
+        store.buildIndex(param.collection, clusters: param.clusters,
+                         kmeansIterations: param.kmeansIterations,
+                         rebuildGrowthRatio: param.rebuildGrowthRatio)
     }
 
     @JsonRpcMeta['当前簇数', '1s']

@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_llm.loom
 
 import fountain::f_egraph.base.*
+import fountain::f_log.*
 
 /**
  * 把 JIT 编译出的步骤闭包注册成定时任务。
@@ -35,19 +36,42 @@ public class JitTicktockTask {
      * @param payload 透传进事件的 `data`，供步骤里的模板使用
      */
     public static func create(name: String, cron: String, step: StepPlan,
-                              scheduler: LoomScheduler, payload!: String = ''): Unit {
+                              scheduler: LoomScheduler, payload!: String = '',
+                              host!: ?LoomHost = None): Unit {
         let fn = LoomCompiler().compileStep(step)
         let stepId = step.id
         scheduler.schedule(name, cron, { =>
+            let gateKey = 'jit:${name}'
+            if (!LoomTaskGate.enter(gateKey)) {
+                LoggerFactory.getLogger<JitTicktockTask>()
+                    .warn('loom scheduled step still running, skip tick: ${name}')
+                return
+            }
             try{
-                // 每次触发都构造新事件：session 与写入时间戳互不干扰
-                let result = fn(StartEvent(category: 'loom', tag: name, name: stepId, data: payload))
-                // 返回值无人接收：定时任务的成果由副作用体现
-                let _ = result
-                ()
+                if (let Some(executionHost) <- host) {
+                    // 显式宿主：每次触发一个独立执行上下文（并发/重入互不串台）
+                    let execution = LoomExecution(LoomExecutionContext.allocateId(), name, executionHost)
+                    LoomExecutionContext.enter(execution, birthEpoch: execution.epoch())
+                    try{
+                        // 每次触发都构造新事件：session 与写入时间戳互不干扰
+                        let result = fn(StartEvent(category: 'loom', tag: name, name: stepId, data: payload))
+                        // 返回值无人接收：定时任务的成果由副作用体现
+                        let _ = result
+                    }finally{
+                        LoomExecutionContext.exit()
+                    }
+                } else {
+                    // 未传宿主：保持旧路径（依赖外部 LoomHostApi.bind 的 legacy 槽位）
+                    let result = fn(StartEvent(category: 'loom', tag: name, name: stepId, data: payload))
+                    // 返回值无人接收：定时任务的成果由副作用体现
+                    let _ = result
+                }
             }catch(error: Exception){
-                // 定时线程不能把异常抛出去，否则会中断后续调度
-                ()
+                // 定时线程不能把异常抛出去，否则会中断后续调度；但必须留痕
+                LoggerFactory.getLogger<JitTicktockTask>()
+                    .warn('loom scheduled step failed: ${name}, ${error.message}')
+            }finally{
+                LoomTaskGate.leave(gateKey)
             }
         })
     }

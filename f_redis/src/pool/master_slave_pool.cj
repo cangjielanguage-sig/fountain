@@ -16,7 +16,7 @@ limitations under the License.
 package fountain::f_redis.pool
 
 import std.collection.{ArrayList, HashMap}
-import fountain::f_base.ExtendThreadLocal
+import fountain::f_base.{ExtendThreadLocal, UnsafeData}
 import std.sync.*
 import std.time.*
 import fountain::f_log.*
@@ -62,6 +62,7 @@ protected class ActiveSnapshot {
  */
 public class MasterSlavePool <: UnavailableSwitch {
     private static let log = LoggerFactory.getLogger('fountain::f_redis.pool')
+    private static let DEL_KEYS_BATCH_SIZE: Int64 = 1000
     private let state: AtomicReference<ActiveSnapshot>
     private let hosts: HashMap<String, MasterSlave>
     private let configs: HashMap<String, EndpointConfig>
@@ -468,6 +469,42 @@ public class MasterSlavePool <: UnavailableSwitch {
             }
         } else {
             client.close()
+        }
+    }
+
+    /**
+     * 按 pattern 扫描删除：仅在 active 主连接上循环 SCAN，每页键按 1000 键上限分批 DEL，
+     * 每批成功后记录写键（读己之写）；返回实际删除键数。
+     */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        if (scanSize <= 0) {
+            throw RedisErrorException("scanSize must be positive")
+        }
+        let (node, client) = borrow()
+        try {
+            var deleted: Int64 = 0
+            var cursor: Int64 = 0
+            while (true) {
+                let (next, keys) = client.scan(cursor, matchCmdPattern: Some(pattern), count: Some(scanSize))
+                let rawKeys = keys.unsafeData()
+                var offset: Int64 = 0
+                while (offset < rawKeys.size) {
+                    let end = if (offset + DEL_KEYS_BATCH_SIZE < rawKeys.size) { offset + DEL_KEYS_BATCH_SIZE } else { rawKeys.size }
+                    let batch = rawKeys[offset..end]
+                    deleted += client.del(batch)
+                    markWriteKeys(batch)
+                    offset = end
+                }
+                cursor = next
+                if (cursor == 0) {
+                    break
+                }
+            }
+            release(node, client)
+            return deleted
+        } catch (e: Exception) {
+            releaseAfterFailure(node, client)
+            throw e
         }
     }
 

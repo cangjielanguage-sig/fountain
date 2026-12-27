@@ -66,8 +66,29 @@ publish path never blocks. Backup payloads carry real per-group cursors, so a re
 replays acknowledged messages; backup segments are reclaimed by those cursors and
 `segmentedLogTTL`. `fmq server --help` prints all options.
 
+## Cluster roles, node monitoring and failover
+
+The server node table is still `mqClient_hosts` (order defines indexes). Each node runs a `ClusterCoordinator`:
+
+- **Continuous monitoring**: every probe interval (default 5s, `MQServerOptions.clusterProbeInterval`)
+  probes every other node; nodes already marked dead stay in the probe set. A node is marked dead only after
+  `clusterFailureThreshold` consecutive failures (default 3), and a single successful probe restores it.
+- **Primary/standby and terms**: node 0 becomes the initial primary (`term = 1`) when no higher term is known;
+  others are standbys. Nodes adopt higher terms and the smaller primary index on ties.
+- **Automatic failover**: when the primary is marked dead, the lowest-index alive standby promotes
+  (`term + 1`) and announces its state; other standbys adopt the new primary. A failed standby does not
+  change roles while the primary stays alive.
+- **Recovery and role swap**: a recovered node adopts the current term/primary and becomes a standby; the old
+  primary does not preempt back and steps down when it learns the higher term.
+- **Sync before serving**: until the data sync completes (pull a metadata snapshot from the current primary,
+  reopen local queues from the latest assignment, flush), `serving = false`: external business commands
+  (publish/subscribe/consume/ack, manager register/deregister/stats) return
+  `ERROR(INTERNAL, "node not ready: data sync in progress")`, while cluster control, metadata replication and
+  backup replication are still allowed. A failed sync keeps the gate closed and is retried every probe period.
+- Cluster control reuses `REGISTER` + `MQInternalMessage{kind = "cluster"}`; no new protocol command is added.
+
 `SIGTERM`/`SIGINT` triggers graceful shutdown: the exit hook calls `MQServer.close()`, which
-releases server → timers → anti-entropy → backup → cleaner → consume → subscribers → backup store → queues.sync → queues
+releases server → timers → anti-entropy → cluster coordinator → backup → cleaner → consume → subscribers → backup store → queues.sync → queues
 → dead letters → metadata → node connections. A failing step does not block the others, and
 calling `close()` again retries only the failed steps.
 
@@ -217,7 +238,9 @@ an empty file.
 ## Known limits
 
 - At-least-once delivery; unacknowledged messages may be redelivered.
-- No automatic failover; backup replicas are stored but not promoted.
+- Cluster roles are coordination leadership only: queue ownership is not migrated and no quorum is
+  implemented, so the failed primary's queues are not taken over by others and network partitions may leave
+  both sides believing they are primary.
 - Manager and clients share the same TCP protocol; isolation relies on API capability
   (clients cannot register).
 - If an active subscription has a non-empty filter and the BODY is an unregistered object

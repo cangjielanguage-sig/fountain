@@ -15,7 +15,7 @@
 | 写后端服务 | `f_bean`（IoC）、`f_aspect`（AOP）、`f_mvc`、`f_orm`、`f_security`、`f_ticktock`、`f_http`、`f_net` |
 | 服务通信 | `f_rpc`、`f_mq` / `fmq`、`f_jsonrpc`、`f_mcp`、`f_a2a`、`f_httpclient`、`f_redis` |
 | 存储与数据 | `f_store`（LSM-Tree）、`f_io`、`f_cache`、`f_pool` / `f_dbpool` / `f_dbd` / `fdbm`、`f_hydra`（向量存储）、`f_bloom`、`f_data`（对象复制与JSON和数据检查） |
-| 文档与格式 | `f_xml`、`f_svg`、`f_qwensvg`、`f_qrcode`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
+| 文档与格式 | `f_xml`、`f_toml`、`f_svg`、`f_qwensvg`、`f_qrcode`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
 | 基础能力 | `f_base`、`f_collection`、`f_concurrent`、`f_util`、`f_log`、`f_config`、`f_jit`、`f_rule`、`f_llm` |
 
 ### 30 秒上手
@@ -433,6 +433,12 @@ crc16/密钥交换协议/命名风格转换/常用设计模式/geohash/snowflake
 通用 XML 1.0 解析与生成：流式事件（推 / 拉）、DOM、命名空间、DTD 内部实体、安全上限
 
 **详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_xml/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_xml/README.md)
+
+### `fountain::f_toml`
+
+通用 TOML 1.0 解析与生成：事件流（推 / 拉）、DOM、表/表数组/点分键语义与安全上限
+
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_toml/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_toml/README.md)
 
 ### `fountain::f_svg`
 

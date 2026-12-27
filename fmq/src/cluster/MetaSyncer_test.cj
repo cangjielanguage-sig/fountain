@@ -908,4 +908,57 @@ class MetaSyncerTest {
             shutdown(store, "duplicate_remote")
         }
     }
+
+    /** 定向同步：只向指定主节点发请求，成功合并快照并返回 true。 */
+    @TestCase
+    public func syncFromPeerMergesTargetedSnapshot(): Unit {
+        let (store, transport, syncer) = fixture("sync_peer_ok")
+        try {
+            transport.responder = {target, request =>
+                if (target != 2) {
+                    None<Message>
+                } else {
+                    let snapshot = MQMetaSnapshot(
+                        [MQTopicAssignment("/frompeer", 1, 0, [1], revision: 3, origin: 2)], [], 0)
+                    Some(MQProtocol.respond<MQMetaSnapshot>(request, snapshot))
+                }
+            }
+            @Assert(syncer.syncFromPeer(2))
+            @Assert(store.topicOf("/frompeer").isSome())
+            @Assert(transport.messagesSentTo(2).size == 1)
+            @Assert(transport.messagesSentTo(1).size == 0)
+            let internal = MQProtocol.asInternal(transport.messagesSentTo(2)[0]).getOrThrow()
+            @Assert(internal.kind == MQInternalKind.META_SYNC)
+            let request = MQProtocol.decodePayload<MQMetaSyncRequest>(internal.payload).getOrThrow()
+            @Assert(request.requesterIndex == 0)
+        } finally {
+            shutdown(store, "sync_peer_ok")
+        }
+    }
+
+    /** 定向同步失败路径：不可达 / ERROR / 非快照返回 false；自身直接成功、越界失败。 */
+    @TestCase
+    public func syncFromPeerFailureReturnsFalse(): Unit {
+        let (store, transport, syncer) = fixture("sync_peer_fail")
+        try {
+            // 默认无应答器：不可达
+            @Assert(!syncer.syncFromPeer(2))
+            // 对端返回 ERROR
+            transport.responder = {_, request =>
+                Some(MQProtocol.fail(request, MQErrorCode.INTERNAL, "down"))
+            }
+            @Assert(!syncer.syncFromPeer(2))
+            // 对端返回非快照载荷
+            transport.responder = {_, request =>
+                Some(MQProtocol.respond<MQResult>(request, MQResult(0, "ok")))
+            }
+            @Assert(!syncer.syncFromPeer(2))
+            // 自身直接成功；越界失败
+            @Assert(syncer.syncFromPeer(0))
+            @Assert(!syncer.syncFromPeer(9))
+            @Assert(!syncer.syncFromPeer(-1))
+        } finally {
+            shutdown(store, "sync_peer_fail")
+        }
+    }
 }

@@ -64,6 +64,12 @@ public class LoomContextLog {
     }
 
     public static func begin(): Unit {
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) =>
+                execution.beginLog()
+                return
+            case None => ()
+        }
         synchronized(mutex) {
             turns = ArrayList<LlmTurn>()
             active = true
@@ -72,6 +78,12 @@ public class LoomContextLog {
 
     /** 未激活时直接丢弃，避免把流程外的调用混进来；超过上限丢最旧的 */
     public static func record(turn: LlmTurn): Unit {
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) =>
+                execution.recordTurn(turn)
+                return
+            case None => ()
+        }
         synchronized(mutex) {
             if (!active) {
                 return
@@ -86,6 +98,10 @@ public class LoomContextLog {
     }
 
     public static func snapshot(): ArrayList<LlmTurn> {
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) => return execution.snapshotTurns()
+            case None => ()
+        }
         let box = TurnsBox()
         synchronized(mutex) {
             box.value = turns.clone()
@@ -94,6 +110,12 @@ public class LoomContextLog {
     }
 
     public static func clear(): Unit {
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) =>
+                execution.closeLog()
+                return
+            case None => ()
+        }
         synchronized(mutex) {
             turns = ArrayList<LlmTurn>()
             active = false
@@ -101,6 +123,10 @@ public class LoomContextLog {
     }
 
     public static func isActive(): Bool {
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) => return execution.isLogActive()
+            case None => ()
+        }
         let box = BoolValue()
         synchronized(mutex) {
             box.value = active

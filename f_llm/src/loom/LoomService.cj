@@ -69,9 +69,16 @@ public class LoomService {
         }
     }
 
-    public func execute(request: LoomRequest, confirm!: Bool = false): LoomResult {
+    public func execute(request: LoomRequest, confirm!: Bool = false, overwrite!: Bool = false): LoomResult {
         if (confirm) {
             return confirmFlow(request.name)
+        }
+        match (registry.get(request.name)) {
+            case Some(existing) =>
+                if (existing.status == LoomStatus.COMPILED && !overwrite) {
+                    throw LoomException('loom flow already compiled: ${request.name}; pass overwrite=true to replace')
+                }
+            case None => ()
         }
         let planned = planner.plan(request)
         if (planned.status == 'need_clarification') {
@@ -103,14 +110,23 @@ public class LoomService {
             flowSource: flow.flowSource)
     }
 
-    /** 编译已存的 pending 流程；失败保持 pending 并抛错（源码已可复现） */
+    /** 编译已存的 pending 流程；失败保持原状态并抛错（源码已可复现） */
     public func confirmFlow(name: String): LoomResult {
         let flow = match (registry.get(name)) {
             case Some(value) => value
             case None => throw LoomException('loom flow not found: ${name}')
         }
+        if (flow.status == LoomStatus.CLARIFYING) {
+            throw LoomException('loom flow is clarifying, cannot compile: ${name}')
+        }
+        if (flow.status != LoomStatus.PENDING && flow.status != LoomStatus.FAILED
+            && flow.status != LoomStatus.COMPILED) {
+            throw LoomException('loom flow state is not compilable: ${name} (status=${flow.status})')
+        }
         let plan = Planner.parse(flow.planJson, LoomBootstrap.requestOf(flow))
         let target = plan.plan.getOrThrow()
+        let allowed = ToolScope.parseWhitelist(flow.tools, flow.mcps)
+        ToolScope.verifyPlanNames(target, allowed)
         compiler.compileSteps(target)
         flow.mark(LoomStatus.COMPILED)
         registry.put(flow)
@@ -121,7 +137,8 @@ public class LoomService {
 
     /** 编译成功后可立即执行一次（§9.6 的「可选立即执行」） */
     public func executeNow(name: String, host: LoomHost, input: Event, parallel!: Bool = false,
-        skills!: Array<String> = Array<String>()): Event {
+        skills!: Array<String> = Array<String>(), limits!: ?LoomExecutionLimits = None,
+        observer!: ?LoomExecutionObserver = None, timeoutMs!: ?Int64 = None): Event {
         let flow = match (registry.get(name)) {
             case Some(value) => value
             case None => throw LoomException('loom flow not found: ${name}')
@@ -129,8 +146,38 @@ public class LoomService {
         if (flow.status != LoomStatus.COMPILED) {
             throw LoomException('loom flow is not compiled: ${name} (status=${flow.status})')
         }
+        runFlow(flow, name, host, input, parallel: parallel, skills: skills, limits: limits, observer: observer,
+            timeoutMs: timeoutMs)
+    }
+
+    /**
+     * 按期望版本执行：流程不存在、未编译或版本不一致时返回 None（不抛错），
+     * 供 Supervisor 在原子校验后决定是否摘除陈旧路由。
+     */
+    public func executeNowIf(name: String, version: Int64, host: LoomHost, input: Event, parallel!: Bool = false,
+        skills!: Array<String> = Array<String>(), limits!: ?LoomExecutionLimits = None,
+        observer!: ?LoomExecutionObserver = None, timeoutMs!: ?Int64 = None): ?Event {
+        let flow = match (registry.get(name)) {
+            case Some(value) => value
+            case None => return None
+        }
+        if (flow.status != LoomStatus.COMPILED) {
+            return None
+        }
+        if (version > 0 && flow.version != version) {
+            return None
+        }
+        Some(runFlow(flow, name, host, input, parallel: parallel, skills: skills, limits: limits, observer: observer,
+            timeoutMs: timeoutMs))
+    }
+
+    private func runFlow(flow: LoomFlow, name: String, host: LoomHost, input: Event, parallel!: Bool,
+        skills!: Array<String>, limits!: ?LoomExecutionLimits, observer!: ?LoomExecutionObserver,
+        timeoutMs!: ?Int64): Event {
         let planned = Planner.parse(flow.planJson, LoomBootstrap.requestOf(flow))
         let plan = planned.plan.getOrThrow()
+        let allowed = ToolScope.parseWhitelist(flow.tools, flow.mcps)
+        ToolScope.verifyPlanNames(plan, allowed)
         // 技能优先级：调用方显式 > 计划声明 > 执行期自动检索
         let chosen = if (skills.size > 0) {
             skills
@@ -138,7 +185,8 @@ public class LoomService {
             plan.skills.toArray()
         }
         // 计划声明或调用方显式要求，任一为真就并发；默认同步
-        LoomRunner(compiler: compiler).run(plan, host, input, parallel: plan.parallel || parallel, skills: chosen)
+        LoomRunner(compiler: compiler).run(plan, host, input, parallel: plan.parallel || parallel, skills: chosen,
+            allowedTools: allowed, limits: limits, observer: observer, timeoutMs: timeoutMs)
     }
 
     public func delete(name: String): Bool {

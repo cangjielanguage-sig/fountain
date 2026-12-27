@@ -1064,6 +1064,17 @@ public class SentinelClient {
         return BroadcastResult(succeeded, failed)
     }
 
+    /**
+     * 按 pattern 批量删除：经当前拓扑发现取得数据池并委派 delKeys
+     * （单主/主从池走 SCAN 游标循环，多主池逐主汇总；占位态抛节点不可用）。
+     */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        if (scanSize <= 0) {
+            throw RedisErrorException("scanSize must be positive")
+        }
+        return shard().delKeys(scanSize, pattern)
+    }
+
     public func isClosed(): Bool {
         return closed.load()
     }

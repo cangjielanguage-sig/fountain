@@ -26,10 +26,15 @@ import fountain::user.service.HelloworldService
 public class HellowordController {
     private let helloworldService = lookup<HelloworldService>()
     
+    @GetMapping[path:"/haha", produces:'text/plain', consumes:'application/x-www-form-urlencoded']
+    @IgnoreSecurity //@IgnoreSecurity @IgnorePrivilege @IgnoreAuth
+    public func haha(): String {
+        helloworldService.sayHello('haha')
+        return "haha"
+    }
     @GetMapping[path:"/helloworld", produces:'text/plain', consumes:'application/x-www-form-urlencoded']
     @IgnoreSecurity //@IgnoreSecurity @IgnorePrivilege @IgnoreAuth
     public func helloworld(): String {
-        helloworldService.sayHello('haha')
         return "helloworld"
     }
     @GetMapping[path:"/redirect/helloworld", produces:'text/plain', consumes:'application/x-www-form-urlencoded']

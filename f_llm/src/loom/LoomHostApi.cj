@@ -37,6 +37,10 @@ class GatewayBox {
     public var value: ?(String, String, String) -> String = None
 }
 
+class HostBox {
+    public var value: ?LoomHost = None
+}
+
 /** 渲染用的快照：锁内拷贝、锁外替换 */
 class ValuesBox {
     public var value: HashMap<String, String> = HashMap<String, String>()
@@ -78,12 +82,16 @@ public class LoomHostApi {
         }
         // 只在锁内拷贝快照，替换放到锁外：渲染是纯字符串工作，不该占着全局锁
         let box = ValuesBox()
-        synchronized(mutex) {
-            let copy = HashMap<String, String>()
-            for ((name, value) in values) {
-                copy[name] = value
-            }
-            box.value = copy
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) => box.value = execution.snapshotOutputs()
+            case None =>
+                synchronized(mutex) {
+                    let copy = HashMap<String, String>()
+                    for ((name, value) in values) {
+                        copy[name] = value
+                    }
+                    box.value = copy
+                }
         }
         let snapshot = box.value
         // 单遍扫描：原来每个已产出步骤都要全串 replace 一次，步数一多就是 O(步数 × 模板长度)
@@ -144,8 +152,49 @@ public class LoomHostApi {
         out.toString()
     }
 
+    private static func currentHost(): ?LoomHost {
+        let box = HostBox()
+        synchronized(mutex) {
+            box.value = current
+        }
+        box.value
+    }
+
+    private static func composeSystem(persona: String, skills: String, system: String): String {
+        var prefix = persona
+        if (!skills.isEmpty()) {
+            prefix = if (prefix.isEmpty()) {
+                '可用技能：\n${skills}'
+            } else {
+                '${prefix}\n\n可用技能：\n${skills}'
+            }
+        }
+        if (prefix.isEmpty()) {
+            system
+        } else if (system.isEmpty()) {
+            prefix
+        } else {
+            '${prefix}\n${system}'
+        }
+    }
+
     public static func callTool(name: String, argsJson: String): String {
-        match (current) {
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) =>
+                try {
+                    let cap = execution.authorizeTool(name, argsJson)
+                    execution.claimTool(cap, name, argsJson)
+                    return execution.host.callTool(name, argsJson)
+                } catch (e: Exception) {
+                    // JIT 会把跨边界异常包装成通用错误；先在执行上下文记下原始异常，失败信息才不丢
+                    if (!execution.isCancelled()) {
+                        execution.recordFailure(e)
+                    }
+                    throw e
+                }
+            case None => ()
+        }
+        match (currentHost()) {
             case Some(host) => host.callTool(name, argsJson)
             case None => throw LoomException('loom host is not bound, cannot call tool: ${name}')
         }
@@ -179,29 +228,45 @@ public class LoomHostApi {
     }
 
     public static func callLlm(model: String, system: String, input: String): String {
-        // 计划指定的人格/提示词与技能：拼在 system 前面，空则不影响
+        match (LoomExecutionContext.currentFrame()) {
+            case Some(frame) =>
+                let execution = frame.execution
+                try {
+                    execution.checkAndCountLlm()
+                } catch (e: Exception) {
+                    if (!execution.isCancelled()) {
+                        execution.recordFailure(e)
+                    }
+                    throw e
+                }
+                // 计划指定的人格/提示词与技能：拼在 system 前面，空则不影响
+                let fullSystem = composeSystem(execution.persona, execution.skills, system)
+                var output = ''
+                try {
+                    output = execution.host.callLlm(model, fullSystem, input)
+                } catch (e: Exception) {
+                    // JIT 会把跨边界异常包装成通用错误；先记原始异常以免失败原因被覆盖
+                    if (!execution.isCancelled()) {
+                        execution.recordFailure(e)
+                    }
+                    throw e
+                }
+                if (execution.isCancelled() || execution.epoch() != frame.birthEpoch) {
+                    execution.noteDroppedLate()
+                    throw LoomException('loom execution cancelled')
+                }
+                // 临时上下文：记步骤自身的 system（人格与技能是执行期注入，不当成对话事实）
+                execution.recordTurn(LlmTurn(model, system, input, output))
+                return output
+            case None => ()
+        }
+        // legacy 路径：流程执行外直接调用（测试/脚本）
         let persona = currentPersonaText()
         let skills = currentSkillsText()
-        var prefix = persona
-        if (!skills.isEmpty()) {
-            prefix = if (prefix.isEmpty()) {
-                '可用技能：\n${skills}'
-            } else {
-                '${prefix}\n\n可用技能：\n${skills}'
-            }
-        }
-        let fullSystem = if (prefix.isEmpty()) {
-            system
-        } else if (system.isEmpty()) {
-            prefix
-        } else {
-            '${prefix}\n${system}'
-        }
-        match (current) {
+        let fullSystem = composeSystem(persona, skills, system)
+        match (currentHost()) {
             case Some(host) =>
                 let output = host.callLlm(model, fullSystem, input)
-                // 临时上下文：流程执行期记下每一次交互，结束时统一提炼记忆/经验
-                // 记步骤自身的 system：人格与技能是执行期注入，不当成对话事实写进记忆
                 LoomContextLog.record(LlmTurn(model, system, input, output))
                 output
             case None => throw LoomException('loom host is not bound, cannot call llm: ${model}')
@@ -260,14 +325,26 @@ public class LoomHostApi {
      * 同时把输出记进 `values`，供后续步骤的 `{id.output}` 模板取值。
      */
     public static func taskEvent(e: Event, name: String, data: Any): Event {
-        synchronized(mutex) {
-            values[name] = textOf(data)
+        let text = textOf(data)
+        match (LoomExecutionContext.currentFrame()) {
+            case Some(frame) =>
+                if (!frame.execution.isCancelled() && frame.execution.epoch() == frame.birthEpoch) {
+                    frame.execution.recordOutput(name, text)
+                }
+            case None =>
+                synchronized(mutex) {
+                    values[name] = text
+                }
         }
         TaskEvent(category: e.category, tag: e.tag, name: name, data: data)
     }
 
     /** 供测试/诊断：某步骤当前记录的输出 */
     public static func valueOf(name: String): String {
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) => return execution.outputOf(name) ?? ''
+            case None => ()
+        }
         let box = TextBox()
         synchronized(mutex) {
             box.value = values.get(name) ?? ''

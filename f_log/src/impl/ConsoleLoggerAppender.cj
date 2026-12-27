@@ -39,7 +39,7 @@ class ConsoleLoggerAppender <: AsyncLogger {
 public class ConsoleLoggerParams <: BaseLoggerParams<ConsoleLoggerParams>{
     public init(level: LogLevel, pattern: LogPattern) {
         super(level, pattern)
-        super.h = HashBuilder().append(level).append(pattern).build()
+        super.h = HashBuilder().append(level.toString()).append(pattern).build()
     }
     public operator func ==(that: ConsoleLoggerParams): Bool {
         this.hashCode() == that.hashCode() && this.level == that.level && this.pattern == that.pattern

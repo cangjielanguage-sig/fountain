@@ -15,7 +15,6 @@ limitations under the License.
  */
 package fountain::f_log.base
 
-import std.collection.concurrent.ConcurrentHashMap
 import std.io.OutputStream
 import std.sync.Mutex
 import std.time.DateTime
@@ -24,7 +23,7 @@ import fountain::f_collection.*
 import fountain::f_log.output.LogWriterImpl
 
 public abstract class AbstractLogger <: Logger & Resource {
-    private let locks = ConcurrentHashMap<String, Mutex>()
+    private let locks = Mutex()
     protected let name: String
     private var level_: LogLevel
     protected let pattern: LogPattern
@@ -111,18 +110,39 @@ public abstract class AbstractLogger <: Logger & Resource {
     }
 
     protected func append(level: LogLevel, message: () -> String, ex: Option<Exception>): Unit {
+        if (!logLevelEnabled(level)) {
+            return
+        }
         let now = DateTime.now()//产生日志的时间比记录时间重要，可能记日志的顺序跟时间不一致了，不过不重要。
         let tid = Thread.currentThread.id
         append(level, message, now, tid , ex)
+    }
+    protected func appendString(level: LogLevel, message: String, ex: ?Exception): Unit {
+        let now = DateTime.now()
+        let tid = Thread.currentThread.id
+        appendString(level, message, now, tid, ex)
+    }
+    protected open func appendString(level: LogLevel, message: String, now: DateTime, tid: Int64, ex: ?Exception): Unit {
+        if (logLevelEnabled(level)) {
+            doLock {
+                writeLine(level, message, now, tid, ex)
+            }
+        }
     }
     protected func appendException(ex: ?Exception, output: LogWriter): Unit {
         if (let Some(e) <- ex) {
             output.writeException(e)
         }
     }
-    private func append(level: LogLevel, message: String, now: DateTime, tid: Int64, ex: Option<Exception>): Unit {
-        doAppend(level, message, now, tid, ex)
-        writer.writeString('\0')
+    protected func writeLine(level: LogLevel, message: String, now: DateTime, tid: Int64, ex: Option<Exception>): Unit {
+        if (let Some(_) <- ex) {
+            doAppend(level, message, now, tid, ex)
+            writer.writeString('\0')
+            return
+        }
+        let line = writer.currentLine()
+        pattern.generateFast(name, level, message, now, tid, line)
+        writer.submitLine(line)
     }
     private func doAppend(level: LogLevel, message: String, now: DateTime, tid: Int64, ex: Option<Exception>): Unit {
         pattern.generate(name, level, message, now, tid, writer)
@@ -131,13 +151,12 @@ public abstract class AbstractLogger <: Logger & Resource {
     protected open func append(level: LogLevel, message: () -> String, now: DateTime, tid: Int64, ex: Option<Exception>): Unit {
         if (logLevelEnabled(level)) {
             doLock{
-                append(level, message(), now, tid, ex)
+                writeLine(level, message(), now, tid, ex)
             }
         }
     }
     protected func doLock<T>(callback: () -> T): T {
-        let lock = locks.computeIfAbsent(tag){Mutex()}
-        synchronized(lock) {
+        synchronized(locks) {
             callback()
         }
     }

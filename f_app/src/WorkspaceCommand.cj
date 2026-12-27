@@ -45,8 +45,8 @@ public class WorkspaceCommand <: SubCommand {
 [workspace]
   version = "1.0.0"'''
 )
-.replace('compile-option = ""', 'compile-option = "--dy-std -Woff all"')
-.replace('override-compile-option = ""', 'override-compile-option = "--dy-std -Woff all"')
+.replace('compile-option = ""', 'compile-option = "--dy-std -Woff all --experimental --enable-local-mode"')
+.replace('override-compile-option = ""', 'override-compile-option = "--dy-std -Woff all --experimental --enable-local-mode"')
 .replace('[dependencies]', '''
 [dependencies]
   "fountain::f_base" = "${FVersion}"

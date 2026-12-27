@@ -25,6 +25,12 @@ public interface Data <: FromToData & ToString & DataParsable<Data> {
     static func tryFromData(data: Data, flag: DataConversionFlag): Any {
         data
     }
+    static func parse(_: String): Data {
+        throw DataParsableException()
+    }
+    static func tryParse(_: String): ?Data {
+        None<Data>
+    }
 }
 
 func extractPureString(data: String) {

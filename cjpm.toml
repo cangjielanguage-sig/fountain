@@ -33,6 +33,7 @@
   "fountain::f_rx" = {path = "./f_rx"}
   "fountain::f_security" = {path = "./f_security"}
   "fountain::f_svg" = {path = "./f_svg"}
+  "fountain::f_toml" = {path = "./f_toml"}
   "fountain::f_qwensvg" = {path = "./f_qwensvg"}
   "fountain::f_chart" = {path = "./f_chart"}
   "fountain::f_qrcode" = {path = "./f_qrcode"}
