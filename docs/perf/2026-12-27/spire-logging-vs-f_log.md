@@ -200,3 +200,10 @@ f_log `%m` 简化 pattern（enabled，102,400 次）参考：
 - 单线程 enabled 从 2,958.3 ns/op 降到约 530–663 ns/op，完整 pattern 输出由 149 字节/行保持完全一致（`verify_logs.sh`：310 行 / 46,190 字节）；1–128 线程全部超过 Log4j2（1.34×–7.58×）。
 - `%d{yyyy/MM/dd,HH:mm:ss.SSS}%m` 从约 133 ms/10 万条降到约 42 ms/10 万条，与 `%m` 的差异已收窄到噪声范围；完整 pattern 约 53 ms/10 万条（一轮），说明剩余开销主要来自日志入口、时钟/队列/后台写线程而非格式化。
 - 注：disabled 路径未改动（仍约 29.5 ns/op）；Log4j2 的 disabled 数值 0.4–3.5 ns/op 是 JDK JIT 内联/提升后的结果，与 AOT 的 f_log 不可直接比较，本次目标为 enabled 实际输出路径。
+
+## 9. disabled 路径级别缓存优化（2026-12-27）
+
+- `LoggerWrapper` 在创建 facade 和 `refresh()` 时缓存六个级别的启用布尔值（`fastTrace/fastDebug/fastInfo/fastWarn/fastError/fastFatal`）；`Logger.debug/info/warn/error/trace/fatal(String)` 在 `Logger` 基类中直接检查缓存字段，命中启用才进入 `appendString` 快速路径，禁用时不再经过 `LoggerWrapper -> facade.load() -> appender.logLevelEnabled -> stdx enabled` 的多次虚调用与原子读取。
+- `Logger.cj` 中单字符串日志方法保持非 open，避免调用方每次经虚表分发；非 `LoggerWrapper` 的其他 `AbstractLogger` 子类保持原 `logLevelEnabled` 路径。
+- 实测（`result_fast/`，`cjc 0.0.7`）：disabled 1 线程从 26.2 ns/op 降到约 2.18 ns/op（另一次单线程复测约 1.96 ns/op），128 线程约 0.47 ns/op（2,111M 条/s）；16 线程及以上已快于 Log4j2（如 64 线程 0.43 vs 1.9 ns/op，128 线程 0.47 vs 3.5 ns/op），1–8 线程仍略慢（Log4j2 0.5–0.6 ns/op，JDK JIT 将静态级别检查内联/消除后的近空循环）。enabled 1 线程约 517.7 ns/op（1,931,670 条/s），2 线程约 426.1 ns/op（2,346,682 条/s），128 线程约 1,746.8 ns/op（572,481 条/s）。
+- `f_log/README.md` 与 `README_en.md` 已覆盖为上述最新数据；输出经 `verify_logs.sh` 校验仍为 310 行 / 46,190 字节。
