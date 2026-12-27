@@ -248,12 +248,106 @@ public class PublishCommand <: SubCommand {
             None<Bool>
         }
     }
+    /**
+     * 查询中心仓中某模块的最新已发布版本；返回 None 表示中心仓尚无该模块。
+     * 网络/解析异常按斐波那契退避重试。
+     */
+    private func latestPublishedVersion(organization: String, module: String): Option<String> {
+        let url = 'https://pkg.cangjie-lang.cn/v1/artifact/getPackageMetadata?group=${organization}&moduleName=${module}'
+        println('querying latest published version of ${organization}::${module} ...; url: ${url}')
+        checkLoop<Option<String>>('querying ${organization}::${module} ...'){
+            var tls = TlsClientConfig()
+            tls.verifyMode = TrustAll
+            let client = ClientBuilder().tlsConfig(tls).build()
+            try{
+                let resp = client.get(url)
+                let body = StringReader(resp.body).readToEnd()
+                let json = JsonValue.fromStr(body).asObject()
+                let code = (json.get('code')?.asInt().toInt64()) ?? 0
+                let msg = (json.get('msg')?.asString().value) ?? ''
+                println('query url response - code: ${code}, msg: ${msg}')
+                if(code == 200 && msg == 'success'){
+                    let dataObj = json.get('data')?.asObject()
+                    let latest = if (let Some(obj) <- dataObj) {
+                        match (obj.get('version')) {
+                            case Some(v) => v.asString().value
+                            case None => ''
+                        }
+                    } else {
+                        ''
+                    }
+                    return Some(if(latest.isEmpty()){ None<String> } else { Some(latest) })
+                }else if(code == 600009){
+                    return Some(None<String>)
+                }
+            }catch(e: Exception){
+                e.printStackTrace()
+            }finally{
+                client.close()
+            }
+            None<Option<String>>
+        }
+    }
+    /**
+     * 产出本次发布计划：候选集按 `.modules` 选定（即 includes），其中中心仓已有且自上一发布版本
+     * 未变更的模块跳过，其余打包发布（发布模块的内部依赖也必须在当前版本发布）。
+     */
+    private func planPublishModules(includes: HashSet<String>, moduleInfos: HashMap<String, ModuleInfo>): PublishPlan {
+        let root = canonicalize('./')
+        let rootModule = root.fileName
+        let tags = gitTags(root)
+        let changedCache = HashMap<String, Option<HashSet<String>>>()
+        let changedSince = {module: String, lastVersion: String =>
+            if (let Some(tag) <- findReleaseTag(tags, lastVersion)) {
+                let changed = if (let Some(cached) <- changedCache.get(tag)) {
+                    cached
+                } else {
+                    let computed = gitChangedModules(root, tag, includes, rootModule)
+                    changedCache[tag] = computed
+                    computed
+                }
+                match (changed) {
+                    case Some(modules) => modules.contains(module)
+                    case None => true
+                }
+            } else {
+                true
+            }
+        }
+        let centerCache = HashMap<String, Option<String>>()
+        let latestPublished = {module: String =>
+            if (let Some(cached) <- centerCache.get(module)) {
+                cached
+            } else {
+                let organization = if (let Some(info) <- moduleInfos.get(module)) {
+                    info.organization
+                } else {
+                    'default'
+                }
+                let version = latestPublishedVersion(organization, module)
+                centerCache[module] = version
+                version
+            }
+        }
+        let dependencies = HashMap<String, ArrayList<String>>()
+        for ((module, info) in moduleInfos) {
+            dependencies[module] = info.dependencing
+        }
+        planPublish(includes, dependencies, latestPublished, changedSince)
+    }
     private func publish(includes: HashSet<String>, all: HashMap<String, Path>): Unit {
         let pout = getStdOut()
         let moduleInfos = extractCjpm(includes, all)
+        let plan = planPublishModules(includes, moduleInfos)
+        println('modules to publish (${plan.toPublish.size}): ${plan.toPublish}')
+        println('modules skipped (${plan.skipped.size}): ${plan.skipped}')
         let q = populateQueue(includes)
         while(let Some(m) <- q.remove()){
             if(let Some(info) <- moduleInfos.get(m)) {
+                if (!plan.toPublish.contains(m)) {
+                    moduleInfos.remove(m)
+                    continue
+                }
                 let path = all[m]
                 let lastFail = Box<MonoTime>(MonoTime.now())
                 func pub(dry: Bool){

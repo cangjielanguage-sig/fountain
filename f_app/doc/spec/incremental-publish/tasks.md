@@ -1,0 +1,11 @@
+# Tasks: 增量发布
+
+- [x] 1.1 新增 `f_app/src/PublishPlan.cj`：`PublishPlan`、`planPublish`、`findReleaseTag`、`isVersionOnlyLine`、
+      `isVersionOnlyDiff`、`modulesOfChangedFiles`、`gitOutput`、`gitTags`、`gitChangedModules`
+- [x] 1.2 新增 `f_app/src/PublishPlan_test.cj` 并先以 Red 运行（未实现时编译失败）
+- [x] 1.3 `PublishCommand` 接入规划：`latestPublishedVersion`（中心仓查最新已发布版本）、
+      `planPublishModules`（组装回调/缓存）、`publish` 按计划跳过未变更模块
+- [x] 1.4 更新 `f_app/README.md` 与 `f_app/README_en.md` 第 6 节（增量发布规划说明）与第 8 节（internal 符号清单）
+- [x] 1.5 `cjpm test`（WSL，临时给 local-mode 模块加 `--mock=off`，不提交）：新增 8 个用例全绿；
+      基线既有 8 个失败（CountCommand_test 5 / UnitTestCommand_test 3）在改动前后一致，与本次无关
+- [x] 1.6 `cjpm build` 通过
