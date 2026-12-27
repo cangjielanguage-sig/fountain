@@ -350,33 +350,126 @@ let p5 = ExternDataObject<PlainOther>.populate(outer).getOrThrow()
 
 ## `@ExternDataFields`：为依赖类生成 Extern 字段访问器
 
-用于**在项目里为依赖包中的类**（含没有使用 f_data 的第三方/中心仓/git/路径依赖）生成 Extern 数据访问能力；不修改依赖源码，也不对依赖类做接口 `extend`（Cangjie 禁止孤儿接口扩展）。
+用于**在项目里为依赖包中的类**（含没有使用 f_data 的第三方/中心仓/git/路径依赖）生成 Extern 数据访问能力；不修改依赖源码，也不对依赖类做接口 `extend`（Cangjie 禁止孤儿接口扩展）。`@ExternDataFields` 是**非属性宏**，不修饰任何声明，在文件顶层展开为 `ExternDataRegistry.register(...)` 注册语句。
 
-在被 `f_data` 使用的项目源码中先导入目标类型，再在文件顶层调用非属性宏：
+### 调用方式与模式语法
+
+在被 `f_data` 使用的项目源码中先 `import` 目标类型及字段涉及的嵌套类型/泛型实参，再在文件顶层调用：
 
 ```cj
 import fountain::f_data.*
 import fountain::f_data.macros.ExternDataFields
-import org::mod.pkg.ClassName        // 开发者先导入相应类型
+import org::mod.pkg.ClassName
+import org::mod.pkg.PlainLeaf
+import org::mod.pkg.PlainGeneric
 
 @ExternDataFields(
-    org::mod.pkg.ClassName
-    org::mod.pkg.*
-    org::mod.pkg.{ClassName1, Class2}
-    org::mod.pkg.Box<Int64>        // 泛型具体实例
-    mod.pkg.ClassName              // 无组织模块
+    org::mod.pkg.ClassName                         // 单个类
+    org::mod.pkg.*                                 // 通配：只匹配非泛型类（泛型类被跳过）
+    org::mod.pkg.{ClassName1, Class2}              // 同包多个类
+    org::mod.pkg.Box<Int64>                        // 泛型具体实例
+    org::mod.pkg.Pair<String, PlainLeaf>           // 多类型实参，实参可引用普通类/其它泛型
+    org::mod.pkg.Outer<org::mod.pkg.Inner<Int64>>  // 任意层嵌套泛型
+    mod.pkg.ClassName                              // 无组织模块（cjpm.toml 依赖键无 `::`）
+    mod.pkg.KeyPool<String, PlainLeaf>             // 无组织泛型模块
 )
-
-public func demo(obj: ClassName): Int64 {
-    let eo = ExternDataObject<ClassName>(obj)   // 之后即可按 ExternDataObject 使用
-    eo.set("field", 1.toData())
-    eo.get<Int64>("field", DEFAULT_DATA_FLAG) ?? 0
-}
 ```
 
-宏展开时：解析当前项目 `cjpm.toml` 的 `[dependencies]` 判断模块类型；按 `~/.cjpm/cangjie-repo.toml`（缺省 `~/.cjpm`）解析依赖源码：路径依赖直接定位；git 依赖在 `${p}/git` 查找或 `git clone`；中心仓依赖在缓存 `source` 目录查找或经 `f_cjrepo.client` 下载并用 `stdx.compress.tar` 解压。随后用 `std.ast` 解析目标类源码：目标不是类时 `diagReport(ERROR)` 并终止；把目标类及递归发现的字段类型（内置类型、`String`、`DateTime`、`Duration` 排除；依赖模块的类及同目标模块类型加入 `ArrayQueue`；`Option` / 集合 / 泛型字段类型本身及其任意嵌套类型实参递归入队，泛型类成员按具体实参入队）源码解析，收集**目标类自身及所有父类的 public 实例变量/属性**，生成 `ExternFieldAccessor` 并以 `ExternDataRegistry.register` 注册到 f_data；`ExternDataObject` / `ExternDataRuntime` 通过 `Extern<ExternDataRuntime>` 读取这些访问器。返回结果的类是依赖包中未实现 `DataFields<T>` 的类也能被 `ExternDataObject` 读写、与 `DataFields` 类复制及 JSON 互转。
+- 模式之间用换行或顶层逗号分隔；`{a, b}` 内层用逗号分隔；`<...>` 按尖括号深度解析，类型实参中的逗号/包限定名不会截断模式。
+- 泛型类必须给出**具体类型实参**：不带类型实参的泛型模式、非泛型类带类型实参、类型实参个数不匹配都会 `diagReport(ERROR)` 并抛 `DataException`；`pkg.*` 跳过泛型类（需要时显式写具体实例）。
+- `org::mod` 是模块（对应 `cjpm.toml` 的 `[dependencies]` 键 `"org::mod"`）；无组织模块对应依赖键 `"mod"`，模式写成 `mod.pkg.Class`。被匹配的类型必须是模块源码中的类声明，目标不是类时展开期 `diagReport(ERROR)` 并抛异常。
+- 生成代码使用**简单类名**（类型实参自动去掉包前缀），调用文件需导入目标类以及所有嵌套类型/泛型实参涉及的类。
 
-限制：调用文件需先 `import` 目标类型及字段类型名；泛型类须以具体类型实参形式传入（如 `Box<Int64>`），字段类型中的类型形参按实参替换后分别注册；成员字段中的集合并发者与嵌套泛型实参自动入队（也可在 `@ExternDataFields(...)` 中显式列出）；仅公共实例成员；类需有可用的无参构造（`populate(src)`/`dataCreator` 以及容器/`Option` 写方向新建元素时需要，`populate(src, target)` 不要求）；未覆盖父类闭包引用的字段类型需在作用域可见。
+### 自动入队与继承字段
+
+宏用 `std.ast` 解析当前模块和依赖模块源码，把模式命中的类放入 `ArrayQueue`，然后递归处理：
+
+- 目标类自身及**所有父类**的 public 实例成员变量、`mut prop`、只读 `prop` / `let`（只读成员生成只读访问器，不可写）。
+- 字段类型中引用的类：排除内置/基本类型、`String`、`DateTime`、`Duration`、`Data*` 等；依赖模块中的类及与目标类同模块的类入队。
+- `Option<T>`、`Array`/`ArrayList`/`LinkedList`/`HashSet`/`TreeSet`/`LinkedHashSet`/`HashMap`/`LinkedHashMap`/`TreeMap`/`ConcurrentHashMap` 等集合字段的类型实参递归扫描并入队；泛型类成员字段在替换类型形参后继续递归（如 `PlainGeneric<PlainLeaf>` 的 `ArrayList<T>` 变为 `ArrayList<PlainLeaf>`）。
+- 普通类作为 `Option<T>` 内层类型、集合元素或泛型实参时同样入队并注册：如字段 `var maybe: ?PlainLeaf`、`var map: HashMap<String, ArrayList<PlainLeaf>>`、`var box: PlainGeneric<PlainLeaf>`，只需列出外层类 `PlainCollection`，`PlainLeaf` 与 `PlainGeneric<PlainLeaf>` 会自动发现，且其父类（如 `PlainLeafBase`）字段一并注册。
+- 也可在 `@ExternDataFields(...)` 中显式列出这些普通类/泛型实例；显式列出与自动入队取并集（`visited` 去重）。
+- 字段中的简单类名在目标模块和已解析模块中找不到时，会尝试解析 `cjpm.toml` 其余依赖模块查找该类。
+- 仅经 `@ExternDataFields` 注册访问器的类可读取父类字段；未注册时 `ExternDataObject` 退回反射，只能访问实例自身声明的 public 成员。
+
+### 依赖源码定位规则
+
+展开时从当前目录向上找 `cjpm.toml`，读取 `[dependencies]`：
+
+- 路径依赖 `{ path = ... }` 直接定位；
+- git 依赖 `{ git = ..., branch/tag/commitId = ... }`：复用已有检出目录（`${cache}/git/<name>@<org>` / 无组织 `${cache}/git/<name>`，或 cjpm 自身的 `${cache}/git/<name>/<commit>/cjpm.toml`），缺失时 `git clone` 并按需 checkout `commitId`；
+- 中心仓依赖（版本字符串或 `{ version = ... }`）：先查 `${cache}/repository/home-<hash>/source/<org>/<name>-<version>`，缺失时通过 `f_cjrepo.client.CentralRepoClient` 下载索引与制品、校验 SHA-256 并用 `stdx.compress.tar.TarGzip` 解压到缓存；
+- 源码根目录取依赖 `cjpm.toml` 的 `[package]`（`name` / `organization` / `src-dir`）。
+
+缓存位置、registry 与 token 从 `~/.cjpm/cangjie-repo.toml` 的 `[repository.cache].path`、`[repository.home].registry` / `token` 读取（缺省 `~/.cjpm`）。删除上述下载/克隆/解压缓存后，下次展开会重新下载。
+
+### 使用示例
+
+跨模块与三方库依赖（路径 / 中心仓 / git）：
+
+```cj
+// cjpm.toml:
+// "crosstest::mod_a" = { path = "../mod_a" }
+// "ystyle::dlopen" = "0.1.0"
+// "pool24cj" = { git = "https://gitcode.com/cangjie-fountain/pool4cj.git" }
+import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
+import crosstest::mod_a.model.*
+import ystyle::dlopen.DynamicLibraryException
+import pool24cj.*
+
+@ExternDataFields(
+    crosstest::mod_a.model.Person
+    crosstest::mod_a.model.WrapItem<Int64>
+    crosstest::mod_a.model.WrapItem<String>
+    ystyle::dlopen.DynamicLibraryException
+    pool24cj.KeyPoolBuilder<String, crosstest::mod_a.model.Person>
+)
+
+let eo = ExternDataObject<Person>(person)
+eo.set("age", 31.toData())
+let age: ?Int64 = eo.get<Int64>("age", DEFAULT_DATA_FLAG)
+```
+
+未使用 f_data 的普通类作为字段（含 `Option` / 集合 / 嵌套泛型）：
+
+```cj
+// PlainLeaf <: PlainLeafBase；PlainGeneric<T> 含 ArrayList<T>；
+// PlainCollection 含 ?PlainLeaf / ArrayList<PlainLeaf> / Array<PlainLeaf> /
+// HashMap<String, PlainLeaf> / ArrayList<ArrayList<PlainLeaf>> /
+// ?ArrayList<PlainLeaf> / PlainGeneric<PlainLeaf> / ?PlainGeneric<PlainLeaf>
+@ExternDataFields(
+    fountain::f_data.test.enclavefixture.PlainCollection
+)
+
+let holder = PlainCollection()
+let eo = ExternDataObject<PlainCollection>(holder)
+let json = toJson(eo)
+let copy = ExternDataObject<PlainCollection>.populate(JsonValue.fromStr(json).toData()).getOrThrow()
+// PlainLeaf、PlainGeneric<PlainLeaf> 由字段类型自动入队注册，PlainLeafBase 字段一并复制
+```
+
+字段读写与 `Option` 重载：
+
+- 字段 `?T`：`None` 读为 `DataNone`，`Some(v)` 读为 `v` 的数据表示（`v` 为普通类时递归为 `DataDict`）；写方向 `DataNone` 在未设置 `IGNORE_NONE` 时写回 `None`，设置时忽略。普通对象、`Option`、集合及嵌套泛型可任意组合递归转换。
+- 集合读为 `Iterable<Data>`（`DataList` 或既有 `DataCollection`），映射读为 `Iterable<(Data, Data)>`（`DataTuples` 或 `DataMap`），可与 JSON 数组/对象互转。
+- `ExternDataObject<T>` 提供 Option 重载：
+
+```cj
+let od: Data = ExternDataObject<PlainLeaf>.optionToData(Some<PlainLeaf>(leaf))
+let back: Option<PlainLeaf> = ExternDataObject<PlainLeaf>.populateOption(od).getOrThrow()
+let target = PlainLeaf()
+ExternDataObject<PlainLeaf>.populate(od, Some<PlainLeaf>(target))   // 原地填充 Some 实例
+```
+
+### 限制
+
+- 调用文件需先导入目标类型及所有嵌套类型/泛型实参名；
+- 泛型类须以具体类型实参形式传入（如 `Box<Int64>`），`pkg.*` 只匹配非泛型类；
+- 仅 public 实例成员；自动创建实例（`populate(src)`、`dataCreator()`、写容器/`Option` 新元素）要求该类有 public 无参构造，`populate(src, target)` / `populate(src, Option<T>)` 可复用已有实例；
+- 不支持循环引用对象图；不生成接口 `extend`，不提供 `tryParse` / `parse`；
+- 父类闭包中引用的字段类型需在调用文件作用域可导入；
+- 依赖源码缓存可直接删除以重新下载。
 
 ## 数据验证
 
@@ -1047,9 +1140,12 @@ depth=n: match(...match(@.name, 'Alice')..., 'Alice')
 - `src/path/` 下的 9 个测试文件随包发布（`cjpm.toml` 的 `include = ["src","doc"]`）。
 - **已过期的文档**：`doc/RFC9535_GAPS.md` 里不少「Missing」项实际已实现（filter 内 `count/value` 比较、
   I-JSON 校验、对象/数组结构相等、`in [null]`），以 `doc/RFC9535_COVERAGE.md` 与源码为准。
-- **判等语义（2026-10-15 起）**：`@DataAssist[equal]` 生成的逐字段判等，对「不可比较」的字段
+- **判等语义（2026-10-15 起；2026-12-27 补回普通路径）**：`@DataAssist[equal]` 生成的逐字段判等，对「不可比较」的字段
   （类型既不实现 `Equatable` 也不实现 `Comparable`）按**引用相等**处理——同一实例相等、不同实例不等，
   不再静默判等；`hashCode` 的哈希快筛在无法计算哈希时仍返回 `true`（不构成否证）。
+  同时带 `equal` 与 `compare` 的类，普通 `==` / `!=` 由宏重新生成的非模态路径按字段调用
+  `f_data_hash_eq` 与 `f_data_eq`（不可比字段走上述 `refEq` 兜底），不再被 `LocalComparable` 的
+  `compare == EQ` 误判为相等；`localEq` / `localCompare` 只服务 local 视图。
   变更背景与影响面见 `doc/REVIEW_2026-10-15.md` §5.1。
 - **顶层 `@` 路径**：`DataPath` 的合法性检查也接受顶层 `@`/`@.`/`@[`（内部子 filter 编译依赖），
   不再是「仅 filter 内有效」。审查与修复清单见 `doc/REVIEW_2026-10-15.md`。
