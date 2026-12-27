@@ -27,8 +27,8 @@ fboot 先执行 `cjpm init --workspace`，再对生成的 cjpm.toml 做四次替
 [workspace]
   version = "1.0.0"
   members = []
-  compile-option = "--dy-std -Woff all"
-  override-compile-option = "--dy-std -Woff all"
+  compile-option = "--dy-std -Woff all --experimental --enable-local-mode"
+  override-compile-option = "--dy-std -Woff all --experimental --enable-local-mode"
 
 [profile.build]
   incremental = true
