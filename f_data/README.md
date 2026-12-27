@@ -347,6 +347,34 @@ let p5 = ExternDataObject<PlainOther>.populate(outer).getOrThrow()
 - 源码：`src/base/ExternDataRuntime.cj`、`src/base/ExternDataObject.cj`；测试：`src/test/ExternDataObject_test.cj`。
 
 
+## `@ExternDataFields`：为依赖类生成 Extern 字段访问器
+
+用于**在项目里为依赖包中的类**（含没有使用 f_data 的第三方/中心仓/git/路径依赖）生成 Extern 数据访问能力；不修改依赖源码，也不对依赖类做接口 `extend`（Cangjie 禁止孤儿接口扩展）。
+
+在被 `f_data` 使用的项目源码中先导入目标类型，再在文件顶层调用非属性宏：
+
+```cj
+import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
+import org::mod.pkg.ClassName        // 开发者先导入相应类型
+
+@ExternDataFields(
+    org::mod.pkg.ClassName
+    org::mod.pkg.*
+    org::mod.pkg.{ClassName1, Class2}
+)
+
+public func demo(obj: ClassName): Int64 {
+    let eo = ExternDataObject<ClassName>(obj)   // 之后即可按 ExternDataObject 使用
+    eo.set("field", 1.toData())
+    eo.get<Int64>("field", DEFAULT_DATA_FLAG) ?? 0
+}
+```
+
+宏展开时：解析当前项目 `cjpm.toml` 的 `[dependencies]` 判断模块类型；按 `~/.cjpm/cangjie-repo.toml`（缺省 `~/.cjpm`）解析依赖源码：路径依赖直接定位；git 依赖在 `${p}/git` 查找或 `git clone`；中心仓依赖在缓存 `source` 目录查找或经 `f_cjrepo.client` 下载并用 `stdx.compress.tar` 解压。随后用 `std.ast` 解析目标类源码：目标不是类时 `diagReport(ERROR)` 并终止；把目标类及递归发现的字段类型（内置类型、`String`、`DateTime`、`Duration`、数组/集合/`Option` 排除；依赖模块的类及同目标模块类型加入 `ArrayQueue`）源码解析，收集**目标类自身及所有父类的 public 实例变量/属性**，生成 `ExternFieldAccessor` 并以 `ExternDataRegistry.register` 注册到 f_data；`ExternDataObject` / `ExternDataRuntime` 通过 `Extern<ExternDataRuntime>` 读取这些访问器。返回结果的类是依赖包中未实现 `DataFields<T>` 的类也能被 `ExternDataObject` 读写、与 `DataFields` 类复制及 JSON 互转。
+
+限制：调用文件需先 `import` 目标类型及字段类型名；泛型类不支持；仅公共实例成员；类需有可用的无参构造（`populate(src)`/`dataCreator` 需要，`populate(src, target)` 不要求）；未覆盖父类闭包引用的字段类型需在作用域可见。
+
 ## 数据验证
 
 ```cj

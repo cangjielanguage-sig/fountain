@@ -17,6 +17,7 @@ package fountain::f_data.base
 
 import std.reflect.*
 import std.collection.concurrent.ConcurrentHashMap
+import fountain::f_base.TypeMemberInfos
 
 public class ExternDataRuntime <: ForeignRuntime<ExternDataRuntime> {
     public static func memberAccess(e: Extern<ExternDataRuntime>, field: String): Extern<ExternDataRuntime> {
@@ -139,6 +140,54 @@ internal class ExternFieldInfo {
     }
 }
 
+public class ExternFieldAccessor {
+    public ExternFieldAccessor(public let name: String, public let typeInfo: TypeInfo, public let mutable: Bool,
+        private let getter: (Any) -> Any, private let setter: ?(Any, Any) -> Unit) {}
+
+    public func get(instance: Any): Any {
+        getter(instance)
+    }
+
+    public func set(instance: Any, value: Any): Unit {
+        match (setter) {
+            case Some(fn) => fn(instance, value)
+            case None => throw DataException('field ${name} is read-only')
+        }
+    }
+}
+
+/** 宏 `@ExternDataFields` 生成的字段访问器注册表；`ExternDataObject` 读取时优先于反射。 */
+public class ExternDataRegistry {
+    private static let accessorsMap = ConcurrentHashMap<TypeInfo, Array<ExternFieldAccessor>>()
+
+    public static func register(classTypeInfo: TypeInfo, accessors: Array<ExternFieldAccessor>): Unit {
+        accessorsMap.addIfAbsent(classTypeInfo, accessors)
+        ()
+    }
+
+    internal static func accessorsOf(classTypeInfo: TypeInfo): ?Array<ExternFieldAccessor> {
+        var current: ?TypeInfo = Some(classTypeInfo)
+        while (let Some(ti) <- current) {
+            if (let Some(list) <- accessorsMap.get(ti)) {
+                return Some(list)
+            }
+            match (ti) {
+                case cti: ClassTypeInfo =>
+                    if (cti == ClassTypeInfo.of<Object>()) {
+                        current = None
+                    } else {
+                        match (cti.superClass) {
+                            case Some(sc) => current = sc
+                            case None => current = None
+                        }
+                    }
+                case _ => current = None
+            }
+        }
+        None
+    }
+}
+
 internal class ExternFields {
     private static let cache = ConcurrentHashMap<TypeInfo, ExternFields>()
     private let readables = HashMap<String, ReadableField>()
@@ -156,6 +205,27 @@ internal class ExternFields {
 
     private static func build(classTypeInfo: ClassTypeInfo): ExternFields {
         let result = ExternFields(classTypeInfo)
+        if (let Some(accessors) <- ExternDataRegistry.accessorsOf(classTypeInfo)) {
+            for (accessor in accessors) {
+                let acc = accessor
+                let getter: (Any) -> Any = { instance => acc.get(instance) }
+                let setter: ?(Any, Any) -> Unit = if (acc.mutable) {
+                    let fn: (Any, Any) -> Unit = { instance, value => acc.set(instance, value) }
+                    Some(fn)
+                } else {
+                    None
+                }
+                let annotations: Collection<Annotation> = if (let Some(p) <- TypeMemberInfos.instanceProperty(classTypeInfo, acc.name)) {
+                    p.annotations
+                } else if (let Some(v) <- TypeMemberInfos.instanceVariable(classTypeInfo, acc.name)) {
+                    v.annotations
+                } else {
+                    []
+                }
+                result.addField(acc.name, acc.typeInfo, acc.mutable, getter, setter, annotations)
+            }
+            return result
+        }
         for (v in classTypeInfo.instanceVariables) {
             let variable = v
             let getter: (Any) -> Any = { instance => variable.getValue(asObject(instance)) }

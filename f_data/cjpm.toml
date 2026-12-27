@@ -9,6 +9,8 @@
   "fountain::f_macros" = {path = "../f_macros"}
   "fountain::f_regex" = {path = "../f_regex"}
   "fountain::f_time" = {path = "../f_time"}
+  "fountain::f_toml" = {path = "../f_toml"}
+  "fountain::f_cjrepo" = {path = "../f_cjrepo"}
 [package]
   cjc-version = "1.2.0"
   compile-option = "--dy-std --experimental --enable-local-mode"

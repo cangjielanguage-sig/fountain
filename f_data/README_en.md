@@ -351,6 +351,34 @@ with `DEEP` set, or when no zero-argument constructor exists, it creates a new i
 - Source: `src/base/ExternDataRuntime.cj`, `src/base/ExternDataObject.cj`; tests: `src/test/ExternDataObject_test.cj`.
 
 
+## `@ExternDataFields`: generate Extern field accessors for dependency classes
+
+Generates Extern data-access capability for **classes in dependency packages** (path/git/central-repository dependencies that may not use f_data) without modifying dependency sources and without interface `extend` on dependency classes (Cangjie forbids orphan interface extensions).
+
+In a project using f_data, import the target types first and call the non-attribute macro at file top level:
+
+```cj
+import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
+import org::mod.pkg.ClassName        // import target types first
+
+@ExternDataFields(
+    org::mod.pkg.ClassName
+    org::mod.pkg.*
+    org::mod.pkg.{ClassName1, Class2}
+)
+
+public func demo(obj: ClassName): Int64 {
+    let eo = ExternDataObject<ClassName>(obj)   // use via ExternDataObject
+    eo.set("field", 1.toData())
+    eo.get<Int64>("field", DEFAULT_DATA_FLAG) ?? 0
+}
+```
+
+At expansion the macro reads the project `cjpm.toml` `[dependencies]`, resolves module sources (`~/.cjpm/cangjie-repo.toml`, default `~/.cjpm`; path dependencies directly; git dependencies under `${p}/git` with `git clone` when absent; central repository dependencies from the cached `source` tree or downloaded through `f_cjrepo.client` and unpacked with `stdx.compress.tar`), parses target classes with `std.ast` (non-class targets report `diagReport(ERROR)` and throw), recursively queues field types that are not built-in/std containers or `Option`, collects public instance fields/properties of the target class and all ancestors, and emits `ExternFieldAccessor` registrations via `ExternDataRegistry.register`. `ExternDataObject` / `ExternDataRuntime` consume the registered accessors through `Extern<ExternDataRuntime>`, covering inherited fields without the reflection type-check limitation.
+
+Limitations: the calling file must import target types and field type names; generic classes are unsupported; public instance members only; a no-arg constructor is needed for `populate(src)` / `dataCreator` (`populate(src, target)` does not require it).
+
 ## Data validation
 
 ```cj
