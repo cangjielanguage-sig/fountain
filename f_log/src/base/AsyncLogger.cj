@@ -25,33 +25,7 @@ import fountain::f_base.Console
 import fountain::f_collection.*
 import fountain::f_io.DummyOutputStream
 import fountain::f_log.exception.LogException
-
-private class LineBuffer {
-    var data: Array<Byte> = Array<Byte>(256, repeat: 0)
-    var len: Int64 = 0
-    func append(bytes: Array<Byte>): Unit {
-        let needed = len + bytes.size
-        if (needed > data.size) {
-            var cap = data.size * 2
-            while (cap < needed) {
-                cap *= 2
-            }
-            let nd = Array<Byte>(cap, repeat: 0)
-            data.copyTo(nd, 0, 0, len)
-            data = nd
-        }
-        bytes.copyTo(data, 0, len, bytes.size)
-        len += bytes.size
-    }
-    func takeLine(): Array<Byte> {
-        let result = Array<Byte>(len, repeat: 0)
-        if (len > 0) {
-            data.copyTo(result, 0, 0, len)
-        }
-        len = 0
-        result
-    }
-}
+import fountain::f_log.output.{LineBuffer, LineOutputStream}
 
 private struct SyncQueueStream {
     let queue: ArrayBlockingQueue<Array<Byte>>
@@ -156,7 +130,7 @@ public abstract class AsyncLogger <: AbstractLogger {
     }
 }
 
-public struct SyncQueueOutputStream <: OutputStream {
+public struct SyncQueueOutputStream <: LineOutputStream {
     private let queue: ArrayBlockingQueue<Array<Byte>>
     private let timeout: Duration
     private let policy: AsyncTimeoutPolicy
@@ -175,6 +149,11 @@ public struct SyncQueueOutputStream <: OutputStream {
             }
         }
     }
+    public func submitLine(bytes: Array<Byte>): Unit {
+        if (bytes.size > 0) {
+            addLine(bytes)
+        }
+    }
     public func write(bytes: Array<Byte>): Unit {
         if (bytes.size == 0) {
             return
@@ -182,7 +161,7 @@ public struct SyncQueueOutputStream <: OutputStream {
         if (bytes[0] == b'\0') {
             if (let Some(b) <- buffer.get()) {
                 if (b.len > 0) {
-                    addLine(b.takeLine())
+                    addLine(b.take())
                 }
             }
             return

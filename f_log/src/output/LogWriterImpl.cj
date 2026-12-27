@@ -20,7 +20,29 @@ import stdx.log.{LogWriter, LogValue}
 import fountain::f_base.{printStackTrace, BaseException, UnsafeBytes}
 
 protected class LogWriterImpl <: LogWriter {
-    public LogWriterImpl(private let writer: OutputStream) {}
+    private let writer: OutputStream
+    private let line = ThreadLocal<LineBuffer>()
+    public LogWriterImpl(writer: OutputStream) {
+        this.writer = writer
+    }
+    public func currentLine(): LineBuffer {
+        if (let Some(b) <- line.get()) {
+            b.reset()
+            b
+        } else {
+            let b = LineBuffer(capacity: 512)
+            line.set(b)
+            b
+        }
+    }
+    public func submitLine(buffer: LineBuffer): Unit {
+        let bytes = buffer.take()
+        if (let out: LineOutputStream <- writer) {
+            out.submitLine(bytes)
+        } else {
+            writer.write(bytes)
+        }
+    }
 
     public func writeNone(): Unit {
         writeString('None')
