@@ -10,6 +10,8 @@ f_macros
 f_regex
 f_time
 f_io
+f_toml
+f_cjrepo
 f_data
 f_config
 f_util
@@ -48,8 +50,6 @@ f_email
 f_jsonrpc
 f_mcp
 f_xml
-f_toml
-f_cjrepo
 f_zip
 f_excel
 f_rule
