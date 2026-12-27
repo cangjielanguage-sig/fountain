@@ -20,9 +20,18 @@ import std.reflect.*
 import std.sync.*
 import fountain::f_data.*
 import fountain::f_data.macros.DataAssist
+import fountain::f_data.macros.ExternDataFields
 import fountain::f_data.validation.*
 import std.unittest.*
 import std.unittest.testmacro.*
+
+@ExternDataFields(
+    fountain::f_data.test.PlainPerson
+    fountain::f_data.test.NestedPlain
+    fountain::f_data.test.AliasPlain
+    fountain::f_data.test.NoCtorPlain
+    fountain::f_data.test.PlainOther
+)
 
 public open class PlainBase {
     public var baseCount: Int64 = 5
@@ -228,21 +237,21 @@ public class ExternDataObjectTest {
         @Assert(eo is Data)
         @Assert(eo is NamedData)
         @Assert(eo is Collection<(String, Data)>)
-        // 仅实例运行时类型自身声明的 public 成员：继承自 PlainBase 的成员不计入（std.reflect 限制）
-        @Assert(eo.size == 12)
+        // 经 @ExternDataFields 注册后：本类 public 成员 + 继承自 PlainBase 的 public 成员
+        @Assert(eo.size == 15)
         @Assert(!eo.isEmpty())
         let seen = HashSet<String>()
         for ((n, _) in eo) {
             seen.add(n)
         }
-        @Assert(seen.size == 12)
+        @Assert(seen.size == 15)
         @Assert(seen.contains('name'))
         @Assert(seen.contains('age'))
         @Assert(seen.contains('mutableLabel'))
-        @Assert(!seen.contains('baseCount'))
-        @Assert(!seen.contains('baseCode'))
-        @Assert(!seen.contains('baseLabel'))
-        @Assert(eo.get('baseCount').isNone())
+        @Assert(seen.contains('baseCount'))
+        @Assert(seen.contains('baseCode'))
+        @Assert(seen.contains('baseLabel'))
+        @Assert(eo.get('baseCount').getOrThrow().toString() == '5')
         @Assert(seen.contains('id'))
         @Assert(seen.contains('readonlyLabel'))
         @Assert(seen.contains('maybe'))
@@ -277,7 +286,7 @@ public class ExternDataObjectTest {
         for (f in eo.fields()) {
             fieldNames.add(f.name)
         }
-        @Assert(fieldNames.size == 12)
+        @Assert(fieldNames.size == 15)
         let mutableNames = HashSet<String>()
         for (f in eo.mutableFields()) {
             mutableNames.add(f.name)
@@ -287,6 +296,7 @@ public class ExternDataObjectTest {
         @Assert(mutableNames.contains('mutableLabel'))
         @Assert(mutableNames.contains('maybe'))
         @Assert(mutableNames.contains('nested'))
+        @Assert(mutableNames.contains('baseCount'))
         @Assert(!mutableNames.contains('id'))
         @Assert(!mutableNames.contains('baseCode'))
         @Assert(!mutableNames.contains('readonlyLabel'))
@@ -500,7 +510,7 @@ public class ExternDataObjectTest {
             future.get()
         }
         let check = ExternDataObject<PlainPerson>(PlainPerson())
-        @Assert(check.size == 12)
+        @Assert(check.size == 15)
     }
 
     @TestCase
