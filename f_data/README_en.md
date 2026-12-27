@@ -13,7 +13,7 @@ Configure the environment variable: `export CANGJIE_STDX_DYNAMIC_PATH=/path/to/d
 - A public member with a given name can be assigned at any time
 - Instances of different classes can be copied into each other
 - Instances of any class can be copied to and from JSON
-- Classes that do not implement `DataFields<T>` gain the same named access, copying and JSON support through `ExternDataObject<T>` (inherited members are not supported)
+- Classes that do not implement `DataFields<T>` gain the same named access, copying and JSON support through `ExternDataObject<T>` (inherited members are covered when accessors are registered with `@ExternDataFields`)
 
 
 ## The `@DataAssist` attributes
@@ -366,6 +366,8 @@ import org::mod.pkg.ClassName        // import target types first
     org::mod.pkg.ClassName
     org::mod.pkg.*
     org::mod.pkg.{ClassName1, Class2}
+    org::mod.pkg.Box<Int64>        // concrete generic instantiation
+    mod.pkg.ClassName              // module without organization
 )
 
 public func demo(obj: ClassName): Int64 {
@@ -377,7 +379,7 @@ public func demo(obj: ClassName): Int64 {
 
 At expansion the macro reads the project `cjpm.toml` `[dependencies]`, resolves module sources (`~/.cjpm/cangjie-repo.toml`, default `~/.cjpm`; path dependencies directly; git dependencies under `${p}/git` with `git clone` when absent; central repository dependencies from the cached `source` tree or downloaded through `f_cjrepo.client` and unpacked with `stdx.compress.tar`), parses target classes with `std.ast` (non-class targets report `diagReport(ERROR)` and throw), recursively queues field types that are not built-in/std containers or `Option`, collects public instance fields/properties of the target class and all ancestors, and emits `ExternFieldAccessor` registrations via `ExternDataRegistry.register`. `ExternDataObject` / `ExternDataRuntime` consume the registered accessors through `Extern<ExternDataRuntime>`, covering inherited fields without the reflection type-check limitation.
 
-Limitations: the calling file must import target types and field type names; generic classes are unsupported; public instance members only; a no-arg constructor is needed for `populate(src)` / `dataCreator` (`populate(src, target)` does not require it).
+Limitations: the calling file must import target types and field type names; generic classes must be given with concrete type arguments (e.g. `Box<Int64>`), and type parameters in field types are substituted before registering each instantiation; public instance members only; a no-arg constructor is needed for `populate(src)` / `dataCreator` (`populate(src, target)` does not require it).
 
 ## Data validation
 

@@ -18,6 +18,7 @@ package fountain::f_cjrepo.server
 import std.collection.*
 import std.fs.*
 import std.io.*
+import std.net.*
 import stdx.net.http.*
 import stdx.encoding.json.*
 import fountain::f_cjrepo.base.*
@@ -124,7 +125,7 @@ private class CjRepoRoutes {
         item.put("message", JsonString(message))
         errors.add(item)
         err.put("errors", errors)
-        writeBytes(ctx, status, err.toJsonString().toArray())
+        writeBytes(ctx, status, compactJson(err.toJsonString()).toArray())
     }
 
     private static func readAll(input: InputStream): Array<UInt8> {
@@ -240,7 +241,7 @@ private class CjRepoRoutes {
         meta.index.sha256sum = checksum
         let index = serverIndexPath(org, name)
         Directory.create(index.parent, recursive: true)
-        let line = meta.index.toJson().toJsonString() + "\n"
+        let line = compactJson(meta.index.toJson().toJsonString()) + "\n"
         let old = if (exists(index)) {
             String.fromUtf8(File.readFrom(index))
         } else {
@@ -254,7 +255,15 @@ private class CjRepoRoutes {
 /** 中心仓服务端：按中心仓文档实现 /pkg 与 /index 接口，数据落盘到 storageRoot。 */
 public class CentralRepoServer {
     private let server: Server
-    public var port: UInt16 = 0
+
+    public prop port: UInt16 {
+        get() {
+            match (server.listener.localAddress) {
+                case addr: IPSocketAddress => addr.port
+                case _ => 0
+            }
+        }
+    }
 
     public init(storageRoot: String, token!: String = "", host!: String = "127.0.0.1", port!: UInt16 = 0) {
         let routes = CjRepoRoutes(Path(storageRoot), token)
@@ -264,7 +273,6 @@ public class CentralRepoServer {
         distributor.register("/index/{first}/{second}/{name}", CjRepoHandler({ ctx => routes.handleIndex(ctx) }))
         let built = ServerBuilder().addr(host).port(port).distributor(distributor).build()
         this.server = built
-        this.port = built.port
     }
 
     public func serve(): Unit {

@@ -23,6 +23,7 @@ import stdx.encoding.json.*
 import stdx.crypto.digest.*
 import stdx.encoding.hex.*
 import stdx.compress.*
+import fountain::f_base.*
 import fountain::f_toml.*
 
 public class CjRepoException <: Exception {
@@ -171,6 +172,36 @@ public func validateVersion(version: String): Unit {
             }
         }
     }
+}
+
+/**
+ * 将 JSON 文本压缩为单行：移除字符串字面量之外的空白。
+ * 中心仓索引文件按行记录制品索引（每行一个 JSON 对象）。
+ */
+public func compactJson(text: String): String {
+    let out = StringGenerator()
+    var inString = false
+    var escaped = false
+    for (r in text.runes()) {
+        if (inString) {
+            out.append(r.toString())
+            if (escaped) {
+                escaped = false
+            } else if (r == r'\\') {
+                escaped = true
+            } else if (r == r'"') {
+                inString = false
+            }
+        } else if (r == r'"') {
+            inString = true
+            out.append(r.toString())
+        } else if (r == r' ' || r == r'\n' || r == r'\r' || r == r'\t') {
+            // 丢弃字符串外的空白
+        } else {
+            out.append(r.toString())
+        }
+    }
+    out.toString()
 }
 
 public func sha256Hex(bytes: Array<UInt8>): String {

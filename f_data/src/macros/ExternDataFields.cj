@@ -40,7 +40,7 @@ private class DepSpec {
 
 private class ClassInfo {
     public ClassInfo(public let moduleKey: String, public let packageName: String, public let name: String,
-        public let decl: ClassDecl) {}
+        public let decl: ClassDecl, public let typeArgs: ArrayList<String>) {}
 }
 
 private class ModuleIndex {
@@ -56,11 +56,13 @@ private class ProjectInfo {
 }
 
 private class TargetPattern {
-    public TargetPattern(public let moduleKey: String, public let packageName: String, public let className: String) {}
+    public TargetPattern(public let moduleKey: String, public let packageName: String, public let className: String,
+        public let typeArgs: ArrayList<String>) {}
 }
 
 private class TypeNameRef {
-    public TypeNameRef(public let simple: String, public let moduleKey: ?String, public let packageName: ?String) {}
+    public TypeNameRef(public let simple: String, public let moduleKey: ?String, public let packageName: ?String,
+        public let typeArgs: ArrayList<String>) {}
 }
 
 private let BUILTIN_TYPES: HashSet<String> = HashSet<String>([
@@ -83,8 +85,25 @@ public macro ExternDataFields(input: Tokens): Tokens {
     let visited = HashSet<String>()
     let extensions = ArrayList<Tokens>()
 
-    func enqueue(info: ClassInfo): Unit {
-        let key = "${info.moduleKey}.${info.packageName}.${info.name}"
+    func keyOf(info: ClassInfo): String {
+        if (info.typeArgs.isEmpty()) {
+            return "${info.moduleKey}.${info.packageName}.${info.name}"
+        }
+        let sb = StringGenerator()
+        sb.append("${info.moduleKey}.${info.packageName}.${info.name}<")
+        for (i in 0 .. info.typeArgs.size) {
+            if (i > 0) {
+                sb.append(",")
+            }
+            sb.append(info.typeArgs[i])
+        }
+        sb.append(">")
+        sb.toString()
+    }
+
+    func enqueue(cls: ClassInfo, typeArgs: ArrayList<String>): Unit {
+        let info = ClassInfo(cls.moduleKey, cls.packageName, cls.name, cls.decl, typeArgs)
+        let key = keyOf(info)
         if (!visited.contains(key)) {
             visited.add(key)
             q.add(info)
@@ -94,11 +113,25 @@ public macro ExternDataFields(input: Tokens): Tokens {
     for (pattern in patterns) {
         let moduleIndex = resolveModule(project, pattern.moduleKey, input)
         var found = false
-        for (info in moduleIndex.classes) {
-            if (info.packageName == pattern.packageName &&
-                (pattern.className == "*" || info.name == pattern.className)) {
+        for (ci in moduleIndex.classes) {
+            if (ci.packageName == pattern.packageName &&
+                (pattern.className == "*" || ci.name == pattern.className)) {
                 found = true
-                enqueue(info)
+                if (pattern.className == "*") {
+                    if (!ci.decl.isGenericDecl) {
+                        enqueue(ci, ArrayList<String>())
+                    }
+                } else if (ci.decl.isGenericDecl && pattern.typeArgs.isEmpty()) {
+                    diagReport(ERROR, input,
+                        "generic class '${pattern.packageName}.${ci.name}' requires type arguments, e.g. ${ci.name}<Int64>", "")
+                    throw DataException("generic class requires type arguments")
+                } else if (!ci.decl.isGenericDecl && !pattern.typeArgs.isEmpty()) {
+                    diagReport(ERROR, input,
+                        "class '${pattern.packageName}.${ci.name}' is not generic and takes no type arguments", "")
+                    throw DataException("non-generic class with type arguments")
+                } else {
+                    enqueue(ci, pattern.typeArgs)
+                }
             }
         }
         if (!found) {
@@ -111,11 +144,8 @@ public macro ExternDataFields(input: Tokens): Tokens {
     }
 
     while (let Some(info) <- q.remove()) {
-        if (info.decl.isGenericDecl) {
-            diagReport(ERROR, input, "generic class '${info.name}' is not supported by ExternDataFields", "")
-            throw DataException("generic class not supported")
-        }
-        let fields = collectFieldsWithParents(project, info, input, HashSet<String>())
+        let subst = buildSubstitution(info, input)
+        let fields = collectFieldsWithParents(project, info, input, HashSet<String>(), subst)
         extensions.add(generateRegistration(info, fields))
         let moduleIndex = resolveModule(project, info.moduleKey, input)
         for (field in fields) {
@@ -168,7 +198,13 @@ public macro ExternDataFields(input: Tokens): Tokens {
                 if (let Some(ci) <- target) {
                     // 规则：org::mod 不是当前正在编译的项目，或与指定类型同模块，认为未实现 DataFields
                     if (depModule != project.moduleKey || depModule == info.moduleKey) {
-                        enqueue(ci)
+                        if (ci.decl.isGenericDecl) {
+                            if (!ref.typeArgs.isEmpty()) {
+                                enqueue(ci, ref.typeArgs)
+                            }
+                        } else {
+                            enqueue(ci, ArrayList<String>())
+                        }
                     }
                 }
             }
@@ -192,31 +228,46 @@ public macro ExternDataFields(input: Tokens): Tokens {
 private func parsePatterns(input: Tokens): ArrayList<TargetPattern> {
     let raw = ArrayList<String>()
     var cur = StringGenerator()
-    var depth = 0
+    var braceDepth = 0
+    var angleDepth = 0
     for (token in input) {
         if (token.kind == COMMENT) {
             continue
         }
         if (token.kind == NL) {
-            if (depth == 0 && cur.size > 0) {
+            if (braceDepth == 0 && angleDepth == 0 && cur.size > 0) {
                 raw.add(cur.toString())
                 cur = StringGenerator()
             }
             continue
         }
-        if (token.kind == COMMA && depth == 0) {
+        if (token.kind == COMMA && braceDepth == 0 && angleDepth == 0) {
             if (cur.size > 0) {
                 raw.add(cur.toString())
                 cur = StringGenerator()
             }
             continue
         }
-        if (token.value == "{") {
-            depth++
-        } else if (token.value == "}") {
-            depth--
+        let v = token.value
+        if (v == "{") {
+            braceDepth++
+        } else if (v == "}") {
+            if (braceDepth > 0) {
+                braceDepth--
+            }
+        } else if (v == "<") {
+            angleDepth++
+        } else if (v == ">") {
+            if (angleDepth > 0) {
+                angleDepth--
+            }
+        } else if (v == ">>") {
+            angleDepth -= 2
+            if (angleDepth < 0) {
+                angleDepth = 0
+            }
         }
-        cur.append(token.value)
+        cur.append(v)
     }
     if (cur.size > 0) {
         raw.add(cur.toString())
@@ -227,51 +278,290 @@ private func parsePatterns(input: Tokens): ArrayList<TargetPattern> {
         if (entry.isEmpty()) {
             continue
         }
-        let sep = entry.indexOf("::") ?? -1
-        if (sep <= 0) {
-            diagReport(ERROR, input, "invalid type pattern '${entry}': expected org::mod.pkg.Class", "")
-            throw DataException("invalid type pattern")
+        for (p in parsePatternEntry(entry, input)) {
+            result.add(p)
         }
-        let rest = entry[sep + 2 .. entry.size]
-        let dot = rest.indexOf(".") ?? -1
+    }
+    result
+}
+
+private func findTopLevelPair(s: String, first: UInt8, second: UInt8): Int64 {
+    var depth = 0
+    var i = 0
+    let n = s.size
+    while (i < n) {
+        let c = s[i]
+        if (c == b'<') {
+            depth++
+        } else if (c == b'>') {
+            if (depth > 0) {
+                depth--
+            }
+        } else if (c == first && i + 1 < n && s[i + 1] == second && depth == 0) {
+            return i
+        }
+        i++
+    }
+    -1
+}
+
+private func findTopLevelChar(s: String, target: UInt8): Int64 {
+    var depth = 0
+    var i = 0
+    let n = s.size
+    while (i < n) {
+        let c = s[i]
+        if (c == b'<') {
+            depth++
+        } else if (c == b'>') {
+            if (depth > 0) {
+                depth--
+            }
+        } else if (c == target && depth == 0) {
+            return i
+        }
+        i++
+    }
+    -1
+}
+
+private func findLastTopLevelChar(s: String, target: UInt8): Int64 {
+    var depth = 0
+    var i = 0
+    var found: Int64 = -1
+    let n = s.size
+    while (i < n) {
+        let c = s[i]
+        if (c == b'<') {
+            depth++
+        } else if (c == b'>') {
+            if (depth > 0) {
+                depth--
+            }
+        } else if (c == target && depth == 0) {
+            found = i
+        }
+        i++
+    }
+    found
+}
+
+private func splitTopLevel(s: String, sep: UInt8): ArrayList<String> {
+    let result = ArrayList<String>()
+    var start = 0
+    var i = 0
+    var angle = 0
+    var paren = 0
+    let n = s.size
+    while (i < n) {
+        let c = s[i]
+        if (c == b'<') {
+            angle++
+        } else if (c == b'>') {
+            if (angle > 0) {
+                angle--
+            }
+        } else if (c == b'(') {
+            paren++
+        } else if (c == b')') {
+            if (paren > 0) {
+                paren--
+            }
+        } else if (c == sep && angle == 0 && paren == 0) {
+            result.add(s[start .. i])
+            start = i + 1
+        }
+        i++
+    }
+    result.add(s[start .. n])
+    result
+}
+
+private func parseGenericSpec(spec: String, input: Tokens): (String, ArrayList<String>) {
+    let args = ArrayList<String>()
+    let lt = spec.indexOf("<") ?? -1
+    if (lt < 0) {
+        return (spec.trimAscii(), args)
+    }
+    let name = spec[0 .. lt].trimAscii()
+    if (name.isEmpty() || !spec.endsWith(">")) {
+        diagReport(ERROR, input, "invalid generic type '${spec}'", "")
+        throw DataException("invalid generic type")
+    }
+    let inner = spec[lt + 1 .. spec.size - 1]
+    for (arg in splitTopLevel(inner, b',')) {
+        let trimmed = arg.trimAscii()
+        if (trimmed.isEmpty()) {
+            diagReport(ERROR, input, "invalid generic type '${spec}': empty type argument", "")
+            throw DataException("invalid generic type")
+        }
+        args.add(trimmed)
+    }
+    (name, args)
+}
+
+private func parsePatternEntry(entry: String, input: Tokens): ArrayList<TargetPattern> {
+    let result = ArrayList<TargetPattern>()
+    let scope = findTopLevelPair(entry, b':', b':')
+    let moduleKey: String
+    let tail: String
+    if (scope >= 0) {
+        let rest = entry[scope + 2 .. entry.size]
+        let dot = findTopLevelChar(rest, b'.')
         if (dot <= 0) {
             diagReport(ERROR, input, "invalid type pattern '${entry}': missing package", "")
             throw DataException("invalid type pattern")
         }
-        let moduleKey = entry[0 .. sep + 2 + dot]
-        let tail = rest[dot + 1 .. rest.size]
-        let brace = tail.indexOf("{") ?? -1
-        if (brace >= 0) {
-            var prefix = tail[0 .. brace]
-            if (prefix.endsWith(".")) {
-                prefix = prefix[0 .. prefix.size - 1]
-            }
-            let close = tail.indexOf("}") ?? tail.size
-            let inner = tail[brace + 1 .. close]
-            let packageName = if (prefix.isEmpty()) {
-                moduleKey
-            } else {
-                "${moduleKey}.${prefix}"
-            }
-            for (name in inner.split(",")) {
-                let trimmed = name.trimAscii()
-                if (!trimmed.isEmpty()) {
-                    result.add(TargetPattern(moduleKey, packageName, trimmed))
-                }
-            }
-        } else {
-            let segs = tail.split(".")
-            if (segs.size == 0) {
-                diagReport(ERROR, input, "invalid type pattern '${entry}'", "")
-                throw DataException("invalid type pattern")
-            }
-            let className = segs[segs.size - 1].trimAscii()
-            var packageName = moduleKey
-            for (i in 0 .. segs.size - 1) {
-                packageName = "${packageName}.${segs[i].trimAscii()}"
-            }
-            result.add(TargetPattern(moduleKey, packageName, className))
+        moduleKey = entry[0 .. scope + 2 + dot]
+        tail = rest[dot + 1 .. rest.size]
+    } else {
+        let dot = findTopLevelChar(entry, b'.')
+        if (dot <= 0) {
+            diagReport(ERROR, input, "invalid type pattern '${entry}': expected org::mod.pkg.Class or mod.pkg.Class", "")
+            throw DataException("invalid type pattern")
         }
+        moduleKey = entry[0 .. dot]
+        tail = entry[dot + 1 .. entry.size]
+    }
+    let brace = findTopLevelChar(tail, b'{')
+    if (brace >= 0) {
+        var prefix = tail[0 .. brace]
+        if (prefix.endsWith(".")) {
+            prefix = prefix[0 .. prefix.size - 1]
+        }
+        let close = tail.lastIndexOf("}") ?? tail.size
+        let inner = tail[brace + 1 .. close]
+        let packageName = if (prefix.isEmpty()) {
+            moduleKey
+        } else {
+            "${moduleKey}.${prefix}"
+        }
+        for (nameSpec in splitTopLevel(inner, b',')) {
+            let trimmed = nameSpec.trimAscii()
+            if (trimmed.isEmpty()) {
+                continue
+            }
+            let (className, typeArgs) = parseGenericSpec(trimmed, input)
+            result.add(TargetPattern(moduleKey, packageName, className, typeArgs))
+        }
+    } else {
+        let dot = findLastTopLevelChar(tail, b'.')
+        var packageName = moduleKey
+        var classSpec = tail.trimAscii()
+        if (dot >= 0) {
+            let prefix = tail[0 .. dot]
+            if (!prefix.isEmpty()) {
+                packageName = "${moduleKey}.${prefix}"
+            }
+            classSpec = tail[dot + 1 .. tail.size].trimAscii()
+        }
+        if (classSpec.isEmpty()) {
+            diagReport(ERROR, input, "invalid type pattern '${entry}'", "")
+            throw DataException("invalid type pattern")
+        }
+        let (className, typeArgs) = parseGenericSpec(classSpec, input)
+        result.add(TargetPattern(moduleKey, packageName, className, typeArgs))
+    }
+    result
+}
+
+private func genericParamNames(decl: ClassDecl): ArrayList<String> {
+    let result = ArrayList<String>()
+    if (!decl.isGenericDecl) {
+        return result
+    }
+    for (t in decl.genericParam.parameters) {
+        if (t.kind == IDENTIFIER) {
+            result.add(t.value)
+        }
+    }
+    result
+}
+
+private func lexTypeArg(text: String): Tokens {
+    let lexed = cangjieLex(text)
+    var result = quote()
+    for (t in lexed) {
+        if (t.kind == NL || t.kind == COMMENT || t.kind == END) {
+            continue
+        }
+        result = result + t
+    }
+    simplifyTypeTokens(result)
+}
+
+/** 生成代码中的类型只能使用简单名（调用方已导入），去掉 `org::mod.pkg.` 前缀。 */
+private func simplifyTypeTokens(tokens: Tokens): Tokens {
+    var result = quote()
+    var i = 0
+    while (i < tokens.size) {
+        let t = tokens[i]
+        if (t.kind == IDENTIFIER) {
+            var last = t
+            var j = i + 1
+            while (j + 1 < tokens.size &&
+                (tokens[j].kind == DOT || tokens[j].kind == DOUBLE_COLON) &&
+                tokens[j + 1].kind == IDENTIFIER) {
+                last = tokens[j + 1]
+                j += 2
+            }
+            result = result + last
+            i = j
+        } else {
+            result = result + t
+            i++
+        }
+    }
+    result
+}
+
+private func buildSubstitution(info: ClassInfo, input: Tokens): HashMap<String, Tokens> {
+    let subst = HashMap<String, Tokens>()
+    if (!info.decl.isGenericDecl) {
+        return subst
+    }
+    let params = genericParamNames(info.decl)
+    if (params.size != info.typeArgs.size) {
+        diagReport(ERROR, input,
+            "generic class '${info.name}' expects ${params.size} type argument(s), got ${info.typeArgs.size}", "")
+        throw DataException("generic arity mismatch")
+    }
+    for (i in 0 .. params.size) {
+        subst[params[i]] = lexTypeArg(info.typeArgs[i])
+    }
+    subst
+}
+
+private func classTypeTokensOf(info: ClassInfo): Tokens {
+    if (info.typeArgs.isEmpty()) {
+        return quote($(Token(IDENTIFIER, info.name)))
+    }
+    let sb = StringGenerator()
+    sb.append(info.name)
+    sb.append("<")
+    for (i in 0 .. info.typeArgs.size) {
+        if (i > 0) {
+            sb.append(", ")
+        }
+        sb.append(info.typeArgs[i])
+    }
+    sb.append(">")
+    lexTypeArg(sb.toString())
+}
+
+private func substituteTypeTokens(tokens: Tokens, subst: HashMap<String, Tokens>): Tokens {
+    if (subst.isEmpty()) {
+        return tokens
+    }
+    var result = quote()
+    var prev = ""
+    for (t in tokens) {
+        if (t.kind == IDENTIFIER && subst.contains(t.value) && prev != "." && prev != "::") {
+            result = result + subst.get(t.value).getOrThrow()
+        } else {
+            result = result + t
+        }
+        prev = t.value
     }
     result
 }
@@ -411,9 +701,15 @@ private func resolveModule(project: ProjectInfo, moduleKey: String, input: Token
         } else {
             moduleKey
         }
-        var target = gitRoot.join(dirName)
-        if (!exists(target.join("cjpm.toml"))) {
-            Directory.create(gitRoot, recursive: true)
+        let target = gitRoot.join(dirName)
+        var checkout = findGitCheckout(target)
+        if (checkout.isNone()) {
+            if (exists(target)) {
+                removeIfExists(target, recursive: true)
+            }
+            if (!exists(gitRoot)) {
+                Directory.create(gitRoot, recursive: true)
+            }
             let args = ArrayList<String>()
             args.add("clone")
             if (!spec.branch.isEmpty()) {
@@ -427,18 +723,22 @@ private func resolveModule(project: ProjectInfo, moduleKey: String, input: Token
             args.add(target.toString())
             let (code, out, err) = executeWithOutput("git", args.toArray())
             if (code != 0) {
-                diagReport(ERROR, input, "git clone '${spec.git}' failed: ${err}${out}", "")
+                diagReport(ERROR, input,
+                    "git clone '${spec.git}' failed: ${String.fromUtf8(err)}${String.fromUtf8(out)}", "")
                 throw DataException("git clone failed")
             }
+            checkout = Some(target)
         }
+        let resolvedRoot = checkout.getOrThrow()
         if (!spec.commitId.isEmpty()) {
-            let (code, out, err) = executeWithOutput("git", ["-C", target.toString(), "checkout", spec.commitId])
+            let (code, out, err) = executeWithOutput("git", ["-C", resolvedRoot.toString(), "checkout", spec.commitId])
             if (code != 0) {
-                diagReport(ERROR, input, "git checkout '${spec.commitId}' failed: ${err}${out}", "")
+                diagReport(ERROR, input,
+                    "git checkout '${spec.commitId}' failed: ${String.fromUtf8(err)}${String.fromUtf8(out)}", "")
                 throw DataException("git checkout failed")
             }
         }
-        moduleRoot = target
+        moduleRoot = resolvedRoot
     } else if (spec.kind == "repo") {
         let config = RepositoryConfig.loadGlobal()
         if (config.registry.isEmpty()) {
@@ -486,6 +786,35 @@ private func resolveModule(project: ProjectInfo, moduleKey: String, input: Token
     idx
 }
 
+private func findGitCheckout(dir: Path): ?Path {
+    if (exists(dir.join("cjpm.toml"))) {
+        return Some(dir)
+    }
+    if (!exists(dir)) {
+        return None
+    }
+    let found = ArrayList<Path>()
+    func walkDir(d: Path): Unit {
+        if (!found.isEmpty()) {
+            return
+        }
+        Directory.walk(d) {fi =>
+            if (found.isEmpty() && fi.isDirectory()) {
+                walkDir(fi.path)
+            } else if (found.isEmpty() && fi.isRegular() && fi.path.toString().endsWith("cjpm.toml")) {
+                found.add(fi.path.parent)
+            }
+            true
+        }
+    }
+    walkDir(dir)
+    if (found.isEmpty()) {
+        None
+    } else {
+        Some(found[0])
+    }
+}
+
 private func scanModuleFiles(index: ModuleIndex): Unit {
     if (!exists(index.srcRoot)) {
         return
@@ -520,7 +849,7 @@ private func scanModuleFiles(index: ModuleIndex): Unit {
         for (decl in program.decls) {
             let d = unwrapDecl(decl)
             if (let cls: ClassDecl <- d) {
-                let info = ClassInfo(index.moduleKey, packageName, cls.identifier.value, cls)
+                let info = ClassInfo(index.moduleKey, packageName, cls.identifier.value, cls, ArrayList<String>())
                 index.classes.add(info)
                 let list = index.byName.get(cls.identifier.value) ?? ArrayList<ClassInfo>()
                 if (!index.byName.contains(cls.identifier.value)) {
@@ -565,17 +894,19 @@ private class FieldInfo {
         public let typeTokens: Tokens) {}
 }
 
-private func collectFields(info: ClassInfo, input: Tokens): ArrayList<FieldInfo> {
+private func collectFields(info: ClassInfo, input: Tokens, subst: HashMap<String, Tokens>): ArrayList<FieldInfo> {
     let result = ArrayList<FieldInfo>()
     for (decl in info.decl.body.decls) {
         let d = unwrapDecl(decl)
         match (d) {
             case v: VarDecl where !v.isStatic() && v.isPublic() =>
                 let name = v.identifier.value
-                result.add(FieldInfo(stripBacktick(name), v.identifier, v.isVar(), fieldTypeTokens(v, input)))
+                result.add(FieldInfo(stripBacktick(name), v.identifier, v.isVar(),
+                    substituteTypeTokens(fieldTypeTokens(v, input), subst)))
             case p: PropDecl where !p.isStatic() && p.isPublic() =>
                 let name = p.identifier.value
-                result.add(FieldInfo(stripBacktick(name), p.identifier, p.isMut(), p.declType.toTokens()))
+                result.add(FieldInfo(stripBacktick(name), p.identifier, p.isMut(),
+                    substituteTypeTokens(p.declType.toTokens(), subst)))
             case _ => ()
         }
     }
@@ -618,7 +949,7 @@ private func fieldTypeTokens(v: VarDecl, input: Tokens): Tokens {
 }
 
 private func collectFieldsWithParents(project: ProjectInfo, info: ClassInfo, input: Tokens,
-    seen: HashSet<String>): ArrayList<FieldInfo> {
+    seen: HashSet<String>, subst: HashMap<String, Tokens>): ArrayList<FieldInfo> {
     let result = ArrayList<FieldInfo>()
     let key = "${info.moduleKey}.${info.packageName}.${info.name}"
     if (seen.contains(key)) {
@@ -626,7 +957,7 @@ private func collectFieldsWithParents(project: ProjectInfo, info: ClassInfo, inp
     }
     seen.add(key)
     let names = HashSet<String>()
-    for (field in collectFields(info, input)) {
+    for (field in collectFields(info, input, subst)) {
         names.add(field.name)
         result.add(field)
     }
@@ -655,7 +986,7 @@ private func collectFieldsWithParents(project: ProjectInfo, info: ClassInfo, inp
             }
         }
         for (parent in parents) {
-            for (field in collectFieldsWithParents(project, parent, input, seen)) {
+            for (field in collectFieldsWithParents(project, parent, input, seen, subst)) {
                 if (!names.contains(field.name)) {
                     names.add(field.name)
                     result.add(field)
@@ -675,8 +1006,20 @@ private func castTypeTokens(typeTokens: Tokens): Tokens {
     }
 }
 
+private func sanitizeIdent(text: String): String {
+    let sb = StringGenerator()
+    for (r in text.runes()) {
+        if ((r >= r'A' && r <= r'Z') || (r >= r'a' && r <= r'z') || (r >= r'0' && r <= r'9') || r == r'_') {
+            sb.append(r.toString())
+        } else {
+            sb.append("_")
+        }
+    }
+    sb.toString()
+}
+
 private func generateRegistration(info: ClassInfo, fields: ArrayList<FieldInfo>): Tokens {
-    let classTok = Token(IDENTIFIER, info.name)
+    let classTokens = classTypeTokensOf(info)
     var accArray = `lsquare`
     for (i in 0 .. fields.size) {
         if (i > 0) {
@@ -691,13 +1034,13 @@ private func generateRegistration(info: ClassInfo, fields: ArrayList<FieldInfo>)
             "false"
         })
         let getter = quote(
-            { instance: Any => match (instance as $(classTok)) {
+            { instance: Any => match (instance as $(classTokens)) {
                 case Some(o) => o.$(f.nameToken)
                 case None => throw DataException("type mismatch for ExternDataFields")
             } }
         )
         let setter = if (f.mutable) {
-            quote(Some({ instance: Any, value: Any => match (instance as $(classTok)) {
+            quote(Some({ instance: Any, value: Any => match (instance as $(classTokens)) {
                 case Some(o) => o.$(f.nameToken) = (value as $(typeTok)).getOrThrow()
                 case None => throw DataException("type mismatch for ExternDataFields")
             } }))
@@ -709,10 +1052,37 @@ private func generateRegistration(info: ClassInfo, fields: ArrayList<FieldInfo>)
         )
     }
     accArray += `rsquare`
-    let regName = Token(IDENTIFIER, "__externDataFields_${info.name}")
+    var suffix = info.name
+    for (arg in info.typeArgs) {
+        suffix += "_" + sanitizeIdent(arg)
+    }
+    let regName = Token(IDENTIFIER, "__externDataFields_${suffix}")
     quote(
-        private let $(regName) = ExternDataRegistry.register(TypeInfo.of<$(classTok)>(), $(accArray))
+        private let $(regName) = ExternDataRegistry.register(TypeInfo.of<$(classTokens)>(), $(accArray))
     )
+}
+
+private func captureAngleGroup(text: String, start: Int64): (String, Int64) {
+    var i = start
+    var depth = 0
+    let n = text.size
+    while (i < n) {
+        let c = text[i]
+        if (c == b'<') {
+            depth++
+        } else if (c == b'>') {
+            if (i > 0 && text[i - 1] == b'-') {
+                // 函数类型箭头 "->" 的 '>' 不是泛型右括号
+            } else {
+                depth--
+                if (depth == 0) {
+                    return (text[start + 1 .. i], i + 1)
+                }
+            }
+        }
+        i++
+    }
+    (text[start + 1 .. n], n)
 }
 
 private func scanTypeNames(typeText: String): ArrayList<TypeNameRef> {
@@ -731,10 +1101,10 @@ private func scanTypeNames(typeText: String): ArrayList<TypeNameRef> {
             chain.add(typeText[start .. i])
             var hasScope = false
             while (i < chars.size) {
-                if (i + 1 < chars.size && chars[i] == 58 && chars[i + 1] == 58) {
+                if (i + 1 < chars.size && chars[i] == b':' && chars[i + 1] == b':') {
                     hasScope = true
                     i += 2
-                } else if (chars[i] == 46) {
+                } else if (chars[i] == b'.') {
                     i++
                 } else {
                     break
@@ -750,6 +1120,17 @@ private func scanTypeNames(typeText: String): ArrayList<TypeNameRef> {
                     break
                 }
             }
+            let args = ArrayList<String>()
+            if (i < chars.size && chars[i] == b'<') {
+                let (argText, next) = captureAngleGroup(typeText, i)
+                i = next
+                for (part in splitTopLevel(argText, b',')) {
+                    let trimmed = part.trimAscii()
+                    if (!trimmed.isEmpty()) {
+                        args.add(trimmed)
+                    }
+                }
+            }
             let simple = chain[chain.size - 1]
             if (hasScope && chain.size >= 3) {
                 let moduleKey = "${chain[0]}::${chain[1]}"
@@ -757,19 +1138,10 @@ private func scanTypeNames(typeText: String): ArrayList<TypeNameRef> {
                 for (k in 2 .. chain.size - 1) {
                     packageName = "${packageName}.${chain[k]}"
                 }
-                result.add(TypeNameRef(simple, moduleKey, packageName))
-            } else if (chain.size >= 2) {
-                // pkg.Type 形式：当作简单类型在当前模块中查找
-                var packageName = ""
-                for (k in 0 .. chain.size - 1) {
-                    if (k > 0) {
-                        packageName += "."
-                    }
-                    packageName += chain[k]
-                }
-                result.add(TypeNameRef(simple, None, None))
+                result.add(TypeNameRef(simple, moduleKey, packageName, args))
             } else {
-                result.add(TypeNameRef(simple, None, None))
+                // pkg.Type 形式：当作简单类型在当前模块中查找
+                result.add(TypeNameRef(simple, None, None, args))
             }
         } else {
             i++

@@ -44,3 +44,13 @@ public class EnclaveChild <: EnclaveBase {
 public class EnclaveSibling {
     public var count: Int64 = 5
 }
+
+public class GenericBox<T> {
+    public var item: T
+    public var label: String
+
+    public init(item: T, label!: String = "") {
+        this.item = item
+        this.label = label
+    }
+}

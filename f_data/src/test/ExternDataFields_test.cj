@@ -27,6 +27,8 @@ import std.unittest.testmacro.*
 @ExternDataFields(
     fountain::f_data.test.enclavefixture.EnclaveChild
     fountain::f_data.test.enclavefixture.{EnclaveNested, EnclaveSibling}
+    fountain::f_data.test.enclavefixture.GenericBox<Int64>
+    fountain::f_data.test.enclavefixture.GenericBox<String>
     fountain::f_data.test.enclavefixture2.*
 )
 
@@ -106,6 +108,24 @@ public class ExternDataFieldsTest {
         @Assert(eo2.get<Int64>("count", DEFAULT_DATA_FLAG) == Some(5))
         eo2.set("count", 6.toData())
         @Assert(sibling.count == 6)
+    }
+
+    @TestCase
+    public func testGenericInstantiations(): Unit {
+        let intBox = GenericBox<Int64>(1, label: "int")
+        let intObj = ExternDataObject<GenericBox<Int64>>(intBox)
+        @Assert(intObj.size == 2)
+        @Assert(intObj.get<Int64>("item", DEFAULT_DATA_FLAG) == Some(1))
+        @Assert(intObj.get<String>("label", DEFAULT_DATA_FLAG) == Some("int"))
+        intObj.set("item", 42.toData())
+        @Assert(intBox.item == 42)
+        let strBox = GenericBox<String>("a", label: "str")
+        let strObj = ExternDataObject<GenericBox<String>>(strBox)
+        @Assert(strObj.get<String>("item", DEFAULT_DATA_FLAG) == Some("a"))
+        strObj.set("item", "b".toData())
+        @Assert(strBox.item == "b")
+        @Assert(intBox.item == 42)
+        @Assert(strObj.size == 2)
     }
 
     @TestCase
