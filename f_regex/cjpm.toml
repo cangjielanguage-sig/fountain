@@ -15,7 +15,7 @@
   output-type = "dynamic"
   src-dir = ""
   target-dir = ""
-  version = "1.3.2030"
+  version = "1.3.2031"
   package-configuration = {}
   category = ["Utility", "Developer Tools"]
   license = ["Apache-2.0"]
