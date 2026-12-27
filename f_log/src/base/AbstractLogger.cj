@@ -135,8 +135,14 @@ public abstract class AbstractLogger <: Logger & Resource {
         }
     }
     protected func writeLine(level: LogLevel, message: String, now: DateTime, tid: Int64, ex: Option<Exception>): Unit {
-        doAppend(level, message, now, tid, ex)
-        writer.writeString('\0')
+        if (let Some(_) <- ex) {
+            doAppend(level, message, now, tid, ex)
+            writer.writeString('\0')
+            return
+        }
+        let line = writer.currentLine()
+        pattern.generateFast(name, level, message, now, tid, line)
+        writer.submitLine(line)
     }
     private func doAppend(level: LogLevel, message: String, now: DateTime, tid: Int64, ex: Option<Exception>): Unit {
         pattern.generate(name, level, message, now, tid, writer)

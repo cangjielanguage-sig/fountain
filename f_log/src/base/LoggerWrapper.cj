@@ -27,10 +27,35 @@ public class LoggerWrapper <: AbstractLogger {
     public LoggerWrapper(name: String) {
         super(name, LogLevel.ALL, LogPattern.default, DummyOutputStream.THROW_ON_ACCESSING, name)
         this.facade = AtomicReference<LoggerAppenderFacade>(LoggerConfig.createFacade(name))
+        updateLevels()
         env.atExit {this.facade.load().close()}
     }
+    private func updateLevels(): Unit {
+        let f = facade.load()
+        fastLevels = true
+        fastTrace = f.logLevelEnabled(LogLevel.TRACE)
+        fastDebug = f.logLevelEnabled(LogLevel.DEBUG)
+        fastInfo = f.logLevelEnabled(LogLevel.INFO)
+        fastWarn = f.logLevelEnabled(LogLevel.WARN)
+        fastError = f.logLevelEnabled(LogLevel.ERROR)
+        fastFatal = f.logLevelEnabled(LogLevel.FATAL)
+    }
     public func logLevelEnabled(level: LogLevel): Bool {
-        facade.load().logLevelEnabled(level)
+        if (level == LogLevel.DEBUG) {
+            fastDebug
+        } else if (level == LogLevel.INFO) {
+            fastInfo
+        } else if (level == LogLevel.WARN) {
+            fastWarn
+        } else if (level == LogLevel.ERROR) {
+            fastError
+        } else if (level == LogLevel.TRACE) {
+            fastTrace
+        } else if (level == LogLevel.FATAL) {
+            fastFatal
+        } else {
+            facade.load().logLevelEnabled(level)
+        }
     }
 
     public open func log(record: LogRecord): Unit {
@@ -56,6 +81,7 @@ public class LoggerWrapper <: AbstractLogger {
                     }
                 }
                 replaced = replaced_
+                updateLevels()
                 facade.close()
             } catch (e: Exception) {
                 e.printStackTrace()

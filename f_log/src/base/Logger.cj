@@ -29,6 +29,13 @@ import fountain::f_util.TextTemplate
  */
 public abstract class Logger <: StdLogger {
     public mut prop level: LogLevel
+    protected var fastLevels = false
+    protected var fastTrace = false
+    protected var fastDebug = false
+    protected var fastInfo = false
+    protected var fastWarn = false
+    protected var fastError = false
+    protected var fastFatal = false
     public open func logLevelEnabled(level: LogLevel): Bool {
         enabled(level)
     }
@@ -41,10 +48,31 @@ public abstract class Logger <: StdLogger {
         append(level, message, None<Exception>)
     }
     protected func append(level: LogLevel, message: String): Unit {
-        if (!logLevelEnabled(level)) {
+        if (fastLevels) {
+            if (!fastEnabled(level)) {
+                return
+            }
+        } else if (!logLevelEnabled(level)) {
             return
         }
         appendString(level, message, None<Exception>)
+    }
+    private func fastEnabled(level: LogLevel): Bool {
+        if (level == LogLevel.DEBUG) {
+            fastDebug
+        } else if (level == LogLevel.INFO) {
+            fastInfo
+        } else if (level == LogLevel.WARN) {
+            fastWarn
+        } else if (level == LogLevel.ERROR) {
+            fastError
+        } else if (level == LogLevel.TRACE) {
+            fastTrace
+        } else if (level == LogLevel.FATAL) {
+            fastFatal
+        } else {
+            logLevelEnabled(level)
+        }
     }
 
     /**
@@ -493,22 +521,58 @@ public abstract class Logger <: StdLogger {
     }
 
     public func fatal(message: String): Unit {
-        append(LogLevel.FATAL, message)
+        if (fastLevels) {
+            if (fastFatal) {
+                appendString(LogLevel.FATAL, message, None<Exception>)
+            }
+        } else if (logLevelEnabled(LogLevel.FATAL)) {
+            appendString(LogLevel.FATAL, message, None<Exception>)
+        }
     }
     public func error(message: String): Unit {
-        append(LogLevel.ERROR, message)
+        if (fastLevels) {
+            if (fastError) {
+                appendString(LogLevel.ERROR, message, None<Exception>)
+            }
+        } else if (logLevelEnabled(LogLevel.ERROR)) {
+            appendString(LogLevel.ERROR, message, None<Exception>)
+        }
     }
     public func warn(message: String): Unit {
-        append(LogLevel.WARN, message)
+        if (fastLevels) {
+            if (fastWarn) {
+                appendString(LogLevel.WARN, message, None<Exception>)
+            }
+        } else if (logLevelEnabled(LogLevel.WARN)) {
+            appendString(LogLevel.WARN, message, None<Exception>)
+        }
     }
     public func info(message: String): Unit {
-        append(LogLevel.INFO, message)
+        if (fastLevels) {
+            if (fastInfo) {
+                appendString(LogLevel.INFO, message, None<Exception>)
+            }
+        } else if (logLevelEnabled(LogLevel.INFO)) {
+            appendString(LogLevel.INFO, message, None<Exception>)
+        }
     }
     public func debug(message: String): Unit {
-        append(LogLevel.DEBUG, message)
+        if (fastLevels) {
+            if (fastDebug) {
+                appendString(LogLevel.DEBUG, message, None<Exception>)
+            }
+        } else if (logLevelEnabled(LogLevel.DEBUG)) {
+            appendString(LogLevel.DEBUG, message, None<Exception>)
+        }
     }
     public func trace(message: String): Unit {
-        append(LogLevel.TRACE, message)
+        if (fastLevels) {
+            if (fastTrace) {
+                appendString(LogLevel.TRACE, message, None<Exception>)
+            }
+        } else if (logLevelEnabled(LogLevel.TRACE)) {
+            appendString(LogLevel.TRACE, message, None<Exception>)
+        }
     }
 
     public func fatal(message: () -> String, ex: Exception): Unit {

@@ -172,3 +172,38 @@ f_log `%m` 简化 pattern（enabled，102,400 次）参考：
 - 本轮采用固定总调用数，高线程数时每线程调用量很小（enabled 在 128 线程时每线程仅 800 次），线程创建/回收开销占比上升；若改为每线程固定调用数，曲线形状可能略有不同，但已足以反映队列竞争趋势。
 - 仅测 console appender 且输出重定向 `/dev/null`；真实文件/TCP appender、终端输出或磁盘写入会成为更强的瓶颈，需另行测量。
 - 高线程数（16+）在 WSL 22 vCPU 上存在调度噪声，3 轮中位数中个别轮次波动较大（例如 f_log enabled 128 线程 170.9–194.5 ms），结论以趋势和量级为主。
+
+## 8. f_log 快速格式化路径优化（2026-12-27，对比 JDK 27 + Log4j2 2.26.1）
+
+### 8.1 优化内容
+
+- `f_log/src/output/LineBuffer.cj` 新增 `LineBuffer`（可复用的字节行缓冲，`appendInt` 直接写十进制数字）与 `LineOutputStream` 接口；`SyncQueueOutputStream` 实现 `LineOutputStream.submitLine(bytes)`，整行一次入队，不再经过“每段一次 `ThreadLocal.get()` + 写 `LineBuffer` + `\0` 触发二次拷贝刷新”的旧路径。
+- `f_log/src/base/LogPattern.cj`：`LogPattern` 编译时生成独立 `FastPart` token 列表，新增 `generateFast(name, level, message: String, now, tid, buf)`；level/name/message、字面量、`%tid`、时间、换行直接写入 `LineBuffer`，不逐段调用 `LogWriter`，不构造日期 `StringBuilder`/中间 `String`。
+- `FastTimeFormat` 新增 `appendTo(buf, dt)`：一次性 `ensure(totalLen)` 后按字节下标写数字/字面量，并只读取格式实际需要的时间字段；`DateTime` 字段改用 `dt.date`（year/month/day 一次计算）与 `dt.time`（hour/minute/second 一次计算），避免此前 6 次重复的日期换算。年份超出 0..9999 时回退标准 `DateTime.format`。`LogPattern.generate` 旧路径保持兼容（`LogPattern_test` 使用的接口不变）。
+- `f_log/src/output/LogWriterImpl.cj` 增加每线程 `currentLine()/submitLine()`；`AbstractLogger.writeLine` 在无异常时走快速路径，有异常时回退原 `pattern.generate + appendException + '\0'` 路径，保证异常输出语义不变。
+
+### 8.2 结果（enabled，完整 pattern，每轮 102,400 次，3 轮中位数）
+
+测试口径同第 7 节；Log4j2 使用 2.26.1（`Console + AsyncAppender(bufferSize=1024, blocking=true)`，pattern `[%p-%c]%d{yyyy/MM/dd,HH:mm:ss.SSS}|%tid;%m%n`，JDK 27 Corretto 27.0.1.1.4，默认 JVM，预热一整轮）。f_log 列取最新一轮，1 线程括号内为另一轮的波动值：
+
+| 线程 | f_log 优化前 ns/op（第 7 节） | f_log 优化后 ns/op | f_log 条/s | Log4j2 2.26.1 ns/op | Log4j2 条/s | f_log / Log4j2 吞吐比 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 2,958.3 | 662.8（另一轮 530.6） | 1,508,742 | 891.1 | 1,122,155 | 1.34× |
+| 2 | 1,286.4 | 408.5 | 2,447,689 | 990.1 | 1,010,020 | 2.42× |
+| 4 | 574.8 | 578.2 | 1,729,426 | 1,258.3 | 794,709 | 2.18× |
+| 8 | 728.1 | 702.5 | 1,423,567 | 2,047.0 | 488,515 | 2.91× |
+| 16 | 1,204.3 | 830.6 | 1,203,981 | 3,042.3 | 328,702 | 3.66× |
+| 32 | 1,121.4 | 1,009.7 | 990,433 | 5,708.9 | 175,165 | 5.65× |
+| 64 | 1,313.7 | 1,208.4 | 827,555 | 9,164.0 | 109,122 | 7.58× |
+| 128 | 1,781.3 | 2,077.7 | 481,310 | 12,383.5 | 80,752 | 5.96× |
+
+- 单线程 enabled 从 2,958.3 ns/op 降到约 530–663 ns/op，完整 pattern 输出由 149 字节/行保持完全一致（`verify_logs.sh`：310 行 / 46,190 字节）；1–128 线程全部超过 Log4j2（1.34×–7.58×）。
+- `%d{yyyy/MM/dd,HH:mm:ss.SSS}%m` 从约 133 ms/10 万条降到约 42 ms/10 万条，与 `%m` 的差异已收窄到噪声范围；完整 pattern 约 53 ms/10 万条（一轮），说明剩余开销主要来自日志入口、时钟/队列/后台写线程而非格式化。
+- 注：disabled 路径未改动（仍约 29.5 ns/op）；Log4j2 的 disabled 数值 0.4–3.5 ns/op 是 JDK JIT 内联/提升后的结果，与 AOT 的 f_log 不可直接比较，本次目标为 enabled 实际输出路径。
+
+## 9. disabled 路径级别缓存优化（2026-12-27）
+
+- `LoggerWrapper` 在创建 facade 和 `refresh()` 时缓存六个级别的启用布尔值（`fastTrace/fastDebug/fastInfo/fastWarn/fastError/fastFatal`）；`Logger.debug/info/warn/error/trace/fatal(String)` 在 `Logger` 基类中直接检查缓存字段，命中启用才进入 `appendString` 快速路径，禁用时不再经过 `LoggerWrapper -> facade.load() -> appender.logLevelEnabled -> stdx enabled` 的多次虚调用与原子读取。
+- `Logger.cj` 中单字符串日志方法保持非 open，避免调用方每次经虚表分发；非 `LoggerWrapper` 的其他 `AbstractLogger` 子类保持原 `logLevelEnabled` 路径。
+- 实测（`result_fast/`，`cjc 0.0.7`）：disabled 1 线程从 26.2 ns/op 降到约 2.18 ns/op（另一次单线程复测约 1.96 ns/op），128 线程约 0.47 ns/op（2,111M 条/s）；16 线程及以上已快于 Log4j2（如 64 线程 0.43 vs 1.9 ns/op，128 线程 0.47 vs 3.5 ns/op），1–8 线程仍略慢（Log4j2 0.5–0.6 ns/op，JDK JIT 将静态级别检查内联/消除后的近空循环）。enabled 1 线程约 517.7 ns/op（1,931,670 条/s），2 线程约 426.1 ns/op（2,346,682 条/s），128 线程约 1,746.8 ns/op（572,481 条/s）。
+- `f_log/README.md` 与 `README_en.md` 已覆盖为上述最新数据；输出经 `verify_logs.sh` 校验仍为 310 行 / 46,190 字节。
