@@ -274,13 +274,15 @@ Semantics:
 It is built on the SDK 1.3.0 `std.core.Extern<T>` mechanism for dynamic member access:
 
 - `ExternDataRuntime <: ForeignRuntime<ExternDataRuntime>` is the companion runtime type; `Extern<ExternDataRuntime>` carries any value as its payload;
-- `memberAccess` / `indexedAccess` (`index` is a `String` field name) / `memberUpdate` / `indexedUpdate` dynamically read and write via `std.reflect` public member metadata, `fromExtern` / `toExtern` wrap and unwrap, and `functionCall` is unsupported (throws `ExternFunctionAccessException`);
-- `ExternDataObject<T>` reads and writes fields through this channel; `Data` ↔ field type conversion follows the static conversion semantics of `DataFields<T>` (reflecting `convert<T>`).
+- Member reads/writes use `ExternFieldAccessor` closures registered into `ExternDataRegistry` at `@ExternDataFields` expansion time, directly accessing instance members; there is **no `std.reflect` `getValue` / `setValue` fallback** (unregistered types expose no fields: `size == 0`, `get` returns `None`, direct `Extern` member access reports member not found);
+- `memberAccess` / `indexedAccess` (`index` is a `String` field name) / `memberUpdate` / `indexedUpdate` consult the registered accessors; `fromExtern` / `toExtern` wrap and unwrap, and `functionCall` is unsupported (throws `ExternFunctionAccessException`);
+- `ExternDataObject<T>` reads and writes fields through this channel; `Data` ↔ field type conversion follows `DataFields<T>` semantics and recursively converts plain classes / `Option` / collection fields (`src/base/ExternDataContainer.cj`).
 
 ### Basic usage
 
 ```cj
 import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
 
 class Plain {
     public var name: String = 'alice'
@@ -289,6 +291,9 @@ class Plain {
     private var secret: Int64 = 1            // not exposed
     public static var counter: Int64 = 0     // not exposed
 }
+
+// Assuming the current module is org::mod (a module without organization uses pkg.Class)
+@ExternDataFields(org::mod.Plain)
 
 let p = Plain()
 let eo = ExternDataObject<Plain>(p)
@@ -311,11 +316,16 @@ e['age'] = 31
 ### Copying to and from `DataObject<T>`
 
 ```cj
+import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
+
 @DataAssist[props fields]
 public class Modern {
     private var name: String = ''
     private var age: Int64 = 0
 }
+
+@ExternDataFields(org::mod.Plain org::mod.PlainOther)
 
 let plain = Plain()
 let outer = ExternDataObject<Plain>(plain)
@@ -341,14 +351,14 @@ with `DEEP` set, or when no zero-argument constructor exists, it creates a new i
 
 ### Field rules and limitations
 
-- **Only public instance member variables / properties declared by the instance's runtime type are supported** (including `public mut prop`): private, `internal`, `protected` and static members are invisible; `let` and read-only properties are readable but not writable (writes follow the "missing field" rule governed by `IGNORE_FIELD_NOT_FOUND`).
-  - **Reflection fallback does not support inherited members**: `std.reflect` reads/writes require the instance's runtime type to equal the declaring type, so base-class member info cannot be applied to a subclass instance directly (probe result: `IllegalTypeException`). Without registered accessors, a plain class instance exposes only the public members declared on its own class; once accessors are registered by `@ExternDataFields` (`ExternFields` prefers registered accessors), all ancestor fields are covered.
+- **Accessible members are determined by the accessors registered by `@ExternDataFields`**: after registering a class, its public instance member variables / properties (including `public mut prop`) and public inherited members are readable/writable; private, `internal`, `protected` and static members are invisible; `let` and read-only properties are readable but not writable (writes follow the "missing field" rule governed by `IGNORE_FIELD_NOT_FOUND`).
+  - `ExternDataObject` / `ExternDataRuntime` no longer use a `std.reflect` `getValue` / `setValue` fallback: unregistered types expose no fields; plain classes appearing in field types are auto-queued and registered by `@ExternDataFields`, or may be listed explicitly.
 - `@FieldAlias` aliases work, and `@Validator` annotations with `IGNORE_VALIDATION` / `IGNORE_NOT_MATCHED_VALIDATION` behave as in `MutableField.set`.
-- A field type must be one of: a type implementing `DataFields<FieldType>` (numbers, `String`, `Bool`, `DateTime`, `Duration`, `Unit`, `Option<T>`, `Array<T>` / `ArrayList<T>` / `HashMap` and other containers, `@DataAssist[fields]` classes, ...); or a plain class that does not implement `DataFields` (recursive: reading produces a `DataDict`; writing fills an existing field instance in place, otherwise creates one via a public zero-argument constructor); or such plain classes nested in `Option` / `Array` / `ArrayList` / `LinkedList` / `HashSet` / `TreeSet` / `LinkedHashSet` / `HashMap` / `LinkedHashMap` / `TreeMap` / `ConcurrentHashMap` at any depth (converted recursively by `ExternDataObject`; elements need not implement `DataFields`).
+- A field type must be one of: a type implementing `DataFields<FieldType>` (numbers, `String`, `Bool`, `DateTime`, `Duration`, `Unit`, `Option<T>`, `Array<T>` / `ArrayList<T>` / `HashMap` and other containers, `@DataAssist[fields]` classes, ...); or a plain class that does not implement `DataFields` but is registered by `@ExternDataFields` (or auto-queued from field types; recursive: reading produces a `DataDict`; writing fills an existing field instance in place, otherwise creates one via a public zero-argument constructor); or such plain classes nested in `Option` / `Array` / `ArrayList` / `LinkedList` / `HashSet` / `TreeSet` / `LinkedHashSet` / `HashMap` / `LinkedHashMap` / `TreeMap` / `ConcurrentHashMap` at any depth (converted recursively by `ExternDataObject`; elements need not implement `DataFields`).
 - `ExternDataObject<T>` provides `Option` overloads: `optionToData(Option<T>)`, `populateOption(Data, flag)`, and `populate(Data, Option<T>, flag)`; `DataNone` writes `None` unless `IGNORE_NONE` is set, in which case it is ignored as before.
 - Automatic creation (`populate(src)` / `dataCreator()`) requires a **public zero-argument constructor**, otherwise `DataException` is thrown; `populate(src, target)` works with an existing instance. Non-class targets are rejected with `DataException`.
 - `ExternDataObject<T>` implements `SimpleDataObject & Collection<(String, Data)> & NamedData` (hence `Data` / `ToData`): `toData()` returns itself (same as `DataObject<T>`), and `toJson(eo)` / `JsonValue.from(eo.toData())` produce a JSON object directly; `populate` accepts `Data` (`DataObject` / `ExternDataObject` / `DataDict` / `DataJsonObject` / `DataAny`, ...) and `S <: ObjectData<S>` (`@DataAssist[fields]` instances).
-- Not supported: inherited members without registered accessors, cyclic object graphs, `tryParse` / `parse` (depend on `Parsable<T>`), the `populate(src, map)` Map-export overloads; automatic `DataTypeRegistry` registration is likewise not done for `ExternDataObject`.
+- Not supported: unregistered types (no accessors means no accessible fields), cyclic object graphs, `tryParse` / `parse` (depend on `Parsable<T>`), the `populate(src, map)` Map-export overloads; automatic `DataTypeRegistry` registration is likewise not done for `ExternDataObject`.
 - Source: `src/base/ExternDataRuntime.cj`, `src/base/ExternDataObject.cj`, `src/base/ExternDataContainer.cj`; tests: `src/test/ExternDataObject_test.cj`, `src/test/ExternDataFields_test.cj`.
 
 
@@ -394,7 +404,7 @@ The macro parses the current and dependency module sources with `std.ast`, enque
 - Plain classes used as the inner type of `Option<T>`, collection elements, or generic arguments are queued and registered the same way: for fields `var maybe: ?PlainLeaf`, `var map: HashMap<String, ArrayList<PlainLeaf>>`, `var box: PlainGeneric<PlainLeaf>`, listing only the outer `PlainCollection` auto-discovers and registers `PlainLeaf` and `PlainGeneric<PlainLeaf>`, including ancestor fields such as `PlainLeafBase`.
 - These plain classes / generic instantiations may also be listed explicitly in `@ExternDataFields(...)`; explicit listing and auto-queueing are unioned (`visited` deduplicates).
 - When a simple class name in a field is not found in the target module or already resolved modules, the macro tries resolving the remaining `cjpm.toml` dependency modules to locate it.
-- Only classes with registered `@ExternDataFields` accessors expose ancestor fields; without registration `ExternDataObject` falls back to reflection and only sees public members declared on the runtime type itself.
+- Only classes with registered `@ExternDataFields` accessors expose members (including ancestor fields); `ExternDataObject` / `ExternDataRuntime` do not use a reflection `getValue` / `setValue` fallback, so unregistered types expose no fields.
 
 ### Dependency source resolution
 
@@ -1136,7 +1146,7 @@ During the execution of server business logic, executing `BreakingCommand.new(va
 - **Exception family** (`src/exception/`): `DataException`, `DataParsableException`, `JsonException`, `ValidationException`.
 - **Data object extension points**: `ObjectData<T>` / `DataFields<T>` / `ObjectFields` / `MutableField` / `ReadonlyField`;
   `DataObject<T>` provides several `populate` overloads, `set/get(name, flag)` and the public field `data`;
-  `ExternDataObject<T>` (with `ExternDataRuntime`) provides the same `populate` overloads and `set/get` for classes that do not implement `DataFields<T>`.
+  `ExternDataObject<T>` (with `ExternDataRuntime`) provides the same `populate` overloads and `set/get` for classes that do not implement `DataFields<T>`, after `@ExternDataFields` registers their accessors (field access has no reflection read/write fallback).
 - **Additional annotations**: `@DataExclude[prop|hash|equal|compare|tostring|field]`, `@FieldAlias(name)`,
   `@DateTimeConverter(format)`; validator combinations `AndValidator` / `OrValidator` / `NotValidator` / `DummyValidator`,
   `CombinedValidator(validator)`.

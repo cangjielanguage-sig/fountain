@@ -272,13 +272,15 @@ let first: Int64 = list.getData<Int64>(0)
 底层通过 SDK 1.3.0 的 `std.core.Extern<T>` 机制实现动态成员访问：
 
 - `ExternDataRuntime <: ForeignRuntime<ExternDataRuntime>` 是配套运行时类型；`Extern<ExternDataRuntime>` 以任意值为 payload；
-- `memberAccess` / `indexedAccess`（`index` 为 `String` 字段名）/ `memberUpdate` / `indexedUpdate` 基于 `std.reflect` 的 public 成员元数据动态读写，`fromExtern` / `toExtern` 负责包装与还原，`functionCall` 不支持（抛 `ExternFunctionAccessException`）；
-- `ExternDataObject<T>` 的字段读写、转换均走这条通道；`Data` ↔ 字段类型转换使用 `DataFields<T>` 的静态转换语义（经反射调用泛型 `convert<T>`）。
+- 成员读写由 `@ExternDataFields` 展开时注册到 `ExternDataRegistry` 的 `ExternFieldAccessor` 闭包直接访问实例成员，**不再调用 `std.reflect` 的 `getValue` / `setValue` 兜底**；未注册的类型没有可访问字段（`size == 0`，`get` 返回 `None`，直接 `Extern` 成员访问报成员不存在）；
+- `memberAccess` / `indexedAccess`（`index` 为 `String` 字段名）/ `memberUpdate` / `indexedUpdate` 查询已注册访问器，`fromExtern` / `toExtern` 负责包装与还原，`functionCall` 不支持（抛 `ExternFunctionAccessException`）；
+- `ExternDataObject<T>` 的字段读写、转换均走这条通道；`Data` ↔ 字段类型转换使用 `DataFields<T>` 的转换语义，并在普通类 / `Option` / 集合字段上递归转换（`src/base/ExternDataContainer.cj`）。
 
 ### 基本用法
 
 ```cj
 import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
 
 class Plain {
     public var name: String = 'alice'
@@ -287,6 +289,9 @@ class Plain {
     private var secret: Int64 = 1            // 不暴露
     public static var counter: Int64 = 0     // 不暴露
 }
+
+// 假设当前模块为 org::mod（模式也可写为无组织模块 pkg.Class 或带完整包路径 org::mod.pkg.Class）
+@ExternDataFields(org::mod.Plain)
 
 let p = Plain()
 let eo = ExternDataObject<Plain>(p)
@@ -309,11 +314,16 @@ e['age'] = 31
 ### 与 `DataObject<T>` 双向复制
 
 ```cj
+import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
+
 @DataAssist[props fields]
 public class Modern {
     private var name: String = ''
     private var age: Int64 = 0
 }
+
+@ExternDataFields(org::mod.Plain org::mod.PlainOther)
 
 let plain = Plain()
 let outer = ExternDataObject<Plain>(plain)
@@ -337,14 +347,14 @@ let p5 = ExternDataObject<PlainOther>.populate(outer).getOrThrow()
 
 ### 字段规则与限制
 
-- **只支持实例运行时类型自身声明的 public 实例成员变量 / 成员属性**（含 `public mut prop`）：私有、`internal`、受保护与静态成员不可见；`let` 与只读属性可读不可写（写入按「缺失字段」规则处理：`IGNORE_FIELD_NOT_FOUND`）。
-  - **反射兜底不支持继承成员**：`std.reflect` 的成员读取/写入严格要求实例运行时类型等于声明类型，基类成员信息无法直接作用于子类实例（探针实测 `IllegalTypeException`），只经构造器读取的普通类实例只暴露本类声明的 public 成员；经 `@ExternDataFields` 生成的访问器注册后（`ExternFields` 优先使用注册访问器）可覆盖所有父类字段。
+- **可访问成员范围由 `@ExternDataFields` 注册的访问器决定**：注册 `Class` 后，其 public 实例成员变量 / 成员属性（含 `public mut prop`）以及从父类继承的 public 成员都可读写；私有、`internal`、受保护与静态成员不可见；`let` 与只读属性可读不可写（写入按「缺失字段」规则处理：`IGNORE_FIELD_NOT_FOUND`）。
+  - `ExternDataObject` / `ExternDataRuntime` 不再使用 `std.reflect` 的 `getValue` / `setValue` 兜底：未注册的类型没有可访问字段；字段类型中的普通类会由 `@ExternDataFields` 自动入队注册，也可显式列出。
 - 支持 `@FieldAlias` 别名读写；`@Validator` 注解与 `IGNORE_VALIDATION` / `IGNORE_NOT_MATCHED_VALIDATION` 生效（与 `MutableField.set` 相同）。
-- 字段类型需满足其一：实现 `DataFields<字段类型>`（数值、`String`、`Bool`、`DateTime`、`Duration`、`Unit`、`Option<T>`、`Array<T>` / `ArrayList<T>` / `HashMap` 等容器、`@DataAssist[fields]` 类等）；或是未实现 `DataFields` 的普通类（递归处理：读方向转 `DataDict`，写方向优先原地填充现有字段实例，否则用 public 无参构造创建后写入）；或上述普通类出现在 `Option` / `Array` / `ArrayList` / `LinkedList` / `HashSet` / `TreeSet` / `LinkedHashSet` / `HashMap` / `LinkedHashMap` / `TreeMap` / `ConcurrentHashMap` 及其任意嵌套组合中（`ExternDataObject` 动态递归转换，不要求元素实现 `DataFields`）。
+- 字段类型需满足其一：实现 `DataFields<字段类型>`（数值、`String`、`Bool`、`DateTime`、`Duration`、`Unit`、`Option<T>`、`Array<T>` / `ArrayList<T>` / `HashMap` 等容器、`@DataAssist[fields]` 类等）；或是未实现 `DataFields` 但已由 `@ExternDataFields` 注册（或作为字段类型被自动入队注册）的普通类（递归处理：读方向转 `DataDict`，写方向优先原地填充现有字段实例，否则用 public 无参构造创建后写入）；或上述普通类出现在 `Option` / `Array` / `ArrayList` / `LinkedList` / `HashSet` / `TreeSet` / `LinkedHashSet` / `HashMap` / `LinkedHashMap` / `TreeMap` / `ConcurrentHashMap` 及其任意嵌套组合中（`ExternDataObject` 动态递归转换，不要求元素实现 `DataFields`）。
 - `ExternDataObject<T>` 提供 `Option` 重载：`optionToData(Option<T>)`、`populateOption(Data, flag)`、`populate(Data, Option<T>, flag)`；`DataNone` 在未设置 `IGNORE_NONE` 时写回 `None`，设置时按既有语义忽略。
 - 自动创建新实例（`populate(src)` / `dataCreator()`）要求目标类有 **public 无参构造函数**，否则抛 `DataException`；`populate(src, target)` 可作用于已有实例。目标不是类实例时构造/`populate` 抛 `DataException`。
 - `ExternDataObject<T>` 自身实现 `SimpleDataObject & Collection<(String, Data)> & NamedData`（含 `Data` / `ToData`）：`toData()` 返回自身（与 `DataObject<T>` 相同），`toJson(eo)` / `JsonValue.from(eo.toData())` 均可直接生成 JSON 对象；`populate` 的 `src` 支持 `Data`（`DataObject` / `ExternDataObject` / `DataDict` / `DataJsonObject` / `DataAny` 等）与 `S <: ObjectData<S>`（`@DataAssist[fields]` 类实例）。
-- 不支持：未注册访问器时的继承成员、循环引用对象图、`tryParse` / `parse`（依赖 `Parsable<T>`）、`populate(src, map)` 的 Map 导出重载；`@DataAssist` 的 `DataTypeRegistry` 自动登记同样不覆盖 `ExternDataObject`（跨模块解码请转换为 `DataFields` 类型或自行处理）。
+- 不支持：未注册类型（无访问器时没有可访问字段）、循环引用对象图、`tryParse` / `parse`（依赖 `Parsable<T>`）、`populate(src, map)` 的 Map 导出重载；`@DataAssist` 的 `DataTypeRegistry` 自动登记同样不覆盖 `ExternDataObject`（跨模块解码请转换为 `DataFields` 类型或自行处理）。
 - 源码：`src/base/ExternDataRuntime.cj`、`src/base/ExternDataObject.cj`、`src/base/ExternDataContainer.cj`；测试：`src/test/ExternDataObject_test.cj`、`src/test/ExternDataFields_test.cj`。
 
 
@@ -390,7 +400,7 @@ import org::mod.pkg.PlainGeneric
 - 普通类作为 `Option<T>` 内层类型、集合元素或泛型实参时同样入队并注册：如字段 `var maybe: ?PlainLeaf`、`var map: HashMap<String, ArrayList<PlainLeaf>>`、`var box: PlainGeneric<PlainLeaf>`，只需列出外层类 `PlainCollection`，`PlainLeaf` 与 `PlainGeneric<PlainLeaf>` 会自动发现，且其父类（如 `PlainLeafBase`）字段一并注册。
 - 也可在 `@ExternDataFields(...)` 中显式列出这些普通类/泛型实例；显式列出与自动入队取并集（`visited` 去重）。
 - 字段中的简单类名在目标模块和已解析模块中找不到时，会尝试解析 `cjpm.toml` 其余依赖模块查找该类。
-- 仅经 `@ExternDataFields` 注册访问器的类可读取父类字段；未注册时 `ExternDataObject` 退回反射，只能访问实例自身声明的 public 成员。
+- 仅经 `@ExternDataFields` 注册访问器的类才可访问成员（含父类字段）；`ExternDataObject` / `ExternDataRuntime` 不使用反射 `getValue` / `setValue` 兜底，未注册的类型没有可访问字段。
 
 ### 依赖源码定位规则
 
@@ -1126,7 +1136,7 @@ depth=n: match(...match(@.name, 'Alice')..., 'Alice')
 - **异常家族**（`src/exception/`）：`DataException`、`DataParsableException`、`JsonException`、`ValidationException`。
 - **数据对象扩展点**：`ObjectData<T>` / `DataFields<T>` / `ObjectFields` / `MutableField` / `ReadonlyField`；
   `DataObject<T>` 提供多个 `populate` 重载、`set/get(name, flag)` 与公共字段 `data`；
-  未实现 `DataFields<T>` 的类用 `ExternDataObject<T>`（配套 `ExternDataRuntime`），同样提供 `populate` 重载与 `set/get`。
+  未实现 `DataFields<T>` 的类经 `@ExternDataFields` 注册访问器后可用 `ExternDataObject<T>`（配套 `ExternDataRuntime`），同样提供 `populate` 重载与 `set/get`（字段访问不调用反射读写兜底）。
 - **注解补充**：`@DataExclude[prop|hash|equal|compare|tostring|field]`、`@FieldAlias(name)`、
   `@DateTimeConverter(format)`；校验器组合 `AndValidator` / `OrValidator` / `NotValidator` / `DummyValidator`、
   `CombinedValidator(validator)`。

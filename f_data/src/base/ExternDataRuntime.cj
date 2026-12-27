@@ -224,39 +224,8 @@ internal class ExternFields {
                 }
                 result.addField(acc.name, acc.typeInfo, acc.mutable, getter, setter, annotations)
             }
-            return result
-        }
-        for (v in classTypeInfo.instanceVariables) {
-            let variable = v
-            let getter: (Any) -> Any = { instance => variable.getValue(asObject(instance)) }
-            let setter: ?(Any, Any) -> Unit = if (variable.isMutable()) {
-                let fn: (Any, Any) -> Unit = { instance, value => variable.setValue(asObject(instance), value) }
-                Some(fn)
-            } else {
-                None
-            }
-            result.addField(variable.name, variable.typeInfo, variable.isMutable(), getter, setter, variable.annotations)
-        }
-        for (p in classTypeInfo.instanceProperties) {
-            let property = p
-            let getter: (Any) -> Any = { instance => property.getValue(asObject(instance)) }
-            let setter: ?(Any, Any) -> Unit = if (property.isMutable()) {
-                let fn: (Any, Any) -> Unit = { instance, value => property.setValue(asObject(instance), value) }
-                Some(fn)
-            } else {
-                None
-            }
-            result.addField(property.name, property.typeInfo, property.isMutable(), getter, setter, property.annotations)
         }
         result
-    }
-
-    private static func asObject(instance: Any): Object {
-        match (instance as Object) {
-            case Some(o) => o
-            case None => throw DataException(
-                'ExternDataObject requires a class instance, got ${TypeInfo.of(instance)}')
-        }
     }
 
     private func addField(
