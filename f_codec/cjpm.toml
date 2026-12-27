@@ -7,8 +7,8 @@
   target-dir = ""
   src-dir = ""
   output-type = "dynamic"
-  compile-option = "--dy-std --experimental --enable-local-mode"
-  override-compile-option = "--dy-std --experimental --enable-local-mode"
+  compile-option = "--dy-std --experimental --enable-local-mode --mock=off"
+  override-compile-option = "--dy-std --experimental --enable-local-mode --mock=off"
   link-option = ""
   package-configuration = {}
   category = ["Utility", "Data Encapsulation and Transfer", "Developer Tools"]

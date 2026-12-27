@@ -23,6 +23,7 @@
 1. `q = ArrayQueue(includes)`；`s` 为已判定集合，出队时 `s` 已包含则忽略；
 2. 中心仓没有 `m`（`latestPublished(m)` 为 `None`）→ 发布 `m`；
 3. 中心仓已有 `m`（返回最新已发布版本号 `v`）→ `changed(m, v)`：
+   - 基准是 `m` 在中心仓的最新已发布版本号 `v`（不是全局上一个 release tag）；
    - `changed` = 在 `git diff --name-only release-<v>` 中 `m` 有实质变更；
      纯版本号改动（`cjpm.toml` 的 `version` / `cjc-version`、`FountainVersion.cj` 的 `Version` 常量）不算变更；
    - 未变更 → 跳过；

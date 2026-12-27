@@ -214,6 +214,41 @@ diff --git a/f_version/src/FountainVersion.cj b/f_version/src/FountainVersion.cj
     }
 
     @TestCase
+    public func checksChangeSinceCenterLatestVersionNotLatestTag(): Unit {
+        // 变更判定的基准版本来自中心仓（每个模块各自的最新已发布版本），
+        // 而不是全局上一个 release tag：模拟 f_chart 停在 1.3.2029、f_data 停在 1.3.2030。
+        let deps = HashMap<String, Array<String>>()
+        deps['f_chart'] = Array<String>()
+        deps['f_data'] = Array<String>()
+        let includes = HashSet<String>(['f_chart', 'f_data'])
+        let dependencies = HashMap<String, ArrayList<String>>()
+        for ((m, ds) in deps) {
+            let list = ArrayList<String>()
+            for (d in ds) {
+                list.add(d)
+            }
+            dependencies[m] = list
+        }
+        let center = HashMap<String, String>()
+        center['f_chart'] = '1.3.2029'
+        center['f_data'] = '1.3.2030'
+        let baselines = HashMap<String, String>()
+        let plan = planPublish(
+            includes,
+            dependencies,
+            {m: String => center.get(m)},
+            {m: String, centerVersion: String =>
+                baselines[m] = centerVersion
+                false
+            }
+        )
+        @Assert(baselines['f_chart'] == '1.3.2029')
+        @Assert(baselines['f_data'] == '1.3.2030')
+        @Assert(plan.toPublish.isEmpty())
+        @Assert(plan.skipped.size == 2)
+    }
+
+    @TestCase
     public func detectsChangedModulesFromGitRepository(): Unit {
         let root = Path('target/publish_plan_test_tmp_git_repo')
         removeIfExists(root, recursive: true)

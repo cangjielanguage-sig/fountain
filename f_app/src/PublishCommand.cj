@@ -299,8 +299,11 @@ public class PublishCommand <: SubCommand {
         let rootModule = root.fileName
         let tags = gitTags(root)
         let changedCache = HashMap<String, Option<HashSet<String>>>()
-        let changedSince = {module: String, lastVersion: String =>
-            if (let Some(tag) <- findReleaseTag(tags, lastVersion)) {
+        // 基准是该模块在中心仓的最新已发布版本（不是 git 上一个 release tag）：
+        // 未变更而被跳过的模块在中心仓可能还停留在更早的版本，diff 要从那个版本算起。
+        let changedSince = {module: String, centerVersion: String =>
+            if (let Some(tag) <- findReleaseTag(tags, centerVersion)) {
+                println('checking ${module} changed since center version ${centerVersion} (tag ${tag}) ...')
                 let changed = if (let Some(cached) <- changedCache.get(tag)) {
                     cached
                 } else {
@@ -313,6 +316,7 @@ public class PublishCommand <: SubCommand {
                     case None => true
                 }
             } else {
+                println('no release tag found for ${module} center version ${centerVersion}; treat as changed')
                 true
             }
         }

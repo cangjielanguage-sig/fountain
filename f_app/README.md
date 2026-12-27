@@ -73,7 +73,7 @@ main(args: Array<String>): Int64 {
 | `shutdown` | `fboot shutdown <PID>` | `findProcess(pid).terminate()` 并轮询等待进程退出；被终止进程的 `atExit` 回调（各模块注册的收尾逻辑）随进程退出执行 |
 | `restart` | `fboot restart <PID> [PATH] --dylibPattern=<正则>` | 先 `shutdown` 再 `run` |
 | `module` | `fboot module [name]` | 在 `name` 目录（缺省当前目录）执行 `cjpm init --type=dynamic`；若目标目录是当前目录或当前目录的一层子目录，会把模块名加入**上一层目录**的 `cjpm.toml` `members`（该 `cjpm.toml` 必须已存在）；随后写入 `src/<模块名>.cj`（内容 `package <模块名>`） |
-| `workspace` | `fboot workspace [dir]` | 在 `dir`（缺省当前目录）执行 `cjpm init --workspace`，并重写其 `cjpm.toml`：`[workspace] version = "1.0.0"`（固定值）、`f_base` / `f_version` 依赖取当前fboot的版本、把空的 `compile-option` 换成 `--dy-std -Woff all --experimental --enable-local-mode`，并补齐各平台 target 与 `path-option` 配置 |
+| `workspace` | `fboot workspace [dir]` | 在 `dir`（缺省当前目录）执行 `cjpm init --workspace`，并重写其 `cjpm.toml`：`[workspace] version = "1.0.0"`（固定值）、`f_base` / `f_version` 依赖取当前fboot的版本、把空的 `compile-option` 换成 `--dy-std -Woff all --experimental --enable-local-mode --mock=off`，并补齐各平台 target 与 `path-option` 配置 |
 | `cleanUpdate` | `fboot cleanUpdate [PATH]` | 打印命令后依次执行 `cjpm clean --target-dir=<...>`、删除 `cjpm.lock`、`cjpm update` |
 | `build` | `fboot build [PATH] [args...]` | 见 3.6 |
 | `test` | `fboot test [PATH] [args...] --dylibPattern=<正则>` | 用 `PATH/test/cjpm.toml` 覆盖 `PATH/cjpm.toml`，先 `build` 再用 `run` 启动；缺少 `--dylibPattern` 时抛 `BootException("arg --dylibPattern='...' in command line is required")` |
@@ -245,7 +245,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 * 增量发布规划（`planPublish`）：候选集（`.modules` 选出的 `includes`）入队后逐个判定（判定过的模块记入集合，队列里再次出现即忽略）：
   * 先查中心仓该模块的最新已发布版本（`getPackageMetadata?group=<org>&moduleName=<模块>`，不带 `version`；`600009` 表示中心仓尚无该模块）：
     * 中心仓没有该模块 → 打包发布；
-    * 中心仓已有 → 用最新已发布版本号定位对应 `release-<版本>`（或 `.alpha` / `.beta`）tag，以 `git diff` 判断自该版本以来是否有实质变更（只改 `cjpm.toml` 的 `version` / `cjc-version`、`FountainVersion.cj` 的 `Version` 常量不算变更）：未变更就跳过，有变更才打包发布；
+    * 中心仓已有 → 以该模块在中心仓的最新已发布版本号为基准（**不是**全局上一个 release tag；未变更被跳过的模块在中心仓可能仍停留在更早的版本），定位对应 `release-<版本>`（或 `.alpha` / `.beta`）tag，以 `git diff` 判断自该版本到当前工作区是否有实质变更（只改 `cjpm.toml` 的 `version` / `cjc-version`、`FountainVersion.cj` 的 `Version` 常量不算变更）：未变更就跳过，有变更才打包发布；
   * 发布某模块时，把依赖它的模块重新加入队列（未变更的依赖方仍按上一条跳过）；
   * 依赖版本改写：发布某模块时，其 `cjpm.toml` 中同项目模块依赖的版本号取该依赖模块的**最新已发布版本**——本次发布的依赖写当前发布版本，本次跳过的依赖写它在中心仓的最新已发布版本（未变更的依赖本次不会产生新版本，不能写成当前发布版本）；
   * 找不到对应 tag、git 不可用或不在 git 仓库时，保守地视为「有变更」按原流程全部发布；
