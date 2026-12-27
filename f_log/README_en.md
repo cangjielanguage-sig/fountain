@@ -129,3 +129,28 @@ Measured on the same host with `Amazon Corretto 27.0.1.1.4` (OpenJDK 27.0.1.1+4-
 - **disabled**: Log4j2 measures 0.5-3.5 ns/op. JDK JIT inlines/hoists the level check and the constant logging call, so the disabled path is close to an empty loop; with a fixed total call count, the 64/128-thread timings are dominated by Java thread creation/join (an empty 128-thread spawn measured about 12-17ms on this host, the same scale as the 14.1ms median at 128 threads). This column therefore reflects "JIT-optimized disabled calls + thread scheduling overhead" and is not directly comparable to the AOT-compiled f_log numbers. f_log is already faster than Log4j2 from 16 threads onward (from 0.50 vs 0.6 ns/op, and 0.47 vs 3.5 ns/op at 128 threads); at 1-8 threads it is still slightly slower (0.65-2.18 vs 0.5-0.6 ns/op).
 - **enabled**: Log4j2 peaks at 1 thread with 1,122,155 calls/s (891.1 ns/op; 1,010,020 calls/s at 2 threads), then declines as threads increase, reaching 80,752 calls/s (12,383.5 ns/op) at 128 threads. Compared with the results above: f_log is faster than Log4j2 at all thread counts from 1 to 128, with throughput ratios of 1.72x-7.86x (at 1 thread 1,931,670 vs 1,122,155 calls/s; at 2 threads 2,346,682 vs 1,010,020 calls/s; at 64 threads 858,067 vs 109,122 calls/s, 7.86x; at 128 threads 572,481 vs 80,752 calls/s, 7.09x). Log4j2's high-thread decline is consistent with lock contention on the AsyncAppender queue (default buffer 1024, `blocking=true`) as producer threads increase; measurements above 16 threads show significant variance.
 - Format difference: Log4j2 writes 143 bytes per line (3-digit milliseconds), while f_log's full pattern writes 149 bytes per line (9-digit nanoseconds); output sizes are in the same range.
+
+---
+
+## Other public API
+
+The declarations below are not expanded above; they are grouped by module level and by type (members declared in `extend` blocks are listed under the extended type). See the corresponding files under `src/` for the full semantics.
+
+- Module level: `AbstractLogger` (class), `AsyncTimeoutPolicy` (enum), `BaseLoggerParams` (class), `DummyLogFilter` (struct), `ExtendLogLevel` (interface), `LineBuffer` (class), `LineOutputStream` (interface), `LogException` (class), `LoggerAppenderCreator` (class), `LoggerWrapper` (class), `SyncQueueOutputStream` (struct)
+- `AbstractLogger`: `open func close(): Unit`, `open func isClosed(): Bool`, `func withAttrs(attrs: Array<Attr>): Logger`
+- `AsyncLogger`: `open func close(): Unit`, `open func isClosed(): Bool`
+- `BaseLoggerParams`: `func hashCode(): Int64`
+- `DummyLogFilter`: `static let instance = DummyLogFilter()`
+- `LineBuffer`: `func append(bytes: Array<Byte>): Unit`, `func append2(v: Int64): Unit`, `func append3(v: Int64): Unit`, `func append4(v: Int64): Unit`, `func appendByte(b: Byte): Unit`, `func appendInt(v: Int64): Unit`, `var data: Array<Byte>`, `func ensure(extra: Int64): Unit`, `var len: Int64 = 0`, `func reset(): Unit`, `func take(): Array<Byte>`
+- `LogFileCompressFormat`: `func hashCode(): Int64`, `func toString(): String`
+- `LogLevel`: `prop text: String`
+- `LogPattern`: `static let default = LogPattern(                                               )`, `generate` (func), `generateFast` (func), `func hashCode(): Int64`
+- `Logger`: `append` (func), `prop errorEnabled: Bool`, `fatal` (func), `prop fatalEnabled: Bool`, `prop infoEnabled: Bool`, `open func logLevelEnabled(level: LogLevel): Bool`, `trace` (func), `prop warnEnabled: Bool`
+- `LoggerAppenderCreator`: `static func create(name: String): LoggerAppenderFacade`, `register` (func)
+- `LoggerAppenderFacade`: `func close(): Unit`, `func logLevelEnabled(level: LogLevel): Bool`
+- `LoggerConfig`: `static func createFacade(name: String): LoggerAppenderFacade`, `static func getAppenders(kind: String): Array<String>`, `static func getAsyncBufSize(): Int64`, `static func getAsyncTimeout(): Duration`, `static func getAsyncTimeoutPolicy(): AsyncTimeoutPolicy`, `static func getAsyncWaitTimeout(): Duration`, `static func getLevelConf(appender: String): LogLevel`, `static func getLogFileCompressFormat(appender: String): String`, `static func getLogFilePath(appender: String): String`, `static func getLogFileRotateDuration(appender: String): String`, `static func getLogFileRotateSize(appender: String): String`, `static func getPatternConf(appender: String): LogPattern`, `getString` (func), `static func getTcpHost(appender: String): String`, `static func getTcpPort(appender: String): String`, `static func getTcpSendBufSize(appender: String): ?Int64`, `static func getUdpHost(appender: String): String`, `static func getUdpPort(appender: String): String`, `static func getUdpSendTimeout(appender: String): ?Duration`, `static func getUnixBufSize(appender: String): ?Int64`, `static func getUnixPath(appender: String): String`, `static func getUnixWriteTimeout(appender: String): ?Duration`
+- `LoggerFactory`: `static func refresh()`
+- `LoggerWrapper`: `func logLevelEnabled(level: LogLevel): Bool`, `func refresh()`
+- `NoneLogAppender`: `static let instance = NoneLogAppender()`, `register` (func)
+- `RotatableFileParams`: `func hashCode(): Int64`
+- `SyncQueueOutputStream`: `func submitLine(bytes: Array<Byte>): Unit`, `func write(bytes: Array<Byte>): Unit`

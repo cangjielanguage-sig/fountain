@@ -135,3 +135,20 @@ if (let Some(server) <- doc.root.table("server")) {
 }
 let port = doc.getPath(["server", "port"])
 ```
+
+---
+
+## 其他公开 API
+
+以下声明未在上文展开，按「模块级 / 类型」分组列出（`extend` 里的成员归到被扩展的类型）；完整语义见 `src/` 下对应文件。
+
+- 模块级：`TomlEntry`（struct）
+- `TomlArray`：`size`（func）
+- `TomlDate`：`let day: Int64`、`let month: Int64`、`let year: Int64`
+- `TomlKeyPath`：`isRoot`（func）、`let segments: Array<String>`
+- `TomlLocalDate`：`let date: TomlDate`
+- `TomlLocalDateTime`：`let date: TomlDate`、`let time: TomlTime`
+- `TomlLocalTime`：`let time: TomlTime`
+- `TomlOffsetDateTime`：`let date: TomlDate`、`let offsetMinutes: Int64`、`let time: TomlTime`
+- `TomlTable`：`contains`（func）
+- `TomlTime`：`let fraction: String`、`let hour: Int64`、`let minute: Int64`、`let second: Int64`

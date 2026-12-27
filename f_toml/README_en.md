@@ -135,3 +135,20 @@ if (let Some(server) <- doc.root.table("server")) {
 }
 let port = doc.getPath(["server", "port"])
 ```
+
+---
+
+## Other public API
+
+The declarations below are not expanded above; they are grouped by module level and by type (members declared in `extend` blocks are listed under the extended type). See the corresponding files under `src/` for the full semantics.
+
+- Module level: `TomlEntry` (struct)
+- `TomlArray`: `size` (func)
+- `TomlDate`: `let day: Int64`, `let month: Int64`, `let year: Int64`
+- `TomlKeyPath`: `isRoot` (func), `let segments: Array<String>`
+- `TomlLocalDate`: `let date: TomlDate`
+- `TomlLocalDateTime`: `let date: TomlDate`, `let time: TomlTime`
+- `TomlLocalTime`: `let time: TomlTime`
+- `TomlOffsetDateTime`: `let date: TomlDate`, `let offsetMinutes: Int64`, `let time: TomlTime`
+- `TomlTable`: `contains` (func)
+- `TomlTime`: `let fraction: String`, `let hour: Int64`, `let minute: Int64`, `let second: Int64`

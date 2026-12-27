@@ -585,6 +585,12 @@ Unix 终端后端：POSIX `termios` raw mode、终端尺寸、按键解码、ANS
 
 **详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_redis/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_redis/README.md)
 
+### `fountain::f_cjrepo`
+
+仓颉中心仓协议实现：制品索引与元数据模型、中心仓缓存布局、`/pkg` 与 `/index` HTTP 客户端与服务端
+
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_cjrepo/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_cjrepo/README.md)
+
 ## Stargazers over time
 
 ![Stargazers over time](https://atomgit.com/Cangjie-TPC/fountain/starcharts.svg?variant=adaptive)
