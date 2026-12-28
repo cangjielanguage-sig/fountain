@@ -370,7 +370,7 @@ Notes:
   has **no flags**; use the literal form when flags are needed;
 - operators: `re ~ s` (match), `re !~ s` (negated), `re/s/r/g` (replace all), `re/s/r/n` (replace n times).
 
-### 6.1 Multi-line strings and the line-anchor marker `>|`
+### 6.1 Multi-line strings: line-anchor marker `>|` and end-of-line continuation `\`
 
 Multi-line strings use `'''…'''` / `"""…"""` (raw `#`×n strings are separate). When **source
 indentation** conflicts with **content indentation** (typically JSON embedded in a string), use the
@@ -399,6 +399,25 @@ the content.
 
 > Note: `>|` is **not** a global dedent — only lines with a valid marker are sliced; all other lines are
 > preserved verbatim.
+
+Multi-line strings also support **end-of-line continuation** (a f_jit extension, not in Cangjie): write a long single-line value across source lines by putting `\` immediately before a newline (`CRLF`/`CR` are first normalised to LF). Both the `\` and the newline are removed and never enter the value.
+
+```text
+let a = '''
+a\
+b'''
+let b = 'ab'          // a == b is true
+```
+
+
+| Rule           | Detail                                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Scope          | **Multi-line forms only** (`'''` / `"""`); a single-line `\`+newline is still `BadEscape`; raw strings stay verbatim       |
+| Rule           | `\` immediately before a newline ⇒ both bytes are deleted; repeatable across several lines                                |
+| Leading blanks | blanks at the start of the next line are **not** swallowed (kept literally); indent is handled by `>|` (anchoring runs first) |
+| Backslash parity | `\\` first decodes to one literal `\` and keeps the following newline; only a lone trailing `\` triggers continuation     |
+| Interpolation  | `${…}` is preserved verbatim and interpolates as usual; continuation only affects text segments                             |
+| Opening line   | the mandatory newline after the opening triple quote is still syntax (no `\` allowed on that line)                          |
 
 ### 6.2 Recursion (`recursive`)
 

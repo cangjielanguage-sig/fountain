@@ -456,6 +456,73 @@ public class Lexer_test {
     }
 
     // ==================================================================
+    // §8.8 扩展：多行串行尾 `\` 续行
+    // ==================================================================
+
+    /** 多行串行尾 `\`+换行：删除两字符，`'''` 与 `"""` 同样适用，可连续多次。 */
+    @TestCase
+    public func multilineContinuationJoinsLines(): Unit {
+        let bs = "\\"
+        let nl = "\n"
+        @Assert(Lexer("'''" + nl + "a" + bs + nl + "b'''").tokenize()[0].text, 'ab')
+        @Assert(Lexer("\"\"\"" + nl + "a" + bs + nl + "b\"\"\"").tokenize()[0].text, 'ab')
+        @Assert(Lexer("'''" + nl + "a" + bs + nl + "b" + bs + nl + "c'''").tokenize()[0].text,
+            'abc')
+    }
+
+    /** 与 `>|` 锚定组合：先剥离标记与前导缩进，再续行；无锚定时下一行前导空白仍为内容。 */
+    @TestCase
+    public func multilineContinuationComposesWithAnchoring(): Unit {
+        let bs = "\\"
+        let nl = "\n"
+        @Assert(Lexer("'''" + nl + ">|a" + bs + nl + ">|b'''").tokenize()[0].text, 'ab')
+        @Assert(Lexer("'''" + nl + "  >|a" + bs + nl + "  >|b'''").tokenize()[0].text, 'ab')
+        @Assert(Lexer("'''" + nl + "a" + bs + nl + "  b'''").tokenize()[0].text, 'a  b')
+    }
+
+    /** 反斜杠奇偶：`\\` 先解码为字面 `\` 且其后换行保留；三连 `\\\` 的末尾一个触发续行；`\n` 仍是转义。 */
+    @TestCase
+    public func multilineContinuationBackslashParityAndEscapes(): Unit {
+        let bs = "\\"
+        let nl = "\n"
+        @Assert(Lexer("'''" + nl + "a" + bs + bs + nl + "b'''").tokenize()[0].text,
+            "a" + bs + nl + "b")
+        @Assert(Lexer("'''" + nl + "a" + bs + bs + bs + nl + "b'''").tokenize()[0].text, 'a\\b')
+        @Assert(Lexer("'''" + nl + "a" + bs + "n" + "b'''").tokenize()[0].text, "a\nb")
+    }
+
+    /** CRLF 先归一为 LF 再触发续行；`${…}` 原文保留（切分留给 Parser）。 */
+    @TestCase
+    public func multilineContinuationCrlfAndInterpolation(): Unit {
+        let bs = "\\"
+        let nl = "\n"
+        @Assert(Lexer("'''\r\na" + bs + "\r\nb'''").tokenize()[0].text, 'ab')
+        let src = "'''" + nl + "a" + bs + nl + Lexer_test.DOLLAR + "{x}'''"
+        @Assert(Lexer(src).tokenize()[0].text, "a" + Lexer_test.DOLLAR + "{x}")
+    }
+
+    /** 仅多行串适用：单行串 `\`+换行仍 `BadEscape`；原始串逐字保留；开头三引号同行 `\` 仍头部内容错误。 */
+    @TestCase
+    public func multilineContinuationExclusiveToMultiline(): Unit {
+        let bs = "\\"
+        let nl = "\n"
+        @Assert(expectLexError("'a" + bs + nl + "b'").kind, DiagKind.BAD_ESCAPE)
+        @Assert(Lexer("#\"a" + bs + nl + "b\"#").tokenize()[0].text, "a" + bs + nl + "b")
+        @Assert(expectLexError("'''" + bs + nl + "a'''").kind, DiagKind.MULTILINE_HEAD_CONTENT)
+    }
+
+    /** 续行不改变未闭合判定与其他非法转义错误面。 */
+    @TestCase
+    public func multilineContinuationBoundaryErrors(): Unit {
+        let bs = "\\"
+        let nl = "\n"
+        @Assert(expectLexError("'''" + nl + "a" + bs + nl + "b").kind,
+            DiagKind.UNTERMINATED_MULTILINE_STRING)
+        @Assert(expectLexError("'''" + nl + "a" + bs + "q" + nl + "'''").kind,
+            DiagKind.BAD_ESCAPE)
+    }
+
+    // ==================================================================
     // S3.5 注释与词法保护
     // ==================================================================
 
