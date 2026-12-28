@@ -281,6 +281,19 @@ public class Acceptance_test {
         Acceptance_test.diff('T42/raw', '{ => #"a\\tb"# }', Array<Any>())
     }
 
+    /** T42 扩展：多行串行尾 `\` 续行——值等价单行串且 Interp × Native 逐位一致。 */
+    @TestCase
+    public func t42MultilineStringContinuation(): Unit {
+        let bs = "\\"
+        let nl = "\n"
+        let src = "{ => '''" + nl + "a" + bs + nl + "b''' }"
+        let raw = Acceptance_test.rawOf(src)
+        let interp = InterpRunner().run(DiffCase('T42/multi-continuation', raw, Array<Any>()))
+        @Assert(interp.errCode, 0)
+        @Assert(interp.result, 'ab')
+        Acceptance_test.diffRaw('T42/multi-continuation', raw, Array<Any>())
+    }
+
     /** T43：String 重复与 DateTime 差。 */
     @TestCase
     public func t43RepeatAndDateDiff(): Unit {

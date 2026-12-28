@@ -183,7 +183,9 @@ public class Helpers_test {
 
     private func listOf(xs: Array<Int64>): ArrayList<Any> {
         var l = ArrayList<Any>()
-            l.add(all: xs)
+        for (x in xs) {
+            l.add(x)
+        }
         l
     }
 

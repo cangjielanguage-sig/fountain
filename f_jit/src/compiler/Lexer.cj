@@ -34,7 +34,8 @@ import fountain::f_base.UnsafeBytes
  * 3. 遇引号则**整枚字符串一次扫完**（含插值内的花括号 / 引号配对跳过）⇒
  *    串跨度内的「斜杠注释起始、引号、花括号、`>|`」天然不被后续任何规则识别
  *    ——与「① 字符串保护 → ② 注释剥离 → ③ 解析」三阶段语义等价（§8.5 冻结顺序）；
- * 4. 串体内部：**② 定界扫描取原始串体 → ③ `>|` 锚定截取 → ④ 转义解码 → ⑤ 插值切分**（S3.12）。
+ * 4. 串体内部：**② 定界扫描取原始串体 → ③ `>|` 锚定截取 → ④ 转义解码 → ⑤ 插值切分**（S3.12）；
+ *    多行串在 ④ 另支持行尾 `\`+换行续行（吞两字节，本规格扩展；单行串与原始串不适用）。
  */
 internal class Lexer {
     /** 换行规范化之后的源码（诊断 `lineText` 与位置口径同源）。 */
@@ -401,7 +402,7 @@ internal class Lexer {
             let end = this.findBodyEnd(q, false, start, startLine, startCol, DiagKind.UNTERMINATED_STRING)
             let raw = Lexer.sliceStr(this.bs, bodyStart, end)
             this.advanceTo(end + 1)
-            return Token(TokenKind.StrLit, Lexer.decodeEscapes(raw, this.source, start, startLine, startCol),
+            return Token(TokenKind.StrLit, Lexer.decodeEscapes(raw, this.source, start, startLine, startCol, false),
                 start, startLine, startCol, nl)
         }
         this.bump()
@@ -423,9 +424,9 @@ internal class Lexer {
         let end = this.findBodyEnd(q, true, start, startLine, startCol, DiagKind.UNTERMINATED_MULTILINE_STRING)
         let raw = Lexer.sliceStr(this.bs, bodyStart, end)
         this.advanceTo(end + 3)
-        // 处理顺序（冻结）：锚定截取 → 转义解码（插值 `${…}` 原文保留，切分留给 S3.12）
+        // 处理顺序（冻结）：锚定截取 → 转义解码（含多行串行尾 `\` 续行吞除；插值 `${…}` 原文保留，切分留给 S3.12）
         let anchored = dedentAnchored(raw)
-        return Token(TokenKind.StrLit, Lexer.decodeEscapes(anchored, this.source, start, startLine, startCol),
+        return Token(TokenKind.StrLit, Lexer.decodeEscapes(anchored, this.source, start, startLine, startCol, true),
             start, startLine, startCol, nl)
     }
 
@@ -505,7 +506,7 @@ internal class Lexer {
         while (p < n) {
             let b = this.bs[p]
             if (b == 0x5Cu8) {
-                p = p + Lexer.escapeLen(this.bs, p, this.source, start, startLine, startCol)
+                p = p + Lexer.escapeLen(this.bs, p, this.source, start, startLine, startCol, triple)
                 continue
             }
             if (b == q) {
@@ -535,12 +536,22 @@ internal class Lexer {
         diagFail(unterminatedKind, this.source, start, startLine, startCol, '字符串未闭合')
     }
 
-    /** 转义序列长度（含反斜杠本身）；非法转义 → `BadEscape`。 */
-    private static func escapeLen(bs: Array<UInt8>, p: Int64, src: String, sx: Int64, sy: Int64, sc: Int64): Int64 {
+    /**
+     * 转义序列长度（含反斜杠本身）；非法转义 → `BadEscape`。
+     *
+     * `allowContinuation` 仅多行串为真：行尾 `\` 紧邻规范化后的换行（LF）是续行，吞两字节
+     * （本规格扩展；单行串仍拒绝 `\`+换行，原始串不经过本函数）。
+     */
+    private static func escapeLen(bs: Array<UInt8>, p: Int64, src: String, sx: Int64, sy: Int64, sc: Int64,
+        allowContinuation: Bool): Int64 {
         if (p + 1 >= bs.size) {
             diagFail(DiagKind.BAD_ESCAPE, src, sx, sy, sc, '转义符位于源码末尾（单独反斜杠 → 编译错误；§8.8）')
         }
         let c = bs[p + 1]
+        // 多行串行尾续行：`\` 紧邻换行 → 吞掉 `\` 与换行两字节
+        if (allowContinuation && c == 0x0Au8) {
+            return 2
+        }
         // \n \t \r \b \f \\ \' \" \0 —— 单字符转义
         let single = c == 0x6Eu8 || c == 0x74u8 || c == 0x72u8 || c == 0x62u8 || c == 0x66u8 ||
             c == 0x5Cu8 || c == 0x27u8 || c == 0x22u8 || c == 0x30u8
@@ -568,7 +579,7 @@ internal class Lexer {
             diagFail(DiagKind.BAD_ESCAPE, src, sx, sy, sc, 'u 转义必须后跟花括号包裹的码点')
         }
         diagFail(DiagKind.BAD_ESCAPE, src, sx, sy, sc,
-            '非法转义序列（合法：换行 制表 回车 退格 换页 反斜杠 引号 空字符 码点；多行串内单独反斜杠亦非法）')
+            '非法转义序列（合法：换行 制表 回车 退格 换页 反斜杠 引号 空字符 码点；多行串仅行尾反斜杠+换行可续行）')
     }
 
     /** `p` 之前连续反斜杠个数的奇偶性（奇数 ⇒ 该三引号被转义，不终止多行串）。 */
@@ -635,8 +646,12 @@ internal class Lexer {
     /**
      * 转义解码（**保留插值原文**：锚定 → 转义 → 插值切分的冻结顺序里本步是第二步，
      * 切分留给 S3.12 的前端糖阶段）。
+     *
+     * `lineContinuation` 仅多行串为真：顺序扫描到 `\` 且下一字节为规范化后的 LF 时，
+     * 吞掉 `\` 与换行两字节（本规格扩展；`\\` 先消费为字面反斜杠，奇偶由顺序扫描自然处理）。
      */
-    internal static func decodeEscapes(s: String, src: String, sx: Int64, sy: Int64, sc: Int64): String {
+    internal static func decodeEscapes(s: String, src: String, sx: Int64, sy: Int64, sc: Int64,
+        lineContinuation: Bool): String {
         let bs = s.unsafeBytes()
         var out = ArrayList<UInt8>()
         var p = 0
@@ -651,6 +666,10 @@ internal class Lexer {
             }
             if (b == 0x5Cu8) {
                 let c = bs[p + 1]
+                if (lineContinuation && c == 0x0Au8) {
+                    p = p + 2
+                    continue
+                }
                 if (c == 0x6Eu8) {
                     out.add(0x0Au8)
                 } else if (c == 0x74u8) {

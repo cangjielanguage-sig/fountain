@@ -47,7 +47,7 @@ internal enum TokenKind <: Equatable<TokenKind> {
     | DecLit
     /** 显式浮点 suffix 形态：`1.5f64`、`2f64`（§11.9「显式标注的字面值」）。 */
     | F64Lit
-    /** 字符串字面量（三形态归一；`text` = 锚定 + 转义解码之后的串体，`${…}` 仍为原文）。 */
+    /** 字符串字面量（三形态归一；`text` = 锚定 + 转义解码（含多行串续行）之后的串体，`${…}` 仍为原文）。 */
     | StrLit
     /** 正则字面量 `/pattern/flags`（`text` = pattern，flags 单独由 `Lexer` 归一进位域→写进 token 尾部）。 */
     | RegexLit
@@ -228,7 +228,7 @@ internal struct Token {
      *
      * - 标识符 / 关键字 / 标点 / 运算符：原文拼写；
      * - `IntLit` / `DecLit`：数字原文（`F64Lit` 不含 `f64` 后缀）；
-     * - `StrLit`：串体（已换行规范化 → 锚定截取 → 转义解码；**插值原文保留**，S3.12 再切分）；
+     * - `StrLit`：串体（已换行规范化 → 锚定截取 → 转义解码，含多行串行尾 `\`+换行续行吞除；**插值原文保留**，S3.12 再切分）；
      * - `RegexLit`：两个斜杠之间的 pattern（flags 归一为位域，经 `Lexer.lastRegexFlags()` 取出）。
      */
     public let text: String
