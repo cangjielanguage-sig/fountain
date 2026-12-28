@@ -1364,6 +1364,23 @@ The results below are from measurements taken on 2026-12-27 (full report: `docs/
 - Reference (same-host peak at concurrency 128): Spring Boot 4.2.1 reaches 244,013 req/s, Spire minimal API 184,999 req/s, Spire MVC 142,520 req/s; f_mvc_nolog is about 1.05x of Spring Boot and leads Spire MVC by 1.20x-1.80x at every level.
 - Conclusion: the logging dependency of f_mvc (f_log per-request accessLog / debug logs / async queue) was the main bottleneck for its throughput and high-concurrency scaling; once removed, the f_mvc HTTP pipeline reaches the same throughput class as Spring Boot.
 
+### Spring Boot 4.2.1 (JDK 27) reference data
+
+Measured on the same host with Spring Boot 4.2.1 (Amazon Corretto 27.0.1.1.4) `GET /helloworld` (full report: `docs/perf/2026-12-26/springboot-vs-fdemo-helloworld.md` section 4.1). Environment: WSL2 Ubuntu 24.04.4, Intel Core Ultra 7 155H (22 vCPU), 15 GiB RAM; default `start.spring.io` project with `spring-boot-starter-webmvc`, Maven 3.10.0, default JVM parameters, port 8081; the controller only returns `"helloworld"` with 200 and `text/plain`. The benchmark protocol matches the one above: `wrk -t<min(N,8)> -c<N> -d10s --timeout 10s --latency`, server and client on the same host over `127.0.0.1`, 2s warmup plus 3 rounds x 10s per level reporting the median, with 0 non-2xx responses and 0 socket errors at all levels.
+
+| Concurrency | RPS (median) | RPS range | Avg ms | p50 ms | p90 ms | p99 ms | Max ms | CPU cores | Errors |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 11,397 | 9,736-11,936 | 0.088 | 0.074 | 0.129 | 0.235 | 1.72 | 0.92 | 0 |
+| 2 | 23,176 | 18,839-23,354 | 0.088 | 0.077 | 0.127 | 0.233 | 2.34 | 1.64 | 0 |
+| 4 | 36,926 | 33,324-38,394 | 0.110 | 0.098 | 0.162 | 0.273 | 2.58 | 2.95 | 0 |
+| 8 | 65,315 | 64,125-65,539 | 0.127 | 0.111 | 0.184 | 0.454 | 2.70 | 4.68 | 0 |
+| 16 | 114,688 | 102,435-117,978 | 0.146 | 0.119 | 0.215 | 0.664 | 4.87 | 7.15 | 0 |
+| 32 | 173,132 | 147,113-176,087 | 0.191 | 0.155 | 0.299 | 0.920 | 4.78 | 9.10 | 0 |
+| 64 | 216,368 | 209,238-217,374 | 0.316 | 0.248 | 0.522 | 1.640 | 6.09 | 9.84 | 0 |
+| 128 | 244,013 | 220,526-253,100 | 0.553 | 0.441 | 0.920 | 2.630 | 18.01 | 10.56 | 0 |
+
+- Throughput rises monotonically with concurrency; at concurrency 128 the server uses about 10.56 cores while keeping sub-millisecond p50 and 2.63 ms p99. The client and server share the same 22 vCPU in this run, so 244,013 req/s is the value measured under same-host benchmark conditions.
+
 ---
 
 ## Other public API
