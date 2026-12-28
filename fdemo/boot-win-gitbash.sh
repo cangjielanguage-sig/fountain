@@ -17,10 +17,10 @@ exports(){
     # %pid 记录当前进程ID
 #    export loggerAsyncBufsize=2 # 异步日志缓存池的初始化大小，默认是1024
     args="$args --logger_appender_console=FDemoConsole" # 这是控制台日志记录器的名称，可以任意起名，名称得符合标识符规范
-    args="$args --logger_appender_FDemoConsole_level=DEBUG"
+    args="$args --logger_appender_FDemoConsole_level=OFF"
     args="$args --logger_appender_FDemoConsole_pattern='[%level-%name]%d{yyyy/MM/dd,HH:mm:ss.SSS}|%tid;%m'"
     args="$args --logger_appender_file=FDemoFile" # 这是文件日志记录器的名称，可以任意起名
-    args="$args --logger_appender_FDemoFile_level=INFO"
+    args="$args --logger_appender_FDemoFile_level=OFF"
     args="$args --logger_appender_FDemoFile_pattern='[%level-%name]%d{yyyy/MM/dd,HH:mm:ss.SSS}|%tid;%m'"
     args="$args --logger_appender_FDemoFile_path=./log/fdemo.log"
     args="$args --logger_appender_FDemoFile_rotateDuration=DAY"
