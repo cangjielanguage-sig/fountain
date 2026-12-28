@@ -1347,61 +1347,22 @@ public func download(data: Array<File>): Unit
 
 ## Performance
 
-The results below are from measurements taken on 2026-12-26/27. Environment: WSL2 Ubuntu 24.04.4, Intel Core Ultra 7 155H (22 vCPU), 15 GiB RAM; `wrk 4.1.0`, server and benchmark client on the same host over `127.0.0.1`, HTTP/1.1 keep-alive; endpoint `GET /helloworld` returns `helloworld` as `text/plain`; build `-O2` (workspace target uses `-O2 --lto=full`). Each concurrency level uses a 2s warmup plus 3 rounds x 10s and reports the median; every variant showed occasional ~1.5-2.5s tail stalls in the 24 measured rounds (a Cangjie runtime/WSL environment phenomenon). The tables report median RPS.
-
-### Clean workspace (cjcj 0.0.4, concurrency 1-128)
-
-`@Controller` + `@GetMapping[path: "/helloworld", produces: 'text/plain']`, log level ERROR, `cjc 0.0.4 (cjcj)`, with the f_mvc access-log pipeline:
-
-| Concurrency | RPS (median) | p50 ms | p99 ms | Server CPU cores |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | 9,901 | 0.085 | 0.312 | 1.53 |
-| 2 | 19,263 | 0.090 | 0.327 | 2.65 |
-| 4 | 30,069 | 0.123 | 0.351 | 4.28 |
-| 8 | 49,124 | 0.151 | 0.452 | 7.78 |
-| 16 | 78,173 | 0.172 | 0.694 | 10.35 |
-| 32 | 111,261 | 0.238 | 1.220 | 12.05 |
-| 64 | 112,476 | 0.445 | 3.620 | 12.00 |
-| 128 | 59,030 | 1.950 | 17.980 | 8.07 |
-
-Peak is 112,476 req/s at concurrency 64, dropping to 59,030 req/s at concurrency 128. The same workspace under the older SDK (1.3.0-alpha.20261226001009) measured 9,339 -> 73,536 req/s (concurrency 32) -> 30,876 req/s (concurrency 128); cjcj improves concurrency 32/64/128 by 1.51x/2.31x/1.91x respectively. The cjcj build used pre-expanded `.cj.macrocall` sources due to a compiler macro GC defect; see the reports for details.
-
-### Logging-overhead comparison under cjcj 0.0.7 (2026-12-27)
-
-The latest run (`cjcj 0.0.7`) compared f_mvc with logging against `f_mvc_nolog` without logging; `f_mvc_nolog` is a test-only control module copied from f_mvc with all f_log dependencies removed (not included in this repository) to isolate logging overhead. Median RPS per concurrency level (`—` means not measured in that run):
-
-| Concurrency | f_mvc (with logging) | f_mvc_nolog |
-| ---: | ---: | ---: |
-| 1 | 9,704 | 14,821 |
-| 2 | — | 29,023 |
-| 4 | — | 42,736 |
-| 8 | 49,419 | 65,470 |
-| 16 | 83,958 | 106,390 |
-| 32 | 106,204 | 159,881 |
-| 64 | 116,468 | 187,125 |
-| 128 | 71,850 | 256,785 |
-
-- `f_mvc_nolog` reaches 256,785 req/s at concurrency 128, higher than Spring Boot 4.2.1 on the same host (244,013 req/s), showing that the f_mvc HTTP pipeline reaches the same throughput class once per-request logging dependencies are removed.
-- f_mvc with f_log peaks at 116,468 req/s at concurrency 64 and drops to 71,850 req/s at concurrency 128. This run was measured before the 2026-12-27 f_log hot-path optimization; f_mvc HTTP throughput has not been re-measured after that optimization.
-
-### Reference baseline: JDK 27 + Spring Boot 4.2.1 (concurrency 1-128)
-
-Measured on the same host with `Spring Boot 4.2.1` + `Amazon Corretto 27.0.1.1.4` (OpenJDK 27.0.1.1+4-FR): a 20 MB fat jar built by Maven 3.10.0 from `spring-boot-starter-webmvc`, started with default JVM settings; the controller simply returns `helloworld` from `@GetMapping("/helloworld")`, with no business logic and no per-request logging. The benchmark procedure is the same as above (wrk `-t<min(N,8)> -c<N> -d10s --timeout 10s --latency`, 2s warmup + 3 rounds x 10s, median; server and client on the same host):
+The results below are from measurements taken on 2026-12-27 (full report: `docs/perf/2026-12-27/spire-mvc-f_mvc_nolog-benchmark.md`). The benchmark subject is `f_mvc_nolog`, a control module copied from f_mvc with all f_log dependencies removed (packages renamed to `fountain::f_mvc_nolog*`, the `fountain::f_log` dependency dropped from `cjpm.toml`, log fields and calls removed from 8 files, `RequestMeta.accessLog` kept as an empty method, `MVCStarter` no longer injecting the `stdx.net.http` logger). It is **not included in this repository** and isolates per-request logging overhead to measure the f_mvc HTTP pipeline itself. Environment: WSL2 Ubuntu 24.04.4, Intel Core Ultra 7 155H (22 vCPU), 15 GiB RAM; `cjc 0.0.7 (cjcj)`, `cjpm 1.3.0-alpha.08`, build `-O2 --dy-std -ldl` (workspace target adds `--lto=full`); `wrk 4.1.0` with `-t<min(N,8)> -c<N> -d10s --timeout 10s --latency -H "Accept: text/plain"`, server and benchmark client on the same host over `127.0.0.1`; endpoint `GET /helloworld` returns 200 with `helloworld` as `text/plain`, with 0 non-2xx responses and 0 socket errors at all levels; each level runs a 2s warmup plus 3 rounds x 10s and reports the median, measured serially. Every variant showed >1s (~2s) tail stalls in 7-8 of the 24 measured rounds (a Cangjie runtime / WSL phenomenon); the table reports median RPS. Because `cjcj 0.0.7` crashes with SIGABRT when expanding `@Controller` / `@DataAssist` macros, the build used pre-expanded sources.
 
 | Concurrency | RPS (median) | RPS range | p50 ms | p99 ms | Server CPU cores |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 11,397 | 9,736-11,936 | 0.074 | 0.235 | 0.92 |
-| 2 | 23,176 | 18,839-23,354 | 0.077 | 0.233 | 1.64 |
-| 4 | 36,926 | 33,324-38,394 | 0.098 | 0.273 | 2.95 |
-| 8 | 65,315 | 64,125-65,539 | 0.111 | 0.454 | 4.68 |
-| 16 | 114,688 | 102,435-117,978 | 0.119 | 0.664 | 7.15 |
-| 32 | 173,132 | 147,113-176,087 | 0.155 | 0.920 | 9.10 |
-| 64 | 216,368 | 209,238-217,374 | 0.248 | 1.640 | 9.84 |
-| 128 | 244,013 | 220,526-253,100 | 0.441 | 2.630 | 10.56 |
+| 1 | 14,821 | 11,855-14,854 | 0.054 | 0.211 | 1.19 |
+| 2 | 29,023 | 23,527-29,242 | 0.057 | 0.220 | 2.23 |
+| 4 | 42,736 | 33,225-43,399 | 0.083 | 0.269 | 3.77 |
+| 8 | 65,470 | 51,431-66,033 | 0.115 | 0.349 | 7.18 |
+| 16 | 106,390 | 89,888-113,808 | 0.126 | 0.536 | 9.26 |
+| 32 | 159,881 | 133,006-164,216 | 0.164 | 0.704 | 10.86 |
+| 64 | 187,125 | 168,602-213,592 | 0.258 | 1.160 | 11.36 |
+| 128 | 256,785 | 197,679-257,139 | 0.449 | 2.360 | 13.25 |
 
-All levels have 0 non-2xx responses and 0 socket errors; throughput increases monotonically with concurrency, reaching a peak of 244,013 req/s at concurrency 128 (p50 0.441 ms, p99 2.63 ms, Max 18.01 ms, about 10.56 server CPU cores), without the ~1.5-2.5s tail stalls observed for f_mvc at high concurrency.
-
-Compared with f_mvc: the cjcj 0.0.4 clean workspace peaks at 112,476 req/s (46% of Spring Boot's peak; at the same concurrency 64, Spring Boot reaches 216,368 req/s, about 1.92x; at concurrency 128 it is 59,030 vs 244,013, about 4.13x); `f_mvc_nolog`, with f_log dependencies removed, reaches 256,785 req/s at concurrency 128, about 1.05x of Spring Boot's 244,013 req/s.
+- Versus f_mvc with logging (same `cjcj 0.0.7`; median RPS at concurrency 1/8/16/32/64/128: 9,704 / 49,419 / 83,958 / 106,204 / 116,468 / 71,850), f_mvc_nolog improves by 1.53x / 1.32x / 1.27x / 1.51x / 1.61x / 3.57x and reaches 256,785 req/s at concurrency 128. The logging-enabled figures were measured before the 2026-12-27 f_log hot-path optimization and have not been re-measured.
+- Reference (same-host peak at concurrency 128): Spring Boot 4.2.1 reaches 244,013 req/s, Spire minimal API 184,999 req/s, Spire MVC 142,520 req/s; f_mvc_nolog is about 1.05x of Spring Boot and leads Spire MVC by 1.20x-1.80x at every level.
+- Conclusion: the logging dependency of f_mvc (f_log per-request accessLog / debug logs / async queue) was the main bottleneck for its throughput and high-concurrency scaling; once removed, the f_mvc HTTP pipeline reaches the same throughput class as Spring Boot.
 
 ---
 
