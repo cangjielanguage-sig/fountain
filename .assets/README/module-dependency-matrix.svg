@@ -295,8 +295,8 @@ f_bloom depends on f_random (direct dependency, 2.5 API references (top 3))</tit
 f_bloom depends on f_util (direct dependency, 14 API references (top 3))</title></rect>
 <rect class="c" x="143" y="877" width="16" height="16" rx="3" fill="#a0d23e" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_base（直接依赖，源码里已引用对方 API，引用 384.8 次（前三））
 f_jit depends on f_base (direct dependency, 384.8 API references (top 3))</title></rect>
-<rect class="c" x="575" y="877" width="16" height="16" rx="3" fill="#8bbc2c" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_data（直接依赖，源码里已引用对方 API，引用 744.3 次（前三））
-f_jit depends on f_data (direct dependency, 744.3 API references (top 3))</title></rect>
+<rect class="c" x="575" y="877" width="16" height="16" rx="3" fill="#8bbc2c" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_data（直接依赖，源码里已引用对方 API，引用 736.3 次（前三））
+f_jit depends on f_data (direct dependency, 736.3 API references (top 3))</title></rect>
 <rect class="c" x="413" y="877" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_macros（直接依赖，源码里已引用对方 API，引用 17 次（未进前三））
 f_jit depends on f_macros (direct dependency, 17 API references (not in top 3))</title></rect>
 <rect class="c" x="521" y="877" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_jit 依赖 f_regex（直接依赖，源码里已引用对方 API，引用 216 次（未进前三））
