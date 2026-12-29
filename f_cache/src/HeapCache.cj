@@ -138,6 +138,10 @@ public class HeapCache<V> <: Resource where V <: Object {
         }
         handles
     }
+    /**仅供同包用例使用：读取条目（不改变 ref；会走 store.get 的 LRU 转尾）*/
+    func priorityForTest(key: String): Option<Priority<V>> {
+        store.get(key)
+    }
     private func startTimer() {
         //淘汰堆用快照比较器：进堆前 snapshot 一次（见 checkOverSize），堆内比较不再逐次加锁/取时间
         let topVals = PriorityQueue<Priority<V>>({a, b => a.compareSnapshot(b)}, capacity: concurrencyLevel)
@@ -222,10 +226,6 @@ public class HeapCache<V> <: Resource where V <: Object {
         }
         tops.clear()
     }
-    private func expired(p: Priority<V>): Bool {
-        DateTime.now().toUnixTimeStamp().toNanoseconds() >= p.deathNanos
-    }
-
     /**关闭校验：关闭后调用任何公开操作都抛 IllegalStateException（isClosed/close 除外）*/
     private func ensureOpen(): Unit {
         if (closedFlag.load()) {
@@ -247,69 +247,61 @@ public class HeapCache<V> <: Resource where V <: Object {
     public func once(key: String): Bool {
         ensureOpen()
         match (store.get(key)) {
-            //与 get/contains 同口径：已过期（即使尚未被定时清扫）视为不存在
-            case Some(p) where !expired(p) => onceLocked(key, p)
+            case Some(p) =>
+                //与 get/contains 同口径：判过期与更新在同一把 p.lock 内完成，已过期即视为不存在
+                let (ok, dn) = synchronized(p.lock) {
+                    let now = DateTime.now().toUnixTimeStamp().toNanoseconds()
+                    p.onceIfAliveLocked(now)
+                }
+                if (ok) {
+                    //once=true 后死亡时间从 birth 起算（比 lastUsed 早），登记它可保证清扫不漏
+                    store.noteDeath(key, dn)
+                }
+                ok
             case _ => false
         }
-    }
-    private func onceLocked(key: String, p: Priority<V>): Bool {
-        let (r, dn) = synchronized(p.lock) {
-            p.load()
-            p.once = true
-            //once=true 后死亡时间从 birth 起算（比 lastUsed 早），登记它可保证清扫不漏
-            (true, p.deathNanos)
-        }
-        store.noteDeath(key, dn)
-        r
     }
     public func prolong(key: String, life: Duration, once!: Bool = false): Bool {
         ensureOpen()
         match (store.get(key)) {
             //已过期条目不允许通过续期“复活”，调用方应改用 set 重建
-            case Some(p) where !expired(p) => prolongLocked(key, p, life, once)
+            case Some(p) =>
+                let (ok, dn) = synchronized(p.lock) {
+                    let now = DateTime.now().toUnixTimeStamp().toNanoseconds()
+                    p.prolongIfAliveLocked(life, once, now)
+                }
+                if (ok) {
+                    //deathNanos 按 once 取 birth/lastUsed 基准；lastUsed 已在锁内更新，精确且保守
+                    store.noteDeath(key, dn)
+                }
+                ok
             case _ => false
         }
-    }
-    private func prolongLocked(key: String, p: Priority<V>, life: Duration, once: Bool): Bool {
-        let (r, dn) = synchronized(p.lock) {
-            p.load()
-            p.maxLife = life
-            p.once = once
-            //deathNanos 按 once 取 birth/lastUsed 基准；lastUsed 刚被 p.load() 更新，精确且保守
-            (true, p.deathNanos)
-        }
-        store.noteDeath(key, dn)
-        r
     }
     public func prolong(key: String, deathTime: DateTime): Bool {
         ensureOpen()
         match (store.get(key)) {
-            case Some(p) where !expired(p) => prolongDeathAtLocked(key, p, deathTime)
+            case Some(p) =>
+                let deathNanos = deathTime.toUnixTimeStamp().toNanoseconds()
+                let (ok, dn) = synchronized(p.lock) {
+                    let now = DateTime.now().toUnixTimeStamp().toNanoseconds()
+                    p.prolongDeathIfAliveLocked(deathNanos, now)
+                }
+                if (ok) {
+                    store.noteDeath(key, dn)
+                }
+                ok
             case _ => false
         }
-    }
-    private func prolongDeathAtLocked(key: String, p: Priority<V>, deathTime: DateTime): Bool {
-        let deathNanos = deathTime.toUnixTimeStamp().toNanoseconds()
-        let r = synchronized(p.lock) {
-            p.load()
-            p.deathNanos = deathNanos
-            p.once = true
-            true
-        }
-        store.noteDeath(key, deathNanos)
-        r
     }
     public func set(key: String, value: V, life!: Duration = this.maxLife, once!: Bool = false): ?V {
         ensureOpen()
         if (let Some(p) <- store.get(key)) {
             let (old, dn) = synchronized(p.lock) {
-                let old = p.load()
-                p.store(value)
-                p.maxLife = life
-                p.once = once
-                //deathNanos 按 once 取 birth/lastUsed 基准（lastUsed 刚被 p.store 更新）；登记给定时清扫做段级下界
-                (old, p.deathNanos)
+                let now = DateTime.now().toUnixTimeStamp().toNanoseconds()
+                p.overwriteLocked(value, life, once, now)
             }
+            //deathNanos 按 once 取 birth/lastUsed 基准；登记给定时清扫做段级下界
             store.noteDeath(key, dn)
             old
         } else {
