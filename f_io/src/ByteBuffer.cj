@@ -143,8 +143,13 @@ public class ByteBuffer <: IOStream {
         woffset++
     }
     public func write(buf: Array<Byte>): Unit {
-        if(woffset + buf.size >= buffer.size) {
-            grow()
+        if (buf.isEmpty()) {
+            return
+        }
+        if (woffset + buf.size > buffer.size) {
+            let half = buffer.size / 2
+            let addition = if (buf.size > half) { buf.size } else { half }
+            reserve(addition)
         }
         buf.copyTo(buffer, 0, woffset, buf.size)
         woffset += buf.size

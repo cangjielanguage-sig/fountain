@@ -36,7 +36,8 @@ public func murmurHash(data: Array<Byte>, seed!: UInt64 = 0): UInt128 {
     var h2: UInt64 = seed
 
     // 1. 处理完整的16字节块
-    for (offset in 0..nblocks : 16) {
+    let blockEnd = nblocks * 16
+    for (offset in 0..blockEnd : 16) {
         let blockSlice = data[offset..offset + 16]
 
         let k1 = UInt64.readLittleEndian(blockSlice[0..8])
