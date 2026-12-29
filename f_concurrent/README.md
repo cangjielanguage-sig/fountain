@@ -383,7 +383,7 @@ public class ConcurrentLinkedQueue<T> <: Queue<T> {
     public func iterator(): Iterator<T>
 }
 
-// 双向链表双端队列：无界自动增长；双端操作由内部 Mutex 串行化
+// 无锁双向链表双端队列：无界自动增长
 public class ConcurrentLinkedDeque<T> <: Deque<T> {
     public init()
     public prop size: Int64
@@ -401,7 +401,8 @@ public class ConcurrentLinkedDeque<T> <: Deque<T> {
 
 - `ConcurrentArrayQueue` 常规 `add/remove/peek` 无锁（Vyukov 有界 MPMC，槽位 `seq` 编码轮次）；扩容通过 `resizing/active` 活跃操作屏障串行化，复制旧数组使用 `Array.copyTo` 分段完成。
 - `ConcurrentLinkedQueue` 为无锁 Michael-Scott 队列（哨兵头节点 + CAS `next`/`tail`/`head`）。
-- `ConcurrentArrayDeque` / `ConcurrentLinkedDeque` 为保证两端线性一致性，内部使用 `Mutex`，各自可自动扩容。
+- `ConcurrentArrayDeque` 为保证两端线性一致性，内部使用 `Mutex`，可自动扩容。
+- `ConcurrentLinkedDeque` 为无锁双向链表：节点 `prev/next` 为原子引用，`item` 通过 CAS `Some -> None` 逻辑删除后执行 unlink（含跳删、端点推进与 GC-unlink），无界自动增长，不使用 `Mutex`。
 - `size` 与 `toArray()` / `iterator()` 为弱一致视图；迭代器基于快照，不会消费队列。
 
 ## 补充：README 未展开的公开面（以源码为准）

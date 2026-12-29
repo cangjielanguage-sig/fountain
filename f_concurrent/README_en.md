@@ -383,7 +383,7 @@ public class ConcurrentLinkedQueue<T> <: Queue<T> {
     public func iterator(): Iterator<T>
 }
 
-// Doubly-linked deque: unbounded growth; both-end operations serialized by an internal Mutex
+// Lock-free doubly-linked deque: unbounded growth
 public class ConcurrentLinkedDeque<T> <: Deque<T> {
     public init()
     public prop size: Int64
@@ -401,7 +401,8 @@ public class ConcurrentLinkedDeque<T> <: Deque<T> {
 
 - `ConcurrentArrayQueue` uses the lock-free bounded MPMC protocol for `add/remove/peek` (per-slot `seq` encodes the lap); growth is serialized by a `resizing/active` operation barrier and copies slots with `Array.copyTo`.
 - `ConcurrentLinkedQueue` is a lock-free Michael-Scott queue (sentinel head; CAS on `next`/`tail`/`head`).
-- `ConcurrentArrayDeque` / `ConcurrentLinkedDeque` use an internal `Mutex` for both-end linearizability and grow automatically.
+- `ConcurrentArrayDeque` uses an internal `Mutex` for both-end linearizability and grows automatically.
+- `ConcurrentLinkedDeque` is a lock-free doubly-linked list: node `prev/next` are atomic references and `item` is logically deleted via CAS `Some -> None` followed by unlink (skipping deleted nodes, head/tail updates and GC-unlink); it grows unboundedly without a `Mutex`.
 - `size`, `toArray()` and `iterator()` are weakly consistent; iterators work on snapshots and never consume the queue.
 
 ## Supplement: public surface not expanded in this README (the source code is authoritative)
