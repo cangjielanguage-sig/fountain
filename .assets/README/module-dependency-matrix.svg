@@ -321,12 +321,12 @@ f_log depends on f_time (direct dependency, 81.9 API references (not in top 3))<
 f_log depends on f_util (direct dependency, 95.8 API references (top 3))</title></rect>
 <rect class="c" x="197" y="895" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_log 依赖 f_version（直接依赖，源码里已引用对方 API，引用 35.6 次（未进前三））
 f_log depends on f_version (direct dependency, 35.6 API references (not in top 3))</title></rect>
-<rect class="c" x="143" y="913" width="16" height="16" rx="3" fill="#d23e49" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_base（直接依赖，源码里已引用对方 API，引用 234.4 次（前三））
-f_app depends on f_base (direct dependency, 234.4 API references (top 3))</title></rect>
-<rect class="c" x="629" y="913" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_config（直接依赖，源码里已引用对方 API，引用 8.6 次（未进前三））
-f_app depends on f_config (direct dependency, 8.6 API references (not in top 3))</title></rect>
-<rect class="c" x="575" y="913" width="16" height="16" rx="3" fill="#d23e49" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_data（直接依赖，源码里已引用对方 API，引用 348.4 次（前三））
-f_app depends on f_data (direct dependency, 348.4 API references (top 3))</title></rect>
+<rect class="c" x="143" y="913" width="16" height="16" rx="3" fill="#d23e49" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_base（直接依赖，源码里已引用对方 API，引用 236.8 次（前三））
+f_app depends on f_base (direct dependency, 236.8 API references (top 3))</title></rect>
+<rect class="c" x="629" y="913" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_config（直接依赖，源码里已引用对方 API，引用 8.9 次（未进前三））
+f_app depends on f_config (direct dependency, 8.9 API references (not in top 3))</title></rect>
+<rect class="c" x="575" y="913" width="16" height="16" rx="3" fill="#d23e49" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_data（直接依赖，源码里已引用对方 API，引用 353.7 次（前三））
+f_app depends on f_data (direct dependency, 353.7 API references (top 3))</title></rect>
 <rect class="c" x="737" y="913" width="16" height="16" rx="3" fill="#d95d67" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_log（直接依赖，源码里已引用对方 API，引用 103.3 次（前三））
 f_app depends on f_log (direct dependency, 103.3 API references (top 3))</title></rect>
 <rect class="c" x="251" y="913" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_random（直接依赖，源码里已引用对方 API，引用 6.5 次（未进前三））
@@ -413,18 +413,18 @@ f_health depends on f_log (direct dependency, 14.5 API references (top 3))</titl
 f_hydra depends on f_base (direct dependency, 557.5 API references (top 3))</title></rect>
 <rect class="c" x="791" y="1075" width="16" height="16" rx="3" fill="#3ed28f" stroke="#ffffff" stroke-width="0.5"><title>f_hydra 依赖 f_store（直接依赖，源码里已引用对方 API，引用 203.5 次（前三））
 f_hydra depends on f_store (direct dependency, 203.5 API references (top 3))</title></rect>
-<rect class="c" x="143" y="1093" width="16" height="16" rx="3" fill="#89259c" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_base（直接依赖，源码里已引用对方 API，引用 3216.8 次（前三））
-f_redis depends on f_base (direct dependency, 3216.8 API references (top 3))</title></rect>
+<rect class="c" x="143" y="1093" width="16" height="16" rx="3" fill="#89259c" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_base（直接依赖，源码里已引用对方 API，引用 3216.4 次（前三））
+f_redis depends on f_base (direct dependency, 3216.4 API references (top 3))</title></rect>
 <rect class="c" x="629" y="1093" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_config（直接依赖，源码里已引用对方 API，引用 22.8 次（未进前三））
 f_redis depends on f_config (direct dependency, 22.8 API references (not in top 3))</title></rect>
-<rect class="c" x="575" y="1093" width="16" height="16" rx="3" fill="#89259c" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_data（直接依赖，源码里已引用对方 API，引用 3076.2 次（前三））
-f_redis depends on f_data (direct dependency, 3076.2 API references (top 3))</title></rect>
+<rect class="c" x="575" y="1093" width="16" height="16" rx="3" fill="#89259c" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_data（直接依赖，源码里已引用对方 API，引用 3075.9 次（前三））
+f_redis depends on f_data (direct dependency, 3075.9 API references (top 3))</title></rect>
 <rect class="c" x="233" y="1093" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_exception（直接依赖，源码里已引用对方 API，引用 1 次（未进前三））
 f_redis depends on f_exception (direct dependency, 1 API references (not in top 3))</title></rect>
 <rect class="c" x="737" y="1093" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_log（直接依赖，源码里已引用对方 API，引用 531.5 次（未进前三））
 f_redis depends on f_log (direct dependency, 531.5 API references (not in top 3))</title></rect>
-<rect class="c" x="773" y="1093" width="16" height="16" rx="3" fill="#a52cbc" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_pool（直接依赖，源码里已引用对方 API，引用 1188.8 次（前三））
-f_redis depends on f_pool (direct dependency, 1188.8 API references (top 3))</title></rect>
+<rect class="c" x="773" y="1093" width="16" height="16" rx="3" fill="#a52cbc" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_pool（直接依赖，源码里已引用对方 API，引用 1188.5 次（前三））
+f_redis depends on f_pool (direct dependency, 1188.5 API references (top 3))</title></rect>
 <rect class="c" x="683" y="1093" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_redis 依赖 f_util（直接依赖，源码里已引用对方 API，引用 772.9 次（未进前三））
 f_redis depends on f_util (direct dependency, 772.9 API references (not in top 3))</title></rect>
 <rect class="c" x="755" y="1111" width="16" height="16" rx="3" fill="#dee89d" stroke="#ffffff" stroke-width="0.5"><title>fboot 依赖 f_app（直接依赖，源码里已引用对方 API，引用 2 次（前三））
