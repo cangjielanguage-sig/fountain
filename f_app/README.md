@@ -283,7 +283,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 | `internal func confirmTargetPath(args: Array<String>): Path` | 传入的 `args` 已去掉子命令名，`args[0]` 不以 `-` 开头时视为路径（不存在则创建），否则用当前工作目录；返回规范化后的绝对路径 |
 | `internal let log` | `LoggerFactory.getLogger<App>()` |
 | `internal func parseModulesSelection / resolveModulesSelection / allModules` | `.modules` 解析（include/exclude/detention、`.` 映射、缺失文件返回空选择）、include 存在校验与模块选择、工作目录顶层模块发现（含 `cjpm.toml` 的目录；跳过隐藏目录），由 `PublishCommand` 与 `UnitTestCommand` 共用 |
-| `internal func planPublish / findReleaseTag / isVersionOnlyLine / isVersionOnlyDiff / modulesOfChangedFiles / resolveDependencyVersions / dependencyTargetVersion / gitOutput / gitTags / gitChangedModules`（`f_app/src/PublishPlan.cj`） | 增量发布规划：候选队列判定（中心仓缺失/有变更才发布、依赖方重新入队）、按版本号定位 release tag、仅版本号改动的 diff 识别、git 变更文件到模块名的映射、依赖版本号解析（发布模块→当前发布版本，跳过模块→中心仓最新已发布版本）与 git 子进程查询 |
+| `internal func planPublish / findReleaseTag / isVersionOnlyLine / isVersionOnlyDiff / modulesOfChangedFiles / resolveDependencyVersions / dependencyTargetVersion / gitOutput / gitTags / gitChangedModules`（`f_app/src/PublishPlan.cj`） | 增量发布规划：候选队列判定（中心仓缺失/有变更才发布，依赖方强制随当前版本级联发布）、按版本号定位 release tag、仅版本号改动的 diff 识别、git 变更文件到模块名的映射、依赖版本号解析（发布模块→当前发布版本，跳过模块→中心仓最新已发布版本）与 git 子进程查询 |
 
 > 本文档未覆盖的行为以 `f_app/src/**/*.cj` 为准（原 `f_app/doc/*.md` 的按主题摘录已删除，本 README 是唯一出处）。
 
