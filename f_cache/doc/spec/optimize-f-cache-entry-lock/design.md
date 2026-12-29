@@ -344,32 +344,63 @@ public func prolong(key: String, deathTime: DateTime): Bool {
 
 ## 10. 实测记录
 
-> 落地后按 §6.2 口径回填：命令、环境、构建参数、3 轮中位数与原始输出摘要。
+> 回填自 2026-12-29 实施记录：命令 `cd f_cache && cjpm bench`（融合环境，默认 bench 构建），
+> 环境 openEuler 24.03 LTS-SP4 aarch64 / Linux 6.6.0 / 7 核 / Cangjie SDK 1.3.0（cjpm 1.3.0-alpha.15），
+> 每轮各基准内部 200 batches；改造前、后各连续运行 3 次，各取中位数。
+> 基线第 1/3 轮存在宿主负载漂移（对照 `benchGetHit` 在第 3 轮同步漂到 3.439 us），故同时列出 3 轮原始值。
 
 ### 10.1 改造前基线
 
-待实施时填写（`cd f_cache && cjpm bench`，改造前代码 + 已补齐的基准用例）。
+命令：`cd f_cache && cjpm bench`（改造前代码 + 已补齐的基准用例）；3 轮原始中位数：
 
-| 基准 | ns/op（中位数） | 样本 | 环境/构建 |
-| --- | --- | --- | --- |
-| `benchSetSameKey` | 待测 | 待填 | 待填 |
-| `benchOnce` | 待测 | 待填 | 待填 |
-| `benchProlong` | 待测 | 待填 | 待填 |
-| `benchProlongDeath` | 待测 | 待填 | 待填 |
+| 基准 | 第 1 轮 | 第 2 轮 | 第 3 轮 | 中位数（ns/op） |
+| --- | --- | --- | --- | --- |
+| `benchSetSameKey` | 2.398 us | 2.336 us | 4.396 us | 2398 |
+| `benchOnce` | 4.227 us | 2.215 us | 2.381 us | 2381 |
+| `benchProlong` | 4.288 us | 2.263 us | 2.251 us | 2263 |
+| `benchProlongDeath` | 4.649 us | 2.409 us | 2.415 us | 2415 |
+| `benchGetHit`（对照，未改动） | 1.898 us | 1.837 us | 3.439 us | 1898 |
 
 ### 10.2 改造后实测
 
-待实施完成后填写（同一机器/构建/命令）。
+命令与环境同 §10.1；3 轮原始中位数（三轮均稳定）：
 
-| 基准 | ns/op（中位数） | 样本 | 环境/构建 |
-| --- | --- | --- | --- |
-| `benchSetSameKey` | 待测 | 待填 | 待填 |
-| `benchOnce` | 待测 | 待填 | 待填 |
-| `benchProlong` | 待测 | 待填 | 待填 |
-| `benchProlongDeath` | 待测 | 待填 | 待填 |
+| 基准 | 第 1 轮 | 第 2 轮 | 第 3 轮 | 中位数（ns/op） |
+| --- | --- | --- | --- | --- |
+| `benchSetSameKey` | 2.274 us | 2.233 us | 2.246 us | 2246 |
+| `benchOnce` | 1.931 us | 1.914 us | 1.899 us | 1914 |
+| `benchProlong` | 1.963 us | 1.949 us | 1.935 us | 1949 |
+| `benchProlongDeath` | 2.157 us | 2.124 us | 2.127 us | 2127 |
+| `benchGetHit`（对照，未改动） | 1.871 us | 1.845 us | 1.845 us | 1845 |
 
 ### 10.3 前后对比与结论
 
-待实施完成后填写；至少列出 `set` 已有键、`once`、`prolong(life, once!)`、`prolong(deathTime)`
-四条路径的「改造前 / 改造后 / 变化倍数」与对应结构改动（重入锁次数、时钟读取次数）。
-若基准噪声较大，注明样本离散度，结论以静态结构改动 + 中位数趋势共同判断。
+| 路径 | 改造前中位数 | 改造后中位数 | 变化 | 结构改动 |
+| --- | --- | --- | --- | --- |
+| `set` 已有键 | 2398 ns | 2246 ns | **-6.3%**（0.937×） | 外层 1 锁 + 5 次重入 + 2 次时钟 → 1 次 `p.lock` + 1 次时钟；`ref` 保持 +2 |
+| `once` 存活 | 2381 ns | 1914 ns | **-19.6%**（0.804×） | `expired` 独立锁+2 次时钟 → 1 次 `p.lock` 内判活/更新 + 1 次时钟 |
+| `prolong(life, once!)` 存活 | 2263 ns | 1949 ns | **-13.9%**（0.861×） | 2 段临界区+2 次时钟 → 1 次 `p.lock` + 1 次时钟 |
+| `prolong(deathTime)` 存活 | 2415 ns | 2127 ns | **-11.9%**（0.881×） | 2 段临界区+2 次时钟 → 1 次 `p.lock` + 1 次时钟；字段顺序与入参登记不变 |
+
+- 对照 `benchGetHit`（本变更未改动）中位数 1898→1845 ns（-2.8%），属窗口噪声量级；四条目标路径改造后
+  三轮的最大值均低于改造前三轮的最小值（如 `once`：改造前最小 2.215 us > 改造后最大 1.931 us），
+  排除单纯宿主漂移。
+- 结论：静态锁/时钟计数由「1+5 次锁 / 2 次时钟」降为「1 次锁 / 1 次时钟」的目标已达成，四条热路径
+  bench 中位数一致下降（6.3%~19.6%），且 49 条全量测试（40 既有 + 9 新增）连续两次全绿；不设耗时断言门禁。
+- 收益解读：`cjpm bench` 含基准框架固定开销（对照 `benchGetHit` 约 1.8 us），按增量开销看
+  `once`/`prolong` 的锁+时钟部分约减少一半；`set` 已有键原本就只有一个有效临界区，主要为 5 次重入锁
+  与 1 次多余时钟的固定成本，故百分比相对较小。
+
+### 10.4 实施结果摘要（2026-12-29）
+
+- 代码改动：`Priority.cj` 新增包内无锁 `*Locked` 辅助与四个原子方法（`overwriteLocked`、
+  `onceIfAliveLocked`、`prolongIfAliveLocked`、`prolongDeathIfAliveLocked`）及 `refLocked()`；
+  `HeapCache.cj` 四条热路径改为单次 `p.lock` + 单次 `DateTime.now()`，删除 `expired`/`onceLocked`/
+  `prolongLocked`/`prolongDeathAtLocked`，新增包内 `priorityForTest`；`HeapCache_bench.cj` 预热
+  `benchSetSameKey` 并新增 `benchOnce`/`benchProlong`/`benchProlongDeath`。
+- 新增测试：`HeapCache_entryLock_test.cj` 9 个用例（`set` ref+2 / 旧值寿命 once / `once` 过期无副作用 /
+  `prolong` 两重载过期无副作用 / `once` 存活更新 / `prolong` 两重载存活更新 / 并发同键覆盖旧值链 /
+  并发过期拒绝不复活 / 并发混合操作 ref 精确累计）。
+- 回归：融合环境 `fusion_build.sh` 连续两次 BUILD_OK + TEST_OK（TOTAL 49、PASSED 49、FAILED 0）；
+  `Priority` 新增方法体内无 `synchronized`/`DateTime.now()`；四个热路径各 1 次 `synchronized(p.lock)`
+  与 1 次 `DateTime.now()`；`expected-api.txt` 未变；改动只在 `f_cache` 内。
