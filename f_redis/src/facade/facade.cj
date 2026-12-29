@@ -443,7 +443,7 @@ public class Redis {
                                           checkOnBorrowing: regularCheckOnBorrowing,
                                           checkOnReturning: regularCheckOnReturning,
                                           blocking: blockingOptions)
-                case _ => throw RedisErrorException("unsupported redisMode: " + mode)
+                case _ => throw RedisErrorException("unsupported redisMode: ${mode}")
             }
         }
     }

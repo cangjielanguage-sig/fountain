@@ -77,10 +77,7 @@ public class ClusterClient {
         if (seeds.size == 0) {
             throw RedisErrorException("cluster seeds must not be empty")
         }
-        this.seeds = ArrayList<EndpointConfig>()
-        for (s in seeds) {
-            this.seeds.add(s)
-        }
+        this.seeds = seeds
         this.pools = HashMap<String, Command>()
         this.replicas = HashMap<String, ArrayList<EndpointConfig>>()
         this.maxRedirects = maxRedirects

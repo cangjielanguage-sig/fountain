@@ -148,10 +148,7 @@ public class SentinelClient {
         if (sentinels.size == 0) {
             throw RedisErrorException("sentinel list must not be empty")
         }
-        this.sentinelConfigs = ArrayList<EndpointConfig>()
-        for (s in sentinels) {
-            this.sentinelConfigs.add(s)
-        }
+        this.sentinelConfigs = sentinels
         this.masterName = masterName
         this.masterNames = ArrayList<String>()
         this.masterNames.add(masterName)
@@ -184,10 +181,7 @@ public class SentinelClient {
         if (sentinels.size == 0 || masterNames.size == 0) {
             throw RedisErrorException("sentinel list and master names must not be empty")
         }
-        this.sentinelConfigs = ArrayList<EndpointConfig>()
-        for (s in sentinels) {
-            this.sentinelConfigs.add(s)
-        }
+        this.sentinelConfigs = sentinels
         this.masterNames = ArrayList<String>()
         for (n in masterNames) {
             this.masterNames.add(n)
