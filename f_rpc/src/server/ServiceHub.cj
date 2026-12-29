@@ -20,10 +20,11 @@ import std.collection.concurrent.ConcurrentHashMap
 import std.env
 import std.fs.{File, exists}
 import std.reflect.*
+import fountain::f_version.*
 
 public struct ServiceHub {
     private init(){}
-    private static let version = extractVersion()
+    private static let version = AppVersion.version
     private static let exactlyVersion = ServerConfig.exactlyVersion
     private static let hub = ConcurrentHashMap<ServiceMeta, (String, Array<DataAny>) -> ToData>()
     public static func register<T>(funcName: String, argTypes: Array<TypeInfo>, weight: Float64, fn: (String, Array<DataAny>) -> ToData): Unit where T <: Object {
@@ -106,68 +107,6 @@ public struct ServiceHub {
         get(){
             let itr = hub.iterator().map{e => e[0]}
             Array<ServiceMeta>(hub.size){_ => itr.next().getOrThrow()}
-        }
-    }
-    private static func stripTomlValue(raw: String): String {
-        let trimmed = raw.trimAscii()
-        if (trimmed.isEmpty()) {
-            return ''
-        }
-        let delim = trimmed[0]
-        if (delim == b'"' || delim == b'\'') {
-            let rest = trimmed[1..]
-            match (rest.indexOf(delim)) {
-                case Some(endIdx) => return rest[0..endIdx].trimAscii()
-                case None => return rest.trimAscii()
-            }
-        }
-        match (trimmed.indexOf(b'#')) {
-            case Some(commentIdx) => trimmed[0..commentIdx].trimAscii()
-            case None => trimmed
-        }
-    }
-    private static func extractVersionFromToml(cjpm: String): ?String {
-        var inPackage = false
-        var fallback = None<String>
-        for (rawLine in cjpm.lines()) {
-            let line = rawLine.trimAscii()
-            if (line.isEmpty() || line.startsWith('#')) {
-                continue
-            }
-            if (line.startsWith('[')) {
-                inPackage = line == '[package]' || line.startsWith('[package]')
-                continue
-            }
-            if (let Some(eqIdx) <- line.indexOf(b'=')) {
-                let key = line[0..eqIdx].trimAscii()
-                if (key == 'version') {
-                    let parsed = stripTomlValue(line[eqIdx + 1..])
-                    if (!parsed.isEmpty()) {
-                        if (inPackage) {
-                            return Some(parsed)
-                        }
-                        if (fallback.isNone()) {
-                            fallback = Some(parsed)
-                        }
-                    }
-                }
-            }
-        }
-        fallback
-    }
-    private static func extractVersion(): String {
-        let path = env.getWorkingDirectory().join('cjpm.toml')
-        if (!exists(path)) {
-            throw RPCVersionException('There is no cjpm.toml in ${env.getWorkingDirectory()}')
-        }
-        let cjpm = try {
-            path |> File.readFrom |> String.fromUtf8
-        } catch (e: Exception) {
-            throw RPCVersionException('Failed to read cjpm.toml in ${env.getWorkingDirectory()}', e)
-        }
-        match (extractVersionFromToml(cjpm)) {
-            case Some(v) => v
-            case None => throw RPCVersionException('There is no version in cjpm.toml which is in ${env.getWorkingDirectory()}')
         }
     }
 }
