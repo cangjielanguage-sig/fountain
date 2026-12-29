@@ -330,6 +330,7 @@ public func giveBack(array: Array<T>): Unit
     没有 `clear`，且 `running=false` 之后 `add` / `get` / `keyedSize` 都不再按需建池）；
   - 记账：`s` 与「各 key 队列 `size` 之和」任何时刻都该相等，不同步的话 `size` 会报旧值、
     后续 `get` 会以为池已满而不再新建池项（见归档报告 7.2）。
+- **Fifo 无锁队列（2026-12-29 采用）**：`FifoPool` 的空闲队列已切换为 `ConcurrentFifoDeque<T>`，底层是 `f_concurrent.ConcurrentArrayQueue<T>`（无锁槽位序号环形队列，满时 2 倍扩容）；`LifoPool` / 弱引用池仍用原队列。同窗口 `-O2` 探针显示 8 线程 Pool 场景快约 1.68×–2.01×、单线程慢约 11%–17%，评测与取舍见 `docs/perf/2026-12-29/f_pool-lockfree-queue.md`；`check()` 清空-回填期间通过 `checking` 标志防止零超时借出看到假空。
 - `Mode` 到实现的映射：`Fifo` → `FifoPool`，`Lifo` → `LifoPool`，`WeakFifo` / `WeakLifo` → 对应弱引用实现
   （当前无调用方）；`KeyPool` 在 `K` 为 `Unit` 时改用特化的 `UnitKeyPool`（见 `KeyPool.cj` 构造处），
   `IKeyPool<K, V>` 是它们的共同接口。

@@ -17,7 +17,7 @@ protected package fountain::f_pool.base
 
 import std.collection.ArrayList
 import std.sync.AtomicBool
-import fountain::f_pool.base.collection.{RingDeque, SyncDeque, WeakSyncDeque}
+import fountain::f_pool.base.collection.{ConcurrentFifoDeque, RingDeque, SyncDeque, WeakSyncDeque}
 import fountain::f_pool.diagnostics.PoolDiagnostics
 
 protected interface BasePool<T> {
@@ -67,7 +67,7 @@ private func closeDestroyed<T>(destroier: (T) -> Unit, value: T): Unit {
 
 
 protected struct FifoPool<T> <: BasePool<T> {
-    private let q = RingDeque<T>()
+    private let q = ConcurrentFifoDeque<T>()
     /** 已关闭（`close` 之后）：`add` / `get` / `giveBack` 都不再碰队列（`POOL-11`）。 */
     private let closed = AtomicBool(false)
     public func add(value: T): Bool {

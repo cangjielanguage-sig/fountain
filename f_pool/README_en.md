@@ -348,6 +348,7 @@ These two layers are the foundation of `Pool` / `KeyPool` (`BasePool` is in `fou
   - Accounting: `s` and "the sum of the `size` of the queues of all keys" should be equal at all times; if they are not
     synchronized, `size` reports a stale value and later `get` calls believe the pool is already full and stop creating pool
     items (see 7.2 of the archived report).
+- **Lock-free FIFO queue (adopted 2026-12-29)**: the idle queue of `FifoPool` now uses `ConcurrentFifoDeque<T>`, backed by `f_concurrent.ConcurrentArrayQueue<T>` (lock-free per-slot sequence ring queue, doubling capacity when full); `LifoPool` and weak pools keep their original queues. Same-window `-O2` probes show 8-thread pool scenarios about 1.68×–2.01× faster and single-thread about 11%–17% slower; see `docs/perf/2026-12-29/f_pool-lockfree-queue.md` for the evaluation and trade-off. During `check()` drain/refill a `checking` flag prevents zero-timeout borrowers from observing a transient empty queue.
 - The mapping from `Mode` to implementations: `Fifo` → `FifoPool`, `Lifo` → `LifoPool`, `WeakFifo` / `WeakLifo` → the corresponding
   weak reference implementations (currently no caller); when `K` is `Unit` `KeyPool` switches to the specialized `UnitKeyPool`
   (see the constructor of `KeyPool.cj`), and `IKeyPool<K, V>` is their common interface.
