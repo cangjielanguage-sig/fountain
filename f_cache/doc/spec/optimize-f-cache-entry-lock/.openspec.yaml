@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-12-29
+x-scope: f_cache-heapcache-entry-state-update
+x-priority: P0-02
+x-predecessor: docs/review/f_cache_review_20261128.md
+x-gate: semantic-regression-and-bench
+x-runtime-env: default (no cjHeapSize / cjGCInterval / cjRegionSize)
