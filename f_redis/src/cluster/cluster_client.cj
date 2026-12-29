@@ -44,7 +44,7 @@ import fountain::f_redis.value.{ClusterSlot, asClusterSlots}
  */
 public class ClusterClient {
     private static let log = LoggerFactory.getLogger('fountain::f_redis.cluster')
-    private let seeds: ArrayList<EndpointConfig>
+    private let seeds: Array<EndpointConfig>
     let pools: HashMap<String, Command>            // 分片：key = 主节点 host:port
     private let slotTable = AtomicReference<SlotTable>(SlotTable.empty())
     private let replicas: HashMap<String, ArrayList<EndpointConfig>>
@@ -224,10 +224,8 @@ public class ClusterClient {
 
     /** 解析节点地址并继承种子连接配置（认证/DB/超时）。 */
     private func resolvedEndpoint(host: String, port: UInt16): EndpointConfig {
-        for (s in seeds) {
-            if (s.host == host && s.port == port) {
-                return s
-            }
+        for (s in seeds where s.host == host && s.port == port) {
+            return s
         }
         let base = seeds[0]
         return EndpointConfig(host, port, user: base.user, password: base.password, db: base.db,
