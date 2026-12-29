@@ -15,7 +15,7 @@ limitations under the License.
  */
 package fountain::f_redis.pool
 
-import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.config.{BlockingPoolOptions, EndpointConfig}
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.exception.{ConnectionException, PoolExhaustedException}
 import std.collection.ArrayList
@@ -210,6 +210,129 @@ public class ClientPoolBlocking_test {
             @Assert(node, node2)
             @Assert(true, fake.accepted.load() >= 2)
             p.releaseBlocking(node2, c2)
+        } finally {
+            p.close()
+            fake.close()
+        }
+    }
+
+    @TestCase
+    public func customBlockingCapacityAndBorrowTimeoutApply(): Unit {
+        let fake = TestFakeRedis(handler)
+        let blocking = BlockingPoolOptions(maxSize: 2, borrowTimeout: 200 * Duration.millisecond,
+                                           checkOnBorrowing: false, checkOnReturning: false)
+        let p = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 0, minSize: 0,
+                                   maxSize: 4, commandTimeout: Some(1 * Duration.second),
+                                   checkOnBorrowing: false, blocking: blocking)
+        try {
+            let (n1, c1) = p.borrowBlocking()
+            let (n2, c2) = p.borrowBlocking()
+            @Assert(n1, n2)
+            var message = ""
+            var rejected = false
+            let start = MonoTime.now()
+            try {
+                p.borrowBlocking()
+            } catch (e: PoolExhaustedException) {
+                rejected = true
+                message = e.message
+            }
+            let elapsed = MonoTime.now() - start
+            @Assert(true, rejected)
+            @Assert(true, message.contains("max 2"))
+            @Assert(true, message.contains("200ms"))
+            @Assert(true, elapsed >= 150 * Duration.millisecond)
+            p.releaseBlocking(n1, c1)
+            p.releaseBlocking(n2, c2)
+        } finally {
+            p.close()
+            fake.close()
+        }
+    }
+
+    @TestCase
+    public func customBlockingCommandTimeoutOverridesRegularTimeout(): Unit {
+        let fake = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "BLPOP") { "" }
+            else { "+OK\r\n" }
+        })
+        let blocking = BlockingPoolOptions(commandTimeout: Some(120 * Duration.millisecond),
+                                           checkOnBorrowing: false, checkOnReturning: false)
+        let p = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 0, minSize: 0,
+                                   maxSize: 4, commandTimeout: Some(5 * Duration.second),
+                                   checkOnBorrowing: false, blocking: blocking)
+        try {
+            let (node, c) = p.borrowBlocking()
+            var timedOut = false
+            let start = MonoTime.now()
+            try {
+                let _v = c.blpop(["l"], 5 * Duration.second)
+            } catch (e: Exception) {
+                timedOut = true
+            }
+            let elapsed = MonoTime.now() - start
+            @Assert(true, timedOut)
+            @Assert(true, elapsed < 2 * Duration.second)
+            p.releaseBlockingAfterFailure(node, c)
+        } finally {
+            p.close()
+            fake.close()
+        }
+    }
+
+    @TestCase
+    public func blockingCommandTimeoutInheritsRegularPoolTimeout(): Unit {
+        let fake = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") { "+PONG\r\n" }
+            else if (c == "BLPOP") { "" }
+            else { "+OK\r\n" }
+        })
+        let p = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 0, minSize: 0,
+                                   maxSize: 4, commandTimeout: Some(120 * Duration.millisecond),
+                                   checkOnBorrowing: false)
+        try {
+            let (node, c) = p.borrowBlocking()
+            var timedOut = false
+            let start = MonoTime.now()
+            try {
+                let _v = c.blpop(["l"], 5 * Duration.second)
+            } catch (e: Exception) {
+                timedOut = true
+            }
+            let elapsed = MonoTime.now() - start
+            @Assert(true, timedOut)
+            @Assert(true, elapsed < 2 * Duration.second)
+            p.releaseBlockingAfterFailure(node, c)
+        } finally {
+            p.close()
+            fake.close()
+        }
+    }
+
+    @TestCase
+    public func customBlockingCheckOnReturningFalseSkipsReturnPing(): Unit {
+        let pings = AtomicInt64(0)
+        let fake = TestFakeRedis({ c: String, _: ArrayList<String> =>
+            if (c == "HELLO") { "%1\r\n+proto\r\n:3\r\n" }
+            else if (c == "PING") {
+                pings.fetchAdd(1)
+                "+PONG\r\n"
+            } else { "+OK\r\n" }
+        })
+        let blocking = BlockingPoolOptions(checkOnCreation: false, checkOnBorrowing: false,
+                                           checkOnReturning: false)
+        let p = ClientPool.regular(EndpointConfig("127.0.0.1", fake.port), initSize: 0, minSize: 0,
+                                   maxSize: 4, commandTimeout: Some(1 * Duration.second),
+                                   checkOnBorrowing: false, blocking: blocking)
+        try {
+            let (node, c) = p.borrowBlocking()
+            let before = pings.load()
+            p.releaseBlocking(node, c)
+            sleep(50 * Duration.millisecond)
+            @Assert(before, pings.load())
         } finally {
             p.close()
             fake.close()

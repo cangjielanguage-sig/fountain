@@ -95,6 +95,52 @@ single.close()
 
 > `Redis.*` 工厂返回 `Command` 接口；默认值参数（如 `set` 的可选参数）需经具体池类型调用，或按接口签名显式给出。
 
+## 配置驱动（`RedisConfig` 与 `Redis.command`）
+
+`fountain::f_redis.config.RedisConfig` 每次访问都通过 `fountain::f_config` 实时读取 `redis*` 配置项，不缓存；未配置或非法标量回落默认值。非法 `redisMode` 与 `redisHost` 项抛 `RedisErrorException`（消息包含键名与非法值）。`Redis.command` 每次访问都重新读取配置并新建客户端/连接池，按 `redisMode` 选择 `single` / `multi` / `sentinel` / `cluster` 拓扑（不缓存实例）。
+
+| 配置键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `redisMode` | `single` | `single`/`multi`/`sentinel`/`cluster`（忽略大小写与首尾空白；其他值报错） |
+| `redisHost` | `127.0.0.1:6379` | 逗号分隔 `ip:port` 或 `[IPv6]:port`；空串按未配置；`single` 仅取首个，其余取全部 |
+| `redisAuth` / `redisUser` | 无（`None`） | 可选文本；空串视为未配置 |
+| `redisMasterName` | 无（`None`） | `sentinel` 模式必填，缺失访问 `Redis.command` 抛带键名异常 |
+| `redisDb` | `0` | 非负整数；非法或负数回落 `0` |
+| `redisClientName` | 无（`None`） | 可选文本；空串视为未配置 |
+| `redisConnectTimeout` | `3s` | `Duration` 文本（如 `250ms`）；非法或负值回落默认 |
+| `redisKickUnavailable` | `false` | 接受 `true`/`false`/`1`/`0`（忽略大小写与空白） |
+| `redisPeriodicRefreshInterval` | `30s` | Sentinel 定期刷新间隔；`Redis.command` 也用于集群周期刷新 |
+| `redisDebounceWindow` | `1s` | Sentinel 拓扑重建去抖窗口 |
+
+| 普通池配置键 | 默认值 | 阻塞池配置键 | 默认值 |
+| --- | --- | --- | --- |
+| `redisRegularInitSize` | `5` | `redisBlockingInitSize` | `0` |
+| `redisRegularMinSize` | `5` | `redisBlockingMinSize` | `0` |
+| `redisRegularMaxSize` | `64` | `redisBlockingMaxSize` | `4` |
+| `redisRegularBorrowTimeout` | 无限等待（`Duration.Max`） | `redisBlockingBorrowTimeout` | `100ms` |
+| `redisRegularCommandTimeout` | `30s` | `redisBlockingCommandTimeout` | `30s` |
+| `redisRegularCheckOnCreation` | `false` | `redisBlockingCheckOnCreation` | `false` |
+| `redisRegularCheckOnBorrowing` | `true` | `redisBlockingCheckOnBorrowing` | `true` |
+| `redisRegularCheckOnReturning` | `false` | `redisBlockingCheckOnReturning` | `true` |
+
+计数、超时、布尔解析失败或越界（负尺寸、`maxSize <= 0`、非法/负时长、非法布尔）均回落各自默认值。所有门面工厂与池构造器都接受可选的 `blocking!: ?BlockingPoolOptions`，默认值与上表阻塞池默认值一致（`commandTimeout = None` 表示继承所属池命令超时）。
+
+```cangjie
+import std.time.*
+import fountain::f_redis.config.{BlockingPoolOptions, EndpointConfig, RedisConfig}
+import fountain::f_redis.facade.Redis
+
+// 配置可来自环境变量/命令行（如 --redisMode=sentinel）或 fountain::f_config.Config.set
+let cmd = Redis.command
+cmd.ping(message: None)
+cmd.close()
+
+// 直接使用门面工厂时也可独立传入阻塞池配置
+let client = Redis.single(
+    EndpointConfig("127.0.0.1", 6379),
+    blocking: BlockingPoolOptions(maxSize: 8, borrowTimeout: 500 * Duration.millisecond))
+```
+
 ### 订阅
 
 ```cangjie
@@ -113,8 +159,8 @@ let multi = MultiSubscription([cfgA, cfgB])   // 每节点一条；任一断开 
 | 对象 | 连接 |
 |---|---|
 | `ClientPool.regular(initSize, minSize, maxSize)` | 预热 `initSize`，上限 `maxSize`（默认 5/5/64） |
-| 阻塞连接 | 首次调用阻塞借用时懒创建独立阻塞池（不预热、上限 4、借不到 100ms 快速失败；归还前探活） |
-| `MasterSlavePool` | active 主节点 `ClientPool`（默认 `initSize=5`）+ 每个从节点首次读分流时懒建 `ClientPool`；连接上界 `maxSize × (1 + 被访问从节点数)`；`switchActive` 时替换 active 主池并关闭旧池 |
+| 阻塞连接 | 首次调用阻塞借用时懒创建独立阻塞池（默认不预热、上限 4、借不到 100ms 快速失败、归还前探活）；可通过 `BlockingPoolOptions` 或 `redisBlocking*` 独立配置，默认值不变 |
+| `MasterSlavePool` | active 主节点 `ClientPool`（默认 `initSize=5`）+ 每个从节点首次读分流时懒建 `ClientPool`；阻塞池配置贯通主/从与切主重建；连接上界 `maxSize × (1 + 被访问从节点数)`；`switchActive` 时替换 active 主池并关闭旧池 |
 | `ClusterClient` | 每个槽归属分片按其主节点建池（一主无从 `ClientPool`，一主多从 `MasterSlavePool`）；刷新槽表为整表替换 |
 | `SentinelClient` | 1 条控制连接 + 1 个数据池（懒建） |
 | `Subscription` / `MultiSubscription` | 每订阅独立 1 条连接，不占命令池 |

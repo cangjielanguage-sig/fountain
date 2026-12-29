@@ -21,7 +21,7 @@ import std.sync.*
 import std.time.*
 import fountain::f_log.*
 import fountain::f_redis.command.{Command, UnavailableNodeCommand}
-import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.config.{BlockingPoolOptions, EndpointConfig}
 import fountain::f_redis.convert.{asString, itemsOf}
 import fountain::f_redis.exception.{BroadcastException, ConnectionException, RedisErrorException}
 import fountain::f_redis.pool.{BroadcastResult, ClientPool, MasterSlavePool, MultiPool, MultiMasterSlavePool}
@@ -74,6 +74,7 @@ public class SentinelClient {
     private let checkOnCreation: Bool
     private let checkOnBorrowing: Bool
     private let checkOnReturning: Bool
+    private let blocking: ?BlockingPoolOptions
     /** 同拓扑重复刷新去抖窗口（窗口内同签名不重建池）。 */
     private let debounceWindow: Duration
     private var topologySignature = ""
@@ -115,7 +116,7 @@ public class SentinelClient {
                 initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
                 borrowTimeout!: Duration = Duration.Max,
                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
-                checkOnReturning!: Bool = false) {
+                checkOnReturning!: Bool = false, blocking!: ?BlockingPoolOptions = None) {
         this.sentinelConfigs = ArrayList<EndpointConfig>()
         this.sentinelConfigs.add(config)
         this.masterName = masterName
@@ -129,6 +130,7 @@ public class SentinelClient {
         this.checkOnCreation = checkOnCreation
         this.checkOnBorrowing = checkOnBorrowing
         this.checkOnReturning = checkOnReturning
+        this.blocking = blocking
         this.kickUnavailable = kickUnavailable
         this.debounceWindow = debounceWindow
         this.periodicRefreshInterval = periodicRefreshInterval
@@ -142,7 +144,7 @@ public class SentinelClient {
                 initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
                 borrowTimeout!: Duration = Duration.Max,
                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
-                checkOnReturning!: Bool = false) {
+                checkOnReturning!: Bool = false, blocking!: ?BlockingPoolOptions = None) {
         if (sentinels.size == 0) {
             throw RedisErrorException("sentinel list must not be empty")
         }
@@ -161,6 +163,7 @@ public class SentinelClient {
         this.checkOnCreation = checkOnCreation
         this.checkOnBorrowing = checkOnBorrowing
         this.checkOnReturning = checkOnReturning
+        this.blocking = blocking
         this.kickUnavailable = kickUnavailable
         this.debounceWindow = debounceWindow
         this.periodicRefreshInterval = periodicRefreshInterval
@@ -177,7 +180,7 @@ public class SentinelClient {
                 initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
                 borrowTimeout!: Duration = Duration.Max,
                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
-                checkOnReturning!: Bool = false) {
+                checkOnReturning!: Bool = false, blocking!: ?BlockingPoolOptions = None) {
         if (sentinels.size == 0 || masterNames.size == 0) {
             throw RedisErrorException("sentinel list and master names must not be empty")
         }
@@ -198,6 +201,7 @@ public class SentinelClient {
         this.checkOnCreation = checkOnCreation
         this.checkOnBorrowing = checkOnBorrowing
         this.checkOnReturning = checkOnReturning
+        this.blocking = blocking
         this.kickUnavailable = kickUnavailable
         this.debounceWindow = debounceWindow
         this.periodicRefreshInterval = periodicRefreshInterval
@@ -506,20 +510,21 @@ public class SentinelClient {
                 let pool = ClientPool.regular(master, initSize: initSize, minSize: minSize, maxSize: maxSize,
                                               borrowTimeout: borrowTimeout, commandTimeout: timeout,
                                               checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                                              checkOnReturning: checkOnReturning)
+                                              checkOnReturning: checkOnReturning, blocking: blocking)
                 return BuiltShard(pool, master.peer(), reachablePeers, None, sig, false, "")
             }
             let msp = MasterSlavePool(master, reachable.toArray(), initSize: initSize, minSize: minSize, maxSize: maxSize,
                                       borrowTimeout: borrowTimeout, commandTimeout: timeout,
                                       checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                                      checkOnReturning: checkOnReturning)
+                                      checkOnReturning: checkOnReturning, blocking: blocking)
             return BuiltShard(msp, master.peer(), reachablePeers, Some(msp), sig, false, "")
         }
         if (reachable.size > 0) {
             let msp = MasterSlavePool(master, reachable.toArray(), initSize: initSize, minSize: minSize, maxSize: maxSize,
                                       borrowTimeout: borrowTimeout, commandTimeout: timeout,
                                       checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                                      checkOnReturning: checkOnReturning, primaryUnavailable: true)
+                                      checkOnReturning: checkOnReturning, primaryUnavailable: true,
+                                      blocking: blocking)
             return BuiltShard(msp, master.peer(), reachablePeers, Some(msp), sig, true, "")
         }
         let placeholder = UnavailableNodeCommand(master.host, master.port)
@@ -595,20 +600,22 @@ public class SentinelClient {
                     let msp = MasterSlavePool(only[0], [], initSize: initSize, minSize: minSize, maxSize: maxSize,
                                               borrowTimeout: borrowTimeout, commandTimeout: timeout,
                                               checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                                              checkOnReturning: checkOnReturning, primaryUnavailable: true)
+                                              checkOnReturning: checkOnReturning, primaryUnavailable: true,
+                                              blocking: blocking)
                     return BuiltShard(msp, active, ArrayList<String>(), None, sig, true, "")
                 }
                 let pool = ClientPool.regular(only[0], initSize: initSize, minSize: minSize, maxSize: maxSize,
                                               borrowTimeout: borrowTimeout, commandTimeout: timeout,
                                               checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                                              checkOnReturning: checkOnReturning)
+                                              checkOnReturning: checkOnReturning, blocking: blocking)
                 return BuiltShard(pool, active, ArrayList<String>(), None, sig, anyDown, "")
             }
             let msp = MasterSlavePool(only[0], only[1], initSize: initSize, minSize: minSize, maxSize: maxSize,
                                       borrowTimeout: borrowTimeout, commandTimeout: timeout,
                                       checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
                                       checkOnReturning: checkOnReturning,
-                                      primaryUnavailable: unreachableMasters.contains(active))
+                                      primaryUnavailable: unreachableMasters.contains(active),
+                                      blocking: blocking)
             return BuiltShard(msp, active, ArrayList<String>(), Some(msp), sig, anyDown, "")
         }
         var hasReplica = false
@@ -622,14 +629,15 @@ public class SentinelClient {
             let mp = MultiPool(reachableMasters, initSize: initSize, minSize: minSize, maxSize: maxSize,
                                borrowTimeout: borrowTimeout, commandTimeout: timeout,
                                checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                               checkOnReturning: checkOnReturning, kickUnavailable: kickUnavailable)
+                               checkOnReturning: checkOnReturning, kickUnavailable: kickUnavailable,
+                               blocking: blocking)
             return BuiltShard(mp, "", ArrayList<String>(), None, sig, anyDown, "")
         }
         let mms = MultiMasterSlavePool(shardTuples.toArray(), initSize: initSize, minSize: minSize, maxSize: maxSize,
                                        borrowTimeout: borrowTimeout, commandTimeout: timeout,
                                        checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
                                        checkOnReturning: checkOnReturning, kickUnavailable: kickUnavailable,
-                                       unavailableShards: unreachableMasters.toArray())
+                                       unavailableShards: unreachableMasters.toArray(), blocking: blocking)
         return BuiltShard(mms, "", ArrayList<String>(), None, sig, anyDown, "")
     }
 
