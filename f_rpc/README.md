@@ -113,7 +113,7 @@ public class UserServiceImpl <: UserService {
 }
 ```
 
-服务端版本号自动从工作目录 `cjpm.toml` 的 `version=` 字段提取。
+服务端版本号取自 `f_version` 的 `AppVersion.version`（应用构建时由 fboot 生成的版本模块在启动加载阶段通过 `AppVersion.set` 写入）。
 
 ### 3. 客户端：生成存根并调用
 
@@ -388,7 +388,7 @@ public struct ServiceHub {
 }
 ```
 
-- 版本号从工作目录 `cjpm.toml` 的 `version=` 字段提取，缺失时抛 `RPCVersionException`
+- 版本号取自 `f_version` 的 `AppVersion.version`（应用启动加载时由生成的版本模块调用 `AppVersion.set` 设置；未设置时为空串）
 - 是否使用精确版本由配置项 `rpcServer_exactlyVersion` 控制（默认 `false`，只保留前两位）
 - Bean 名取自 `@BeanMeta[name='nameOfBean']` 注解的 `name` (属性，未命名则为空串，IOC有内部默认名但是不会对外公开，默认不指定)
 
@@ -415,7 +415,7 @@ public class RPCVersionException <: BaseException {
 }
 ```
 
-服务端 `cjpm.toml` 中无 `version=` 字段时抛出。
+保留的异常类型（早期从 `cjpm.toml` 读版本号时使用；当前 `ServiceHub` 改为读取 `AppVersion.version`，不再抛出）。
 
 #### LogMessage / ErrorMessage — 服务端日志与错误载体
 
@@ -552,7 +552,7 @@ RPC 基于 `fountain::f_protocol` 的 `Command` 枚举：
 
 | 端 | 版本来源 | 截断规则 |
 | --- | --- | --- |
-| 服务端 | 工作目录 `cjpm.toml` 的 `version=` 字段 | `rpcServer_exactlyVersion=false`（默认）保留前两位；`true` 保留全部 |
+| 服务端 | `f_version` 的 `AppVersion.version`（应用启动时经 `AppVersion.set` 设置） | `rpcServer_exactlyVersion=false`（默认）保留前两位；`true` 保留全部 |
 | 客户端（属性形式） | `@RPCStub` 的 `version` 属性（字面值或客户端开发者自定义配置项） | `exactlyVersion=false`（默认）保留前两位；`true` 保留全部，默认是`false`，也可以是客户端开发者自定义配置项|
 | 客户端（无属性形式） | 版本固定为 `*`（通配） | — |
 
@@ -578,7 +578,7 @@ data是返回给客户端的数据，**data必须能够转换为RPC函数的返�
 1. `@RPCStub` 只能实现**被修饰接口直接声明的实例成员函数**，不能实现属性，也不能实现父接口的函数
 2. 被 `@RPCStub` 修饰的接口不能带泛型参数，否则编译报错
 3. RPC 方法参数类型需支持 `ToData` 序列化、返回类型需满足 `DataFields<R>`（用 `@DataAssist` 修饰即可）
-4. 服务端工作目录的 `cjpm.toml` 必须包含 `version=` 字段，否则启动时抛 `RPCVersionException`
+4. 服务端版本号取自 `f_version` 的 `AppVersion.version`；应用构建时 fboot 会生成调用 `AppVersion.set` 的版本模块，手写入口未设置时版本号为空串
 5. `rpcClient_retryCount` 是「首次尝试之外的重试次数」：默认 `0` 也能发出第一次调用，判定为 `tried > retryCount`，
    超出后抛 `RPCException("retry count exceeded")`（多节点失败会用 `addSuppressed` 聚合）
 6. 客户端与服务端的接口定义需保持一致（接口完全限定名、方法名、参数类型完全限定名均参与匹配），推荐共享 API 包

@@ -106,7 +106,7 @@ public class DefaultCodec <: Codec & Releasable {
 行为要点：
 
 - **类型登记**：解码遇到未登记的对象类型时，会自动从 `f_data` 的 `DataTypeRegistry`（`@DataAssist` 自登记）补表；
-  仍未命中则抛 `CodecException`。`@RPCStub` / `@RPCSkeleton` 展开时会自动登记接口的参数/返回类型，业务代码通常不用手写；
+  仍未命中则抛 `CodecException`。不同限定名落到同一个 128 位 murmur 哈希时登记即抛带两个类型名的 `CodecException`，不再静默复用先登记的类型创建者。`@RPCStub` / `@RPCSkeleton` 展开时会自动登记接口的参数/返回类型，业务代码通常不用手写；
 - **大载荷落盘**：payload 超过 `fileThreshold`（默认 4096，随 `setBytesPool(arraySize:)` 变化）时写入
   `/tmp/tmpFile<UUID>` 并携带文件名，避免大对象全量驻留内存；
 - **池**：编码缓冲池与字节数组池默认在包初始化时建好，`f_rpc` 会在首次 `start()` 时按 `rpc_codec*` 配置重建（见 f_rpc README）；

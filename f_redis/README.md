@@ -123,7 +123,7 @@ single.close()
 | `redisRegularCheckOnBorrowing` | `true` | `redisBlockingCheckOnBorrowing` | `true` |
 | `redisRegularCheckOnReturning` | `false` | `redisBlockingCheckOnReturning` | `true` |
 
-计数、超时、布尔解析失败或越界（负尺寸、`maxSize <= 0`、非法/负时长、非法布尔）均回落各自默认值。所有门面工厂与池构造器都接受可选的 `blocking!: ?BlockingPoolOptions`，默认值与上表阻塞池默认值一致（`commandTimeout = None` 表示继承所属池命令超时）。
+计数、超时、布尔解析失败或越界（负尺寸、`maxSize <= 0`、非法/负时长、非法布尔）均回落各自默认值。所有门面工厂与池构造器都接受可选的 `blocking!: ?BlockingPoolOptions`，默认值与上表阻塞池默认值一致（`commandTimeout = None` 表示继承所属池命令超时）。`BlockingPoolOptions` 的字段为 `initSize` / `minSize` / `maxSize` / `borrowTimeout` / `commandTimeout` / `checkOnCreation` / `checkOnBorrowing` / `checkOnReturning`。
 
 ```cangjie
 import std.time.*
