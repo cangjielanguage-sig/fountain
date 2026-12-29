@@ -15,8 +15,6 @@ limitations under the License.
 */
 package fountain::f_version
 
-import fountain::f_version.ProtectedMacros.*
-
 public struct AppVersion {
     private static var banner_ = ''
     private static var name_ = ''
@@ -43,6 +41,3 @@ public struct AppVersion {
         }
     }
 }
-
-@ExtractAppVersion()
-
