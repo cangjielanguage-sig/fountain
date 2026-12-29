@@ -2,7 +2,7 @@
 
 ##### ——仓颉方言编译器与 JIT
 
-项目链接：https://gitcode.com/Cangjie-TPC/fountain
+项目链接：https://atomgit.com/Cangjie-TPC/fountain
 
 把「让用户写一段脚本，在进程里跑起来」做到底，迟早要回答一个问题：
 

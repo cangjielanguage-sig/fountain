@@ -51,6 +51,7 @@
 
 - **不改源码**，不跑构建，不提交。发现的问题只进报告。
 - **不臆断**：说"未使用"必须有全仓搜索结果；说"热点"必须说明输入规模与调用频次；说"会泄漏"必须给出持有路径（从长期强引用到目标对象）。
+- **编码硬约定**：`String.fromUtf8(string.toArray())` 与 `String(otherString)` 属应报形态（直接用原值）；executable 项目的 `@local!` / `exclave` 规范只在该项目内检查，不要要求其依赖模块跟随改造；冲突时以 `unsafeData()` / `unsafeBytes()` 优先，不得建议为凑 `@local!` 写 `String(otherString.toArray())` 或复制 `ArrayList`/`Array`。
 - **API 语义现场核对**：涉及 `Option` 返回值、`Timer.after` 重排、`Future.get` 阻塞、`clear()` 容量、`WeakRef` 行为等，先查文档再判。
 - **区分"缺陷"与"优化机会"**：缺陷进「发现」，性能 / 内存改进进「优化可行性方案」，两者不混。
 - **性能优化必须有测试数据**：CPU、内存、GC 压力、local mode 改造，一律要给改前基线 + 改后对照（同 SDK、同机器、`-O2`、同输入与并发、中位数与离散程度）。没有数据只能写成「待验证假设」，不得写成结论、不得进 `todo.md` / `tasks.md`。
@@ -79,7 +80,7 @@
 | **低性能实现** | 大粒度锁热点、并发串行热点、低效算法 | checklist §6.2 / §6.3 / §6.4 |
 | **可降低堆内存占用** | 缩短生命周期、去副本、流式、有界化、表示优化 | checklist §7 |
 | **可降低 CPU 占用** | 降复杂度、减分配、缓存、批量、有界并行、减锁竞争 | checklist §8 |
-| **local mode 改造可行性** | 临时对象峰值内存、逃逸检查、mode 重载、local region 上限、实验特性风险 | checklist §9 |
+| **local mode 与 executable 项目规范** | 临时对象峰值内存、逃逸检查、mode 重载、local region 上限、实验特性风险；仅 `output-type = "executable"` 项目要求对象参数/返回/局部/构造参数尽量 `@local!`、构造尽量 `exclave`（不蔓延依赖模块）；`unsafeData()`/`unsafeBytes()` 优先于 `@local!`，禁止为凑模式复制 String/ArrayList/Array | checklist §9 |
 | **现有代码的 BUG（存量）** | 本轮读到的既有逻辑错误、边界 / 空值、错误处理、资源、并发、契约不符 | checklist §11 |
 | **文档一致性（.md）** | README / `README_en` / `doc/**` 与实现是否一致、示例是否用真实 API、是否过期 | checklist §13 |
 | **功能完备性与 README 覆盖** | 承诺但未实现、半成品、接线缺失、public API 未进 README、缺关键段落 | checklist §14 |

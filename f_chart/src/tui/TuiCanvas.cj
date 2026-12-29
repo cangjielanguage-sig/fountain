@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart.tui
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 
 /** TUI 单元格：符号 + 前景色；宽字符的后半格标记为 continuation。 */
@@ -39,7 +40,7 @@ internal class TuiCanvas {
             list.add(TuiCell())
             index++
         }
-        this.cells = list.toArray()
+        this.cells = list.unsafeData()
     }
 
     func set(x: Int64, y: Int64, symbol: String, color: String): Unit {
@@ -155,7 +156,7 @@ internal class TuiCanvas {
             }
             rows.add(symbols.toArray())
         }
-        rows.toArray()
+        rows.unsafeData()
     }
 
     /** 纯文本行，每行恰好 `width` 个显示列，不含换行符。 */
@@ -171,7 +172,7 @@ internal class TuiCanvas {
             }
             lines.add(builder.toString())
         }
-        lines.toArray()
+        lines.unsafeData()
     }
 
     /** ANSI 真彩色字符串，每行以复位和换行结束。 */

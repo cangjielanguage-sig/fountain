@@ -15,6 +15,7 @@ limitations under the License.
 */
 protected package fountain::f_pool.base.collection
 
+import fountain::f_base.StringGenerator
 import std.sync.{Mutex, AtomicInt64}
 import std.ref.*
 import fountain::f_pool.diagnostics.PoolDiagnostics
@@ -258,16 +259,17 @@ public class SyncDeque<T> <: Deque<T> {
             }
             let (total, idles, checkings) = countNodes()
             let o = out.load()
-            var healed = ''
+            let healed = StringGenerator()
             var actions = 0
             if (total > idles) {
                 let revived = reviveNonIdle()
                 PoolDiagnostics.onStrandedRevived(revived)
                 actions += revived
-                healed += ' stranded: nodes=${total} idle=${idles} checking=${checkings} revived=${revived}'
+                healed.append(" stranded: nodes=").append(total).append(" idle=").append(idles)
+                    .append(" checking=").append(checkings).append(" revived=").append(revived)
             }
             if (o == 0 && s.load() != total) {
-                healed += ' bookkeeping: size=${s.load()} -> ${total}'
+                healed.append(" bookkeeping: size=").append(s.load()).append(" -> ").append(total)
                 s.store(total)
                 PoolDiagnostics.onBookkeepingHealed()
                 actions += 1
@@ -276,7 +278,7 @@ public class SyncDeque<T> <: Deque<T> {
             if (seenNodes != total) {
                 // O(1) 计数与实走对不上 = 计数漂移：`POOL-L4` 之后全遍历只在这条低频路径上做，
                 // 这里就是 ground truth ⇒ 报告 + 以实走为准修正
-                healed += ' nodeCount: ${seenNodes} -> ${total}'
+                healed.append(" nodeCount: ").append(seenNodes).append(" -> ").append(total)
                 nodes.store(total)
                 PoolDiagnostics.onBookkeepingHealed()
                 actions += 1

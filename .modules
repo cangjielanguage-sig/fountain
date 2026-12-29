@@ -10,6 +10,8 @@ f_macros
 f_regex
 f_time
 f_io
+f_toml
+f_cjrepo
 f_data
 f_config
 f_util
@@ -51,18 +53,21 @@ f_xml
 f_zip
 f_excel
 f_rule
-f_probe
-f_tui
-f_hydra
 f_a2a
+f_hydra
 f_llm
+f_redis
 fboot
 fmq
 fdbm
+fhydra
 f_svg
 f_chart
+f_qrcode
+f_qwensvg
+f_probe
+f_tui
 fprobe
-f_redis
 .
 
 [exclude]

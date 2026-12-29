@@ -16,12 +16,12 @@ limitations under the License.
 package fountain::fprobe.channel
 
 /** 一个待发送的附件。`path` 是本地文件路径，媒体类型由扩展名推断。 */
-public class MailAttachmentSpec {
-    public let filename: String
-    public let mediaType: String
-    public let path: String
+protected class MailAttachmentSpec {
+    protected let filename: String
+    protected let mediaType: String
+    protected let path: String
 
-    public init(filename: String, mediaType: String, path: String) {
+    protected init(filename: String, mediaType: String, path: String) {
         this.filename = filename
         this.mediaType = mediaType
         this.path = path
@@ -29,15 +29,15 @@ public class MailAttachmentSpec {
 }
 
 /** 一封待发送邮件；与 `f_email` 解耦，便于用例注入假传输。 */
-public class OutgoingMail {
-    public let sender: String
-    public let receivers: Array<String>
-    public let subject: String
-    public let text: String
-    public let html: String
-    public let attachments: Array<MailAttachmentSpec>
+protected class OutgoingMail {
+    protected let sender: String
+    protected let receivers: Array<String>
+    protected let subject: String
+    protected let text: String
+    protected let html: String
+    protected let attachments: Array<MailAttachmentSpec>
 
-    public init(sender: String, receivers: Array<String>, subject: String, text: String, html: String,
+    protected init(sender: String, receivers: Array<String>, subject: String, text: String, html: String,
         attachments: Array<MailAttachmentSpec>) {
         this.sender = sender
         this.receivers = receivers
@@ -49,15 +49,15 @@ public class OutgoingMail {
 }
 
 /** 收件箱里的一封邮件；`unread` 由 `\Seen` 标记推导，正文已按字符集解码。 */
-public class ReceivedMail {
-    public let id: String
-    public let from: String
-    public let subject: String
-    public let unread: Bool
-    public let text: String
-    public let html: String
+protected class ReceivedMail {
+    protected let id: String
+    protected let from: String
+    protected let subject: String
+    protected let unread: Bool
+    protected let text: String
+    protected let html: String
 
-    public init(id: String, from: String, subject: String, unread: Bool, text: String, html: String) {
+    protected init(id: String, from: String, subject: String, unread: Bool, text: String, html: String) {
         this.id = id
         this.from = from
         this.subject = subject
@@ -72,7 +72,7 @@ public class ReceivedMail {
  *
  * 生产实现基于 `f_email`；用例用假实现记录参数，不连接 SMTP / IMAP。
  */
-public interface MailTransport {
+protected interface MailTransport {
     func send(mail: OutgoingMail): Unit
 
     /** 最近 [limit] 封邮件，最新在前；未读邮件的正文必须已填充。 */

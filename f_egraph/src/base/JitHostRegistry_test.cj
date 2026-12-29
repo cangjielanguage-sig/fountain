@@ -139,9 +139,7 @@ class JitHostRegistry_test {
 
     private static func toList(values: Array<String>): ArrayList<String> {
         let list = ArrayList<String>()
-        for (v in values) {
-            list.add(v)
-        }
+            list.add(all: values)
         list
     }
 

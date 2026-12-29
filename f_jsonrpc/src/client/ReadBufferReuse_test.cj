@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jsonrpc.client
 
+
 import std.collection.{ArrayList, HashSet}
 import std.env.getVariable
 import std.runtime.{gc, getAllocatedHeapSize, getGCCount, getGCFreedSize}
@@ -178,7 +179,7 @@ class ReadBufferReuse_test {
         var index = 0
         for (length in lengths) {
             let body = fillText(tagOf(index), length)
-            let bytes = body.toArray()
+            let bytes = body.unsafeBytes()
             let step = (length + 3) / 4
             let server = RawHttpServer({sock, w =>
                 writeText(sock,
@@ -354,8 +355,8 @@ class ReadBufferReuse_test {
         }
         server.close()
         println('JSONRPC_READBUF_BENCH case=send_concurrent ops=${ops} threads=${threads} ' +
-            'allocTotal=${alloc} allocPerOp=${alloc / ops} wallNs=${ns} nsPerOp=${ns / ops} ' +
-            'sink=${sink.load()}')
+                'allocTotal=${alloc} allocPerOp=${alloc / ops} wallNs=${ns} nsPerOp=${ns / ops} ' +
+                'sink=${sink.load()}')
         @Assert(true, sink.load() >= 0)
     }
 }

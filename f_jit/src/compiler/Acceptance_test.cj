@@ -94,8 +94,8 @@ public class Acceptance_test {
         Acceptance_test.diffCode('T6/regex-invalid',
             '{ => let b = "(".regex() ~ "a"\n 0 }', Array<Any>(), 14)
         Acceptance_test.diffCode('T6/concurrent-mod',
-            '{ => let m: Map<Int64, Int64> = {}\n m[1] = 1\n m[2] = 2\n' +
-            ' for ((k, v) in m) { m[3] = 3 }\n 0 }', Array<Any>(), 23)
+                '{ => let m: Map<Int64, Int64> = {}\n m[1] = 1\n m[2] = 2\n' +
+                ' for ((k, v) in m) { m[3] = 3 }\n 0 }', Array<Any>(), 23)
         // 6 / 8 / 18 / 20：源码类型系统不可达，按 helper 入口直接构造（三引擎共用同一实现）。
         let ctx = JitContext.create(hwBase: 0, hwCap: 0, fnId: 0, dbgBase: 0)
         @Assert(Acceptance_test.callHelper(1, [0], ctx), 0)
@@ -279,6 +279,19 @@ public class Acceptance_test {
         Acceptance_test.diff('T42/single', '{ => "a\\tb" }', Array<Any>())
         Acceptance_test.diff('T42/multi', '{ => """\na\nb""" }', Array<Any>())
         Acceptance_test.diff('T42/raw', '{ => #"a\\tb"# }', Array<Any>())
+    }
+
+    /** T42 扩展：多行串行尾 `\` 续行——值等价单行串且 Interp × Native 逐位一致。 */
+    @TestCase
+    public func t42MultilineStringContinuation(): Unit {
+        let bs = "\\"
+        let nl = "\n"
+        let src = "{ => '''" + nl + "a" + bs + nl + "b''' }"
+        let raw = Acceptance_test.rawOf(src)
+        let interp = InterpRunner().run(DiffCase('T42/multi-continuation', raw, Array<Any>()))
+        @Assert(interp.errCode, 0)
+        @Assert(interp.result, 'ab')
+        Acceptance_test.diffRaw('T42/multi-continuation', raw, Array<Any>())
     }
 
     /** T43：String 重复与 DateTime 差。 */

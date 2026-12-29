@@ -19,6 +19,7 @@ import std.collection.{ArrayList, HashMap}
 import std.fs.*
 import std.sync.Mutex
 import fountain::f_config.Config
+import fountain::f_base.*
 import fountain::f_dbd.common.DbdErrorCode
 import fountain::f_log.LoggerFactory
 import fountain::fdbm.exception.FdbmException
@@ -79,7 +80,7 @@ protected class BootScriptWriter {
     private let lock = Mutex()
     private var serial: Int64 = 0
 
-    public init(path: String) {
+    protected init(path: String) {
         let candidate = Path(path)
         if (candidate.toString().isEmpty() || !exists(candidate)) {
             throw FdbmException(DbdErrorCode.CONFIG, 'boot script \'${path}\' does not exist')
@@ -88,7 +89,7 @@ protected class BootScriptWriter {
     }
 
     /** 校验白名单 → `Config.set`（当前进程立即生效）→ 登记待写。 */
-    public func set(key: String, value: String): Unit {
+    protected func set(key: String, value: String): Unit {
         if (!isWritableKey(key)) {
             throw FdbmException(DbdErrorCode.CONFIG,
                 'key \'${key}\' is not writable through the boot script')
@@ -100,7 +101,7 @@ protected class BootScriptWriter {
     }
 
     /** 重写 managed 区块：已有键保留，`set` 过的覆盖；区块外内容逐字节不变。 */
-    public func flush(): Unit {
+    protected func flush(): Unit {
         synchronized(lock) {
             flushLocked()
         }
@@ -135,7 +136,7 @@ protected class BootScriptWriter {
             merged.add(lines[i])
             i += 1
         }
-        writeAtomically(joinLines(merged.toArray()))
+        writeAtomically(joinLines(merged.unsafeData()))
     }
 
     /**
@@ -143,7 +144,7 @@ protected class BootScriptWriter {
      *
      * @return 是否写回（内容已规范 → `false`）
      */
-    public func normalize(): Bool {
+    protected func normalize(): Bool {
         synchronized(lock) {
             try {
                 let source = readText()
@@ -354,7 +355,7 @@ protected class BootScriptWriter {
         Some((key, shellUnquote(value)))
     }
 
-    private func normalizeText(source: String): String {
+    private exclave func normalizeText(source: String): String @ local! {
         let lines = source.split('\n')
         let parsed = parseBlock(lines)
         let entries = HashMap<String, String>()
@@ -394,7 +395,7 @@ protected class BootScriptWriter {
         }
         // 没有区块、也没有任何可整理的键：原样返回（不凭空插入空区块）
         if (parsed.start == parsed.end && entries.isEmpty()) {
-            return source
+            return String(source) @ local!
         }
         let block = renderBlock(entries)
         let result = ArrayList<String>()
@@ -440,7 +441,7 @@ protected class BootScriptWriter {
                 i += 1
             }
         }
-        joinLines(result.toArray())
+        joinLines(result.unsafeData())
     }
 
     private func readText(): String {
@@ -457,12 +458,12 @@ protected class BootScriptWriter {
      * 注意：不保留完整 mode 位（std.fs 只暴露可读/可写/可执行三组），与设计 §3.5 的
      * "复制原文件权限位"存在偏差，已在详细设计登记。
      */
-    private func writeAtomically(content: String): Unit {
+    private func writeAtomically(content: String @ local!): Unit {
         let target = path.toString()
         serial += 1
         let temp = '${target}.tmp.${serial}'
         try {
-            File.writeTo(Path(temp), content.toArray())
+            File.writeTo(Path(temp), String(content).unsafeBytes())
             if (FileInfo(path).canExecute()) {
                 FileInfo(Path(temp)).setExecutable(true)
             }
@@ -494,16 +495,18 @@ protected class BootScriptWriter {
     }
 
     /** shell 单引号转义：`'` → `'\''`。 */
-    private static func shellQuote(value: String): String {
-        let escaped = StringBuilder()
-        for (rune in value.toRuneArray()) {
+    private static exclave func shellQuote(value: String @ local?): String @ local! {
+        let escaped: StringBuilder @ local! = StringBuilder() @ local!
+        escaped.append("'")
+        for (rune in value.runes()) {
             if (UInt32(rune) == 0x27) {
                 escaped.append("'\\''")
             } else {
                 escaped.append(rune)
             }
         }
-        "'" + escaped.toString() + "'"
+        escaped.append("'")
+        escaped.toString()
     }
 
     /** 去掉一层单引号并还原 `'\''`。 */
@@ -514,8 +517,8 @@ protected class BootScriptWriter {
         value
     }
 
-    private static func joinLines(lines: Array<String>): String {
-        let builder = StringBuilder()
+    private static exclave func joinLines(lines: Array<String> @ local?): String @ local! {
+        let builder: StringBuilder @ local! = StringBuilder() @ local!
         var i: Int64 = 0
         while (i < lines.size) {
             builder.append(lines[i])

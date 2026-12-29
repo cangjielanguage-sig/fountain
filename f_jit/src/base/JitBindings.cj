@@ -123,9 +123,7 @@ public class JitBindings {
             return a
         }
         let out = ArrayList<String>()
-        for (x in a) {
-            out.add(x)
-        }
+            out.add(all: a)
         for (x in b) {
             if (!out.contains(x)) {
                 out.add(x)

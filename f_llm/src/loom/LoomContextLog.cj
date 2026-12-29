@@ -64,6 +64,12 @@ public class LoomContextLog {
     }
 
     public static func begin(): Unit {
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) =>
+                execution.beginLog()
+                return
+            case None => ()
+        }
         synchronized(mutex) {
             turns = ArrayList<LlmTurn>()
             active = true
@@ -72,24 +78,30 @@ public class LoomContextLog {
 
     /** 未激活时直接丢弃，避免把流程外的调用混进来；超过上限丢最旧的 */
     public static func record(turn: LlmTurn): Unit {
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) =>
+                execution.recordTurn(turn)
+                return
+            case None => ()
+        }
         synchronized(mutex) {
             if (!active) {
                 return
             }
             if (Int64(turns.size) >= MAX_TURNS) {
                 // 保留最近 MAX-1 条，再追加本条：长流程下快照不会无限增长
-                let kept = ArrayList<LlmTurn>()
                 let start = turns.size - (MAX_TURNS - 1)
-                for (index in start..turns.size) {
-                    kept.add(turns[index])
-                }
-                turns = kept
+                turns = turns[start..]
             }
             turns.add(turn)
         }
     }
 
     public static func snapshot(): ArrayList<LlmTurn> {
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) => return execution.snapshotTurns()
+            case None => ()
+        }
         let box = TurnsBox()
         synchronized(mutex) {
             box.value = turns.clone()
@@ -98,6 +110,12 @@ public class LoomContextLog {
     }
 
     public static func clear(): Unit {
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) =>
+                execution.closeLog()
+                return
+            case None => ()
+        }
         synchronized(mutex) {
             turns = ArrayList<LlmTurn>()
             active = false
@@ -105,6 +123,10 @@ public class LoomContextLog {
     }
 
     public static func isActive(): Bool {
+        match (LoomExecutionContext.currentExecution()) {
+            case Some(execution) => return execution.isLogActive()
+            case None => ()
+        }
         let box = BoolValue()
         synchronized(mutex) {
             box.value = active

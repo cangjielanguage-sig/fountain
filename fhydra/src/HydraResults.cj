@@ -23,9 +23,9 @@ import fountain::f_data.macros.DataAssist
 /** 单条命中（作为 JSON-RPC result 的对象成员直接序列化） */
 @DataAssist[fields props]
 public class HitDto {
-    public var id: String = ''
-    public var payload: String = ''
-    public var score: Float64 = 0.0
+    protected var id: String = ''
+    protected var payload: String = ''
+    protected var score: Float64 = 0.0
 
     public init() {
     }
@@ -40,7 +40,7 @@ public class HitDto {
 /** 检索结果：`{"hits":[…]}` */
 @DataAssist[fields props]
 public class HitsDto {
-    public var hits: ArrayList<HitDto> = ArrayList<HitDto>()
+    protected var hits: ArrayList<HitDto> = ArrayList<HitDto>()
 
     public init() {
     }
@@ -49,18 +49,18 @@ public class HitsDto {
 /** 单条记录：`get` 的返回；`found=false` 时其余字段为空（不返回 null） */
 @DataAssist[fields props]
 public class RecordDto {
-    public var found: Bool = false
-    public var id: String = ''
-    public var payload: String = ''
-    public var dense: ArrayList<Float64> = ArrayList<Float64>()
+    protected var found: Bool = false
+    protected var id: String = ''
+    protected var payload: String = ''
+    protected var dense: ArrayList<Float64> = ArrayList<Float64>()
     /** 命名 dense（方案 C） */
-    public var titleDense: ArrayList<Float64> = ArrayList<Float64>()
-    public var contentDense: ArrayList<Float64> = ArrayList<Float64>()
+    protected var titleDense: ArrayList<Float64> = ArrayList<Float64>()
+    protected var contentDense: ArrayList<Float64> = ArrayList<Float64>()
     /** sparse：tokenIds 与 weights 一一对应 */
-    public var tokenIds: ArrayList<Int64> = ArrayList<Int64>()
-    public var weights: ArrayList<Float64> = ArrayList<Float64>()
-    public var colbert: Array<Array<Float64>> = Array<Array<Float64>>()
-    public var saveTime: Int64 = 0
+    protected var tokenIds: ArrayList<Int64> = ArrayList<Int64>()
+    protected var weights: ArrayList<Float64> = ArrayList<Float64>()
+    protected var colbert: Array<Array<Float64>> = Array<Array<Float64>>()
+    protected var saveTime: Int64 = 0
 
     public init() {
     }
@@ -69,7 +69,7 @@ public class RecordDto {
 /** id 分页结果：`{"ids":[…]}` */
 @DataAssist[fields props]
 public class IdsDto {
-    public var ids: ArrayList<String> = ArrayList<String>()
+    protected var ids: ArrayList<String> = ArrayList<String>()
 
     public init() {
     }

@@ -24,7 +24,7 @@ import fountain::f_probe.{ProbeErrorCode, ProbeException}
  *
  * 探针只依赖接口，测试用 `FixtureProcReader` 注入内容，避免依赖真实内核状态。
  */
-public interface ProcReader {
+protected interface ProcReader {
     /** 读取失败或文件不存在时返回 None。 */
     func read(path: String): ?String
 
@@ -35,17 +35,17 @@ public interface ProcReader {
 }
 
 /** 内存 map 实现，供探针解析用例使用。 */
-public class FixtureProcReader <: ProcReader {
+protected class FixtureProcReader <: ProcReader {
     private let files = HashMap<String, String>()
     private let directories = HashMap<String, Array<String>>()
 
-    public init(entries: Array<(String, String)>) {
+    protected init(entries: Array<(String, String)>) {
         for ((path, content) in entries) {
             files[path] = content
         }
     }
 
-    public init(entries: Array<(String, String)>, directories: Array<(String, Array<String>)>) {
+    protected init(entries: Array<(String, String)>, directories: Array<(String, Array<String>)>) {
         for ((path, content) in entries) {
             files[path] = content
         }
@@ -55,7 +55,7 @@ public class FixtureProcReader <: ProcReader {
     }
 
     /** 用例模拟两帧采样时替换文件内容。 */
-    public func set(path: String, content: String): Unit {
+    protected func set(path: String, content: String): Unit {
         files[path] = content
     }
 
@@ -69,8 +69,8 @@ public class FixtureProcReader <: ProcReader {
 }
 
 /** 生产实现：直接读取宿主文件系统。 */
-public class RealProcReader <: ProcReader {
-    public init() {}
+protected class RealProcReader <: ProcReader {
+    protected init() {}
 
     public func read(path: String): ?String {
         try {
@@ -95,8 +95,8 @@ public class RealProcReader <: ProcReader {
 }
 
 /** 非 Linux 平台实现：任何读取都明确报 unsupported。 */
-public class UnsupportedProcReader <: ProcReader {
-    public init() {}
+protected class UnsupportedProcReader <: ProcReader {
+    protected init() {}
 
     public func read(path: String): ?String {
         throw ProbeException(ProbeErrorCode.COLLECT, "proc reader unsupported on this platform: ${path}")
@@ -109,11 +109,11 @@ public class UnsupportedProcReader <: ProcReader {
 
 /** 按编译目标选择读取器：Linux 用真实实现，其它平台统一降级。 */
 @When[os == "Linux"]
-public func createProcReader(): ProcReader {
+protected func createProcReader(): ProcReader {
     RealProcReader()
 }
 
 @When[os != "Linux"]
-public func createProcReader(): ProcReader {
+protected func createProcReader(): ProcReader {
     UnsupportedProcReader()
 }

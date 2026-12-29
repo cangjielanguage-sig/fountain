@@ -338,9 +338,7 @@ public class SegmentedLog <: Resource {
     public func takeOldFiles(): ArrayList<String> {
         synchronized(oldFilesLock) {
             let result = ArrayList<String>()
-            for (p in oldFiles) {
-                result.add(p)
-            }
+                result.add(all: oldFiles)
             oldFiles.clear()
             result
         }

@@ -66,9 +66,7 @@ public class SvgFilterBuffer {
 
     internal func copy(): SvgFilterBuffer {
         let clone = SvgFilterBuffer(this.width, this.height)
-        for (index in 0..this.pixels.size) {
-            clone.pixels[index] = this.pixels[index]
-        }
+        this.pixels.copyTo(clone.pixels)
         clone
     }
 

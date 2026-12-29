@@ -599,6 +599,28 @@ let _ = supervisor.unregister('adhoc')
 | Store unavailable | Startup continues: `LoomBootstrap.startup(...)` reports `restoreFailed=true`, routes are empty but the flow service still works |
 | Disabled | Zero overhead: no registration, no routing, no extra model calls |
 
+### Execution context, cancellation and tool authorization (vHarness)
+
+Following vHarness, loom's per-run state moved from process-wide statics to a per-execution context, with failure convergence, timeout revocation, tool authorization and flow definition versioning (see `doc/loom.md` and `doc/spec/vharness/` for details):
+
+```cangjie
+// async execution: cancellation through the handle; quota and observer optional
+let handle = LoomRunner().runHandle(plan, host, start,
+    limits: LoomExecutionLimits(maxLlmCalls: 8, maxToolCalls: 16),
+    observer: Some(observer))
+handle.execution.cancel()
+let event = handle.wait(timeoutMs: 5000)   // returns None on timeout; wait() without args waits forever
+```
+
+| Capability | Semantics |
+|---|---|
+| Per-execution context | Every `run*` / `runHandle` creates a `LoomExecution` (host, step outputs, skill/persona snapshot, conversation history, tool whitelist, quota, `epoch`); `LoomExecutionContext.enter` / `exit` bind it to the executing thread, supporting concurrency and nesting; `JitTicktockTask.create(..., host: Some(host))` also creates an independent context; with no execution frame the legacy `LoomHostApi.bind` slots are used |
+| Timeout and cancellation | `LoomRunner.run` / `runCompiled` and `LoomService.executeNow` accept `timeoutMs` and return boundedly on expiry by throwing `loom flow timeout: <name> after Nms`; `LoomTimeout.call(action, timeoutMs, token: ...)` cancels the passed `LoomCancelToken` on timeout; `MemoryRecorderTask.recordWithTimeout` / `recordWithToken`; cancellation is cooperative: steps already in external I/O drop their results at the next checkpoint on return (counted in `droppedLate`) |
+| Failure convergence | A failed or cancelled step marks its outgoing successors `blocked` (not executed) while still emitting events so the join barrier settles; exceptions in a `parallel: true` branch no longer block `waiter.get()` forever |
+| Tool whitelist and quota | A non-empty `LoomFlow.tools` or `mcps` enables checks: `confirmFlow` rejects steps outside the whitelist via `ToolScope.verifyPlanNames`, and runtime `callTool` rejects calls outside it; each call goes through `LoomExecution.authorizeTool` -> `claimTool` issuing a one-shot `LoomActionCap`; `LoomExecutionLimits(maxLlmCalls!, maxToolCalls!)` (default `-1` unlimited) fails closed before calling the host; `LLMToolLoop.run(..., guard: Some(guard))` accepts a `ToolLoopGuard` |
+| Flow definition versioning | `LoomFlow.version` increments on each successful write (in-process); `LoomRegistry` writes the store successfully before publishing in memory and `get` / `compiledFlows` return deep-copied snapshots; `LoomService.execute` rejects an already `compiled` flow of the same name unless `overwrite: true`; `executeNowIf(name, version, ...)` atomically checks existence / `compiled` / version; `Supervisor` routes by the version recorded at registration and drops stale routes |
+| Scheduling and observability | A re-entrancy guard skips and warns when the previous run has not finished; an optional `observer: Some(observer)` receives a `LoomExecutionSummary` when the flow ends; `LoomWiring.reset()` clears wiring and legacy bindings |
+
 ---
 
 ## Experience → skill evolution
@@ -821,6 +843,8 @@ Integration tests probe connectivity and skip themselves when the database is un
 | `doc/dev-env.md` | Development environment |
 | `doc/todo.md` | Open items |
 | `doc/spec/add-loom-supervisor/` | Spec copies for flow routing (proposal / spec / design / tasks) |
+| `doc/spec/vharness/` | Spec copies for loom async execution safety (context isolation, cancellation/timeouts, tool authorization, definition versioning) |
+| `doc/vharness/` | vHarness paper notes, PDF and loom improvement plan |
 
 ---
 
@@ -898,18 +922,19 @@ The declarations below are not expanded above; they are grouped by module level 
 - `EvalCase`: `let expected: ArrayList<String>`, `isNegative` (func), `let topic: String`
 - `EvalReport`: `let hitAt1: Int64`, `let hitAtK: Int64`, `let misses: ArrayList<String>`, `mrr` (func), `ndcg` (func), `let ndcgSum: Float64`, `let negativePassed: Int64`, `negativeRate` (func), `let negativeTotal: Int64`, `recallAt1` (func), `recallAtK` (func), `let reciprocalSum: Float64`, `render` (func), `let topics: ArrayList<TopicStat>`, `let total: Int64`
 - `EvolutionDecision`: `let reason: String`, `let shouldEvolve: Bool`
-- `EvolutionInput`: `let successes: ArrayList<ExperienceItem>`
+- `EvolutionInput`: `let successes: ArrayList<ExperienceItem>`, `let failures: ArrayList<ExperienceItem>`
 - `EvolutionLeases`: `byName` (func)
 - `EvolutionSkillState`: `lastEvolvedAt` (let), `lastGatePassed` (let)
 - `EvolutionStateStores`: `byName` (func)
 - `EvolutionStores`: `byName` (func)
 - `ExperienceExtractor`: `func extract(jsonobj: JsonObject, overwriter: (String, String) -> Unit): Unit`, `prop systemPrompts: String`, `prop userPrompts: String`
+- `ExperienceItem`: `let id: Int64`, `let content: String`, `let at: Int64`, `let source: String`
 - `FEmailTransport`: `close` (func), `receive` (func)
 - `FStoreEvolutionLease`: `ensure` (func)
 - `FStoreEvolutionStateStore`: `lastRunAt` (func), `markKnowledge` (func), `markRun` (func), `save` (func)
 - `FStoreEvolutionStore`: `bySkill` (func), `save` (func)
 - `FStoreLoomStore`: `save` (func)
-- `FlowPlan`: `var notes: String =`, `round` (var), `toJson` (func)
+- `FlowPlan`: `var notes: String =`, `round` (var), `step` (func), `toJson` (func)
 - `FunctionCall`: `let function: Function = Function()`, `hashCode` (func)
 - `FunctionMediator`: `definition` (func), `getDefinitions` (func)
 - `FunctionMeta`: `let callee: (JsonObject) -> FunctionResult`, `let definition: JsonObject`
@@ -925,7 +950,7 @@ The declarations below are not expanded above; they are grouped by module level 
 - `InboundMessage`: `let attachments: ArrayList<InboundAttachment>`, `let from: String`, `let receivedAt: String`, `let subject: String`, `let unread: Bool`
 - `IndividualityExtractor`: `func extract(jsonobj: JsonObject, overwriter: (String, String) -> Unit)`, `prop systemPrompts: String`, `prop userPrompts: String`
 - `JitTicktockTask`: `create` (func)
-- `Knowledge`: `let codeLang!: String =`, `let embedding!: Array<Float64>`, `let entire!: Bool = false`, `let md5!: String =`
+- `Knowledge`: `let codeLang!: String =`, `let embedding!: Array<Float64>`, `let entire!: Bool = false`, `let md5!: String =`, `let source!: String = ''`
 - `KnowledgeChunker`: `split` (func)
 - `KnowledgeEntity`: `queryConf` (func), `func save(knowledgeSaver!: (Knowledge) -> Unit): ArrayList<String>`
 - `KnowledgeIndexRebuilder`: `rebuild` (func), `rebuildAll` (func)
@@ -935,7 +960,7 @@ The declarations below are not expanded above; they are grouped by module level 
 - `LLMCandidateProvider`: `setSupplier` (func)
 - `LLMConf`: `prop conf: HashMap<String, String>`, `prop isPlaceholder: Bool`, `option` (func), `optionBool` (func), `optionInt` (func), `setConf` (func), `prop streamable: Bool`, `prop tokenThreshold: Int64`
 - `LLMConfCodec`: `fromColumn` (func), `toColumn` (func)
-- `LLMConfServiceImpl`: `clear` (func), `findById` (func), `func listEnabled(): ArrayList<LLMConf>`, `save` (func)
+- `LLMConfServiceImpl`: `clear` (func), `findById` (func), `func listEnabled(): ArrayList<LLMConf>`, `save` (func), `update` (func)
 - `LLMConfView`: `let actualLlmName: String`, `let alwaysThinking: Bool`, `let auth: String`, `llmUrl` (let), `let provider: String`, `let temperature: Float64`, `let weight: Int64`
 - `LLMConfig`: `a2aEnabled` (func), `channelSendRoots` (func), `channelsJson` (func), `getBalanceLowThreshold` (func), `getConfRefreshInterval` (func), `getConfSource` (func), `getCooldownDuration` (func), `getEmbeddingRetries` (func), `getEmbeddingTimeoutMs` (func), `getEmbeddingUrl` (func), `getFailureThreshold` (func), `static func getFaithfulMemoryPath(): Path`, `getFetchMaxBytes` (func), `static func getFileSandboxPath(): Path`, `getIndexRebuildNamespace` (func), `getIndexRebuildUserId` (func), `static func getLLMAccessTryingCount(): Int64`, `static func getLLMAccessTryingElapsed(): Duration`, `getLoadBalanceAlgo` (func), `static func getMakingMemory(): Bool`, `getMemoryUserId` (func), `getPrunerLlmName` (func), `getStreamIdleTimeout` (func), `getStreamMaxLineBytes` (func), `static func getSummarisingActionKind(): String`, `getSummarisingLlmName` (func), `static func getSummarisingModel(): String`, `getToolResultMaxBytes` (func), `isAuto` (func), `isDatabaseEnabled` (func), `isIndexRebuildEnabled` (func), `loomOnNoUsable` (func), `supervisorEnabled` (func)
 - `LLMConfs`: `holder` (func), `isConfigured` (func), `setHolder` (func)
@@ -945,22 +970,32 @@ The declarations below are not expanded above; they are grouped by module level 
 - `LLMHooks`: `let onRetryableFailure: (Int64) -> Unit`, `let onSuccess: (Int64) -> Unit`
 - `LLMToolParams`: `func addFunction(function: FunctionCall): Unit`, `addFunctions` (func)
 - `LoomA2a`: `defaultCard` (func), `server` (func), `startIfEnabled` (func)
+- `LoomActionCap`: `let argsJson: String`, `let epoch: Int64`, `let executionId: Int64`, `let tool: String`
 - `LoomAgent`: `compile` (func)
 - `LoomBootstrap`: `storeFor` (func)
+- `LoomCancelToken`: `cancel` (func), `isCancelled` (func)
 - `LoomCharacterScope`: `install` (func)
 - `LoomCompiler`: `compileStep` (func), `compileSteps` (func), `jitSourceOf` (func), `llmSourceOf` (func), `toolSourceOf` (func)
 - `LoomContextLog`: `MAX_TURNS` (let), `begin` (func), `clear` (func), `isActive` (func), `snapshot` (func)
-- `LoomFlow`: `mark` (func), `var planJson: String =`, `var questionsJson: String =`, `var round: Int64 = 0`
+- `LoomExecution`: `let allowedTools: ?HashSet<String>`, `authorizeTool` (func), `beginLog` (func), `cancel` (func), `checkAndCountLlm` (func), `claimTool` (func), `closeLog` (func), `droppedLateCount` (func), `epoch` (func), `firstError` (func), `let flowName: String`, `isBlocked` (func), `isCancelled` (func), `isLogActive` (func), `isToolAllowed` (func), `let limits: LoomExecutionLimits`, `llmCallCount` (func), `markBlocked` (func), `markStep` (func), `noteDroppedLate` (func), `let observer: ?LoomExecutionObserver`, `outputOf` (func), `recordFailure` (func), `recordOutput` (func), `recordTurn` (func), `snapshotOutputs` (func), `snapshotTurns` (func), `stepState` (func), `toolCallCount` (func)
+- `LoomExecutionContext`: `currentEpoch` (func), `currentExecution` (func), `enter` (func), `exit` (func)
+- `LoomExecutionHandle`: `cancel` (func), `let execution: LoomExecution`, `isDone` (func), `wait` (func)
+- `LoomExecutionLimits`: `let maxLlmCalls: Int64`, `let maxToolCalls: Int64`
+- `LoomExecutionObserver`: `onComplete(summary: LoomExecutionSummary)` (func)
+- `LoomExecutionSummary`: `let droppedLate: Int64`, `let errorMessage: String`, `let executionId: Int64`, `let flowName: String`, `let llmCalls: Int64`, `let outcome: String`, `let toolCalls: Int64`
+- `LoomFlow`: `mark` (func), `var planJson: String =`, `var questionsJson: String =`, `var round: Int64 = 0`, `var version: Int64 = 0`
 - `LoomHostApi`: `bind` (func), `callLlm` (func), `callStore` (func), `callTool` (func), `clearPersona` (func), `clearSkills` (func), `currentPersonaText` (func), `currentSkillsText` (func), `installStore` (func), `render` (func), `resetStore` (func), `setPersona` (func), `setSkills` (func), `taskEvent` (func), `unbind` (func), `valueOf` (func)
 - `LoomJitBridge`: `install` (func)
 - `LoomMemoryExtractor`: `extract` (func)
 - `LoomMemoryPolicy`: `effective` (func), `install` (func)
 - `LoomProgram`: `stepCount` (prop)
 - `LoomRegistry`: `compiledFlows` (func), `restore` (func), `size` (func)
+- `LoomStore`: `get` (func), `list` (func), `remove` (func), `save` (func)
 - `LoomRequest`: `answers` (let), `let dryRun: Bool`, `onUnresolved` (let)
 - `LoomResult`: `needsClarification` (prop), `let planJson: String`
-- `LoomRunner`: `runCompiled` (func), `topologicalOrder` (func)
+- `LoomRunner`: `runCompiled` (func), `runHandle` (func), `topologicalOrder` (func)
 - `LoomSchedules`: `install` (func)
+- `LoomService`: `executeNowIf` (func)
 - `LoomServices`: `currentHost` (func), `install` (func), `installHost` (func)
 - `LoomStatus`: `valid` (func)
 - `LoomWiring`: `evolutionOwner` (func), `lastReload` (func)
@@ -972,7 +1007,7 @@ The declarations below are not expanded above; they are grouped by module level 
 - `MemoryKinds`: `static let DOC =`, `EXPERIENCE` (let), `EXPERIENCE_FAILED` (let), `static let FACT =`, `static let KNOWLEDGE =`, `static let NOTE =`, `static let PREFERENCE =`, `static let SESSION =`, `static let TASK =`, `attach` (func), `predefined` (func), `resetForTest` (func), `seed` (func), `weightOf` (func)
 - `MemoryLoomStore`: `save` (func)
 - `MemoryQuery`: `let kinds: Array<String>`, `let namespaces: Array<String>`, `rerank` (let)
-- `MemoryRecorderTask`: `recordWithTimeout` (func)
+- `MemoryRecorderTask`: `recordWithTimeout` (func), `recordWithToken` (func)
 - `MemoryRepositoryAdapter`: `colbert` (func), `searchDense` (func), `searchSparse` (func), `upsertColbert` (func), `upsertSparse` (func)
 - `ModelCapabilities`: `blocksTemperature` (func), `resolve` (func)
 - `ModelNames`: `isFlash` (func)
@@ -1010,7 +1045,7 @@ The declarations below are not expanded above; they are grouped by module level 
 - `RetrievalEval`: `defaultDir` (func), `evaluate` (func), `readCases` (func), `readCorpus` (func)
 - `RetrievalEvalRunner`: `loadCorpus` (func), `titleToId` (func)
 - `RetrievalScoring`: `LEXICAL_CAP` (let), `LEXICAL_WEIGHT` (let), `MEMORY_DENSE_WEIGHT` (let), `MEMORY_SPARSE_WEIGHT` (let), `RERANK_CONTENT_WEIGHT` (let), `RERANK_TITLE_WEIGHT` (let), `fuseKnowledge` (func), `fuseMemory` (func), `rerank` (func)
-- `SendReceipt`: `let error: String`, `let messageId: String`, `let ok: Bool`, `success` (func)
+- `SendReceipt`: `let error: String`, `let messageId: String`, `let ok: Bool`, `failure` (func), `success` (func)
 - `SignUtil`: `hmacSha256` (func), `hmacSha256Hex` (func), `sha256Hex` (func), `utcDate` (func), `utcDateTime` (func)
 - `SiliconFlowBalanceQuerier`: `prop provider: String`
 - `SiliconFlowDialect`: `decorate` (func), `endpoint` (func), `headers` (func), `prop provider: String`
@@ -1051,9 +1086,9 @@ The declarations below are not expanded above; they are grouped by module level 
 - `TodoFunction`: `func addTodo(param: TodoSavingParam): FunctionResult`, `func todoList(param: TodoListParam): FunctionResult`, `func updateStatus(param: TodoStatusParam): FunctionResult`
 - `ToolCallMessage`: `func addFunctionCall(id!: String, toolType!: ToolType, name!: String, arguments!: String)`, `addToolCall` (func)
 - `ToolCatalog`: `entries` (func)
-- `ToolScope`: `check` (func), `verifyPlan` (func)
+- `ToolScope`: `check` (func), `parseWhitelist` (func), `verifyPlan` (func), `verifyPlanNames` (func)
 - `TopicStat`: `let hitAt1: Int64`, `let hitAtK: Int64`, `mrr` (func), `ndcg` (func), `let ndcgSum: Float64`, `recallAt1` (func), `recallAtK` (func), `let reciprocalSum: Float64`, `let topic: String`, `let total: Int64`
-- `VectorMath`: `cosine` (func)
+- `VectorMath`: `cosine` (func), `literal` (func)
 - `VolcSigner`: `headers` (func)
 - `VolcengineBalanceQuerier`: `provider` (prop)
 - `VolcengineDialect`: `decorate` (func), `endpoint` (func), `headers` (func), `prop provider: String`

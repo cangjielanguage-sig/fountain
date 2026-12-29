@@ -99,7 +99,7 @@ public class HelloController {
 ### 3.5 定时任务（f_ticktock）
 
 - CRON 定时器；参考 `fdemo/user/src/util/` 下的 cron 用法与 `f_ticktock/README.md`。
-- 注解式声明：类上标 `@TicktockTasks`，方法上标 `@CronTask[cron: '0 0 8 * * *']` 或 `@DelayedTask[immediate: true, delay: '1s']`（`import fountain::f_ticktock.macros.*`）。宏会生成 `@Bean`，登记发生在包初始化阶段；只有 public、非 static、无参方法会被登记，`delay` 是 Duration 字符串（如 `1m30s`）。语义与示例见 `f_ticktock/README.md`「注解式声明任务」。
+- 注解式声明：类上标 `@TicktockTasks`，方法上标 `@CronTask[cron: '0 0 8 * * *']` 或 `@DelayedTask[immediate: true, delay: '1s']`（`import fountain::f_ticktock.macros.*`）。宏会生成 `@Bean`，登记发生在包初始化阶段；只有 public、非 static、无参方法会被登记，`delay` 是 Duration 字符串（如 `1m30s`）。需要给定时任务类织入切面（`f_aspect`）时，类上改用 `@WeavedTicktockTasks`（等价于同时使用 `@Pointcut` 与 `@TicktockTasks`）。语义与示例见 `f_ticktock/README.md`「注解式声明任务」。
 - 注意：定时任务所在包要在 `--dylibPattern` 里（fdemo 的 pattern 就包含 `cron`）。
 
 ### 3.6 认证与权限
@@ -152,6 +152,7 @@ public class HelloController {
   `subscribe` 返回客户端生成的 `subscribedId`；`unsubscribe` 幂等且只记有界的已退订 id；`autoAck: true` 时服务端在投递时推进游标。
 - 过滤：`tags` 子集匹配；`filter` 是 `f_data.path` 表达式（空串恒真，`"$.enabled"` 只投 `enabled` 为 true 的消息），非法表达式在 `subscribe` 本地抛错。
 - 延迟投递 / 死信 / 消费组游标由服务端负责（`fmq manager`），配置与限制见 `fmq/README.md` 与 `f_mq/doc/`。
+- 集群：`fmq` 多节点按主从与任期协调，主节点失效后存活从节点自动升主、恢复后自动从属；不迁移队列所有权、不做数据重分片（细节见 `fmq/README.md`「集群角色、节点监听与故障转移」）。
 - 示例：`fmqdemo/fmqpub`（发布端）、`fmqdemo/fmqsub`（消费端），都是 fboot 加载的动态库；端到端脚本 `scripts/mq_e2e.sh`。
 - 不要把它当 Kafka/RabbitMQ 兼容品：协议是 fountain 自己的，跨系统互通属于缺口（问用户）。
 
@@ -169,7 +170,7 @@ public class HelloController {
   let connection = datasource.connect()
   ```
 
-- 多节点：`multiDDriver()` + `multidbm://user:pwd@h1:p1,user:pwd@h2:p2/database`，每节点一个 `f_dbpool` 池，参数 `multidbm_databasePool*`。
+- 多节点：`multiDDriver()` + `multidbm://user:pwd@h1:p1,user:pwd@h2:p2/database`，每节点一个 `f_dbpool` 池，参数 `multidbm_databasePool*`；节点健康监听按 `multidbm_nodeCheckInterval`（默认 5000 ms）周期探活、单次建链 `PING` 超时 `multidbm_nodeCheckTimeout`（默认 1000 ms），失败节点标离线并从负载均衡选择表排除，恢复后按原权重回归。
 - 协议口径：查询不预读（每次 `next()` 发 `NEXT_ROW`）、列读不缓存、关闭走 `UNSUBSCRIBE(qid)` → `ACK`；NULL 只有 `getOrNull` 返回 `None`，`get` 遇 NULL 抛 `CONVERSION`；流列只能按流读。
 - 扩展：`f_dbm` 提供 `PartitionAlgorithm` / `IdGenerator` 契约，编成动态库放 fdbm 的 `custom/` 目录即可被发现（示例 `fdbmdemo/driver_bundle`）。**名字必须唯一**：与内置（`step`/`hash`/`std`/`crc16`/`crc32`/`crc64`/`murmur`/`substr`，或 `uuid`/`snowflake`/`sequence`）或与另一个扩展同名都会启动失败（`PARTITION_CONFIG` / `CONFIG`），不允许覆盖内置。
 - 示例：`fdbmdemo/client`（客户端）、`fdbmdemo/driver_bundle`（自定义扩展）；SQL 能力与部署见 `fdbm/README.md`。

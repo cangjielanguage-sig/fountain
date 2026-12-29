@@ -33,11 +33,11 @@ protected struct InFlight {
         mutex.condition()
     }
 
-    public static func enter(): Unit {
+    protected static func enter(): Unit {
         counter.fetchAdd(1)
     }
 
-    public static func leave(): Unit {
+    protected static func leave(): Unit {
         synchronized(mutex) {
             if (counter.fetchAdd(-1) <= 1) {
                 condition.notifyAll()
@@ -45,11 +45,11 @@ protected struct InFlight {
         }
     }
 
-    public static func count(): Int64 {
+    protected static func count(): Int64 {
         counter.load()
     }
 
-    public static func await(timeout: Duration): Bool {
+    protected static func await(timeout: Duration): Bool {
         synchronized(mutex) {
             if (counter.load() == 0) {
                 return true

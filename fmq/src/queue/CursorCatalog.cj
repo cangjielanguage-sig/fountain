@@ -45,12 +45,12 @@ protected class CursorCatalog {
         this.meta = meta
     }
 
-    private static func keyOf(topic: String, queueIndex: Int64, group: String): String {
+    private static func keyOf(topic: String @ local?, queueIndex: Int64, group: String @ local?): String {
         "${topic}\u{0}${queueIndex}\u{0}${group}"
     }
 
     /** 读位点：先查缓存，未命中再落一次 IO 并缓存。 */
-    protected func positionOf(topic: String, queueIndex: Int64, group: String): ?LogPosition {
+    protected func positionOf(topic: String @ local?, queueIndex: Int64, group: String @ local?): ?LogPosition {
         let key = keyOf(topic, queueIndex, group)
         let cached = synchronized(lock) {
             cache.get(key)
@@ -83,7 +83,8 @@ protected class CursorCatalog {
     }
 
     /** 写位点：先落盘再更新缓存（落盘失败时缓存不前进）。 */
-    protected func save(topic: String, queueIndex: Int64, group: String, position: LogPosition): Unit {
+    protected func save(topic: String @ local?, queueIndex: Int64, group: String @ local?,
+        position: LogPosition): Unit {
         store.save(topic, queueIndex, group, position)
         synchronized(lock) {
             cache.add(keyOf(topic, queueIndex, group), position)
@@ -95,9 +96,9 @@ protected class CursorCatalog {
      *
      * 只有 `segment.index < floor` 的段才「无人需要」，可以按 TTL 删除。
      */
-    protected func floorOf(topic: String, queueIndex: Int64): Int64 {
+    protected func floorOf(topic: String @ local?, queueIndex: Int64): Int64 {
         var floor = Int64.Max
-        var seen = false
+        var seen: Bool = false
         for (group in meta.groupsOf(topic)) {
             seen = true
             let position = match (positionOf(topic, queueIndex, group.subscribeGroup)) {
@@ -122,7 +123,7 @@ protected class CursorCatalog {
     }
 
     /** 该主题下全部已注册组的组名。 */
-    protected func groupNames(topic: String): Array<String> {
+    protected func groupNames(topic: String @ local?): Array<String> {
         let names = ArrayList<String>()
         for (group in meta.groupsOf(topic)) {
             names.add(group.subscribeGroup)
@@ -131,16 +132,18 @@ protected class CursorCatalog {
     }
 
     /** 删除某订阅组在各队列上的位点，并让缓存失效。 */
-    protected func removeGroup(topic: String, group: String): Unit {
+    protected func removeGroup(topic: String @ local?, group: String @ local?): Unit {
         store.removeGroup(topic, group)
-        let suffix = "\u{0}${group}"
-        invalidateWhere {key => key.startsWith("${topic}\u{0}") && key.endsWith(suffix)}
+        let prefix: String = "${topic}\u{0}"
+        let suffix: String = "\u{0}${group}"
+        invalidateWhere {key => key.startsWith(prefix) && key.endsWith(suffix)}
     }
 
     /** 删除主题下全部位点，并让缓存失效。 */
-    protected func removeAllOf(topic: String): Unit {
+    protected func removeAllOf(topic: String @ local?): Unit {
         store.removeAllOf(topic)
-        invalidateWhere {key => key.startsWith("${topic}\u{0}")}
+        let prefix: String = "${topic}\u{0}"
+        invalidateWhere {key => key.startsWith(prefix)}
     }
 
     private func invalidateWhere(predicate: (String) -> Bool): Unit {

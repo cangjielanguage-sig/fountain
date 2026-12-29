@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_base.UnsafeBytes
 import fountain::f_jit.base.LocalType
@@ -216,11 +217,7 @@ internal class Parser {
                 case _ => ()
             }
         }
-        var stmts = ArrayList<AstStmt>()
-        for (i in 0..n) {
-            stmts.add(body[i])
-        }
-        (stmts.toArray(), ret)
+        (body.clone(0..n), ret)
     }
 
     /**
@@ -318,8 +315,8 @@ internal class Parser {
                 return TypeRef.HostObjectT(nameTok.text)
             }
             diagFail(DiagKind.BAD_PARAMETER_LIST, this.src, nameTok.pos, nameTok.line, nameTok.column,
-                '未注册的类名「${nameTok.text}」（M3 类型集：内建类型 / Any / JSON 谱系 16–19 / ' +
-                '已注册类名 / (T…) -> R）')
+                    '未注册的类名「${nameTok.text}」（M3 类型集：内建类型 / Any / JSON 谱系 16–19 / ' +
+                    '已注册类名 / (T…) -> R）')
         }
         if (this.atKind(TokenKind.Lt)) {
             this.take()
@@ -398,8 +395,8 @@ internal class Parser {
             (code >= LocalType.JSON_VALUE && code <= LocalType.JSON_NULL)
         if (!ok) {
             diagFail(DiagKind.BAD_PARAMETER_LIST, src, 0, line, column,
-                'HostClosure 的 T/R 不合法分量：${LocalType.name(code)}' +
-                '（允许 0–8/10–11/14/15/16–19；9/12/13 与高阶均拒绝，m2 §3 + m3 §11）')
+                    'HostClosure 的 T/R 不合法分量：${LocalType.name(code)}' +
+                    '（允许 0–8/10–11/14/15/16–19；9/12/13 与高阶均拒绝，m2 §3 + m3 §11）')
         }
     }
 
@@ -438,7 +435,7 @@ internal class Parser {
             out.add(this.parseStatement())
             this.endStatement()
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private func parseBlock(): AstStmt {

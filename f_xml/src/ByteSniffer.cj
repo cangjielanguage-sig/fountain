@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_xml
 
+
+import fountain::f_base.*
 import std.io.InputStream
 import std.collection.ArrayList
 
@@ -118,7 +120,7 @@ internal class ByteSniffer {
         }
 
         fill(input, head, 4 + EXTRA_SCAN)
-        let bytes = head.toArray()
+        let bytes = head.unsafeData()
         if (let Some(name) <- findDeclaredEncoding(bytes)) {
             if (let Some(encoding) <- resolveCharset(name)) {
                 return SniffResult(encoding, bytes, 0)
@@ -136,9 +138,7 @@ internal class ByteSniffer {
             if (n <= 0) {
                 return
             }
-            for (i in 0..n) {
-                sink.add(buf[i])
-            }
+            sink.add(all: buf[0..n])
         }
     }
 

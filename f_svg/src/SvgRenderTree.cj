@@ -318,9 +318,7 @@ public class SvgRenderTreeBuilder {
             mediaWidth: logicalWidth,
             mediaHeight: logicalHeight
         )
-        for (warning in resolver.warnings) {
-            this.warnings.add(warning)
-        }
+            this.warnings.add(all: resolver.warnings)
         let ratio = options.devicePixelRatio
         let outputWidth = maxInt64(1, ceilSvgPixel(logicalWidth * ratio))
         let outputHeight = maxInt64(1, ceilSvgPixel(logicalHeight * ratio))
@@ -412,9 +410,7 @@ public class SvgRenderTreeBuilder {
         this.ensureGuard()
         let resolver = SvgStyleResolver()
         let styles = resolver.compute(container, mediaWidth: Float64(width), mediaHeight: Float64(height))
-        for (warning in resolver.warnings) {
-            this.warnings.add(warning)
-        }
+            this.warnings.add(all: resolver.warnings)
         let derivedFonts = deriveRenderFonts(fonts, resolver.fontFaces, this.warnings)
         let commands = ArrayList<SvgDisplayCommand>()
         let context = SvgRenderTreeContext(
@@ -466,9 +462,7 @@ public class SvgRenderTreeBuilder {
             mediaWidth: Float64(width),
             mediaHeight: Float64(height)
         )
-        for (warning in resolver.warnings) {
-            this.warnings.add(warning)
-        }
+            this.warnings.add(all: resolver.warnings)
         let derivedFonts = deriveRenderFonts(options.fonts, resolver.fontFaces, this.warnings)
         let ratio = options.devicePixelRatio
         let outputWidth = maxInt64(1, ceilSvgPixel(Float64(width) * ratio))
@@ -799,9 +793,7 @@ public class SvgRenderTreeBuilder {
                 )
             )
         }
-        for (command in childCommands) {
-            commands.add(command)
-        }
+            commands.add(all: childCommands)
         if (grouped) {
             commands.add(
                 SvgDisplayCommand(SvgDisplayCommandKind.GroupEnd, container.tag, matrix)
@@ -946,9 +938,7 @@ public class SvgRenderTreeBuilder {
             mediaWidth: context.width,
             mediaHeight: context.height
         )
-        for (warning in resolver.warnings) {
-            this.warnings.add(warning)
-        }
+            this.warnings.add(all: resolver.warnings)
         SvgExternalResolution(target, styles, document.root, context.externalDepth + 1)
     }
 
@@ -1074,9 +1064,7 @@ public class SvgRenderTreeBuilder {
             )
         )
         let nextStack = ArrayList<String>()
-        for (id in context.useStack) {
-            nextStack.add(id)
-        }
+            nextStack.add(all: context.useStack)
         nextStack.add(resolvedStackKey)
         let childContext = SvgRenderTreeContext(
             matrix,
@@ -1086,7 +1074,7 @@ public class SvgRenderTreeBuilder {
             workingStyles,
             workingRoot,
             context.depth,
-            nextStack.toArray(),
+            nextStack.unsafeData(),
             context.fonts,
             clipQuads: childQuads,
             contextFill: useContextFrame(workingStyles, target, true),
@@ -1285,9 +1273,7 @@ public class SvgRenderTreeBuilder {
         }
         let expander = SvgMarkerExpander(root: Some(context.root))
         let instances = expander.expand(shape, style)
-        for (warning in expander.warnings) {
-            this.warnings.add(warning)
-        }
+            this.warnings.add(all: expander.warnings)
         if (instances.size == 0) {
             return
         }
@@ -1370,15 +1356,11 @@ public class SvgRenderTreeBuilder {
                     clipRect: markerClip,
                     clipQuads: markerQuads
                 )
-                for (command in list.commands) {
-                    expanded.add(command)
-                }
+                    expanded.add(all: list.commands)
             } finally {
                 sessionGuard.leave()
             }
-            for (command in expanded) {
-                commands.add(command)
-            }
+                commands.add(all: expanded)
         }
     }
 
@@ -1712,9 +1694,7 @@ private func appendSvgQuad(
     quad: Array<SvgPoint>
 ): Array<Array<SvgPoint>> {
     let result = ArrayList<Array<SvgPoint>>()
-    for (value in quads) {
-        result.add(value)
-    }
+        result.add(all: quads)
     result.add(quad)
     result.toArray()
 }

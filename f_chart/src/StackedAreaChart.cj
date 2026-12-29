@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -198,15 +199,15 @@ public class StackedAreaChart <: Chart {
             )
             for (category in 1..labels.size) {
                 areaBuilder.append(
-                    " L ${formatSvgNumber(band.center(category))} " +
-                    "${formatSvgNumber(yScale.scale(upper[category]))}"
+                        " L ${formatSvgNumber(band.center(category))} " +
+                        "${formatSvgNumber(yScale.scale(upper[category]))}"
                 )
             }
             var reverse = labels.size - 1
             while (reverse >= 0) {
                 areaBuilder.append(
-                    " L ${formatSvgNumber(band.center(reverse))} " +
-                    "${formatSvgNumber(yScale.scale(lower[reverse]))}"
+                        " L ${formatSvgNumber(band.center(reverse))} " +
+                        "${formatSvgNumber(yScale.scale(lower[reverse]))}"
                 )
                 reverse--
             }
@@ -224,8 +225,8 @@ public class StackedAreaChart <: Chart {
             )
             for (category in 1..labels.size) {
                 edgeBuilder.append(
-                    " L ${formatSvgNumber(band.center(category))} " +
-                    "${formatSvgNumber(yScale.scale(upper[category]))}"
+                        " L ${formatSvgNumber(band.center(category))} " +
+                        "${formatSvgNumber(yScale.scale(upper[category]))}"
                 )
             }
             kit.path(
@@ -276,7 +277,7 @@ public class StackedAreaChart <: Chart {
         for (index in 0..longest) {
             generated.add((index + 1).toString())
         }
-        generated.toArray()
+        generated.unsafeData()
     }
 
     private func resolveYRange(axis: ChartAxis, bounds: Array<Float64>): Array<Float64> {

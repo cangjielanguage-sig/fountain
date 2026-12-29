@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -69,7 +71,7 @@ public class TimelineChart <: Chart {
             ))
             eventIndex++
         }
-        let eventArrayValue = events.toArray()
+        let eventArrayValue = events.unsafeData()
 
         let frame = ChartFrame(config, false, 0.0, 0.0)
         let plot = frame.plot

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -205,8 +206,8 @@ public class FlowMapChart <: Chart {
                 for (pointIndex in 0..flow.points.size) {
                     let prefix = if (pointIndex == 0) { "M" } else { "L" }
                     path.append(
-                        " ${prefix} ${formatSvgNumber(flow.points[pointIndex][0])} " +
-                        "${formatSvgNumber(flow.points[pointIndex][1])}"
+                            " ${prefix} ${formatSvgNumber(flow.points[pointIndex][0])} " +
+                            "${formatSvgNumber(flow.points[pointIndex][1])}"
                     )
                 }
             }
@@ -233,9 +234,7 @@ public class FlowMapChart <: Chart {
 
     private func sortFlows(flows: ArrayList<FlowMapFlow>): Array<FlowMapFlow> {
         let sorted = ArrayList<FlowMapFlow>()
-        for (flow in flows) {
-            sorted.add(flow)
-        }
+            sorted.add(all: flows)
         for (i in 1..sorted.size) {
             var j = i
             while (j > 0 && sorted[j].value < sorted[j - 1].value) {
@@ -245,7 +244,7 @@ public class FlowMapChart <: Chart {
                 j--
             }
         }
-        sorted.toArray()
+        sorted.unsafeData()
     }
 }
 

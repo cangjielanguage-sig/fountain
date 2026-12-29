@@ -82,8 +82,8 @@ public class SvgPaintOrderM5_test {
     @TestCase
     public func unknownKeywordIsDroppedInComputedStyle(): Unit {
         let (document, tree, resolver) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { paint-order: stroke shadows fill }</style><rect id=\"r\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect { paint-order: stroke shadows fill }</style><rect id=\"r\"/></svg>"
         )
         let style = m5StyleOf(tree, document.elementById("r"))
         @Assert(style.get("paint-order") == Some("stroke fill markers"))

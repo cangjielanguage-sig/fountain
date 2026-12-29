@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.math.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -25,10 +26,13 @@ public class SvgGradientColorSpaceM6_test {
 
     private func render(defs: String): SvgBitmap {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\">" +
-            "<defs>" + defs + "</defs>" +
-            "<rect x=\"0\" y=\"0\" width=\"20\" height=\"20\" fill=\"url(#s)\"/>" +
-            "<rect x=\"20\" y=\"0\" width=\"20\" height=\"20\" fill=\"url(#l)\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\">")
+                .append("<defs>")
+                .append(defs)
+                .append("</defs>")
+                .append("<rect x=\"0\" y=\"0\" width=\"20\" height=\"20\" fill=\"url(#s)\"/>")
+                .append("<rect x=\"20\" y=\"0\" width=\"20\" height=\"20\" fill=\"url(#l)\"/></svg>")
+                .toString()
         )
         SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
     }
@@ -37,10 +41,14 @@ public class SvgGradientColorSpaceM6_test {
     @TestCase
     public func gradientOwnInterpolation(): Unit {
         let bitmap = render(
-            "<linearGradient id=\"s\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">" + this.stops +
-            "</linearGradient>" +
-            "<linearGradient id=\"l\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\" " +
-            "color-interpolation=\"linearRGB\">" + this.stops + "</linearGradient>"
+            StringGenerator("<linearGradient id=\"s\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">")
+                .append(this.stops)
+                .append("</linearGradient>")
+                .append("<linearGradient id=\"l\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\" ")
+                .append("color-interpolation=\"linearRGB\">")
+                .append(this.stops)
+                .append("</linearGradient>")
+                .toString()
         )
         let srgb = bitmap.pixel(10, 10)
         let linear = bitmap.pixel(30, 10)
@@ -53,11 +61,14 @@ public class SvgGradientColorSpaceM6_test {
     @TestCase
     public func inheritedFromGradientAncestor(): Unit {
         let bitmap = render(
-            "<linearGradient id=\"s\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">" + this.stops +
-            "</linearGradient>" +
-            "<g color-interpolation=\"linearRGB\">" +
-            "<linearGradient id=\"l\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">" + this.stops +
-            "</linearGradient></g>"
+            StringGenerator("<linearGradient id=\"s\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">")
+                .append(this.stops)
+                .append("</linearGradient>")
+                .append("<g color-interpolation=\"linearRGB\">")
+                .append("<linearGradient id=\"l\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">")
+                .append(this.stops)
+                .append("</linearGradient></g>")
+                .toString()
         )
         let srgb = bitmap.pixel(10, 10)
         let linear = bitmap.pixel(30, 10)
@@ -69,10 +80,13 @@ public class SvgGradientColorSpaceM6_test {
     @TestCase
     public func gradientColorProfileWarns(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
-            "<defs><linearGradient id=\"l\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\" " +
-            "color-profile=\"custom\">" + this.stops + "</linearGradient></defs>" +
-            "<rect x=\"0\" y=\"0\" width=\"20\" height=\"20\" fill=\"url(#l)\"/></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">")
+                .append("<defs><linearGradient id=\"l\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\" ")
+                .append("color-profile=\"custom\">")
+                .append(this.stops)
+                .append("</linearGradient></defs>")
+                .append("<rect x=\"0\" y=\"0\" width=\"20\" height=\"20\" fill=\"url(#l)\"/></svg>")
+                .toString()
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         renderer.render(document)

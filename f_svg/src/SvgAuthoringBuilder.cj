@@ -418,8 +418,6 @@ private func svgOptionalPx(value: ?Float64): ?SvgLength {
 /** 动画 `values` 为分号分隔字符串。 */
 private func svgAnimationValues(items: Array<String>): String {
     let list = ArrayList<String>()
-    for (item in items) {
-        list.add(item)
-    }
+        list.add(all: items)
     joinCssStrings(list, ";")
 }

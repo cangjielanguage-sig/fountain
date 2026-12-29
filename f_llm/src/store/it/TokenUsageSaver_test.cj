@@ -53,6 +53,19 @@ public class TokenUsageSaverTest {
                 match(raw){
                     case number: Int64 => number
                     case number: Int32 => Int64(number)
+                    case number: Int16 => Int64(number)
+                    case number: Int8 => Int64(number)
+                    case number: UInt8 => Int64(number)
+                    case number: UInt16 => Int64(number)
+                    case number: UInt32 => Int64(number)
+                    case option: Option<Int64> => match(option){
+                        case Some(number) => number
+                        case None => -1
+                    }
+                    case option: Option<Int32> => match(option){
+                        case Some(number) => Int64(number)
+                        case None => -1
+                    }
                     case _ => -1
                 }
             case None => -1

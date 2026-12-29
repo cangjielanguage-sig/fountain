@@ -19,6 +19,7 @@ import std.collection.{ArrayList, HashMap}
 import std.convert.*
 import std.sync.*
 import std.time.*
+import fountain::f_log.*
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.command.Command
 import fountain::f_redis.config.{EndpointConfig, GroupOptions, parseNodeAddress}
@@ -42,6 +43,7 @@ import fountain::f_redis.value.{ClusterSlot, asClusterSlots}
  * 槽表不可变：每次刷新构造新 `SlotTable` 并原子替换；消失节点的连接池会被关闭。
  */
 public class ClusterClient {
+    private static let log = LoggerFactory.getLogger('fountain::f_redis.cluster')
     private let seeds: ArrayList<EndpointConfig>
     let pools: HashMap<String, Command>            // 分片：key = 主节点 host:port
     private let slotTable = AtomicReference<SlotTable>(SlotTable.empty())
@@ -136,11 +138,12 @@ public class ClusterClient {
                 }
             }
             if (parsed.isNone()) {
-                throw RedisErrorException("cannot refresh cluster slots: " +
-                    (match (lastError) {
-                        case Some(e) => e.message
-                        case None => "no seed replied"
-                    }))
+                let reason = match (lastError) {
+                    case Some(e) => e.message
+                    case None => "no seed replied"
+                }
+                log.warn{"cannot refresh cluster slots: ${reason}"}
+                throw RedisErrorException("cannot refresh cluster slots: " + reason)
             }
             let toClose = ArrayList<Command>()
             synchronized(mutex) {
@@ -157,6 +160,9 @@ public class ClusterClient {
             for (p in toClose) {
                 p.close()
             }
+            let slotRangeCount = parsed.getOrThrow().size
+            let closedPoolCount = toClose.size
+            log.debug{"cluster slot table refreshed: ${slotRangeCount} range(s), closed ${closedPoolCount} stale pool(s)"}
         }
     }
 
@@ -201,6 +207,7 @@ public class ClusterClient {
             replicas[k] = v
         }
         slotTable.store(nextTable)
+        log.debug{"cluster slot table applied: ${newNodes.size} node(s), ${staleNodes.size} stale node(s)"}
         return stale
     }
 
@@ -322,6 +329,7 @@ public class ClusterClient {
             try {
                 let next = slotTable.load().withRange(slot, slot, node)
                 slotTable.store(next)
+                log.debug{"cluster slot ${slot} redirected to ${node}"}
             } catch (e: Exception) {
                 // 槽表不完整/重叠时退化为不修改，交由下一次重试与重定向上限兜底
             }
@@ -524,6 +532,28 @@ public class ClusterClient {
         throw RedisErrorException("unsupported cluster shard for broadcast")
     }
 
+    /** 当前槽表包含的全部主节点（字典序；供集群级扫描型命令使用）。 */
+    func masterNodes(): ArrayList<String> {
+        let order = ArrayList<String>()
+        synchronized(mutex) {
+            for (n in slotTable.load().allNodes()) {
+                order.add(n)
+            }
+        }
+        var i = 1
+        while (i < order.size) {
+            let v = order[i]
+            var j = i - 1
+            while (j >= 0 && order[j] > v) {
+                order[j + 1] = order[j]
+                j -= 1
+            }
+            order[j + 1] = v
+            i += 1
+        }
+        return order
+    }
+
     public func isClosed(): Bool {
         return closed.load()
     }
@@ -547,6 +577,7 @@ public class ClusterClient {
         for (p in snapshot) {
             p.close()
         }
+        log.debug{"cluster client closed (${snapshot.size} pool(s))"}
     }
 }
 

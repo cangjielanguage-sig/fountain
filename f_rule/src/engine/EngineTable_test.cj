@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.engine
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -73,7 +74,7 @@ class EngineTable_test {
         for (item in result.fired) {
             ids.add(item.ruleId)
         }
-        ids.toArray()
+        ids.unsafeData()
     }
 
     /** AS-06：`executeTable` 的输出与直接构造 `TableExecutor` 一致。 */

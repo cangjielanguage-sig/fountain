@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_xml
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 
 /**
@@ -175,5 +176,5 @@ internal func cps32Of(text: String): Array<Int32> {
     for (r in text.runes()) {
         out.add(Int32(r.position()))
     }
-    out.toArray()
+    out.unsafeData()
 }

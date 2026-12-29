@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jsonrpc.client
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 
 import fountain::f_httpclient.*
@@ -41,18 +42,19 @@ public class SocketSseConnection <: SseConnection {
 
     public static func open(url: String, topic: String, taskId: String,
                             headers: HashMap<String, String>): ?SseConnection {
-        var full = url
+        let full = StringGenerator()
+        full.append(url)
         let separator = if (url.contains('?')) {
             '&'
         } else {
             '?'
         }
-        full += '${separator}topic=${topic}&taskId=${taskId}'
+        full.append(separator).append("topic=").append(topic).append("&taskId=").append(taskId)
         match (headers.get('Last-Event-ID')) {
-            case Some(value) => full += '&cursor=${value}'
+            case Some(value) => full.append("&cursor=").append(value)
             case None => ()
         }
-        let client = HttpClient(full)
+        let client = HttpClient(full.toString())
         try {
             let response = client.get()
             Some(SocketSseConnection(client, SseReader(response.body)))

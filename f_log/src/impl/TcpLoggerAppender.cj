@@ -77,7 +77,7 @@ public class TcpLoggerParams <: BaseLoggerParams<TcpLoggerParams> {
         protected let sendBufSize: ?Int64
     ){
         super(level, pattern)
-        h = HashBuilder().append(level).append(pattern).append(host).append(port).append(sendBufSize).build()
+        h = HashBuilder().append(level.toString()).append(pattern).append(host).append(port).append(sendBufSize).build()
     }
     public operator func ==(that: TcpLoggerParams): Bool {
         this.h == that.h && this.level == that.level && this.pattern == that.pattern && 

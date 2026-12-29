@@ -1,23 +1,44 @@
 ![LICENSE](https://img.shields.io/badge/License-ApacheV2.0-orange.svg?style=flat-square&logo=opensourceinitiative&logoSize=14)
-![stars](https://gitcode.com/Cangjie-TPC/fountain/star/badge.svg?style=flat-square&logoSize=14)
-![star](https://gitcode.com/Cangjie-TPC/fountain/star/2025top.svg)
-```
-  _____                    __         .__
-_/ ____\____  __ __  _____/  |______  |__| ____
-\   __\/  _ \|  |  \/    \   __\__  \ |  |/    \
- |  | (  <_> )  |  /   |  \  |  / __ \|  |   |  \
- |__|  \____/|____/|___|  /__| (____  /__|___|  /
-                        \/          \/        \/
-```
-
-![fountain](.assets/README/fountain.jpg)
+![stars](https://atomgit.com/Cangjie-TPC/fountain/star/badge.svg?style=flat-square&logoSize=14)
+![star](https://atomgit.com/Cangjie-TPC/fountain/star/2025top.svg)
 
 # fountain
 
 ## Introduction
 
-## Stargazers over time
-![Stargazers over time](https://gitcode.com/Cangjie-TPC/fountain/starcharts.svg?variant=adaptive)
+<img src="https://raw.atomgit.com/Cangjie-TPC/fountain/raw/master/.assets/README/fountain-openai.png" height="52" alt="fountain logo" /> **fountain is an all-in-one application infrastructure stack for Cangjie**: 60+ modules, Apache-2.0 licensed. From HTTP services, IoC / AOP / MVC / ORM to RPC, message queues, storage engines, rule engines, SVG rendering and LLM integration — one dependency set, one style, so Cangjie projects can start writing business logic as soon as they are installed.
+
+Pick modules by scenario:
+
+| Scenario | Representative modules |
+| --- | --- |
+| Backend services | `f_bean` (IoC), `f_aspect` (AOP), `f_mvc`, `f_orm`, `f_security`, `f_ticktock`, `f_http`, `f_net` |
+| Service communication | `f_rpc`, `f_mq` / `fmq`, `f_jsonrpc`, `f_mcp`, `f_a2a`, `f_httpclient`, `f_redis` |
+| Storage & data | `f_store` (LSM-Tree), `f_io`, `f_cache`, `f_pool` / `f_dbpool` / `f_dbd` / `fdbm`, `f_hydra` (vector store), `f_bloom` |
+| Documents & formats | `f_xml`, `f_toml`, `f_svg`, `f_qwensvg`, `f_qrcode`, `f_chart`, `f_excel`, `f_zip`, `f_email` |
+| Foundations | `f_base`, `f_collection`, `f_concurrent`, `f_util`, `f_log`, `f_config`, `f_jit`, `f_rule`, `f_llm` |
+
+### Quick start in 30 seconds
+
+```bash
+# 1. Install the launcher fboot (replace a.b.c with the version matching your modules; see "Version Number")
+cjpm install "fountain::fboot-a.b.c" --root ~/fboot
+export PATH=$PATH:~/fboot/bin
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:~/fboot/libs/fboot
+
+# 2. Create a workspace and a business module
+fboot workspace myapp
+cd myapp
+fboot module admin
+
+# 3. Build and run (see the fboot docs for all commands and fdemo/boot.sh for a startup script)
+fboot build .
+fboot run . --dylibPattern='admin'
+```
+
+- Installation and subcommands: [`fountain::fboot`](#fountainfboot) | [fboot/README_en.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/fboot/README_en.md)
+- Videos: [Bilibili collection](https://space.bilibili.com/52589854/upload/video) (26 episodes) | Developer survey: please file an issue ["How are you using fountain?"](https://gitcode.com/Cangjie-TPC/fountain/issues/create?type=markdown&templateName=%22%E4%BD%A0%E5%9C%A8%E4%BD%BF%E7%94%A8+fountain+%E5%90%97%EF%BC%9F+%2F+How+are+you+using+fountain%3F%22&template=.atomgit%252FISSUE_TEMPLATE%252Fusing.md)
+- Building or migrating projects with an AI coding agent: see [`fountain-developer`](#fountain-developer)
 
 ## Version Number
 
@@ -41,7 +62,7 @@ Configure the environment variable: `export CANGJIE_STDX_DYNAMIC_PATH=/path/to/d
 The launcher for application projects that depend on fountain. An application project only needs to be compiled into a dynamic
 library, and fboot calls `fountain::f_app` to start the application.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/fboot/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/fboot/README_en.md>
 
 
 ### Installation
@@ -113,79 +134,84 @@ Usage: copy `skills/fountain-developer` into your coding agent's skills director
 Agent-to-Agent (A2A) protocol dynamic library: task model, state machine, server and client; transport and protocol reuse `f_jsonrpc`
 (JSON-RPC 2.0 over HTTP, streaming over SSE).
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_a2a/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_a2a/README_en.md>
 
 ### `fountain::f_app`
 Application process management module; this module can load application projects developed with fountain as dynamic libraries.
 You can also use the same-named APIs of this module through the `fountain::fountain.app` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_app/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_app/README_en.md>
 
 ### `fountain::f_aspect`
 AOP
 You can also use the same-named APIs of this module through the `fountain::fountain.aspect` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_aspect/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_aspect/README_en.md>
 
 ### `fountain::f_base`
 Some Iterator extensions, enum OS, string extensions to get the raw byte array of a string without unsafe, ArrayList extensions to get the raw
 array of an ArrayList without unsafe, extend Option, extend Array, extend Range, extend Number, extend String, extend ThreadLocal, HashBuilder, StringGenerator, etc.
 You can also use the same-named APIs of this module through the `fountain::fountain.base` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_base/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_base/README_en.md>
 
 ### `fountain::f_bean`
 IOC
 You can also use the same-named APIs of this module through the `fountain::fountain.base` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_bean/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_bean/README_en.md>
 
 ### `fountain::f_cache`
 Heap cache
 You can also use the same-named APIs of this module through the `fountain::fountain.cache` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_cache/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_cache/README_en.md>
 
 ### `fountain::f_chart`
 JSON-driven SVG charts: callers describe data and styling in JSON; at runtime `f_svg` turns it into SVG.
 One chart per source file, all behind the same `Chart` interface.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_chart/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_chart/README_en.md>
+
+### `fountain::f_qrcode`
+QR Code family encoding and styled rendering: ISO/IEC 18004 Model 2 (V1–40) & Micro QR (M1–M4), ISO/IEC 23941 rMQR (32 sizes), Kanji/Hanzi/ECI/FNC1/Structured Append; classic and styled SVG/PNG via `f_svg` (module shapes, gradients, logo, frame, circular sun-code style).
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_qrcode/README_en.md>
 
 ### `fountain::f_cmd`
 Command line tools
 You can also use the same-named APIs of this module through the `fountain::fountain.cmd` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_cmd/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_cmd/README_en.md>
 
 ### `fountain::f_codec`
 Codec
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_codec/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_codec/README_en.md>
 
 ### `fountain::f_collection`
 Collections not yet supported by the standard library, plus some standard library collection extensions
 You can also use the same-named APIs of this module through the `fountain::fountain.collection` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_collection/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_collection/README_en.md>
 
 ### `fountain::f_concurrent`
 Load balancing, rate limiting algorithms, concurrent collections not yet supported by the standard library, and standard library concurrent collection extensions
 You can also use the same-named APIs of this module through the `fountain::fountain.concurrent` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_concurrent/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_concurrent/README_en.md>
 
 ### `fountain::f_config`
 Configuration module
 You can also use the same-named APIs of this module through the `fountain::fountain.config` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_config/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_config/README_en.md>
 
 ### `fountain::f_crypto`
 Cryptography module
 You can also use the same-named APIs of this module through the `fountain::fountain.crypto` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_crypto/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_crypto/README_en.md>
 
 ### `fountain::f_data`
 Data copying module, which can copy public member variables and public member properties with the same name between instances of any classes.
@@ -194,262 +220,273 @@ It provides various data validation annotations that can decorate public member 
 data validation during copying; they can also validate the actual arguments of controller functions when MVC passes parameters.
 You can also use the same-named APIs of this module through the `fountain::fountain.data` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_data/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_data/README_en.md>
 
 ### `fountain::f_dbpool`
 Database connection pool built on f_pool, providing a Datasource connection pool (`DatabasePool` moved out of f_orm and re-exported by it)
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_dbpool/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_dbpool/README_en.md>
 
 ### `fountain::f_excel`
 Excel (xlsx / OOXML) reader and writer: streaming parse, streaming generate, date detection and merged cells.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_excel/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_excel/README_en.md>
 
 ### `fountain::f_exception`
 Exception module
 You can also use the same-named APIs of this module through the `fountain::fountain.exception` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_exception/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_exception/README_en.md>
 
 ### `fountain::f_http`
 HTTP; currently it implements the definition of the HTTP data format MediaType and the json and multipart/form-data implementations.
 You can also use the same-named APIs of this module through the `fountain::fountain.http` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_http/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_http/README_en.md>
 
 ### `fountain::f_httpclient`
 HTTP client
 You can also use the same-named APIs of this module through the `fountain::fountain.httpclient` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_httpclient/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_httpclient/README_en.md>
 
 ### `fountain::f_hydra`
 In-process vector store: `collection → record → three-way vectors`, persisted through `f_store`, no database required.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_hydra/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_hydra/README_en.md>
 
 ### `fountain::f_io`
 IO
 You can also use the same-named APIs of this module through the `fountain::fountain.io` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_io/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_io/README_en.md>
 
 ### `fountain::f_jsonrpc`
 JSON-RPC 2.0 over HTTP server and client on top of `f_mvc`: the JSON-RPC message model, a runtime method table and the error model.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_jsonrpc/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_jsonrpc/README_en.md>
 
 ### `fountain::f_jwt`
 JWT
 You can also use the same-named APIs of this module through the `fountain::fountain.jwt` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_jwt/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_jwt/README_en.md>
 
 ### `fountain::f_log`
 Logging
 You can also use the same-named APIs of this module through the `fountain::fountain.log` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_log/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_log/README_en.md>
 
 ### `fountain::f_macros`
 Macro utility API
 You can also use the same-named APIs of this module through the `fountain::fountain.macros` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_macros/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_macros/README_en.md>
 
 ### `fountain::f_mcp`
 MCP (Model Context Protocol) client / server SDK: the message layer is `f_jsonrpc`; MCP semantics cover version and capabilities,
 tools, resources, prompts, subscriptions and rate limiting.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_mcp/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_mcp/README_en.md>
 
 ### `fountain::f_mockdb`
 mock database
 You can also use the same-named APIs of this module through the `fountain::fountain.mockdb` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_mockdb/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_mockdb/README_en.md>
 
 ### `fountain::f_mvc`
 MVC
 You can also use the same-named APIs of this module through the `fountain::fountain.mvc` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_mvc/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_mvc/README_en.md>
 
 ### `fountain::f_net`
 Event-driven network communication module
 You can also use the same-named APIs of this module through the `fountain::fountain.net` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_net/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_net/README_en.md>
 
 ### `fountain::f_orm`
 ORM
 You can also use the same-named APIs of this module through the `fountain::fountain.orm` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_orm/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_orm/README_en.md>
 
 ### `fountain::f_pool`
 An implementation of pools, providing object pools, array pools and ArrayList pools
 You can also use the same-named APIs of this module through the `fountain::fountain.pool` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_pool/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_pool/README_en.md>
 
 ### `fountain::f_process`
 Process extension module
 You can also use the same-named APIs of this module through the `fountain::fountain.process` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_process/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_process/README_en.md>
 
 ### `fountain::f_protocol`
 An implementation of a network communication protocol
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_protocol/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_protocol/README_en.md>
 
 ### `fountain::f_random`
 Random number extensions, ThreadLocalRandom, reservoir sampling algorithm, random strings
 You can also use the same-named APIs of this module through the `fountain::fountain.random` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_random/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_random/README_en.md>
 
 ### `fountain::f_regex`
 Regular expression extensions, regex cache, regex DSL
 You can also use the same-named APIs of this module through the `fountain::fountain.regex` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_regex/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_regex/README_en.md>
 
 ### `fountain::f_rule`
 Rule engine: fact bases, a Rete network, an agenda, decision tables and decision flows, built on `f_egraph` and `f_jit`.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_rule/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_rule/README_en.md>
 
 ### `fountain::f_rx`
 Reactive programming API
 You can also use the same-named APIs of this module through the `fountain::fountain.rx` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_rx/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_rx/README_en.md>
 
 ### `fountain::f_security`
 Security module used together with MVC
 You can also use the same-named APIs of this module through the `fountain::fountain.security` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_security/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_security/README_en.md>
 
 ### `fountain::f_ticktock`
 CRON timer module
 You can also use the same-named APIs of this module through the `fountain::fountain.ticktock` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_ticktock/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_ticktock/README_en.md>
 
 ### `fountain::f_time`
 Time API extensions for the standard library
 You can also use the same-named APIs of this module through the `fountain::fountain.time` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_time/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_time/README_en.md>
 
 ### `fountain::f_util`
 crc16/key exchange protocol/naming style conversion/common design patterns/geohash/snowflake/UUID/murmur_hash/path matching/text
 template/tree structure conversion
 You can also use the same-named APIs of this module through the `fountain::fountain.util` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_util/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_util/README_en.md>
 
 ### `fountain::f_version`
 Version information of the application and fountain, and the application BANNER
 You can also use the same-named APIs of this module through the `fountain::fountain.version` package.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_version/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_version/README_en.md>
 
 ### `fountain::f_email`
 Email client: SMTP / POP3 / IMAP4rev1 + MIME parsing and generation, a unified `Email`
 facade (send / list / body / attachments / delete), streaming attachments, TLS and
 credential redaction.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_email/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_email/README_en.md>
 
 ### `fountain::f_xml`
 Generic XML 1.0 parser and generator: streaming events (push / pull), DOM, namespaces,
 DTD internal entities, security limits.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_xml/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_xml/README_en.md>
+
+### `fountain::f_toml`
+Generic TOML 1.0 parser and generator: event streams (push / pull), DOM, table / array-of-tables / dotted-key semantics, and safety limits.
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_toml/README_en.md>
 
 ### `fountain::f_svg`
 SVG 1.1 static documents: value types, typed DOM, parser and writer, lossless preservation of unknown content, security filtering and size limits
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_svg/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_svg/README_en.md>
+
+### `fountain::f_qwensvg`
+
+Qwen-SVG pure-code multimodal representation: unified parsing, inspection, editing, CSS keyframe evaluation and C-DCT audio codec for CodeImage, CodeVideo, CodeLanguage and CodeAudio
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_qwensvg/README_en.md>
 
 ### `fountain::f_zip`
 ZIP container reader/writer: ZIP64 in both directions, streaming writes (24-byte ZIP64 descriptor),
 large-entry spilling, Zip Slip / symlink / bomb protection.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_zip/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_zip/README_en.md>
 
 ### `fountain::f_egraph`
 Event-driven flow library
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_egraph/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_egraph/README_en.md>
 
 ### `fountain::f_llm`
 Large model development library based on `fountain::f_egraph`
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_llm/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_llm/README_en.md>
 
 ### `fountain::f_store`
 An LSM-TREE key-value store based on `fountain::f_collection.ConcurrentSkipListMap` and `fountain::f_io.SegmentedLog`.
 Every create/read/update/delete operation is guaranteed to be atomic. It also supports iterators for KEY prefix traversal.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_store/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_store/README_en.md>
 
 ### `fountain::fleet`
 A data synchronization service based on `fountain::f_store`, `fountain::f_codec`, `fountain::f_net` and `fountain::f_protocol`.
 It can be used for service registration, configuration centers, metadata registration, and so on.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/fleet/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/fleet/README_en.md>
 
 ### `fountain::f_rpc`
 RPC implementation with service self-registration and discovery, implementing load balancing, service node weights, heartbeat keep-alive, etc.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_rpc/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_rpc/README_en.md>
 
 ### `fountain::f_bloom`
 Bloom Filter implementation
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_bloom/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_bloom/README_en.md>
 
 ### `fountain::f_health`
 Process health check
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_health/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_health/README_en.md>
 
 ### `fountain::f_uring`
 FFI bindings for liburing; all APIs are available on Linux only
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_uring/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_uring/README_en.md>
 
 ### `fountain::f_mq`
 MQ client and the client/server shared API: record codec, protocol payloads, filters, topic validation,
 and `MQClient`.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_mq/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_mq/README_en.md>
 
 ### `fountain::fmq`
 MQ server executable (`fmq server` / `fmq manager`): multi-node queues, consumer-group cursors,
 timeout redelivery and dead letters, full metadata replication, and backup replicas.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/fmq/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/fmq/README_en.md>
 
 ### `fountain::f_dbd`
 A `std.database.sql` driver that sends SQL and parameters to the `fountain::fdbm` middleware and pulls
 result rows on demand. It does not depend on any physical database driver; the registration name is the
 `dbd_driverName` setting (`multidbd` for the multi-node variant).
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_dbd/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_dbd/README_en.md>
 
 ### `fountain::f_dbm`
 Extension interface library for the database middleware: the contracts of `PartitionAlgorithm`
 (sharding) and `IdGenerator`. A third-party extension depends only on this module, is built into a
 dynamic library and dropped into fdbm's `custom/` directory.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_dbm/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_dbm/README_en.md>
 
 ### `fountain::fdbm`
 Database middleware shipped as an executable module. Applications see one logical database; inside,
@@ -457,7 +494,7 @@ fdbm provides shard routing, read/write splitting, global-table broadcasting, ID
 routing cache. Clients connect through the `fountain::f_dbd` driver; physical database drivers are
 loaded from a deployment `driver/` directory.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/fdbm/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/fdbm/README_en.md>
 
 ### `fountain::f_jit`
 Bytecode compiler and JIT for a Cangjie dialect: source is compiled to architecture-neutral bytecode
@@ -465,14 +502,14 @@ Bytecode compiler and JIT for a Cangjie dialect: source is compiled to architect
 host classes, functions and closures through `JitFunction.call<T>`. The interpreter is the semantic
 authority; native code is Linux-only and other platforms fall back to the interpreter.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_jit/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_jit/README_en.md>
 
 ### `fountain::f_probe`
 Extension contract for server monitoring: probe agents (`ProbeAgent`), alarm message channels
 (`AlarmMessageChannel`), thread-safe registries and stable error codes. A third-party extension
 depends only on this module to build a dynamic library, without RPC, mail or TUI dependencies.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_probe/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_probe/README_en.md>
 
 ### `fountain::f_tui`
 Unix terminal backend: POSIX `termios` raw mode, terminal size, key decoding, ANSI differential
@@ -480,7 +517,7 @@ rendering, and a `ratatui_buffer.Buffer → ANSI` renderer. It depends only on `
 ratatui base packages, never on `crossterm` / `ratatui_backend` / `ratatui_terminal` /
 `ratatui_widgets`.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/f_tui/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_tui/README_en.md>
 
 ### `fountain::fprobe`
 Server-monitoring executable (`fprobe agent` / `fprobe supervisor`): the node agent periodically
@@ -488,9 +525,23 @@ collects host metrics and exposes them over RPC; the supervisor aggregates multi
 provides TUI and resident modes, alarms, terminal charts, periodic reports with inline SVG,
 an optional LLM advisor and `custom/` dynamic-library extensions.
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/fprobe/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/fprobe/README_en.md>
 
 ### `fountain::fboot`
 Application project launcher depending on fountain
 
-**See details:**<https://gitcode.com/Cangjie-TPC/fountain/blob/master/fboot/README_en.md>
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/fboot/README_en.md>
+
+### `fountain::f_redis`
+A Redis client implemented in Cangjie
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_redis/README_en.md>
+
+### `fountain::f_cjrepo`
+Implementation of the Cangjie central repository protocol: artifact index/metadata models, local cache layout, and `/pkg` and `/index` HTTP client and server
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_cjrepo/README_en.md>
+
+## Stargazers over time
+
+![Stargazers over time](https://atomgit.com/Cangjie-TPC/fountain/starcharts.svg?variant=adaptive)

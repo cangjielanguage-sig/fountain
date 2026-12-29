@@ -31,7 +31,7 @@ import fountain::f_jsonrpc.macros.*
  */
 @JsonRpc[namespace: hydra]
 public class HydraRpc {
-    private static let store = FStoreVectorStore(HydraConfig.dataPath())
+    private static let store = FStoreVectorStore(String(HydraConfig.dataPath()))
     private static let BAD_PARAMS: Int64 = -32602
 
     public init() {
@@ -43,7 +43,7 @@ public class HydraRpc {
      * 只影响新写入的记录；已有数据要换白名单时，需另调
      * `FStoreVectorStore.rebuildFilterEntries(collection)` 重建倒排。
      */
-    public static func configure(): Unit {
+    protected static func configure(): Unit {
         // 与上次持久化的白名单比对：变了就重建全部集合的倒排（返回重建条数，这里不关心）
         let rebuilt = store.applyFilterFields(HydraConfig.filterFields())
         let _ = rebuilt
@@ -111,7 +111,9 @@ public class HydraRpc {
         let field = if(param.field.isEmpty()){ 'dense' }else{ param.field }
         let hits = store.searchDenseField(
             VectorQuery(param.collection, dense, limit: param.limit,
-                        filters: filtersOf(param.kind, param.saveDay, param.tags)), field)
+                        filters: filtersOf(param.kind, param.saveDay, param.tags),
+                        nprobe: param.nprobe, nprobeRatio: param.nprobeRatio,
+                        exact: param.exact, probeTargetCandidates: param.probeTargetCandidates), field)
         hitsDto(hits)
     }
 
@@ -164,7 +166,9 @@ public class HydraRpc {
     @JsonRpcMeta['训练/重建 IVF', '60s']
     public func buildIndex(param: BuildIndexParam): Int64 {
         HydraAuth.require()
-        store.buildIndex(param.collection, clusters: param.clusters)
+        store.buildIndex(param.collection, clusters: param.clusters,
+                         kmeansIterations: param.kmeansIterations,
+                         rebuildGrowthRatio: param.rebuildGrowthRatio)
     }
 
     @JsonRpcMeta['当前簇数', '1s']
@@ -213,10 +217,10 @@ public class HydraRpc {
                                  param: UpsertParam): VectorRecord {
         let vectors = HashMap<String, Array<Float64>>()
         if(!param.titleDense.isEmpty()){
-            vectors['title'] = param.titleDense.toArray()
+            vectors['title'] = param.titleDense.unsafeData()
         }
         if(!param.contentDense.isEmpty()){
-            vectors['content'] = param.contentDense.toArray()
+            vectors['content'] = param.contentDense.unsafeData()
         }
         let sparse = HashMap<Int64, Float64>()
         for(index in 0..param.tokenIds.size){
@@ -281,18 +285,6 @@ public class HydraRpc {
         dto
     }
 
-    private static func hitsJson(hits: ArrayList<VectorHit>): String {
-        var text = '{"hits":['
-        for(index in 0..hits.size){
-            if(index > 0){
-                text += ','
-            }
-            let hit = hits[index]
-            text += '{"id":${jsonQuote(hit.id)},"payload":${jsonQuote(hit.payload)},"score":${hit.score}}'
-        }
-        text + ']}'
-    }
-
     private static func recordDto(record: VectorRecord): RecordDto {
         let dto = RecordDto()
         dto.found = true
@@ -318,24 +310,4 @@ public class HydraRpc {
         dto
     }
 
-    private static func jsonQuote(text: String): String {
-        var result = '"'
-        for(byte in text.toArray()){
-            let ch = UInt8(byte)
-            if(ch == 34u8){
-                result += '\\"'
-            }else if(ch == 92u8){
-                result += '\\\\'
-            }else if(ch == 10u8){
-                result += '\\n'
-            }else if(ch == 13u8){
-                result += '\\r'
-            }else if(ch == 9u8){
-                result += '\\t'
-            }else{
-                result += String.fromUtf8([ch])
-            }
-        }
-        result + '"'
-    }
 }

@@ -418,7 +418,7 @@ public struct SqlTypes {
             out.add(all: buf[0..n])
             got += n
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /**

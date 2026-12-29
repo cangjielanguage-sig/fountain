@@ -25,7 +25,7 @@ import fountain::fprobe.snapshot.ProbeSnapshot
  *
  * 生产实现包裹 `NodeRpcTransport`；用例注入脚本化替身，不打开真实端口。
  */
-public interface NodeSource {
+protected interface NodeSource {
     prop name: String
 
     func collect(): ProbeSnapshot
@@ -57,7 +57,7 @@ private class CollectOutcome {
  * - 连续失败达到 `missingThreshold` 发不可达事件，恢复发恢复事件；
  * - 告警评估异常被隔离，不影响后续 tick。
  */
-public class PollLoop {
+protected class PollLoop {
     private let sources: Array<NodeSource>
     private let store: NodeStateStore
     private let clock: Clock
@@ -68,7 +68,7 @@ public class PollLoop {
     private let running = AtomicBool(true)
     private let ticks = AtomicInt64(0)
 
-    public init(sources: Array<NodeSource>, store: NodeStateStore, clock: Clock, intervalMs: Int64,
+    protected init(sources: Array<NodeSource>, store: NodeStateStore, clock: Clock, intervalMs: Int64,
         missingThreshold: Int64, onEvent: (NodeEvent) -> Unit, evaluator: (Array<NodeState>) -> Unit) {
         this.sources = sources
         this.store = store
@@ -93,17 +93,17 @@ public class PollLoop {
     }
 
     /** 循环是否仍在运行；退出钩子用它断言 `stop()` 已生效。 */
-    public func isRunning(): Bool {
+    protected func isRunning(): Bool {
         running.load()
     }
 
     /** 已完成的 tick 数。 */
-    public func tickCount(): Int64 {
+    protected func tickCount(): Int64 {
         ticks.load()
     }
 
     /** 执行一轮拉取、状态更新与告警评估。 */
-    public func tick(): Unit {
+    protected func tick(): Unit {
         let now = clock.nowMs()
         let futures = Array<Future<CollectOutcome>>(sources.size) {i =>
             let source = sources[i]

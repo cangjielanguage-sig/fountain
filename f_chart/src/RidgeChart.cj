@@ -176,8 +176,8 @@ public class RidgeChart <: Chart {
                     )
                 }
                 path.append(
-                    " L ${formatSvgNumber(xScale.scale(points[points.size - 1]))} " +
-                    "${formatSvgNumber(baseline)} Z"
+                        " L ${formatSvgNumber(xScale.scale(points[points.size - 1]))} " +
+                        "${formatSvgNumber(baseline)} Z"
                 )
                 kit.path(
                     path.toString(), fill: color, stroke: color, strokeWidth: 1.5,

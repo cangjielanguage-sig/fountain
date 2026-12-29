@@ -92,8 +92,8 @@ public class SvgSecurity_test {
     @TestCase
     public func keepPolicy(): Unit {
         let document = SvgParser.parse(
-            "<svg><script>alert(1)</script><rect onload=\"x()\" width=\"1\" height=\"1\"/>" +
-            "<use href=\"https://x/y#a\"/></svg>",
+                "<svg><script>alert(1)</script><rect onload=\"x()\" width=\"1\" height=\"1\"/>" +
+                "<use href=\"https://x/y#a\"/></svg>",
             options: SvgParseOptions(security: SvgSecurityOptions(unsafePolicy: SvgUnsafePolicy.Keep))
         )
         @Assert(document.root.childrenOf("script").size == 1)
@@ -198,9 +198,9 @@ public class SvgSecurity_test {
         @Assert(loadError.kind == SvgErrorKind.Syntax)
 
         let document = SvgParser.parse(
-            "<svg width=\"20\" height=\"20\">" +
-            "<text x=\"0\" y=\"15\" font-family=\"file:///etc/fonts/not-a-font.ttf\" " +
-            "font-size=\"12\">A</text></svg>"
+                "<svg width=\"20\" height=\"20\">" +
+                "<text x=\"0\" y=\"15\" font-family=\"file:///etc/fonts/not-a-font.ttf\" " +
+                "font-size=\"12\">A</text></svg>"
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let bitmap = renderer.render(document)
@@ -227,9 +227,9 @@ public class SvgSecurity_test {
 
         SvgFontFileAccess.reset()
         let document = SvgParser.parse(
-            "<svg width=\"20\" height=\"20\">" +
-            "<text x=\"0\" y=\"15\" font-family=\"file:///etc/fonts/not-a-font.ttf\" " +
-            "font-size=\"12\">A</text></svg>"
+                "<svg width=\"20\" height=\"20\">" +
+                "<text x=\"0\" y=\"15\" font-family=\"file:///etc/fonts/not-a-font.ttf\" " +
+                "font-size=\"12\">A</text></svg>"
         )
         SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         @Assert(SvgFontFileAccess.count() == 0)
@@ -285,12 +285,12 @@ public class SvgSecurity_test {
     @TestCase
     public func urlAttributesFiltered(): Unit {
         let text = "<svg><rect width=\"10\" height=\"10\" " +
-            "fill=\"url(https://evil/x.svg#p)\" stroke=\"url(http://evil/s.svg#s)\" " +
-            "filter=\"url(https://evil/f.svg#f)\" clip-path=\"url(http://evil/c.svg#c)\" " +
-            "mask=\"url(https://evil/m.svg#m)\" marker-start=\"url(http://evil/ms.svg#m)\" " +
-            "marker-mid=\"url(http://evil/mm.svg#m)\" marker-end=\"url(http://evil/me.svg#m)\" " +
-            "cursor=\"url(https://evil/cu.svg#c)\"/>" +
-            "<rect width=\"1\" height=\"1\" fill=\"url(#ok) red\"/></svg>"
+                "fill=\"url(https://evil/x.svg#p)\" stroke=\"url(http://evil/s.svg#s)\" " +
+                "filter=\"url(https://evil/f.svg#f)\" clip-path=\"url(http://evil/c.svg#c)\" " +
+                "mask=\"url(https://evil/m.svg#m)\" marker-start=\"url(http://evil/ms.svg#m)\" " +
+                "marker-mid=\"url(http://evil/mm.svg#m)\" marker-end=\"url(http://evil/me.svg#m)\" " +
+                "cursor=\"url(https://evil/cu.svg#c)\"/>" +
+                "<rect width=\"1\" height=\"1\" fill=\"url(#ok) red\"/></svg>"
         let document = SvgParser.parse(text)
         let rects = document.root.childrenOf("rect")
         let blocked = [
@@ -344,8 +344,8 @@ public class SvgSecurity_test {
     @TestCase
     public func allowExternalReferencesKeepsDangerousSchemesOut(): Unit {
         let text = "<svg><use href=\"javascript:alert(1)\"/>" +
-            "<image href=\"file:///etc/passwd\" width=\"1\" height=\"1\"/>" +
-            "<use href=\"https://x/y#a\"/></svg>"
+                "<image href=\"file:///etc/passwd\" width=\"1\" height=\"1\"/>" +
+                "<use href=\"https://x/y#a\"/></svg>"
         let document = SvgParser.parse(
             text,
             options: SvgParseOptions(security: SvgSecurityOptions(allowExternalReferences: true))
@@ -377,8 +377,8 @@ public class SvgSecurity_test {
     @TestCase
     public func scriptRemovedInEveryNamespace(): Unit {
         let text = "<svg><foreignObject>" +
-            "<script xmlns=\"http://www.w3.org/1999/xhtml\">alert(1)</script>" +
-            "</foreignObject><script>alert(2)</script></svg>"
+                "<script xmlns=\"http://www.w3.org/1999/xhtml\">alert(1)</script>" +
+                "</foreignObject><script>alert(2)</script></svg>"
         let document = SvgParser.parse(text)
         let foreignObject = document.root.child("foreignObject").getOrThrow()
         @Assert(foreignObject.childrenOf("script").size == 0)
@@ -409,8 +409,8 @@ public class SvgSecurity_test {
     @TestCase
     public func externalEntityReferenceRejected(): Unit {
         let text = "<?xml version=\"1.0\"?>" +
-            "<!DOCTYPE svg [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>" +
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>&x;</text></svg>"
+                "<!DOCTYPE svg [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>" +
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>&x;</text></svg>"
         let error = expectSvgException({=> SvgParser.parse(text)})
         @Assert(error.kind == SvgErrorKind.Syntax)
     }
@@ -419,8 +419,8 @@ public class SvgSecurity_test {
     @TestCase
     public func externalDtdSubsetNotLoaded(): Unit {
         let text = "<?xml version=\"1.0\"?>" +
-            "<!DOCTYPE svg SYSTEM \"https://example.invalid/svg.dtd\">" +
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"1\" height=\"1\"/></svg>"
+                "<!DOCTYPE svg SYSTEM \"https://example.invalid/svg.dtd\">" +
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"1\" height=\"1\"/></svg>"
         let document = SvgParser.parse(text)
         @Assert(document.root.child("rect").isSome())
     }
@@ -439,8 +439,8 @@ public class SvgSecurity_test {
     @TestCase
     public func cssExternalUrlsRemoved(): Unit {
         let text = "<svg><rect width=\"1\" height=\"1\" " +
-            "style=\"fill:url(https://evil/x.svg#p);stroke:red\"/>" +
-            "<style>@import url(https://evil/x.css);</style></svg>"
+                "style=\"fill:url(https://evil/x.svg#p);stroke:red\"/>" +
+                "<style>@import url(https://evil/x.css);</style></svg>"
         let document = SvgParser.parse(text)
         let rect = document.root.child("rect").getOrThrow()
         @Assert(rect.attr("style").isNone())

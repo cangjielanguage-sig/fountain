@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -84,7 +86,7 @@ public class SpiralChart <: Chart {
             values.add(SpiralDatum(period, value))
             index++
         }
-        let dataValue = values.toArray()
+        let dataValue = values.unsafeData()
 
         let builder = SvgBuilder(
             config.width,

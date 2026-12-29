@@ -26,16 +26,16 @@ import fountain::fprobe.supervisor.HistoryRing
  * 拉取线程每 tick 调 [observe] 追加；TUI 只调 [values] 读副本，锁覆盖范围
  * 仅一次 HashMap 查找与一次数组复制。
  */
-public class NodeHistoryStore <: HistorySource {
+protected class NodeHistoryStore <: HistorySource {
     private let capacity: Int64
     private let lock = Mutex()
     private let rings = HashMap<String, HistoryRing>()
 
-    public init(capacity: Int64) {
+    protected init(capacity: Int64) {
         this.capacity = capacity
     }
 
-    public func record(node: String, metricKey: String, value: Float64): Unit {
+    protected func record(node: String, metricKey: String, value: Float64): Unit {
         synchronized(lock) {
             let key = ringKey(node, metricKey)
             match (rings.get(key)) {
@@ -58,15 +58,16 @@ public class NodeHistoryStore <: HistorySource {
     }
 
     /** 按指标目录把一次快照中所有可数值化的指标写入历史。 */
-    public func observe(node: String, agents: Array<ProbeAgentData>): Unit {
+    protected func observe(node: String, agents: Array<ProbeAgentData>): Unit {
         for (spec in ProjectionCatalog.all()) {
             let kind = spec.projection.kind
             for (agent in agents) {
                 if (agent.kind != kind || !agent.error.isEmpty()) {
                     continue
                 }
-                match (spec.projection.evaluate(agent.dataJson)) {
-                    case Some(value) => record(node, spec.projection.key(), value)
+                let localData: String @ local! = "${agent.dataJson}"
+                match (spec.projection.evaluate(localData)) {
+                    case Some(value) => record(node, String(spec.projection.key()), value)
                     case None => ()
                 }
             }

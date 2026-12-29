@@ -160,10 +160,10 @@ public class CssFontAliasM5_test {
     @TestCase
     public func missingAliasFallsBackToNextFamily(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"30\"><style>" +
-            "@font-face { font-family: Missing }\n" +
-            "text { font-family: Missing, sans-serif; font-size: 10px }</style>" +
-            "<text x=\"5\" y=\"20\">AB</text></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"30\"><style>" +
+                "@font-face { font-family: Missing }\n" +
+                "text { font-family: Missing, sans-serif; font-size: 10px }</style>" +
+                "<text x=\"5\" y=\"20\">AB</text></svg>"
         )
         let renderer = SvgRenderer()
         let bitmap = renderer.render(document)
@@ -202,10 +202,10 @@ public class CssFontAliasM5_test {
     @TestCase
     public func rendererAppliesAlias(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"30\"><style>" +
-            "@font-face { font-family: Body; src: local(Brand) }\n" +
-            "text { font-family: Body; font-size: 10px }</style>" +
-            "<text x=\"5\" y=\"20\">AB</text></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"30\"><style>" +
+                "@font-face { font-family: Body; src: local(Brand) }\n" +
+                "text { font-family: Body; font-size: 10px }</style>" +
+                "<text x=\"5\" y=\"20\">AB</text></svg>"
         )
         let base = SvgFontRegistry()
         base.register("Brand", M5FixedAdvanceFont())

@@ -28,7 +28,7 @@ import std.sync.AtomicInt64
 protected class MQMetrics {
     private let counters = ConcurrentHashMap<String, AtomicInt64>()
 
-    private static func key(topic: String, group: String, name: String): String {
+    private static func key(topic: String @ local?, group: String @ local?, name: String): String {
         "${topic}\u{0}${group}\u{0}${name}"
     }
 
@@ -38,7 +38,7 @@ protected class MQMetrics {
      * 分两步（`addIfAbsent` 后 `get().getOrThrow()`）会在并发删除时拿到 `None` 并抛异常，
      * 把指标问题变成消费路径的 `INTERNAL`（R4-G4）。
      */
-    private func bump(topic: String, group: String, name: String): Unit {
+    private func bump(topic: String @ local?, group: String @ local?, name: String): Unit {
         counters.entryView(key(topic, group, name)) {view =>
             match (view.value) {
                 case Some(counter) =>
@@ -51,7 +51,7 @@ protected class MQMetrics {
         ()
     }
 
-    private func valueOf(topic: String, group: String, name: String): Int64 {
+    private func valueOf(topic: String @ local?, group: String @ local?, name: String): Int64 {
         match (counters.get(key(topic, group, name))) {
             case Some(counter) => counter.load()
             case None => 0
@@ -59,7 +59,7 @@ protected class MQMetrics {
     }
 
     /** 删除主题时清空计数器，避免同名重建复用旧值（A61）。 */
-    protected func removeTopic(topic: String): Unit {
+    protected func removeTopic(topic: String @ local?): Unit {
         let prefix = "${topic}\u{0}"
         let victims = ArrayList<String>()
         for ((key, _) in counters) {
@@ -73,7 +73,7 @@ protected class MQMetrics {
     }
 
     /** 删除订阅组时清空计数器。 */
-    protected func removeGroup(topic: String, group: String): Unit {
+    protected func removeGroup(topic: String @ local?, group: String @ local?): Unit {
         let prefix = "${topic}\u{0}${group}\u{0}"
         let victims = ArrayList<String>()
         for ((key, _) in counters) {
@@ -93,61 +93,61 @@ protected class MQMetrics {
         }
     }
 
-    protected func incDelivered(topic: String, group: String): Unit {
+    protected func incDelivered(topic: String @ local?, group: String @ local?): Unit {
         bump(topic, group, "delivered")
     }
 
-    protected func incAcked(topic: String, group: String): Unit {
+    protected func incAcked(topic: String @ local?, group: String @ local?): Unit {
         bump(topic, group, "acked")
     }
 
-    protected func incRedelivered(topic: String, group: String): Unit {
+    protected func incRedelivered(topic: String @ local?, group: String @ local?): Unit {
         bump(topic, group, "redelivered")
     }
 
-    protected func incDeadLettered(topic: String, group: String): Unit {
+    protected func incDeadLettered(topic: String @ local?, group: String @ local?): Unit {
         bump(topic, group, "deadLettered")
     }
 
-    protected func deliveredOf(topic: String, group: String): Int64 {
+    protected func deliveredOf(topic: String @ local?, group: String @ local?): Int64 {
         valueOf(topic, group, "delivered")
     }
 
-    protected func ackedOf(topic: String, group: String): Int64 {
+    protected func ackedOf(topic: String @ local?, group: String @ local?): Int64 {
         valueOf(topic, group, "acked")
     }
 
-    protected func redeliveredOf(topic: String, group: String): Int64 {
+    protected func redeliveredOf(topic: String @ local?, group: String @ local?): Int64 {
         valueOf(topic, group, "redelivered")
     }
 
-    protected func deadLetteredOf(topic: String, group: String): Int64 {
+    protected func deadLetteredOf(topic: String @ local?, group: String @ local?): Int64 {
         valueOf(topic, group, "deadLettered")
     }
 
     // ===== 跳过计数（R3-M4/M8）：只统计「越过」，损坏不计入 =====
 
-    protected func incSkippedUnreadable(topic: String, group: String): Unit {
+    protected func incSkippedUnreadable(topic: String @ local?, group: String @ local?): Unit {
         bump(topic, group, "skippedUnreadable")
     }
 
-    protected func incSkippedNoMatch(topic: String, group: String): Unit {
+    protected func incSkippedNoMatch(topic: String @ local?, group: String @ local?): Unit {
         bump(topic, group, "skippedNoMatch")
     }
 
-    protected func incSkippedUnsupported(topic: String, group: String): Unit {
+    protected func incSkippedUnsupported(topic: String @ local?, group: String @ local?): Unit {
         bump(topic, group, "skippedUnsupported")
     }
 
-    protected func skippedUnreadableOf(topic: String, group: String): Int64 {
+    protected func skippedUnreadableOf(topic: String @ local?, group: String @ local?): Int64 {
         valueOf(topic, group, "skippedUnreadable")
     }
 
-    protected func skippedNoMatchOf(topic: String, group: String): Int64 {
+    protected func skippedNoMatchOf(topic: String @ local?, group: String @ local?): Int64 {
         valueOf(topic, group, "skippedNoMatch")
     }
 
-    protected func skippedUnsupportedOf(topic: String, group: String): Int64 {
+    protected func skippedUnsupportedOf(topic: String @ local?, group: String @ local?): Int64 {
         valueOf(topic, group, "skippedUnsupported")
     }
 }

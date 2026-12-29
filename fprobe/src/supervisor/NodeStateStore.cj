@@ -24,14 +24,14 @@ import std.sync.Mutex
  * 写者每 tick 整体替换某个节点的 `NodeState`；读者（TUI、报告、告警）在锁内
  * 取出引用即可，锁覆盖的时间只有一次 HashMap 操作。
  */
-public class NodeStateStore {
+protected class NodeStateStore {
     private let lock = Mutex()
     private let states = HashMap<String, NodeState>()
 
-    public init() {}
+    protected init() {}
 
     /** 写入或替换一个节点的状态。 */
-    public func update(state: NodeState): Unit {
+    protected func update(state: NodeState): Unit {
         synchronized(lock) {
             states[state.node] = state
         }
@@ -45,7 +45,7 @@ public class NodeStateStore {
     }
 
     /** 全部节点状态的快照，按节点名排序，便于渲染与断言稳定。 */
-    public func all(): Array<NodeState> {
+    protected func all(): Array<NodeState> {
         synchronized(lock) {
             let result = ArrayList<NodeState>()
             for ((_, state) in states) {

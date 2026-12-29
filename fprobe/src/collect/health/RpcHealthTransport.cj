@@ -22,13 +22,13 @@ import fountain::f_rpc.base.{RPCMessage, ServiceMeta}
 import fountain::fprobe.rpc.NodeEndpoint
 
 /** 一次定向 RPC 健康调用的结果。 */
-public class HealthRpcResult {
-    public let metrics: ?HealthMetrics
-    public let error: String
-    public let timedOut: Bool
-    public let latencyMs: Float64
+protected class HealthRpcResult {
+    protected let metrics: ?HealthMetrics
+    protected let error: String
+    protected let timedOut: Bool
+    protected let latencyMs: Float64
 
-    public init(metrics: ?HealthMetrics, error: String, timedOut: Bool, latencyMs: Float64) {
+    protected init(metrics: ?HealthMetrics, error: String, timedOut: Bool, latencyMs: Float64) {
         this.metrics = metrics
         this.error = error
         this.timedOut = timedOut
@@ -37,7 +37,7 @@ public class HealthRpcResult {
 }
 
 /** 可注入的定向健康调用抽象；用例返回预置结果，不启动真实端口。 */
-public interface HealthRpcTransport {
+protected interface HealthRpcTransport {
     func call(target: NodeEndpoint, timeoutMs: Int64): HealthRpcResult
 }
 
@@ -47,8 +47,8 @@ public interface HealthRpcTransport {
  *
  * 服务端 `RPCSkeleton` 同时登记 `'*'` 版本，因此这里固定用 `version='*'`。
  */
-public class FNetHealthRpcTransport <: HealthRpcTransport {
-    public init() {}
+protected class FNetHealthRpcTransport <: HealthRpcTransport {
+    protected init() {}
 
     public func call(target: NodeEndpoint, timeoutMs: Int64): HealthRpcResult {
         let start = MonoTime.now()
@@ -84,7 +84,7 @@ public class FNetHealthRpcTransport <: HealthRpcTransport {
 }
 
 /** 把 RPC 响应映射为探针结果；`ERROR`/超时/非法 RESP 都收敛为 `error`。 */
-public func interpretHealthResponse(response: ?Message, latencyMs: Float64): HealthRpcResult {
+protected func interpretHealthResponse(response: ?Message, latencyMs: Float64): HealthRpcResult {
     match (response) {
         case None => HealthRpcResult(None, 'RPC 调用超时', true, latencyMs)
         case Some(message) =>

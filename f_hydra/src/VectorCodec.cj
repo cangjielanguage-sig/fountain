@@ -153,10 +153,7 @@ public class VectorCodec {
         var start: Int64 = 0
         while(start < Int64(vectors.size)){
             let end = minOf(Int64(vectors.size), start + rowsPerPart)
-            let slice = ArrayList<Array<Float64>>()
-            for(index in start..end){
-                slice.add(vectors[index])
-            }
+            let slice = ArrayList<Array<Float64>>(vectors[start..end])
             parts.add(encodeColbert(slice.toArray()))
             start = end
         }

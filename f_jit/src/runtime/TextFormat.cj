@@ -17,6 +17,7 @@ package fountain::f_jit.runtime
 
 //
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import std.math.numeric.BigInt
 import std.regex.Regex
 import std.math.numeric.Decimal
@@ -322,34 +323,37 @@ public class TextFormat {
     public static func dateTime(v: DateTime): String {
         let l = v.inLocal()
         let offSec = l.zoneOffset.toSeconds()
-        var out = pad4(l.year) + '-' + pad2(l.month.toInteger()) + '-' + pad2(l.dayOfMonth)
-        out = out + 'T' + pad2(l.hour) + ':' + pad2(l.minute) + ':' + pad2(l.second)
-        out = out + '.' + pad9(l.nanosecond)
-        out + offsetText(offSec)
+        let out = StringGenerator()
+        out.append(pad4(l.year)).append(r'-').append(pad2(l.month.toInteger())).append(r'-').append(pad2(l.dayOfMonth))
+        out.append(r'T').append(pad2(l.hour)).append(r':').append(pad2(l.minute)).append(r':').append(pad2(l.second))
+        out.append(r'.').append(pad9(l.nanosecond))
+        out.append(offsetText(offSec))
+        out.toString()
     }
 
     /** Range → `{start}..{end}` / `{start}..={end}`；`step ≠ 1` 附加 ` : {step}`（§11.9）。 */
     public static func range(v: Range<Int64>): String {
-        var out = v.start.toString() + (if (v.isClosed) { '..=' } else { '..' }) + v.end.toString()
+        let out = StringGenerator()
+        out.append(v.start).append(if (v.isClosed) { '..=' } else { '..' }).append(v.end)
         if (v.step != 1) {
-            out = out + ' : ' + v.step.toString()
+            out.append(" : ").append(v.step)
         }
-        out
+        out.toString()
     }
 
     /** Regex → `/pattern/flags`（flags 按规范序 `i m u` 拼接，v0.18.18）。 */
     public static func regex(v: JitRegex): String {
-        var flags = ''
+        let flags = StringGenerator()
         if ((v.flags & 0x01u8) != 0u8) {
-            flags = flags + 'i'
+            flags.append(r'i')
         }
         if ((v.flags & 0x02u8) != 0u8) {
-            flags = flags + 'm'
+            flags.append(r'm')
         }
         if ((v.flags & 0x04u8) != 0u8) {
-            flags = flags + 'u'
+            flags.append(r'u')
         }
-        '/' + v.re.string() + '/' + flags
+        '/' + v.re.string() + '/' + flags.toString()
     }
 
     public static func pad2(v: Int64): String {
@@ -365,15 +369,15 @@ public class TextFormat {
             // ISO 8601 扩展年份（前导 `+`；仅值域两端折算后可发生）
             '+' + v.toString()
         } else if (v < 1000) {
-            var p = ''
+            let p = StringGenerator()
             var t = v
             if (t < 100) {
-                p = p + '0'
+                p.append(r'0')
             }
             if (t < 10) {
-                p = p + '0'
+                p.append(r'0')
             }
-            '0' + p + v.toString()
+            '0' + p.toString() + v.toString()
         } else {
             v.toString()
         }
@@ -381,13 +385,13 @@ public class TextFormat {
 
     public static func pad9(v: Int64): String {
         let s = v.toString()
-        var pad = ''
+        let pad = StringGenerator()
         var i = Int64(s.size)
         while (i < 9) {
-            pad = pad + '0'
+            pad.append(r'0')
             i = i + 1
         }
-        pad + s
+        pad.toString() + s
     }
 
     /** 秒偏移 → `Z` / `±HH:MM`。 */

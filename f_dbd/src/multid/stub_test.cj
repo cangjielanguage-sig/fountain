@@ -16,7 +16,7 @@ limitations under the License.
 package fountain::f_dbd.multid
 
 import std.net.{IPSocketAddress, TcpServerSocket}
-import std.sync.AtomicInt64
+import std.sync.{AtomicBool, AtomicInt64}
 import fountain::f_data.DataAny
 import fountain::f_net.server.Server
 import fountain::f_protocol.default.*
@@ -30,10 +30,14 @@ import fountain::f_dbd.common.UpdateResultPayload
 class MultiStub {
     private let server: Server<DataAny>
     private let hits = AtomicInt64(0)
+    private let closed = AtomicBool(false)
     let port: UInt16
 
-    init(respond!: Bool = true) {
-        let p = freePortOf()
+    init(respond!: Bool = true, port!: ?UInt16 = None) {
+        let p = match (port) {
+            case Some(value) => value
+            case None => freePortOf()
+        }
         this.port = p
         this.server = Server<DataAny>(bindAt: p, checkDuration: Duration.second * 30, checker: {=> Message.ping()})
         spawn {
@@ -59,6 +63,9 @@ class MultiStub {
     }
 
     func close(): Unit {
+        if (closed.swap(true)) {
+            return
+        }
         server.close()
     }
 }

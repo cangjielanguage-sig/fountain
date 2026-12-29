@@ -524,14 +524,14 @@ internal func fnDollarFixed(ev: Evaluator, args: Array<Expr>, dollar: Bool): Cal
 }
 
 private func zeros(count: Int64): String {
-    var out = ""
-    for (_ in 0..count) {
-        out += "0"
-    }
     if (count == 0) {
-        out = "0"
+        return "0"
     }
-    out
+    let out = StringGenerator()
+    for (_ in 0..count) {
+        out.append(r'0')
+    }
+    out.toString()
 }
 
 internal func fnWideAsc(ev: Evaluator, args: Array<Expr>): CalcValue {

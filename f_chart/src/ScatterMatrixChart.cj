@@ -107,9 +107,7 @@ public class ScatterMatrixChart <: Chart {
 
         let allRows = ArrayList<Array<Float64>>()
         for (item in series) {
-            for (row in item.rows) {
-                allRows.add(row)
-            }
+                allRows.add(all: item.rows)
         }
         let ranges = ArrayList<Array<Float64>>()
         for (index in 0..variableCount) {

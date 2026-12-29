@@ -69,9 +69,7 @@ public class InsnDecoder {
             rejectFormat('指令操作数被截断: 0x${hex2(op)} 需 ${info.len} 字节, 余 ${code.size - off} 字节')
         }
         let operands = Array<UInt8>(opsLen, repeat: 0u8)
-        for (i in 0..opsLen) {
-            operands[i] = code[off + 1 + i]
-        }
+        code.copyTo(operands, off + 1, 0, opsLen)
         DecodedInsn(op, info.len, operands)
     }
 

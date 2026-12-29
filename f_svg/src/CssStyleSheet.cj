@@ -572,7 +572,7 @@ private func splitCssSelectorList(tokens: Array<CssToken>, start: Int64, end: In
     if (tail.size > 0) {
         segments.add(tail)
     }
-    segments.toArray()
+    segments.unsafeData()
 }
 
 /** 拼接 token 原文；注释已由词法器丢弃，空白保持。 */

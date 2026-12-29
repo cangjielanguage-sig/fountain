@@ -1,0 +1,16 @@
+# 性能探针骨架：复制到 .autocode/perf/<name>/ 后改依赖与 src/bench.cj。
+# 注意：cjpm 默认 -O0，正式测量用 -O2（cjc -O2 ... 或临时选项），不要提交这份 cjpm.toml。
+[dependencies]
+  # "fountain::f_xxx" = {path = "../../../f_xxx"}
+
+[package]
+  cjc-version = "1.2.0"
+  name = "probe"
+  output-type = "executable"
+  src-dir = "src"
+
+[target.x86_64-unknown-linux-gnu]
+  compile-option = "--dy-std -ldl"
+  override-compile-option = "--dy-std -ldl"
+[target.x86_64-unknown-linux-gnu.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]

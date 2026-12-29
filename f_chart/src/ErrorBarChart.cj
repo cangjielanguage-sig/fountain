@@ -68,9 +68,7 @@ public class ErrorBarChart <: Chart {
 
         let continuous = config.xAxis.axisType != "category"
         let categoryLabels = ArrayList<String>()
-        for (label in config.xAxis.labels) {
-            categoryLabels.add(label)
-        }
+            categoryLabels.add(all: config.xAxis.labels)
         let points = ArrayList<ErrorBarPoint>()
         var index = 0
         for (item in items) {

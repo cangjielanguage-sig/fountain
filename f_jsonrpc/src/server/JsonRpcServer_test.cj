@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jsonrpc.server
 
+
 import std.collection.ArrayList
 import std.time.MonoTime
 import std.sync.AtomicBool
@@ -27,9 +28,7 @@ import fountain::f_mvc.MVCConfig
 class JsonRpcServer_test {
     static func arr(values: Array<JsonValue>): JsonArray {
         let list = ArrayList<JsonValue>()
-        for (v in values) {
-            list.add(v)
-        }
+            list.add(all: values)
         JsonArray(list: list)
     }
 
@@ -141,8 +140,8 @@ class JsonRpcServer_test {
     @TestCase
     public func testBatchMixedNotifications(): Unit {
         let body = '[{"jsonrpc":"2.0","id":1,"method":"ping"},' +
-            '{"jsonrpc":"2.0","method":"ping"},' +
-            '{"jsonrpc":"2.0","id":3,"method":"ping"}]'
+                '{"jsonrpc":"2.0","method":"ping"},' +
+                '{"jsonrpc":"2.0","id":3,"method":"ping"}]'
         let result = pingServer().handle(text(body), ctx: JsonRpcContext())
         let arr = parse(result.getOrThrow()).asArray()
         @Assert(2, arr.size)
@@ -171,8 +170,8 @@ class JsonRpcServer_test {
             .addMethod(JsonRpcMethodMeta(name: 'ping', handler: {_, _ => JsonString('pong')}))
             .build()
         let body = '[{"jsonrpc":"2.0","id":1,"method":"ping"},' +
-            '{"jsonrpc":"2.0","id":2,"method":"ping"},' +
-            '{"jsonrpc":"2.0","id":3,"method":"ping"}]'
+                '{"jsonrpc":"2.0","id":2,"method":"ping"},' +
+                '{"jsonrpc":"2.0","id":3,"method":"ping"}]'
         let value = parse(server.handle(text(body), ctx: JsonRpcContext()).getOrThrow())
         @Assert(-32003, value.asObject()['error'].asObject()['code'].asInt().toInt64())
     }

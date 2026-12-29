@@ -25,9 +25,7 @@ class FakeByteSource <: ByteSource {
     public var timeouts: ArrayList<Int64> = ArrayList<Int64>()
 
     public init(values: Array<UInt8>) {
-        for (value in values) {
-            bytes.add(value)
-        }
+            bytes.add(all: values)
     }
 
     public func read(timeoutMs: Int64): Option<UInt8> {

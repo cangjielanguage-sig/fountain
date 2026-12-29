@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_email.model
 
+
+import fountain::f_base.*
 import cangjie_tpc::charset4cj.charset.encoding.Charset
 
 /**
@@ -135,7 +137,7 @@ public class ContentType <: ToString {
         var inQuote = false
         var escaped = false
         var depth = 0
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         var i = 0
         while (i < bytes.size) {
             let b = bytes[i]

@@ -152,17 +152,19 @@ protected class ConsumeService <: BackupStateSource {
      * 第一行 `#\t节点\t生成时间`；其后每个 `(topic, group)` 一行 `R` 记录。
      * 无订阅组的主题输出一行 group 为空的记录。`groupsOf(topic)` 由调用方提供。
      */
-    func stats(topic: String, nodeIndex: Int64, groupsOf: (String) -> Array<String>): String {
-        let topics = ArrayList<String>()
+    protected exclave func stats(topic: String @ local!, nodeIndex: Int64,
+        groupsOf: (String @ local!) -> Array<String> @ local!): String @ local! {
+        let topics: ArrayList<String> @ local! = ArrayList<String>() @ local!
         if (topic.isEmpty()) {
             for (name in queues.localTopics()) {
-                topics.add(name)
+                let localName: String @ local! = String(name) @ local!
+                topics.add(localName)
             }
         } else if (queues.localQueues(topic).size > 0) {
             topics.add(topic)
         }
 
-        let out = StringBuilder()
+        let out: StringBuilder @ local! = StringBuilder() @ local!
         out.append("#\t${nodeIndex}\t${now().toUnixTimeStamp().toMilliseconds()}\n")
         out.append("#\ttopic\tgroup\tqueueNum\tdelaying\tbacklog\tlagMs\tdelivered\tacked\tredelivered\t" +
             "deadLettered\tskippedUnreadable\tskippedNoMatch\tskippedUnsupported\n")
@@ -170,13 +172,13 @@ protected class ConsumeService <: BackupStateSource {
             let locals = queues.localQueues(name)
             let queueNum = queues.queueNumOf(name)
             let delayingMs = queues.delayingOf(name)
-            let groups = groupsOf(name)
+            let groups: Array<String> @ local! = groupsOf(name)
             if (groups.size == 0) {
                 out.append("R\t${name}\t\t${queueNum}\t${delayingMs}\t0\t0\t0\t0\t0\t0\t0\t0\t0\n")
                 continue
             }
             // 单趟扫描：每个队列只顺序读一遍，按各组位点分桶计数（A62）
-            let backlog = HashMap<String, Int64>()
+            let backlog: HashMap<String, Int64> @ local! = HashMap<String, Int64>() @ local!
             let oldest = HashMap<String, DateTime>()
             for (group in groups) {
                 backlog.add(group, 0)
@@ -215,7 +217,8 @@ protected class ConsumeService <: BackupStateSource {
                         // 位点在尾段之后：该组没有积压
                         case None => LogPosition(Int64.Max, 0)
                     }
-                    starts.add(group, from)
+                    let key: String = "${group}"
+                    starts.add(key, from)
                     if (before(from, minStart)) {
                         minStart = from
                     }
@@ -238,14 +241,15 @@ protected class ConsumeService <: BackupStateSource {
                             case None => break
                             case Some(item) =>
                                 for (group in groups) {
-                                    let start = starts.get(group).getOrThrow()
+                                    let key: String = "${group}"
+                                    let start = starts.get(key).getOrThrow()
                                     if (before(current, start)) {
                                         continue
                                     }
                                     backlog.add(group, backlog.get(group).getOrThrow() + 1)
-                                    if (oldest.get(group).isNone()) {
+                                    if (oldest.get(key).isNone()) {
                                         match (MQMessageRecord.publishTime(item[0])) {
-                                            case Some(published) => oldest.add(group, published)
+                                            case Some(published) => oldest.add(key, published)
                                             case None => ()
                                         }
                                     }
@@ -261,7 +265,8 @@ protected class ConsumeService <: BackupStateSource {
                 }
             }
             for (group in groups) {
-                let lagMs = match (oldest.get(group)) {
+                let key: String = "${group}"
+                let lagMs = match (oldest.get(key)) {
                     // 旧版本按本地时区写入的 id 会被解释成未来时刻，负滞后没有意义，钳到 0（A02）
                     case Some(published) =>
                         let lag = (now() - published).toMilliseconds()

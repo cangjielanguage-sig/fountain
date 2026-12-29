@@ -607,6 +607,28 @@ let _ = supervisor.unregister('adhoc')                                        //
 | 存储不可用 | 启动不中断：`LoomBootstrap.startup(...)` 返回 `restoreFailed=true`，路由表为空但流程服务可用 |
 | 关闭态 | 零开销：不注册、不选路、不产生额外模型调用 |
 
+### 执行上下文、取消与工具授权（vHarness 机制）
+
+参考 vHarness，loom 的执行运行态从进程级静态变量迁到每次执行的上下文，并补齐失败收敛、超时吊销、工具授权与流程定义版本（完整说明见 `doc/loom.md`、`doc/spec/vharness/`）：
+
+```cangjie
+// 异步执行：取消走句柄，配额与观察者可选
+let handle = LoomRunner().runHandle(plan, host, start,
+    limits: LoomExecutionLimits(maxLlmCalls: 8, maxToolCalls: 16),
+    observer: Some(observer))
+handle.execution.cancel()
+let event = handle.wait(timeoutMs: 5000)   // 超时返回 None；不带参数则无限等待
+```
+
+| 能力 | 语义 |
+|---|---|
+| 每执行上下文 | 每次 `run*` / `runHandle` 创建 `LoomExecution`（host、步骤输出、技能/人格快照、对话历史、工具白名单、配额、`epoch`）；`LoomExecutionContext.enter` / `exit` 绑定执行线程，支持并发与嵌套；`JitTicktockTask.create(..., host: Some(host))` 同样建立独立上下文；无执行帧时回落到旧的 `LoomHostApi.bind` 槽位 |
+| 超时与取消 | `LoomRunner.run` / `runCompiled`、`LoomService.executeNow` 支持 `timeoutMs`，到点有界返回并抛 `loom flow timeout: <name> after Nms`；`LoomTimeout.call(action, timeoutMs, token: ...)` 超时取消传入的 `LoomCancelToken`；`MemoryRecorderTask.recordWithTimeout` / `recordWithToken`；取消是协作式的，已进入外部 I/O 的步骤返回后在检查点丢弃结果（计入 `droppedLate`） |
+| 失败收敛 | 步骤失败或取消沿出边把后继记为 `blocked` 不执行，事件仍发出以结算汇聚屏障；`parallel: true` 分支异常不再让 `waiter.get()` 永久阻塞 |
+| 工具白名单与配额 | `LoomFlow.tools` / `mcps` 任一非空即启用检查：`confirmFlow` 先用 `ToolScope.verifyPlanNames` 拒绝白名单外步骤，运行时 `callTool` 拒绝白名单外调用；每次调用经 `LoomExecution.authorizeTool` → `claimTool` 发放一次性 `LoomActionCap`；`LoomExecutionLimits(maxLlmCalls!, maxToolCalls!)`（默认 `-1` 不限）在调用宿主前 fail-closed；`LLMToolLoop.run(..., guard: Some(guard))` 可接 `ToolLoopGuard` |
+| 流程定义版本 | `LoomFlow.version` 每次成功写入 +1（进程内计数）；`LoomRegistry` 先成功写 store 再发布内存，`get` / `compiledFlows` 返回深拷贝；`LoomService.execute` 对同名已 `compiled` 流程默认抛错（`overwrite: true` 覆盖）；`executeNowIf(name, version, ...)` 原子校验存在 / `compiled` / 版本；`Supervisor` 按登记版本路由，陈旧路由自动摘除 |
+| 定时任务与观测 | 定时任务重入守卫（上一轮未结束则跳过并 warn）；可选 `observer: Some(observer)` 在流程结束时收到 `LoomExecutionSummary`；`LoomWiring.reset()` 清理装配与 legacy 绑定 |
+
 ---
 
 ## 经验 → 技能演进
@@ -830,6 +852,8 @@ cjpm test                 # 真库用例连得上就跑，连不上打印 SKIP �
 | `doc/dev-env.md` | 开发环境与依赖 |
 | `doc/todo.md` | 未实现项 |
 | `doc/spec/add-loom-supervisor/` | 流程路由的规格副本（proposal / spec / design / tasks） |
+| `doc/spec/vharness/` | loom 异步执行安全（上下文隔离、取消/超时、工具授权、定义版本）的规格副本 |
+| `doc/vharness/` | vHarness 论文笔记、原文 PDF 与 loom 改进方案 |
 
 ---
 
@@ -907,18 +931,19 @@ cjpm test                 # 真库用例连得上就跑，连不上打印 SKIP �
 - `EvalCase`：`let expected: ArrayList<String>`、`isNegative`（func）、`let topic: String`
 - `EvalReport`：`let hitAt1: Int64`、`let hitAtK: Int64`、`let misses: ArrayList<String>`、`mrr`（func）、`ndcg`（func）、`let ndcgSum: Float64`、`let negativePassed: Int64`、`negativeRate`（func）、`let negativeTotal: Int64`、`recallAt1`（func）、`recallAtK`（func）、`let reciprocalSum: Float64`、`render`（func）、`let topics: ArrayList<TopicStat>`、`let total: Int64`
 - `EvolutionDecision`：`let reason: String`、`let shouldEvolve: Bool`
-- `EvolutionInput`：`let successes: ArrayList<ExperienceItem>`
+- `EvolutionInput`：`let successes: ArrayList<ExperienceItem>`、`let failures: ArrayList<ExperienceItem>`
 - `EvolutionLeases`：`byName`（func）
 - `EvolutionSkillState`：`lastEvolvedAt`（let）、`lastGatePassed`（let）
 - `EvolutionStateStores`：`byName`（func）
 - `EvolutionStores`：`byName`（func）
 - `ExperienceExtractor`：`func extract(jsonobj: JsonObject, overwriter: (String, String) -> Unit): Unit`、`prop systemPrompts: String`、`prop userPrompts: String`
+- `ExperienceItem`：`let id: Int64`、`let content: String`、`let at: Int64`、`let source: String`
 - `FEmailTransport`：`close`（func）、`receive`（func）
 - `FStoreEvolutionLease`：`ensure`（func）
 - `FStoreEvolutionStateStore`：`lastRunAt`（func）、`markKnowledge`（func）、`markRun`（func）、`save`（func）
 - `FStoreEvolutionStore`：`bySkill`（func）、`save`（func）
 - `FStoreLoomStore`：`save`（func）
-- `FlowPlan`：`var notes: String =`、`round`（var）、`toJson`（func）
+- `FlowPlan`：`var notes: String =`、`round`（var）、`step`（func）、`toJson`（func）
 - `FunctionCall`：`let function: Function = Function()`、`hashCode`（func）
 - `FunctionMediator`：`definition`（func）、`getDefinitions`（func）
 - `FunctionMeta`：`let callee: (JsonObject) -> FunctionResult`、`let definition: JsonObject`
@@ -934,7 +959,7 @@ cjpm test                 # 真库用例连得上就跑，连不上打印 SKIP �
 - `InboundMessage`：`let attachments: ArrayList<InboundAttachment>`、`let from: String`、`let receivedAt: String`、`let subject: String`、`let unread: Bool`
 - `IndividualityExtractor`：`func extract(jsonobj: JsonObject, overwriter: (String, String) -> Unit)`、`prop systemPrompts: String`、`prop userPrompts: String`
 - `JitTicktockTask`：`create`（func）
-- `Knowledge`：`let codeLang!: String =`、`let embedding!: Array<Float64>`、`let entire!: Bool = false`、`let md5!: String =`
+- `Knowledge`：`let codeLang!: String =`、`let embedding!: Array<Float64>`、`let entire!: Bool = false`、`let md5!: String =`、`let source!: String = ''`
 - `KnowledgeChunker`：`split`（func）
 - `KnowledgeEntity`：`queryConf`（func）、`func save(knowledgeSaver!: (Knowledge) -> Unit): ArrayList<String>`
 - `KnowledgeIndexRebuilder`：`rebuild`（func）、`rebuildAll`（func）
@@ -944,7 +969,7 @@ cjpm test                 # 真库用例连得上就跑，连不上打印 SKIP �
 - `LLMCandidateProvider`：`setSupplier`（func）
 - `LLMConf`：`prop conf: HashMap<String, String>`、`prop isPlaceholder: Bool`、`option`（func）、`optionBool`（func）、`optionInt`（func）、`setConf`（func）、`prop streamable: Bool`、`prop tokenThreshold: Int64`
 - `LLMConfCodec`：`fromColumn`（func）、`toColumn`（func）
-- `LLMConfServiceImpl`：`clear`（func）、`findById`（func）、`func listEnabled(): ArrayList<LLMConf>`、`save`（func）
+- `LLMConfServiceImpl`：`clear`（func）、`findById`（func）、`func listEnabled(): ArrayList<LLMConf>`、`save`（func）、`update`（func）
 - `LLMConfView`：`let actualLlmName: String`、`let alwaysThinking: Bool`、`let auth: String`、`llmUrl`（let）、`let provider: String`、`let temperature: Float64`、`let weight: Int64`
 - `LLMConfig`：`a2aEnabled`（func）、`channelSendRoots`（func）、`channelsJson`（func）、`getBalanceLowThreshold`（func）、`getConfRefreshInterval`（func）、`getConfSource`（func）、`getCooldownDuration`（func）、`getEmbeddingRetries`（func）、`getEmbeddingTimeoutMs`（func）、`getEmbeddingUrl`（func）、`getFailureThreshold`（func）、`static func getFaithfulMemoryPath(): Path`、`getFetchMaxBytes`（func）、`static func getFileSandboxPath(): Path`、`getIndexRebuildNamespace`（func）、`getIndexRebuildUserId`（func）、`static func getLLMAccessTryingCount(): Int64`、`static func getLLMAccessTryingElapsed(): Duration`、`getLoadBalanceAlgo`（func）、`static func getMakingMemory(): Bool`、`getMemoryUserId`（func）、`getPrunerLlmName`（func）、`getStreamIdleTimeout`（func）、`getStreamMaxLineBytes`（func）、`static func getSummarisingActionKind(): String`、`getSummarisingLlmName`（func）、`static func getSummarisingModel(): String`、`getToolResultMaxBytes`（func）、`isAuto`（func）、`isDatabaseEnabled`（func）、`isIndexRebuildEnabled`（func）、`loomOnNoUsable`（func）、`supervisorEnabled`（func）
 - `LLMConfs`：`holder`（func）、`isConfigured`（func）、`setHolder`（func）
@@ -954,22 +979,32 @@ cjpm test                 # 真库用例连得上就跑，连不上打印 SKIP �
 - `LLMHooks`：`let onRetryableFailure: (Int64) -> Unit`、`let onSuccess: (Int64) -> Unit`
 - `LLMToolParams`：`func addFunction(function: FunctionCall): Unit`、`addFunctions`（func）
 - `LoomA2a`：`defaultCard`（func）、`server`（func）、`startIfEnabled`（func）
+- `LoomActionCap`：`let argsJson: String`、`let epoch: Int64`、`let executionId: Int64`、`let tool: String`
 - `LoomAgent`：`compile`（func）
 - `LoomBootstrap`：`storeFor`（func）
+- `LoomCancelToken`：`cancel`（func）、`isCancelled`（func）
 - `LoomCharacterScope`：`install`（func）
 - `LoomCompiler`：`compileStep`（func）、`compileSteps`（func）、`jitSourceOf`（func）、`llmSourceOf`（func）、`toolSourceOf`（func）
 - `LoomContextLog`：`MAX_TURNS`（let）、`begin`（func）、`clear`（func）、`isActive`（func）、`snapshot`（func）
-- `LoomFlow`：`mark`（func）、`var planJson: String =`、`var questionsJson: String =`、`var round: Int64 = 0`
+- `LoomExecution`：`let allowedTools: ?HashSet<String>`、`authorizeTool`（func）、`beginLog`（func）、`cancel`（func）、`checkAndCountLlm`（func）、`claimTool`（func）、`closeLog`（func）、`droppedLateCount`（func）、`epoch`（func）、`firstError`（func）、`let flowName: String`、`isBlocked`（func）、`isCancelled`（func）、`isLogActive`（func）、`isToolAllowed`（func）、`let limits: LoomExecutionLimits`、`llmCallCount`（func）、`markBlocked`（func）、`markStep`（func）、`noteDroppedLate`（func）、`let observer: ?LoomExecutionObserver`、`outputOf`（func）、`recordFailure`（func）、`recordOutput`（func）、`recordTurn`（func）、`snapshotOutputs`（func）、`snapshotTurns`（func）、`stepState`（func）、`toolCallCount`（func）
+- `LoomExecutionContext`：`currentEpoch`（func）、`currentExecution`（func）、`enter`（func）、`exit`（func）
+- `LoomExecutionHandle`：`cancel`（func）、`let execution: LoomExecution`、`isDone`（func）、`wait`（func）
+- `LoomExecutionLimits`：`let maxLlmCalls: Int64`、`let maxToolCalls: Int64`
+- `LoomExecutionObserver`：`onComplete(summary: LoomExecutionSummary)`（func）
+- `LoomExecutionSummary`：`let droppedLate: Int64`、`let errorMessage: String`、`let executionId: Int64`、`let flowName: String`、`let llmCalls: Int64`、`let outcome: String`、`let toolCalls: Int64`
+- `LoomFlow`：`mark`（func）、`var planJson: String =`、`var questionsJson: String =`、`var round: Int64 = 0`、`var version: Int64 = 0`
 - `LoomHostApi`：`bind`（func）、`callLlm`（func）、`callStore`（func）、`callTool`（func）、`clearPersona`（func）、`clearSkills`（func）、`currentPersonaText`（func）、`currentSkillsText`（func）、`installStore`（func）、`render`（func）、`resetStore`（func）、`setPersona`（func）、`setSkills`（func）、`taskEvent`（func）、`unbind`（func）、`valueOf`（func）
 - `LoomJitBridge`：`install`（func）
 - `LoomMemoryExtractor`：`extract`（func）
 - `LoomMemoryPolicy`：`effective`（func）、`install`（func）
 - `LoomProgram`：`stepCount`（prop）
 - `LoomRegistry`：`compiledFlows`（func）、`restore`（func）、`size`（func）
+- `LoomStore`：`get`（func）、`list`（func）、`remove`（func）、`save`（func）
 - `LoomRequest`：`answers`（let）、`let dryRun: Bool`、`onUnresolved`（let）
 - `LoomResult`：`needsClarification`（prop）、`let planJson: String`
-- `LoomRunner`：`runCompiled`（func）、`topologicalOrder`（func）
+- `LoomRunner`：`runCompiled`（func）、`runHandle`（func）、`topologicalOrder`（func）
 - `LoomSchedules`：`install`（func）
+- `LoomService`：`executeNowIf`（func）
 - `LoomServices`：`currentHost`（func）、`install`（func）、`installHost`（func）
 - `LoomStatus`：`valid`（func）
 - `LoomWiring`：`evolutionOwner`（func）、`lastReload`（func）
@@ -981,7 +1016,7 @@ cjpm test                 # 真库用例连得上就跑，连不上打印 SKIP �
 - `MemoryKinds`：`static let DOC =`、`EXPERIENCE`（let）、`EXPERIENCE_FAILED`（let）、`static let FACT =`、`static let KNOWLEDGE =`、`static let NOTE =`、`static let PREFERENCE =`、`static let SESSION =`、`static let TASK =`、`attach`（func）、`predefined`（func）、`resetForTest`（func）、`seed`（func）、`weightOf`（func）
 - `MemoryLoomStore`：`save`（func）
 - `MemoryQuery`：`let kinds: Array<String>`、`let namespaces: Array<String>`、`rerank`（let）
-- `MemoryRecorderTask`：`recordWithTimeout`（func）
+- `MemoryRecorderTask`：`recordWithTimeout`（func）、`recordWithToken`（func）
 - `MemoryRepositoryAdapter`：`colbert`（func）、`searchDense`（func）、`searchSparse`（func）、`upsertColbert`（func）、`upsertSparse`（func）
 - `ModelCapabilities`：`blocksTemperature`（func）、`resolve`（func）
 - `ModelNames`：`isFlash`（func）
@@ -1019,7 +1054,7 @@ cjpm test                 # 真库用例连得上就跑，连不上打印 SKIP �
 - `RetrievalEval`：`defaultDir`（func）、`evaluate`（func）、`readCases`（func）、`readCorpus`（func）
 - `RetrievalEvalRunner`：`loadCorpus`（func）、`titleToId`（func）
 - `RetrievalScoring`：`LEXICAL_CAP`（let）、`LEXICAL_WEIGHT`（let）、`MEMORY_DENSE_WEIGHT`（let）、`MEMORY_SPARSE_WEIGHT`（let）、`RERANK_CONTENT_WEIGHT`（let）、`RERANK_TITLE_WEIGHT`（let）、`fuseKnowledge`（func）、`fuseMemory`（func）、`rerank`（func）
-- `SendReceipt`：`let error: String`、`let messageId: String`、`let ok: Bool`、`success`（func）
+- `SendReceipt`：`let error: String`、`let messageId: String`、`let ok: Bool`、`failure`（func）、`success`（func）
 - `SignUtil`：`hmacSha256`（func）、`hmacSha256Hex`（func）、`sha256Hex`（func）、`utcDate`（func）、`utcDateTime`（func）
 - `SiliconFlowBalanceQuerier`：`prop provider: String`
 - `SiliconFlowDialect`：`decorate`（func）、`endpoint`（func）、`headers`（func）、`prop provider: String`
@@ -1060,9 +1095,9 @@ cjpm test                 # 真库用例连得上就跑，连不上打印 SKIP �
 - `TodoFunction`：`func addTodo(param: TodoSavingParam): FunctionResult`、`func todoList(param: TodoListParam): FunctionResult`、`func updateStatus(param: TodoStatusParam): FunctionResult`
 - `ToolCallMessage`：`func addFunctionCall(id!: String, toolType!: ToolType, name!: String, arguments!: String)`、`addToolCall`（func）
 - `ToolCatalog`：`entries`（func）
-- `ToolScope`：`check`（func）、`verifyPlan`（func）
+- `ToolScope`：`check`（func）、`parseWhitelist`（func）、`verifyPlan`（func）、`verifyPlanNames`（func）
 - `TopicStat`：`let hitAt1: Int64`、`let hitAtK: Int64`、`mrr`（func）、`ndcg`（func）、`let ndcgSum: Float64`、`recallAt1`（func）、`recallAtK`（func）、`let reciprocalSum: Float64`、`let topic: String`、`let total: Int64`
-- `VectorMath`：`cosine`（func）
+- `VectorMath`：`cosine`（func）、`literal`（func）
 - `VolcSigner`：`headers`（func）
 - `VolcengineBalanceQuerier`：`provider`（prop）
 - `VolcengineDialect`：`decorate`（func）、`endpoint`（func）、`headers`（func）、`prop provider: String`

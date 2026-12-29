@@ -19,7 +19,7 @@ import std.posix.isatty
 import fountain::f_probe.{ProbeErrorCode, ProbeException}
 
 /** 标准输出是否为交互式终端。 */
-public interface TtyDetector {
+protected interface TtyDetector {
     func isTty(): Bool
 }
 
@@ -27,8 +27,8 @@ public interface TtyDetector {
 private const STDOUT_FILENO: Int32 = 1
 
 /** 生产实现：直接问 POSIX，不依赖任何 TUI 库。 */
-public class StdTtyDetector <: TtyDetector {
-    public init() {}
+protected class StdTtyDetector <: TtyDetector {
+    protected init() {}
 
     public func isTty(): Bool {
         isatty(STDOUT_FILENO)
@@ -41,7 +41,7 @@ public class StdTtyDetector <: TtyDetector {
  * 非 TTY 不能得到可用的 raw mode，直接报错并把用户引向 `resident`，
  * 避免在重定向/CI 环境里输出一堆控制序列。
  */
-public func requireTty(detector: TtyDetector): Unit {
+protected func requireTty(detector: TtyDetector): Unit {
     if (!detector.isTty()) {
         throw ProbeException(ProbeErrorCode.CONFIG,
             "标准输出不是 TTY，无法启动 TUI；请改用 `fprobe supervisor resident`")

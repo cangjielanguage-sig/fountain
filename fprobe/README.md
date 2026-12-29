@@ -114,6 +114,52 @@ supervisor 未指定任何节点时默认访问 `localhost:12323`，因此本机
   --probe_alarmRules='[{"name":"cpu-high","kind":"cpu","path":"$.usagePercent","op":"gt","threshold":85,"forSeconds":60,"level":"warning"}]'
 ```
 
+## local mode 与 `cjLocalRegionMaxSize`
+
+本模块在 `cjpm.toml` 的 `compile-option` 中开启 `--experimental --enable-local-mode`。**只对非 Copyable 对象使用 local mode**：`Int64`、`Bool`、`Float64`、`UInt8`、`Rune`、`Unit` 等基本类型不标注 `@ local!`；`String`、`Array<T>`、`ArrayList`/`HashMap`/`HashSet`、`StringBuilder` 与模块内类实例在可本地化调用链中的形参、返回类型和局部变量使用 `@ local!` / `@ local?`（内部返回使用 `exclave`），创建点使用 `@ local!`，随函数返回整块释放，不进入 GC 堆。
+
+已落地的对象级改造（均为非基本类型）：
+
+- `collect/MetricProjection.cj`：`Aggregation.aggregate(values @ local?)` 接受 local `Array<Float64>`；`collectValues` 为 `exclave`，用 local `ArrayList<Float64>` 收集后直接 `toArray()` 返回 local `Array<Float64>`。
+- `collect/proc/CpuProbe.cj`：`parseAggregate` 的聚合 `ArrayList<Int64>` 为 local；其余探针文件只补全基本类型局部声明，无对象级改动。
+- `llm/PromptBuilder.cj`：`joinNumbers` / `joinLines` 为 `exclave`，用 local `StringBuilder` 直接返回 local `String`；公开 `build` 在堆返回边界复制一次。
+- `llm/AdviceParser.cj`：`stripFence` 为 `exclave`，用 local `StringBuilder` 构造正文并直接返回 local `String`；公开 `parse` 在堆入口单点复制。
+- `alarm/AlarmEvent.cj`：`format` 保持堆返回，内部 `formatLocal` 用 local `StringBuilder` 直接返回 local `String`；`channel/EmailAlarmChannel.cj` 的 `renderHtml` / `escapeHtml` 同样用 local `StringBuilder` 直接返回本地结果，调用方在发送/堆字段边界复制。
+- `report/ReportBuilder.cj`：`build` 用堆 `html` / `text` `ArrayList<String>` 收集段落，`countAlarms`（local `Array<Int64>`）、`joinLines`、`escape`（local `StringBuilder` 逐 Rune 转义）直接返回 local 结果，写入 `ReportDraft` 堆字段时单点复制。
+- `runtime/SupervisorRuntime.cj`、`tui/FprobePainter.cj`：`formatAdvice` / `join` 由堆入口调用 `exclave` 本地 helper（local `StringBuilder`）并在入口复制一次。
+
+说明：`config/Validation.cj`、`collect/hw/HardwareParsing.cj`、`collect/proc/ProbeParsing.cj`、`collect/topology/IfMibParser.cj`、`collect/topology/LldpParser.cj` 的结果直接写入配置/堆对象或作为堆数组/堆字符串返回；若强制 local 反而要在每个字段/数组元素做逐项防御性复制，因此保持堆实现、不引入 `String(value)` 拷贝。
+
+逃逸边界：`ProbeAgent`/`ProbeSnapshot`/`AlarmEvent`/TUI 持久模型等会逃逸到快照存储、框架回调、线程或外部依赖；这些对象的创建与公开 API 仍为堆模式，local 结果只在边界复制。
+
+### `cjLocalRegionMaxSize`
+
+- 含义：**所有线程当前活跃 local region（含嵌套调用各层）合计**的内存上限，默认 `256MB`。
+- 设置：进程启动前用环境变量配置，必须带单位（`KB` / `MB` / `GB`）：`export cjLocalRegionMaxSize=64MB`。
+- 超限：创建 local 对象时抛 `LocalRegionOutOfMemoryError`；大告警文本/批量提示词并发生成需留足余量。
+- 观测：`std.runtime.getAllocatedLocalObjectSize()` 返回当前活跃 local region 占用字节数（会暂停所有仓颉线程，只适合基准/诊断）；local 对象在函数返回时释放。
+
+### 实测与生产建议（WSL Ubuntu 24.04 + Linux SDK 1.3.0-alpha.20261208001013）
+
+负载：`PromptBuilder.build`（单节点 + 1 条告警 + 20 个历史点，覆盖提示词拼接与 local 行拼接；`-O2` 测试二进制，`LocalModeBench_test`，每档 200 次/线程；`—` 表示触发 `LocalRegionOutOfMemoryError`）：
+
+| `cjLocalRegionMaxSize` | 1 线程 QPS | 4 线程 QPS | 16 线程 QPS | 结果 |
+| --- | --- | --- | --- | --- |
+| 4KB | — | — | — | 失败 |
+| 16KB | 1069 | 1649 | — | 16 线程失败 |
+| 64KB | 1063 | 1687 | 1708 | 通过 |
+| 256KB | 1069 | 1666 | 1664 | 通过 |
+| 1MB | 1086 | 1646 | 1629 | 通过 |
+
+实测结论：提示词构建的活跃 local 峰值约 1–4 KB/并发（4KB 失败、16 并发在 16KB 失败、64KB 通过）；吞吐受提示词评估本身限制，约 1.06–1.7k QPS，放大 local 上限不再提升吞吐。按「同时在途的提示词/格式化请求数 × 4 KB × 2 倍安全系数」并考虑其他 local 路径：
+
+| 目标吞吐量（提示词/告警/报告格式化） | 建议 `cjLocalRegionMaxSize` |
+| --- | --- |
+| ≤ 500 QPS | 1MB |
+| ≤ 5,000 QPS | 4MB |
+| ≤ 50,000 QPS | 16MB |
+| > 50,000 QPS、高并发 LLM 调用或大文本批量格式化 | 64MB（默认 256MB 同样安全） |
+
 ## 命令与退出码
 
 | 命令 | 说明 |

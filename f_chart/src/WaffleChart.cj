@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -206,5 +207,5 @@ internal func waffleCellCounts(values: Array<Float64>, cells: Int64): Array<Int6
         remainders[best] = -1.0
         remaining--
     }
-    counts.toArray()
+    counts.unsafeData()
 }

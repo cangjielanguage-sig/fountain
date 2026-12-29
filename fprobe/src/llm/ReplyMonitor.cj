@@ -26,8 +26,8 @@ import fountain::fprobe.channel.ChannelMessage
  * 逐渠道 `receive()`，非空文本按 `ChannelMessage` 解析；已处理 id 直接跳过，
  * 未授权发件人通过同一渠道收到固定文案且不触发任何动作。
  */
-public class ReplyMonitor {
-    public static let UNAUTHORIZED_REPLY = "本账号没有权限指挥智能体"
+protected class ReplyMonitor {
+    protected static let UNAUTHORIZED_REPLY = "本账号没有权限指挥智能体"
 
     private let channels: Array<(String, AlarmMessageChannel)>
     private let store: ReplyStateStore
@@ -36,7 +36,7 @@ public class ReplyMonitor {
     private let logWarning: (String) -> Unit
     private let logError: (String) -> Unit
 
-    public init(channels: Array<(String, AlarmMessageChannel)>, store: ReplyStateStore,
+    protected init(channels: Array<(String, AlarmMessageChannel)>, store: ReplyStateStore,
         onAuthorized: (ChannelMessage) -> Unit,
         accounts!: (String) -> Array<String> = {key => Config.getStringArray(key)},
         logWarning!: (String) -> Unit = {message => eprintln(message)},
@@ -50,8 +50,8 @@ public class ReplyMonitor {
     }
 
     /** 轮询一轮，返回非空且格式合法的消息数（含未授权消息）。 */
-    public func pollOnce(): Int64 {
-        var processed = 0
+    protected func pollOnce(): Int64 {
+        var processed: Int64 = 0
         for ((name, channel) in channels) {
             let raw = channel.receive()
             if (raw.trimAscii().isEmpty()) {
@@ -125,11 +125,12 @@ public class ReplyMonitor {
         }
     }
 
-    private func truncate(raw: String): String {
-        if (raw.size > 120) {
-            raw[0..120] + "..."
+    private exclave func truncate(raw: String @ local?): String @ local! {
+        let localRaw: String @ local! = String(raw) @ local!
+        if (localRaw.size > 120) {
+            localRaw[0..120] + "..."
         } else {
-            raw
+            localRaw
         }
     }
 }

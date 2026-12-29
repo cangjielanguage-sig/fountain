@@ -1038,6 +1038,29 @@ public class QueryResultWrap <: QueryResult {
         }
     }
 
+    /**
+     * 把当前行转成 `列名 -> 值` 的映射。
+     *
+     * **取值语义（易踩坑，务必注意）**：可空列由 `getAny` 走 `getOrNull<T>` 分支，
+     * 于是映射里存的是 `Option<T>` 而不是裸 `T`：
+     *
+     * - 非空列：`Int64` / `String` / `Bool` …（裸值）
+     * - 可空列：`Option<Int64>` / `Option<String>` …（**多包了一层**）
+     * - 驱动上报的列可空性与建表约束一致，因此同一列在不同库里形态可能不同
+     *
+     * 消费方必须同时覆盖两种形态，例如：
+     *
+     * ```cangjie
+     * match (row.get('content')) {
+     *     case Some(text: String) => text
+     *     case Some(option: Option<String>) => option ?? ''
+     *     case _ => ''
+     * }
+     * ```
+     *
+     * 只写 `case Some(text: String)` 时，可空列会静默退化成兜底值（空串 / 0 / false），
+     * 表现为"写进去了但读回来是默认值"。历史上 f_llm 有十余处这种取值 helper 踩过。
+     */
     public func toMap(): HashMap<String, Any> {
         let map = HashMap<String, Any>()
         for ((column, index) in columnInfoMap) {

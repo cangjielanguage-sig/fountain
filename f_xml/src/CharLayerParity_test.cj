@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_xml
 
+
+import fountain::f_base.*
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.ArrayList
@@ -63,7 +65,7 @@ public class CharLayerParity_test {
         for (b in "cd😀</r>".toArray()) {
             bytes.add(b)
         }
-        let data = bytes.toArray()
+        let data = bytes.unsafeData()
         this.assertSame({size => MemoryInputStream(data)}, "utf8-replace", mode: InvalidByteMode.Replace)
     }
 

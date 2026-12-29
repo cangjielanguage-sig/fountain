@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -34,7 +35,7 @@ internal func m5MatchedIndices(selector: String, group: SvgElement): Array<Int64
             case _ => ()
         }
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 @Test

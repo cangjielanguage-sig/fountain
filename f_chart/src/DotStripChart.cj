@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -87,7 +89,7 @@ public class DotStripChart <: Chart {
             ))
             seriesIndex++
         }
-        let groupArray = groups.toArray()
+        let groupArray = groups.unsafeData()
 
         let labels = ArrayList<String>()
         for (index in 0..groupArray.size) {

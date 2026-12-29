@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_llm.loom
 
 import std.collection.*
+import fountain::f_base.StringGenerator
 import std.sync.*
 import fountain::f_data.*
 import fountain::f_llm.store.*
@@ -453,11 +454,14 @@ public class SkillEvolutionJob {
     }
 
     private static func usageOf(items: ArrayList<ExperienceItem>): String {
-        var text = ''
+        let text = StringGenerator()
         for (item in items) {
-            text += '- ${item.content}\n'
+            text.append(r'-')
+            text.append(r' ')
+            text.append(item.content)
+            text.append(r'\n')
         }
-        text
+        text.toString()
     }
 }
 

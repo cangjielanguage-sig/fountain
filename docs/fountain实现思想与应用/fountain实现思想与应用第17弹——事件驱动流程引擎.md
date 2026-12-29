@@ -2,7 +2,7 @@
 
 ##### ——事件驱动流程引擎
 
-项目链接：https://gitcode.com/Cangjie-TPC/fountain
+项目链接：https://atomgit.com/Cangjie-TPC/fountain
 
 先澄清一个容易被名字带偏的前提：**`f_egraph` 里的 `egraph` 是 event graph（事件图），不是编译原理里的 e-graph**。模块里没有等价类、没有重写规则，也没有节点/边数据结构；那些属于 `f_rule` 的 Rete 网络。这里是「把业务流程拆成一串事件，由执行器接力处理」的执行器。
 

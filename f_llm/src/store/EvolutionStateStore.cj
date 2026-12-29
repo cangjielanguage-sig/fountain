@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.store
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.convert.*
 import std.sync.*
@@ -238,7 +239,7 @@ public class FStoreEvolutionStateStore <: EvolutionStateStore {
                     list.add(text[KNOWLEDGE_PREFIX.size..])
                 }
             }
-            box.value = list.toArray()
+            box.value = list.unsafeData()
         }
         box.value
     }

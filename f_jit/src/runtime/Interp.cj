@@ -666,10 +666,9 @@ public class Interp {
             case Some(e) =>
                 var locals = Array<Int64>(Int64(e.nLocals), repeat: 0)
                 locals[0] = ch
-                var i: Int64 = 0
-                while (i < args.size && (i + 1) < Int64(e.nLocals)) {
-                    locals[i + 1] = args[i]
-                    i = i + 1
+                let n = if (args.size < Int64(e.nLocals) - 1) { args.size } else { Int64(e.nLocals) - 1 }
+                if (n > 0) {
+                    args.copyTo(locals, 0, 1, n)
                 }
                 let f = InterpFrame(Int64(fnId), Int64(e.nLocals))
                 f.locals = locals

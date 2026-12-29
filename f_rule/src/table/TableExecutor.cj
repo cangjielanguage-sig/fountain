@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.table
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import fountain::f_jit.Compiler
 import fountain::f_rule.condition.Truth
@@ -87,7 +88,7 @@ public class TableExecutor {
                 case None => ()
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 任一条事实满足全部条件即命中；trace 取第一个命中事实，否则取第一个候选。 */
@@ -111,7 +112,7 @@ public class TableExecutor {
                 let _ = condition
                 unknowns.add(Truth.False)
             }
-            results = unknowns.toArray()
+            results = unknowns.unsafeData()
         }
         let columns = ArrayList<ColumnTrace>()
         var index: Int64 = 0

@@ -37,13 +37,13 @@ protected class SessionRegistry <: Resource {
     private let anonymous = AtomicInt64(0)
     private var timer: ?Timer = None
 
-    public init(sweepInterval: Duration, defaultDatabase: String) {
+    protected init(sweepInterval: Duration, defaultDatabase: String) {
         this.defaultDatabase = defaultDatabase
         this.timer = Some(Timer.repeat(sweepInterval, sweepInterval, {=> sweep()}, style: Burst))
     }
 
     /** 取或建：同一连接永远拿到同一会话。 */
-    public func of(buffer: SocketBuffer): DbdSession {
+    protected func of(buffer: SocketBuffer): DbdSession {
         let key = keyOf(buffer)
         synchronized(mutex) {
             match (sessions.get(key)) {
@@ -58,7 +58,7 @@ protected class SessionRegistry <: Resource {
     }
 
     /** 显式移除（用例/测试用）：关闭会话并归还资源。 */
-    public func remove(buffer: SocketBuffer): Unit {
+    protected func remove(buffer: SocketBuffer): Unit {
         let session = synchronized(mutex) {
             sessions.remove(keyOf(buffer))
         }
@@ -68,7 +68,7 @@ protected class SessionRegistry <: Resource {
         }
     }
 
-    public func closeAll(): Unit {
+    protected func closeAll(): Unit {
         if (closed.swap(true)) {
             return
         }
@@ -102,7 +102,7 @@ protected class SessionRegistry <: Resource {
     }
 
     /** 当前活跃会话数（巡检/用例断言用）。 */
-    public func size(): Int64 {
+    protected func size(): Int64 {
         synchronized(mutex) {
             sessions.size
         }

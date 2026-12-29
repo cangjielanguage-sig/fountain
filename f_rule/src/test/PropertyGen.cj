@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.test
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_rule.condition.{JoinConstraint, Operator, Pattern}
 import fountain::f_rule.fact.DynamicFact
@@ -137,7 +138,7 @@ public class PropertyGen {
             out.add(builder.build())
             i += 1
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private func randomJoinOp(): Operator {

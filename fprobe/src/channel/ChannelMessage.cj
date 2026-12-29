@@ -20,15 +20,15 @@ import fountain::f_data.macros.*
 
 /** 渠道收到的一条可回复消息；`receive()` 以该 DTO 的 JSON 文本返回。 */
 @DataAssist[props fields]
-public class ChannelMessage {
+protected class ChannelMessage {
     private var id: String = ""
     private var from: String = ""
     private var subject: String = ""
     private var body: String = ""
 
-    public init() {}
+    protected init() {}
 
-    public init(id: String, from: String, subject: String, body: String) {
+    protected init(id: String, from: String, subject: String, body: String) {
         this.id = id
         this.from = from
         this.subject = subject

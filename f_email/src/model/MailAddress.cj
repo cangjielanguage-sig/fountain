@@ -15,7 +15,10 @@ limitations under the License.
 */
 package fountain::f_email.model
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 
 /**
  * 单个邮箱地址。
@@ -155,7 +158,7 @@ public class EmailAddress <: ToString {
     }
 
     private static func lastIndexOfTopLevel(text: String, target: Rune): Int64 {
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         var inQuote = false
         var escaped = false
         var i = 0
@@ -244,9 +247,7 @@ public class AddressList <: Iterable<EmailAddress> & ToString {
     private let items = ArrayList<EmailAddress>()
 
     public init(addresses!: Array<EmailAddress> = []) {
-        for (address in addresses) {
-            items.add(address)
-        }
+        items.add(all: addresses)
     }
 
     public static func parse(text: String): AddressList {
@@ -282,16 +283,14 @@ public class AddressList <: Iterable<EmailAddress> & ToString {
     }
 
     public func toString(): String {
-        var out = ""
-        var first = true
+        let out = StringGenerator()
         for (item in items) {
-            if (!first) {
-                out = out + ", "
+            if (out.size > 0) {
+                out.append(", ")
             }
-            out = out + item.toString()
-            first = false
+            out.append(item.toString())
         }
-        out
+        out.toString()
     }
 
     private static func parseInto(text: String, list: AddressList): Unit {
@@ -325,7 +324,7 @@ public class AddressList <: Iterable<EmailAddress> & ToString {
         var inQuote = false
         var inAngle = false
         var escaped = false
-        let bytes = text.toArray()
+        let bytes = text.unsafeBytes()
         var i = 0
         while (i < bytes.size) {
             let b = bytes[i]
@@ -363,25 +362,25 @@ public class AddressList <: Iterable<EmailAddress> & ToString {
     /** 顶层分隔符：逗号与分号；引号、尖括号、注释内的不切。 */
     private static func splitTopLevel(text: String): Array<String> {
         let out = ArrayList<String>()
-        var current = ""
+        let current = StringGenerator()
         var inQuote = false
         var inAngle = false
         var depth = 0
         var escaped = false
         for (ch in text.toRuneArray()) {
             if (escaped) {
-                current = current + String([ch])
+                current.append(ch)
                 escaped = false
                 continue
             }
             if (ch == r'\\' && inQuote) {
-                current = current + String([ch])
+                current.append(ch)
                 escaped = true
                 continue
             }
             if (ch == r'"') {
                 inQuote = !inQuote
-                current = current + String([ch])
+                current.append(ch)
                 continue
             }
             if (!inQuote) {
@@ -398,13 +397,13 @@ public class AddressList <: Iterable<EmailAddress> & ToString {
                 }
             }
             if (!inQuote && !inAngle && depth == 0 && (ch == r',' || ch == r';')) {
-                out.add(current)
-                current = ""
+                out.add(current.toString())
+                current.reset()
                 continue
             }
-            current = current + String([ch])
+            current.append(ch)
         }
-        out.add(current)
-        out.toArray()
+        out.add(current.toString())
+        out.unsafeData()
     }
 }

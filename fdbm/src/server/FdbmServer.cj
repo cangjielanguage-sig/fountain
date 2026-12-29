@@ -53,7 +53,7 @@ protected class FdbmServer <: Resource {
      * @param driver 物理驱动；省略时按设计从 `fdbm_driverDir` 加载（唯一性由 `DriverLoader` 校验）。
      *        该参数是给进程内嵌/用例的接入口，生产路径始终走目录加载。
      */
-    public init(settings: FdbmSettings, source!: ConfigSource = EnvConfigSource(),
+    protected init(settings: FdbmSettings, source!: ConfigSource = EnvConfigSource(),
         driver!: ?Driver = None) {
         this.settings = settings
         let custom = CustomLoader.load(settings.customDir)
@@ -147,7 +147,7 @@ protected class FdbmServer <: Resource {
      *
      * 重复调用无副作用（第二次直接返回）。
      */
-    public func start(): Unit {
+    protected func start(): Unit {
         if (closed.load() || started.swap(true)) {
             return
         }
@@ -180,7 +180,7 @@ protected class FdbmServer <: Resource {
     }
 
     /** 优雅停止（设计 §10.4 六步，幂等）。 */
-    public func stop(): Unit {
+    protected func stop(): Unit {
         if (closed.swap(true)) {
             return
         }

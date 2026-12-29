@@ -19,6 +19,7 @@ import std.collection.{ArrayList, HashMap, HashSet}
 import std.convert.*
 import std.sync.*
 import std.time.*
+import fountain::f_log.*
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.exception.{BroadcastException, ConnectionException, PoolExhaustedException, RedisErrorException}
@@ -33,6 +34,7 @@ import fountain::f_redis.ring.{HashRing, sameNodeOrThrow}
  * 有键命令按哈希定位分片；无键命令在多节点上不可用（抛异常）。
  */
 public class MultiMasterSlavePool <: UnavailableSwitch {
+    private static let log = LoggerFactory.getLogger('fountain::f_redis.pool')
     private let ring = HashRing()
     /** 分片表：key = 主节点 `host:port`；包内可见（`extend` 委派需要）。 */
     let masters = HashMap<String, MasterSlavePool>()
@@ -71,6 +73,7 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
         for ((master, slaves) in shards) {
             addShard(master, slaves)
         }
+        log.debug{"multi master-slave pool created with ${shards.size} shard(s)"}
     }
 
     /** 增一个分片（主从组）；主地址已存在则忽略。 */
@@ -160,6 +163,8 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
         var toClose: ?MasterSlavePool = None
         var buildCfg: ?(EndpointConfig, Array<EndpointConfig>) = None
         var shouldKick = false
+        var markedDown = false
+        var markedUp = false
         synchronized(mutex) {
             if (closed.load()) {
                 throw ConnectionException("multi master-slave pool is closed")
@@ -173,6 +178,7 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
                     return
                 }
                 downShards.add(peer)
+                markedDown = true
                 if (kickUnavailable) {
                     ring.removeNode(peer)
                     match (masters.get(peer)) {
@@ -192,9 +198,16 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
                     return
                 }
                 downShards.remove(peer)
+                markedUp = true
                 buildCfg = Some(shardConfigs[peer])
                 shouldKick = kickUnavailable
             }
+        }
+        if (markedDown) {
+            log.warn{"shard ${peer} marked unavailable in multi master-slave pool (kick=${kickUnavailable})"}
+        }
+        if (markedUp) {
+            log.debug{"shard ${peer} restored in multi master-slave pool (kick=${kickUnavailable})"}
         }
         match (toClose) {
             case Some(p) => p.close()
@@ -364,6 +377,43 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
         }
     }
 
+    /**
+     * 按 pattern 逐主（分片）批量删除：所有分片按主节点字典序调用 MasterSlavePool.delKeys 并汇总；
+     * 单分片失败不影响其余分片，全部尝试后以 BroadcastException 汇总失败。
+     */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        if (scanSize <= 0) {
+            throw RedisErrorException("scanSize must be positive")
+        }
+        if (closed.load()) {
+            throw ConnectionException("multi master-slave pool is closed")
+        }
+        let order = sortedMasters()
+        let snap = snapshotShards()
+        var deleted: Int64 = 0
+        let failed = ArrayList<(String, String)>()
+        for (peer in order) {
+            try {
+                let p = match (snap.get(peer)) {
+                    case Some(x) => x
+                    case None => throw RedisErrorException("shard removed during delKeys: " + peer)
+                }
+                deleted += p.delKeys(scanSize, pattern)
+            } catch (e: Exception) {
+                failed.add((peer, e.message))
+            }
+        }
+        if (failed.size > 0) {
+            let parts = ArrayList<String>()
+            for ((peer, msg) in failed) {
+                parts.add(peer + "=" + msg)
+            }
+            throw BroadcastException("delKeys failed on ${failed.size} shard(s): " +
+                String.join(parts.toArray(), delimiter: "; "))
+        }
+        return deleted
+    }
+
     public func isClosed(): Bool {
         return closed.load()
     }
@@ -392,5 +442,6 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
         for (p in snapshot) {
             p.close()
         }
+        log.debug{"multi master-slave pool closed (${snapshot.size} shard(s))"}
     }
 }

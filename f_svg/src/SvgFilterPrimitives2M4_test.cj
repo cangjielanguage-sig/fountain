@@ -332,14 +332,14 @@ public class SvgFilterPrimitives2M4_test {
     @TestCase
     public func chainDeterminism(): Unit {
         let document = SvgParser.parse(
-            "<svg width=\"20\" height=\"20\"><filter id=\"f\">" +
-            "<feComponentTransfer result=\"a\"><feFuncR type=\"linear\" slope=\"0.5\"/>" +
-            "</feComponentTransfer>" +
-            "<feMorphology in=\"a\" result=\"b\" operator=\"dilate\" radius=\"1\"/>" +
-            "<feConvolveMatrix in=\"b\" order=\"3\" " +
-            "kernelMatrix=\"0 0 0 0 1 0 0 0 0\" divisor=\"1\"/>" +
-            "</filter>" +
-            "<rect width=\"10\" height=\"10\" fill=\"red\" filter=\"url(#f)\"/></svg>"
+                "<svg width=\"20\" height=\"20\"><filter id=\"f\">" +
+                "<feComponentTransfer result=\"a\"><feFuncR type=\"linear\" slope=\"0.5\"/>" +
+                "</feComponentTransfer>" +
+                "<feMorphology in=\"a\" result=\"b\" operator=\"dilate\" radius=\"1\"/>" +
+                "<feConvolveMatrix in=\"b\" order=\"3\" " +
+                "kernelMatrix=\"0 0 0 0 1 0 0 0 0\" divisor=\"1\"/>" +
+                "</filter>" +
+                "<rect width=\"10\" height=\"10\" fill=\"red\" filter=\"url(#f)\"/></svg>"
         )
         let renderer = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
         let first = renderer.render(document)

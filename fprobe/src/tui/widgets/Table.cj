@@ -25,7 +25,7 @@ import ratatui_style.{Color, Style}
  * 标签列宽固定或按区域一半计算，超宽文本由 `Buffer.setStringn` 裁剪；
  * 不做排序、分页或滚动，滚动由上层 ViewModel 决定。
  */
-public class Table {
+protected class Table {
     /** 绘制行；`labelWidth` 为负时按区域宽度自动分配。 */
     public static func draw(buffer: Buffer, area: Rect, rows: Array<Array<String>>,
         labelWidth!: Int64 = -1, labelStyle!: ?Style = None<Style>,

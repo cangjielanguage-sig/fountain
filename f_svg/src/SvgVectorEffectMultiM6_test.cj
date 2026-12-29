@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -80,10 +81,12 @@ public class SvgVectorEffectMultiM6_test {
 
     private func rectMatrix(attributes: String): SvgMatrix {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
-            "<g transform=\"translate(10,20) rotate(30) scale(2)\">" +
-            "<rect id=\"r\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"red\" " +
-            attributes + "/></g></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\">")
+                .append("<g transform=\"translate(10,20) rotate(30) scale(2)\">")
+                .append("<rect id=\"r\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"red\" ")
+                .append(attributes)
+                .append("/></g></svg>")
+                .toString()
         )
         for (command in SvgRenderTreeBuilder().build(document).commands) {
             if (command.tag == "rect") {

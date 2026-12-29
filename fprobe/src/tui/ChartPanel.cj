@@ -26,22 +26,22 @@ import fountain::f_data.{JsonArray, JsonObject}
  *
  * 尺寸不足或图表实现抛异常时返回 `None`，由调用方回退到单行 sparkline。
  */
-public class ChartPanel {
-    public static let MIN_WIDTH: Int64 = 20
-    public static let MIN_HEIGHT: Int64 = 8
+protected class ChartPanel {
+    protected static let MIN_WIDTH: Int64 = 20
+    protected static let MIN_HEIGHT: Int64 = 8
 
     /** 只有折线与柱状图参与 TUI 渲染。 */
-    public static func supports(chartType: String): Bool {
+    protected static func supports(chartType: String): Bool {
         chartType == "line" || chartType == "bar"
     }
 
     /** 构造图表 JSON；不满足尺寸或没有有效数值时返回 `None`。 */
-    public static func chartJson(chartType: String, seriesName: String, values: Array<Float64>,
+    protected static func chartJson(chartType: String, seriesName: String, values: Array<Float64>,
         width: Int64, height: Int64): ?JsonObject {
         if (!supports(chartType) || values.isEmpty() || width < MIN_WIDTH || height < MIN_HEIGHT) {
             return None<JsonObject>
         }
-        var usable = false
+        var usable: Bool = false
         for (value in values) {
             if (value == value) {
                 usable = true
@@ -74,7 +74,7 @@ public class ChartPanel {
     }
 
     /** 渲染成逐单元格符号矩阵；失败返回 `None`。 */
-    public static func render(chartType: String, seriesName: String, values: Array<Float64>,
+    protected static func render(chartType: String, seriesName: String, values: Array<Float64>,
         width: Int64, height: Int64): ?Array<Array<String>> {
         let json = match (chartJson(chartType, seriesName, values, width, height)) {
             case Some(value) => value

@@ -43,12 +43,12 @@ public class ProbeRPCImpl <: ProbeRPC {
     }
 
     /** 绑定进程内共享的快照仓库；启动期调用一次。 */
-    public static func install(store: SnapshotStore): Unit {
+    protected static func install(store: SnapshotStore): Unit {
         installedStore = Some(store)
     }
 
     /** 清除绑定，仅供测试使用。 */
-    public static func reset(): Unit {
+    protected static func reset(): Unit {
         installedStore = None
     }
 

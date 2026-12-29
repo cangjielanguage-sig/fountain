@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.store.mysql
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.sync.*
 import std.time.DateTime
@@ -87,7 +88,7 @@ public class MySqlEvolutionStateStore <: EvolutionStateStore & RootService {
             for(row in daoOf().knowledgeList(KNOWLEDGE_LIMIT)){
                 list.add(myStateTextOf(row.get('doc_id') ?? ''))
             }
-            box.value = list.toArray()
+            box.value = list.unsafeData()
         }
         box.value
     }

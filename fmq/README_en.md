@@ -66,10 +66,76 @@ publish path never blocks. Backup payloads carry real per-group cursors, so a re
 replays acknowledged messages; backup segments are reclaimed by those cursors and
 `segmentedLogTTL`. `fmq server --help` prints all options.
 
+## Cluster roles, node monitoring and failover
+
+The server node table is still `mqClient_hosts` (order defines indexes). Each node runs a `ClusterCoordinator`:
+
+- **Continuous monitoring**: every probe interval (default 5s, `MQServerOptions.clusterProbeInterval`)
+  probes every other node; nodes already marked dead stay in the probe set. A node is marked dead only after
+  `clusterFailureThreshold` consecutive failures (default 3), and a single successful probe restores it.
+- **Primary/standby and terms**: node 0 becomes the initial primary (`term = 1`) when no higher term is known;
+  others are standbys. Nodes adopt higher terms and the smaller primary index on ties.
+- **Automatic failover**: when the primary is marked dead, the lowest-index alive standby promotes
+  (`term + 1`) and announces its state; other standbys adopt the new primary. A failed standby does not
+  change roles while the primary stays alive.
+- **Recovery and role swap**: a recovered node adopts the current term/primary and becomes a standby; the old
+  primary does not preempt back and steps down when it learns the higher term.
+- **Sync before serving**: until the data sync completes (pull a metadata snapshot from the current primary,
+  reopen local queues from the latest assignment, flush), `serving = false`: external business commands
+  (publish/subscribe/consume/ack, manager register/deregister/stats) return
+  `ERROR(INTERNAL, "node not ready: data sync in progress")`, while cluster control, metadata replication and
+  backup replication are still allowed. A failed sync keeps the gate closed and is retried every probe period.
+- Cluster control reuses `REGISTER` + `MQInternalMessage{kind = "cluster"}`; no new protocol command is added.
+
 `SIGTERM`/`SIGINT` triggers graceful shutdown: the exit hook calls `MQServer.close()`, which
-releases server → timers → anti-entropy → backup → cleaner → consume → subscribers → backup store → queues.sync → queues
+releases server → timers → anti-entropy → cluster coordinator → backup → cleaner → consume → subscribers → backup store → queues.sync → queues
 → dead letters → metadata → node connections. A failing step does not block the others, and
 calling `close()` again retries only the failed steps.
+
+## Local mode and `cjLocalRegionMaxSize`
+
+This module enables `--experimental --enable-local-mode` in `cjpm.toml`'s `compile-option`. **Only non-Copyable objects use local mode**: primitive types (`Int64`, `Bool`, `Float64`, `UInt8`, `Rune`, `Unit`, etc.) are not annotated `@ local!`; for `String`, `Array<T>`, `ArrayList`/`HashMap`/`HashSet`, `StringBuilder` and module classes, function parameters, return types and local variables on localizable call chains use `@ local!` / `@ local?`, with `@ local!` at creation sites; objects are released as one region at function return without entering the GC heap.
+
+Implemented object-level changes:
+
+- `manager/MQManagerOutput.cj`: `topicList` / `stats` / `assignments` / `table` remain heap-returning public entry points; internal `topicListLocal` / `statsLocal` / `assignmentsLocal` / `tableLocal` / `renderRow` use local `StringBuilder` and local width arrays to build local results directly; `stats` keeps heap `split` results for TSV lines/fields instead of defensive `String(value)` copies, and public entry points copy once when returning heap `String`.
+- `meta/MQFileNames.cj`: `escape(name @ local?)` / `unescape(name @ local?)` use local `ArrayList<Byte>` / `Array<Byte>` and return local `String.fromUtf8(...)` directly; `BackupStore` performs the single `String(...)` copy at the heap filename boundary.
+- `cluster/BackupReplicator.cj`: `joinNodes(nodes @ local?)` uses a local `StringBuilder` and returns local `String` directly; `sendBatch` keeps failed `ArrayList<Int64>` local and copies it into a heap array before storing retry items.
+- `server/ConsumeService.cj`: `stats` is the heap-returning entry point; internal `statsLocal` uses a local `StringBuilder` and returns the local result directly, with one copy at the entry boundary.
+- `meta/MetaStore.cj`, `queue/CursorCatalog.cj`, `queue/GroupCursor.cj`, `queue/QueueLog.cj` only add explicit `Bool` local types; no `@ local!` annotations and no object copy changes.
+
+Escape boundaries: message-plane payloads and metadata (`MQMessageRecord`/`QueueLog`/`MetaStore`) cross threads or enter dependency heap structures and cannot be `@ local!`; public management APIs keep `@ ~local` signatures. `cjLocalRegionMaxSize` is sized mainly for manager/stats output chains.
+
+### `cjLocalRegionMaxSize`
+
+- Meaning: upper bound for **all active local regions across all threads combined** (including nested calls); default `256MB`.
+- Setting: set the environment variable before process start with an explicit unit (`KB` / `MB` / `GB`): `export cjLocalRegionMaxSize=64MB`.
+- On overflow: allocating a local object throws `LocalRegionOutOfMemoryError`; leave headroom for large tables/batch control-plane requests.
+- Observability: `std.runtime.getAllocatedLocalObjectSize()` returns the active local-region footprint (it pauses Cangjie threads, so use it only for benchmarks/diagnostics); local objects are released when the function returns.
+
+### Measurements and production recommendations (WSL Ubuntu 24.04 + Linux SDK 1.3.0-alpha.20261208001013)
+
+Workload: `MQManagerOutput.table` (7 columns × 3 rows, representing stats/list/manager output; `-O2` test binary, `LocalModeBench_test`, 1000 iterations per thread; `—` means `LocalRegionOutOfMemoryError`):
+
+| `cjLocalRegionMaxSize` | 1-thread QPS | 4-thread QPS | 16-thread QPS | Result |
+| --- | --- | --- | --- | --- |
+| 4KB | — | — | — | failure |
+| 16KB | 125000 | 363636 | — | 16-thread failure |
+| 64KB | 111111 | 444444 | 761904 | pass |
+| 256KB | 125000 | 400000 | 727272 | pass |
+| 1MB | 111111 | 250000 | 761904 | pass |
+| 16MB | 125000 | 307692 | 727272 | pass |
+
+Finding: peak active local size per control-plane render is about 1–4 KB (16-way concurrency fails at 16KB and passes at 64KB); from 64KB upward 16-way throughput is ~720k–760k QPS. The message data plane returns payloads to the GC heap at the `f_io`/protocol boundary and is not bounded by `cjLocalRegionMaxSize`. Size it from manager/stats output concurrency using `in-flight control-plane requests × 4 KB × 2`:
+
+| Target throughput (manager/stats output) | Recommended `cjLocalRegionMaxSize` |
+| --- | --- |
+| ≤ 1,000 QPS | 1MB |
+| ≤ 10,000 QPS | 4MB |
+| ≤ 50,000 QPS | 16MB |
+| > 50,000 QPS or large tables/batch manager requests | 64MB (default 256MB is also safe) |
+
+Note: when production traffic is mainly message pub/sub, the default 256MB or 16–64MB is enough; raise it only for heavy manager output or many concurrent management commands.
 
 ## Manager
 
@@ -172,7 +238,9 @@ an empty file.
 ## Known limits
 
 - At-least-once delivery; unacknowledged messages may be redelivered.
-- No automatic failover; backup replicas are stored but not promoted.
+- Cluster roles are coordination leadership only: queue ownership is not migrated and no quorum is
+  implemented, so the failed primary's queues are not taken over by others and network partitions may leave
+  both sides believing they are primary.
 - Manager and clients share the same TCP protocol; isolation relies on API capability
   (clients cannot register).
 - If an active subscription has a non-empty filter and the BODY is an unregistered object

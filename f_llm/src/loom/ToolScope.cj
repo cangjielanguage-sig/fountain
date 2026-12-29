@@ -54,6 +54,47 @@ public class ToolScope {
         result
     }
 
+    /**
+     * 解析流程声明的工具白名单：`tools` / `mcps` 都是逗号分隔串。
+     * 两者都为空表示未声明白名单（返回 None，保持既有不限制行为）。
+     */
+    public static func parseWhitelist(tools: String, mcps: String): ?HashSet<String> {
+        let names = HashSet<String>()
+        for (part in tools.split(',')) {
+            let name = part.trimAscii()
+            if (!name.isEmpty()) {
+                names.add(name)
+            }
+        }
+        for (part in mcps.split(',')) {
+            let name = part.trimAscii()
+            if (!name.isEmpty()) {
+                names.add(name)
+            }
+        }
+        if (names.isEmpty()) {
+            return None
+        }
+        Some(names)
+    }
+
+    /** 按白名单校验计划中的工具步骤（不检查注册表，供确认编译与执行期共用） */
+    public static func verifyPlanNames(plan: FlowPlan, allowed: ?HashSet<String>): Unit {
+        let names = match (allowed) {
+            case Some(value) => value
+            case None => return
+        }
+        for (step in plan.steps) {
+            if (step.kind != 'tool' && step.kind != 'mcp') {
+                continue
+            }
+            if (!names.contains(step.tool)) {
+                throw LoomException(
+                    'step ${step.id} uses ${step.kind} "${step.tool}" outside the flow whitelist')
+            }
+        }
+    }
+
     /** 校验计划里 step 引用的工具/模型都在白名单内 */
     public static func verifyPlan(plan: FlowPlan, tools: Array<String>,
                                   availableTools: Collection<String>): Unit {

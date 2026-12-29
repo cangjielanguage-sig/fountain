@@ -187,22 +187,14 @@ class TicktockIndex {
     }
 
     private func collect(unit: Int64, value: Int64, into: ArrayList<Int64>): Unit {
-        for (id in always) {
-            into.add(id)
-        }
+        into.add(all: always)
         match (buckets[unit].get(value)) {
             case Some(set) =>
-                for (id in set) {
-                    into.add(id)
-                }
+                into.add(all: set)
             case None => ()
         }
-        for (id in wildcard[unit]) {
-            into.add(id)
-        }
-        for (id in dynamic[unit]) {
-            into.add(id)
-        }
+        into.add(all: wildcard[unit])
+        into.add(all: dynamic[unit])
     }
 
     private func keep(unit: Int64, value: Int64, id: Int64): Bool {

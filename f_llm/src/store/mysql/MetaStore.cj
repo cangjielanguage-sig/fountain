@@ -158,6 +158,10 @@ private func textOf(value: ?Any, fallback: String): String {
         case Some(raw) =>
             match(raw){
                 case text: String => text
+                case option: Option<String> => match(option){
+                    case Some(text) => text
+                    case None => fallback
+                }
                 case _ => fallback
             }
         case None => fallback
@@ -171,6 +175,14 @@ private func intOf(value: ?Any): Int64 {
                 case number: Int64 => number
                 case number: Int32 => Int64(number)
                 case number: Int16 => Int64(number)
+                case option: Option<Int64> => match(option){
+                    case Some(number) => number
+                    case None => 0
+                }
+                case option: Option<Int32> => match(option){
+                    case Some(number) => Int64(number)
+                    case None => 0
+                }
                 case _ => 0
             }
         case None => 0
@@ -184,6 +196,10 @@ private func floatOf(value: ?Any): Float64 {
                 case number: Float64 => number
                 case number: Float32 => Float64(number)
                 case number: Int64 => Float64(number)
+                case option: Option<Float64> => match(option){
+                    case Some(number) => number
+                    case None => -1.0f64
+                }
                 case _ => -1.0f64
             }
         case None => -1.0f64
@@ -196,6 +212,49 @@ private func boolOf(value: ?Any): Bool {
             match(raw){
                 case flag: Bool => flag
                 case number: Int64 => number != 0
+                case number: Int32 => number != 0
+                case number: Int16 => number != 0
+                case number: Int8 => number != 0
+                case number: UInt8 => number != 0
+                case number: UInt16 => number != 0
+                case number: UInt32 => number != 0
+                case number: UInt64 => number != 0
+                case option: Option<Bool> => match(option){
+                    case Some(flag) => flag
+                    case None => false
+                }
+                case option: Option<Int64> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<Int32> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<Int16> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<Int8> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<UInt8> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<UInt16> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<UInt32> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
+                case option: Option<UInt64> => match(option){
+                    case Some(number) => number != 0
+                    case None => false
+                }
                 case _ => false
             }
         case None => false

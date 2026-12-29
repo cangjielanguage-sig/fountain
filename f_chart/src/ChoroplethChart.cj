@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.convert.*
 import std.math.*
@@ -174,7 +176,7 @@ public class ChoroplethChart <: Chart {
 
 /** SVG path 坐标均值，用作标签位置。 */
 internal func pathCentroid(path: String): Array<Float64> {
-    let bytes = path.toArray()
+    let bytes = path.unsafeBytes()
     let numbers = ArrayList<Float64>()
     var index = 0
     while (index < bytes.size) {

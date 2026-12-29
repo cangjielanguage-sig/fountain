@@ -15,7 +15,9 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_email.model.MailProtocolException
 
 /**
@@ -48,11 +50,13 @@ public class ImapEnable {
         if (capabilities.size == 0) {
             return client.enabledCapabilities
         }
-        var command = "ENABLE"
+        let command = StringGenerator()
+        command.append("ENABLE")
         for (capability in capabilities) {
-            command = command + " " + capability.toAsciiUpper()
+            command.append(r' ')
+            command.append(capability.toAsciiUpper())
         }
-        let result = client.execute(command)
+        let result = client.execute(command.toString())
         let enabled = ArrayList<String>()
         for (untagged in result.untagged) {
             if ((untagged.name ?? "") == "ENABLED") {
@@ -66,7 +70,7 @@ public class ImapEnable {
             }
         }
         // `BAD`/`NO` 不抛：能力保持未启用，由调用方按 [isEnabled] 判断
-        enabled.toArray()
+        enabled.unsafeData()
     }
 
     /** 启用 `UTF8=ACCEPT`；返回是否真的生效。 */

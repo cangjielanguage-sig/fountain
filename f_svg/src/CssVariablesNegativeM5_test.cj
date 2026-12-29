@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -37,8 +38,10 @@ internal func m5VariableChain(levels: Int64): String {
 
 internal func m5FilledByVariables(declarations: String): (SvgComputedStyle, ArrayList<String>) {
     let (document, tree, resolver) = m5ComputeStyles(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>:root { " + declarations +
-        " } rect { fill: var(--v1) }</style><rect id=\"r\"/></svg>"
+        StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>:root { ")
+            .append(declarations)
+            .append(" } rect { fill: var(--v1) }</style><rect id=\"r\"/></svg>")
+            .toString()
     )
     (m5StyleOf(tree, document.elementById("r")), resolver.warnings)
 }
@@ -49,8 +52,8 @@ public class CssVariablesNegativeM5_test {
     @TestCase
     public func cycleIsInvalid(): Unit {
         let (document, tree, resolver) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            ":root { --a: var(--b); --b: var(--a) } rect { fill: var(--a) }</style><rect id=\"r\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                ":root { --a: var(--b); --b: var(--a) } rect { fill: var(--a) }</style><rect id=\"r\"/></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#000000")
         var sawVar = false
@@ -87,8 +90,8 @@ public class CssVariablesNegativeM5_test {
     @TestCase
     public func nestedFallback(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            ":root { --brand: green } rect { fill: var(--missing, var(--brand)) }</style><rect id=\"r\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                ":root { --brand: green } rect { fill: var(--missing, var(--brand)) }</style><rect id=\"r\"/></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#008000")
     }
@@ -97,8 +100,8 @@ public class CssVariablesNegativeM5_test {
     @TestCase
     public func missingWithoutFallback(): Unit {
         let (document, tree, resolver) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { fill: var(--nope) }</style><rect id=\"r\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect { fill: var(--nope) }</style><rect id=\"r\"/></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#000000")
         @Assert(resolver.warnings.size >= 1)
@@ -108,8 +111,8 @@ public class CssVariablesNegativeM5_test {
     @TestCase
     public func invalidReferenceName(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { fill: var(brand) }</style><rect id=\"r\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect { fill: var(brand) }</style><rect id=\"r\"/></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#000000")
     }

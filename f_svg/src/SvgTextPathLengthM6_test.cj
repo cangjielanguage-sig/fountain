@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.*
 import std.unittest.*
@@ -49,8 +50,11 @@ public class SvgTextPathLengthM6_test {
         let registry = SvgFontRegistry()
         registry.register("Adv", M6AdvanceFont())
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\">" +
-            "<defs><path id=\"p\" d=\"M0 0 L100 0\"/></defs>" + body + "</svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\">")
+                .append("<defs><path id=\"p\" d=\"M0 0 L100 0\"/></defs>")
+                .append(body)
+                .append("</svg>")
+                .toString()
         )
         let tree = SvgStyleResolver().compute(document.root)
         let element = document.elementsByTag("text")[0]
@@ -76,8 +80,8 @@ public class SvgTextPathLengthM6_test {
         @Assert(calibrated.glyphs.size == 10)
         @Assert(abs(calibrated.glyphs[0].x - 10.0) < 1e-9)
         let plain = layout(
-            "<text font-family=\"Adv\" font-size=\"10\">" +
-            "<textPath href=\"#p\" startOffset=\"20\">AAAAAAAAAA</textPath></text>"
+                "<text font-family=\"Adv\" font-size=\"10\">" +
+                "<textPath href=\"#p\" startOffset=\"20\">AAAAAAAAAA</textPath></text>"
         )
         @Assert(plain.glyphs.size == 8)
         @Assert(abs(plain.glyphs[0].x - 20.0) < 1e-9)

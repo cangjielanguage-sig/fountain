@@ -25,7 +25,7 @@ import fountain::f_data.*
  * `NamedData`。这里在外层包一层，路径求值、聚合与告警规则即可共用同一套
  * `f_data.path.DataPath` 语义。
  */
-public func jsonToData(text: String): ?Data {
+protected func jsonToData(text: String): ?Data {
     try {
         Some(adapt(JsonValue.fromStr(text)))
     } catch (_: Exception) {

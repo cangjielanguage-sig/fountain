@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.backend
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.collection.HashMap
 
@@ -468,7 +469,7 @@ internal class A64Emitter {
     }
 
     internal func auditSnapshot(): Array<Int64> {
-        this.audit.toArray()
+        this.audit.unsafeData()
     }
 
     /** 允许的内存基址：`x19(19)` / `x20(20)` / `x29(29)` / `sp(31)`；其余一律拒绝。 */

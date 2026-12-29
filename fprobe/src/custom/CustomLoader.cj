@@ -22,22 +22,22 @@ import std.unicode.UnicodeStringExtension
 import fountain::f_probe.{ProbeErrorCode, ProbeException}
 
 /** 单个扩展库的加载失败。 */
-public class CustomLoadFailure {
-    public let library: String
-    public let message: String
+protected class CustomLoadFailure {
+    protected let library: String
+    protected let message: String
 
-    public init(library: String, message: String) {
+    protected init(library: String, message: String) {
         this.library = library
         this.message = message
     }
 }
 
 /** 一次目录加载的结果：成功的库与失败明细，供启动日志与用例断言。 */
-public class CustomLoadReport {
-    public let loaded: Array<String>
-    public let failures: Array<CustomLoadFailure>
+protected class CustomLoadReport {
+    protected let loaded: Array<String>
+    protected let failures: Array<CustomLoadFailure>
 
-    public init(loaded: Array<String>, failures: Array<CustomLoadFailure>) {
+    protected init(loaded: Array<String>, failures: Array<CustomLoadFailure>) {
         this.loaded = loaded
         this.failures = failures
     }
@@ -53,14 +53,14 @@ public class CustomLoadReport {
  * `failFast=true` 时任一加载/注册失败都收敛为 `LOAD` 终止启动；`false` 时
  * 记录 ERROR 并继续加载后续库，内置实现保持优先。
  */
-public struct CustomLoader {
+protected struct CustomLoader {
     /** 生产入口：真实加载动态库，错误写到 stderr。 */
-    public static func load(dir: String, failFast: Bool): CustomLoadReport {
+    protected static func load(dir: String, failFast: Bool): CustomLoadReport {
         loadWith(dir, failFast, {path => PackageInfo.load(path)}, {message => eprintln(message)})
     }
 
     /** 可注入入口：`loader` 让用例在不加载真实 `.so` 的前提下驱动失败路径。 */
-    public static func loadWith(dir: String, failFast: Bool, loader: (String) -> Unit,
+    protected static func loadWith(dir: String, failFast: Bool, loader: (String) -> Unit,
         onError: (String) -> Unit): CustomLoadReport {
         let libraries = librariesOf(dir)
         let loaded = ArrayList<String>()
@@ -89,7 +89,7 @@ public struct CustomLoader {
     }
 
     /** 收集目录下的动态库，按完整路径排序；目录不存在 = 无扩展。 */
-    public static func librariesOf(customDir: String): Array<String> {
+    protected static func librariesOf(customDir: String): Array<String> {
         let path = Path(customDir)
         if (!exists(path) || !FileInfo(path).isDirectory()) {
             return Array<String>()

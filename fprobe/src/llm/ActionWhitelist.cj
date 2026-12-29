@@ -16,7 +16,7 @@ limitations under the License.
 package fountain::fprobe.llm
 
 /** 运维对建议的答复。 */
-public enum ReplyDecision <: Equatable<ReplyDecision> {
+protected enum ReplyDecision <: Equatable<ReplyDecision> {
     | APPROVE
     | REJECT
 
@@ -29,7 +29,7 @@ public enum ReplyDecision <: Equatable<ReplyDecision> {
 }
 
 /** 白名单动作的执行结果。 */
-public enum WhitelistResult <: Equatable<WhitelistResult> {
+protected enum WhitelistResult <: Equatable<WhitelistResult> {
     | ACKED
     | MUTED
     | REPORTED
@@ -52,14 +52,14 @@ public enum WhitelistResult <: Equatable<WhitelistResult> {
  * 只认 `ack` / `mute` / `report` / `none`；其余动作（包括模型自由生成的
  * `restart-service`、shell 命令）一律返回 `UNSUPPORTED` 且不产生副作用。
  */
-public class ActionWhitelist {
+protected class ActionWhitelist {
     private let ack: (String) -> Unit
     private let mute: (String, Int64) -> Unit
     private let report: () -> Unit
     private let nowMs: () -> Int64
     private let muteSeconds: Int64
 
-    public init(ack!: (String) -> Unit = {_ => ()},
+    protected init(ack!: (String) -> Unit = {_ => ()},
         mute!: (String, Int64) -> Unit = {rule: String, until: Int64 =>
             let _ = (rule, until)
             ()
@@ -73,7 +73,7 @@ public class ActionWhitelist {
         this.muteSeconds = muteSeconds
     }
 
-    public func apply(decision: ReplyDecision, action: String, rule: String): WhitelistResult {
+    protected func apply(decision: ReplyDecision, action: String, rule: String): WhitelistResult {
         if (decision == ReplyDecision.REJECT) {
             return WhitelistResult.REJECTED
         }

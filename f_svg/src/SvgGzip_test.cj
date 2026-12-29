@@ -50,9 +50,7 @@ public class SvgGzip_test {
         @Assert(truncatedError.kind == SvgErrorKind.Syntax)
 
         let corrupted = Array<Byte>(compressed.size, repeat: 0)
-        for (index in 0..compressed.size) {
-            corrupted[index] = compressed[index]
-        }
+            compressed.copyTo(corrupted, 0, 0, compressed.size)
         corrupted[corrupted.size - 8] = UInt8(Int64(corrupted[corrupted.size - 8]) ^ 0xFF)
         let crcError = expectSvgException({=> SvgParser.parseGzip(corrupted)})
         @Assert(crcError.kind == SvgErrorKind.Syntax)

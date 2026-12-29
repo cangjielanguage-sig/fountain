@@ -84,23 +84,21 @@ class LoomRowMapper {
     private static func textOf(value: ?Any): String {
         match(value){
             case Some(raw) =>
-                match(raw as String){
-                    case Some(text) => text
-                    case None =>
-                        // PG 驱动可能把 TEXT 回成字节数组
-                        match(raw as Array<Byte>){
+                match(raw){
+                    case text: String => text
+                    // PG 驱动可能把 TEXT 回成字节数组
+                    case bytes: Array<Byte> => String.fromUtf8(bytes)
+                    // 可空列经 toMap 返回 Option<T>
+                    case option: Option<String> => option ?? ''
+                    case option: Option<Array<Byte>> =>
+                        match(option){
                             case Some(bytes) => String.fromUtf8(bytes)
-                            case None =>
-                                // Any 不实现 ToString：剩余只可能是数值列，逐个收敛
-                                match(raw as Int64){
-                                    case Some(number) => number.toString()
-                                    case None =>
-                                        match(raw as Int32){
-                                            case Some(number) => Int64(number).toString()
-                                            case None => ''
-                                        }
-                                }
+                            case None => ''
                         }
+                    // Any 不实现 ToString：剩余只可能是数值列，逐个收敛
+                    case number: Int64 => number.toString()
+                    case number: Int32 => Int64(number).toString()
+                    case _ => ''
                 }
             case None => ''
         }
@@ -113,6 +111,11 @@ class LoomRowMapper {
                     case number: Int64 => number
                     case number: Int32 => Int64(number)
                     case text: String => Int64.tryParse(text) ?? 0
+                    case option: Option<Int64> => option ?? 0
+                    case option: Option<Int32> => match(option){
+                        case Some(number) => Int64(number)
+                        case None => 0
+                    }
                     case _ => 0
                 }
             case None => 0

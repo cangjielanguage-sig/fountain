@@ -29,9 +29,7 @@ internal func sortedNumbers(ev: Evaluator, args: Array<Expr>): (ArrayList<Float6
             case Some(e) => return (values, Some(e))
             case None => ()
         }
-        for (v in nums) {
-            values.add(v)
-        }
+            values.add(all: nums)
     }
     for (i in 1..values.size) {
         let key = values[i]
@@ -75,9 +73,7 @@ internal func fnStdev(ev: Evaluator, args: Array<Expr>, sample: Bool): CalcValue
             case Some(e) => return CalcValue.Error(e)
             case None => ()
         }
-        for (v in nums) {
-            values.add(v)
-        }
+            values.add(all: nums)
     }
     match (stdevOf(values, sample)) {
         case Some(v) => CalcValue.Number(v)
@@ -93,9 +89,7 @@ internal func fnVariance(ev: Evaluator, args: Array<Expr>, sample: Bool): CalcVa
             case Some(e) => return CalcValue.Error(e)
             case None => ()
         }
-        for (v in nums) {
-            values.add(v)
-        }
+            values.add(all: nums)
     }
     match (stdevOf(values, sample)) {
         case Some(v) => CalcValue.Number(v * v)
@@ -123,9 +117,7 @@ internal func fnLargeSmall(ev: Evaluator, args: Array<Expr>, largest: Bool): Cal
             case Some(e) => return CalcValue.Error(e)
             case None => ()
         }
-        for (v in nums) {
-            real.add(v)
-        }
+            real.add(all: nums)
     }
     for (i in 1..real.size) {
         let key = real[i]
@@ -261,10 +253,8 @@ internal func pairedLists(ev: Evaluator, args: Array<Expr>): (ArrayList<Float64>
     if (xNums.size != yNums.size || xNums.size == 0) {
         return (xs, ys, Some(CalcError.NotAvailable))
     }
-    for (i in 0..xNums.size) {
-        xs.add(xNums[i])
-        ys.add(yNums[i])
-    }
+    xs.add(all: xNums)
+    ys.add(all: yNums)
     (xs, ys, None<CalcError>)
 }
 
@@ -473,15 +463,11 @@ internal func fnXLookup(ev: Evaluator, args: Array<Expr>): CalcValue {
     let lookup = scalarize(ev.arg(args, 0))
     let lookupValues = ArrayList<CalcValue>()
     for (row in gridOf(ev.arg(args, 1))) {
-        for (item in row) {
-            lookupValues.add(item)
-        }
+            lookupValues.add(all: row)
     }
     let results = ArrayList<CalcValue>()
     for (row in gridOf(ev.arg(args, 2))) {
-        for (item in row) {
-            results.add(item)
-        }
+            results.add(all: row)
     }
     var notFound: ?CalcValue = None
     if (args.size > 3) {
@@ -641,22 +627,22 @@ internal func fnSubstitute(ev: Evaluator, args: Array<Expr>): CalcValue {
     }
     var seen: Int64 = 0
     var i: Int64 = 0
-    var out = ""
+    let out = StringGenerator()
     while (i < text.size) {
         if (i + old.size <= text.size && text[i..i + old.size] == old) {
             seen++
             if (seen == instance) {
-                out += replacement
+                out.append(replacement)
             } else {
-                out += old
+                out.append(old)
             }
             i += old.size
         } else {
-            out += text[i..i + 1]
+            out.append(text[i..i + 1])
             i++
         }
     }
-    CalcValue.Text(out)
+    CalcValue.Text(out.toString())
 }
 
 internal func fnReplace(ev: Evaluator, args: Array<Expr>): CalcValue {

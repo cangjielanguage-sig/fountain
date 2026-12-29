@@ -23,13 +23,13 @@ import std.collection.{ArrayList, HashMap, HashSet}
  * 同一 `(节点, 类别, kind)` 只告警一次；条件消失时把原事件交给调用方决定
  * 是否发送恢复通知。
  */
-public class MissingDataTracker {
+protected class MissingDataTracker {
     private let active = HashMap<String, AlarmEvent>()
 
-    public init() {}
+    protected init() {}
 
     /** 记录一个缺失条件；首次出现返回 true。 */
-    public func raise(key: String, event: AlarmEvent): Bool {
+    protected func raise(key: String, event: AlarmEvent): Bool {
         if (active.contains(key)) {
             return false
         }
@@ -38,7 +38,7 @@ public class MissingDataTracker {
     }
 
     /** 本批节点中已消失的条件；返回后从活动集合移除。 */
-    public func collectRecovered(nodes: HashSet<String>, currentKeys: HashSet<String>): Array<AlarmEvent> {
+    protected func collectRecovered(nodes: HashSet<String>, currentKeys: HashSet<String>): Array<AlarmEvent> {
         let recovered = ArrayList<AlarmEvent>()
         let stale = ArrayList<String>()
         for ((key, event) in active) {

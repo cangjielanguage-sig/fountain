@@ -73,13 +73,14 @@ main(args: Array<String>): Int64 {
 | `shutdown` | `fboot shutdown <PID>` | `findProcess(pid).terminate()` 并轮询等待进程退出；被终止进程的 `atExit` 回调（各模块注册的收尾逻辑）随进程退出执行 |
 | `restart` | `fboot restart <PID> [PATH] --dylibPattern=<正则>` | 先 `shutdown` 再 `run` |
 | `module` | `fboot module [name]` | 在 `name` 目录（缺省当前目录）执行 `cjpm init --type=dynamic`；若目标目录是当前目录或当前目录的一层子目录，会把模块名加入**上一层目录**的 `cjpm.toml` `members`（该 `cjpm.toml` 必须已存在）；随后写入 `src/<模块名>.cj`（内容 `package <模块名>`） |
-| `workspace` | `fboot workspace [dir]` | 在 `dir`（缺省当前目录）执行 `cjpm init --workspace`，并重写其 `cjpm.toml`：`[workspace] version = "1.0.0"`（固定值）、`f_base` / `f_version` 依赖取当前fboot的版本、把空的 `compile-option` 换成 `--dy-std -Woff all`，并补齐各平台 target 与 `path-option` 配置 |
+| `workspace` | `fboot workspace [dir]` | 在 `dir`（缺省当前目录）执行 `cjpm init --workspace`，并重写其 `cjpm.toml`：`[workspace] version = "1.0.0"`（固定值）、`f_base` / `f_version` 依赖取当前fboot的版本、把空的 `compile-option` 换成 `--dy-std -Woff all --experimental --enable-local-mode --mock=off`，并补齐各平台 target 与 `path-option` 配置 |
 | `cleanUpdate` | `fboot cleanUpdate [PATH]` | 打印命令后依次执行 `cjpm clean --target-dir=<...>`、删除 `cjpm.lock`、`cjpm update` |
 | `build` | `fboot build [PATH] [args...]` | 见 3.6 |
 | `test` | `fboot test [PATH] [args...] --dylibPattern=<正则>` | 用 `PATH/test/cjpm.toml` 覆盖 `PATH/cjpm.toml`，先 `build` 再用 `run` 启动；缺少 `--dylibPattern` 时抛 `BootException("arg --dylibPattern='...' in command line is required")` |
-| `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments]` | 统计 modules（`*.toml`）、packages（路径含 `/src/` 的目录）、files、lines（默认按 `--ext=cj`，可忽略纯括号行与注释），并输出耗时 |
+| `unittest` | `fboot unittest` | 对工作目录下每个模块逐个执行 `cjpm test`：若存在 `.modules`，按 `[include]`（剔除 `[exclude]`）选择；无 `[include]` 时取全部模块排除 `[exclude]`；都未指定或没有 `.modules` 时执行全部模块。模块按名称升序执行；某模块失败后继续执行其余模块，最终返回首个非 0 退出码 |
+| `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments] [--ignoreTests] [--ignoreDemos]` | 按模块统计：模块根是含 `[package]` 的 `cjpm.toml` 所在目录（workspace 清单不计为模块；嵌套模块单独统计，不重复计入父模块）；每个模块统计 packages（模块 `src` 及其子目录）、files、lines（默认按 `--ext=cj`，可忽略纯括号行、注释、测试/demo），按 lines 升序输出（同数按模块名升序），最后输出所有模块的 packages/files/lines 总和、模块数与耗时；遍历时跳过路径含 `/.worktrees/` 或 `/.autocode/` 的目录；给定路径下没有模块时，把该路径本身当作单个模块统计 |
 | `version` | `fboot version [x.y.z] [msg] [tag [tagmsg]]` | 见 3.7（用于管理 fountain 自身） |
-| `help` | `fboot help` | 打印帮助文本（内置命令的说明文本硬编码在 `App.cj`，与本节略有出入：不含 `test`，`module` 一条写的是"当前目录"而实际改的是上一层目录） |
+| `help` | `fboot help` | 打印帮助文本（内置命令的说明文本硬编码在 `HelpCommand.cj`，与本节略有出入：不含 `test`，`module` 一条写的是"当前目录"而实际改的是上一层目录；已含 `unittest`） |
 | `pub` | `fboot pub <x.y.z> [--skip-lint] [--skip-test]` | 由 `PublishCommand` 注册的子命令，见第 6 节 |
 | `randhex` | `fboot randhex <n>` | 由 `RandHexCommand` 注册：打印 `n` 位随机小写 16 进制串（`RandomString().randomLowerHex(n)`） |
 
@@ -96,7 +97,7 @@ main(args: Array<String>): Int64 {
 
 * `fboot version`：打印 `FountainVersion`（`f_version` 模块）。
 * `fboot version x.y.z [msg] [tag [tagmsg]]`：`git pull` → 递归改写工作目录下所有 `cjpm.toml` 的 `version` 为 `x.y.z`，同时把 `cjc-version` 更新为 `cjc -v` 报出的版本 → 若工作目录属于 `fountain` / `fboot` 项目，替换 `f_version/src/FountainVersion.cj` 中的 `fountain(x.y.z)` 与 `release-x.y.z` → `git add .` → `git commit`（`msg` 缺省时为 `Some codes were changed, version: x.y.z`）→ 只要出现 `tag` 参数就执行 `git tag -a release-x.y.z -m <提交信息>`（额外的 `tagmsg` 只会被拼成附加行，用户给的 `tagmsg` 实际未被直接使用）→ `git push` 与 `git push origin release-x.y.z`。
-* 版本号不匹配 `x.y.z` 时只打印提示，不执行任何操作。
+* 版本号必须是三段数字（正则 `^\d+\.\d+\.\d+$`），不匹配时只打印提示，不执行任何操作。
 
 ## 4. 自定义子命令
 
@@ -232,19 +233,27 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 # 开头的行是注释
 
 [exclude]
-# 这是忽略的模块，[include] [exclude]只能指定一个
+# 这是忽略的模块，会从 include 中剔除
 
 [detention]
 # 这里的模块不发布，只是临时保留，未开发完成的模块名可放在此处，以免将来开发完成了忘记添加到include或exclude
 ```
 
-* `[include]` 与 `[exclude]` **不能同时指定**（否则抛异常）；也可以两者都不写（发布遍历到的全部模块）。空行与 `#` 开头的行会被忽略。
+* `[include]` 与 `[exclude]` 同时存在时 exclude 优先（从 include 中剔除）；也可以两者都不写（发布遍历到的全部模块）。空行与 `#` 开头的行会被忽略；没有 `.modules` 文件时等同于两者都不写。`.modules` 的解析与模块选择逻辑由 `PublishCommand` 与 `UnitTestCommand` 共用（`f_app/src/ModuleSelection.cj`）。
 * 校验：`[include]` 中的模块必须存在于工作目录的模块树中；若待发布模块依赖了同项目内**未包含在发布范围内**的模块，会抛异常提示；模块自依赖也会抛异常。
 * 发布顺序：按模块间依赖自动排序——只要还有“同项目内、且尚未发布完成”的被依赖模块，就把当前模块放回队列等待。
+* 增量发布规划（`planPublish`）：候选集（`.modules` 选出的 `includes`）入队后逐个判定（判定过的模块记入集合，队列里再次出现即忽略）：
+  * 先查中心仓该模块的最新已发布版本（`getPackageMetadata?group=<org>&moduleName=<模块>`，不带 `version`；`600009` 表示中心仓尚无该模块）：
+    * 中心仓没有该模块 → 打包发布；
+    * 中心仓已有 → 以该模块在中心仓的最新已发布版本号为基准（**不是**全局上一个 release tag；未变更被跳过的模块在中心仓可能仍停留在更早的版本），定位对应 `release-<版本>`（或 `.alpha` / `.beta`）tag，以 `git diff` 判断自该版本到当前工作区是否有实质变更（只改 `cjpm.toml` 的 `version` / `cjc-version`、`FountainVersion.cj` 的 `Version` 常量不算变更）：未变更就跳过，有变更才打包发布；
+  * 发布某模块时，把依赖它的模块重新加入队列（未变更的依赖方仍按上一条跳过）；
+  * 依赖版本改写：发布某模块时，其 `cjpm.toml` 中同项目模块依赖的版本号取该依赖模块的**最新已发布版本**——本次发布的依赖写当前发布版本，本次跳过的依赖写它在中心仓的最新已发布版本（未变更的依赖本次不会产生新版本，不能写成当前发布版本）；
+  * 找不到对应 tag、git 不可用或不在 git 仓库时，保守地视为「有变更」按原流程全部发布；
+  * 被跳过的模块不执行任何 `cjpm` 命令，直接移出待发布队列（依赖方也不必再等它）。
 * 每个模块的发布步骤：
   1. `checkPublished(..., once: true)` 先探测制品仓库是否已存在该版本，存在则跳过实际发布（`https://pkg.cangjie-lang.cn/v1/artifact/getPackageMetadata?...`）；
      注意探测失败（响应解析异常、body 为空）会被**吞掉并返回「未发布」**、按退避无限重试；`once=true` 也不会因失败而返回 false；
-  2. 改写其 `cjpm.toml` 的 `version` 为发布版本、把同项目的 `path` / `git` 依赖改写成 `"x.y.z"`，
+  2. 改写其 `cjpm.toml` 的 `version` 为发布版本、把同项目的 `path` / `git` 依赖改写成该依赖模块的最新已发布版本（本次发布的依赖写成发布版本，跳过的依赖写成其中心仓最新版本），
      然后才把当前内容备份为 `cjpm.toml.bak`（发布结束在 `finally` 中还原 ⇒ **还原回来的 `version` 仍是发布版本**）；
   3. `cjpm clean` → 删除 `cjpm.lock` → `cjpm bundle ...` → `cjpm publish`；
   4. 若该模块被其它模块依赖，则以斐波那契退避轮询仓库，直到该版本可被安装，
@@ -260,6 +269,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 | `BootException <: Exception` | `init(message: String)`；用于子命令未知、`test` 缺少 `--dylibPattern` 等场景 |
 | `ModuleInfo` | `pub` 的模块元信息：`public var dependenced: Int64`（被依赖次数）、`public var organization: String = 'default'`、`public let dependencing = ArrayList<String>()`（依赖的模块列表） |
 | `PublishCommand <: SubCommand` | `pub` 子命令实现，`command = 'pub'`，由 `static init()` 注册 |
+| `UnitTestCommand <: SubCommand` | `unittest` 子命令实现，`command = 'unittest'`，由 `static init()` 注册；按 `.modules` 选择模块并逐个执行 `cjpm test` |
 | `RandHexCommand <: SubCommand` | `randhex` 子命令实现，`command = 'randhex'`，由 `static init()` 注册 |
 
 ## 8. 内部实现
@@ -270,7 +280,17 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 | --- | --- |
 | `internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> Initializer>)` | 确定目标路径（`confirmTargetPath`）→ 按平台选扩展名（Windows `.dll` / macOS `.dylib` / 其它 `.so`；库搜索路径变量并未实际设置）→ `dynamic` 为真时递归扫描并 `PackageInfo.load` 文件名匹配 `^lib.*(<--dylibPattern 的值>\|.+_stAtIc__).*$` 的库 → 调用 `InitializerCollection.initialize()` → 注册 `ExitCallbacks.toExitGracefully()`。注意 `--dylibPattern` 的提取（`extractPattern`）是「取首个非 `--dylibPattern=` 参数的下一个下标」再切片 ⇒ 只有「正则紧跟第一个位置参数」这种写法可用，缺省 `PATH` 或不带位置参数时会下标越界 |
 | `internal const APP_STATIC_RESOURCE_SUFFIX = '_stAtIc__'` | 版本模块的固定后缀，`build` 阶段生成的 `<模块名>_stAtIc__` 会随主库一起被加载，用于携带 `AppVersion` |
-| `internal func confirmTargetPath(args: Array<String>): Path` | `args[1]` 不以 `-` 开头时视为路径（不存在则创建），否则用当前工作目录；返回规范化后的绝对路径 |
+| `internal func confirmTargetPath(args: Array<String>): Path` | 传入的 `args` 已去掉子命令名，`args[0]` 不以 `-` 开头时视为路径（不存在则创建），否则用当前工作目录；返回规范化后的绝对路径 |
 | `internal let log` | `LoggerFactory.getLogger<App>()` |
+| `internal func parseModulesSelection / resolveModulesSelection / allModules` | `.modules` 解析（include/exclude/detention、`.` 映射、缺失文件返回空选择）、include 存在校验与模块选择、工作目录顶层模块发现（含 `cjpm.toml` 的目录；跳过隐藏目录），由 `PublishCommand` 与 `UnitTestCommand` 共用 |
+| `internal func planPublish / findReleaseTag / isVersionOnlyLine / isVersionOnlyDiff / modulesOfChangedFiles / resolveDependencyVersions / dependencyTargetVersion / gitOutput / gitTags / gitChangedModules`（`f_app/src/PublishPlan.cj`） | 增量发布规划：候选队列判定（中心仓缺失/有变更才发布、依赖方重新入队）、按版本号定位 release tag、仅版本号改动的 diff 识别、git 变更文件到模块名的映射、依赖版本号解析（发布模块→当前发布版本，跳过模块→中心仓最新已发布版本）与 git 子进程查询 |
 
 > 本文档未覆盖的行为以 `f_app/src/**/*.cj` 为准（原 `f_app/doc/*.md` 的按主题摘录已删除，本 README 是唯一出处）。
+
+---
+
+## 其他公开 API
+
+以下声明未在上文展开，按「模块级 / 类型」分组列出（`extend` 里的成员归到被扩展的类型）；完整语义见 `src/` 下对应文件。
+
+- 模块级：`BuildCommand`（class）、`CleanUpdateCommand`（class）、`CountCommand`（class）、`HelpCommand`（class）、`ModuleCommand`（class）、`RestartCommand`（class）、`RunCommand`（class）、`ShutdownCommand`（class）、`TestCommand`（class）、`VersionCommand`（class）、`WorkspaceCommand`（class）

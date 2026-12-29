@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.loom
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.env.getVariable
 import std.fs.*
@@ -181,15 +182,18 @@ public class EvalReport {
      * 主题排序是刻意的：全局 85% 可能掩盖「某个主题 0%」，先看垫底的主题。
      */
     public func render(label: String): String {
-        var text = '== ${label} ==\n'
-        text += 'cases=${total} topK=${topK}\n'
-        text += 'recall@1=${percent(recallAt1())} recall@${topK}=${percent(recallAtK())} '
-        text += 'mrr=${percent(mrr())} ndcg@${topK}=${percent(ndcg())}\n'
+        let text = StringGenerator()
+        text.append("== ").append(label).append(" ==\n")
+        text.append("cases=").append(total).append(" topK=").append(topK).append(r'\n')
+        text.append("recall@1=").append(percent(recallAt1())).append(" recall@").append(topK)
+            .append("=").append(percent(recallAtK())).append(" ")
+        text.append("mrr=").append(percent(mrr())).append(" ndcg@").append(topK)
+            .append("=").append(percent(ndcg())).append(r'\n')
         if(negativeTotal > 0){
-            text += 'negatives=${negativeTotal} pass=${percent(negativeRate())}\n'
+            text.append("negatives=").append(negativeTotal).append(" pass=").append(percent(negativeRate())).append(r'\n')
         }
         if(!topics.isEmpty()){
-            text += 'by topic (worst first):\n'
+            text.append("by topic (worst first):\n")
             let sorted = ArrayList<TopicStat>()
             for(item in topics){
                 sorted.add(item)
@@ -208,18 +212,19 @@ public class EvalReport {
                 }
             }
             for(item in sorted){
-                text += '  ${padRight(item.topic, 10)} n=${item.total} '
-                text += 'r@1=${percent(item.recallAt1())} r@${topK}=${percent(item.recallAtK())} '
-                text += 'mrr=${percent(item.mrr())} ndcg=${percent(item.ndcg())}\n'
+                text.append("  ").append(padRight(item.topic, 10)).append(" n=").append(item.total).append(" ")
+                text.append("r@1=").append(percent(item.recallAt1())).append(" r@").append(topK)
+                    .append("=").append(percent(item.recallAtK())).append(" ")
+                text.append("mrr=").append(percent(item.mrr())).append(" ndcg=").append(percent(item.ndcg())).append(r'\n')
             }
         }
         if(!misses.isEmpty()){
-            text += 'misses(${misses.size}):\n'
+            text.append("misses(").append(misses.size).append("):\n")
             for(query in misses){
-                text += '  - ${query}\n'
+                text.append("  - ").append(query).append(r'\n')
             }
         }
-        text
+        text.toString()
     }
 
     private static func percent(value: Float64): String {
@@ -227,11 +232,12 @@ public class EvalReport {
     }
 
     private static func padRight(text: String, width: Int64): String {
-        var padded = text
-        while(Int64(padded.size) < width){
-            padded += ' '
+        let padded = StringGenerator()
+        padded.append(text)
+        while(padded.size < width){
+            padded.append(r' ')
         }
-        padded
+        padded.toString()
     }
 }
 

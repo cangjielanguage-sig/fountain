@@ -15,7 +15,9 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_email.model.{EncodedWord, MailProtocolException}
 
 /**
@@ -47,16 +49,14 @@ public struct SequenceSet <: ToString {
     }
 
     public static func of(sequences: Array<Int64>): SequenceSet {
-        var out = ""
-        var first = true
+        let out = StringGenerator()
         for (sequence in sequences) {
-            if (!first) {
-                out = out + ","
+            if (out.size > 0) {
+                out.append(r',')
             }
-            out = out + sequence.toString()
-            first = false
+            out.append(sequence)
         }
-        SequenceSet(out)
+        SequenceSet(out.toString())
     }
 
     public func toString(): String {
@@ -92,16 +92,14 @@ public struct BodySection <: ToString {
 
     /** `BODY[HEADER.FIELDS (FROM TO)]`：只要这几行头。 */
     public static func headerFields(fields: Array<String>): BodySection {
-        var out = "HEADER.FIELDS ("
-        var first = true
+        let out = StringGenerator()
         for (field in fields) {
-            if (!first) {
-                out = out + " "
+            if (out.size > 0) {
+                out.append(r' ')
             }
-            out = out + field.toAsciiUpper()
-            first = false
+            out.append(field.toAsciiUpper())
         }
-        BodySection(out + ")")
+        BodySection("HEADER.FIELDS (${out})")
     }
 
     public func toString(): String {
@@ -156,15 +154,16 @@ public struct FetchItem <: ToString {
         peek!: Bool = true,
         partial!: ?(Int64, Int64) = None
     ): FetchItem {
-        var text = if (peek) {
+        let text = StringGenerator()
+        text.append(if (peek) {
             "BODY.PEEK[${section}]"
         } else {
             "BODY[${section}]"
-        }
+        })
         if (let Some((origin, length)) <- partial) {
-            text = text + "<${origin}.${length}>"
+            text.append(r'<').append(origin).append(r'.').append(length).append(r'>')
         }
-        FetchItem(text)
+        FetchItem(text.toString())
     }
 
     public func toString(): String {
@@ -846,7 +845,7 @@ func parseParams(value: ImapValue): Array<(String, String)> {
         }
         index += 2
     }
-    out.toArray()
+    out.unsafeData()
 }
 
 func findDisposition(items: Array<ImapValue>, from: Int64): ?(String, Array<(String, String)>) {

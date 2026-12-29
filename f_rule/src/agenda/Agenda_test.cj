@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.agenda
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -36,7 +37,7 @@ class RecordingRunner <: ActionRunner {
     }
 
     public func order(): Array<String> {
-        executed.toArray()
+        executed.unsafeData()
     }
 }
 

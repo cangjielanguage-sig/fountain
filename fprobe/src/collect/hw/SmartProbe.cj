@@ -21,7 +21,7 @@ import fountain::f_data.macros.*
 
 /** 一块磁盘的 SMART 健康摘要。 */
 @DataAssist[props fields]
-public class SmartReading {
+protected class SmartReading {
     private var device: String = ""
     private var model: String = ""
     private var health: String = ""
@@ -29,9 +29,9 @@ public class SmartReading {
     private var available: Bool = true
     private var error: String = ""
 
-    public init() {}
+    protected init() {}
 
-    public init(device: String, model: String, health: String, temperatureCelsius: Float64, available: Bool,
+    protected init(device: String, model: String, health: String, temperatureCelsius: Float64, available: Bool,
         error: String) {
         this.device = device
         this.model = model
@@ -50,21 +50,21 @@ public class SmartReading {
 class SmartctlDeviceInfo {
     private var name: String = ""
 
-    public init() {}
+    protected init() {}
 }
 
 @DataAssist[props fields]
 class SmartctlSmartStatus {
     private var passed: Bool = false
 
-    public init() {}
+    protected init() {}
 }
 
 @DataAssist[props fields]
 class SmartctlTemperature {
     private var current: Int64 = 0
 
-    public init() {}
+    protected init() {}
 }
 
 @DataAssist[props fields]
@@ -74,7 +74,7 @@ class SmartctlReport {
     private var smart_status: SmartctlSmartStatus = SmartctlSmartStatus()
     private var temperature: SmartctlTemperature = SmartctlTemperature()
 
-    public init() {}
+    protected init() {}
 }
 
 /**
@@ -84,12 +84,12 @@ class SmartctlReport {
  * 并在 `error` 标注降级，保证「版本差异」不会让整块磁盘的数据消失。
  * 设备路径只允许 `/dev/` 下的字母、数字与 `._-/`，避免把配置值拼进危险参数。
  */
-public class SmartProbe {
+protected class SmartProbe {
     private let runner: CommandRunner
     private let devices: Array<String>
     private let timeoutMs: Int64
 
-    public init(runner: CommandRunner, devices: Array<String>, timeoutMs!: Int64 = 3000) {
+    protected init(runner: CommandRunner, devices: Array<String>, timeoutMs!: Int64 = 3000) {
         this.runner = runner
         this.devices = devices
         this.timeoutMs = timeoutMs
@@ -175,7 +175,7 @@ private func fromJson(device: String, report: SmartctlReport): SmartReading {
 private func parseText(text: String): ?TextSmart {
     var model = ""
     var health = ""
-    var temperature = 0.0
+    var temperature: Float64 = 0.0
     for (raw in text.split("\n")) {
         let line = raw.trimAscii()
         if (line.isEmpty()) {

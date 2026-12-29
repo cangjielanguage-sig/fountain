@@ -15,7 +15,10 @@ limitations under the License.
  */
 package fountain::f_redis.pool
 
+import std.collection.ArrayList
 import std.sync.*
+import fountain::f_base.UnsafeData
+import fountain::f_log.*
 import fountain::f_pool.Pool
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.resp.Reply
@@ -71,6 +74,8 @@ protected class PushState {
 }
 
 public class ClientPool <: UnavailableSwitch {
+    private static let log = LoggerFactory.getLogger('fountain::f_redis.pool')
+    private static let DEL_KEYS_BATCH_SIZE: Int64 = 1000
     private let pool: Pool<SingleClient>
     private let borrowTimeout: Duration
     private let endpoint: String
@@ -117,6 +122,7 @@ public class ClientPool <: UnavailableSwitch {
             .setCheckInterval(100 * Duration.millisecond)
             .setMaxWaiting(maxWait)
             .build()
+        log.debug{"client pool created for ${this.endpoint} (init=${initSize}, min=${minSize}, max=${maxSize})"}
     }
 
     /** 普通池：预热 5 条、允许排队等待。 */
@@ -174,6 +180,7 @@ public class ClientPool <: UnavailableSwitch {
                 }
                 blocking = Some(bp)
                 blockingReady.store(true)
+                log.debug{"blocking pool created for ${endpoint} (max=4, borrowTimeout=100ms)"}
             }
         }
         return blocking.getOrThrow()
@@ -313,6 +320,7 @@ public class ClientPool <: UnavailableSwitch {
      */
     public func releaseClientAfterFailure(client: SingleClient): Unit {
         if (!client.isAlive()) {
+            log.debug{"connection to ${endpoint} failed liveness check after error, closing"}
             client.close()
         }
         pool.giveBack(client)
@@ -323,7 +331,14 @@ public class ClientPool <: UnavailableSwitch {
         if (peer != endpoint) {
             throw RedisErrorException("unknown node in single-node pool: " + peer)
         }
-        primaryDown.store(unavailable)
+        if (primaryDown.load() != unavailable) {
+            primaryDown.store(unavailable)
+            if (unavailable) {
+                log.warn{"node ${peer} marked unavailable in single-node pool"}
+            } else {
+                log.debug{"node ${peer} restored in single-node pool"}
+            }
+        }
     }
 
     public func isUnavailable(peer: String): Bool {
@@ -338,6 +353,40 @@ public class ClientPool <: UnavailableSwitch {
     /** 未注册回调时池内所有连接丢弃的推送帧累计数。 */
     public func droppedPushCount(): Int64 {
         return pushState.droppedCount()
+    }
+
+    /**
+     * 按 pattern 扫描并分批删除：借一条连接从游标 0 起循环 SCAN（更新至游标 0 结束），
+     * 每页键按 1000 键上限再分批 DEL；返回实际删除键数。
+     */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        if (scanSize <= 0) {
+            throw RedisErrorException("scanSize must be positive")
+        }
+        let client = borrowRaw()
+        try {
+            var deleted: Int64 = 0
+            var cursor: Int64 = 0
+            while (true) {
+                let (next, keys) = client.scan(cursor, matchCmdPattern: Some(pattern), count: Some(scanSize))
+                let rawKeys = keys.unsafeData()
+                var offset: Int64 = 0
+                while (offset < rawKeys.size) {
+                    let end = if (offset + DEL_KEYS_BATCH_SIZE < rawKeys.size) { offset + DEL_KEYS_BATCH_SIZE } else { rawKeys.size }
+                    deleted += client.del(rawKeys[offset..end])
+                    offset = end
+                }
+                cursor = next
+                if (cursor == 0) {
+                    break
+                }
+            }
+            releaseClient(client)
+            return deleted
+        } catch (e: Exception) {
+            releaseClientAfterFailure(client)
+            throw e
+        }
     }
 
     public func isClosed(): Bool {
@@ -365,5 +414,6 @@ public class ClientPool <: UnavailableSwitch {
                 b.awaitTermination(timeout: 2 * Duration.second)
             case None => ()
         }
+        log.debug{"client pool closed for ${endpoint}"}
     }
 }

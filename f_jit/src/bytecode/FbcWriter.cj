@@ -104,11 +104,7 @@ public class FbcWriter {
         let out = Array<UInt8>(total, repeat: 0u8)
         var at: Int64 = 0
         for (s in segs) {
-            var k = 0
-            while (k < s.size) {
-                out[at + k] = s[k]
-                k = k + 1
-            }
+            s.copyTo(out, 0, at, s.size)
             at = at + Int64(s.size)
         }
         out

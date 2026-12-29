@@ -73,13 +73,14 @@ Application name and banner:
 | `shutdown` | `fboot shutdown <PID>` | `findProcess(pid).terminate()` and poll until the process exits; the `atExit` callbacks of the terminated process (the wrap-up logic registered by the modules) run as the process exits |
 | `restart` | `fboot restart <PID> [PATH] --dylibPattern=<regex>` | `shutdown` first, then `run` |
 | `module` | `fboot module [name]` | Run `cjpm init --type=dynamic` in the `name` directory (the current directory by default); if the target directory is the current directory or a direct subdirectory of it, the module name is added to the `members` of the `cjpm.toml` of the **parent directory** (that `cjpm.toml` must already exist); then `src/<module name>.cj` is written (content `package <module name>`) |
-| `workspace` | `fboot workspace [dir]` | Run `cjpm init --workspace` in `dir` (the current directory by default) and rewrite its `cjpm.toml`: `[workspace] version = "1.0.0"` (a fixed value), the `f_base` / `f_version` dependencies take the version of the current fboot, the empty `compile-option` is replaced with `--dy-std -Woff all`, and the target and `path-option` configuration for each platform is filled in |
+| `workspace` | `fboot workspace [dir]` | Run `cjpm init --workspace` in `dir` (the current directory by default) and rewrite its `cjpm.toml`: `[workspace] version = "1.0.0"` (a fixed value), the `f_base` / `f_version` dependencies take the version of the current fboot, the empty `compile-option` is replaced with `--dy-std -Woff all --experimental --enable-local-mode --mock=off`, and the target and `path-option` configuration for each platform is filled in |
 | `cleanUpdate` | `fboot cleanUpdate [PATH]` | Print the command, then run `cjpm clean --target-dir=<...>`, delete `cjpm.lock`, and run `cjpm update` |
 | `build` | `fboot build [PATH] [args...]` | See 3.6 |
 | `test` | `fboot test [PATH] [args...] --dylibPattern=<regex>` | Overlay `PATH/cjpm.toml` with `PATH/test/cjpm.toml`, `build` first and then start with `run`; when `--dylibPattern` is missing it throws `BootException("arg --dylibPattern='...' in command line is required")` |
-| `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments]` | Count modules (`*.toml`), packages (directories whose path contains `/src/`), files and lines (by `--ext=cj` by default; pure bracket lines and comments can be ignored), and print the elapsed time |
+| `unittest` | `fboot unittest` | Run `cjpm test` sequentially for every module under the working directory: if `.modules` exists, select modules from `[include]` (minus `[exclude]`); otherwise if `[include]` is absent, take all modules except `[exclude]`; if neither is specified or `.modules` is missing, run all modules. Modules run in ascending name order; after a module fails, the remaining modules still run, and the first non-zero exit code is returned |
+| `count` | `fboot count [PATH] [--ext=cj] [--ignoreBrackets] [--ignoreComments] [--ignoreTests] [--ignoreDemos]` | Count per module: a module root is a directory whose `cjpm.toml` contains `[package]` (workspace manifests are not modules; nested modules are counted separately and not included in their parent); each module reports packages (the module's `src` and its subdirectories), files and lines (by `--ext=cj` by default; pure bracket lines, comments, tests/demos can be ignored), printed in ascending order of lines (ties by module name ascending), followed by the totals of packages/files/lines, module count and elapsed time; directories whose path contains `/.worktrees/` or `/.autocode/` are skipped; when the given path contains no module, the path itself is counted as a single module |
 | `version` | `fboot version [x.y.z] [msg] [tag [tagmsg]]` | See 3.7 (used to manage fountain itself) |
-| `help` | `fboot help` | Print the help text (the descriptions of the built-in commands are hard-coded in `App.cj` and differ slightly from this section: it does not contain `test`, and the `module` entry says "the current directory" while it actually modifies the parent directory) |
+| `help` | `fboot help` | Print the help text (the descriptions of the built-in commands are hard-coded in `HelpCommand.cj` and differ slightly from this section: it does not contain `test`, the `module` entry says "the current directory" while it actually modifies the parent directory, and `unittest` is included) |
 | `pub` | `fboot pub <x.y.z> [--skip-lint] [--skip-test]` | A subcommand registered by `PublishCommand`, see section 6 |
 | `randhex` | `fboot randhex <n>` | Registered by `RandHexCommand`: prints an `n`-digit random lower-case hexadecimal string (`RandomString().randomLowerHex(n)`) |
 
@@ -96,7 +97,7 @@ Only used to manage fountain itself (requires password-less git access):
 
 * `fboot version`: prints `FountainVersion` (the `f_version` module).
 * `fboot version x.y.z [msg] [tag [tagmsg]]`: `git pull` → recursively rewrite the `version` of every `cjpm.toml` under the working directory to `x.y.z`, and update `cjc-version` to the version reported by `cjc -v` → if the working directory belongs to the `fountain` / `fboot` project, replace the `fountain(x.y.z)` and `release-x.y.z` in `f_version/src/FountainVersion.cj` → `git add .` → `git commit` (when `msg` is absent the message is `Some codes were changed, version: x.y.z`) → as soon as a `tag` argument is present, run `git tag -a release-x.y.z -m <commit message>` (an extra `tagmsg` is only concatenated as an additional line; the `tagmsg` given by the user is not actually used directly) → `git push` and `git push origin release-x.y.z`.
-* When the version number does not match `x.y.z`, only a message is printed and nothing is executed.
+* The version number must be three dot-separated numeric segments (regex `^\d+\.\d+\.\d+$`); otherwise only a message is printed and nothing is executed.
 
 ## 4. Custom subcommands
 
@@ -236,20 +237,28 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 # Lines starting with # are comments
 
 [exclude]
-# These are ignored modules; only one of [include] and [exclude] may be given
+# These are ignored modules; they are removed from include
 
 [detention]
 # The modules here are not published but temporarily retained; unfinished module names can be put here so that,
 # once they are finished later, you will not forget to add them to include or exclude
 ```
 
-* `[include]` and `[exclude]` **must not be given at the same time** (otherwise an exception is thrown); you may also omit both (publish every module that is traversed). Empty lines and lines starting with `#` are ignored.
+* When `[include]` and `[exclude]` are both present, exclude wins (removed from include); you may also omit both (publish every module that is traversed). Empty lines and lines starting with `#` are ignored; a missing `.modules` file is equivalent to omitting both. The parsing and module selection logic of `.modules` is shared by `PublishCommand` and `UnitTestCommand` (`f_app/src/ModuleSelection.cj`).
 * Validation: the modules in `[include]` must exist in the module tree of the working directory; if a module to publish depends on a module of the same project that is **not part of the publishing scope**, an exception is thrown with a hint; a module depending on itself also throws.
 * Publishing order: automatically sorted by the dependencies between modules —— as long as there is a depended-on module "in the same project and not yet published completely", the current module is put back into the queue to wait.
+* Incremental publish planning (`planPublish`): the candidate set (the `includes` selected by `.modules`) is enqueued and judged one by one (a module already judged is recorded, and ignored if it shows up in the queue again):
+  * First query the latest published version of the module in the artifact repository (`getPackageMetadata?group=<org>&moduleName=<module>`, without `version`; `600009` means the module does not exist there yet):
+    * The repository does not have the module → bundle and publish it;
+    * The repository already has it → use the module's **latest published version in the repository as the baseline** (NOT the previous global release tag; a skipped unchanged module may still be at an older version there), resolve the corresponding `release-<version>` (or `.alpha` / `.beta`) tag and use `git diff` to tell whether there is a substantial change from that version to the current workspace (changing only `version` / `cjc-version` in `cjpm.toml` or the `Version` constant in `FountainVersion.cj` does not count): unchanged → skip, changed → bundle and publish;
+  * When a module is published, the modules depending on it are re-enqueued (unchanged dependents are still skipped by the previous rule);
+  * Dependency version rewriting: when a module is published, each same-project dependency in its `cjpm.toml` is pinned to that dependency's **latest published version** — the current publishing version if the dependency is published in this run, otherwise the dependency's latest published version in the artifact repository (an unchanged dependency gets no new version, so it must not be written as the current publishing version);
+  * When the tag cannot be resolved, git is unavailable, or the directory is not a git repository, it conservatively treats the module as "changed" and publishes everything as before;
+  * A skipped module executes no `cjpm` command at all and is removed from the pending queue directly (so its dependents no longer wait for it).
 * Steps for each module:
   1. `checkPublished(..., once: true)` first probes whether that version already exists in the artifact repository and skips the actual publishing if it does (`https://pkg.cangjie-lang.cn/v1/artifact/getPackageMetadata?...`);
      note that a failed probe (response parsing error, empty body) is **swallowed and treated as "not published"**, retrying forever with backoff; `once=true` also does not make it return false because of a failure;
-  2. Rewrite the `version` of its `cjpm.toml` to the publishing version and rewrite the same-project `path` / `git` dependencies into `"x.y.z"`,
+  2. Rewrite the `version` of its `cjpm.toml` to the publishing version and rewrite each same-project `path` / `git` dependency to that dependency's latest published version (the publishing version for dependencies published in this run, and their latest version in the artifact repository for skipped ones),
      and only then back up the current content as `cjpm.toml.bak` (the backup is restored in `finally` when publishing ends ⇒ **the restored `version` is still the publishing version**);
   3. `cjpm clean` → delete `cjpm.lock` → `cjpm bundle ...` → `cjpm publish`;
   4. If the module is depended on by other modules, poll the repository with Fibonacci backoff until that version can be installed,
@@ -265,6 +274,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 | `BootException <: Exception` | `init(message: String)`; used for unknown subcommands, a missing `--dylibPattern` in `test`, and similar cases |
 | `ModuleInfo` | Module metadata for `pub`: `public var dependenced: Int64` (number of dependents), `public var organization: String = 'default'`, `public let dependencing = ArrayList<String>()` (list of depended-on modules) |
 | `PublishCommand <: SubCommand` | The `pub` subcommand implementation, `command = 'pub'`, registered by `static init()` |
+| `UnitTestCommand <: SubCommand` | The `unittest` subcommand implementation, `command = 'unittest'`, registered by `static init()`; selects modules via `.modules` and runs `cjpm test` one by one |
 | `RandHexCommand <: SubCommand` | The `randhex` subcommand implementation, `command = 'randhex'`, registered by `static init()` |
 
 ## 8. Internal implementation
@@ -275,7 +285,17 @@ The following symbols are package-visible (internal) and are listed here to make
 | --- | --- |
 | `internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> Initializer>)` | Determine the target path (`confirmTargetPath`) → choose the extension by platform (Windows `.dll` / macOS `.dylib` / others `.so`; the library search path variable is not actually set) → when `dynamic` is true, recursively scan and `PackageInfo.load` the libraries whose file names match `^lib.*(<value of --dylibPattern>\|.+_stAtIc__).*$` → call `InitializerCollection.initialize()` → register `ExitCallbacks.toExitGracefully()`. Note that the extraction of `--dylibPattern` (`extractPattern`) is "take the next index after the first non-`--dylibPattern=` argument" and then slice ⇒ only the form "the regex immediately follows the first positional argument" works; omitting `PATH` or giving no positional argument causes an out-of-bounds index |
 | `internal const APP_STATIC_RESOURCE_SUFFIX = '_stAtIc__'` | Fixed suffix of the version module; the `<module name>_stAtIc__` generated during the `build` stage is loaded together with the main library to carry `AppVersion` |
-| `internal func confirmTargetPath(args: Array<String>): Path` | When `args[1]` does not start with `-` it is taken as the path (created if it does not exist), otherwise the current working directory is used; returns the normalized absolute path |
+| `internal func confirmTargetPath(args: Array<String>): Path` | The passed `args` no longer include the subcommand name; when `args[0]` does not start with `-` it is taken as the path (created if it does not exist), otherwise the current working directory is used; returns the normalized absolute path |
 | `internal let log` | `LoggerFactory.getLogger<App>()` |
+| `internal func parseModulesSelection / resolveModulesSelection / allModules` | `.modules` parsing (include/exclude/detention, `.` mapping, missing file yields an empty selection), include validation and module selection, and top-level module discovery under the working directory (directories containing `cjpm.toml`; hidden directories skipped); shared by `PublishCommand` and `UnitTestCommand` |
+| `internal func planPublish / findReleaseTag / isVersionOnlyLine / isVersionOnlyDiff / modulesOfChangedFiles / resolveDependencyVersions / dependencyTargetVersion / gitOutput / gitTags / gitChangedModules` (`f_app/src/PublishPlan.cj`) | Incremental publish planning: candidate-queue decisions (publish only when missing from the repository or changed; dependents are re-enqueued), release tag resolution by version, version-only diff detection, mapping from git changed files to module names, dependency version resolution (published module → current publishing version, skipped module → its latest published version in the artifact repository), and git subprocess queries |
 
 > Behavior not covered by this document follows `f_app/src/**/*.cj` (the previous topic-based excerpts under `f_app/doc/*.md` have been deleted; this README is the only source).
+
+---
+
+## Other public API
+
+The declarations below are not expanded above; they are grouped by module level and by type (members declared in `extend` blocks are listed under the extended type). See the corresponding files under `src/` for the full semantics.
+
+- Module level: `BuildCommand` (class), `CleanUpdateCommand` (class), `CountCommand` (class), `HelpCommand` (class), `ModuleCommand` (class), `RestartCommand` (class), `RunCommand` (class), `ShutdownCommand` (class), `TestCommand` (class), `VersionCommand` (class), `WorkspaceCommand` (class)

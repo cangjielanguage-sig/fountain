@@ -18,6 +18,7 @@ package fountain::fmq.cluster
 import std.collection.ArrayList
 import std.sync.{AtomicBool, Timer}
 import std.time.DateTime
+import fountain::f_base.*
 import fountain::f_log.*
 import fountain::fmq.queue.{DeadLetterQueue, QueueLog, QueueManager}
 
@@ -125,7 +126,7 @@ protected class LogCleaner {
         // 轮末汇总：一个计数行就够看整轮结果，明细都在上面的 ERROR 里
         if (failures.size > 0) {
             log.warn("cleanup round: removed ${removed} segment(s), failed ${failures.size} object(s): " +
-                "${String.join(failures.toArray(), delimiter: ",")}")
+                "${String.join(failures.unsafeData(), delimiter: ",")}")
         } else if (removed > 0) {
             log.info("cleanup round: removed ${removed} segment(s), failed 0")
         }

@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -84,13 +86,11 @@ public class LollipopChart <: Chart {
             ))
             seriesIndex++
         }
-        let series = seriesList.toArray()
+        let series = seriesList.unsafeData()
 
         let labels = ArrayList<String>()
         if (!config.xAxis.labels.isEmpty()) {
-            for (label in config.xAxis.labels) {
-                labels.add(label)
-            }
+                labels.add(all: config.xAxis.labels)
         } else {
             var longest = 0
             for (item in series) {

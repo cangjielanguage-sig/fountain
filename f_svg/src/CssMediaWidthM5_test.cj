@@ -20,10 +20,10 @@ import std.unittest.*
 import std.unittest.testmacro.*
 
 internal let M5_MEDIA_SVG =
-    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"100\">" +
-    "<style>@media screen and (min-width: 600px) { rect { fill: red } }" +
-    "@media screen and (max-width: 400px) { rect { fill: blue } }</style>" +
-    "<rect x=\"0\" y=\"0\" width=\"400\" height=\"100\" fill=\"green\"/></svg>"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"100\">" +
+        "<style>@media screen and (min-width: 600px) { rect { fill: red } }" +
+        "@media screen and (max-width: 400px) { rect { fill: blue } }</style>" +
+        "<rect x=\"0\" y=\"0\" width=\"400\" height=\"100\" fill=\"green\"/></svg>"
 
 /** 取位图中心偏左的像素颜色，避免边界抗锯齿。 */
 internal func m5CenterColor(bitmap: SvgBitmap): String {
@@ -51,9 +51,9 @@ public class CssMediaWidthM5_test {
     @TestCase
     public func defaultWidthIs300(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "@media (min-width: 400px) { rect { fill: red } }</style>" +
-            "<rect/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "@media (min-width: 400px) { rect { fill: red } }</style>" +
+                "<rect/></svg>"
         )
         let tree = SvgStyleResolver().compute(document.root)
         let rect = document.elementsByTag("rect")[0]
@@ -77,9 +77,9 @@ public class CssMediaWidthM5_test {
     @TestCase
     public func rootWidthIsFallback(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"500\" height=\"100\"><style>" +
-            "@media (min-width: 400px) { rect { fill: red } }</style>" +
-            "<rect width=\"500\" height=\"100\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"500\" height=\"100\"><style>" +
+                "@media (min-width: 400px) { rect { fill: red } }</style>" +
+                "<rect width=\"500\" height=\"100\"/></svg>"
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         @Assert(m5CenterColor(bitmap) == "#ff0000")
@@ -89,9 +89,9 @@ public class CssMediaWidthM5_test {
     @TestCase
     public func defaultRenderWidth(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "@media (min-width: 400px) { rect { fill: red } }</style>" +
-            "<rect width=\"300\" height=\"150\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "@media (min-width: 400px) { rect { fill: red } }</style>" +
+                "<rect width=\"300\" height=\"150\"/></svg>"
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1)).render(document)
         @Assert(bitmap.width == 300)
@@ -103,9 +103,9 @@ public class CssMediaWidthM5_test {
     @TestCase
     public func elementRenderUsesWidth(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "@media (max-width: 250px) { rect { fill: red } }</style>" +
-            "<rect width=\"200\" height=\"100\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "@media (max-width: 250px) { rect { fill: red } }</style>" +
+                "<rect width=\"200\" height=\"100\"/></svg>"
         )
         let bitmap = SvgRenderer(options: SvgRenderOptions(samplesPerPixel: 1))
             .render(document.root, width: 200, height: 100)

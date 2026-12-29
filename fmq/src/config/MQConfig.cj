@@ -17,14 +17,15 @@ package fountain::fmq.config
 
 import std.convert.*
 import std.fs.Path
+import fountain::f_base.*
 import fountain::f_config.Config
 import fountain::f_log.*
 import fountain::f_mq.base.{MQConfigKey, MQHost}
 import fountain::f_process.getAbsoluteCommandDir
 
 /** 配置缺失 / 非法。启动期打印后以退出码 2 结束。 */
-public class MQConfigException <: Exception {
-    public init(message: String) {
+protected class MQConfigException <: Exception {
+    protected init(message: String) {
         super(message)
     }
 }
@@ -190,7 +191,7 @@ protected struct MQConfig {
         if (trimmed.isEmpty()) {
             return None<Int64>
         }
-        let raw = trimmed.toArray()
+        let raw = trimmed.unsafeBytes()
         var end = raw.size
         var unit = b'b'
         var last = raw[end - 1]
@@ -352,7 +353,7 @@ protected struct MQConfig {
     }
 
     /** `fmq server --help` 的配置项清单。 */
-    protected static func helpText(): String {
+    protected static exclave func helpText(): String @ local! {
         """
   mqServer_port                 监听端口，默认 2350
   mqServer_ackTimeout           未确认消息的重投超时，默认 10s

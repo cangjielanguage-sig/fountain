@@ -24,7 +24,7 @@ import fountain::fprobe.collect.hw.{CommandRunner, CommandResult}
 
 /** 单个挂载点的空间与 inode 指标。 */
 @DataAssist[props fields]
-public class DiskMount {
+protected class DiskMount {
     private var path: String = ""
     private var fs: String = ""
     private var totalBytes: Int64 = 0
@@ -35,9 +35,9 @@ public class DiskMount {
     private var inodesUsed: Int64 = 0
     private var inodesUsedPercent: Float64 = 0.0
 
-    public init() {}
+    protected init() {}
 
-    public init(path: String, fs: String, totalBytes: Int64, usedBytes: Int64, availableBytes: Int64,
+    protected init(path: String, fs: String, totalBytes: Int64, usedBytes: Int64, availableBytes: Int64,
         usedPercent: Float64, inodesTotal: Int64, inodesUsed: Int64, inodesUsedPercent: Float64) {
         this.path = path
         this.fs = fs
@@ -53,7 +53,7 @@ public class DiskMount {
 
 /** 单个块设备的 I/O 指标；字节数为累计值，IOPS/await/util 为区间值。 */
 @DataAssist[props fields]
-public class DiskDevice {
+protected class DiskDevice {
     private var device: String = ""
     private var readBytes: Int64 = 0
     private var writeBytes: Int64 = 0
@@ -62,9 +62,9 @@ public class DiskDevice {
     private var awaitMs: Float64 = 0.0
     private var utilPercent: Float64 = 0.0
 
-    public init() {}
+    protected init() {}
 
-    public init(device: String, readBytes: Int64, writeBytes: Int64, readIops: Float64, writeIops: Float64,
+    protected init(device: String, readBytes: Int64, writeBytes: Int64, readIops: Float64, writeIops: Float64,
         awaitMs: Float64, utilPercent: Float64) {
         this.device = device
         this.readBytes = readBytes
@@ -78,13 +78,13 @@ public class DiskDevice {
 
 /** `disk` 监控项的数据形状。 */
 @DataAssist[props fields]
-public class DiskSample {
+protected class DiskSample {
     private var mounts: Array<DiskMount> = []
     private var devices: Array<DiskDevice> = []
 
-    public init() {}
+    protected init() {}
 
-    public init(mounts: Array<DiskMount>, devices: Array<DiskDevice>) {
+    protected init(mounts: Array<DiskMount>, devices: Array<DiskDevice>) {
         this.mounts = mounts
         this.devices = devices
     }
@@ -153,7 +153,7 @@ struct DeviceCounters {
  * 空间/inode 来自 `df -Pk` 与 `df -Pi`，按挂载点合并；`/proc/mounts` 提供真实文件系统
  * 类型，用于 `probe_diskExcludeFs` 过滤。I/O 来自 `/proc/diskstats` 的相邻帧差分。
  */
-public class DiskProbe <: ProbeAgent {
+protected class DiskProbe <: ProbeAgent {
     private let reader: ProcReader
     private let runner: CommandRunner
     private let excludeFs: Array<String>
@@ -162,11 +162,11 @@ public class DiskProbe <: ProbeAgent {
     private var lastNowMs: Int64 = 0
     private let previous = HashMap<String, DeviceCounters>()
 
-    public init(reader: ProcReader, runner: CommandRunner, excludeFs: Array<String>) {
+    protected init(reader: ProcReader, runner: CommandRunner, excludeFs: Array<String>) {
         this(reader, runner, excludeFs, {=> systemNowMs()})
     }
 
-    public init(reader: ProcReader, runner: CommandRunner, excludeFs: Array<String>, nowMs: () -> Int64) {
+    protected init(reader: ProcReader, runner: CommandRunner, excludeFs: Array<String>, nowMs: () -> Int64) {
         this.reader = reader
         this.runner = runner
         this.excludeFs = excludeFs
@@ -221,10 +221,10 @@ public class DiskProbe <: ProbeAgent {
         }
         let devices = ArrayList<DiskDevice>()
         for (current in counters) {
-            var readIops = 0.0
-            var writeIops = 0.0
-            var awaitMs = 0.0
-            var utilPercent = 0.0
+            var readIops: Float64 = 0.0
+            var writeIops: Float64 = 0.0
+            var awaitMs: Float64 = 0.0
+            var utilPercent: Float64 = 0.0
             match (previous.get(current.name)) {
                 case Some(last) =>
                     if (elapsed > 0) {
@@ -259,7 +259,7 @@ private func systemNowMs(): Int64 {
 
 private func parseSpaceDf(text: String): Array<DfRow> {
     let rows = ArrayList<DfRow>()
-    var first = true
+    var first: Bool = true
     for (raw in text.split("\n")) {
         let line = raw.trimAscii()
         if (line.isEmpty()) {
@@ -276,14 +276,14 @@ private func parseSpaceDf(text: String): Array<DfRow> {
             throw ProbeException(ProbeErrorCode.COLLECT, 'df -Pk 输出缺少列: "${line}"')
         }
         rows.add(DfRow(tokens[0], requireInt(tokens[1], "df -Pk"), requireInt(tokens[2], "df -Pk"),
-            requireInt(tokens[3], "df -Pk"), requirePercent(tokens[4], "df -Pk"), joinFrom(tokens, 5)))
+            requireInt(tokens[3], "df -Pk"), requirePercent(tokens[4], "df -Pk"), String(joinFrom(tokens, 5))))
     }
     rows.toArray()
 }
 
 private func parseInodeDf(text: String): Array<DfInodeRow> {
     let rows = ArrayList<DfInodeRow>()
-    var first = true
+    var first: Bool = true
     for (raw in text.split("\n")) {
         let line = raw.trimAscii()
         if (line.isEmpty()) {
@@ -300,7 +300,7 @@ private func parseInodeDf(text: String): Array<DfInodeRow> {
             throw ProbeException(ProbeErrorCode.COLLECT, 'df -Pi 输出缺少列: "${line}"')
         }
         rows.add(DfInodeRow(requireInt(tokens[1], "df -Pi"), requireInt(tokens[2], "df -Pi"),
-            requireInt(tokens[3], "df -Pi"), requirePercent(tokens[4], "df -Pi"), joinFrom(tokens, 5)))
+            requireInt(tokens[3], "df -Pi"), requirePercent(tokens[4], "df -Pi"), String(joinFrom(tokens, 5))))
     }
     rows.toArray()
 }

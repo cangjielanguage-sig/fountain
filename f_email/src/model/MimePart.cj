@@ -207,9 +207,7 @@ public class MimePart {
             if (n <= 0) {
                 break
             }
-            for (i in 0..n) {
-                out.add(buffer[i])
-            }
+            out.add(all: buffer[0..n])
         }
         out.toArray()
     }

@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -86,7 +88,7 @@ public class SlopeChart <: Chart {
             seriesIndex++
         }
 
-        let seriesArrayValue = seriesList.toArray()
+        let seriesArrayValue = seriesList.unsafeData()
         var dataMin = seriesArrayValue[0].values[0]
         var dataMax = dataMin
         for (item in seriesArrayValue) {

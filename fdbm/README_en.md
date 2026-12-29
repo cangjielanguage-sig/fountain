@@ -87,6 +87,51 @@ On `SIGTERM` fdbm stops accepting connections, waits for in-flight requests up t
 then closes each pool via `closeAndAwait`, closes the routing cache and exits with
 code 0. `test/lifecycle_test.sh` covers start/status/stop and the graceful marker.
 
+## Local mode and `cjLocalRegionMaxSize`
+
+This module enables `--experimental --enable-local-mode` in `cjpm.toml`'s `compile-option`. **Only non-Copyable objects use local mode**: primitive Copyable types (`Int64`, `Bool`, `Float64`, `UInt8`, `Rune`, `Unit`, etc.) are not annotated `@ local!` (the language converts Copyable values automatically). For `String`, `Array<T>`, `ArrayList`/`HashMap`/`HashSet`, `StringBuilder` and module classes, function parameters, return types and local variables on localizable call chains use `@ local!` / `@ local?`; object creation sites use `@ local!` and are released as one region at function return without entering the GC heap.
+
+Implemented object-level changes:
+
+- `sql/SqlRenderer.cj`, `sql/Dialect.cj`: internal rendering helpers (`renderSelect` / `renderInsert` / `renderUpdate` / `renderDelete` / `renderShow` / `renderTable` / `renderName` / `renderIdentifier` / `renderExpression` / `literalLocal` / `dateTimeText` / `byteLiteral` / `quoteText` / `quoteIdentifierLocal`) are `exclave ...: String @ local!` and return `StringBuilder.toString()` or `String.fromUtf8(...)` directly without a `String(...)` wrapper; public entry points `render` / `literal` / `quoteIdentifier` keep heap returns and copy once at the boundary.
+- `config/models.cj`: `percentEncode(value @ local?)` uses a local `ArrayList<Byte>` and returns local `String.fromUtf8(...)` directly; callers materialize the heap string at URL interpolation boundaries.
+- `config/BootScriptWriter.cj`: `shellQuote(value @ local?)` uses a local `StringBuilder` and returns local `String` directly; the caller converts it at the script-line boundary.
+- `execute/executors.cj`, `route/router.cj`, `server/DriverLoader.cj`: `joinNames(... @ local?)` uses a local `StringBuilder` and returns local `String` directly; error/log interpolation materializes heap strings at the boundary.
+- `sql/SqlParser.cj`, `idmaker/IdMakers.cj`, `resources/DatabaseResources.cj` only add explicit primitive local types (`Int64`/`Bool`); no primitive `@ local!` annotations and no object copy changes.
+
+Escape boundaries: objects that enter fields/static state, cross threads/`spawn`, are used by framework callbacks/interface implementations, or are passed to dependencies without local mode (`f_data`, `f_dbd`, `f_dbpool`, `f_config`, etc.) cannot be `@ local!`; public API/interface signatures stay `@ ~local` with heap copies for compatibility.
+
+### `cjLocalRegionMaxSize`
+
+- Meaning: upper bound for **all active local regions across all threads combined** (including nested calls); default `256MB`.
+- Setting: set the environment variable before process start with an explicit unit (`KB` / `MB` / `GB`): `export cjLocalRegionMaxSize=64MB`.
+- On overflow: allocating a local object throws `LocalRegionOutOfMemoryError`; leave headroom for concurrent or large-statement workloads.
+- Observability: `std.runtime.getAllocatedLocalObjectSize()` returns the active local-region footprint (it pauses Cangjie threads, so use it only for benchmarks/diagnostics); local objects are released when the function returns.
+
+### Measurements and production recommendations (WSL Ubuntu 24.04 + Linux SDK 1.3.0-alpha.20261208001013)
+
+Workload: `SqlParser.parse` + `SqlRenderer.render` (one SELECT with WHERE/ORDER/LIMIT, `-O2` test binary, `LocalModeBench_test`, 1000 iterations per thread; `—` means `LocalRegionOutOfMemoryError`):
+
+| `cjLocalRegionMaxSize` | 1-thread QPS | 4-thread QPS | 16-thread QPS | Result |
+| --- | --- | --- | --- | --- |
+| 16KB | 16129 | 43010 | — | 16-thread failure |
+| 32KB | 16666 | 42553 | 66390 | pass |
+| 64KB | 16666 | 45454 | 68376 | pass |
+| 256KB | 15151 | 39215 | 61302 | pass |
+| 1MB | 14705 | 39603 | 58823 | pass |
+| 16MB | 17241 | 56338 | 66115 | pass |
+
+Finding: peak active local size per parse+render is 1–2 KB (16-way concurrency fails at 16KB and passes at 32KB); from 32KB upward 16-way throughput stays in the same band (~59k–68k QPS). Using `concurrent parse+render requests × 2 KB × 2 safety factor`:
+
+| Target throughput (parse+render) | Recommended `cjLocalRegionMaxSize` |
+| --- | --- |
+| ≤ 1,000 QPS (few concurrent connections) | 1MB |
+| ≤ 10,000 QPS | 4MB |
+| ≤ 50,000 QPS (measured 16-thread tier) | 16MB |
+| > 50,000 QPS, slow queries or high concurrency | 64MB (default 256MB is also safe) |
+
+Note: the mapping assumes active request count grows with QPS; for long request latency (lock waits, slow parses), scale as `in-flight requests × 2 KB × 2`.
+
 ## Settings
 
 All settings are read through `f_config.Config` (environment variables / `Config.set`).

@@ -252,11 +252,11 @@ public class SqlDialectTest {
 
     @TestCase
     public func quotesByIdentifierFamily(): Unit {
-        @Assert(SqlDialects.quoteIdentifier('t', SqlDialect.Postgres), '"t"')
-        @Assert(SqlDialects.quoteIdentifier('t', SqlDialect.MySql), '`t`')
-        @Assert(SqlDialects.quoteIdentifier('t', SqlDialect.Unknown), '"t"')
-        @Assert(SqlDialects.quoteIdentifier('a"b', SqlDialect.Postgres), '"a""b"')
-        @Assert(SqlDialects.quoteIdentifier('a`b', SqlDialect.MySql), '`a``b`')
+        @Assert(String(SqlDialects.quoteIdentifier('t', SqlDialect.Postgres)), '"t"')
+        @Assert(String(SqlDialects.quoteIdentifier('t', SqlDialect.MySql)), '`t`')
+        @Assert(String(SqlDialects.quoteIdentifier('t', SqlDialect.Unknown)), '"t"')
+        @Assert(String(SqlDialects.quoteIdentifier('a"b', SqlDialect.Postgres)), '"a""b"')
+        @Assert(String(SqlDialects.quoteIdentifier('a`b', SqlDialect.MySql)), '`a``b`')
     }
 
     @TestCase

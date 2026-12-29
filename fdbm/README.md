@@ -79,6 +79,51 @@ fdbm                                                              # 无子命令
 会话与游标（归还借用连接）→ 逐池 `closeAndAwait` → 关闭分库缓存 → 退出码 0。
 `test/lifecycle_test.sh` 覆盖 start/status/stop 与优雅停止标记。
 
+## local mode 与 `cjLocalRegionMaxSize`
+
+本模块在 `cjpm.toml` 的 `compile-option` 中开启 `--experimental --enable-local-mode`。**只对非 Copyable 对象使用 local mode**：可复制基本类型（`Int64`、`Bool`、`Float64`、`UInt8`、`Rune`、`Unit` 等）不标注 `@ local!`，由语言按 Copyable 规则自动转换；`String`、`Array<T>`、`ArrayList`/`HashMap`/`HashSet`、`StringBuilder` 以及模块内类实例在可本地化调用链中的函数形参、返回类型与局部变量使用 `@ local!` 或 `@ local?` 声明，对象在创建点使用 `@ local!`，随函数返回整块释放，不进入 GC 堆。
+
+已落地的对象级改造（均为非基本类型）：
+
+- `sql/SqlRenderer.cj`、`sql/Dialect.cj`：内部渲染链 `renderSelect` / `renderInsert` / `renderUpdate` / `renderDelete` / `renderShow` / `renderTable` / `renderName` / `renderIdentifier` / `renderExpression` / `literalLocal` / `dateTimeText` / `byteLiteral` / `quoteText` 与 `quoteIdentifierLocal` 均为 `exclave ...: String @ local!`，直接返回 local `StringBuilder.toString()` 或 `String.fromUtf8(...)`，不再包一层 `String(...)`；公开入口 `render` / `literal` / `quoteIdentifier` 保持堆返回，只在边界复制一次。
+- `config/models.cj`：`percentEncode(value @ local?)` 使用 local `ArrayList<Byte>`，直接返回 local `String.fromUtf8(...)`；调用方插值到堆 URL 字符串时在边界生成堆值。
+- `config/BootScriptWriter.cj`：`shellQuote(value @ local?)` 使用 local `StringBuilder`，直接返回 local `String`，由调用方在生成脚本行的边界转成堆字符串。
+- `execute/executors.cj`、`route/router.cj`、`server/DriverLoader.cj`：`joinNames(... @ local?)` 使用 local `StringBuilder` 直接返回 local `String`，错误消息/日志插值处按堆字符串边界处理。
+- `sql/SqlParser.cj`、`idmaker/IdMakers.cj`、`resources/DatabaseResources.cj` 仅显式补全 `Int64`/`Bool` 等基本类型局部声明，未对基本类型标注 `@ local!`，也没有对象级拷贝。
+
+逃逸边界：会写入字段/静态状态、跨线程/`spawn`、进入框架回调/接口实现或交给尚未开启 local mode 的外部依赖（`f_data`、`f_dbd`、`f_dbpool`、`f_config` 等）的对象不能标 `@ local!`；公开 API 与接口方法仍保持 `@ ~local` 签名并做堆复制，以保证调用方兼容。
+
+### `cjLocalRegionMaxSize`
+
+- 含义：**所有线程当前活跃 local region（含嵌套调用各层）合计**的内存上限，默认 `256MB`。
+- 设置：进程启动前用环境变量配置，必须带单位（`KB` / `MB` / `GB`）：`export cjLocalRegionMaxSize=64MB`。
+- 超限：创建 local 对象时抛 `LocalRegionOutOfMemoryError`；并发请求或大 SQL 场景应留足余量。
+- 观测：`std.runtime.getAllocatedLocalObjectSize()` 返回当前活跃 local region 占用字节数（会暂停所有仓颉线程，只适合基准/诊断）；local 对象在函数返回时释放。
+
+### 实测与生产建议（WSL Ubuntu 24.04 + Linux SDK 1.3.0-alpha.20261208001013）
+
+负载：`SqlParser.parse` + `SqlRenderer.render`（一条带 WHERE/ORDER/LIMIT 的 SELECT，`-O2` 测试二进制，`LocalModeBench_test`，每档 1000 次/线程；`—` 表示触发 `LocalRegionOutOfMemoryError`）：
+
+| `cjLocalRegionMaxSize` | 1 线程 QPS | 4 线程 QPS | 16 线程 QPS | 结果 |
+| --- | --- | --- | --- | --- |
+| 16KB | 16129 | 43010 | — | 16 线程失败 |
+| 32KB | 16666 | 42553 | 66390 | 通过 |
+| 64KB | 16666 | 45454 | 68376 | 通过 |
+| 256KB | 15151 | 39215 | 61302 | 通过 |
+| 1MB | 14705 | 39603 | 58823 | 通过 |
+| 16MB | 17241 | 56338 | 66115 | 通过 |
+
+实测结论：单次解析+渲染的活跃 local 峰值落在 1–2 KB 区间（16 并发在 16KB 失败、32KB 通过）；16 并发下 32KB 起吞吐与更大值同一量级（约 5.9–6.8 万 QPS）。按「同时活跃的解析+渲染请求数 × 2 KB × 2 倍安全系数」估算：
+
+| 目标吞吐量（解析+渲染） | 建议 `cjLocalRegionMaxSize` |
+| --- | --- |
+| ≤ 1,000 QPS（少量并发连接） | 1MB |
+| ≤ 10,000 QPS | 4MB |
+| ≤ 50,000 QPS（实测 16 并发档） | 16MB |
+| > 50,000 QPS、长查询或高并发 | 64MB（默认 256MB 同样安全） |
+
+说明：吞吐换算假设平均同时活跃请求数随 QPS 上升；若单请求耗时很长（锁等待、慢解析），按「同时在途请求数 × 2 KB × 2」调整。
+
 ## 配置项
 
 全部配置经 `f_config.Config`（环境变量 / `Config.set`）读取。下表 `默认值` 一列的值即为

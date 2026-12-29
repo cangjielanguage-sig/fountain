@@ -21,6 +21,7 @@ import std.net.SocketTimeoutException
 import std.sync.Mutex
 import std.time.MonoTime
 import stdx.net.tls.TlsClientConfig
+import fountain::f_base.*
 import fountain::f_email.model.MailProtocolException
 
 /**
@@ -109,9 +110,7 @@ public class ScriptedTransport <: TransportFactory {
 
     public func pushServer(bytes: Array<Byte>): Unit {
         synchronized(mutex) {
-            for (b in bytes) {
-                serverBytes.add(b)
-            }
+            serverBytes.add(all: bytes)
         }
     }
 
@@ -190,9 +189,7 @@ public class ScriptedTransport <: TransportFactory {
             target.size
         }
         synchronized(mutex) {
-            for (i in 0..take) {
-                target[i] = serverBytes[readPos + i]
-            }
+            serverBytes.unsafeData().copyTo(target, readPos, 0, take)
             readPos += take
         }
         take
@@ -200,9 +197,7 @@ public class ScriptedTransport <: TransportFactory {
 
     func writeClient(bytes: Array<Byte>): Unit {
         synchronized(mutex) {
-            for (b in bytes) {
-                clientBytes.add(b)
-            }
+            clientBytes.add(all: bytes)
         }
     }
 

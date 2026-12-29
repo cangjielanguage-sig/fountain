@@ -88,9 +88,7 @@ internal func m5LayoutTable(
         match (subtable) {
             case Some(bytes) =>
                 w.u16(lookupType).u16(0).u16(1).u16(8)
-                for (byte in bytes) {
-                    w.data.add(byte)
-                }
+                    w.data.add(all: bytes)
             case None =>
                 w.u16(lookupType).u16(0).u16(0)
         }
@@ -120,9 +118,7 @@ internal func m5LayoutTable(
         w.u16(offset)
     }
     for (body in lookupBodies) {
-        for (byte in body) {
-            w.data.add(byte)
-        }
+            w.data.add(all: body)
     }
     w.toArray()
 }
@@ -162,12 +158,8 @@ internal func m5GposFormat2Combined(
     w.u16(1).u16(lookupOffset - lookupListOffset)
     // Lookup：Type 2，两个子表。
     w.u16(2).u16(0).u16(2).u16(subtableAOffset).u16(subtableBOffset)
-    for (byte in subtableA) {
-        w.data.add(byte)
-    }
-    for (byte in subtableB) {
-        w.data.add(byte)
-    }
+        w.data.add(all: subtableA)
+        w.data.add(all: subtableB)
     w.toArray()
 }
 
@@ -268,9 +260,7 @@ internal func m5GsubExtensionChain(
             w.u32(targetAbsolute - subtableAbsolute)
         } else {
             w.u16(4).u16(0).u16(1).u16(8)
-            for (byte in ligatureBody) {
-                w.data.add(byte)
-            }
+                w.data.add(all: ligatureBody)
         }
     }
     w.toArray()

@@ -25,8 +25,8 @@ public class CssCalcPropertyM5_test {
     @TestCase
     public func fontSizeCalc(): Unit {
         let (document, tree, _) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><g style=\"font-size: 20px\">" +
-            "<rect id=\"r\" style=\"font-size: calc(1em + 4px)\"/></g></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><g style=\"font-size: 20px\">" +
+                "<rect id=\"r\" style=\"font-size: calc(1em + 4px)\"/></g></svg>"
         )
         let style = m5StyleOf(tree, document.elementById("r"))
         @Assert(style.fontSize().value == 24.0)
@@ -59,8 +59,8 @@ public class CssCalcPropertyM5_test {
     @TestCase
     public func invalidExpressionFallsBack(): Unit {
         let (document, tree, resolver) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { stroke-width: calc(10px * 2px) }</style><rect id=\"r\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect { stroke-width: calc(10px * 2px) }</style><rect id=\"r\"/></svg>"
         )
         let style = m5StyleOf(tree, document.elementById("r"))
         @Assert(style.strokeWidth().value == 1.0)

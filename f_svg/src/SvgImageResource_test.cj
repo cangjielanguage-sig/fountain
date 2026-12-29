@@ -118,10 +118,10 @@ public class SvgNestedDecodeBudgetM3_test {
         let redUri = m3PngDataUri(red.toPngBytes())
         let blueUri = m3PngDataUri(blue.toPngBytes())
         let document = m3KeepDoc(
-            "<defs><pattern id=\"p\" width=\"4\" height=\"4\" patternUnits=\"userSpaceOnUse\">" +
-            "<image href=\"${redUri}\" width=\"4\" height=\"4\"/></pattern></defs>" +
-            "<rect width=\"20\" height=\"20\" fill=\"url(#p)\"/>" +
-            "<image href=\"${blueUri}\" width=\"4\" height=\"4\"/>",
+                "<defs><pattern id=\"p\" width=\"4\" height=\"4\" patternUnits=\"userSpaceOnUse\">" +
+                "<image href=\"${redUri}\" width=\"4\" height=\"4\"/></pattern></defs>" +
+                "<rect width=\"20\" height=\"20\" fill=\"url(#p)\"/>" +
+                "<image href=\"${blueUri}\" width=\"4\" height=\"4\"/>",
             width: 20,
             height: 20
         )

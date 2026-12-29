@@ -16,7 +16,7 @@ fountain-developer 联动的技能分六组，它们没装（加载失败）时�
                            fountain-review 自带的 reviewer 引擎，不再依赖 cangjie-code-review-harness
     fountain 全部技能    <- 已克隆的 fountain 项目的 skills/*（含 12 个 opsx-*、cangjie-doc-lookup、
                            fountain-tag 等；跳过 fountain-developer 自身）
-    全部工作流技能       <- 已克隆的 fountain 项目的 skills/fountain-*（A-L 拆分后的独立技能，当前 13 个）
+    全部工作流技能       <- 已克隆的 fountain 项目的 skills/fountain-*（A-L 拆分后的独立技能，当前 16 个）
 
 用法：
     python install_skill.py list                  # 看所有联动技能的安装状态与来源
@@ -25,7 +25,7 @@ fountain-developer 联动的技能分六组，它们没装（加载失败）时�
     python install_skill.py opsx                  # 装 12 个 opsx-* 技能（OpenSpec 执行通道）
     python install_skill.py harness               # 装 harness 仓全部审议式技能（架构 / 需求设计等，可选）
     python install_skill.py fountain              # 装 fountain 仓 skills/ 下全部技能
-    python install_skill.py workflows             # 装全部独立工作流技能（fountain-*，当前 13 个）
+    python install_skill.py workflows             # 装全部独立工作流技能（fountain-*，当前 16 个）
     python install_skill.py all                   # 三组旧联动技能全装（cangjie-coding / doc-lookup / opsx）
 
 选项：
@@ -255,6 +255,7 @@ WORKFLOW_SKILLS = [
     "fountain-develop-framework", "fountain-configure-module",
     "fountain-review", "fountain-publish", "fountain-pentest-module",
     "fountain-fix",  # 审查 / 渗透 / 加固 / 属性 / fuzz 共用的修复流水线
+    "fountain-performance-test",  # 库性能探针 / 基线 / 优化报告
 ]
 
 

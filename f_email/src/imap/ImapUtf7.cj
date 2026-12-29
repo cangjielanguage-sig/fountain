@@ -15,7 +15,9 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+import fountain::f_base.UnsafeBytes
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_email.model.{Base64Codec, MailProtocolException}
 
 /**
@@ -61,19 +63,19 @@ public class ImapUtf7 {
                 }
                 continue
             }
-            var base64 = ""
+            let base64 = StringGenerator()
             for (rune in encoded) {
                 if (UInt32(rune) == UInt32(r',')) {
-                    base64 = base64 + "/"
+                    base64.append(r'/')
                 } else {
                     if (strict && !isBase64Rune(rune)) {
                         throw MailProtocolException("modified UTF-7 含非法 base64 字符：${text}")
                     }
-                    base64 = base64 + String([rune])
+                    base64.append(rune)
                 }
             }
             let decoded = try {
-                Base64Codec.decode(base64)
+                Base64Codec.decode(base64.toString())
             } catch (e: Exception) {
                 if (strict) {
                     throw MailProtocolException("modified UTF-7 的 base64 非法：${text}")
@@ -99,9 +101,7 @@ public class ImapUtf7 {
                 if (keep < runes.size) {
                     keep += 1
                 }
-                for (i in index..keep) {
-                    out.add(runes[i])
-                }
+                out.add(all: runes[index..keep])
             }
             index = if (end < runes.size) {
                 end + 1
@@ -150,7 +150,7 @@ public class ImapUtf7 {
 
     /** 是否全是可打印 ASCII（这种邮箱名不需要编码）。 */
     public static func isAscii(text: String): Bool {
-        for (b in text.toArray()) {
+        for (b in text.unsafeBytes()) {
             if (b < 0x20 || b > 0x7E) {
                 return false
             }

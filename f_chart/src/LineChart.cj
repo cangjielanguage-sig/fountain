@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -298,7 +299,7 @@ public class LineChart <: Chart {
         for (index in 0..longest) {
             generated.add((index + 1).toString())
         }
-        generated.toArray()
+        generated.unsafeData()
     }
 
     private func validateLengths(series: ArrayList<LineSeries>, labels: Array<String>): Unit {
@@ -417,8 +418,8 @@ public class LineChart <: Chart {
                         let control = segment[index - 1]
                         let current = segment[index]
                         builder.append(
-                            " Q ${formatSvgNumber(control.x)} ${formatSvgNumber(control.y)} " +
-                            "${formatSvgNumber(current.x)} ${formatSvgNumber(current.y)}"
+                                " Q ${formatSvgNumber(control.x)} ${formatSvgNumber(control.y)} " +
+                                "${formatSvgNumber(current.x)} ${formatSvgNumber(current.y)}"
                         )
                     } else {
                         let current = segment[index]

@@ -21,14 +21,14 @@ import fountain::f_probe.{ProbeAgent, ProbeErrorCode, ProbeException}
 
 /** `system` 监控项的数据形状。 */
 @DataAssist[props fields]
-public class SystemSample {
+protected class SystemSample {
     private var uptimeSeconds: Float64 = 0.0
     private var processCount: Int64 = 0
     private var tcpConnections: Int64 = 0
 
-    public init() {}
+    protected init() {}
 
-    public init(uptimeSeconds: Float64, processCount: Int64, tcpConnections: Int64) {
+    protected init(uptimeSeconds: Float64, processCount: Int64, tcpConnections: Int64) {
         this.uptimeSeconds = uptimeSeconds
         this.processCount = processCount
         this.tcpConnections = tcpConnections
@@ -40,10 +40,10 @@ public class SystemSample {
  *
  * 进程数按 `/proc` 下的纯数字目录计数；TCP 连接数统计 IPv4/IPv6 两张表的数据行。
  */
-public class SystemProbe <: ProbeAgent {
+protected class SystemProbe <: ProbeAgent {
     private let reader: ProcReader
 
-    public init(reader: ProcReader) {
+    protected init(reader: ProcReader) {
         this.reader = reader
     }
 
@@ -68,7 +68,7 @@ public class SystemProbe <: ProbeAgent {
             case Some(values) => values
             case None => throw ProbeException(ProbeErrorCode.COLLECT, "读取 /proc 目录失败")
         }
-        var count = 0
+        var count: Int64 = 0
         for (name in names) {
             if (isNumericName(name)) {
                 count += 1
@@ -83,7 +83,7 @@ public class SystemProbe <: ProbeAgent {
         if (tcp4.isNone() && tcp6.isNone()) {
             throw ProbeException(ProbeErrorCode.COLLECT, "读取 /proc/net/tcp 与 tcp6 失败")
         }
-        var total = 0
+        var total: Int64 = 0
         match (tcp4) {
             case Some(text) => total += countSocketRows(text)
             case None => ()
@@ -108,8 +108,8 @@ private func parseUptime(text: String): Float64 {
 }
 
 private func countSocketRows(text: String): Int64 {
-    var rows = 0
-    var first = true
+    var rows: Int64 = 0
+    var first: Bool = true
     for (raw in text.split("\n")) {
         let line = raw.trimAscii()
         if (line.isEmpty()) {

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_xml
 
+import fountain::f_base.UnsafeBytes
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.ArrayList
@@ -171,7 +172,7 @@ public class XmlParserBufSize_test {
     public func bufSizeInvariantAtParserLevel(): Unit {
         let doc = "<a x=\"1\"><b>中文</b><b>text</b></a>"
         let d1 = XmlParser.parse(doc.toArray(), options: XmlParserOptions(bufSize: 512))
-        let d2 = XmlParser.parse(doc.toArray(), options: XmlParserOptions(bufSize: 65536))
+        let d2 = XmlParser.parse(doc.unsafeBytes(), options: XmlParserOptions(bufSize: 65536))
         assertTrue(d1.root?.text() == d2.root?.text(), "bufSize 不应改变文本")
         assertTrue(d1.root?.childrenOf("b").size == 2, "应有 2 个 b")
     }

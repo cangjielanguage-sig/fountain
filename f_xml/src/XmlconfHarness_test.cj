@@ -153,9 +153,7 @@ public class XmlconfHarness_test {
                 if (n <= 0) {
                     reading = false
                 } else {
-                    for (i in 0..n) {
-                        bytes.add(buffer[i])
-                    }
+                        bytes.add(all: buffer[0..n])
                 }
             }
             bytes.toArray()

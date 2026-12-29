@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_llm.loom
 
 import std.collection.*
+import fountain::f_base.StringGenerator
 
 import fountain::f_data.*
 
@@ -51,17 +52,21 @@ public class SkillNamer {
         if(experiences.isEmpty()){
             return None
         }
-        var usage = ''
+        let usage = StringGenerator()
         for(item in experiences){
-            usage += '- ${item.content}\n'
+            usage.append(r'-')
+            usage.append(r' ')
+            usage.append(item.content)
+            usage.append(r'\n')
         }
+        let usageText = usage.toString()
         let system = '根据同一主题的一组经验，归纳出一个可复用的技能。'
             + '只输出 JSON，不要解释：{"title":"技能标题（不超过 24 字）",'
             + '"details":"可直接复用的做法，分条列出",'
             + '"samples":[{"input":"典型输入","expect":"正确答案里必须出现的关键信息"}]}'
             + '；samples 至少给 1 条，用于以后做回归对比'
         let raw = try{
-            chat(system, usage)
+            chat(system, usageText)
         }catch(error: Exception){
             ''
         }

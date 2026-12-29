@@ -24,18 +24,19 @@ import fountain::f_jsonrpc.base.JsonRpcException
  * 在 RPC 方法入口调用：`JsonRpcContext` 里拿不到请求头，但方法体运行在请求线程内，
  * 可通过 f_mvc 的 `CurrentHttpContext` 取到当前请求。
  */
-public class HydraAuth {
-    public static const UNAUTHORIZED: Int64 = -32023
+protected class HydraAuth {
+    protected static const UNAUTHORIZED: Int64 = -32023
 
-    public static func require(): Unit {
-        let secret = HydraConfig.secret()
-        if(secret.isEmpty()){
+    protected static func require(): Unit {
+        let secret: String @ local! = HydraConfig.secret()
+        if (secret.isEmpty()) {
             throw JsonRpcException(UNAUTHORIZED, 'hydra_secret is not configured; refusing request')
         }
         let request = CurrentHttpContext.instance.request
-        match(request.headers.getFirst(HydraConfig.KEY_HEADER)){
+        match (request.headers.getFirst(HydraConfig.KEY_HEADER)) {
             case Some(value) =>
-                if(value != secret){
+                let header: String @ local! = "${value}"
+                if (header != secret) {
                     throw JsonRpcException(UNAUTHORIZED, 'invalid ${HydraConfig.KEY_HEADER}')
                 }
             case None => throw JsonRpcException(UNAUTHORIZED, 'missing ${HydraConfig.KEY_HEADER}')

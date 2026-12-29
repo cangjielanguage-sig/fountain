@@ -616,8 +616,8 @@ public class ComboChart <: Chart {
                     let control = segment[index - 1]
                     let current = segment[index]
                     builder.append(
-                        " Q ${formatSvgNumber(control.x)} ${formatSvgNumber(control.y)} " +
-                        "${formatSvgNumber(current.x)} ${formatSvgNumber(current.y)}"
+                            " Q ${formatSvgNumber(control.x)} ${formatSvgNumber(control.y)} " +
+                            "${formatSvgNumber(current.x)} ${formatSvgNumber(current.y)}"
                     )
                 } else {
                     let current = segment[index]

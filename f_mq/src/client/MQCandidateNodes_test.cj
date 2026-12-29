@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_mq.client
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.env.getVariable
 import std.runtime.{gc, getAllocatedHeapSize, getGCCount, getGCFreedSize}
@@ -35,7 +36,7 @@ private func legacyCandidateNodes(preferred: Array<Int64>, all: Array<Int64>): A
             result.add(node)
         }
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 private func expectNodes(expected: Array<Int64>, actual: Array<Int64>): Unit {

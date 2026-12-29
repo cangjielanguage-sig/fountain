@@ -614,7 +614,7 @@ private func quadraticRootsInUnit(a: Float64, b: Float64, c: Float64): Array<Flo
             }
         }
     }
-    roots.toArray()
+    roots.unsafeData()
 }
 
 private func quadraticBounds(
@@ -746,9 +746,7 @@ private func collectMiterPolylines(element: SvgElement): Array<SvgPolylinePath> 
             match (polyline.points) {
                 case Some(list) =>
                     let path = SvgPolylinePath()
-                    for (point in list.points) {
-                        path.points.add(point)
-                    }
+                        path.points.add(all: list.points)
                     result.add(path)
                 case None => ()
             }
@@ -756,9 +754,7 @@ private func collectMiterPolylines(element: SvgElement): Array<SvgPolylinePath> 
             match (polygon.points) {
                 case Some(list) =>
                     let path = SvgPolylinePath()
-                    for (point in list.points) {
-                        path.points.add(point)
-                    }
+                        path.points.add(all: list.points)
                     path.closed = true
                     result.add(path)
                 case None => ()

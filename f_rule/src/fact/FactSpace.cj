@@ -38,9 +38,7 @@ public class TypeDescriptor {
         this.hostTypeName = hostTypeName
         this.hostSimpleName = hostSimpleName
         this.names_ = ArrayList<String>()
-        for (name in names) {
-            this.names_.add(name)
-        }
+            this.names_.add(all: names)
         this.types_ = types
     }
 

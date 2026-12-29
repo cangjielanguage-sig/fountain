@@ -22,7 +22,7 @@ import fountain::f_probe.{ProbeAgent, ProbeErrorCode, ProbeException}
 
 /** `memory` 监控项的数据形状。 */
 @DataAssist[props fields]
-public class MemorySample {
+protected class MemorySample {
     private var totalBytes: Int64 = 0
     private var usedBytes: Int64 = 0
     private var availableBytes: Int64 = 0
@@ -33,9 +33,9 @@ public class MemorySample {
     private var swapUsedBytes: Int64 = 0
     private var swapFreeBytes: Int64 = 0
 
-    public init() {}
+    protected init() {}
 
-    public init(totalBytes: Int64, usedBytes: Int64, availableBytes: Int64, freeBytes: Int64, cachedBytes: Int64,
+    protected init(totalBytes: Int64, usedBytes: Int64, availableBytes: Int64, freeBytes: Int64, cachedBytes: Int64,
         buffersBytes: Int64, swapTotalBytes: Int64, swapUsedBytes: Int64, swapFreeBytes: Int64) {
         this.totalBytes = totalBytes
         this.usedBytes = usedBytes
@@ -54,10 +54,10 @@ public class MemorySample {
  *
  * `usedBytes` 按 `MemTotal - MemAvailable` 计算；只看 `MemFree` 会明显高估已用内存。
  */
-public class MemoryProbe <: ProbeAgent {
+protected class MemoryProbe <: ProbeAgent {
     private let reader: ProcReader
 
-    public init(reader: ProcReader) {
+    protected init(reader: ProcReader) {
         this.reader = reader
     }
 

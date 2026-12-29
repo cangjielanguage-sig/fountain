@@ -119,5 +119,5 @@ internal func parseSvgNumberSequence(text: String, separator: SvgListSeparator):
             throw invalidValue("列表中出现非法字符")
         }
     }
-    values.toArray()
+    values.unsafeData()
 }

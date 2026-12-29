@@ -178,9 +178,7 @@ public class SvgHitTest {
             mediaWidth: logicalWidth,
             mediaHeight: logicalHeight
         )
-        for (warning in resolver.warnings) {
-            this.warnings.add(warning)
-        }
+            this.warnings.add(all: resolver.warnings)
         let origin = svgHitOrigin(root, point, options, logicalWidth, logicalHeight)
         svgHitCollect(
             root,

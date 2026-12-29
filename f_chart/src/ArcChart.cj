@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -158,7 +160,7 @@ public class ArcChart <: Chart {
             let midY = (source.y + target.y) / 2.0
             let controlX = midX + (centerX - midX) * arcHeight
             let controlY = midY + (centerY - midY) * arcHeight
-            let path = "M ${formatSvgNumber(source.x)} ${formatSvgNumber(source.y)}" +
+            let path ="M ${formatSvgNumber(source.x)} ${formatSvgNumber(source.y)}" +
                 " Q ${formatSvgNumber(controlX)} ${formatSvgNumber(controlY)}" +
                 " ${formatSvgNumber(target.x)} ${formatSvgNumber(target.y)}"
             kit.path(
@@ -226,5 +228,5 @@ internal func arcNodeOrder(totals: Array<Float64>): Array<Int64> {
             j--
         }
     }
-    order.toArray()
+    order.unsafeData()
 }

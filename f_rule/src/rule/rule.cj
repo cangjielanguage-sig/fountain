@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rule
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_rule.condition.{ConditionExpr, JoinConstraint, Pattern, TypedClause}
 import fountain::f_rule.exception.*
@@ -230,7 +231,7 @@ public class RuleBuilder {
             }
         }
         Rule(id_, salience_, factSpace_, explicitSpace_, activationGroup_, patterns_.toArray(),
-            joins_.toArray(), scripts_.toArray(), actions_.toArray(), -1,
+            joins_.unsafeData(), scripts_.unsafeData(), actions_.toArray(), -1,
             condition, conditionType, conditions_.toArray())
     }
 

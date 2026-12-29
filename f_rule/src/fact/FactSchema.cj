@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.fact
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.reflect.TypeInfo
 
@@ -133,7 +134,7 @@ public class FactSchema<T> {
     }
 
     public func names(): Array<String> {
-        names_.toArray()
+        names_.unsafeData()
     }
 
     public func has(name: String): Bool {

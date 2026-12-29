@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -298,7 +299,7 @@ internal class BarRenderer {
         for (index in 0..longest) {
             generated.add((index + 1).toString())
         }
-        generated.toArray()
+        generated.unsafeData()
     }
 
     private static func validateLengths(series: Array<BarSeries>, labels: Array<String>): Unit {

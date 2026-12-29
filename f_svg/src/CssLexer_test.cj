@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -27,7 +28,7 @@ internal func cssTokenTexts(text: String): Array<String> {
             result.add(token.text)
         }
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 @Test

@@ -43,9 +43,9 @@ public class SvgVectorEffectM4_test {
     @TestCase
     public func nonScalingUniform(): Unit {
         let scaled = svgDoc(
-            '<g transform="scale(2)">' +
-            '<line x1="0" y1="5" x2="10" y2="5" stroke="red" stroke-width="4" ' +
-            'vector-effect="non-scaling-stroke"/></g>',
+                '<g transform="scale(2)">' +
+                '<line x1="0" y1="5" x2="10" y2="5" stroke="red" stroke-width="4" ' +
+                'vector-effect="non-scaling-stroke"/></g>',
             width: 20,
             height: 20
         )
@@ -55,8 +55,8 @@ public class SvgVectorEffectM4_test {
         @Assert(bitmap.pixel(10, 6).alpha == 0.0)
 
         let plain = svgDoc(
-            '<g transform="scale(2)">' +
-            '<line x1="0" y1="5" x2="10" y2="5" stroke="red" stroke-width="4"/></g>',
+                '<g transform="scale(2)">' +
+                '<line x1="0" y1="5" x2="10" y2="5" stroke="red" stroke-width="4"/></g>',
             width: 20,
             height: 20
         )
@@ -68,9 +68,9 @@ public class SvgVectorEffectM4_test {
     @TestCase
     public func nonScalingNonUniform(): Unit {
         let document = svgDoc(
-            '<g transform="scale(2,1)">' +
-            '<line x1="0" y1="5" x2="10" y2="5" stroke="red" stroke-width="4" ' +
-            'vector-effect="non-scaling-stroke"/></g>',
+                '<g transform="scale(2,1)">' +
+                '<line x1="0" y1="5" x2="10" y2="5" stroke="red" stroke-width="4" ' +
+                'vector-effect="non-scaling-stroke"/></g>',
             width: 20,
             height: 20
         )
@@ -83,15 +83,15 @@ public class SvgVectorEffectM4_test {
     @TestCase
     public func dashNotScaled(): Unit {
         let base = svgDoc(
-            '<line x1="0" y1="5" x2="20" y2="5" stroke="red" stroke-width="2" ' +
-            'stroke-dasharray="4 2"/>',
+                '<line x1="0" y1="5" x2="20" y2="5" stroke="red" stroke-width="2" ' +
+                'stroke-dasharray="4 2"/>',
             width: 20,
             height: 20
         )
         let scaled = svgDoc(
-            '<g transform="scale(2)">' +
-            '<line x1="0" y1="5" x2="10" y2="5" stroke="red" stroke-width="2" ' +
-            'stroke-dasharray="4 2" vector-effect="non-scaling-stroke"/></g>',
+                '<g transform="scale(2)">' +
+                '<line x1="0" y1="5" x2="10" y2="5" stroke="red" stroke-width="2" ' +
+                'stroke-dasharray="4 2" vector-effect="non-scaling-stroke"/></g>',
             width: 20,
             height: 20
         )
@@ -116,8 +116,8 @@ public class SvgVectorEffectM4_test {
     @TestCase
     public func invalidValue(): Unit {
         let document = svgDoc(
-            '<line x1="0" y1="5" x2="20" y2="5" stroke="red" stroke-width="2" ' +
-            'vector-effect="scaling-stroke"/>',
+                '<line x1="0" y1="5" x2="20" y2="5" stroke="red" stroke-width="2" ' +
+                'vector-effect="scaling-stroke"/>',
             width: 20,
             height: 20
         )
@@ -137,8 +137,8 @@ public class SvgVectorEffectM4_test {
     @TestCase
     public func singularCtmFallsBackToNone(): Unit {
         let document = svgDoc(
-            '<line x1="0" y1="5" x2="20" y2="5" stroke="red" stroke-width="2" ' +
-            'vector-effect="non-scaling-stroke" transform="scale(0)"/>',
+                '<line x1="0" y1="5" x2="20" y2="5" stroke="red" stroke-width="2" ' +
+                'vector-effect="non-scaling-stroke" transform="scale(0)"/>',
             width: 20,
             height: 20
         )
@@ -158,12 +158,12 @@ public class SvgVectorEffectM4_test {
     @TestCase
     public func combined(): Unit {
         let document = svgDoc(
-            '<linearGradient id="g"><stop offset="0" stop-color="red"/>' +
-            '<stop offset="1" stop-color="blue"/></linearGradient>' +
-            '<g transform="scale(2)">' +
-            '<line x1="0" y1="5" x2="10" y2="5" stroke="url(#g)" stroke-width="4" ' +
-            'stroke-dasharray="4 2" vector-effect="non-scaling-stroke" ' +
-            'clip="rect(0, 10, 10, 0)"/></g>',
+                '<linearGradient id="g"><stop offset="0" stop-color="red"/>' +
+                '<stop offset="1" stop-color="blue"/></linearGradient>' +
+                '<g transform="scale(2)">' +
+                '<line x1="0" y1="5" x2="10" y2="5" stroke="url(#g)" stroke-width="4" ' +
+                'stroke-dasharray="4 2" vector-effect="non-scaling-stroke" ' +
+                'clip="rect(0, 10, 10, 0)"/></g>',
             width: 20,
             height: 20
         )

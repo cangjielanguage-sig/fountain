@@ -121,6 +121,52 @@ With no explicit nodes the supervisor uses `localhost:12323`, so two terminals a
   --probe_alarmRules='[{"name":"cpu-high","kind":"cpu","path":"$.usagePercent","op":"gt","threshold":85,"forSeconds":60,"level":"warning"}]'
 ```
 
+## Local mode and `cjLocalRegionMaxSize`
+
+This module enables `--experimental --enable-local-mode` in `cjpm.toml`'s `compile-option`. **Only non-Copyable objects use local mode**: primitive types (`Int64`, `Bool`, `Float64`, `UInt8`, `Rune`, `Unit`, etc.) are not annotated `@ local!`; for `String`, `Array<T>`, `ArrayList`/`HashMap`/`HashSet`, `StringBuilder` and module classes, function parameters, return types and local variables on localizable call chains use `@ local!` / `@ local?` (with `exclave` for local returns), with `@ local!` at creation sites and release as one region at function return without entering the GC heap.
+
+Implemented object-level changes:
+
+- `collect/MetricProjection.cj`: `Aggregation.aggregate(values @ local?)` accepts a local `Array<Float64>`; `collectValues` is an `exclave` that collects into a local `ArrayList<Float64>` and returns `toArray()` directly as a local `Array<Float64>`.
+- `collect/proc/CpuProbe.cj`: `parseAggregate` uses a local aggregation `ArrayList<Int64>`; other probe files only add explicit primitive local types and have no object-level changes.
+- `llm/PromptBuilder.cj`: `joinNumbers` / `joinLines` are `exclave` helpers that use local `StringBuilder` and directly return local `String`; public `build` copies once at the heap-return boundary.
+- `llm/AdviceParser.cj`: `stripFence` is an `exclave` that builds the body with local `StringBuilder` and directly returns local `String`; public `parse` copies once at the heap entry point.
+- `alarm/AlarmEvent.cj`: `format` keeps the heap return while `formatLocal` uses local `StringBuilder` and returns local `String` directly; `channel/EmailAlarmChannel.cj` does the same for `renderHtml` / `escapeHtml`, copying at the send/heap-field boundary.
+- `report/ReportBuilder.cj`: `build` collects sections in heap `html` / `text` `ArrayList<String>`; `countAlarms` (local `Array<Int64>`), `joinLines` and `escape` (local `StringBuilder`, rune-by-rune escaping) return local results directly, copied once into `ReportDraft` heap fields.
+- `runtime/SupervisorRuntime.cj`, `tui/FprobePainter.cj`: `formatAdvice` / `join` are heap entry points calling `exclave` local helpers (local `StringBuilder`) and copy once at the entry.
+
+Note: results from `config/Validation.cj`, `collect/hw/HardwareParsing.cj`, `collect/proc/ProbeParsing.cj`, `collect/topology/IfMibParser.cj` and `collect/topology/LldpParser.cj` are written straight into configuration/heap objects or returned as heap arrays/strings; forcing them local would require per-field/per-element defensive copies, so they stay heap-based and do not introduce `String(value)` copies.
+
+Escape boundaries: `ProbeAgent`/`ProbeSnapshot`/`AlarmEvent`/TUI persistent models escape into snapshot stores, framework callbacks, threads or external dependencies; their creation and public APIs stay heap mode, with local results copied at the boundary.
+
+### `cjLocalRegionMaxSize`
+
+- Meaning: upper bound for **all active local regions across all threads combined** (including nested calls); default `256MB`.
+- Setting: set the environment variable before process start with an explicit unit (`KB` / `MB` / `GB`): `export cjLocalRegionMaxSize=64MB`.
+- On overflow: allocating a local object throws `LocalRegionOutOfMemoryError`; leave headroom for large alarms or many concurrent prompt generations.
+- Observability: `std.runtime.getAllocatedLocalObjectSize()` returns the active local-region footprint (it pauses Cangjie threads, so use it only for benchmarks/diagnostics); local objects are released when the function returns.
+
+### Measurements and production recommendations (WSL Ubuntu 24.04 + Linux SDK 1.3.0-alpha.20261208001013)
+
+Workload: `PromptBuilder.build` (one node + one alarm + 20 history points, covering prompt assembly and local line joining; `-O2` test binary, `LocalModeBench_test`, 200 iterations per thread; `—` means `LocalRegionOutOfMemoryError`):
+
+| `cjLocalRegionMaxSize` | 1-thread QPS | 4-thread QPS | 16-thread QPS | Result |
+| --- | --- | --- | --- | --- |
+| 4KB | — | — | — | failure |
+| 16KB | 1069 | 1649 | — | 16-thread failure |
+| 64KB | 1063 | 1687 | 1708 | pass |
+| 256KB | 1069 | 1666 | 1664 | pass |
+| 1MB | 1086 | 1646 | 1629 | pass |
+
+Finding: peak active local size per prompt build is about 1–4 KB per concurrent call (4KB fails, 16-way concurrency fails at 16KB and passes at 64KB); throughput is bounded by prompt evaluation at ~1.06k–1.7k QPS and larger local limits do not raise it. Using `in-flight prompt/formatting requests × 4 KB × 2 safety factor` plus other local paths:
+
+| Target throughput (prompt/alarm/report formatting) | Recommended `cjLocalRegionMaxSize` |
+| --- | --- |
+| ≤ 500 QPS | 1MB |
+| ≤ 5,000 QPS | 4MB |
+| ≤ 50,000 QPS | 16MB |
+| > 50,000 QPS, high-concurrency LLM calls or large-text formatting | 64MB (default 256MB is also safe) |
+
 ## Commands and exit codes
 
 | Command | Purpose |

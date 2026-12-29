@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_excel
 
+import fountain::f_base.UnsafeBytes
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.io.ByteBuffer
 import std.unittest.*
@@ -112,14 +114,14 @@ public class PackageBuffer_test {
 
     /** 十六进制串还原为字节，用于 golden 常量对比。 */
     private static func unhex(hex: String): Array<Byte> {
-        let chars = hex.toArray()
+        let chars = hex.unsafeBytes()
         let out = ArrayList<Byte>()
         var i = 0
         while (i + 1 < chars.size) {
             out.add(Byte((nibble(chars[i]) << 4) | nibble(chars[i + 1])))
             i += 2
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private static func nibble(c: UInt8): Int64 {

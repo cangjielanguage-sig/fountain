@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -227,19 +228,19 @@ public class SurvivalChart <: Chart {
             let color = colorOf(series, index, config)
             let path = StringBuilder()
             path.append(
-                "M ${formatSvgNumber(xScale.scale(series.points[0].time))} " +
-                "${formatSvgNumber(yScale.scale(series.points[0].survival))}"
+                    "M ${formatSvgNumber(xScale.scale(series.points[0].time))} " +
+                    "${formatSvgNumber(yScale.scale(series.points[0].survival))}"
             )
             for (pointIndex in 1..series.points.size) {
                 let previous = series.points[pointIndex - 1]
                 let current = series.points[pointIndex]
                 path.append(
-                    " L ${formatSvgNumber(xScale.scale(current.time))} " +
-                    "${formatSvgNumber(yScale.scale(previous.survival))}"
+                        " L ${formatSvgNumber(xScale.scale(current.time))} " +
+                        "${formatSvgNumber(yScale.scale(previous.survival))}"
                 )
                 path.append(
-                    " L ${formatSvgNumber(xScale.scale(current.time))} " +
-                    "${formatSvgNumber(yScale.scale(current.survival))}"
+                        " L ${formatSvgNumber(xScale.scale(current.time))} " +
+                        "${formatSvgNumber(yScale.scale(current.survival))}"
                 )
             }
             kit.path(
@@ -274,9 +275,7 @@ public class SurvivalChart <: Chart {
 
     private func sortPoints(points: ArrayList<SurvivalPoint>): Array<SurvivalPoint> {
         let sorted = ArrayList<SurvivalPoint>()
-        for (point in points) {
-            sorted.add(point)
-        }
+            sorted.add(all: points)
         for (i in 1..sorted.size) {
             var j = i
             while (j > 0 && sorted[j].time < sorted[j - 1].time) {
@@ -286,7 +285,7 @@ public class SurvivalChart <: Chart {
                 j--
             }
         }
-        sorted.toArray()
+        sorted.unsafeData()
     }
 }
 

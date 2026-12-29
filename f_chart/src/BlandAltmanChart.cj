@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -71,7 +73,7 @@ public class BlandAltmanChart <: Chart {
             rawPairs.add([x, y])
             itemIndex++
         }
-        let pairArray = pairs.toArray()
+        let pairArray = pairs.unsafeData()
         let stats = blandAltmanStats(rawPairs.toArray())
 
         var meanMin = pairArray[0].mean

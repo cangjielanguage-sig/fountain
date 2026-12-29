@@ -20,7 +20,7 @@
 
 [package]
   cjc-version = "1.2.0"
-  compile-option = "-O2 --dy-std"
+  compile-option = "--experimental --enable-local-mode --mock=off -O2 --dy-std"
   override-compile-option = "-O2 --dy-std"
   description = "数据库中间件，支持分库、读写分离与负载均衡"
   link-option = ""
@@ -29,7 +29,7 @@
   output-type = "executable"
   src-dir = ""
   target-dir = ""
-  version = "1.3.2028"
+  version = "1.3.2034"
   package-configuration = {}
   category = ["Database Framework", "Distributed", "Data Encapsulation and Transfer", "Network", "Infrastructure"]
   license = ["Apache-2.0"]

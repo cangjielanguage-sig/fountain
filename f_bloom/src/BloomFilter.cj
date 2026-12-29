@@ -22,6 +22,13 @@ import fountain::f_base.*
 import fountain::f_random.ThreadLocalRandom
 import fountain::f_util.wyhash
 
+/** 反序列化时接受的元素数上界：超过即视为数据损坏 */
+private let MAX_BLOOM_N: Int64 = 10000000
+/** 反序列化时接受的哈希种子数上界 */
+private let MAX_BLOOM_SEEDS: Int64 = 64
+/** 反序列化时接受的位图位数上界（8MB）：p 极小或 n 极大时 m 会爆掉 */
+private let MAX_BLOOM_BITS: Int64 = 67108864
+
 public class BloomFilter {
     private let bitSet: Array<AtomicUInt64>
     private let size: Int64
@@ -178,9 +185,18 @@ public class BloomFilter {
             return BloomFilter.new(1, 0.01) // 最小默认
         }
         let n = readInt64LE(bytes, 0)
-        let pBuf = Array<Byte>(8){i => bytes[8 + i]}
+        let pBuf = bytes[8 .. 16]
         let p = Float64.readLittleEndian(pBuf)
         let seedCount = readInt64LE(bytes, 16)
+        // 数据损坏时 n / seedCount 可能是任意值，先做上界校验，
+        // 否则 Array 按这个值分配会直接 OOM（SSTable 读坏块时踩过）
+        if (n <= 0 || n > MAX_BLOOM_N || p <= 0.0f64 || p >= 1.0f64 ||
+            seedCount <= 0 || seedCount > MAX_BLOOM_SEEDS) {
+            return BloomFilter.new(1, 0.01)
+        }
+        if (24 + seedCount * 8 + 8 > bytes.size) {
+            return BloomFilter.new(1, 0.01) // 种子区不完整
+        }
         let seeds = Array<UInt64>(seedCount, repeat: 0u64)
         var off = 24
         for (i in 0..seedCount) {
@@ -190,6 +206,12 @@ public class BloomFilter {
         let bitCount = readInt64LE(bytes, off)
         off += 8
         let wordCount = (bitCount + 63) / 64
+
+        // p 极小或 n 极大时 m 会到千亿位，按这个值分配位图直接 OOM
+        let m = makeM(n, p)
+        if (m <= 0 || m > MAX_BLOOM_BITS) {
+            return BloomFilter.new(1, 0.01)
+        }
 
         if (off + wordCount * 8 > bytes.size) {
             return BloomFilter.new(1, 0.01) // 数据不完整
@@ -237,9 +259,7 @@ public class BloomFilter {
     private static func writeFloat64LE(buf: Array<Byte>, offset: Int64, value: Float64): Int64 {
         let tempBuf = Array<Byte>(8, repeat: 0u8)
         value.writeLittleEndian(tempBuf)
-        for (i in 0..8) {
-            buf[offset + i] = tempBuf[i]
-        }
+        tempBuf.copyTo(buf, 0, offset, 8)
         offset + 8
     }
 

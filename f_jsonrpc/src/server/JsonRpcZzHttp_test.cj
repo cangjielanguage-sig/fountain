@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_jsonrpc.server
 
+
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import std.net.{IPSocketAddress, TcpServerSocket, TcpSocket}
 import std.sync.Mutex
@@ -78,8 +80,11 @@ private func rawPost(port: UInt16, headers: String, body: String): String {
     let socket = TcpSocket('127.0.0.1', port)
     socket.connect()
     let request = 'POST /rpc HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\n' +
-        'Content-Type: application/json\r\nContent-Length: ${body.unsafeBytes().size}\r\n' + headers +
-        'Connection: close\r\n\r\n' + body
+        StringGenerator('Content-Type: application/json\r\nContent-Length: ${body.unsafeBytes().size}\r\n')
+            .append(headers)
+            .append('Connection: close\r\n\r\n')
+            .append(body)
+            .toString()
     socket.write(request.unsafeBytes())
     let out = ArrayList<Byte>()
     let buf = Array<Byte>(4096, repeat: 0)

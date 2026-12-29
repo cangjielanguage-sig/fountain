@@ -69,8 +69,8 @@ public class SvgFontFeatureApplyM6_test {
         let normal = layout("<text font-family=\"Test\" font-size=\"10\">AV</text>", registry)
         @Assert(abs(normal.advance - 9.2) < 1e-9)
         let kernZero = layout(
-            "<text font-family=\"Test\" font-size=\"10\" " +
-            "font-feature-settings=\"&quot;kern&quot; 0\">AV</text>",
+                "<text font-family=\"Test\" font-size=\"10\" " +
+                "font-feature-settings=\"&quot;kern&quot; 0\">AV</text>",
             registry
         )
         @Assert(abs(kernZero.advance - 10.0) < 1e-9)
@@ -95,8 +95,8 @@ public class SvgFontFeatureApplyM6_test {
         )
         @Assert(none.glyphs.size == 2)
         let disabled = layout(
-            "<text font-family=\"Test\" font-size=\"10\" " +
-            "font-feature-settings=\"&quot;clig&quot; 0\">fi</text>",
+                "<text font-family=\"Test\" font-size=\"10\" " +
+                "font-feature-settings=\"&quot;clig&quot; 0\">fi</text>",
             registry
         )
         @Assert(disabled.glyphs.size == 2)
@@ -116,14 +116,14 @@ public class SvgFontFeatureApplyM6_test {
         let normal = layout("<text font-family=\"Test\" font-size=\"10\">fi</text>", registry)
         @Assert(normal.glyphs.size == 2)
         let historical = layout(
-            "<text font-family=\"Test\" font-size=\"10\" " +
-            "font-variant-ligatures=\"historical-ligatures\">fi</text>",
+                "<text font-family=\"Test\" font-size=\"10\" " +
+                "font-variant-ligatures=\"historical-ligatures\">fi</text>",
             registry
         )
         @Assert(historical.glyphs.size == 1)
         let explicit = layout(
-            "<text font-family=\"Test\" font-size=\"10\" " +
-            "font-feature-settings=\"&quot;hlig&quot; 1\">fi</text>",
+                "<text font-family=\"Test\" font-size=\"10\" " +
+                "font-feature-settings=\"&quot;hlig&quot; 1\">fi</text>",
             registry
         )
         @Assert(explicit.glyphs.size == 1)

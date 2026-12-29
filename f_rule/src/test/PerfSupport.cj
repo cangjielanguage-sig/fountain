@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.test
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashSet}
 import std.fs.{File, Path}
 import std.time.MonoTime
@@ -169,8 +170,8 @@ public class PerfSupport {
     /** 打印一行实测值，供 `doc/perf.md` 引用。 */
     public static func report(name: String, stats: PerfStats, detail!: String = ""): Unit {
         println("[BENCH] ${name} warmup=${stats.warmups()} samples=${stats.count()} " +
-            "min=${millis(stats.min())}ms p50=${millis(stats.p50())}ms " +
-            "p95=${millis(stats.p95())}ms max=${millis(stats.max())}ms ${detail}")
+                "min=${millis(stats.min())}ms p50=${millis(stats.p50())}ms " +
+                "p95=${millis(stats.p95())}ms max=${millis(stats.max())}ms ${detail}")
     }
 
     public static func millis(nanos: Int64): String {
@@ -194,9 +195,7 @@ public class PerfSupport {
     /** 字符串排序（差分比对用，稳定升序）。 */
     public static func sortedKeys(values: ArrayList<String>): Array<String> {
         let items = ArrayList<String>()
-        for (value in values) {
-            items.add(value)
-        }
+            items.add(all: values)
         var i = 1
         while (i < items.size) {
             let current = items[i]
@@ -213,9 +212,7 @@ public class PerfSupport {
 
     static func sorted(values: Array<Int64>): Array<Int64> {
         let items = ArrayList<Int64>()
-        for (value in values) {
-            items.add(value)
-        }
+            items.add(all: values)
         var i = 1
         while (i < items.size) {
             let current = items[i]
@@ -227,7 +224,7 @@ public class PerfSupport {
             items[j + 1] = current
             i += 1
         }
-        items.toArray()
+        items.unsafeData()
     }
 }
 
@@ -316,7 +313,7 @@ public class PerfFixture {
             out.add(fact(i))
             i += 1
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 第 `index` 条事实；`index >= count` 时仍可用来构造增量插入的样本。 */

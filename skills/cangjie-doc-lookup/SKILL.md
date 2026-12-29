@@ -49,9 +49,9 @@ python <skill-root>/scripts/skill_paths.py check     # exit 0=三个源都可用
 
 来源仓（四选一之 2 用）：
 
-- 仓颉标准库文档仓 `https://gitcode.com/Cangjie/cangjie_docs.git` → 文档根就是克隆目录（`lang`）
-- 仓颉标准库代码仓 `https://gitcode.com/Cangjie/cangjie_runtime.git` → 文档根 `<repo>/stdlib/doc/libs/std`（早期布局是 `<repo>/std/doc/libs/std`，脚本两种都认；`std`）
-- stdx 文档与源码仓 `https://gitcode.com/Cangjie/cangjie_stdx.git` → 文档根 `<repo>/doc/libs_stdx`（`stdx`）
+- 仓颉标准库文档仓 `https://atomgit.com/Cangjie/cangjie_docs.git` → 文档根就是克隆目录（`lang`）
+- 仓颉标准库代码仓 `https://atomgit.com/Cangjie/cangjie_runtime.git` → 文档根 `<repo>/stdlib/doc/libs/std`（早期布局是 `<repo>/std/doc/libs/std`，脚本两种都认；`std`）
+- stdx 文档与源码仓 `https://atomgit.com/Cangjie/cangjie_stdx.git` → 文档根 `<repo>/doc/libs_stdx`（`stdx`）
 
 ## 检索流程
 

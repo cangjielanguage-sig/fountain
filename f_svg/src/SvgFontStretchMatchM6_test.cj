@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.math.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -53,8 +54,11 @@ class M6StretchFont <: SvgFont {
 public class SvgFontStretchMatchM6_test {
     private func layout(stretch: String, registry: SvgFontRegistry): SvgTextLayout {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Stretch\" " +
-            "font-size=\"10\" font-stretch=\"" + stretch + "\">A</text></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Stretch\" ")
+                .append("font-size=\"10\" font-stretch=\"")
+                .append(stretch)
+                .append("\">A</text></svg>")
+                .toString()
         )
         let tree = SvgStyleResolver().compute(document.root)
         let element = document.elementsByTag("text")[0]
@@ -103,8 +107,12 @@ public class SvgFontStretchMatchM6_test {
 
     private func layoutFor(family: String, stretch: String, registry: SvgFontRegistry): SvgTextLayout {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"" + family +
-            "\" font-size=\"10\" font-stretch=\"" + stretch + "\">A</text></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"")
+                .append(family)
+                .append("\" font-size=\"10\" font-stretch=\"")
+                .append(stretch)
+                .append("\">A</text></svg>")
+                .toString()
         )
         let tree = SvgStyleResolver().compute(document.root)
         let element = document.elementsByTag("text")[0]

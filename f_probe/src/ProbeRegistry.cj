@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_probe
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.sync.Mutex
 
@@ -46,7 +47,7 @@ public class ProbeRegistry {
             for ((kind, _) in factories) {
                 names.add(kind)
             }
-            names.toArray()
+            names.unsafeData()
         }
     }
 

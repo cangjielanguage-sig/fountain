@@ -25,9 +25,7 @@ internal class IncrementalSink <: OutputStream {
     private let bytes_ = ArrayList<Byte>()
 
     public func write(buffer: Array<Byte>): Unit {
-        for (b in buffer) {
-            bytes_.add(b)
-        }
+            bytes_.add(all: buffer)
     }
 
     public func flush(): Unit {}

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import fountain::f_rule.fact.{Fact, FactHandle}
 
@@ -75,7 +76,7 @@ public class RootNode <: ReteNode {
         for ((tag, _) in heads_) {
             out.add(tag)
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     public func propagate(session: ReteSession, handle: FactHandle, fact: Fact): Unit {

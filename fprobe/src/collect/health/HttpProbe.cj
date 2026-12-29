@@ -24,14 +24,14 @@ import fountain::f_httpclient.*
  * `timedOut` 与普通网络错误分开标记：健康探针需要区分「慢」与「错」，
  * 但两者都不向调用方抛异常，避免单个目标影响整次采集。
  */
-public struct HttpProbeResult {
-    public let statusCode: Int64
-    public let body: String
-    public let latencyMs: Float64
-    public let timedOut: Bool
-    public let error: String
+protected struct HttpProbeResult {
+    protected let statusCode: Int64
+    protected let body: String
+    protected let latencyMs: Float64
+    protected let timedOut: Bool
+    protected let error: String
 
-    public init(statusCode: Int64, body: String, latencyMs: Float64, timedOut: Bool, error: String) {
+    protected init(statusCode: Int64, body: String, latencyMs: Float64, timedOut: Bool, error: String) {
         this.statusCode = statusCode
         this.body = body
         this.latencyMs = latencyMs
@@ -41,13 +41,13 @@ public struct HttpProbeResult {
 }
 
 /** HTTP 探测抽象；用例注入假实现，不连外网。 */
-public interface HttpProbe {
+protected interface HttpProbe {
     func get(url: String, timeoutMs: Int64): HttpProbeResult
 }
 
 /** 基于 `f_httpclient` 的生产实现。 */
-public class FHttpClientProbe <: HttpProbe {
-    public init() {}
+protected class FHttpClientProbe <: HttpProbe {
+    protected init() {}
 
     public func get(url: String, timeoutMs: Int64): HttpProbeResult {
         let start = MonoTime.now()

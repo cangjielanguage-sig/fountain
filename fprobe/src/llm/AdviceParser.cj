@@ -15,7 +15,7 @@ limitations under the License.
 */
 package fountain::fprobe.llm
 
-import std.collection.ArrayList
+import fountain::f_base.*
 import fountain::f_data.*
 
 /**
@@ -24,9 +24,9 @@ import fountain::f_data.*
  * 先剥离 Markdown 代码围栏，再按固定 DTO 解析；任何失败都把原文放进
  * `summary`，保证分析结果不会因为格式问题被丢弃。
  */
-public class AdviceParser {
-    public static func parse(text: String): LlmAdvice {
-        let candidate = stripFence(text)
+protected class AdviceParser {
+    protected static func parse(text: String): LlmAdvice {
+        let candidate: String = String(stripFence(String(text) @ local!))
         if (!candidate.isEmpty()) {
             try {
                 match (JsonValue.fromStr(candidate)) {
@@ -47,33 +47,28 @@ public class AdviceParser {
         LlmAdvice(text, Array<String>(), Array<LlmSolution>())
     }
 
-    private static func stripFence(text: String): String {
-        let trimmed = text.trimAscii()
-        let lines = trimmed.split("\n")
+    private static exclave func stripFence(text: String @ local!): String @ local! {
+        let trimmed: String @ local! = text.trimAscii()
+        let lines: Array<String> @ local! = trimmed.split("\n")
+        let body: StringBuilder @ local! = StringBuilder() @ local!
         if (lines.size >= 2 && lines[0].trimAscii().startsWith("```")) {
             var end = lines.size
             if (lines[end - 1].trimAscii().startsWith("```")) {
                 end -= 1
             }
-            let body = ArrayList<String>()
-            for (i in 1..end) {
-                body.add(lines[i])
+            let selected: Array<String> @ local! = lines[1..end]
+            var first = true
+            for (l in selected) {
+                if (!first) {
+                    body.append(r'\n')
+                }
+                body.append(l)
+                first = false
             }
-            return join(body, "\n").trimAscii()
+            let inner: String @ local! = body.toString()
+            return inner.trimAscii()
         }
-        trimmed
-    }
-
-    private static func join(lines: ArrayList<String>, separator: String): String {
-        var result = ""
-        var first = true
-        for (line in lines) {
-            if (!first) {
-                result += separator
-            }
-            result += line
-            first = false
-        }
-        result
+        body.append(trimmed)
+        body.toString()
     }
 }

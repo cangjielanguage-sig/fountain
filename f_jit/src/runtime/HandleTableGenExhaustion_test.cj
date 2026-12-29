@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.runtime
 
+import fountain::f_base.StringGenerator
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -58,9 +59,19 @@ public class HandleTableGenExhaustion_test {
             round = round + 1
         }
         println('GEN-PROBE rounds=' + round.toString() + ' badRound=' + badRound.toString() +
-            ' badId=' + badId.toString() + ' unreadableRound=' + unreadableRound.toString() +
-            ' slotCount=' + HandleTable.slotCount().toString() + ' base=' + base.toString() +
-            ' retired=' + HandleTable.retiredCount().toString() + ' lastId=' + lastId.toString())
+            StringGenerator(' badId=')
+                .append(badId.toString())
+                .append(' unreadableRound=')
+                .append(unreadableRound.toString())
+                .append(' slotCount=')
+                .append(HandleTable.slotCount().toString())
+                .append(' base=')
+                .append(base.toString())
+                .append(' retired=')
+                .append(HandleTable.retiredCount().toString())
+                .append(' lastId=')
+                .append(lastId.toString())
+                .toString())
         @Assert(badRound, -1)
         @Assert(badId, 0)
         @Assert(unreadableRound, -1)

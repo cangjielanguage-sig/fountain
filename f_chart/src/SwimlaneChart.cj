@@ -249,7 +249,7 @@ public class SwimlaneChart <: Chart {
                 let endY = target.y + nodeHeight / 2.0
                 let midX = (startX + endX) / 2.0
                 kit.path(
-                    "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
+                        "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
                         " H ${formatSvgNumber(midX)} V ${formatSvgNumber(endY)}" +
                         " H ${formatSvgNumber(endX)}",
                     fill: "none",
@@ -258,7 +258,7 @@ public class SwimlaneChart <: Chart {
                     className: "swimlane-edge"
                 )
                 kit.path(
-                    "M ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}" +
+                        "M ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}" +
                         " L ${formatSvgNumber(endX - 8.0)} ${formatSvgNumber(endY - 4.0)}" +
                         " L ${formatSvgNumber(endX - 8.0)} ${formatSvgNumber(endY + 4.0)} Z",
                     fill: "#78909c",
@@ -279,7 +279,7 @@ public class SwimlaneChart <: Chart {
                 let endY = target.y
                 let midY = (startY + endY) / 2.0
                 kit.path(
-                    "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
+                        "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
                         " V ${formatSvgNumber(midY)} H ${formatSvgNumber(endX)}" +
                         " V ${formatSvgNumber(endY)}",
                     fill: "none",
@@ -288,7 +288,7 @@ public class SwimlaneChart <: Chart {
                     className: "swimlane-edge"
                 )
                 kit.path(
-                    "M ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}" +
+                        "M ${formatSvgNumber(endX)} ${formatSvgNumber(endY)}" +
                         " L ${formatSvgNumber(endX - 4.0)} ${formatSvgNumber(endY - 8.0)}" +
                         " L ${formatSvgNumber(endX + 4.0)} ${formatSvgNumber(endY - 8.0)} Z",
                     fill: "#78909c",

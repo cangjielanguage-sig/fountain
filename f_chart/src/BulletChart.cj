@@ -102,9 +102,7 @@ public class BulletChart <: Chart {
             if (config.yAxis.labels.size != items.size) {
                 throw chartInvalidValue("yAxis.labels", "类目数量与数据不一致")
             }
-            for (label in config.yAxis.labels) {
-                labels.add(label)
-            }
+                labels.add(all: config.yAxis.labels)
         } else {
             for (item in items) {
                 labels.add(item.name)

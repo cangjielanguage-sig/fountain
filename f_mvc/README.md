@@ -140,6 +140,18 @@ public class HelloworldController {
 - `@PatchMapping` 请求方法PATCH
 
 
+## 数据格式（`MediaType`）
+
+`f_mvc` 复用 `f_http` 的 `MediaType` / `MediaTypes`：controller 的 `produces` / `consumes`、`@RequestBody` 请求体解析、`ToData` 响应体格式协商以及 WebSocket 帧数据转换都通过 `MediaTypes.parse` / `tryParse` 获取 `MediaType`。
+
+`MediaTypes` 每次调用都会从 `f_bean` 获得 `MediaType` 实例。对于 prototype 的 `MediaType`，如果有需要释放的资源，务必确保以下两点，否则会导致资源泄漏：
+
+1. 每次调用 `fromData(data: Data)` 或 `toData(data: Array<Byte>)` 这两个函数返回前务必释放资源。
+2. 调用它们的 `make` 函数返回的新实例务必与旧实例共享相同的资源。
+
+完整说明见 `f_http` 的 README。
+
+
 ## 安全注解
 
 只能修饰controller类的公共实例函数，修饰其它函数无效
@@ -1315,6 +1327,59 @@ public func download<C>(data: C): Unit where C <: Iterable<(InputStream, String)
 
 public func download(data: Array<File>): Unit
 ```
+
+---
+
+## 性能
+
+以下结果为 2026-12-28 的最新实测数据（完整报告见 `docs/perf/2026-12-28/fdemo-f_mvc-helloworld-sdk-benchmark.md`）。测试对象为临时 worktree 中移除全部 f_log 日志 API 调用的 f_mvc：删除 `cjpm.toml` 的 `fountain::f_log` 依赖与 `imports.cj` 的公共导入，移除 `AcceptQueue`、`MVCStarter`、`OverallStopwatch`、`FileDownload`、`MultiRequestMethodHandler`、`WSMeta`、`RequestMeta` 中的日志字段与日志调用（`RequestMeta.accessLog` 保留异常响应处理而不再输出日志；`MVCStarter` 不再注入 `stdx.net.http` logger），测试完成后该 worktree 与分支已删除，**该改动未包含在本仓库中**。应用为 fdemo 的 `GET /helloworld`（日志级别 OFF，无事务/业务调用），返回 200、`text/plain` 的 `helloworld`。环境：WSL2 Ubuntu 24.04.4，Intel Core Ultra 7 155H（22 vCPU），15 GiB RAM；官方 SDK `Cangjie 1.3.0-alpha.20261228001010` / `cjpm 1.3.0-alpha.16`，cjcj SDK `cjcj 0.0.8` / `cjpm 1.3.0-alpha.08`；构建 `-O2 --lto=full --dy-std -Woff unused`；统一运行参数 `cjHeapSize=8GB`、`cjSoftMaxHeapSize=8GB`；`wrk 4.1.0`，`-t<min(N,8)> -c<N> -d10s --timeout 10s --latency -H "Accept: text/plain" -H "Content-Type: application/x-www-form-urlencoded"`，服务端与压测客户端同机 `127.0.0.1`；每档 2s 预热 + 3 轮 × 10s 取中位数，串行测量；全档位 0 non-2xx。
+
+### 官方 SDK
+
+| 并发 | RPS（中位） | RPS 范围 | p50 ms | p99 ms | 服务端 CPU 核 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 15,483 | 15,427–16,846 | 0.052 | 0.220 | 1.03 |
+| 2 | 32,262 | 31,377–35,352 | 0.052 | 0.206 | 1.99 |
+| 4 | 42,097 | 39,717–46,986 | 0.076 | 0.295 | 3.44 |
+| 8 | 59,013 | 58,840–65,029 | 0.130 | 0.332 | 6.54 |
+| 16 | 104,537 | 94,791–105,209 | 0.147 | 0.462 | 9.73 |
+| 32 | 138,947 | 136,594–144,472 | 0.202 | 0.796 | 10.95 |
+| 64 | 177,602 | 174,517–193,534 | 0.309 | 1.460 | 12.25 |
+| 128 | 204,347 | 200,797–221,118 | 0.541 | 2.930 | 13.34 |
+
+### cjcj SDK
+
+| 并发 | RPS（中位） | RPS 范围 | p50 ms | p99 ms | 服务端 CPU 核 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 15,790 | 15,731–17,431 | 0.052 | 78.710 | 0.64 |
+| 2 | 29,403 | 28,134–32,112 | 0.057 | 91.140 | 1.28 |
+| 4 | 43,140 | 41,550–46,526 | 0.074 | 84.200 | 2.62 |
+| 8 | 61,423 | 60,237–65,320 | 0.112 | 81.790 | 5.27 |
+| 16 | 99,342 | 96,367–106,522 | 0.122 | 95.820 | 7.56 |
+| 32 | 138,749 | 136,045–147,971 | 0.163 | 94.930 | 8.66 |
+| 64 | 168,927 | 164,487–191,808 | 0.233 | 97.310 | 9.33 |
+| 128 | 166,980 | 162,207–200,765 | 0.408 | 100.910 | 9.40 |
+
+- 与 fdemo 日志 OFF（保留 f_mvc 日志调用，官方 SDK）的中位 RPS 对比：1/2/4/8/16/32/64/128 并发为 11,360 / 22,793 / 33,018 / 45,136 / 68,452 / 82,882 / 81,789 / 80,372；移除调用后分别提升 1.36× / 1.42× / 1.28× / 1.31× / 1.53× / 1.68× / 2.17× / 2.54×，128 并发达到 204,347 req/s。
+- cjcj 0.0.8 在统一 8GB 堆下 RPS 与官方 SDK 同量级，但 p99 存在约 80–100ms 的周期性停顿（当前分代 GC 的 minor STW 停顿），CPU 核数约 9.4 核封顶；默认 256MB 堆下高并发会出现吞吐骤降或段错误。
+- 结论：移除 f_mvc 的每请求日志调用可在官方 SDK 下显著提升吞吐并消除日志相关开销；cjcj 侧受当前运行时 GC 停顿影响，RPS 接近官方但尾延迟明显更高。
+
+### Spring Boot 4.2.1（JDK 27）参照数据
+
+以下为同一台主机上的 Spring Boot 4.2.1（Amazon Corretto 27.0.1.1.4）`GET /helloworld` 实测数据（完整报告见 `docs/perf/2026-12-26/springboot-vs-fdemo-helloworld.md` §4.1）。环境：WSL2 Ubuntu 24.04.4，Intel Core Ultra 7 155H（22 vCPU），15 GiB RAM；`start.spring.io` 默认 `spring-boot-starter-webmvc` 工程，Maven 3.10.0，默认 JVM 参数，端口 8081；控制器只做 `return "helloworld"`，返回 200、`text/plain`。压测规程与上文一致：`wrk -t<min(N,8)> -c<N> -d10s --timeout 10s --latency`，服务端与客户端同机 `127.0.0.1`，每档 2s 预热 + 3 轮 × 10s 取中位数，全档位 0 non-2xx、0 socket error。
+
+| 并发 | RPS（中位） | RPS 范围 | 平均 ms | p50 ms | p90 ms | p99 ms | Max ms | CPU 核 | 错误 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 11,397 | 9,736–11,936 | 0.088 | 0.074 | 0.129 | 0.235 | 1.72 | 0.92 | 0 |
+| 2 | 23,176 | 18,839–23,354 | 0.088 | 0.077 | 0.127 | 0.233 | 2.34 | 1.64 | 0 |
+| 4 | 36,926 | 33,324–38,394 | 0.110 | 0.098 | 0.162 | 0.273 | 2.58 | 2.95 | 0 |
+| 8 | 65,315 | 64,125–65,539 | 0.127 | 0.111 | 0.184 | 0.454 | 2.70 | 4.68 | 0 |
+| 16 | 114,688 | 102,435–117,978 | 0.146 | 0.119 | 0.215 | 0.664 | 4.87 | 7.15 | 0 |
+| 32 | 173,132 | 147,113–176,087 | 0.191 | 0.155 | 0.299 | 0.920 | 4.78 | 9.10 | 0 |
+| 64 | 216,368 | 209,238–217,374 | 0.316 | 0.248 | 0.522 | 1.640 | 6.09 | 9.84 | 0 |
+| 128 | 244,013 | 220,526–253,100 | 0.553 | 0.441 | 0.920 | 2.630 | 18.01 | 10.56 | 0 |
+
+- 吞吐随并发单调上升，128 并发时服务端占约 10.56 核，延迟仍保持在亚毫秒 p50、2.63 ms p99；同轮测量中客户端与服务端共享 22 vCPU，因此 244,013 req/s 是同机压测条件下的测得值。
 
 ---
 

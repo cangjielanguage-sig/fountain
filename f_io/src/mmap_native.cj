@@ -100,13 +100,9 @@ public enum MMapProt {
         [this, other]
     }
     public operator func |(others: Array<MMapProt>): Array<MMapProt> {
-        Array<MMapProt>(others.size + 1) {
-            i => if (i == 0) {
-                this
-            } else {
-                others[i - 1]
-            }
-        }
+        let result = Array<MMapProt>(others.size + 1, repeat: this)
+        others.copyTo(result, 0, 1, others.size)
+        result
     }
 }
 @When[os == "Linux"]
@@ -127,13 +123,10 @@ extend Array<MMapProt> <: MMapProtArray {
         }
     }
     public operator func |(others: Array<MMapProt>): Array<MMapProt> {
-        Array<MMapProt>(this.size + others.size) {
-            i => if (i < this.size) {
-                this[i]
-            } else {
-                others[i - this.size]
-            }
-        }
+        let result = Array<MMapProt>(this.size + others.size, repeat: MMapProt.None)
+        this.copyTo(result, 0, 0, this.size)
+        others.copyTo(result, 0, this.size, others.size)
+        result
     }
     public func combine(): IntNative {
         var res: IntNative = 0

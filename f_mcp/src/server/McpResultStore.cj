@@ -318,8 +318,8 @@ public class ToolResultStore {
                 }
             }
             snapshot = 'puts=${dPuts} rej_count=${dCount} rej_bytes=${dBytes} ' +
-                'reject_rate=${rejectRate} occupancy=${occupancy} max_entries=${current} ' +
-                'decision=${decision} reason=${reason}'
+                    'reject_rate=${rejectRate} occupancy=${occupancy} max_entries=${current} ' +
+                    'decision=${decision} reason=${reason}'
             if (target != current) {
                 maxEntries.store(target)
                 resizedFrom = current

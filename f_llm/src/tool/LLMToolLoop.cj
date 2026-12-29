@@ -20,6 +20,17 @@ import std.collection.ArrayList
 import fountain::f_data.*
 
 /**
+ * 工具循环守卫（可选）：调用前检查/计数，或报告取消；由调用方注入（loom 执行上下文可基于它实现）
+ */
+public interface ToolLoopGuard {
+    /** 调用某个工具前检查；抛异常表示拒绝该次调用 */
+    func beforeCall(name: String, argsJson: String): Unit
+
+    /** 是否已取消：取消后剩余工具调用补取消占位结果并停止继续请求模型 */
+    func isCancelled(): Bool
+}
+
+/**
  * 自动工具循环：模型要求调工具 → 本地执行 → 把结果回灌 → 再问一次。
  *
  * **默认关闭**（评审 15.3）：多数编排场景自己管工具轮次，框架偷偷多跑几轮会打乱
@@ -37,7 +48,8 @@ public class LLMToolLoop {
         candidates: ArrayList<LLMConf>,
         params: LLMToolParams,
         enabled!: Bool = false,
-        maxRounds!: Int64 = DEFAULT_MAX_ROUNDS
+        maxRounds!: Int64 = DEFAULT_MAX_ROUNDS,
+        guard!: ?ToolLoopGuard = None
     ): LLMResp {
         if(!enabled || maxRounds <= 0){
             return LLM.chat(candidates, params)
@@ -52,8 +64,19 @@ public class LLMToolLoop {
                 return last
             }
             params.messages.add(assistantEcho(last))
+            var cancelled = false
             for(call in calls){
-                params.messages.add(toolResult(call))
+                if(cancelled || guardCancelled(guard)){
+                    cancelled = true
+                    params.messages.add(cancelledResult(call))
+                }else{
+                    params.messages.add(toolResult(call, guard))
+                }
+            }
+            if(cancelled){
+                // 取消后不再请求模型：为未执行的调用补取消占位，保持 tool_call_id 一一配对
+                last.finishReason = 'cancelled'
+                return last
             }
         }
         // 轮次用尽：保留最后一轮内容，但明确标记，调用方据此判断“还没收敛”
@@ -82,23 +105,53 @@ public class LLMToolLoop {
         AssistantMessage('')
     }
 
-    private static func toolResult(call: ToolCall): ChatMessage {
+    private static func guardCancelled(guard: ?ToolLoopGuard): Bool {
+        match(guard){
+            case Some(value) => value.isCancelled()
+            case None => false
+        }
+    }
+
+    private static func cancelledResult(call: ToolCall): ChatMessage {
         let message = ToolMessage()
-        message.content = invoke(call)
+        message.content = '[工具调用已取消]'
         message.tool_call_id = call.id
         message
     }
 
-    private static func invoke(call: ToolCall): String {
+    private static func toolResult(call: ToolCall, guard: ?ToolLoopGuard): ChatMessage {
+        let message = ToolMessage()
+        message.content = invoke(call, guard)
+        message.tool_call_id = call.id
+        message
+    }
+
+    private static func invoke(call: ToolCall, guard: ?ToolLoopGuard): String {
+        let argsJson = call.function.arguments
+        let name = call.function.name
+        var guardError: ?Exception = None
+        match(guard){
+            case Some(value) =>
+                try{
+                    value.beforeCall(name, argsJson)
+                }catch(e: Exception){
+                    guardError = Some(e)
+                }
+            case None => ()
+        }
+        match(guardError){
+            case Some(e) => return '[工具调用失败] ${name}: ${e}'
+            case None => ()
+        }
         let args = try{
-            JsonValue.fromStr(call.function.arguments).asObject()
+            JsonValue.fromStr(argsJson).asObject()
         }catch(_: Exception){
             JsonObject()
         }
         let result = try{
-            FunctionMediator.call(call.function.name, args)
+            FunctionMediator.call(name, args)
         }catch(e: Exception){
-            return '[工具调用失败] ${call.function.name}: ${e}'
+            return '[工具调用失败] ${name}: ${e}'
         }
         match(result.result){
             case text: JsonString => text.value

@@ -18,6 +18,7 @@ package fountain::f_email.transport
 import std.collection.ArrayList
 import std.io.{InputStream, OutputStream}
 import std.net.SocketTimeoutException
+import fountain::f_base.*
 import fountain::f_email.model.{IoStage, LimitKind, MailIoException, MailLimitException, MailProtocolException}
 
 /**
@@ -204,9 +205,7 @@ public class LineChannel <: InputStream & OutputStream & Resource {
             } else {
                 count
             }
-            for (i in 0..take) {
-                result[i] = pending[pendingPos + i]
-            }
+            pending.unsafeData().copyTo(result, pendingPos, 0, take)
             pendingPos += take
             written = take
             compactIfNeeded()
@@ -250,9 +249,7 @@ public class LineChannel <: InputStream & OutputStream & Resource {
             } else {
                 buffer.size
             }
-            for (i in 0..take) {
-                buffer[i] = pending[pendingPos + i]
-            }
+            pending.unsafeData().copyTo(buffer, pendingPos, 0, take)
             pendingPos += take
             compactIfNeeded()
             return take
@@ -283,13 +280,8 @@ public class LineChannel <: InputStream & OutputStream & Resource {
         if (bytes.size == 0) {
             return
         }
-        let merged = ArrayList<Byte>()
-        for (b in bytes) {
-            merged.add(b)
-        }
-        for (i in pendingPos..pending.size) {
-            merged.add(pending[i])
-        }
+        let merged = ArrayList<Byte>(bytes)
+        merged.add(all: pending[pendingPos..])
         pending = merged
         pendingPos = 0
         eof = false
@@ -310,9 +302,7 @@ public class LineChannel <: InputStream & OutputStream & Resource {
             }
         }
         let out = Array<Byte>(line.size + 2, repeat: 0)
-        for (i in 0..line.size) {
-            out[i] = line[i]
-        }
+        line.copyTo(out)
         out[line.size] = b'\r'
         out[line.size + 1] = b'\n'
         writeBytes(out)
@@ -426,9 +416,7 @@ public class LineChannel <: InputStream & OutputStream & Resource {
             eof = true
             return false
         }
-        for (i in 0..n) {
-            pending.add(tmp[i])
-        }
+        pending.add(all: tmp[0..n])
         traceBytes(r'S', n)
         true
     }
@@ -436,19 +424,13 @@ public class LineChannel <: InputStream & OutputStream & Resource {
     private func slicePending(from: Int64, to: Int64): Array<Byte> {
         let n = to - from
         let out = Array<Byte>(n, repeat: 0)
-        for (i in 0..n) {
-            out[i] = pending[from + i]
-        }
+        pending.unsafeData().copyTo(out, from, 0, n)
         out
     }
 
     private func compactIfNeeded(): Unit {
         if (pendingPos >= 8192) {
-            let rest = ArrayList<Byte>()
-            for (i in pendingPos..pending.size) {
-                rest.add(pending[i])
-            }
-            pending = rest
+            pending = pending[pendingPos..]
             pendingPos = 0
         }
     }

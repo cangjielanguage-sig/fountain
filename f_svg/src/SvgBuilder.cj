@@ -74,9 +74,7 @@ internal func buildSvgDocument(xml: XmlDocument, options: SvgParseOptions): SvgD
             case None => ()
         }
     }
-    for (warning in context.warnings) {
-        document.warnings.add(warning)
-    }
+        document.warnings.add(all: context.warnings)
     document
 }
 

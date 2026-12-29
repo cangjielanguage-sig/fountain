@@ -24,6 +24,9 @@ import fountain::f_macros.*
 import fountain::f_data.exception.DataException
 internal import fountain::f_data.base.*
 
+/** descend 选择子缺失时的统一报错 */
+private let ERR_DESCEND_SELECTOR = 'invalid syntax: ".." must be followed by a selector (name, *, index, slice, or filter)'
+
 /**
  * $                根元素
  * @                当前元素
@@ -964,7 +967,7 @@ abstract sealed class DataPath <: DataPathNode {
                     // MUL (*) is a valid selector (..*)
                     i++
                 } else if (i + 2 >= path.size || (path[i + 2].kind != IDENTIFIER && path[i + 2].kind != LSQUARE)) {
-                    throw DataException('invalid syntax: ".." must be followed by a selector (name, *, index, slice, or filter)')
+                    throw DataException(ERR_DESCEND_SELECTOR)
                 }
                 RecursiveDescentPathNode.instance
             } else if (path[i].kind == RANGEOP) {
@@ -973,7 +976,7 @@ abstract sealed class DataPath <: DataPathNode {
                     // MUL (*) is a valid selector (..*)
                     i++
                 } else if (i + 1 >= path.size || (path[i + 1].kind != IDENTIFIER && path[i + 1].kind != LSQUARE)) {
-                    throw DataException('invalid syntax: ".." must be followed by a selector (name, *, index, slice, or filter)')
+                    throw DataException(ERR_DESCEND_SELECTOR)
                 }
                 RecursiveDescentPathNode.instance
             } else if (path[i].kind == IDENTIFIER && i > 0 && (path[i - 1].kind == RANGEOP || path[i - 1].kind == DOT)) {

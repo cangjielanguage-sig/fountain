@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_excel
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.convert.*
 import fountain::f_base.StringGenerator
@@ -287,7 +288,7 @@ internal func tokenizeFormula(source: String): Array<FToken> {
         i++
     }
     tokens.add(FToken(FTokKind.End))
-    tokens.toArray()
+    tokens.unsafeData()
 }
 
 private func runesToString(runes: ArrayList<Rune>, start: Int64, end: Int64): String {

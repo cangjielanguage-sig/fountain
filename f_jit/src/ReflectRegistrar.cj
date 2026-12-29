@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.reflect.*
 import std.sync.Mutex
@@ -740,18 +741,14 @@ protected class ReflectRegistrar {
     }
 
     private static func copyMethods(xs: Array<PublicMethod>): Array<PublicMethod> {        let list = ArrayList<PublicMethod>()
-        for (x in xs) {
-            list.add(x)
-        }
+            list.add(all: xs)
         list.toArray()
     }
 
     private static func copyFunctions(xs: Array<PredefinedFunction>): Array<PredefinedFunction> {
         let list = ArrayList<PredefinedFunction>()
-        for (x in xs) {
-            list.add(x)
-        }
-        list.toArray()
+            list.add(all: xs)
+        list.unsafeData()
     }
 
     private static func replaceFunction(xs: Array<PredefinedFunction>, name: String,
@@ -861,22 +858,14 @@ protected class ReflectRegistrar {
             return Array<Any>()
         }
         let out = Array<Any>(args.size - 1, repeat: 0)
-        var i = 1
-        while (i < args.size) {
-            out[i - 1] = args[i]
-            i = i + 1
-        }
+        args.copyTo(out, 1, 0, args.size - 1)
         out
     }
 
     private static func prepend(code: UInt16, rest: Array<UInt16>): Array<UInt16> {
         let out = Array<UInt16>(rest.size + 1, repeat: 0u16)
         out[0] = code
-        var i = 0
-        while (i < rest.size) {
-            out[i + 1] = rest[i]
-            i = i + 1
-        }
+        rest.copyTo(out, 0, 1, rest.size)
         out
     }
 

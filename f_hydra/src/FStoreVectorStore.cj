@@ -20,6 +20,7 @@ import std.convert.*
 import std.time.DateTime
 
 import fountain::f_store.Store
+import fountain::f_base.*
 
 /**
  * 基于 `f_store` 的向量实现（v0.5）。
@@ -39,9 +40,9 @@ import fountain::f_store.Store
  * h:{collection}:r:{id}           就绪标记（两阶段写的最后一步）
  * ```
  *
- * 写入顺序：payload → dense → sparse → colbert 分片 → 倒排 → **ready**。
- * 读路径一律先校验 `ready`，未就绪的半成品对查询不可见；启动时可调 `recover()`
- * 清理崩溃遗留。
+ * 写入顺序：payload → dense → sparse → colbert 分片 → 倒排 → 过滤倒排 → IVF 挂桶 → **ready**。
+ * 覆盖写先撤销旧 `ready`，新版本全部写完才重新置位；读路径一律先校验 `ready`，未就绪的
+ * 半成品对查询不可见；启动时可调 `recover()` 清理崩溃遗留（含过滤倒排与 IVF 桶/反向指针）。
  */
 public class FStoreVectorStore <: VectorStore {
     private let store: Store
@@ -55,9 +56,17 @@ public class FStoreVectorStore <: VectorStore {
     }
 
     public func upsert(collection: String, record: VectorRecord): Unit {
+        upsertStaged(collection, record, {=>})
+    }
+
+    /** 包内写入入口：`beforeReady` 在写 `ready` 之前调用（测试用于校验写入顺序与模拟中断） */
+    internal func upsertStaged(collection: String, record: VectorRecord, beforeReady: () -> Unit): Unit {
         // 登记集合：批量重建倒排时要能枚举出所有集合
         store.add(collectionKey(collection).toArray(), [1u8])
-        // 覆盖写：先清掉旧稀疏倒排、旧 colbert 分片与旧过滤索引，否则残留
+        // 改写前记录是否存在：用于自动重建策略只统计「新记录」，覆盖写不计入增长
+        let wasPresent = store.contains(payloadKey(collection, record.id).toArray())
+        // 覆盖写：先撤销旧 ready，新版本全部写完前该记录不可见；再清旧派生项
+        store.remove(readyKey(collection, record.id).toArray())
         deletePostings(collection, record.id)
         deleteColbertParts(collection, record.id)
         deleteFilterEntries(collection, record.id)
@@ -65,17 +74,17 @@ public class FStoreVectorStore <: VectorStore {
         store.add(payloadKey(collection, record.id).toArray(), record.payload.toArray())
         store.add(denseKey(collection, record.id).toArray(), VectorCodec.encodeDense(record.dense))
         // 方案 C：命名 dense 字段（title/content…）各自独立存储与检索
-        var names = ''
+        let names = StringGenerator()
         for((name, vector) in record.vectors){
             store.add(fieldKey(collection, name, record.id).toArray(),
                       VectorCodec.encodeDense(vector))
-            if(!names.isEmpty()){
-                names += ','
+            if(names.size > 0){
+                names.append(r',')
             }
-            names += name
+            names.append(name)
         }
-        if(!names.isEmpty()){
-            store.add(fieldMetaKey(collection, record.id).toArray(), names.toArray())
+        if(names.size > 0){
+            store.add(fieldMetaKey(collection, record.id).toArray(), names.toString().toArray())
         }
         store.add(timeKey(collection, record.id).toArray(), record.saveTime.toString().toArray())
         store.add(sparseKey(collection, record.id).toArray(), encodeSparse(record.sparse).toArray())
@@ -86,10 +95,16 @@ public class FStoreVectorStore <: VectorStore {
         for((token, weight) in record.sparse){
             store.add(postingKey(collection, token, record.id).toArray(), weight.toString().toArray())
         }
-        store.add(readyKey(collection, record.id).toArray(), [1u8])
+        // 两阶段写：过滤倒排与 IVF 挂桶必须在 ready 之前落盘；ready 是最后一步
         writeFilterEntries(collection, record)
         // 索引已存在时增量挂桶；未建索引则什么都不做（检索走暴力扫描）
         ivf(collection).record(record.id, record.dense)
+        beforeReady()
+        store.add(readyKey(collection, record.id).toArray(), [1u8])
+        if(!wasPresent){
+            // 新记录才计入自动重建策略；覆盖写不增加增长计数
+            ivf(collection).noteNewRecord()
+        }
         ()
     }
 
@@ -157,9 +172,21 @@ public class FStoreVectorStore <: VectorStore {
             return ArrayList<VectorHit>()
         }
         let allowed = allowedIds(query.collection, query.filters)
+        match(allowed){
+            case Some(ids) =>
+                // 带过滤条件：按过滤倒排命中的 id 集精确打分，不探 IVF 桶（与暴力过滤结果一致）
+                return finalize(scoreAllowed(query, ids, field), query.limit)
+            case None => ()
+        }
+        if(query.exact){
+            // 强制精确模式：跳过 IVF，与无索引时等价的全量扫描打分
+            return finalize(bruteForceField(query, allowed, field), query.limit)
+        }
         if(field == 'dense'){
             // 1. IVF 候选（未建索引时为空；IVF 只建在默认 dense 上）
-            let candidates = ivf(query.collection).candidates(query.dense)
+            let candidates = ivf(query.collection).candidates(
+                query.dense, nprobe: query.nprobe, nprobeRatio: query.nprobeRatio,
+                probeTargetCandidates: query.probeTargetCandidates)
             let fromIndex = scoreIds(query, candidates, allowed)
             if(Int64(fromIndex.size) >= query.limit){
                 return finalize(fromIndex, query.limit)
@@ -170,7 +197,15 @@ public class FStoreVectorStore <: VectorStore {
     }
 
     public func buildIndex(collection: String, clusters!: Int64): Int64 {
-        ivf(collection).build(clusters)
+        buildIndex(collection, clusters: clusters,
+                   kmeansIterations: VectorTuning.DEFAULT_KMEANS_ITERATIONS,
+                   rebuildGrowthRatio: VectorTuning.DEFAULT_REBUILD_GROWTH_RATIO)
+    }
+
+    /** 训练/重建 IVF；混合 dense 维度时抛 IllegalArgumentException（不改动旧索引） */
+    public func buildIndex(collection: String, clusters!: Int64, kmeansIterations!: Int64,
+                           rebuildGrowthRatio!: Float64): Int64 {
+        ivf(collection).build(clusters, iterations: kmeansIterations, growthRatio: rebuildGrowthRatio)
     }
 
     /** 便捷重载：簇数交给实现按 √n 估算 */
@@ -204,6 +239,31 @@ public class FStoreVectorStore <: VectorStore {
                 continue
             }
             hits.add(VectorHit(id, payloadOf(query.collection, id), VectorMath.cosine(query.dense, denseBuf)))
+        }
+        hits
+    }
+
+    /** 过滤命中集的精确打分：与暴力过滤等价，不依赖 IVF 桶 */
+    private func scoreAllowed(query: VectorQuery, allowed: HashMap<String, Bool>,
+                              field: String): ArrayList<VectorHit> {
+        let hits = ArrayList<VectorHit>()
+        let denseBuf = Array<Float64>(query.dense.size, repeat: 0.0)
+        for((id, _) in allowed){
+            if(!isReady(query.collection, id)){
+                continue
+            }
+            let key = if(field == 'dense'){ denseKey(query.collection, id) }
+                      else { fieldKey(query.collection, field, id) }
+            match(store.get(key.toArray())){
+                case Some(bytes) =>
+                    let count = VectorCodec.decodeDenseInto(bytes, denseBuf)
+                    if(count != query.dense.size){
+                        continue
+                    }
+                    hits.add(VectorHit(id, payloadOf(query.collection, id),
+                                       VectorMath.cosine(query.dense, denseBuf)))
+                case None => ()
+            }
         }
         hits
     }
@@ -505,9 +565,7 @@ public class FStoreVectorStore <: VectorStore {
 
     public func filterFields(): Array<String> {
         let result = ArrayList<String>()
-        for(field in indexedFields){
-            result.add(field)
-        }
+            result.add(all: indexedFields)
         result.toArray()
     }
 
@@ -561,7 +619,7 @@ public class FStoreVectorStore <: VectorStore {
     /** 上次持久化的白名单（空数组表示还没记录过） */
     public func storedFilterFields(): Array<String> {
         let result = ArrayList<String>()
-        match(store.get(CONFIG_KEY.toArray())){
+        match(store.get(CONFIG_KEY.unsafeBytes())){
             case Some(bytes) =>
                 for(item in String.fromUtf8(bytes).split(',')){
                     let field = item.trimAscii()
@@ -596,14 +654,8 @@ public class FStoreVectorStore <: VectorStore {
     }
 
     private func persistFilterFields(fields: Array<String>): Unit {
-        var text = ''
-        for(field in fields){
-            if(!text.isEmpty()){
-                text += ','
-            }
-            text += field
-        }
-        store.add(CONFIG_KEY.toArray(), text.toArray())
+        let text = String.join(fields, delimiter: ",")
+        store.add(CONFIG_KEY.unsafeBytes(), text.toArray())
         ()
     }
 
@@ -658,7 +710,7 @@ public class FStoreVectorStore <: VectorStore {
     /** 读回元数据：`get` 必须把 `filters` 还原，否则读到记录就丢了过滤条件 */
     private func readFilters(collection: String, id: String): HashMap<String, String> {
         let filters = HashMap<String, String>()
-        match(store.get(filterMetaKey(collection, id).toArray())){
+        match(store.get(filterMetaKey(collection, id).unsafeBytes())){
             case Some(bytes) =>
                 for(pair in String.fromUtf8(bytes).split(META_ENTRY)){
                     if(pair.isEmpty()){
@@ -682,12 +734,12 @@ public class FStoreVectorStore <: VectorStore {
      * 早期版本只把白名单字段写进 meta，导致换了白名单后旧记录无从重建——这是必须修掉的。
      */
     private func writeFilterEntries(collection: String, record: VectorRecord): Unit {
-        var meta = ''
+        let meta = StringGenerator()
         for((field, value) in record.filters){
-            if(!meta.isEmpty()){
-                meta += META_ENTRY
+            if(meta.size > 0){
+                meta.append(META_ENTRY)
             }
-            meta += '${field}${META_PAIR}${value}'
+            meta.append(field).append(META_PAIR).append(value)
             if(!filterable(field)){
                 continue
             }
@@ -696,17 +748,17 @@ public class FStoreVectorStore <: VectorStore {
                 if(item.isEmpty() || item.contains(':')){
                     continue
                 }
-                store.add(filterKey(collection, field, item, record.id).toArray(), [0u8])
+                store.add(filterKey(collection, field, item, record.id).unsafeBytes(), [0u8])
             }
         }
-        if(!meta.isEmpty()){
-            store.add(filterMetaKey(collection, record.id).toArray(), meta.toArray())
+        if(meta.size > 0){
+            store.add(filterMetaKey(collection, record.id).unsafeBytes(), meta.toString().unsafeBytes())
         }
         ()
     }
 
     private func deleteFilterEntries(collection: String, id: String): Unit {
-        match(store.get(filterMetaKey(collection, id).toArray())){
+        match(store.get(filterMetaKey(collection, id).unsafeBytes())){
             case Some(bytes) =>
                 for(pair in String.fromUtf8(bytes).split(META_ENTRY)){
                     if(pair.isEmpty()){
@@ -721,10 +773,10 @@ public class FStoreVectorStore <: VectorStore {
                         if(item.isEmpty() || item.contains(':')){
                             continue
                         }
-                        store.remove(filterKey(collection, parts[0], item, id).toArray())
+                        store.remove(filterKey(collection, parts[0], item, id).unsafeBytes())
                     }
                 }
-                store.remove(filterMetaKey(collection, id).toArray())
+                store.remove(filterMetaKey(collection, id).unsafeBytes())
             case None => ()
         }
     }
@@ -990,7 +1042,7 @@ public class FStoreVectorStore <: VectorStore {
                 case None => ()
             }
         }
-        rows.toArray()
+        rows.unsafeData()
     }
 
     private static func partOf(key: String, prefix: String): Int64 {
@@ -1013,14 +1065,14 @@ public class FStoreVectorStore <: VectorStore {
     // ---- codec（dense/colbert 走 VectorCodec 的 f32 二进制；sparse 保持文本） ----
 
     static func encodeSparse(tokens: HashMap<Int64, Float64>): String {
-        var text = ''
+        let text = StringGenerator()
         for((token, weight) in tokens){
-            if(!text.isEmpty()){
-                text += ','
+            if(text.size > 0){
+                text.append(r',')
             }
-            text += '${token}:${weight}'
+            text.append(token).append(r':').append(weight)
         }
-        text
+        text.toString()
     }
 
     static func decodeSparse(text: String): HashMap<Int64, Float64> {

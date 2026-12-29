@@ -44,7 +44,7 @@ protected class SqlParser {
     }
 
     /** 完整解析；`currentDatabase` 用于补全未限定的表名。 */
-    public static func parse(sql: String, currentDatabase: String): SqlStatement {
+    protected static func parse(sql: String, currentDatabase: String): SqlStatement {
         match (parseSessionCtl(sql)) {
             case Some(statement) => return statement
             case None => ()
@@ -59,7 +59,7 @@ protected class SqlParser {
      *
      * 非会话语句（含词法非法）→ `None`，交给完整解析给出准确的错误码。
      */
-    public static func parseSessionCtl(sql: String): ?SessionCtlStatement {
+    protected static func parseSessionCtl(sql: String): ?SessionCtlStatement {
         let tokens = try {
             Lexer(sql).tokenize()
         } catch (_: Exception) {
@@ -94,7 +94,7 @@ protected class SqlParser {
             if (end == 1) {
                 verb = SessionCtlVerb.Rollback
             } else {
-                var index = 1
+                var index: Int64 = 1
                 if (tokens[index].isKeyword('to')) {
                     index += 1
                     if (index < end && tokens[index].isKeyword('savepoint')) {
@@ -116,7 +116,7 @@ protected class SqlParser {
             savepoint = Some(tokens[1].text)
             verb = SessionCtlVerb.Savepoint
         } else if (tokens[0].isKeyword('release')) {
-            var index = 1
+            var index: Int64 = 1
             if (index < end && tokens[index].isKeyword('savepoint')) {
                 index += 1
             }
@@ -326,7 +326,7 @@ protected class SqlParser {
             expression()
         }
         var alias: ?String = None
-        var aliasQuoted = false
+        var aliasQuoted: Bool = false
         if (matchKeyword('as')) {
             let token = expectIdent('alias')
             alias = Some(token.text)
@@ -341,7 +341,7 @@ protected class SqlParser {
 
     private func orderItem(): (SqlExpression, Bool) {
         let expression = expression()
-        var asc = true
+        var asc: Bool = true
         if (matchKeyword('asc')) {
             asc = true
         } else if (matchKeyword('desc')) {
@@ -504,7 +504,7 @@ protected class SqlParser {
         let first = expectIdent('column')
         var table: ?String = None
         var quoted = first.quoted
-        var tableQuoted = false
+        var tableQuoted: Bool = false
         var column = first.text
         if (accept(TokenKind.Dot)) {
             table = Some(first.text)
@@ -852,7 +852,7 @@ protected class SqlParser {
             let inner = select()
             expect(TokenKind.RParen, ')')
             var alias: ?String = None
-            var aliasQuoted = false
+            var aliasQuoted: Bool = false
             if (matchKeyword('as')) {
                 let token = expectIdent('alias')
                 alias = Some(token.text)
@@ -870,7 +870,7 @@ protected class SqlParser {
         }
         let first = expectIdent('table name')
         var database: ?String = None
-        var databaseQuoted = false
+        var databaseQuoted: Bool = false
         var name = first.text
         var quoted = first.quoted
         if (accept(TokenKind.Dot)) {
@@ -881,7 +881,7 @@ protected class SqlParser {
             quoted = second.quoted
         }
         var alias: ?String = None
-        var aliasQuoted = false
+        var aliasQuoted: Bool = false
         if (allowAlias) {
             if (matchKeyword('as')) {
                 let token = expectIdent('alias')
@@ -973,11 +973,11 @@ protected class SqlParser {
         trimmed
     }
 
-    private static func syntax(message: String, position: Int64): FdbmException {
+    private static func syntax(message: String @ local?, position: Int64): FdbmException {
         FdbmException(DbdErrorCode.SQL_SYNTAX, '${message} at position ${position}')
     }
 
-    private static func unsupported(message: String, position: Int64): FdbmException {
+    private static func unsupported(message: String @ local?, position: Int64): FdbmException {
         FdbmException(DbdErrorCode.UNSUPPORTED_SQL, '${message} at position ${position}')
     }
 }

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.flow
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -44,9 +45,7 @@ class ResolveTask_test {
         let out = ArrayList<Event>()
         if (let multi: MultiEvent <- result) {
             if (let events: Iterable<Event> <- multi.data) {
-                for (event in events) {
-                    out.add(event)
-                }
+                    out.add(all: events)
             }
         }
         out
@@ -164,7 +163,7 @@ class ResolveTask_test {
                 case None => ()
             }
         }
-        names.toArray()
+        names.unsafeData()
     }
 
     /** 真实 Flow 中两路/三路扇出都到达下游执行器（P-03/P-04）。 */

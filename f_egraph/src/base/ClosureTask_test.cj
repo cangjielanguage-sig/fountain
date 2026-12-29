@@ -32,9 +32,7 @@ class ClosureTask_test {
      */
     private static func list(values: Array<String>): ArrayList<Any> {
         let out = ArrayList<Any>()
-        for (v in values) {
-            out.add(v)
-        }
+            out.add(all: values)
         out
     }
 

@@ -298,9 +298,7 @@ public class ConcurrencyTest {
         let acknowledgedKeys = ArrayList<Array<Byte>>()
         for (fut in writerFutures) {
             let keys = fut.get()
-            for (k in keys) {
-                acknowledgedKeys.add(k)
-            }
+                acknowledgedKeys.add(all: keys)
         }
         // 6. reopen 验证
         let reopened = Store(dir)

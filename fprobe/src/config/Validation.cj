@@ -79,8 +79,9 @@ func parseDiskExcludeFs(raw: String, errors: ArrayList<String>): Array<String> {
     result.toArray()
 }
 
-private func isValidFsName(name: String): Bool {
-    for (rune in name.toRuneArray()) {
+private func isValidFsName(name: String @ local?): Bool {
+    let localName: String @ local! = String(name) @ local!
+    for (rune in localName.toRuneArray()) {
         let value = UInt32(rune)
         let digit = value >= 48 && value <= 57
         let upper = value >= 65 && value <= 90
@@ -105,13 +106,14 @@ func parseServiceTargets(specs: Array<String>, errors: ArrayList<String>): Array
     result.toArray()
 }
 
-private func validServiceTarget(spec: String): Bool {
-    let atIndex = match (spec.indexOf('@')) {
+private func validServiceTarget(spec: String @ local?): Bool {
+    let localSpec: String @ local! = String(spec) @ local!
+    let atIndex = match (localSpec.indexOf('@')) {
         case Some(index) => index
         case None => return false
     }
-    let name = spec[0..atIndex].trimAscii()
-    let url = spec[atIndex + 1..].trimAscii()
+    let name: String @ local! = localSpec[0..atIndex].trimAscii()
+    let url: String @ local! = localSpec[atIndex + 1..].trimAscii()
     if (name.isEmpty() || url.isEmpty()) {
         return false
     }
@@ -137,16 +139,17 @@ private func validServiceTarget(spec: String): Bool {
     if (authority.isEmpty()) {
         return false
     }
-    let colon = match (authority.lastIndexOf(':')) {
+    let authorityHeap: String = String(authority)
+    let colon = match (authorityHeap.lastIndexOf(':')) {
         case Some(index) => index
         case None => return scheme == "http" || scheme == "https"
     }
-    let host = authority[0..colon].trimAscii()
-    let portText = authority[colon + 1..].trimAscii()
+    let host: String @ local! = authority[0..colon].trimAscii()
+    let portText: String @ local! = authority[colon + 1..].trimAscii()
     if (host.isEmpty() || portText.isEmpty()) {
         return false
     }
-    match (Int64.tryParse(portText)) {
+    match (Int64.tryParse(String(portText))) {
         case Some(value) => value >= 1 && value <= 65535
         case None => false
     }
@@ -213,11 +216,12 @@ func parseSmartDevices(specs: Array<String>, errors: ArrayList<String>): Array<S
     result.toArray()
 }
 
-private func isSafeDevicePath(device: String): Bool {
-    if (!device.startsWith("/dev/") || device.size <= 5) {
+private func isSafeDevicePath(device: String @ local?): Bool {
+    let localDevice: String @ local! = String(device) @ local!
+    if (!localDevice.startsWith("/dev/") || localDevice.size <= 5) {
         return false
     }
-    for (rune in device.toRuneArray()) {
+    for (rune in localDevice.toRuneArray()) {
         let value = UInt32(rune)
         let digit = value >= 48 && value <= 57
         let upper = value >= 65 && value <= 90
@@ -247,11 +251,12 @@ func parseNetworkInterfaces(specs: Array<String>, errors: ArrayList<String>): Ar
     result.toArray()
 }
 
-private func isSafeInterfaceName(name: String): Bool {
-    if (name.isEmpty() || name == "." || name == "..") {
+private func isSafeInterfaceName(name: String @ local?): Bool {
+    let localName: String @ local! = String(name) @ local!
+    if (localName.isEmpty() || localName == "." || localName == "..") {
         return false
     }
-    for (rune in name.toRuneArray()) {
+    for (rune in localName.toRuneArray()) {
         let value = UInt32(rune)
         let digit = value >= 48 && value <= 57
         let upper = value >= 65 && value <= 90
@@ -268,13 +273,17 @@ private func isSafeInterfaceName(name: String): Bool {
 }
 
 /** 参数中任何空白都会破坏「参数数组直传」的边界。 */
-private func hasWhitespace(value: String): Bool {
-    value.contains(' ') || value.contains('\t') || value.contains('\n') || value.contains('\r')
+private func hasWhitespace(value: String @ local?): Bool {
+    let localValue: String @ local! = String(value) @ local!
+    localValue.contains(' ') || localValue.contains('\t') || localValue.contains('\n') ||
+        localValue.contains('\r')
 }
 
 /** 拒绝会改变 shell 语义的字符，即使当前实现从不经过 shell。 */
-private func hasShellMeta(value: String): Bool {
-    value.contains('`') || value.contains('$') || value.contains(';') || value.contains('&') ||
-        value.contains('|') || value.contains('<') || value.contains('>') || value.contains('\\') ||
-        value.contains('\'') || value.contains('"') || value.contains('(') || value.contains(')')
+private func hasShellMeta(value: String @ local?): Bool {
+    let localValue: String @ local! = String(value) @ local!
+    localValue.contains('`') || localValue.contains('$') || localValue.contains(';') ||
+        localValue.contains('&') || localValue.contains('|') || localValue.contains('<') ||
+        localValue.contains('>') || localValue.contains('\\') || localValue.contains('\'') ||
+        localValue.contains('"') || localValue.contains('(') || localValue.contains(')')
 }

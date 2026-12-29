@@ -40,13 +40,13 @@ class RuleFailureReporter {
                 continue
             }
             RuleFailureReporter.log.warn(
-                "规则 ${ruleId} 表达式求值失败" +
-                "（session=${network.session}，site=${site}，code=${kind}）：${error.message}"
+                    "规则 ${ruleId} 表达式求值失败" +
+                    "（session=${network.session}，site=${site}，code=${kind}）：${error.message}"
             )
             if (network.failureGuard.recordFailure(ruleId, kind)) {
                 RuleFailureReporter.log.error(
-                    "规则 ${ruleId} 连续失败 ${network.failureGuard.threshold} 次，已禁用" +
-                    "（ruleSet=${network.failureGuard.ruleSetId}，site=${site}）"
+                        "规则 ${ruleId} 连续失败 ${network.failureGuard.threshold} 次，已禁用" +
+                        "（ruleSet=${network.failureGuard.ruleSetId}，site=${site}）"
                 )
             }
         }

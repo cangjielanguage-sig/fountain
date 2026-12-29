@@ -34,12 +34,12 @@ private func arrayOf<T>(readings: Array<T>): JsonArray where T <: DataFields<T> 
  * 三个子采集器各自处理工具缺失与超时，本探针只做聚合，因此任一工具不可用
  * 都不会影响其它两类数据的上报。
  */
-public class HardwareProbe <: ProbeAgent {
+protected class HardwareProbe <: ProbeAgent {
     private let ipmi: IpmiProbe
     private let snmp: SnmpProbe
     private let smart: SmartProbe
 
-    public init(ipmi: IpmiProbe, snmp: SnmpProbe, smart: SmartProbe) {
+    protected init(ipmi: IpmiProbe, snmp: SnmpProbe, smart: SmartProbe) {
         this.ipmi = ipmi
         this.snmp = snmp
         this.smart = smart

@@ -37,9 +37,9 @@ import fountain::fprobe.config.AgentSettings
  * 生产装配使用 `RealProcReader`、`FProcessRunner`、`FHttpClientProbe`、`StdTcpProbe`
  * 与 `FNetHealthRpcTransport`。
  */
-public class ProbeFactory {
+protected class ProbeFactory {
     /** 注册内置监控项；已存在的 `kind` 跳过，保证重复调用幂等。 */
-    public static func register(settings: AgentSettings, reader: ProcReader, runner: CommandRunner,
+    protected static func register(settings: AgentSettings, reader: ProcReader, runner: CommandRunner,
         http: HttpProbe, tcp: TcpProbe, health: HealthRpcTransport): Unit {
         registerIfAbsent("cpu", {=> CpuProbe(reader)})
         registerIfAbsent("memory", {=> MemoryProbe(reader)})
@@ -73,7 +73,7 @@ public class ProbeFactory {
     }
 
     /** 按注册表顺序实例化全部监控项。 */
-    public static func instantiate(): Array<ProbeAgent> {
+    protected static func instantiate(): Array<ProbeAgent> {
         let kinds = ProbeRegistry.agents()
         let agents = ArrayList<ProbeAgent>()
         for (kind in kinds) {
@@ -86,7 +86,7 @@ public class ProbeFactory {
     }
 
     /** 生产环境的默认注册：真实 /proc、真实命令、真实 HTTP 与 TCP。 */
-    public static func registerProduction(settings: AgentSettings): Unit {
+    protected static func registerProduction(settings: AgentSettings): Unit {
         register(settings, RealProcReader(), FProcessRunner(), FHttpClientProbe(), StdTcpProbe(),
             FNetHealthRpcTransport())
     }

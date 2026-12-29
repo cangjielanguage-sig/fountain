@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.fact
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import fountain::f_rule.exception.*
 
@@ -75,7 +76,7 @@ public class FactSpaceRegistry {
                 case None => ()
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     public func ids(): Array<String> {

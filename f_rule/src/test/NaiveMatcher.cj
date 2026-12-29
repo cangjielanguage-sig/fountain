@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_rule.test
 
+import fountain::f_base.UnsafeData
+import fountain::f_base.StringGenerator
 import std.collection.{ArrayList, HashMap}
 import fountain::f_rule.runtime.RuleRuntime
 import fountain::f_rule.condition.{JitExpression, JoinConstraint, Pattern}
@@ -60,7 +62,8 @@ public class NaiveActivation {
 
     /** 稳定排序键：规则 id + 绑定的事实句柄无法取得，退化为绑定名的取值字符串。 */
     public func sortKey(): String {
-        var out = "${factSpace}|${ruleId}|"
+        let out = StringGenerator()
+        out.append(factSpace).append(r'|').append(ruleId).append(r'|')
         let names = bindings.names()
         var i = 0
         while (i < names.size) {
@@ -76,18 +79,18 @@ public class NaiveActivation {
             i += 1
         }
         for (name in names) {
-            out = out + "${name}="
+            out.append(name).append(r'=')
             match (bindings.resolve(name)) {
                 case Some(fact) =>
                     match (fact as IdentifiedFact) {
-                        case Some(identified) => out = out + "${identified.identity}"
-                        case None => out = out + "?"
+                        case Some(identified) => out.append(identified.identity.toString())
+                        case None => out.append(r'?')
                     }
-                case None => out = out + "?"
+                case None => out.append(r'?')
             }
-            out = out + ";"
+            out.append(r';')
         }
-        out
+        out.toString()
     }
 }
 
@@ -113,7 +116,7 @@ public class NaiveMatcher {
             for (source in rule.scripts) {
                 compiled.add(JitExpression.of(source, compiler))
             }
-            scripts[rule.id] = compiled.toArray()
+            scripts[rule.id] = compiled.unsafeData()
         }
     }
 

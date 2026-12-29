@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -213,7 +214,7 @@ internal func paretoOrder(values: Array<Float64>): Array<Int64> {
             j--
         }
     }
-    order.toArray()
+    order.unsafeData()
 }
 
 /** 累计百分比，最后一项固定为 100。 */
@@ -235,5 +236,5 @@ internal func paretoCumulative(values: Array<Float64>): Array<Float64> {
             cumulative.add(running / total * 100.0)
         }
     }
-    cumulative.toArray()
+    cumulative.unsafeData()
 }

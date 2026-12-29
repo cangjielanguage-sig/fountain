@@ -24,7 +24,7 @@ import fountain::f_log.*
 import fountain::f_mq.base.payload.MQDeregisterPayload
 import fountain::f_net.server.Server
 import fountain::f_protocol.default.Message
-import fountain::fmq.cluster.{BackupReplicator, LogCleaner, MetaSyncer, NodeRegistry}
+import fountain::fmq.cluster.{BackupReplicator, ClusterCoordinator, LogCleaner, MetaSyncer, NodeRegistry}
 import fountain::fmq.meta.MetaStore
 import fountain::fmq.metrics.MQMetrics
 import fountain::fmq.queue.{CursorCatalog, CursorStore, DeadLetterQueue, MQMatcher, QueueManager}
@@ -35,7 +35,7 @@ import fountain::fmq.queue.{CursorCatalog, CursorStore, DeadLetterQueue, MQMatch
  * 顺序：配置校验 → 目录准备 → 元数据加载 → 节点注册 → 启动同步 → 打开本机队列
  * → 清理/备份定时器 → 监听。关闭按相反顺序释放。
  */
-public class MQServer {
+protected class MQServer {
     private static let log = LoggerFactory.getLogger("fountain::fmq.server.MQServer")
     private static let CHECK_DURATION = Duration.second * 30
     private static let CLEANUP_INTERVAL = Duration.second * 2
@@ -53,6 +53,7 @@ public class MQServer {
     private let backupStore: BackupStore
     private let backup: BackupReplicator
     private let cleaner: LogCleaner
+    private let clusterCoordinator: ClusterCoordinator
     private let executor: MQCommandExecutor
     private var server: ?Server<DataAny> = None
     private let started = AtomicBool(false)
@@ -68,7 +69,7 @@ public class MQServer {
     protected var syncQueuesOverride: ?() -> Unit = None
 
     /** 从 `mqServer_*` / `mqClient_hosts` 读取配置并装配。 */
-    public init() {
+    protected init() {
         this(MQServerOptions.fromConfig())
     }
 
@@ -110,8 +111,39 @@ public class MQServer {
         this.consume = consumer
         // 备份要携带真实消费状态与位点（A26）
         this.backup.setStateSource(consumer)
+        let metaStoreForSync = metaStore
+        let queueManagerForSync = queueManager
+        let syncerForSync = syncer
+        let selfIndexForSync = options.selfIndex
+        let syncTask: (Int64) -> Bool = {primary =>
+            try {
+                if (primary != selfIndexForSync) {
+                    if (syncerForSync.syncFromPeer(primary)) {
+                        for (assignment in metaStoreForSync.topics()) {
+                            queueManagerForSync.openTopic(assignment, selfIndexForSync)
+                        }
+                        queueManagerForSync.sync()
+                        true
+                    } else {
+                        false
+                    }
+                } else {
+                    for (assignment in metaStoreForSync.topics()) {
+                        queueManagerForSync.openTopic(assignment, selfIndexForSync)
+                    }
+                    queueManagerForSync.sync()
+                    true
+                }
+            } catch (e: Exception) {
+                log.warn("cluster data sync from primary ${primary} failed: ${e.message}")
+                false
+            }
+        }
+        this.clusterCoordinator = ClusterCoordinator(registry,
+            probeInterval: options.clusterProbeInterval, failureThreshold: options.clusterFailureThreshold,
+            syncTask: syncTask)
         this.executor = MQCommandExecutor(meta, syncer, queues, cursorCatalog, subscribers, consume, backup,
-            backupStore, options.selfIndex)
+            backupStore, options.selfIndex, cluster: clusterCoordinator)
         // peer 墓碑生效后，对端也要清掉队列/游标/订阅/计数器（A25）
         let commandExecutor = this.executor
         syncer.onDeleted = {payload => commandExecutor.cleanupAfterDelete(payload)}
@@ -175,6 +207,8 @@ public class MQServer {
             cleanupSubscribers()
             sweepTombstones()
         }))
+        // 集群协调：首轮探测与同步在绑定端口前同步完成；未同步完成时由命令门禁拒绝业务请求
+        clusterCoordinator.start()
         // 端口最后绑定：装配失败或定时器启动失败都不会留下已占用端口（R4-G2）
         match (beforeBind) {
             case Some(hook) => hook()
@@ -190,7 +224,7 @@ public class MQServer {
     }
 
     /** 阻塞运行（生产入口）。 */
-    public func run(): Int64 {
+    protected func run(): Int64 {
         start()
         while (!closed.load()) {
             sleep(Duration.millisecond * 500)
@@ -213,6 +247,7 @@ public class MQServer {
             }),
             ("cleanupTimer", {=> cancelCleanupTimer()}),
             ("antiEntropy", {=> syncer.close()}),
+            ("cluster", {=> clusterCoordinator.close()}),
             ("backup", {=> backup.close()}),
             ("cleaner", {=> cleaner.close()}),
             ("consume", {=> consume.close()}),
@@ -236,7 +271,7 @@ public class MQServer {
      *
      * `closed` 先置位让 `run()` 退出；只有全部步骤成功才算 `closeCompleted`。
      */
-    public func close(): Unit {
+    protected func close(): Unit {
         synchronized(closeLock) {
             if (closeCompleted) {
                 return
@@ -259,6 +294,13 @@ public class MQServer {
             if (!closeCompleted) {
                 log.error("close incomplete, retry later: ${failures.toString()}")
             }
+        }
+    }
+
+    /** 测试与装配观测：集群协调器。 */
+    protected prop cluster: ClusterCoordinator {
+        get() {
+            clusterCoordinator
         }
     }
 
@@ -290,7 +332,7 @@ public class MQServer {
         }
     }
 
-    public func isClosed(): Bool {
+    protected func isClosed(): Bool {
         closed.load()
     }
 
@@ -348,6 +390,6 @@ public class MQServer {
  *
  * `install` 可注入，用例据此断言「只注册一次、且回调确实会关闭服务器」，不必真的发信号。
  */
-public func installExitHooks(server: MQServer, install: (() -> Unit) -> Unit): Unit {
+protected func installExitHooks(server: MQServer, install: (() -> Unit) -> Unit): Unit {
     install({=> server.close()})
 }

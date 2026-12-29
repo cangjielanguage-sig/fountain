@@ -33,9 +33,7 @@ public class PrefixStream_test {
             if (n == 0) {
                 break
             }
-            for (i in 0..n) {
-                out.add(buf[i])
-            }
+                out.add(all: buf[0..n])
         }
         @Assert(String.fromUtf8(out.toArray()) == "<a>x</a>")
     }

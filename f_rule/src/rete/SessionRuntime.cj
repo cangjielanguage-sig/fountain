@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import fountain::f_rule.agenda.{Activation, ActivationSink}
 import fountain::f_rule.exception.{RuleErrorCode, RuleException}
@@ -192,7 +193,7 @@ public class SessionRuntime {
             for (entry in facts) {
                 values.add(entry.fact)
             }
-            out[space] = values.toArray()
+            out[space] = values.unsafeData()
         }
         out
     }

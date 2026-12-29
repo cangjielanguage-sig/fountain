@@ -36,3 +36,4 @@ internal import fountain::f_log.impl.*
 internal import fountain::f_version.Version as FVersion
 
 internal let log = LoggerFactory.getLogger<App>()
+internal let stdOut = getStdOut()

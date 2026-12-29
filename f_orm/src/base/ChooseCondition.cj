@@ -18,6 +18,9 @@ package fountain::f_orm.base
 import std.collection.ArrayList
 import fountain::f_orm.exception.ORMException
 
+/** 条件/片段生成实参解析失败的统一报错 */
+private let ERR_PARTIAL_ARG = 'condition and sql partial generation function arg not paring'
+
 public class ChooseCondition {
     private static let emptyPartial: () -> (String, Any) = {=> ('', '')}
     private let conditions = ArrayList<(() -> Bool, () -> (String, Any))>()
@@ -37,12 +40,12 @@ public class ChooseCondition {
             conditions.add((condition, emptyPartial))
             this
         } else {
-            throw ORMException('condition and sql partial generation function arg not paring')
+            throw ORMException(ERR_PARTIAL_ARG)
         }
     }
     public func partial(partial: () -> (String, Any)): ChooseCondition {
         if (pair) {
-            throw ORMException('condition and sql partial generation function arg not paring')
+            throw ORMException(ERR_PARTIAL_ARG)
         } else {
             pair = true
             let idx = conditions.size - 1
@@ -75,7 +78,7 @@ public class ChooseCondition {
     }
     public func done(): String {
         if (!pair) {
-            throw ORMException('condition and sql partial generation function arg not paring')
+            throw ORMException(ERR_PARTIAL_ARG)
         }
         func gen(partial: () -> (String, Any)) {
             let (frag, arg) = partial()

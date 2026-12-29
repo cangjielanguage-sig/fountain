@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_xml
 
+import fountain::f_base.UnsafeData
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.ArrayList
@@ -27,13 +28,9 @@ public class ByteSniffer_test {
 
     private func concat(a: Array<Byte>, b: Array<Byte>): Array<Byte> {
         let out = ArrayList<Byte>()
-        for (x in a) {
-            out.add(x)
-        }
-        for (x in b) {
-            out.add(x)
-        }
-        out.toArray()
+            out.add(all: a)
+            out.add(all: b)
+        out.unsafeData()
     }
 
     /** UTF-8 BOM 被识别，且前缀完整保留（含 BOM）。 */

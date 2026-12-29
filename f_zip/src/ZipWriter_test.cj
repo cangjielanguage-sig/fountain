@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_zip
 
+import fountain::f_base.UnsafeBytes
 import std.env
 import std.fs.{Directory, File, Path, SymbolicLink, removeIfExists}
 import std.io.{ByteBuffer, InputStream, OutputStream}
@@ -26,7 +27,7 @@ import fountain::f_util.crc32
 @Test
 public class ZipWriter_test {
     private static func text(value: String): Array<Byte> {
-        value.toArray()
+        value.unsafeBytes()
     }
 
     // ---- 基础往返 ----

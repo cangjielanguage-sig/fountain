@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.loom
 
+
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -26,8 +27,8 @@ import fountain::f_llm.config.LLMConfig
 @Test
 class LoomWiringChannel_test {
     private static let oneAccount = '[{"platform":"email","account":"work","from":"bot@example.com",' +
-        '"user":"bot@example.com","password":"p","smtpHost":"smtp.example.com","smtpPort":465,' +
-        '"imapHost":"imap.example.com","imapPort":993}]'
+            '"user":"bot@example.com","password":"p","smtpHost":"smtp.example.com","smtpPort":465,' +
+            '"imapHost":"imap.example.com","imapPort":993}]'
 
     @TestCase
     func testWireInstallsChannelsFromConfig(): Unit {

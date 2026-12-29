@@ -67,6 +67,7 @@ private func kindTextOf(value: ?Any): String {
         case Some(raw) =>
             match(raw){
                 case text: String => text
+                case option: Option<String> => option ?? ''
                 case _ => ''
             }
         case None => ''
@@ -79,6 +80,12 @@ private func kindIntOf(value: ?Any): Int64 {
             match(raw){
                 case number: Int64 => number
                 case number: Int32 => Int64(number)
+                // 可空列经 toMap 返回 Option<T>
+                case option: Option<Int64> => option ?? 0
+                case option: Option<Int32> => match(option){
+                    case Some(number) => Int64(number)
+                    case None => 0
+                }
                 case _ => 0
             }
         case None => 0

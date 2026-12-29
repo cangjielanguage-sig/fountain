@@ -2,7 +2,7 @@
 
 ##### ——监控探针与告警
 
-项目链接：https://gitcode.com/Cangjie-TPC/fountain
+项目链接：https://atomgit.com/Cangjie-TPC/fountain
 
 监控系统最容易被低估的部分不是采集，而是「**采集失败之后发生什么**」：
 

@@ -16,6 +16,8 @@ limitations under the License.
 package fountain::f_llm.loom
 
 import std.collection.*
+import std.sync.*
+import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -128,6 +130,119 @@ class JitTicktockTask_test {
         }finally{
             LoomHostApi.unbind()
         }
+    }
+    /** 显式传入宿主：每次触发使用独立执行上下文，不依赖外部 legacy bind */
+    @TestCase
+    func testExplicitHostUsesIndependentContext(): Unit {
+        let scheduler = ManualScheduler()
+        let host = CountingHost()
+        JitTicktockTask.create('host-job', '0 0 9 * * * *', toolStep(), scheduler, host: host)
+        scheduler.fire('host-job')
+        scheduler.fire('host-job')
+        @Expect(host.calls, 2)
+    }
+
+    /** 重入守卫：上一轮还没结束时下一次触发必须跳过 */
+    @TestCase
+    func testReentrySkipsWhilePreviousRunIsRunning(): Unit {
+        let scheduler = ManualScheduler()
+        let host = JtBlockingHost()
+        JitTicktockTask.create('reentry-job', '0 0 9 * * * *', toolStep(), scheduler)
+
+        LoomHostApi.bind(host)
+        try {
+            let future = spawn { => scheduler.fire('reentry-job') }
+            var waited: Int64 = 0
+            while (!host.entered() && waited < 3000) {
+                sleep(Duration.millisecond * 5)
+                waited += 5
+            }
+            @Expect(host.entered(), true)
+
+            scheduler.fire('reentry-job')  // 第一轮仍在阻塞，本轮应被跳过
+            @Expect(host.callCount(), 1)
+
+            host.release()
+            future.get()
+
+            scheduler.fire('reentry-job')  // 结束后可再次执行
+            @Expect(host.callCount(), 2)
+        } finally {
+            host.release()
+            LoomHostApi.unbind()
+        }
+    }
+}
+
+class JtBoolBox {
+    public var value: Bool = false
+}
+
+class JtIntBox {
+    public var value: Int64 = 0
+}
+
+class JtBlockingHost <: LoomHost {
+    private let mutex = Mutex()
+    private var calls: Int64 = 0
+    private var released: Bool = false
+    private var enteredFlag: Bool = false
+
+    public func render(template: String, e: Event): String {
+        template
+    }
+
+    public func callTool(name: String, argsJson: String): String {
+        let first = JtBoolBox()
+        synchronized(mutex) {
+            calls++
+            if (calls == 1) {
+                enteredFlag = true
+                first.value = true
+            }
+        }
+        if (first.value) {
+            var waited: Int64 = 0
+            while (!isReleased() && waited < 5000) {
+                sleep(Duration.millisecond * 5)
+                waited += 5
+            }
+        }
+        argsJson
+    }
+
+    public func callLlm(model: String, system: String, input: String): String {
+        input
+    }
+
+    public func entered(): Bool {
+        let box = JtBoolBox()
+        synchronized(mutex) {
+            box.value = enteredFlag
+        }
+        box.value
+    }
+
+    public func release(): Unit {
+        synchronized(mutex) {
+            released = true
+        }
+    }
+
+    public func callCount(): Int64 {
+        let box = JtIntBox()
+        synchronized(mutex) {
+            box.value = calls
+        }
+        box.value
+    }
+
+    private func isReleased(): Bool {
+        let box = JtBoolBox()
+        synchronized(mutex) {
+            box.value = released
+        }
+        box.value
     }
 }
 

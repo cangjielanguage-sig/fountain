@@ -17,7 +17,7 @@ package fountain::f_app
 
 public interface SubCommand{
     /**
-     * 子命令名，即fboot <subcommand> 
+     * 子命令名，即fboot <subcommand>
      */
     prop command: String
     /**
@@ -35,7 +35,7 @@ public struct SubCommandMediator {
         if(let Some(cmd) <- commands.get(command)){
             cmd(args)
         }else if (recursive){
-            throw BootException('sub command must be count|run|workspace|cleanUpdate|build|count|version or ${commands.iterator().map{t => t[0]}.intersperse('|').fold(StringGenerator()){g, s=>g.append(s)}}, but current sub command is ${command} and args are ${args}')
+            throw BootException('sub command must be ${commands.iterator().map{t => t[0]}.intersperse('|').fold(StringGenerator()){g, s=>g.append(s)}}, but current sub command is ${command} and args are ${args}')
         }else{
             load(args, true)
             exec(command, args, true)

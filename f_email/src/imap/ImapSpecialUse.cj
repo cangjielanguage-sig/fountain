@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 
 /** RFC 6154 的系统邮箱属性。 */
@@ -112,6 +113,6 @@ public class ImapSpecialUse {
                 out.add((kind, info.name))
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
 }

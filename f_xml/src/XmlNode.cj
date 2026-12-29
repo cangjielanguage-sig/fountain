@@ -67,14 +67,16 @@ public class XmlDeclaration <: ToString {
     }
 
     public func toString(): String {
-        var text = "<?xml version=\"${this.version}\""
+        let text = StringGenerator()
+        text.append("<?xml version=\"").append(this.version).append(r'"')
         if (let Some(enc) <- this.encoding) {
-            text += " encoding=\"${enc}\""
+            text.append(" encoding=\"").append(enc).append(r'"')
         }
         if (let Some(sa) <- this.standalone) {
-            text += " standalone=\"${if (sa) { "yes" } else { "no" }}\""
+            text.append(" standalone=\"").append(if (sa) { "yes" } else { "no" }).append(r'"')
         }
-        text + "?>"
+        text.append("?>")
+        text.toString()
     }
 }
 

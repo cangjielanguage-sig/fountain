@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "📖 使用文档 / README"
+    url: "https://atomgit.com/Cangjie-TPC/fountain/blob/master/README.md"
+    about: "安装、模块说明与快速上手，请先查阅文档 / Installation, module docs and quickstart — please read first"
+  - name: "💬 讨论区 / Discussions"
+    url: "https://atomgit.com/Cangjie-TPC/fountain/discussions"
+    about: "使用疑问、经验交流与开放式讨论 / Usage questions, experience sharing and open discussions"
+  - name: "🎬 视频教程 / Video Tutorials (Bilibili)"
+    url: "https://space.bilibili.com/52589854/upload/video"
+    about: "26 集 fountain 上手视频 / 26-episode fountain tutorial series"

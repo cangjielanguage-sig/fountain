@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_jit.bytecode
 
+import fountain::f_base.StringGenerator
+
 /**
  * Map 键的**规范键**（D5 单一事实来源）。
  *
@@ -114,7 +116,7 @@ public class CanonKey {
             }
             i = i + 1
         }
-        var digits = ''
+        let digits = StringGenerator()
         var scale: Int32 = 0
         var seenDot = false
         var sawDigit = false
@@ -134,7 +136,7 @@ public class CanonKey {
             if (b < b'0' || b > b'9') {
                 return 'd:raw|${s}'
             }
-            digits = digits + String.fromUtf8([b])
+            digits.append(String.fromUtf8([b]))
             if (seenDot) {
                 scale = scale + 1
             }
@@ -169,12 +171,12 @@ public class CanonKey {
         if (scale < 0) {
             var k: Int32 = 0
             while (k < 0 - scale) {
-                digits = digits + '0'
+                digits.append(r'0')
                 k = k + 1
             }
             scale = 0
         }
-        dec(sign, scale, digits)
+        dec(sign, scale, digits.toString())
     }
 
     /** DateTime：epoch 纳秒。 */

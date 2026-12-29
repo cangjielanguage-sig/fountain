@@ -131,6 +131,13 @@ func evoIntOf(value: Any): Int64 {
         case number: Int16 => Int64(number)
         case number: Float64 => Int64(number)
         case text: String => Int64.tryParse(text) ?? 0
+        // MAX(id) 这类聚合列经 toMap 返回 Option<Int64>，不剥会一直得 0，
+        // 进而算出重复的主键（llm_skill_evolution_pkey 冲突）
+        case option: Option<Int64> => option ?? 0
+        case option: Option<Int32> => match(option){
+            case Some(number) => Int64(number)
+            case None => 0
+        }
         case _ => 0
     }
 }
@@ -139,6 +146,8 @@ func evoTextOf(value: Any): String {
     match(value){
         case text: String => text
         case number: Int64 => number.toString()
+        // 可空列经 toMap 返回 Option<String>
+        case option: Option<String> => option ?? ''
         case _ => ''
     }
 }

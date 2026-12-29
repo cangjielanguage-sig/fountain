@@ -15,11 +15,14 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.io.OutputStream
 import stdx.crypto.digest.{HMAC, HashType}
 import stdx.encoding.hex.toHexString
 import stdx.net.tls.TlsClientConfig
+import fountain::f_base.StringGenerator
 import fountain::f_email.mime.{MimeParseOptions, MimeParser, MimeWriteOptions, MimeWriter}
 import fountain::f_email.model.*
 import fountain::f_email.transport.*
@@ -521,17 +524,14 @@ public class ImapClient <: Resource {
         if (wanted.size == 0) {
             wanted = ["MESSAGES", "RECENT", "UIDNEXT", "UIDVALIDITY", "UNSEEN"]
         }
-        var list = "("
-        var first = true
+        let list = StringGenerator()
         for (item in wanted) {
-            if (!first) {
-                list = list + " "
+            if (list.size > 0) {
+                list.append(r' ')
             }
-            list = list + item.toAsciiUpper()
-            first = false
+            list.append(item.toAsciiUpper())
         }
-        list = list + ")"
-        let result = execute("STATUS ${encodeMailbox(mailbox)} ${list}")
+        let result = execute("STATUS ${encodeMailbox(mailbox)} (${list})")
         expectOk(result, "STATUS")
         for (untagged in result.untagged) {
             if ((untagged.name ?? "") == "STATUS") {
@@ -676,7 +676,7 @@ public class ImapClient <: Resource {
             let literals: Array<Array<Byte>> = if (streamed) {
                 []
             } else {
-                [bodyBytes.toArray()]
+                [bodyBytes.unsafeData()]
             }
             let meta = parseFetchMeta(tokens.toArray(), head.number, literals: literals)
             metas.add(meta)
@@ -704,7 +704,7 @@ public class ImapClient <: Resource {
                     )
             }
         }
-        metas.toArray()
+        metas.unsafeData()
     }
 
     private func valReadLiteralBytes(length: Int64): Array<Byte> {
@@ -747,7 +747,7 @@ public class ImapClient <: Resource {
 
     /** 拆出 `* <n> <NAME> <rest>`；不合形状的返回空 name。 */
     private func untaggedHead(line: String): UntaggedHead {
-        let bytes = line.toArray()
+        let bytes = line.unsafeBytes()
         var index = 0
         if (bytes.size == 0 || bytes[0] != b'*') {
             return UntaggedHead("", 0, "")
@@ -865,26 +865,24 @@ public class ImapClient <: Resource {
         unchangedSince!: ?Int64 = None
     ): StoreResult {
         requireSelected("STORE")
-        var command = "${operation}"
+        let command = StringGenerator()
+        command.append(operation.toString())
         if (silent) {
-            command = command + ".SILENT"
+            command.append(".SILENT")
         }
-        var args = "("
-        var first = true
+        let args = StringGenerator()
         for (flag in flags) {
-            if (!first) {
-                args = args + " "
+            if (args.size > 0) {
+                args.append(r' ')
             }
-            args = args + flag
-            first = false
+            args.append(flag)
         }
-        args = args + ")"
         var suffix = ""
         if (let Some(modseq) <- unchangedSince) {
             requireEnabled("CONDSTORE")
             suffix = " (UNCHANGEDSINCE ${modseq})"
         }
-        let result = execute("STORE ${set} ${command}${suffix} ${args}")
+        let result = execute("STORE ${set} ${command}${suffix} (${args})")
         if (!result.isOk() && (result.code() ?? "") != "MODIFIED") {
             expectOk(result, "STORE")
         }
@@ -984,27 +982,30 @@ public class ImapClient <: Resource {
         let counter = ByteCounter()
         MimeWriter(counter, options: options).write(message)
         let size = counter.count
-        var command = "APPEND ${encodeMailbox(mailbox)}"
+        let command = StringGenerator()
+        command.append("APPEND ")
+        command.append(encodeMailbox(mailbox))
         if (flags.size > 0) {
-            command = command + " ("
-            var first = true
+            let flagText = StringGenerator()
             for (flag in flags) {
-                if (!first) {
-                    command = command + " "
+                if (flagText.size > 0) {
+                    flagText.append(r' ')
                 }
-                command = command + flag
-                first = false
+                flagText.append(flag)
             }
-            command = command + ")"
+            command.append(" (")
+            command.append(flagText)
+            command.append(r')')
         }
         if (let Some(text) <- date) {
-            command = command + " " + ImapParser.quoted(text)
+            command.append(r' ')
+            command.append(ImapParser.quoted(text))
         }
         let literalPlus = capabilitiesValue.supportsLiteralPlus
-        command = command + if (literalPlus) {
-            " {${size}+}"
+        if (literalPlus) {
+            command.append(" {").append(size).append("+}")
         } else {
-            " {${size}}"
+            command.append(" {").append(size).append("}")
         }
         let tag = nextTag()
         let channel = channelRef
@@ -1030,27 +1031,30 @@ public class ImapClient <: Resource {
         date!: ?String = None
     ): AppendResult {
         requireAuth("APPEND")
-        var command = "APPEND ${encodeMailbox(mailbox)}"
+        let command = StringGenerator()
+        command.append("APPEND ")
+        command.append(encodeMailbox(mailbox))
         if (flags.size > 0) {
-            command = command + " ("
-            var first = true
+            let flagText = StringGenerator()
             for (flag in flags) {
-                if (!first) {
-                    command = command + " "
+                if (flagText.size > 0) {
+                    flagText.append(r' ')
                 }
-                command = command + flag
-                first = false
+                flagText.append(flag)
             }
-            command = command + ")"
+            command.append(" (")
+            command.append(flagText)
+            command.append(r')')
         }
         if (let Some(text) <- date) {
-            command = command + " " + ImapParser.quoted(text)
+            command.append(r' ')
+            command.append(ImapParser.quoted(text))
         }
         let literalPlus = capabilitiesValue.supportsLiteralPlus
-        command = command + if (literalPlus) {
-            " {${bytes.size}+}"
+        if (literalPlus) {
+            command.append(" {").append(bytes.size).append("+}")
         } else {
-            " {${bytes.size}}"
+            command.append(" {").append(bytes.size).append("}")
         }
         let tag = nextTag()
         let channel = channelRef
@@ -1272,7 +1276,7 @@ public class ImapClient <: Resource {
                         parsed.add(text)
                     }
                 }
-                mailboxPermanentFlags = parsed.toArray()
+                mailboxPermanentFlags = parsed.unsafeData()
             case _ => ()
         }
     }
@@ -1331,16 +1335,14 @@ public class ImapClient <: Resource {
         if (items.size == 0) {
             return "(UID)"
         }
-        var out = "("
-        var first = true
+        let out = StringGenerator()
         for (item in items) {
-            if (!first) {
-                out = out + " "
+            if (out.size > 0) {
+                out.append(r' ')
             }
-            out = out + item.toString()
-            first = false
+            out.append(item)
         }
-        out + ")"
+        "(${out})"
     }
 
     // ---------- 响应解析 ----------

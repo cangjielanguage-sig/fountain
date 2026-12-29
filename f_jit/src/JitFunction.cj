@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.collection.HashMap
 import std.reflect.ClassTypeInfo
@@ -429,7 +430,7 @@ public class JitFunction <: Resource {
                 case None => sigs.add(None)
             }
         }
-        this.paramSigs = sigs.toArray()
+        this.paramSigs = sigs.unsafeData()
         this.classSnapshot = classSnap
     }
 

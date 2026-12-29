@@ -396,7 +396,7 @@ public class SvgComputedStyle <: ToString {
         if (result.size == 0) {
             result.add(SvgVectorEffect.NoEffect)
         }
-        result.toArray()
+        result.unsafeData()
     }
 
     public func dominantBaseline(): SvgDominantBaseline {

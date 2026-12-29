@@ -37,11 +37,29 @@ public class MemoryRecorderTask {
         gateway.call('memory', 'add', payload)
     }
 
-    /** 一次记录 + 超时保护（定时任务里用） */
+    /** 一次记录 + 提交前检查取消令牌：令牌已取消则放弃写入（vharness 超时吊销） */
+    public static func recordWithToken(gateway: LoomStoreGateway, userId: Int64, namespace: String,
+                                       title: String, text: String, token: LoomCancelToken,
+                                       kind!: String = 'note'): String {
+        if (token.isCancelled()) {
+            return ''
+        }
+        record(gateway, userId, namespace, title, text, kind: kind)
+    }
+
+    /** 一次记录 + 超时保护（定时任务里用）；超时后迟到动作唤醒时检查令牌并放弃写入 */
     public static func recordWithTimeout(gateway: LoomStoreGateway, userId: Int64,
                                          namespace: String, title: String, text: String,
                                          timeoutMs!: Int64 = 5000): String {
-        LoomTimeout.call({ => record(gateway, userId, namespace, title, text) }, timeoutMs)
+        let token = LoomCancelToken()
+        let action = { =>
+            if (token.isCancelled()) {
+                ''
+            } else {
+                record(gateway, userId, namespace, title, text)
+            }
+        }
+        LoomTimeout.call(action, timeoutMs, token: token)
     }
 }
 

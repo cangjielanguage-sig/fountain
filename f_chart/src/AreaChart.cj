@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_data.json.*
 import fountain::f_svg.{SvgBuilder, SvgViewBox, formatSvgNumber}
@@ -76,21 +78,23 @@ public class AreaChart <: Chart {
             let name = json.string("name", default: "")
             let dataArray = json.requiredArray("data")
             let items = dataArray.getItems()
-            let isContinuous = determineContinuous(items, "${path}.data")
+            // data 字段路径在循环体内不变，构造一次复用（原先 4 处重复插值）
+            let dataPath = "${path}.data"
+            let isContinuous = determineContinuous(items, dataPath)
             match (continuousFlag) {
                 case Some(previous) =>
                     if (previous != isContinuous) {
                         throw chartInvalidValue(
-                            "${path}.data",
+                            dataPath,
                             "同一图内不能混用数值数组与 {x,y} 对象数组"
                         )
                     }
                 case None => continuousFlag = Some(isContinuous)
             }
             let points = if (isContinuous) {
-                parseContinuousPoints(items, "${path}.data", config.xAxis.axisType)
+                parseContinuousPoints(items, dataPath, config.xAxis.axisType)
             } else {
-                parseCategoryPoints(items, "${path}.data")
+                parseCategoryPoints(items, dataPath)
             }
             let color = json.string("color")
             let smooth = json.bool("smooth", default: false)
@@ -306,7 +310,7 @@ public class AreaChart <: Chart {
         for (index in 0..longest) {
             generated.add((index + 1).toString())
         }
-        generated.toArray()
+        generated.unsafeData()
     }
 
     private func validateLengths(series: ArrayList<AreaSeries>, labels: Array<String>): Unit {
@@ -451,8 +455,8 @@ public class AreaChart <: Chart {
                 if (series.smooth) {
                     let control = segment[index - 1]
                     builder.append(
-                        " Q ${formatSvgNumber(control.x)} ${formatSvgNumber(control.y)} " +
-                        "${formatSvgNumber(current.x)} ${formatSvgNumber(current.y)}"
+                            " Q ${formatSvgNumber(control.x)} ${formatSvgNumber(control.y)} " +
+                            "${formatSvgNumber(current.x)} ${formatSvgNumber(current.y)}"
                     )
                 } else {
                     builder.append(
@@ -462,8 +466,7 @@ public class AreaChart <: Chart {
                 index++
             }
             let linePath = builder.toString()
-            let areaPath = linePath +
-                " L ${formatSvgNumber(segment[segment.size - 1].x)} ${formatSvgNumber(baselineY)}" +
+            let areaPath = linePath +" L ${formatSvgNumber(segment[segment.size - 1].x)} ${formatSvgNumber(baselineY)}" +
                 " L ${formatSvgNumber(segment[0].x)} ${formatSvgNumber(baselineY)} Z"
             kit.path(
                 areaPath, fill: color, className: "area", fillOpacity: series.opacity

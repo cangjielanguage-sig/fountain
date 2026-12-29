@@ -24,7 +24,7 @@ description: 当用户要把 Python / Java / Go / Node / TS 等项目转换或�
 
 ## 通用规则
 
-执行前必须读 `references/common-rules.md` 并遵守（其中与当前工作流相关的 TDD / OpenSpec / 进度报告 / SDK BUG / fboot 规则）。本技能已随包携带该文件，不依赖 `fountain-developer` 是否安装。
+执行前必须读 `references/common-rules.md` 并遵守（其中与当前工作流相关的 TDD / OpenSpec / 进度报告 / SDK BUG / fboot 规则，以及「编码约定」：字符串拼接用 `StringGenerator`、数组复制用 `copyTo`/`clone`、只读视图用 `unsafeData()`/`unsafeBytes()`、集合用 `add(all:)`/构造参数、SQL 一律占位符）。本技能已随包携带该文件，不依赖 `fountain-developer` 是否安装。
 
 ## 随包资源
 

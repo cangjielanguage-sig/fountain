@@ -19,10 +19,18 @@ import std.ast.*
 import fountain::f_macros.*
 import fountain::f_ticktock.exception.*
 
+public import fountain::f_aspect.macros.Pointcut
 public import fountain::f_bean.macros.Bean
 
 public macro TicktockTasks(input: Tokens): Tokens {
     input |> parseDecl |> expand
+}
+public macro WeavedTicktockTasks(input: Tokens): Tokens {
+    quote(
+        @Pointcut
+        @TicktockTasks
+        $input
+    )
 }
 
 private func expand(decl: Decl): Tokens {

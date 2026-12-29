@@ -20,8 +20,8 @@ package fountain::fprobe
  *
  * 顶层帮助列出子命令；子命令帮助只列该模式的关键配置项。
  */
-public class Usage {
-    public static func root(): String {
+protected class Usage {
+    protected static func root(): String {
         '''
 fprobe - 服务器监控节点代理与多节点监督端
 
@@ -36,7 +36,7 @@ fprobe - 服务器监控节点代理与多节点监督端
 '''
     }
 
-    public static func agent(): String {
+    protected static func agent(): String {
         '''
 fprobe agent - 在服务器节点上启动采集代理
 
@@ -52,7 +52,7 @@ fprobe agent - 在服务器节点上启动采集代理
 '''
     }
 
-    public static func supervisor(): String {
+    protected static func supervisor(): String {
         '''
 fprobe supervisor - 启动多节点监督端
 

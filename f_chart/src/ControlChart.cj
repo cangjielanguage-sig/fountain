@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -68,7 +70,7 @@ public class ControlChart <: Chart {
             values.add(jsonNumberValue(item, itemPath))
             index++
         }
-        let numberArray = values.toArray()
+        let numberArray = values.unsafeData()
         let limits = resolveControlLimits(
             numberArray,
             seriesJson.number("center"),

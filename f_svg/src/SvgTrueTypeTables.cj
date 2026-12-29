@@ -133,17 +133,17 @@ internal class SvgTtfTableReader {
 
 /** 读取 4 字节表 tag；只接受可打印 ASCII，避免非法 UTF-8 抛非 SvgException。 */
 private func readTtfTag(bytes: Array<Byte>, offset: Int64): String {
-    var value = ""
+    let value = StringGenerator()
     var index = offset
     while (index < offset + 4) {
         let byte = Int64(bytes[index])
         if (byte < 0x20 || byte > 0x7E) {
             throw SvgException("TTF 表 tag 含非法字节 ${byte}", kind: SvgErrorKind.Syntax)
         }
-        value += String.fromUtf8([UInt8(byte)])
+        value.append(Rune(UInt32(byte)))
         index++
     }
-    value
+    value.toString()
 }
 
 /** sfnt 表目录；所有偏移在读表体前完成校验。 */

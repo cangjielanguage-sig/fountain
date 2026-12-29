@@ -19,6 +19,7 @@ import std.collection.ArrayList
 import std.convert.*
 import std.sync.*
 import std.time.*
+import fountain::f_log.*
 import fountain::f_redis.command.{Command, UnavailableNodeCommand}
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.convert.{asString, itemsOf}
@@ -58,6 +59,7 @@ private class BuiltShard {
  * 数据池**懒创建**：只做发现不触发建连；`refreshShard()` 可重新发现并重建（主切换后调用）。
  */
 public class SentinelClient {
+    private static let log = LoggerFactory.getLogger('fountain::f_redis.sentinel')
     private let sentinelConfigs: ArrayList<EndpointConfig>
     private var control: ?Resp = None
     private var ctrlIdx: Int64 = 0
@@ -210,16 +212,19 @@ public class SentinelClient {
                     let r = Resp(sentinelConfigs[i])
                     control = Some(r)
                     ctrlIdx = i
+                    log.debug{"sentinel control connected: ${sentinelConfigs[i].peer()} (master=${masterName})"}
                     return
                 } catch (e: Exception) {
+                    log.warn(e){"sentinel control unreachable: ${sentinelConfigs[i].peer()}"}
                     lastError = e
                 }
             }
-            throw ConnectionException("no sentinel reachable: " +
-                (match (lastError) {
-                    case Some(e) => e.message
-                    case None => "empty"
-                }))
+            let reason = match (lastError) {
+                case Some(e) => e.message
+                case None => "empty"
+            }
+            log.warn{"no sentinel reachable (master=${masterName}): ${reason}"}
+            throw ConnectionException("no sentinel reachable: " + reason)
         }
     }
 
@@ -248,6 +253,7 @@ public class SentinelClient {
                     }
                     return control.getOrThrow().execute("SENTINEL", args, timeout: timeout)
                 } catch (e: Exception) {
+                    log.warn(e){"sentinel command failed on ${cfg.peer()}"}
                     lastError = e
                     match (control) {
                         case Some(old) => old.close()
@@ -349,6 +355,7 @@ public class SentinelClient {
                 }
                 if (!degraded && dataPool.isSome() && sig.size > 0 &&
                     sig == topologySignature && MonoTime.now() - lastBuildAt < debounceWindow) {
+                    log.debug{"sentinel refreshShard debounced (master=${masterName})"}
                     return
                 }
             }
@@ -408,6 +415,7 @@ public class SentinelClient {
         let built = try {
             buildShard()
         } catch (e: Exception) {
+            log.warn(e){"sentinel data pool rebuild failed (master=${masterName})"}
             synchronized(poolMutex) {
                 if (!closed.load()) {
                     lastRebuildFailedAt = Some(MonoTime.now())
@@ -445,6 +453,7 @@ public class SentinelClient {
         if (let Some(prev) <- old) {
             prev.close()
         }
+        log.debug{"sentinel data pool rebuilt (master=${masterName}): active=${built.activeAddr}, degraded=${built.degraded}"}
         return built.pool
     }
 
@@ -718,6 +727,7 @@ public class SentinelClient {
                             lastBuildAt = MonoTime.now()
                             topologySignature = sig
                         }
+                        log.debug{"sentinel syncMaster switched active to ${target} (master=${masterName})"}
                         return true
                     }
                 case None => ()
@@ -971,7 +981,9 @@ public class SentinelClient {
                 if (let Some(cp) <- oldCp) {
                     cp.close()
                 }
+                log.warn{"sentinel node ${peer} marked unavailable: replaced by placeholder"}
             } else if (mode == 3) {
+                log.debug{"sentinel node ${peer} restored (unavailable=${unavailable}), rebuilding data pool"}
                 let _ = rebuildUnderGuard()
             }
         }
@@ -1052,6 +1064,17 @@ public class SentinelClient {
         return BroadcastResult(succeeded, failed)
     }
 
+    /**
+     * 按 pattern 批量删除：经当前拓扑发现取得数据池并委派 delKeys
+     * （单主/主从池走 SCAN 游标循环，多主池逐主汇总；占位态抛节点不可用）。
+     */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        if (scanSize <= 0) {
+            throw RedisErrorException("scanSize must be positive")
+        }
+        return shard().delKeys(scanSize, pattern)
+    }
+
     public func isClosed(): Bool {
         return closed.load()
     }
@@ -1092,6 +1115,7 @@ public class SentinelClient {
                 case None => ()
             }
         }
+        log.debug{"sentinel client closed (master=${masterName})"}
     }
 
     private func requiredText(reply: Reply, what: String): String {

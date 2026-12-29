@@ -19,9 +19,77 @@ import std.sync.*
 import std.time.*
 
 class TimeoutBox {
-    public var done: Bool = false
+    private let mutex = Mutex()
+    private var doneFlag: Bool = false
+    private var valueText: String = ''
+    private var errorText: String = ''
+
+    public func finish(value!: String = '', error!: String = ''): Unit {
+        synchronized(mutex) {
+            valueText = value
+            errorText = error
+            doneFlag = true
+        }
+    }
+
+    public func isDone(): Bool {
+        let box = TimeoutFlagBox()
+        synchronized(mutex) {
+            box.value = doneFlag
+        }
+        box.value
+    }
+
+    public func valueOf(): String {
+        let box = TimeoutTextHolder()
+        synchronized(mutex) {
+            box.value = valueText
+        }
+        box.value
+    }
+
+    public func errorOf(): String {
+        let box = TimeoutTextHolder()
+        synchronized(mutex) {
+            box.value = errorText
+        }
+        box.value
+    }
+}
+
+class TimeoutFlagBox {
+    public var value: Bool = false
+}
+
+class TimeoutTextHolder {
     public var value: String = ''
-    public var error: String = ''
+}
+
+class TokenBoolBox {
+    public var value: Bool = false
+}
+
+/** 取消令牌：超时/取消时置位，让迟到动作在写外部状态前检查并放弃 */
+public class LoomCancelToken {
+    private let mutex = Mutex()
+    private var cancelled: Bool = false
+
+    public init() {
+    }
+
+    public func cancel(): Unit {
+        synchronized(mutex) {
+            cancelled = true
+        }
+    }
+
+    public func isCancelled(): Bool {
+        let box = TokenBoolBox()
+        synchronized(mutex) {
+            box.value = cancelled
+        }
+        box.value
+    }
 }
 
 /**
@@ -35,27 +103,33 @@ public class LoomTimeout {
     }
 
     /** @return 正常时返回结果；超时返回 `timeout after Nms`；异常返回 `error: …` */
-    public static func call(action: () -> String, timeoutMs: Int64): String {
+    public static func call(action: () -> String, timeoutMs: Int64, token!: ?LoomCancelToken = None): String {
         let box = TimeoutBox()
         spawn { =>
             try{
-                box.value = action()
+                let value = action()
+                box.finish(value: value)
             }catch(error: Exception){
-                box.error = error.message
+                box.finish(error: error.message)
             }
-            box.done = true
         }
         var waited: Int64 = 0
-        while(!box.done && waited < timeoutMs){
+        while(!box.isDone() && waited < timeoutMs){
             sleep(Duration.millisecond * 10)
             waited += 10
         }
-        if(!box.done){
+        if(!box.isDone()){
+            // 超时即吊销令牌：迟到动作在写外部状态前检查到取消并放弃
+            match(token){
+                case Some(value) => value.cancel()
+                case None => ()
+            }
             return 'timeout after ${timeoutMs}ms'
         }
-        if(!box.error.isEmpty()){
-            return 'error: ${box.error}'
+        let errorText = box.errorOf()
+        if(!errorText.isEmpty()){
+            return 'error: ${errorText}'
         }
-        box.value
+        box.valueOf()
     }
 }

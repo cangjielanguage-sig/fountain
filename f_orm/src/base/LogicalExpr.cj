@@ -225,15 +225,18 @@ public class RelationExpr <: LogicalExpr & ToString {
         private let exprs: Array<LogicalExpr>
     ){}
     public func toString(): String {
-        let builder = StringGenerator()
         if(let NOT <- op){
-            builder.append(op)
             if(exprs.size > 1){
                 throw SqlArgException('NOT only support one expr')
             }else{
-                builder.append(' (').append(exprs[0]).append(') ')
+                let exprstr = exprs[0].toString()
+                if(emptyLogicalExpr(exprstr)){
+                    return ''
+                }
+                '${op}(${exprstr})'
             }
         }else{
+            let builder = StringGenerator()
             for(expr in exprs){
                 let exprstr = expr.toString()
                 if(emptyLogicalExpr(exprstr)){
@@ -243,8 +246,8 @@ public class RelationExpr <: LogicalExpr & ToString {
                 }
                 builder.append(' ').append(exprstr).append(' ')
             }
+            builder.toString()
         }
-        return builder.toString()
     }
 }
 public class ParenExpr <: LogicalExpr & ToString {

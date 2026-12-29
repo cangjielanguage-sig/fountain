@@ -35,7 +35,7 @@ import fountain::fprobe.snapshot.SnapshotStore
  *
  * 装配与启动分离：`prepare` 可被用例直接断言，`serve` 才进入阻塞。
  */
-public class AgentRuntime {
+protected class AgentRuntime {
     private let settings: AgentSettings
     private let store: SnapshotStore
     private let runner: ProbeRunner
@@ -47,7 +47,7 @@ public class AgentRuntime {
      *
      * `loadCustom=false` 供用例跳过动态库加载；此时只装配内置探针。
      */
-    public static func prepare(settings: AgentSettings, loadCustom!: Bool = true): AgentRuntime {
+    protected static func prepare(settings: AgentSettings, loadCustom!: Bool = true): AgentRuntime {
         ProbeFactory.registerProduction(settings)
         if (loadCustom) {
             CustomLoader.load(settings.customDir, settings.customFailFast)
@@ -59,7 +59,7 @@ public class AgentRuntime {
     }
 
     /** 直接注入仓库与运行器，便于用例断言。 */
-    public init(settings: AgentSettings, store: SnapshotStore, runner: ProbeRunner) {
+    protected init(settings: AgentSettings, store: SnapshotStore, runner: ProbeRunner) {
         this.settings = settings
         this.store = store
         this.runner = runner
@@ -71,7 +71,7 @@ public class AgentRuntime {
     }
 
     /** 已发布的快照；未开始采集时是空快照。 */
-    public func snapshot(): SnapshotStore {
+    protected func snapshot(): SnapshotStore {
         store
     }
 
@@ -81,7 +81,7 @@ public class AgentRuntime {
      * 返回 0 表示正常退出。RPC 服务器自身是阻塞的，因此每个 initializer 的
      * `start()` 都在独立线程里执行。
      */
-    public func serve(): Int64 {
+    protected func serve(): Int64 {
         settings.apply()
         ProbeRPCImpl.install(store)
         runner.warmup()

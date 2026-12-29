@@ -131,6 +131,26 @@ public class ReportTasks {
 - `delay` 是 **Duration 字符串**（注解参数必须是编译期常量，写不了 `Duration` 表达式）：单位 `d/h/m/s/ms/us/ns` 可连写，例如 `'1s'`、`'500ms'`、`'1m30s'`，解析规则与 `fountain::f_data` 的 `Duration.parse` 一致。
 - 延迟任务以「当前时间 + delay」生成的 CRON 表达式登记，精度为秒。
 
+### 织入切面的定时任务
+
+需要给定时任务函数织入切面（`f_aspect`）时，用 `@WeavedTicktockTasks` 修饰类。它等价于同时使用 `@Pointcut` 与 `@TicktockTasks`：
+```cj
+import fountain::f_ticktock.*
+import fountain::f_ticktock.macros.*
+import fountain::f_bean.*
+
+@WeavedTicktockTasks
+public class WeavedReportTasks {
+    @CronTask[cron: '0 0 8 * * *']
+    public func dailyReport(): Unit {
+        ...//每天 8:00 执行，执行时经过切面链
+    }
+}
+```
+- `@WeavedTicktockTasks` 展开为 `@Pointcut` + `@TicktockTasks`：类的公共实例成员函数都会被织入切面链（包括定时任务函数本身，因此任务触发时也会经过切面），同时按 `@TicktockTasks` 的约定给类注入 `@Bean` 并登记 `@CronTask` / `@DelayedTask` 任务。
+- 织入规则由切面开发者定义（见 `f_aspect`）；没有切面命中时任务照常执行。
+- 与 `@TicktockTasks` 一样只能修饰 class，任务方法仍要求 public、非 static、无参；`@WeavedTicktockTasks` 不支持属性写法。
+
 ## 公开API一览
 
 | 类型 | 说明 |
@@ -138,7 +158,7 @@ public class ReportTasks {
 | `TicktockTaskDef` / `TicktockTask` / `CronTicktockTask` / `DelayedTicktockTask` | 任务契约与三种任务基类 |
 | `FuncCronTicktockTask` / `FuncInvocationTask` / `FuncInvocationCronTask` | 用函数/闭包表达的任务 |
 | `DelayedPeriodic` | 延迟任务的执行模式（`FixedRate` 固定频率 / `FixedDelay` 固定间隔） |
-| `@TicktockTasks` / `@CronTask` / `@DelayedTask`（`fountain::f_ticktock.macros`） | 注解式声明定时任务：类上标 `@TicktockTasks`，方法上标 `@CronTask` 或 `@DelayedTask` |
+| `@TicktockTasks` / `@WeavedTicktockTasks` / `@CronTask` / `@DelayedTask`（`fountain::f_ticktock.macros`） | 注解式声明定时任务：类上标 `@TicktockTasks`（同时注入 `@Bean`），方法上标 `@CronTask` 或 `@DelayedTask`；需要同时织入切面时类上改用 `@WeavedTicktockTasks`（= `@Pointcut` + `@TicktockTasks`） |
 | `TicktockTaskAnnotation` | `@CronTask` / `@DelayedTask` 的公共基类（sealed abstract），提供收集与登记用的静态方法 |
 | `CronTicktockTaskImpl` / `DelayedTicktockTaskImpl` | 注解方法生成的任务实现（由宏使用，也可直接构造） |
 | `TicktockUnit` 及 `SecondlyTicktockUnit`、`MinutelyTicktockUnit`、`HourlyTicktockUnit`、`MonthDailyTicktockUnit`、`MonthlyTicktockUnit`、`WeekDailyTicktockUnit`、`YearlyTicktockUnit` | CRON 各时间单位的解析单元 |

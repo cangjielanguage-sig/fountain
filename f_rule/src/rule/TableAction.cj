@@ -37,9 +37,7 @@ public class TableAction <: RuleAction {
 
     public init(entries: Array<(String, Any)>) {
         let copy = ArrayList<(String, Any)>()
-        for (entry in entries) {
-            copy.add(entry)
-        }
+            copy.add(all: entries)
         this.entries_ = copy
     }
 

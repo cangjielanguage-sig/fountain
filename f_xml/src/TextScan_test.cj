@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_xml
 
+import fountain::f_base.UnsafeData
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.ArrayList
@@ -44,7 +45,7 @@ public class TextScan_test {
                 case _ => ()
             }
         }
-        (out.toArray(), lexer.peekCalls)
+        (out.unsafeData(), lexer.peekCalls)
     }
 
     private func textOf(token: Token): String {

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.smtp
 
+import fountain::f_base.UnsafeBytes
 import stdx.crypto.digest.{HMAC, HashType}
 import stdx.encoding.hex.toHexString
 import fountain::f_email.model.{Base64Codec, Secret}
@@ -82,7 +83,7 @@ public class SmtpAuth {
     public static func xoauth2Token(user: String, token: Secret): String {
         token.use { accessToken =>
             let payload = "user=${user}" + SOH + "auth=Bearer " + accessToken + SOH + SOH
-            Base64Codec.encodeUnwrapped(payload.toArray())
+            Base64Codec.encodeUnwrapped(payload.unsafeBytes())
         }
     }
 }

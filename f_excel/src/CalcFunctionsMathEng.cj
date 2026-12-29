@@ -18,6 +18,7 @@ package fountain::f_excel
 import std.collection.ArrayList
 import std.convert.*
 import std.math.*
+import fountain::f_base.StringGenerator
 
 // ---------------------------------------------------------------- 三角/双曲
 
@@ -388,14 +389,14 @@ internal func fnRoman(ev: Evaluator, args: Array<Expr>): CalcValue {
     let values = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1]
     let symbols = ["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"]
     var remaining = number
-    var out = ""
+    let out = StringGenerator()
     for (i in 0..values.size) {
         while (remaining >= values[i]) {
-            out += symbols[i]
+            out.append(symbols[i])
             remaining -= values[i]
         }
     }
-    CalcValue.Text(out)
+    CalcValue.Text(out.toString())
 }
 
 internal func fnArabic(ev: Evaluator, args: Array<Expr>): CalcValue {

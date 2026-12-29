@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_tui.term
 
+
+import fountain::f_base.UnsafeBytes
 /// 终端输出接口。测试注入记录型假 writer 断言 ANSI 序列。
 public interface TerminalWriter {
     /// 写出一段文本；失败返回 `false`。
@@ -35,7 +37,7 @@ public class StdoutTerminalWriter <: TerminalWriter {
     }
 
     public func write(text: String): Bool {
-        ffi.writeBytes(fd, text.toArray())
+        ffi.writeBytes(fd, text.unsafeBytes())
     }
 
     public func flush(): Bool {

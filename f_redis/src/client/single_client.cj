@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_redis.client
 
 import std.collection.{ArrayList, HashMap, HashSet}
+import fountain::f_base.UnsafeData
 import fountain::f_data.json.JsonValue
 import fountain::f_redis.exception.UnavailableNodeException
 import fountain::f_redis.value.*
@@ -28,6 +29,7 @@ import fountain::f_redis.resp.{PushFrame, Reply, Resp}
 public class SingleClient <: Command {
     private let resp: Resp
     private let timeout: ?Duration
+    private static let DEL_KEYS_BATCH_SIZE: Int64 = 1000
 
     protected init(resp: Resp, timeout!: ?Duration = None) {
         this.resp = resp
@@ -40,6 +42,30 @@ public class SingleClient <: Command {
 
     public func close(): Unit {
         resp.close()
+    }
+
+    /** 按 pattern 扫描并分批删除匹配键：SCAN 游标循环，页内键按上限再分批 DEL；返回实际删除键数。 */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        if (scanSize <= 0) {
+            throw RedisErrorException("scanSize must be positive")
+        }
+        var deleted: Int64 = 0
+        var cursor: Int64 = 0
+        while (true) {
+            let (next, keys) = this.scan(cursor, matchCmdPattern: Some(pattern), count: Some(scanSize))
+            let rawKeys = keys.unsafeData()
+            var offset: Int64 = 0
+            while (offset < rawKeys.size) {
+                let end = if (offset + DEL_KEYS_BATCH_SIZE < rawKeys.size) { offset + DEL_KEYS_BATCH_SIZE } else { rawKeys.size }
+                deleted += this.del(rawKeys[offset..end])
+                offset = end
+            }
+            cursor = next
+            if (cursor == 0) {
+                break
+            }
+        }
+        return deleted
     }
 
     /**

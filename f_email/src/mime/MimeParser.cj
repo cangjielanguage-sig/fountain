@@ -15,9 +15,12 @@ limitations under the License.
 */
 package fountain::f_email.mime
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.fs.{File, OpenMode, Path, removeIfExists}
 import std.io.InputStream
+import fountain::f_base.StringGenerator
 import fountain::f_email.model.*
 
 /** `walk` 在回调里表达的意图。 */
@@ -270,7 +273,7 @@ public class MimeParser {
             part.body = PartBody.Parts(
                 Multipart(
                     boundary.getOrThrow(),
-                    parts: children.toArray(),
+                    parts: children.unsafeData(),
                     preamble: scanner.preamble,
                     epilogue: scanner.epilogue
                 )
@@ -311,9 +314,7 @@ public class MimeParser {
                 break
             }
             let slice = Array<Byte>(n, repeat: 0)
-            for (i in 0..n) {
-                slice[i] = chunk[i]
-            }
+            chunk.copyTo(slice, 0, 0, n)
             buffer.write(slice)
             if (options.maxBodyBytes > 0 && buffer.total > options.maxBodyBytes) {
                 buffer.discard()
@@ -341,7 +342,7 @@ public class MimeParser {
         let headers = HeaderMap()
         var total: Int64 = 0
         var name = ""
-        var value = ""
+        let value = StringGenerator()
         var hasPending = false
         while (true) {
             let line = source.readLine(options.maxHeaderLine)
@@ -360,11 +361,11 @@ public class MimeParser {
                 if (!hasPending) {
                     throw MimeException("头部以空白开头（缺少字段名）")
                 }
-                value = value + " " + bytesToString(bytes).trimAscii()
+                value.append(' ').append(bytesToString(bytes).trimAscii())
                 continue
             }
             if (hasPending) {
-                headers.add(name, value)
+                headers.add(name, value.toString())
             }
             let text = bytesToString(bytes)
             let colon = text.indexOf(":") ?? -1
@@ -372,17 +373,17 @@ public class MimeParser {
                 throw MimeException("头部缺少冒号：${text}")
             }
             name = text[0..colon].trimAscii()
-            value = text[(colon + 1)..].trimAscii()
+            value.clear().append(text[(colon + 1)..].trimAscii())
             hasPending = true
         }
         if (hasPending) {
-            headers.add(name, value)
+            headers.add(name, value.toString())
         }
         headers
     }
 
     private static func validBoundary(boundary: String): Bool {
-        let size = boundary.toArray().size
+        let size = boundary.unsafeBytes().size
         size >= 1 && size <= 70
     }
 
@@ -448,9 +449,7 @@ class LeafBuffer {
         match (file) {
             case Some(target) => target.write(bytes)
             case None =>
-                for (b in bytes) {
-                    memory.add(b)
-                }
+                memory.add(all: bytes)
         }
     }
 

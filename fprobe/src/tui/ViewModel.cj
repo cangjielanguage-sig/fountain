@@ -21,7 +21,7 @@ package fountain::fprobe.tui
  * 枚举顺序就是 `Tab` / `Shift+Tab` 的翻页顺序；`ALARMS` 既可由 `a` 直达，
  * 也可由 `Tab` 从拓扑页继续前进到达。
  */
-public enum MetricPage <: Equatable<MetricPage> {
+protected enum MetricPage <: Equatable<MetricPage> {
     | CPU
     | MEMORY
     | DISK
@@ -39,7 +39,7 @@ public enum MetricPage <: Equatable<MetricPage> {
         }
     }
 
-    public func title(): String {
+    protected func title(): String {
         match (this) {
             case CPU => "CPU"
             case MEMORY => "内存"
@@ -53,7 +53,7 @@ public enum MetricPage <: Equatable<MetricPage> {
     }
 
     /** 该页在 TUI 中使用的图表类型；空串表示不画图。 */
-    public func chartType(): String {
+    protected func chartType(): String {
         match (this) {
             case CPU | MEMORY | NETWORK | SERVICE | HEALTH => "line"
             case DISK => "bar"
@@ -82,8 +82,8 @@ public enum MetricPage <: Equatable<MetricPage> {
  * 所有状态迁移都返回新实例，不修改自身；选中项与页索引在这里完成夹取与回绕，
  * 因此可以完全脱离终端做单元测试。
  */
-public class ViewModel {
-    public static let PAGES: Array<MetricPage> = [
+protected class ViewModel {
+    protected static let PAGES: Array<MetricPage> = [
         MetricPage.CPU,
         MetricPage.MEMORY,
         MetricPage.DISK,
@@ -94,72 +94,72 @@ public class ViewModel {
         MetricPage.ALARMS
     ]
 
-    public let nodes: Array<String>
-    public let selection: Int64
-    public let pageIndex: Int64
-    public let alarmCount: Int64
+    protected let nodes: Array<String>
+    protected let selection: Int64
+    protected let pageIndex: Int64
+    protected let alarmCount: Int64
 
-    public init(nodes: Array<String>, selection: Int64, pageIndex: Int64, alarmCount: Int64) {
+    protected init(nodes: Array<String>, selection: Int64, pageIndex: Int64, alarmCount: Int64) {
         this.nodes = nodes
         this.selection = clampSelection(selection, nodes.size)
         this.pageIndex = normalizePage(pageIndex)
         this.alarmCount = alarmCount
     }
 
-    public static func empty(): ViewModel {
+    protected static func empty(): ViewModel {
         ViewModel([], 0, 0, 0)
     }
 
     /** 替换节点列表；选中项越界时收敛到最后一个节点。 */
-    public func withNodes(values: Array<String>): ViewModel {
+    protected func withNodes(values: Array<String>): ViewModel {
         ViewModel(values, selection, pageIndex, alarmCount)
     }
 
-    public func selectedNode(): ?String {
+    protected func selectedNode(): ?String {
         if (nodes.isEmpty()) {
             return None<String>
         }
         Some(nodes[selection])
     }
 
-    public func page(): MetricPage {
+    protected func page(): MetricPage {
         PAGES[pageIndex]
     }
 
     /** 从 1 开始，便于状态栏直接展示。 */
-    public func pageNumber(): Int64 {
+    protected func pageNumber(): Int64 {
         pageIndex + 1
     }
 
-    public func pageCount(): Int64 {
+    protected func pageCount(): Int64 {
         PAGES.size
     }
 
-    public func selectNext(): ViewModel {
+    protected func selectNext(): ViewModel {
         if (nodes.isEmpty()) {
             return this
         }
         ViewModel(nodes, selection + 1, pageIndex, alarmCount)
     }
 
-    public func selectPrevious(): ViewModel {
+    protected func selectPrevious(): ViewModel {
         ViewModel(nodes, selection - 1, pageIndex, alarmCount)
     }
 
-    public func nextPage(): ViewModel {
+    protected func nextPage(): ViewModel {
         ViewModel(nodes, selection, pageIndex + 1, alarmCount)
     }
 
-    public func previousPage(): ViewModel {
+    protected func previousPage(): ViewModel {
         ViewModel(nodes, selection, pageIndex - 1, alarmCount)
     }
 
     /** `a` 键直达告警页。 */
-    public func showAlarms(): ViewModel {
+    protected func showAlarms(): ViewModel {
         ViewModel(nodes, selection, alarmPageIndex(), alarmCount)
     }
 
-    public func withAlarmCount(value: Int64): ViewModel {
+    protected func withAlarmCount(value: Int64): ViewModel {
         ViewModel(nodes, selection, pageIndex, value)
     }
 

@@ -25,20 +25,20 @@ import fountain::fprobe.rpc.NodeEndpoint
  * `probe_nodes` 在加载期即解析为 `NodeEndpoint`；任何非法项都会进入错误列表，
  * 不会被静默跳过。
  */
-public class SupervisorSettings {
-    public var nodes: Array<NodeEndpoint> = []
+protected class SupervisorSettings {
+    protected var nodes: Array<NodeEndpoint> = []
     /** 集群内唯一的节点编号；0 会被 f_protocol 拒绝。 */
-    public var hostId: Int64 = 1
-    public var pollIntervalMs: Int64 = 5000
-    public var nodeTimeoutMs: Int64 = 3000
-    public var missingThreshold: Int64 = 2
-    public var historyPoints: Int64 = 60
+    protected var hostId: Int64 = 1
+    protected var pollIntervalMs: Int64 = 5000
+    protected var nodeTimeoutMs: Int64 = 3000
+    protected var missingThreshold: Int64 = 2
+    protected var historyPoints: Int64 = 60
 
     private var errors = ArrayList<String>()
 
     private init() {}
 
-    public static func load(): SupervisorSettings {
+    protected static func load(): SupervisorSettings {
         let settings = SupervisorSettings()
 
         let specs = Config.getStringArray("probe_nodes")
@@ -71,12 +71,12 @@ public class SupervisorSettings {
         settings
     }
 
-    public func validate(): Array<String> {
+    protected func validate(): Array<String> {
         errors.toArray()
     }
 
     /** 把节点编号写进协议配置；RPC 客户端生成 MessageID 时读取。 */
-    public func apply(): Unit {
+    protected func apply(): Unit {
         Config.set([("protocol_hostId", hostId)])
     }
 

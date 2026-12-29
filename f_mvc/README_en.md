@@ -144,6 +144,18 @@ They may only decorate public instance functions of a controller class; decorati
 - `@PatchMapping` request method PATCH
 
 
+## Data formats (`MediaType`)
+
+`f_mvc` reuses `MediaType` / `MediaTypes` from `f_http`: controller `produces` / `consumes`, `@RequestBody` request body parsing, `ToData` response body format negotiation and WebSocket frame data conversion all obtain a `MediaType` via `MediaTypes.parse` / `tryParse`.
+
+Each call to `MediaTypes` obtains a `MediaType` instance from `f_bean`. For a prototype `MediaType`, if it holds resources that need to be released, be sure to satisfy the following two points; otherwise resources will leak:
+
+1. Release the resources before each call to `fromData(data: Data)` or `toData(data: Array<Byte>)` returns.
+2. The new instance returned by their `make` function must share the same resources as the old instance.
+
+See the `f_http` README for the full explanation.
+
+
 ## Security annotations
 
 They may only decorate public instance functions of a controller class; decorating other functions has no effect
@@ -1330,6 +1342,59 @@ public func download<C>(data: C): Unit where C <: Iterable<(InputStream, String)
 
 public func download(data: Array<File>): Unit
 ```
+
+---
+
+## Performance
+
+The results below are the latest measurements taken on 2026-12-28 (full report: `docs/perf/2026-12-28/fdemo-f_mvc-helloworld-sdk-benchmark.md`). The benchmark subject is `f_mvc` with all f_log logging API calls removed in a temporary worktree: the `fountain::f_log` dependency in `cjpm.toml` and the public import in `imports.cj` were removed, and log fields and calls were removed from `AcceptQueue`, `MVCStarter`, `OverallStopwatch`, `FileDownload`, `MultiRequestMethodHandler`, `WSMeta`, and `RequestMeta` (`RequestMeta.accessLog` keeps exception response handling but no longer logs; `MVCStarter` no longer injects the `stdx.net.http` logger). The worktree and branch were deleted after testing, so **this change is not included in the repository**. The benchmark app is fdemo serving `GET /helloworld` (log level OFF, no transaction or business call), returning 200 with `helloworld` as `text/plain`. Environment: WSL2 Ubuntu 24.04.4, Intel Core Ultra 7 155H (22 vCPU), 15 GiB RAM; official SDK `Cangjie 1.3.0-alpha.20261228001010` / `cjpm 1.3.0-alpha.16`, cjcj SDK `cjcj 0.0.8` / `cjpm 1.3.0-alpha.08`; build `-O2 --lto=full --dy-std -Woff unused`; uniform runtime flags `cjHeapSize=8GB`, `cjSoftMaxHeapSize=8GB`; `wrk 4.1.0` with `-t<min(N,8)> -c<N> -d10s --timeout 10s --latency -H "Accept: text/plain" -H "Content-Type: application/x-www-form-urlencoded"`, server and client on the same host over `127.0.0.1`; each level runs a 2s warmup plus 3 rounds x 10s and reports the median, measured serially; 0 non-2xx at every level.
+
+### Official SDK
+
+| Concurrency | RPS (median) | RPS range | p50 ms | p99 ms | Server CPU cores |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 15,483 | 15,427-16,846 | 0.052 | 0.220 | 1.03 |
+| 2 | 32,262 | 31,377-35,352 | 0.052 | 0.206 | 1.99 |
+| 4 | 42,097 | 39,717-46,986 | 0.076 | 0.295 | 3.44 |
+| 8 | 59,013 | 58,840-65,029 | 0.130 | 0.332 | 6.54 |
+| 16 | 104,537 | 94,791-105,209 | 0.147 | 0.462 | 9.73 |
+| 32 | 138,947 | 136,594-144,472 | 0.202 | 0.796 | 10.95 |
+| 64 | 177,602 | 174,517-193,534 | 0.309 | 1.460 | 12.25 |
+| 128 | 204,347 | 200,797-221,118 | 0.541 | 2.930 | 13.34 |
+
+### cjcj SDK
+
+| Concurrency | RPS (median) | RPS range | p50 ms | p99 ms | Server CPU cores |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 15,790 | 15,731-17,431 | 0.052 | 78.710 | 0.64 |
+| 2 | 29,403 | 28,134-32,112 | 0.057 | 91.140 | 1.28 |
+| 4 | 43,140 | 41,550-46,526 | 0.074 | 84.200 | 2.62 |
+| 8 | 61,423 | 60,237-65,320 | 0.112 | 81.790 | 5.27 |
+| 16 | 99,342 | 96,367-106,522 | 0.122 | 95.820 | 7.56 |
+| 32 | 138,749 | 136,045-147,971 | 0.163 | 94.930 | 8.66 |
+| 64 | 168,927 | 164,487-191,808 | 0.233 | 97.310 | 9.33 |
+| 128 | 166,980 | 162,207-200,765 | 0.408 | 100.910 | 9.40 |
+
+- Compared with fdemo at log level OFF (f_mvc logging calls kept, official SDK; median RPS at 1/2/4/8/16/32/64/128: 11,360 / 22,793 / 33,018 / 45,136 / 68,452 / 82,882 / 81,789 / 80,372), removing the calls improves throughput by 1.36x / 1.42x / 1.28x / 1.31x / 1.53x / 1.68x / 2.17x / 2.54x and reaches 204,347 req/s at concurrency 128.
+- With the uniform 8GB heap, cjcj 0.0.8 reaches a similar RPS range as the official SDK, but p99 shows periodic 80-100ms stalls (minor STW pauses of the current generational GC) and server CPU plateaus around 9.4 cores; with the default 256MB heap, high concurrency causes throughput collapse or segfaults.
+- Conclusion: removing f_mvc per-request logging calls significantly improves throughput under the official SDK and removes logging overhead; under cjcj the RPS is close to the official SDK, but tail latency is much worse because of the current runtime GC behavior.
+
+### Spring Boot 4.2.1 (JDK 27) reference data
+
+Measured on the same host with Spring Boot 4.2.1 (Amazon Corretto 27.0.1.1.4) `GET /helloworld` (full report: `docs/perf/2026-12-26/springboot-vs-fdemo-helloworld.md` section 4.1). Environment: WSL2 Ubuntu 24.04.4, Intel Core Ultra 7 155H (22 vCPU), 15 GiB RAM; default `start.spring.io` project with `spring-boot-starter-webmvc`, Maven 3.10.0, default JVM parameters, port 8081; the controller only returns `"helloworld"` with 200 and `text/plain`. The benchmark protocol matches the one above: `wrk -t<min(N,8)> -c<N> -d10s --timeout 10s --latency`, server and client on the same host over `127.0.0.1`, 2s warmup plus 3 rounds x 10s per level reporting the median, with 0 non-2xx responses and 0 socket errors at all levels.
+
+| Concurrency | RPS (median) | RPS range | Avg ms | p50 ms | p90 ms | p99 ms | Max ms | CPU cores | Errors |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 11,397 | 9,736-11,936 | 0.088 | 0.074 | 0.129 | 0.235 | 1.72 | 0.92 | 0 |
+| 2 | 23,176 | 18,839-23,354 | 0.088 | 0.077 | 0.127 | 0.233 | 2.34 | 1.64 | 0 |
+| 4 | 36,926 | 33,324-38,394 | 0.110 | 0.098 | 0.162 | 0.273 | 2.58 | 2.95 | 0 |
+| 8 | 65,315 | 64,125-65,539 | 0.127 | 0.111 | 0.184 | 0.454 | 2.70 | 4.68 | 0 |
+| 16 | 114,688 | 102,435-117,978 | 0.146 | 0.119 | 0.215 | 0.664 | 4.87 | 7.15 | 0 |
+| 32 | 173,132 | 147,113-176,087 | 0.191 | 0.155 | 0.299 | 0.920 | 4.78 | 9.10 | 0 |
+| 64 | 216,368 | 209,238-217,374 | 0.316 | 0.248 | 0.522 | 1.640 | 6.09 | 9.84 | 0 |
+| 128 | 244,013 | 220,526-253,100 | 0.553 | 0.441 | 0.920 | 2.630 | 18.01 | 10.56 | 0 |
+
+- Throughput rises monotonically with concurrency; at concurrency 128 the server uses about 10.56 cores while keeping sub-millisecond p50 and 2.63 ms p99. The client and server share the same 22 vCPU in this run, so 244,013 req/s is the value measured under same-host benchmark conditions.
 
 ---
 

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 
 /** `getBBox` 的选项。 */
@@ -96,16 +97,14 @@ internal class SvgBBoxRequest {
 
     func withUse(id: String): SvgBBoxRequest {
         let stack = ArrayList<String>()
-        for (value in this.useStack) {
-            stack.add(value)
-        }
+            stack.add(all: this.useStack)
         stack.add(id)
         SvgBBoxRequest(
             this.options,
             this.styles,
             viewportWidth: this.viewportWidth,
             viewportHeight: this.viewportHeight,
-            useStack: stack.toArray()
+            useStack: stack.unsafeData()
         )
     }
 

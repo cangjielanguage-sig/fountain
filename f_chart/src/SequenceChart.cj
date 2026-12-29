@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.math.*
 import fountain::f_data.json.*
@@ -128,12 +130,12 @@ public class SequenceChart <: Chart {
                 className: "message", dash: if (dashed) { "5 3" } else { "" }
             )
             if (toX > fromX) {
-                let arrow = "M ${formatSvgNumber(toX)} ${formatSvgNumber(y)} " +
+                let arrow ="M ${formatSvgNumber(toX)} ${formatSvgNumber(y)} " +
                     "L ${formatSvgNumber(toX - 8.0)} ${formatSvgNumber(y - 4.0)} " +
                     "L ${formatSvgNumber(toX - 8.0)} ${formatSvgNumber(y + 4.0)} Z"
                 kit.path(arrow, fill: config.theme.textColor, className: "message-arrow")
             } else if (toX < fromX) {
-                let arrow = "M ${formatSvgNumber(toX)} ${formatSvgNumber(y)} " +
+                let arrow ="M ${formatSvgNumber(toX)} ${formatSvgNumber(y)} " +
                     "L ${formatSvgNumber(toX + 8.0)} ${formatSvgNumber(y - 4.0)} " +
                     "L ${formatSvgNumber(toX + 8.0)} ${formatSvgNumber(y + 4.0)} Z"
                 kit.path(arrow, fill: config.theme.textColor, className: "message-arrow")
@@ -211,6 +213,6 @@ public class SequenceChart <: Chart {
             ))
             index++
         }
-        messages.toArray()
+        messages.unsafeData()
     }
 }

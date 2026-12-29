@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -85,7 +87,7 @@ public class EcdfChart <: Chart {
             ))
             seriesIndex++
         }
-        let series = seriesList.toArray()
+        let series = seriesList.unsafeData()
 
         var span = dataMax - dataMin
         if (span <= 0.0) {
@@ -171,7 +173,7 @@ public class EcdfChart <: Chart {
             let path = StringBuilder()
             let firstY = yScale.scale(points[0][1])
             path.append(
-                "M ${formatSvgNumber(xScale.scale(points[0][0]))} " +
+                    "M ${formatSvgNumber(xScale.scale(points[0][0]))} " +
                     "${formatSvgNumber(yScale.scale(yMin))}"
             )
             path.append(" V ${formatSvgNumber(firstY)}")
@@ -208,5 +210,5 @@ internal func ecdfPoints(values: Array<Float64>): Array<Array<Float64>> {
     for (index in 0..count) {
         points.add([sorted[index], Float64(index + 1) / Float64(count)])
     }
-    points.toArray()
+    points.unsafeData()
 }

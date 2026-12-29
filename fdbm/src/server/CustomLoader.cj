@@ -27,20 +27,20 @@ import fountain::fdbm.exception.FdbmException
 
 /** 自定义扩展集合（设计 §10.5）：启动校验要用名字集合，执行期要用实例。 */
 protected class CustomExtensions {
-    public let partitions: HashMap<String, PartitionAlgorithm>
-    public let idGenerators: HashMap<String, IdGenerator>
+    protected let partitions: HashMap<String, PartitionAlgorithm>
+    protected let idGenerators: HashMap<String, IdGenerator>
 
-    public init(partitions!: HashMap<String, PartitionAlgorithm> = HashMap<String, PartitionAlgorithm>(),
+    protected init(partitions!: HashMap<String, PartitionAlgorithm> = HashMap<String, PartitionAlgorithm>(),
         idGenerators!: HashMap<String, IdGenerator> = HashMap<String, IdGenerator>()) {
         this.partitions = partitions
         this.idGenerators = idGenerators
     }
 
-    public func partitionNames(): Array<String> {
+    protected func partitionNames(): Array<String> {
         namesOf<PartitionAlgorithm>(partitions)
     }
 
-    public func idGeneratorNames(): Array<String> {
+    protected func idGeneratorNames(): Array<String> {
         namesOf<IdGenerator>(idGenerators)
     }
 
@@ -65,7 +65,7 @@ protected class CustomExtensions {
 protected struct CustomLoader {
     private static let logger = LoggerFactory.getLogger('fountain::fdbm.server.CustomLoader')
 
-    public static func load(customDir: String): CustomExtensions {
+    protected static func load(customDir: String): CustomExtensions {
         let partitions = HashMap<String, PartitionAlgorithm>()
         let idGenerators = HashMap<String, IdGenerator>()
         let libraries = librariesOf(customDir)

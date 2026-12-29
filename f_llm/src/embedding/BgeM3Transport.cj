@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.embedding
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.convert.*
 import std.sync.*
@@ -131,7 +132,7 @@ public class BgeM3Codec {
             for(vector in vectors.asArray().getItems()){
                 list.add(floatsOf(Some(vector)))
             }
-            colbert = list.toArray()
+            colbert = list.unsafeData()
         }
         EmbeddingResponse(dense, sparse: sparse, colbert: colbert)
     }

@@ -26,11 +26,11 @@ import fountain::f_probe.{ProbeErrorCode, ProbeException}
  *
  * 单写者模型：由拉取线程追加，同一时刻只允许一个写者；读取方拿到的是副本。
  */
-public class HistoryRing {
-    public let capacity: Int64
+protected class HistoryRing {
+    protected let capacity: Int64
     private let points = ArrayList<Float64>()
 
-    public init(capacity: Int64) {
+    protected init(capacity: Int64) {
         if (capacity < 1) {
             throw ProbeException(ProbeErrorCode.CONFIG,
                 "history ring capacity must be >= 1, got ${capacity}")
@@ -39,7 +39,7 @@ public class HistoryRing {
     }
 
     /** 追加一个点；容量已满时先丢弃最旧点。 */
-    public func append(value: Float64): Unit {
+    protected func append(value: Float64): Unit {
         if (points.size >= capacity) {
             points.remove(at: 0)
         }
@@ -57,7 +57,7 @@ public class HistoryRing {
     }
 
     /** 最新点；空窗口返回 `None`（不伪造 0 值）。 */
-    public func latest(): ?Float64 {
+    protected func latest(): ?Float64 {
         if (points.isEmpty()) {
             return None<Float64>
         }

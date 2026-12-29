@@ -49,6 +49,8 @@ public class LoomFlow {
     public var questionsJson: String = ''
     public var tools: String = ''
     public var mcps: String = ''
+    /** 进程内单调递增的版本号：每次成功写入由 LoomRegistry 维护（见 vharness 变更） */
+    public var version: Int64 = 0
 
     public init(name: String, description!: String = '') {
         if(name.trimAscii().isEmpty()){
@@ -63,6 +65,23 @@ public class LoomFlow {
             throw LoomException('unknown loom status: ${status}')
         }
         this.status = status
+    }
+
+    /** 深拷贝快照：注册表与外部的读写以快照隔离，避免共享可变对象 */
+    public func snapshot(): LoomFlow {
+        let copy = LoomFlow(name, description: description)
+        copy.planJson = planJson
+        copy.flowSource = flowSource
+        for ((key, value) in stepSources) {
+            copy.stepSources[key] = value
+        }
+        copy.status = status
+        copy.round = round
+        copy.questionsJson = questionsJson
+        copy.tools = tools
+        copy.mcps = mcps
+        copy.version = version
+        copy
     }
 }
 
@@ -89,6 +108,10 @@ class BoolBox {
 
 class CountBox {
     public var value: Int64 = 0
+}
+
+class FlowErrorBox {
+    public var value: ?Exception = None
 }
 
 /** 进程内存储（测试 / `llm_loomPersist=false`） */
@@ -172,37 +195,104 @@ public class LoomRegistry {
         this.store = store
     }
 
+    /** 提交门控：先成功写存储再发布内存；失败时内存保持旧值 */
     public func put(flow: LoomFlow): Unit {
+        let errorBox = FlowErrorBox()
         synchronized(mutex){
-            flows[flow.name] = flow
+            let nextVersion = match(flows.get(flow.name)){
+                case Some(old) => old.version + 1
+                case None => 1
+            }
+            let candidate = flow.snapshot()
+            candidate.version = nextVersion
+            match(store){
+                case Some(target) =>
+                    try{
+                        target.save(candidate.snapshot())
+                    }catch(e: Exception){
+                        errorBox.value = Some(e)
+                    }
+                case None => ()
+            }
+            if(errorBox.value.isNone()){
+                flows[flow.name] = candidate
+                flow.version = nextVersion
+            }
         }
-        match(store){
-            case Some(target) => target.save(flow)
+        match(errorBox.value){
+            case Some(e) => throw e
             case None => ()
         }
     }
 
+    /** 读取返回快照：外部修改返回值不会影响注册表 */
     public func get(name: String): ?LoomFlow {
         let box = FlowBox()
         synchronized(mutex){
-            box.value = flows.get(name)
+            box.value = match(flows.get(name)){
+                case Some(flow) => Some(flow.snapshot())
+                case None => None
+            }
+        }
+        box.value
+    }
+
+    /** 原子读改写：同一把锁内完成 快照 → 变换 → 版本 +1 → 先存存储 → 发布内存 */
+    public func update(name: String, transform: (LoomFlow) -> Unit): ?LoomFlow {
+        let box = FlowBox()
+        let errorBox = FlowErrorBox()
+        synchronized(mutex){
+            match(flows.get(name)){
+                case Some(old) =>
+                    let candidate = old.snapshot()
+                    transform(candidate)
+                    candidate.version = old.version + 1
+                    match(store){
+                        case Some(target) =>
+                            try{
+                                target.save(candidate.snapshot())
+                            }catch(e: Exception){
+                                errorBox.value = Some(e)
+                            }
+                        case None => ()
+                    }
+                    if(errorBox.value.isNone()){
+                        flows[name] = candidate
+                        box.value = Some(candidate.snapshot())
+                    }
+                case None => ()
+            }
+        }
+        match(errorBox.value){
+            case Some(e) => throw e
+            case None => ()
         }
         box.value
     }
 
     public func remove(name: String): Bool {
         let box = BoolBox()
+        let errorBox = FlowErrorBox()
         synchronized(mutex){
             if(flows.contains(name)){
-                flows.remove(name)
-                box.value = true
+                match(store){
+                    case Some(target) =>
+                        try{
+                            let _ = target.remove(name)
+                        }catch(e: Exception){
+                            errorBox.value = Some(e)
+                        }
+                    case None => ()
+                }
+                if(errorBox.value.isNone()){
+                    flows.remove(name)
+                    box.value = true
+                }
             }
         }
-        if(box.value){
-            match(store){
-                case Some(target) => target.remove(name)
-                case None => ()
-            }
+        match(errorBox.value){
+            case Some(e) => throw e
+            case None => ()
         }
         box.value
     }
@@ -228,7 +318,7 @@ public class LoomRegistry {
                 match(flows.get(name)){
                     case Some(flow) =>
                         if(flow.status == LoomStatus.COMPILED){
-                            box.value.add(flow)
+                            box.value.add(flow.snapshot())
                         }
                     case None => ()
                 }
@@ -251,7 +341,11 @@ public class LoomRegistry {
                     }
                     for(flow in page){
                         synchronized(mutex){
-                            flows[flow.name] = flow
+                            let copy = flow.snapshot()
+                            if(copy.version <= 0){
+                                copy.version = 1
+                            }
+                            flows[copy.name] = copy
                         }
                         count++
                     }

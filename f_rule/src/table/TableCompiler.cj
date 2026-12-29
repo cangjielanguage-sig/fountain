@@ -18,6 +18,7 @@ package fountain::f_rule.table
 import std.collection.{ArrayList, HashMap}
 import std.convert.*
 import std.sync.Mutex
+import fountain::f_base.StringGenerator
 import fountain::f_jit.Compiler
 import fountain::f_log.LoggerFactory
 import fountain::f_rule.condition.{Constraint, JitExpression, Operand, Operator, Pattern}
@@ -199,8 +200,8 @@ public class TableCompiler {
                         case Some(field) =>
                             if (TableCompiler.conflicts(declared, field)) {
                                 let message = "决策表 ${table_.id} 的列 ${column.name}：" +
-                                    "载体类型 ${declared} 与字段声明 ${factType_}.${column.field}（${field}）" +
-                                    "冲突，以字段声明为准"
+                                        "载体类型 ${declared} 与字段声明 ${factType_}.${column.field}（${field}）" +
+                                        "冲突，以字段声明为准"
                                 warnings_.add(message)
                                 TableCompiler.log.warn(message)
                             }
@@ -324,8 +325,8 @@ public class TableCompiler {
             case _ => return
         }
         TableCompiler.log.warn(
-            "决策表 ${table_.id} 的 HitPolicy ${table_.hitPolicy} 在议程路径降级：${detail}；" +
-            "需要完整语义请使用 RuleEngine.executeTable"
+                "决策表 ${table_.id} 的 HitPolicy ${table_.hitPolicy} 在议程路径降级：${detail}；" +
+                "需要完整语义请使用 RuleEngine.executeTable"
         )
     }
 
@@ -342,8 +343,8 @@ public class TableCompiler {
                                 if (!fieldNames.contains(field)) {
                                     throw RuleException(
                                         RuleErrorCode.UNKNOWN_FIELD,
-                                        "决策表 ${table_.id} 第 ${row.line} 行的输出引用了未声明字段 " +
-                                        "${factType_}.${field}"
+                                            "决策表 ${table_.id} 第 ${row.line} 行的输出引用了未声明字段 " +
+                                            "${factType_}.${field}"
                                     )
                                 }
                             case _ => ()
@@ -430,8 +431,8 @@ public class TableCompiler {
                 case Some(existing) =>
                     throw RuleException(
                         RuleErrorCode.TABLE_INVALID,
-                        "决策表 ${table_.id} 在 Unique 策略下存在条件相同的行: " +
-                        "第 ${existing.line} 行与第 ${row.line} 行"
+                            "决策表 ${table_.id} 在 Unique 策略下存在条件相同的行: " +
+                            "第 ${existing.line} 行与第 ${row.line} 行"
                     )
                 case None => seen[key] = row
             }
@@ -439,19 +440,19 @@ public class TableCompiler {
     }
 
     private func conditionKey(row: TableRow): String {
-        var key = ""
+        let key = StringGenerator()
         var index: Int64 = 0
         for (column in table_.columns) {
             if (column.kind == ColumnKind.When || column.kind == ColumnKind.Expr) {
                 match (row.values[index]) {
                     case Some(text) =>
                         let trimmed = text.trimAscii()
-                        key += "${trimmed.size}:${trimmed};"
-                    case None => key += "-;"
+                        key.append(trimmed.size).append(":").append(trimmed).append(";")
+                    case None => key.append("-;")
                 }
             }
             index += 1
         }
-        key
+        key.toString()
     }
 }

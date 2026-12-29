@@ -99,6 +99,13 @@ public class MediaTypes {
 }
 ```
 
+A `MediaType` implementation registered with `f_bean` through `@Bean` / `@BeanMeta` (including `scope: BeanScope.prototype`) is discovered by `MediaTypes` automatically. Each call to `parse` / `tryParse` obtains a `MediaType` instance from `f_bean`: a singleton yields the same instance every time, while a prototype yields a new instance every time.
+
+For a prototype `MediaType`, if it holds resources that need to be released, be sure to satisfy the following two points; otherwise resources will leak:
+
+1. Release the resources before each call to `fromData(data: Data)` or `toData(data: Array<Byte>)` returns.
+2. The new instance returned by their `make` function must share the same resources as the old instance.
+
 ### `MultipartFileBuilder`
 ```cj
 /**

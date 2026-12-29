@@ -13,6 +13,7 @@
 - 可以随时为指定名称的公共成员赋值
 - 可以在不同的类实例之间互相复制
 - 可以为任意类的实例和JSON之间互相复制
+- 未实现 `DataFields<T>` 的类可通过 `ExternDataObject<T>` 获得同样的按名读写、复制与 JSON 能力（通过 `@ExternDataFields` 注册访问器可覆盖继承成员）
 
 
 ## `@DataAssist` 属性
@@ -263,6 +264,222 @@ let first: Int64 = list.getData<Int64>(0)
 - `tryFromData(data, flag)` 对**任何** `Data` 都成功（不是 `DataAny` 就包一层），因此 `DataAny` 作为 `V` 参与 Map 解码时永不返回 `None`。
 - `DataAny` 在 JSON 输出里就是它包着的那个值：`JsonValue` 家族中凡收 `data: Data` 的入口（如 `JsonValue.from`）都可以直接收 `DataAny`，结果与传内层 `Data` 相同。
 
+
+## `ExternDataObject`：未实现 `DataFields<T>` 的类的数据对象
+
+`ExternDataObject<T>`（定义在 `fountain::f_data.base`，由 `fountain::f_data` 重导出）为**没有实现 `DataFields<T>` 的类**提供与 `DataObject<T>` 等价的数据能力：按名读写公共实例成员、字段枚举、注解、复制与 JSON 互转；同时能与实现了 `DataFields<T>` 的类双向复制。它不要求 `T` 实现 `DataFields<T>` / `ObjectData<T>`，也不修改 `DataObject`、`DataFields` 或 `@DataAssist`。
+
+底层通过 SDK 1.3.0 的 `std.core.Extern<T>` 机制实现动态成员访问：
+
+- `ExternDataRuntime <: ForeignRuntime<ExternDataRuntime>` 是配套运行时类型；`Extern<ExternDataRuntime>` 以任意值为 payload；
+- 成员读写由 `@ExternDataFields` 展开时注册到 `ExternDataRegistry` 的 `ExternFieldAccessor` 闭包直接访问实例成员，**不再调用 `std.reflect` 的 `getValue` / `setValue` 兜底**；未注册的类型没有可访问字段（`size == 0`，`get` 返回 `None`，直接 `Extern` 成员访问报成员不存在）；
+- `memberAccess` / `indexedAccess`（`index` 为 `String` 字段名）/ `memberUpdate` / `indexedUpdate` 查询已注册访问器，`fromExtern` / `toExtern` 负责包装与还原，`functionCall` 不支持（抛 `ExternFunctionAccessException`）；
+- `ExternDataObject<T>` 的字段读写、转换均走这条通道；`Data` ↔ 字段类型转换使用 `DataFields<T>` 的转换语义，并在普通类 / `Option` / 集合字段上递归转换（`src/base/ExternDataContainer.cj`）。
+
+### 基本用法
+
+```cj
+import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
+
+class Plain {
+    public var name: String = 'alice'
+    public var age: Int64 = 30
+    public let id: String = 'fixed'          // 只读字段：可读不可写
+    private var secret: Int64 = 1            // 不暴露
+    public static var counter: Int64 = 0     // 不暴露
+}
+
+// 假设当前模块为 org::mod（模式也可写为无组织模块 pkg.Class 或带完整包路径 org::mod.pkg.Class）
+@ExternDataFields(org::mod.Plain)
+
+let p = Plain()
+let eo = ExternDataObject<Plain>(p)
+let name: ?String = eo.get<String>('name', DEFAULT_DATA_FLAG)
+eo.set('age', 31.toData())                    // DataString('31') 也可按数值规则转换
+let json = toJson(eo)                         // {"name":"alice","age":31,"id":"fixed"}
+let p2 = ExternDataObject<Plain>.populate(JsonValue.fromStr(json).toData()).getOrThrow()
+```
+
+直接使用 Extern 动态访问（字段名以字面量出现时可用成员访问语法）：
+
+```cj
+let e: Extern<ExternDataRuntime> = Plain()
+let current = ExternDataRuntime.fromExtern<String>(e.name)
+e.name = 'bob'
+let age = ExternDataRuntime.fromExtern<Int64>(e['age'])
+e['age'] = 31
+```
+
+### 与 `DataObject<T>` 双向复制
+
+```cj
+import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
+
+@DataAssist[props fields]
+public class Modern {
+    private var name: String = ''
+    private var age: Int64 = 0
+}
+
+@ExternDataFields(org::mod.Plain org::mod.PlainOther)
+
+let plain = Plain()
+let outer = ExternDataObject<Plain>(plain)
+// 未实现 DataFields -> 已实现
+let modern = DataObject<Modern>.populate(outer).getOrThrow()
+let targetModern = Modern()
+DataObject<Modern>.populate(outer, targetModern)
+// 已实现 DataFields -> 未实现（新实例 / 已有实例 / 经 DataObject 数据）
+let p3 = ExternDataObject<Plain>.populate(modern).getOrThrow()
+let p4 = ExternDataObject<Plain>.populate(DataObject<Modern>(modern)).getOrThrow()
+let targetPlain = Plain()
+ExternDataObject<Plain>.populate(modern, targetPlain)
+// 未实现 -> 未实现
+let p5 = ExternDataObject<PlainOther>.populate(outer).getOrThrow()
+```
+
+`populate` 与 `DataObject<T>` 保持同一套 flag 语义：`DEFAULT_DATA_FLAG`（`SILENCE`）、`IGNORE_FIELD_NOT_FOUND`、
+`IGNORE_FIELD_NOT_CONVERTABLE`、`IGNORE_NONE`、`DEEP`、数值溢出策略（`WRAPPING` / `THROWING` / `SATURATING_ON_INT_OVERFLOW`）、
+`IGNORE_VALIDATION` / `IGNORE_NOT_MATCHED_VALIDATION`；缺失字段、只读字段、转换失败与 `DataObject` 走相同的 `DataException` / 忽略规则。
+`DEEP` 未设置且来源是同类型 `ExternDataObject<T>` 时 `populate(src)` 直接复用来源实例；设置 `DEEP` 或缺省无参构造时创建新实例。
+
+### 字段规则与限制
+
+- **可访问成员范围由 `@ExternDataFields` 注册的访问器决定**：注册 `Class` 后，其 public 实例成员变量 / 成员属性（含 `public mut prop`）以及从父类继承的 public 成员都可读写；私有、`internal`、受保护与静态成员不可见；`let` 与只读属性可读不可写（写入按「缺失字段」规则处理：`IGNORE_FIELD_NOT_FOUND`）。
+  - `ExternDataObject` / `ExternDataRuntime` 不再使用 `std.reflect` 的 `getValue` / `setValue` 兜底：未注册的类型没有可访问字段；字段类型中的普通类会由 `@ExternDataFields` 自动入队注册，也可显式列出。
+- 支持 `@FieldAlias` 别名读写；`@Validator` 注解与 `IGNORE_VALIDATION` / `IGNORE_NOT_MATCHED_VALIDATION` 生效（与 `MutableField.set` 相同）。
+- 字段类型需满足其一：实现 `DataFields<字段类型>`（数值、`String`、`Bool`、`DateTime`、`Duration`、`Unit`、`Option<T>`、`Array<T>` / `ArrayList<T>` / `HashMap` 等容器、`@DataAssist[fields]` 类等）；或是未实现 `DataFields` 但已由 `@ExternDataFields` 注册（或作为字段类型被自动入队注册）的普通类（递归处理：读方向转 `DataDict`，写方向优先原地填充现有字段实例，否则用 public 无参构造创建后写入）；或上述普通类出现在 `Option` / `Array` / `ArrayList` / `LinkedList` / `HashSet` / `TreeSet` / `LinkedHashSet` / `HashMap` / `LinkedHashMap` / `TreeMap` / `ConcurrentHashMap` 及其任意嵌套组合中（`ExternDataObject` 动态递归转换，不要求元素实现 `DataFields`）。
+- `ExternDataObject<T>` 提供 `Option` 重载：`optionToData(Option<T>)`、`populateOption(Data, flag)`、`populate(Data, Option<T>, flag)`；`DataNone` 在未设置 `IGNORE_NONE` 时写回 `None`，设置时按既有语义忽略。
+- 自动创建新实例（`populate(src)` / `dataCreator()`）要求目标类有 **public 无参构造函数**，否则抛 `DataException`；`populate(src, target)` 可作用于已有实例。目标不是类实例时构造/`populate` 抛 `DataException`。
+- `ExternDataObject<T>` 自身实现 `SimpleDataObject & Collection<(String, Data)> & NamedData`（含 `Data` / `ToData`）：`toData()` 返回自身（与 `DataObject<T>` 相同），`toJson(eo)` / `JsonValue.from(eo.toData())` 均可直接生成 JSON 对象；`populate` 的 `src` 支持 `Data`（`DataObject` / `ExternDataObject` / `DataDict` / `DataJsonObject` / `DataAny` 等）与 `S <: ObjectData<S>`（`@DataAssist[fields]` 类实例）。
+- 不支持：未注册类型（无访问器时没有可访问字段）、循环引用对象图、`tryParse` / `parse`（依赖 `Parsable<T>`）、`populate(src, map)` 的 Map 导出重载；`@DataAssist` 的 `DataTypeRegistry` 自动登记同样不覆盖 `ExternDataObject`（跨模块解码请转换为 `DataFields` 类型或自行处理）。
+- 源码：`src/base/ExternDataRuntime.cj`、`src/base/ExternDataObject.cj`、`src/base/ExternDataContainer.cj`；测试：`src/test/ExternDataObject_test.cj`、`src/test/ExternDataFields_test.cj`。
+
+
+## `@ExternDataFields`：为依赖类生成 Extern 字段访问器
+
+用于**在项目里为依赖包中的类**（含没有使用 f_data 的第三方/中心仓/git/路径依赖）生成 Extern 数据访问能力；不修改依赖源码，也不对依赖类做接口 `extend`（Cangjie 禁止孤儿接口扩展）。`@ExternDataFields` 是**非属性宏**，不修饰任何声明，在文件顶层展开为 `ExternDataRegistry.register(...)` 注册语句。
+
+### 调用方式与模式语法
+
+在被 `f_data` 使用的项目源码中先 `import` 目标类型及字段涉及的嵌套类型/泛型实参，再在文件顶层调用：
+
+```cj
+import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
+import org::mod.pkg.ClassName
+import org::mod.pkg.PlainLeaf
+import org::mod.pkg.PlainGeneric
+
+@ExternDataFields(
+    org::mod.pkg.ClassName                         // 单个类
+    org::mod.pkg.*                                 // 通配：只匹配非泛型类（泛型类被跳过）
+    org::mod.pkg.{ClassName1, Class2}              // 同包多个类
+    org::mod.pkg.Box<Int64>                        // 泛型具体实例
+    org::mod.pkg.Pair<String, PlainLeaf>           // 多类型实参，实参可引用普通类/其它泛型
+    org::mod.pkg.Outer<org::mod.pkg.Inner<Int64>>  // 任意层嵌套泛型
+    mod.pkg.ClassName                              // 无组织模块（cjpm.toml 依赖键无 `::`）
+    mod.pkg.KeyPool<String, PlainLeaf>             // 无组织泛型模块
+)
+```
+
+- 模式之间用换行或顶层逗号分隔；`{a, b}` 内层用逗号分隔；`<...>` 按尖括号深度解析，类型实参中的逗号/包限定名不会截断模式。
+- 泛型类必须给出**具体类型实参**：不带类型实参的泛型模式、非泛型类带类型实参、类型实参个数不匹配都会 `diagReport(ERROR)` 并抛 `DataException`；`pkg.*` 跳过泛型类（需要时显式写具体实例）。
+- `org::mod` 是模块（对应 `cjpm.toml` 的 `[dependencies]` 键 `"org::mod"`）；无组织模块对应依赖键 `"mod"`，模式写成 `mod.pkg.Class`。被匹配的类型必须是模块源码中的类声明，目标不是类时展开期 `diagReport(ERROR)` 并抛异常。
+- 生成代码使用**简单类名**（类型实参自动去掉包前缀），调用文件需导入目标类以及所有嵌套类型/泛型实参涉及的类。
+
+### 自动入队与继承字段
+
+宏用 `std.ast` 解析当前模块和依赖模块源码，把模式命中的类放入 `ArrayQueue`，然后递归处理：
+
+- 目标类自身及**所有父类**的 public 实例成员变量、`mut prop`、只读 `prop` / `let`（只读成员生成只读访问器，不可写）。
+- 字段类型中引用的类：排除内置/基本类型、`String`、`DateTime`、`Duration`、`Data*` 等；依赖模块中的类及与目标类同模块的类入队。
+- `Option<T>`、`Array`/`ArrayList`/`LinkedList`/`HashSet`/`TreeSet`/`LinkedHashSet`/`HashMap`/`LinkedHashMap`/`TreeMap`/`ConcurrentHashMap` 等集合字段的类型实参递归扫描并入队；泛型类成员字段在替换类型形参后继续递归（如 `PlainGeneric<PlainLeaf>` 的 `ArrayList<T>` 变为 `ArrayList<PlainLeaf>`）。
+- 普通类作为 `Option<T>` 内层类型、集合元素或泛型实参时同样入队并注册：如字段 `var maybe: ?PlainLeaf`、`var map: HashMap<String, ArrayList<PlainLeaf>>`、`var box: PlainGeneric<PlainLeaf>`，只需列出外层类 `PlainCollection`，`PlainLeaf` 与 `PlainGeneric<PlainLeaf>` 会自动发现，且其父类（如 `PlainLeafBase`）字段一并注册。
+- 也可在 `@ExternDataFields(...)` 中显式列出这些普通类/泛型实例；显式列出与自动入队取并集（`visited` 去重）。
+- 字段中的简单类名在目标模块和已解析模块中找不到时，会尝试解析 `cjpm.toml` 其余依赖模块查找该类。
+- 仅经 `@ExternDataFields` 注册访问器的类才可访问成员（含父类字段）；`ExternDataObject` / `ExternDataRuntime` 不使用反射 `getValue` / `setValue` 兜底，未注册的类型没有可访问字段。
+
+### 依赖源码定位规则
+
+展开时从当前目录向上找 `cjpm.toml`，读取 `[dependencies]`：
+
+- 路径依赖 `{ path = ... }` 直接定位；
+- git 依赖 `{ git = ..., branch/tag/commitId = ... }`：复用已有检出目录（`${cache}/git/<name>@<org>` / 无组织 `${cache}/git/<name>`，或 cjpm 自身的 `${cache}/git/<name>/<commit>/cjpm.toml`），缺失时 `git clone` 并按需 checkout `commitId`；
+- 中心仓依赖（版本字符串或 `{ version = ... }`）：先查 `${cache}/repository/home-<hash>/source/<org>/<name>-<version>`，缺失时通过 `f_cjrepo.client.CentralRepoClient` 下载索引与制品、校验 SHA-256 并用 `stdx.compress.tar.TarGzip` 解压到缓存；
+- 源码根目录取依赖 `cjpm.toml` 的 `[package]`（`name` / `organization` / `src-dir`）。
+
+缓存位置、registry 与 token 从 `~/.cjpm/cangjie-repo.toml` 的 `[repository.cache].path`、`[repository.home].registry` / `token` 读取（缺省 `~/.cjpm`）。删除上述下载/克隆/解压缓存后，下次展开会重新下载。
+
+### 使用示例
+
+跨模块与三方库依赖（路径 / 中心仓 / git）：
+
+```cj
+// cjpm.toml:
+// "crosstest::mod_a" = { path = "../mod_a" }
+// "ystyle::dlopen" = "0.1.0"
+// "pool24cj" = { git = "https://gitcode.com/cangjie-fountain/pool4cj.git" }
+import fountain::f_data.*
+import fountain::f_data.macros.ExternDataFields
+import crosstest::mod_a.model.*
+import ystyle::dlopen.DynamicLibraryException
+import pool24cj.*
+
+@ExternDataFields(
+    crosstest::mod_a.model.Person
+    crosstest::mod_a.model.WrapItem<Int64>
+    crosstest::mod_a.model.WrapItem<String>
+    ystyle::dlopen.DynamicLibraryException
+    pool24cj.KeyPoolBuilder<String, crosstest::mod_a.model.Person>
+)
+
+let eo = ExternDataObject<Person>(person)
+eo.set("age", 31.toData())
+let age: ?Int64 = eo.get<Int64>("age", DEFAULT_DATA_FLAG)
+```
+
+未使用 f_data 的普通类作为字段（含 `Option` / 集合 / 嵌套泛型）：
+
+```cj
+// PlainLeaf <: PlainLeafBase；PlainGeneric<T> 含 ArrayList<T>；
+// PlainCollection 含 ?PlainLeaf / ArrayList<PlainLeaf> / Array<PlainLeaf> /
+// HashMap<String, PlainLeaf> / ArrayList<ArrayList<PlainLeaf>> /
+// ?ArrayList<PlainLeaf> / PlainGeneric<PlainLeaf> / ?PlainGeneric<PlainLeaf>
+@ExternDataFields(
+    fountain::f_data.test.enclavefixture.PlainCollection
+)
+
+let holder = PlainCollection()
+let eo = ExternDataObject<PlainCollection>(holder)
+let json = toJson(eo)
+let copy = ExternDataObject<PlainCollection>.populate(JsonValue.fromStr(json).toData()).getOrThrow()
+// PlainLeaf、PlainGeneric<PlainLeaf> 由字段类型自动入队注册，PlainLeafBase 字段一并复制
+```
+
+字段读写与 `Option` 重载：
+
+- 字段 `?T`：`None` 读为 `DataNone`，`Some(v)` 读为 `v` 的数据表示（`v` 为普通类时递归为 `DataDict`）；写方向 `DataNone` 在未设置 `IGNORE_NONE` 时写回 `None`，设置时忽略。普通对象、`Option`、集合及嵌套泛型可任意组合递归转换。
+- 集合读为 `Iterable<Data>`（`DataList` 或既有 `DataCollection`），映射读为 `Iterable<(Data, Data)>`（`DataTuples` 或 `DataMap`），可与 JSON 数组/对象互转。
+- `ExternDataObject<T>` 提供 Option 重载：
+
+```cj
+let od: Data = ExternDataObject<PlainLeaf>.optionToData(Some<PlainLeaf>(leaf))
+let back: Option<PlainLeaf> = ExternDataObject<PlainLeaf>.populateOption(od).getOrThrow()
+let target = PlainLeaf()
+ExternDataObject<PlainLeaf>.populate(od, Some<PlainLeaf>(target))   // 原地填充 Some 实例
+```
+
+### 限制
+
+- 调用文件需先导入目标类型及所有嵌套类型/泛型实参名；
+- 泛型类须以具体类型实参形式传入（如 `Box<Int64>`），`pkg.*` 只匹配非泛型类；
+- 仅 public 实例成员；自动创建实例（`populate(src)`、`dataCreator()`、写容器/`Option` 新元素）要求该类有 public 无参构造，`populate(src, target)` / `populate(src, Option<T>)` 可复用已有实例；
+- 不支持循环引用对象图；不生成接口 `extend`，不提供 `tryParse` / `parse`；
+- 父类闭包中引用的字段类型需在调用文件作用域可导入；
+- 依赖源码缓存可直接删除以重新下载。
 
 ## 数据验证
 
@@ -918,7 +1135,8 @@ depth=n: match(...match(@.name, 'Alice')..., 'Alice')
   `ReadableField.validator` 可读取；失败抛 `ValidationException`。
 - **异常家族**（`src/exception/`）：`DataException`、`DataParsableException`、`JsonException`、`ValidationException`。
 - **数据对象扩展点**：`ObjectData<T>` / `DataFields<T>` / `ObjectFields` / `MutableField` / `ReadonlyField`；
-  `DataObject<T>` 提供多个 `populate` 重载、`set/get(name, flag)` 与公共字段 `data`。
+  `DataObject<T>` 提供多个 `populate` 重载、`set/get(name, flag)` 与公共字段 `data`；
+  未实现 `DataFields<T>` 的类经 `@ExternDataFields` 注册访问器后可用 `ExternDataObject<T>`（配套 `ExternDataRuntime`），同样提供 `populate` 重载与 `set/get`（字段访问不调用反射读写兜底）。
 - **注解补充**：`@DataExclude[prop|hash|equal|compare|tostring|field]`、`@FieldAlias(name)`、
   `@DateTimeConverter(format)`；校验器组合 `AndValidator` / `OrValidator` / `NotValidator` / `DummyValidator`、
   `CombinedValidator(validator)`。
@@ -932,9 +1150,12 @@ depth=n: match(...match(@.name, 'Alice')..., 'Alice')
 - `src/path/` 下的 9 个测试文件随包发布（`cjpm.toml` 的 `include = ["src","doc"]`）。
 - **已过期的文档**：`doc/RFC9535_GAPS.md` 里不少「Missing」项实际已实现（filter 内 `count/value` 比较、
   I-JSON 校验、对象/数组结构相等、`in [null]`），以 `doc/RFC9535_COVERAGE.md` 与源码为准。
-- **判等语义（2026-10-15 起）**：`@DataAssist[equal]` 生成的逐字段判等，对「不可比较」的字段
+- **判等语义（2026-10-15 起；2026-12-27 补回普通路径）**：`@DataAssist[equal]` 生成的逐字段判等，对「不可比较」的字段
   （类型既不实现 `Equatable` 也不实现 `Comparable`）按**引用相等**处理——同一实例相等、不同实例不等，
   不再静默判等；`hashCode` 的哈希快筛在无法计算哈希时仍返回 `true`（不构成否证）。
+  同时带 `equal` 与 `compare` 的类，普通 `==` / `!=` 由宏重新生成的非模态路径按字段调用
+  `f_data_hash_eq` 与 `f_data_eq`（不可比字段走上述 `refEq` 兜底），不再被 `LocalComparable` 的
+  `compare == EQ` 误判为相等；`localEq` / `localCompare` 只服务 local 视图。
   变更背景与影响面见 `doc/REVIEW_2026-10-15.md` §5.1。
 - **顶层 `@` 路径**：`DataPath` 的合法性检查也接受顶层 `@`/`@.`/`@[`（内部子 filter 编译依赖），
   不再是「仅 filter 内有效」。审查与修复清单见 `doc/REVIEW_2026-10-15.md`。

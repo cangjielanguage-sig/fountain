@@ -218,7 +218,7 @@ public abstract class ExceptInsertClause<T> <: TableClause<T> where T <: QueryMa
     }
     public func PAREN(op: CondRelOp, condition: String): This {
         if(condition.size > 0){
-            sqlgen.append(' ${op} (').append(condition).append(') ')
+            sqlgen.append(r' ').append(op).append(" (").append(condition).append(") ")
         }
         this
     }
@@ -454,13 +454,9 @@ public class IntoClause<T> <: TableClause<T> where T <: QueryMappersInit<T> {
             throw ORMException("ignores and includes can't be used together")
         }
         let ignoresSet = HashSet<Column>()
-        for(ignore in ignores){
-            ignoresSet.add(ignore)
-        }
+            ignoresSet.add(all: ignores)
         let includesSet = HashSet<Column>()
-        for(include in includes){
-            includesSet.add(include)
-        }
+            includesSet.add(all: includes)
         var i = 0
         for (mapper in T.queryMappers().mappers) {
             let column = Column(mapper.dataType.columnName)
@@ -562,7 +558,7 @@ public class IntoClause<T> <: TableClause<T> where T <: QueryMappersInit<T> {
             }
             sqlgen.append(c)
         }
-        sqlgen.append(') do update set ${DO_UPDATE_SET()}')
+        sqlgen.append(") do update set ").append(DO_UPDATE_SET())
         this
     }
     public func execute() {

@@ -211,9 +211,7 @@ public abstract class BufferedRuneSource <: RuneSource {
             let block = this.ownBuffer()
             if (this.ownPos > 0) {
                 let remain = this.ownLen - this.ownPos
-                for (i in 0..remain) {
-                    block[i] = block[this.ownPos + i]
-                }
+                block.copyTo(block, this.ownPos, 0, remain)
                 this.ownPos = 0
                 this.ownLen = remain
             }
@@ -752,9 +750,7 @@ internal class ByteReader {
     private func fill(): Unit {
         if (this.pos > 0) {
             let remaining = this.available()
-            for (i in 0..remaining) {
-                this.buf[i] = this.buf[this.pos + i]
-            }
+            this.buf.copyTo(this.buf, this.pos, 0, remaining)
             this.pos = 0
             this.len = remaining
         }
@@ -770,14 +766,10 @@ internal class ByteReader {
                 capacity = this.len + n
             }
             let grown = Array<Byte>(capacity, repeat: 0)
-            for (i in 0..this.len) {
-                grown[i] = this.buf[i]
-            }
+            this.buf.copyTo(grown, 0, 0, this.len)
             this.buf = grown
         }
-        for (i in 0..n) {
-            this.buf[this.len + i] = this.scratch[i]
-        }
+        this.scratch.copyTo(this.buf, 0, this.len, n)
         this.len += n
     }
 }

@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
+import fountain::f_base.*
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -85,7 +87,7 @@ public class ManhattanChart <: Chart {
             chromosomes.add(chromosome)
             itemIndex++
         }
-        let pointArray = points.toArray()
+        let pointArray = points.unsafeData()
         let positions = manhattanPositions(xs.toArray(), chromosomes.toArray(), gap)
 
         var xMin = positions[0]
@@ -247,9 +249,7 @@ internal func manhattanPositions(
         }
     }
     let positions = ArrayList<Float64>()
-    for (value in xs) {
-        positions.add(value)
-    }
+        positions.add(all: xs)
     var offset = 0.0
     var previousMax = 0.0
     var firstGroup = true
@@ -284,5 +284,5 @@ internal func manhattanPositions(
         previousMax = groupMax
         firstGroup = false
     }
-    positions.toArray()
+    positions.unsafeData()
 }

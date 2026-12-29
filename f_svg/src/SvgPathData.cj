@@ -269,21 +269,18 @@ public class SvgPathData <: ToString {
                     currentX = values[0]
                     currentY = values[1]
                 case ArcTo =>
-                    let arcValues = ArrayList<Float64>()
-                    for (index in 0..5) {
-                        arcValues.add(command.values[index])
-                    }
+                    let arcValues = Array<Float64>(7, repeat: 0.0)
+                    command.values.copyTo(arcValues, 0, 0, 5)
                     if (command.relative) {
-                        arcValues.add(currentX + command.values[5])
-                        arcValues.add(currentY + command.values[6])
+                        arcValues[5] = currentX + command.values[5]
+                        arcValues[6] = currentY + command.values[6]
                     } else {
-                        arcValues.add(command.values[5])
-                        arcValues.add(command.values[6])
+                        arcValues[5] = command.values[5]
+                        arcValues[6] = command.values[6]
                     }
-                    let values = arcValues.toArray()
-                    result.add(SvgPathCommand(SvgPathCommandKind.ArcTo, false, values))
-                    currentX = values[5]
-                    currentY = values[6]
+                    result.add(SvgPathCommand(SvgPathCommandKind.ArcTo, false, arcValues))
+                    currentX = arcValues[5]
+                    currentY = arcValues[6]
                 case ClosePath =>
                     result.add(SvgPathCommand(SvgPathCommandKind.ClosePath, false, Array<Float64>()))
                     currentX = startX
@@ -333,7 +330,7 @@ private func absolutePairs(
         result.add(currentY + values[index + 1])
         index += 2
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 /**
@@ -410,7 +407,7 @@ private class SvgPathScanner {
                 }
             }
         }
-        commands.toArray()
+        commands.unsafeData()
     }
 
     private func readGroup(arity: Int64): Array<Float64> {

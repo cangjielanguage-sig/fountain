@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rule
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_rule.condition.*
 import fountain::f_rule.exception.*
@@ -57,7 +58,7 @@ class ConditionExpander {
             named.add(item.withId("${rule.id}#${index}"))
             index += 1
         }
-        named.toArray()
+        named.unsafeData()
     }
 
     /** 析取范式：返回所有合取项。 */
@@ -177,29 +178,19 @@ class ConditionExpander {
         }
 
         let patterns = ArrayList<Pattern>()
-        for (pattern in rule.patterns) {
-            patterns.add(pattern)
-        }
+            patterns.add(all: rule.patterns)
         patterns.add(generated)
 
         let joins = ArrayList<JoinConstraint>()
-        for (join in rule.joins) {
-            joins.add(join)
-        }
-        for (join in conjunction.joins_) {
-            joins.add(join)
-        }
+            joins.add(all: rule.joins)
+            joins.add(all: conjunction.joins_)
 
         let scripts = ArrayList<String>()
-        for (script in rule.scripts) {
-            scripts.add(script)
-        }
-        for (script in conjunction.scripts_) {
-            scripts.add(script)
-        }
+            scripts.add(all: rule.scripts)
+            scripts.add(all: conjunction.scripts_)
 
         Rule(rule.id, rule.salience, rule.factSpace, rule.explicitSpace, rule.activationGroup,
-            patterns.toArray(), joins.toArray(), scripts.toArray(), rule.actions, rule.order,
+            patterns.unsafeData(), joins.unsafeData(), scripts.toArray(), rule.actions, rule.order,
             rule.condition, rule.conditionType, rule.conditionClauses)
     }
 
@@ -232,24 +223,12 @@ class Conjunction {
 
     func merge(other: Conjunction): Conjunction {
         let out = Conjunction()
-        for (item in constraints_) {
-            out.constraints_.add(item)
-        }
-        for (item in other.constraints_) {
-            out.constraints_.add(item)
-        }
-        for (item in joins_) {
-            out.joins_.add(item)
-        }
-        for (item in other.joins_) {
-            out.joins_.add(item)
-        }
-        for (item in scripts_) {
-            out.scripts_.add(item)
-        }
-        for (item in other.scripts_) {
-            out.scripts_.add(item)
-        }
+            out.constraints_.add(all: constraints_)
+            out.constraints_.add(all: other.constraints_)
+            out.joins_.add(all: joins_)
+            out.joins_.add(all: other.joins_)
+            out.scripts_.add(all: scripts_)
+            out.scripts_.add(all: other.scripts_)
         out
     }
 }

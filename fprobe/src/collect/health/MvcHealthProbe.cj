@@ -25,12 +25,12 @@ import fountain::f_probe.ProbeAgent
  * 并附带 `latencyMs` 与 `statusCode`。非 200、超时或响应非法都收敛为 `error`，
  * 不抛异常，避免一个端点拖垮整次采集。
  */
-public class MvcHealthProbe <: ProbeAgent {
+protected class MvcHealthProbe <: ProbeAgent {
     private let http: HttpProbe
     private let url: String
     private let timeoutMs: Int64
 
-    public init(http: HttpProbe, url: String, timeoutMs!: Int64 = 2000) {
+    protected init(http: HttpProbe, url: String, timeoutMs!: Int64 = 2000) {
         this.http = http
         this.url = url
         this.timeoutMs = timeoutMs

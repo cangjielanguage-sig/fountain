@@ -20,15 +20,15 @@ import fountain::f_data.*
 import fountain::f_data.macros.*
 
 /** SNMP 传感器表的默认 walk 根（LM-SENSORS-MIB）。 */
-public const SNMP_SENSOR_OID = "1.3.6.1.4.1.2021.13.16"
+protected const SNMP_SENSOR_OID = "1.3.6.1.4.1.2021.13.16"
 
 /** 一台 SNMP 设备的连接参数；community 不得含空白或 shell 元字符。 */
-public class SnmpDevice {
-    public let name: String
-    public let host: String
-    public let community: String
+protected class SnmpDevice {
+    protected let name: String
+    protected let host: String
+    protected let community: String
 
-    public init(name: String, host: String, community: String) {
+    protected init(name: String, host: String, community: String) {
         this.name = name
         this.host = host
         this.community = community
@@ -37,7 +37,7 @@ public class SnmpDevice {
 
 /** 一条 SNMP 传感器读数。 */
 @DataAssist[props fields]
-public class SnmpReading {
+protected class SnmpReading {
     private var device: String = ""
     private var oid: String = ""
     private var name: String = ""
@@ -45,9 +45,9 @@ public class SnmpReading {
     private var available: Bool = true
     private var error: String = ""
 
-    public init() {}
+    protected init() {}
 
-    public init(device: String, oid: String, name: String, value: String, available: Bool, error: String) {
+    protected init(device: String, oid: String, name: String, value: String, available: Bool, error: String) {
         this.device = device
         this.oid = oid
         this.name = name
@@ -63,12 +63,12 @@ public class SnmpReading {
  * 命令模板固定为 `snmpbulkwalk -v2c -c <community> <host> <oid>`，全部参数以数组直传；
  * 任一设备失败只产生该设备的 `available=false` 读数，不中断其它设备。
  */
-public class SnmpProbe {
+protected class SnmpProbe {
     private let runner: CommandRunner
     private let devices: Array<SnmpDevice>
     private let timeoutMs: Int64
 
-    public init(runner: CommandRunner, devices: Array<SnmpDevice>, timeoutMs!: Int64 = 3000) {
+    protected init(runner: CommandRunner, devices: Array<SnmpDevice>, timeoutMs!: Int64 = 3000) {
         this.runner = runner
         this.devices = devices
         this.timeoutMs = timeoutMs

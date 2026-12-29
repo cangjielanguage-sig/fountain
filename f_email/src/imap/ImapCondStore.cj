@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email.imap
 
+import fountain::f_base.StringGenerator
 import fountain::f_email.model.MailProtocolException
 
 /** QRESYNC 的 `SELECT` 参数。 */
@@ -42,18 +43,26 @@ public struct QResyncParams <: ToString {
     }
 
     public func toString(): String {
-        var text = "${uidValidity} ${modseq}"
+        let text = StringGenerator()
+        text.append(uidValidity)
+        text.append(r' ')
+        text.append(modseq)
         if (let Some(uids) <- knownUids) {
-            text = text + " ${uids}"
+            text.append(r' ')
+            text.append(uids)
             if (let Some(seqs) <- knownSeqs) {
                 let uids2 = match (knownSeqUids) {
                     case Some(value) => value.toString()
                     case None => ""
                 }
-                text = text + " (${seqs} ${uids2})"
+                text.append(" (")
+                text.append(seqs)
+                text.append(r' ')
+                text.append(uids2)
+                text.append(r')')
             }
         }
-        text
+        text.toString()
     }
 }
 

@@ -111,9 +111,11 @@ Read through `f_config.Config` (environment variables or `Config.set`); defaults
 | `multidbm_databasePoolConnectTimeout` | `50` (ms) | Borrow timeout |
 | `multidbm_databasePoolMaxWaiting` | `30000` (ms, `0` = wait forever) | Maximum wait when a pool is exhausted |
 | `multidbm_databasePoolCheckSql` | `select 1` | Validation SQL |
+| `multidbm_nodeCheckInterval` | `5000` (ms) | Node health check interval; illegal/non-positive values fall back to the default |
+| `multidbm_nodeCheckTimeout` | `1000` (ms) | Per-node health probe connection `PING` timeout; illegal/non-positive values fall back to the default |
 
 Units: `IdleTimeout` / `ConnectionLife` / `CheckInterval` are **seconds**;
-`ConnectTimeout` / `MaxWaiting` are **milliseconds**.
+`ConnectTimeout` / `MaxWaiting` / `NodeCheckInterval` / `NodeCheckTimeout` are **milliseconds**.
 
 ## Multi-node driver
 
@@ -125,6 +127,13 @@ across multiple fdbm nodes on the client side:
   override all nodes.
 - Node order = URL order = weight order; weights come from `multidbm_loadbalance`.
 - One `f_dbpool.DatabasePool` per node, configured by the `multidbm_databasePool*` keys above.
+- **Node health monitoring**: `MultiDatasource` probes every node periodically with
+  `multidbm_nodeCheckInterval`, using an independent connection `PING` bounded by
+  `multidbm_nodeCheckTimeout` (does not borrow from the node pool). A node whose probe fails is
+  marked offline and excluded from the load-balancing selection table while probing continues;
+  once a probe succeeds it rejoins with its original weight. Exclusion and recovery only swap the
+  selection table, without rebuilding `DatabasePool` instances or existing connections. When all
+  nodes are offline, `connect()` throws `DbdException(TIMEOUT)`.
 - `MultiD.preferredPooling = false`: the datasource already pools per node; do not wrap it
   in another pool.
 - Entry points: `dbdDriver()` for single-node, `multiDDriver()` for multi-node.

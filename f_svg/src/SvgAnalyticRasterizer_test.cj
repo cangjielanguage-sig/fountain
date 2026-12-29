@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.math.*
 import std.unittest.*
@@ -134,18 +135,18 @@ public class SvgAnalyticRasterizer_test {
     @TestCase
     public func combinedDeterminism(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
-            "<defs><pattern id=\"p\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\">" +
-            "<rect width=\"6\" height=\"6\" fill=\"red\"/></pattern>" +
-            "<filter id=\"f\"><feOffset dx=\"1\" dy=\"1\"/></filter>" +
-            "<clipPath id=\"c\"><circle cx=\"20\" cy=\"20\" r=\"15\"/></clipPath>" +
-            "<marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">" +
-            "<rect width=\"4\" height=\"4\" fill=\"blue\"/></marker></defs>" +
-            "<g clip-path=\"url(#c)\" filter=\"url(#f)\">" +
-            "<circle cx=\"20\" cy=\"20\" r=\"15\" fill=\"url(#p)\"/>" +
-            "<path d=\"M 10 20 L 28 20\" fill=\"none\" stroke=\"black\" " +
-            "marker-end=\"url(#m)\"/>" +
-            "</g></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">" +
+                "<defs><pattern id=\"p\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\">" +
+                "<rect width=\"6\" height=\"6\" fill=\"red\"/></pattern>" +
+                "<filter id=\"f\"><feOffset dx=\"1\" dy=\"1\"/></filter>" +
+                "<clipPath id=\"c\"><circle cx=\"20\" cy=\"20\" r=\"15\"/></clipPath>" +
+                "<marker id=\"m\" markerWidth=\"4\" markerHeight=\"4\">" +
+                "<rect width=\"4\" height=\"4\" fill=\"blue\"/></marker></defs>" +
+                "<g clip-path=\"url(#c)\" filter=\"url(#f)\">" +
+                "<circle cx=\"20\" cy=\"20\" r=\"15\" fill=\"url(#p)\"/>" +
+                "<path d=\"M 10 20 L 28 20\" fill=\"none\" stroke=\"black\" " +
+                "marker-end=\"url(#m)\"/>" +
+                "</g></svg>"
         )
         let options = SvgRenderOptions(samplesPerPixel: 4, antiAlias: SvgAntiAliasMode.Analytic)
         let first = SvgRenderer(options: options).render(document)
@@ -347,9 +348,13 @@ public class SvgAnalyticComplexM3_test {
             options: SvgRenderOptions(samplesPerPixel: 1, antiAlias: SvgAntiAliasMode.Analytic)
         ).render(
             svgDoc(
-                "<path d=\"" + polygonCirclePath(25.0, 25.0, 20.0) + " " +
-                polygonCirclePath(25.0, 25.0, 10.0) + "\" " +
-                "fill=\"red\" fill-rule=\"evenodd\"/>",
+                StringGenerator("<path d=\"")
+                    .append(polygonCirclePath(25.0, 25.0, 20.0))
+                    .append(" ")
+                    .append(polygonCirclePath(25.0, 25.0, 10.0))
+                    .append("\" ")
+                    .append("fill=\"red\" fill-rule=\"evenodd\"/>")
+                    .toString(),
                 width: 50,
                 height: 50
             )
@@ -418,9 +423,13 @@ public class SvgAnalyticComplexM3_test {
             options: SvgRenderOptions(samplesPerPixel: 1, antiAlias: SvgAntiAliasMode.Analytic)
         ).render(
             svgDoc(
-                "<path d=\"" + polygonCirclePath(15.0, 25.0, 10.0) + " " +
-                polygonCirclePath(40.0, 25.0, 10.0) + "\" " +
-                "fill=\"red\" fill-rule=\"nonzero\"/>",
+                StringGenerator("<path d=\"")
+                    .append(polygonCirclePath(15.0, 25.0, 10.0))
+                    .append(" ")
+                    .append(polygonCirclePath(40.0, 25.0, 10.0))
+                    .append("\" ")
+                    .append("fill=\"red\" fill-rule=\"nonzero\"/>")
+                    .toString(),
                 width: 56,
                 height: 40
             )

@@ -40,6 +40,17 @@ public class KindPersistenceTest {
             case Some(value: Int64) => value
             case Some(value: Int32) => Int64(value)
             case Some(value: UInt64) => Int64(value)
+            case Some(value: UInt32) => Int64(value)
+            // 可空列经 toMap 返回 Option<T>
+            case Some(value: Option<Int64>) => value ?? -1
+            case Some(value: Option<Int32>) => match(value){
+                case Some(number) => Int64(number)
+                case None => -1
+            }
+            case Some(value: Option<UInt64>) => match(value){
+                case Some(number) => Int64(number)
+                case None => -1
+            }
             case _ => -1
         }
     }

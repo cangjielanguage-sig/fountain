@@ -70,6 +70,37 @@ class BackgroundTasks_test {
     }
 
     @TestCase
+    func testTimeoutCancelsTokenSoLateActionSkipsWrite(): Unit {
+        let token = LoomCancelToken()
+        let gateway = gateway()
+        let result = LoomTimeout.call({ =>
+            sleep(Duration.millisecond * 200)
+            if (token.isCancelled()) {
+                ''
+            } else {
+                MemoryRecorderTask.record(gateway, 7, 'n', 'late', 'late write')
+                'written'
+            }
+        }, 30, token: token)
+        @Expect(result.contains('timeout after'), true)
+        sleep(Duration.millisecond * 260)
+        @Expect(token.isCancelled(), true)
+        let list = gateway.call('memory', 'list', '{"userId":7,"namespace":"n","offset":0,"limit":10}')
+        @Expect(list.contains('late write'), false)
+    }
+
+    @TestCase
+    func testRecordWithTokenSkipsCancelledWrite(): Unit {
+        let token = LoomCancelToken()
+        token.cancel()
+        let gateway = gateway()
+        let id = MemoryRecorderTask.recordWithToken(gateway, 7, 'n', 'cancelled', 'should not write', token)
+        @Expect(id, '')
+        let list = gateway.call('memory', 'list', '{"userId":7,"namespace":"n","offset":0,"limit":10}')
+        @Expect(list.contains('should not write'), false)
+    }
+
+    @TestCase
     func testSkillEvolutionMissingSkill(): Unit {
         let store = InMemoryMetaStore().skills
         let result = SkillEvolutionTask.evolve({ prompt => 'x' }, store, '不存在', 'usage')

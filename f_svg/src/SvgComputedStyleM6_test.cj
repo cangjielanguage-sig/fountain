@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -32,8 +33,11 @@ public class SvgComputedStyleM6_test {
 
     private func childStyleOf(attributes: String): (SvgComputedStyle, SvgStyleResolver) {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"p\" " + attributes + ">" +
-            "<rect id=\"r\"/></g></svg>"
+            StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"p\" ")
+                .append(attributes)
+                .append(">")
+                .append("<rect id=\"r\"/></g></svg>")
+                .toString()
         )
         let resolver = SvgStyleResolver()
         let tree = resolver.compute(document.root)

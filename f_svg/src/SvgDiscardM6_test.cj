@@ -31,8 +31,8 @@ public class SvgDiscardM6_test {
         }
         @Assert(created.tag == "discard")
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><discard id=\"d\" begin=\"1s\" " +
-            "beginEvent=\"click\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><discard id=\"d\" begin=\"1s\" " +
+                "beginEvent=\"click\"/></svg>"
         )
         let discard = document.elementById("d") ?? throw invalidValue("discard 丢失")
         @Assert(discard.attr("begin") == Some("1s"))
@@ -44,8 +44,8 @@ public class SvgDiscardM6_test {
     @TestCase
     public func noDrawCommands(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
-            "<discard begin=\"1s\"/><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
+                "<discard begin=\"1s\"/><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>"
         )
         let list = SvgRenderTreeBuilder().build(document)
         @Assert(list.commands.size == 1)
@@ -56,8 +56,8 @@ public class SvgDiscardM6_test {
     @TestCase
     public func missingBeginWarns(): Unit {
         let document = SvgParser.parse(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
-            "<discard/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">" +
+                "<discard/></svg>"
         )
         let builder = SvgRenderTreeBuilder()
         let list = builder.build(document)

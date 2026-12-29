@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.bytecode
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 
 /**
@@ -189,9 +190,7 @@ public class ByteReader {
         }
         need(n)
         let out = Array<UInt8>(n, repeat: 0u8)
-        for (i in 0..n) {
-            out[i] = this.data[this.pos + i]
-        }
+        this.data.copyTo(out, this.pos, 0, n)
         this.pos = this.pos + n
         out
     }
@@ -247,9 +246,7 @@ public class ByteWriter {
 
     /** 追加一段原始字节（段拼接、字符串载荷）。 */
     public func wBytes(bs: Array<UInt8>): Unit {
-        for (b in bs) {
-            this.buf.add(b)
-        }
+            this.buf.add(all: bs)
     }
 
     /** 已写出字节数（段长 / 偏移计算用）。 */
@@ -259,6 +256,6 @@ public class ByteWriter {
 
     /** 取出产物（快照，不共享内部缓冲）。 */
     public func take(): Array<UInt8> {
-        this.buf.toArray()
+        this.buf.unsafeData()
     }
 }

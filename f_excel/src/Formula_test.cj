@@ -198,7 +198,7 @@ public class Formula_test {
     @TestCase
     public func sharedFormulaShifts(): Unit {
         let sheetXml = worksheetXml(
-            "<row r=\"2\"><c r=\"A2\"><v>1</v></c><c r=\"B2\"><f t=\"shared\" ref=\"B2:B3\" si=\"0\">A2*2</f><v>2</v></c></row>" +
+                "<row r=\"2\"><c r=\"A2\"><v>1</v></c><c r=\"B2\"><f t=\"shared\" ref=\"B2:B3\" si=\"0\">A2*2</f><v>2</v></c></row>" +
                 "<row r=\"3\"><c r=\"A3\"><v>2</v></c><c r=\"B3\"><f t=\"shared\" si=\"0\"/><v>4</v></c></row>"
         )
         let doc = ExcelDocument(ByteBuffer(buildXlsx([sheetXml])))
@@ -262,7 +262,7 @@ public class Formula_test {
     @TestCase
     public func arrayFormulaKeepsCachedValue(): Unit {
         let sheetXml = worksheetXml(
-            "<row r=\"1\"><c r=\"A1\"><f t=\"array\" ref=\"A1:A2\">B1:B2*2</f><v>8</v></c></row>" +
+                "<row r=\"1\"><c r=\"A1\"><f t=\"array\" ref=\"A1:A2\">B1:B2*2</f><v>8</v></c></row>" +
                 "<row r=\"2\"><c r=\"A2\"><f t=\"array\" ref=\"A1:A2\"/><v>16</v></c></row>"
         )
         let doc = ExcelDocument(ByteBuffer(buildXlsx([sheetXml])))

@@ -15,6 +15,7 @@ limitations under the License.
  */
 package fountain::f_llm.loom
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import fountain::f_data.*
 import fountain::f_data.base.DataObject
@@ -245,16 +246,16 @@ public class Planner {
 
     /** 参数模板 → JSON 文本（step.args 保存原始 JSON，供 CodeGen 替换变量） */
     private static func argsJson(args: HashMap<String, String>): String {
-        var text = '{'
-        var first = true
+        let text = StringGenerator()
+        text.append(r'{')
         for ((key, value) in args) {
-            if (!first) {
-                text += ','
+            if (text.size > 1) {
+                text.append(r',')
             }
-            first = false
-            text += '${FlowPlan.jsonQuote(key)}:${FlowPlan.jsonQuote(value)}'
+            text.append(FlowPlan.jsonQuote(key)).append(r':').append(FlowPlan.jsonQuote(value))
         }
-        text + '}'
+        text.append(r'}')
+        text.toString()
     }
 
     private static func questionsOf(dto: PlanDto): ArrayList<ClarifyQuestion> {
@@ -284,28 +285,29 @@ public class Planner {
     }
 
     private static func userPrompt(request: LoomRequest): String {
-        var text = '任务名：${request.name}\n'
-        text += '任务描述：${request.description}\n'
+        let text = StringGenerator()
+        text.append("任务名：").append(request.name).append(r'\n')
+        text.append("任务描述：").append(request.description).append(r'\n')
         if (!request.persona.isEmpty()) {
-            text += '人格：${request.persona}\n'
+            text.append("人格：").append(request.persona).append(r'\n')
         }
         if (request.tools.size > 0) {
-            text += '可用工具：${request.tools.toString()}\n'
+            text.append("可用工具：").append(request.tools.toString()).append(r'\n')
         }
         if (request.mcps.size > 0) {
-            text += '可用 MCP：${request.mcps.toString()}\n'
+            text.append("可用 MCP：").append(request.mcps.toString()).append(r'\n')
         }
         if (request.parallel) {
-            text += '并发：允许分叉的步骤并行执行（输出 "parallel": true）\n'
+            text.append("并发：允许分叉的步骤并行执行（输出 \"parallel\": true）\n")
         }
         if (!request.answers.isEmpty()) {
-            text += '上一轮澄清回答：\n'
+            text.append("上一轮澄清回答：\n")
             for ((key, value) in request.answers) {
-                text += '- ${key} = ${value}\n'
+                text.append("- ").append(key).append(" = ").append(value).append(r'\n')
             }
         }
-        text += '请按 schema 输出 JSON。'
-        text
+        text.append("请按 schema 输出 JSON。")
+        text.toString()
     }
 }
 

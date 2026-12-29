@@ -74,7 +74,7 @@ public class UdpLoggerParams <: BaseLoggerParams<UdpLoggerParams> {
         protected let sendTimeout: ?Duration
     ){
         super(level, pattern)
-        h = HashBuilder().append(level).append(pattern).append(host).append(port).append(sendTimeout).build()
+        h = HashBuilder().append(level.toString()).append(pattern).append(host).append(port).append(sendTimeout).build()
     }
     public operator func ==(that: UdpLoggerParams): Bool {
         this.h == that.h && this.level == that.level && this.pattern == that.pattern && 

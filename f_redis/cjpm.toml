@@ -1,6 +1,6 @@
 [package]
   cjc-version = "1.2.0"
-  compile-option = "--dy-std --experimental --enable-local-mode"
+  compile-option = "--dy-std --experimental --enable-local-mode --mock=off"
   override-compile-option = "--dy-std"
   description = "Redis 客户端"
   link-option = ""
@@ -9,7 +9,7 @@
   output-type = "dynamic"
   src-dir = ""
   target-dir = ""
-  version = "1.3.2028"
+  version = "1.3.2034"
   package-configuration = {}
   category = ["Utility", "Developer Tools"]
   license = ["Apache-2.0"]

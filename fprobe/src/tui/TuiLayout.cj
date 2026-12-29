@@ -21,14 +21,14 @@ package fountain::fprobe.tui
  * 终端总高度减去：顶部标题 1 行、底部告警 1 行、panel 上下边框 2 行、
  * 指标表行数，再留 1 行空白；剩余高度给图表。
  */
-public class TuiLayout {
+protected class TuiLayout {
     /** `f_chart.tui` 的最小高度；低于它改用单行 sparkline。 */
-    public static let MIN_CHART_HEIGHT: Int64 = 8
+    protected static let MIN_CHART_HEIGHT: Int64 = 8
 
     private static let CHROME_HEIGHT: Int64 = 5
 
     /** 指标表之下的可用高度，永不为负。 */
-    public static func innerHeight(viewportHeight: Int64, metricRows: Int64): Int64 {
+    protected static func innerHeight(viewportHeight: Int64, metricRows: Int64): Int64 {
         let available = viewportHeight - metricRows - CHROME_HEIGHT
         if (available < 0) {
             0
@@ -38,7 +38,7 @@ public class TuiLayout {
     }
 
     /** 图表高度；不足 `MIN_CHART_HEIGHT` 时返回 0，由调用方回退。 */
-    public static func chartHeight(viewportHeight: Int64, metricRows: Int64): Int64 {
+    protected static func chartHeight(viewportHeight: Int64, metricRows: Int64): Int64 {
         let inner = innerHeight(viewportHeight, metricRows)
         if (inner >= MIN_CHART_HEIGHT) {
             inner

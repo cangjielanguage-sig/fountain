@@ -17,6 +17,7 @@ package fountain::fdbm.sql
 
 import std.collection.ArrayList
 import fountain::f_data.Data
+import fountain::f_base.*
 
 /** 语句种类（设计 §8.2）。 */
 protected enum SqlKind {
@@ -73,10 +74,10 @@ protected interface SqlExpression {}
 
 /** 标识符（列名 / 表名）：保留「原文是否带引用符」，渲染时按目标方言重写。 */
 protected class Identifier <: Equatable<Identifier> {
-    public let name: String
-    public let quoted: Bool
+    protected let name: String
+    protected let quoted: Bool
 
-    public init(name: String, quoted!: Bool = false) {
+    protected init(name: String, quoted!: Bool = false) {
         this.name = name
         this.quoted = quoted
     }
@@ -86,21 +87,21 @@ protected class Identifier <: Equatable<Identifier> {
         equalsName(other.name)
     }
 
-    public func equalsName(name: String): Bool {
+    protected func equalsName(name: String): Bool {
         asciiEquals(this.name, name)
     }
 }
 
 /** `[table.]column` */
 protected class ColumnExpression <: SqlExpression {
-    public let table: ?String
-    public let column: String
+    protected let table: ?String
+    protected let column: String
     /** 列名在原文里是否带引用符。 */
-    public let quoted: Bool
+    protected let quoted: Bool
     /** 表限定名在原文里是否带引用符（与列名独立，G18）。 */
-    public let tableQuoted: Bool
+    protected let tableQuoted: Bool
 
-    public init(table: ?String, column: String, quoted!: Bool = false,
+    protected init(table: ?String, column: String, quoted!: Bool = false,
         tableQuoted!: Bool = false) {
         this.table = table
         this.column = column
@@ -111,38 +112,38 @@ protected class ColumnExpression <: SqlExpression {
 
 /** 十六进制字面量 `X'...'`：MySQL 原样下发，PostgreSQL 渲染为 bytea 的 `'\\x...'`。 */
 protected class HexLiteralExpression <: SqlExpression {
-    public let hex: String
+    protected let hex: String
 
-    public init(hex: String) {
+    protected init(hex: String) {
         this.hex = hex
     }
 }
 
 /** 字面量（数字 / 字符串 / NULL / 布尔）。 */
 protected class LiteralExpression <: SqlExpression {
-    public let data: Data
+    protected let data: Data
 
-    public init(data: Data) {
+    protected init(data: Data) {
         this.data = data
     }
 }
 
 /** `?` 占位符（index 从 0 起，按出现顺序）。 */
 protected class ParameterExpression <: SqlExpression {
-    public let index: Int64
+    protected let index: Int64
 
-    public init(index: Int64) {
+    protected init(index: Int64) {
         this.index = index
     }
 }
 
 /** 二元表达式（`and` / `or` / 比较 / 算术）。 */
 protected class BinaryExpression <: SqlExpression {
-    public let op: BinaryOp
-    public let left: SqlExpression
-    public let right: SqlExpression
+    protected let op: BinaryOp
+    protected let left: SqlExpression
+    protected let right: SqlExpression
 
-    public init(op: BinaryOp, left: SqlExpression, right: SqlExpression) {
+    protected init(op: BinaryOp, left: SqlExpression, right: SqlExpression) {
         this.op = op
         this.left = left
         this.right = right
@@ -151,11 +152,11 @@ protected class BinaryExpression <: SqlExpression {
 
 /** `[not] in (...)` */
 protected class InExpression <: SqlExpression {
-    public let operand: SqlExpression
-    public let values: Array<SqlExpression>
-    public let negated: Bool
+    protected let operand: SqlExpression
+    protected let values: Array<SqlExpression>
+    protected let negated: Bool
 
-    public init(operand: SqlExpression, values: Array<SqlExpression>, negated!: Bool = false) {
+    protected init(operand: SqlExpression, values: Array<SqlExpression>, negated!: Bool = false) {
         this.operand = operand
         this.values = values
         this.negated = negated
@@ -164,10 +165,10 @@ protected class InExpression <: SqlExpression {
 
 /** 函数调用：仅用于识别后报 `UNSUPPORTED_SQL`（本期不支持函数）。 */
 protected class FunctionExpression <: SqlExpression {
-    public let name: String
-    public let args: Array<SqlExpression>
+    protected let name: String
+    protected let args: Array<SqlExpression>
 
-    public init(name: String, args: Array<SqlExpression>) {
+    protected init(name: String, args: Array<SqlExpression>) {
         this.name = name
         this.args = args
     }
@@ -175,39 +176,39 @@ protected class FunctionExpression <: SqlExpression {
 
 /** `not <expr>`：路由层对 NOT 一律保守（无法判定时按 Unroutable）。 */
 protected class NotExpression <: SqlExpression {
-    public let operand: SqlExpression
+    protected let operand: SqlExpression
 
-    public init(operand: SqlExpression) {
+    protected init(operand: SqlExpression) {
         this.operand = operand
     }
 }
 
 /** `*`（select 列清单 / count(*) 的实参）。 */
 protected class StarExpression <: SqlExpression {
-    public init() {}
+    protected init() {}
 }
 
 /** `count(*)`（f_orm 分页的唯一聚合；其它聚合仍不支持）。 */
 protected class CountExpression <: SqlExpression {
-    public init() {}
+    protected init() {}
 }
 
 /** 表引用：`database` 缺省时由解析器补当前库（`key()` 使用）。 */
 protected class TableRef {
-    public let database: ?String
-    public let name: String
-    public let alias: ?String
+    protected let database: ?String
+    protected let name: String
+    protected let alias: ?String
     /** 表名是否带引用符。 */
-    public let quoted: Bool
+    protected let quoted: Bool
     /** 库限定名是否带引用符。 */
-    public let databaseQuoted: Bool
+    protected let databaseQuoted: Bool
     /** 别名是否带引用符。 */
-    public let aliasQuoted: Bool
+    protected let aliasQuoted: Bool
     /** `from ( <select> ) [as] alias` 的内层查询；普通表为 `None`。 */
-    public let derived: ?SelectStatement
+    protected let derived: ?SelectStatement
     private let current: String
 
-    public init(database: ?String, name: String, alias: ?String, current: String,
+    protected init(database: ?String, name: String, alias: ?String, current: String,
         quoted!: Bool = false, databaseQuoted!: Bool = false, aliasQuoted!: Bool = false,
         derived!: ?SelectStatement = None) {
         this.database = database
@@ -221,7 +222,7 @@ protected class TableRef {
     }
 
     /** `'<database>.<name>'`（补全当前库后）；别名不参与。 */
-    public func key(): String {
+    protected func key(): String {
         let db = match (database) {
             case Some(value) => value
             case None => current
@@ -229,7 +230,7 @@ protected class TableRef {
         '${db}.${name}'
     }
 
-    public func effectiveName(): String {
+    protected func effectiveName(): String {
         match (alias) {
             case Some(value) => value
             case None => name
@@ -237,7 +238,7 @@ protected class TableRef {
     }
 
     /** 语句话术里的真实表集合：派生表递归展开为内层查询的表引用。 */
-    public func collectTables(): Array<TableRef> {
+    protected func collectTables(): Array<TableRef> {
         match (derived) {
             case Some(inner) => inner.tables
             case None => [this]
@@ -245,7 +246,7 @@ protected class TableRef {
     }
 
     /** 派生表替换内层查询（参数绑定后重建 AST 用）。 */
-    public func withDerived(inner: SelectStatement): TableRef {
+    protected func withDerived(inner: SelectStatement): TableRef {
         TableRef(database, name, alias, current, quoted: quoted,
             databaseQuoted: databaseQuoted, aliasQuoted: aliasQuoted, derived: Some(inner))
     }
@@ -269,11 +270,11 @@ protected enum JoinType <: Equatable<JoinType> {
 }
 
 protected class JoinClause {
-    public let joinType: JoinType
-    public let table: TableRef
-    public let on: ?SqlExpression
+    protected let joinType: JoinType
+    protected let table: TableRef
+    protected let on: ?SqlExpression
 
-    public init(joinType: JoinType, table: TableRef, on: ?SqlExpression) {
+    protected init(joinType: JoinType, table: TableRef, on: ?SqlExpression) {
         this.joinType = joinType
         this.table = table
         this.on = on
@@ -281,18 +282,38 @@ protected class JoinClause {
 }
 
 /** ASCII 大小写不敏感的标识符比较（G19：保留原始拼写用于下推）。 */
-public func asciiEquals(left: String, right: String): Bool {
-    left.toAsciiLower() == right.toAsciiLower()
+protected func asciiEquals(left: String, right: String): Bool {
+    let leftBytes = left.unsafeBytes()
+    let rightBytes = right.unsafeBytes()
+    if (leftBytes.size != rightBytes.size) {
+        return false
+    }
+    var i: Int64 = 0
+    while (i < leftBytes.size) {
+        var a = leftBytes[i]
+        var b = rightBytes[i]
+        if (a >= 0x41 && a <= 0x5A) {
+            a += 0x20
+        }
+        if (b >= 0x41 && b <= 0x5A) {
+            b += 0x20
+        }
+        if (a != b) {
+            return false
+        }
+        i += 1
+    }
+    true
 }
 
 /** SELECT 列项。 */
 protected class SelectItem {
-    public let expression: SqlExpression
-    public let alias: ?String
+    protected let expression: SqlExpression
+    protected let alias: ?String
     /** 别名是否带引用符（G18：渲染时按方言重新加）。 */
-    public let aliasQuoted: Bool
+    protected let aliasQuoted: Bool
 
-    public init(expression: SqlExpression, alias: ?String, aliasQuoted!: Bool = false) {
+    protected init(expression: SqlExpression, alias: ?String, aliasQuoted!: Bool = false) {
         this.expression = expression
         this.alias = alias
         this.aliasQuoted = aliasQuoted
@@ -306,17 +327,17 @@ protected interface SqlStatement {
 }
 
 protected class SelectStatement <: SqlStatement {
-    public let distinct: Bool
-    public let columns: Array<SelectItem>
-    public let from: Array<TableRef>
-    public let joins: Array<JoinClause>
-    public let condition: ?SqlExpression
-    public let orderBy: Array<(SqlExpression, Bool)>   // (expr, asc)
+    protected let distinct: Bool
+    protected let columns: Array<SelectItem>
+    protected let from: Array<TableRef>
+    protected let joins: Array<JoinClause>
+    protected let condition: ?SqlExpression
+    protected let orderBy: Array<(SqlExpression, Bool)>   // (expr, asc)
     /** `limit` / `offset`：整数或 `?` 参数（绑定后为整数字面量）。 */
-    public let limit: ?SqlExpression
-    public let offset: ?SqlExpression
+    protected let limit: ?SqlExpression
+    protected let offset: ?SqlExpression
 
-    public init(distinct: Bool, columns: Array<SelectItem>, from: Array<TableRef>,
+    protected init(distinct: Bool, columns: Array<SelectItem>, from: Array<TableRef>,
         joins: Array<JoinClause>, condition: ?SqlExpression, orderBy: Array<(SqlExpression, Bool)>,
         limit: ?SqlExpression, offset: ?SqlExpression) {
         this.distinct = distinct
@@ -354,15 +375,15 @@ protected class SelectStatement <: SqlStatement {
 }
 
 protected class InsertStatement <: SqlStatement {
-    public let table: TableRef
-    public let columns: Array<Identifier>
-    public let values: Array<Array<SqlExpression>>
-    public let setPairs: Array<(Identifier, SqlExpression)>
-    public let fromSelect: ?SelectStatement
+    protected let table: TableRef
+    protected let columns: Array<Identifier>
+    protected let values: Array<Array<SqlExpression>>
+    protected let setPairs: Array<(Identifier, SqlExpression)>
+    protected let fromSelect: ?SelectStatement
     /** `returning <列>[, <列>...]`（仅 PostgreSQL 家族、单目标路由可执行）。 */
-    public let returning: Array<Identifier>
+    protected let returning: Array<Identifier>
 
-    public init(table: TableRef, columns: Array<Identifier>, values: Array<Array<SqlExpression>>,
+    protected init(table: TableRef, columns: Array<Identifier>, values: Array<Array<SqlExpression>>,
         setPairs: Array<(Identifier, SqlExpression)>, fromSelect: ?SelectStatement,
         returning!: Array<Identifier> = []) {
         this.table = table
@@ -387,12 +408,12 @@ protected class InsertStatement <: SqlStatement {
 }
 
 protected class UpdateStatement <: SqlStatement {
-    public let table: TableRef
-    public let joins: Array<JoinClause>
-    public let assignments: Array<(ColumnExpression, SqlExpression)>
-    public let condition: ?SqlExpression
+    protected let table: TableRef
+    protected let joins: Array<JoinClause>
+    protected let assignments: Array<(ColumnExpression, SqlExpression)>
+    protected let condition: ?SqlExpression
 
-    public init(table: TableRef, joins: Array<JoinClause>,
+    protected init(table: TableRef, joins: Array<JoinClause>,
         assignments: Array<(ColumnExpression, SqlExpression)>, condition: ?SqlExpression) {
         this.table = table
         this.joins = joins
@@ -419,11 +440,11 @@ protected class UpdateStatement <: SqlStatement {
 }
 
 protected class DeleteStatement <: SqlStatement {
-    public let table: TableRef
-    public let joins: Array<JoinClause>
-    public let condition: ?SqlExpression
+    protected let table: TableRef
+    protected let joins: Array<JoinClause>
+    protected let condition: ?SqlExpression
 
-    public init(table: TableRef, joins: Array<JoinClause>, condition: ?SqlExpression) {
+    protected init(table: TableRef, joins: Array<JoinClause>, condition: ?SqlExpression) {
         this.table = table
         this.joins = joins
         this.condition = condition
@@ -463,11 +484,11 @@ protected enum ShowKind <: Equatable<ShowKind> {
 }
 
 protected class ShowStatement <: SqlStatement {
-    public let showKind: ShowKind
-    public let database: ?String
-    public let like: ?String
+    protected let showKind: ShowKind
+    protected let database: ?String
+    protected let like: ?String
 
-    public init(showKind: ShowKind, database: ?String, like: ?String) {
+    protected init(showKind: ShowKind, database: ?String, like: ?String) {
         this.showKind = showKind
         this.database = database
         this.like = like
@@ -487,10 +508,10 @@ protected class ShowStatement <: SqlStatement {
 }
 
 protected class DdlStatement <: SqlStatement {
-    public let sql: String
-    public let table: ?TableRef
+    protected let sql: String
+    protected let table: ?TableRef
 
-    public init(sql: String, table: ?TableRef) {
+    protected init(sql: String, table: ?TableRef) {
         this.sql = sql
         this.table = table
     }
@@ -512,10 +533,10 @@ protected class DdlStatement <: SqlStatement {
 }
 
 protected class ExportStatement <: SqlStatement {
-    public let key: String
-    public let value: String
+    protected let key: String
+    protected let value: String
 
-    public init(key: String, value: String) {
+    protected init(key: String, value: String) {
         this.key = key
         this.value = value
     }
@@ -553,11 +574,11 @@ protected enum SessionCtlVerb <: Equatable<SessionCtlVerb> {
 }
 
 protected class SessionCtlStatement <: SqlStatement {
-    public let verb: SessionCtlVerb
-    public let savepoint: ?String
-    public let sql: String
+    protected let verb: SessionCtlVerb
+    protected let savepoint: ?String
+    protected let sql: String
 
-    public init(verb: SessionCtlVerb, savepoint: ?String, sql: String) {
+    protected init(verb: SessionCtlVerb, savepoint: ?String, sql: String) {
         this.verb = verb
         this.savepoint = savepoint
         this.sql = sql

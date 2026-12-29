@@ -51,8 +51,10 @@ private class FakeSender <: ReportSender {
     }
 }
 
-private func draftWith(): ReportDraft {
-    ReportDraft("fprobe 报告", "文本摘要", "<html>摘要</html>")
+private class TestDraftProvider <: ReportDraftProvider {
+    public exclave func draft(): ReportDraft @ local! {
+        ReportDraft("fprobe 报告", "文本摘要", "<html>摘要</html>")
+    }
 }
 
 /** 15.5：CRON 为空不注册、非法 CRON 启动失败、runOnce 只发送正文。 */
@@ -61,7 +63,7 @@ public class ReportJob_test {
     @TestCase
     public func emptyCronDoesNotRegister(): Unit {
         let scheduler = FakeScheduler()
-        let job = ReportJob({=> draftWith()}, FakeSender(), scheduler,
+        let job = ReportJob(TestDraftProvider(), FakeSender(), scheduler,
             "   ", receivers: ["ops@example.com"])
 
         @Assert(!job.register())
@@ -71,7 +73,7 @@ public class ReportJob_test {
     @TestCase
     public func invalidCronFailsAtStartup(): Unit {
         let scheduler = FakeScheduler()
-        let job = ReportJob({=> draftWith()}, FakeSender(), scheduler,
+        let job = ReportJob(TestDraftProvider(), FakeSender(), scheduler,
             "bogus cron", receivers: ["ops@example.com"])
         var caught = false
         try {
@@ -88,7 +90,7 @@ public class ReportJob_test {
     @TestCase
     public func registerSchedulesCronOnce(): Unit {
         let scheduler = FakeScheduler()
-        let job = ReportJob({=> draftWith()}, FakeSender(), scheduler,
+        let job = ReportJob(TestDraftProvider(), FakeSender(), scheduler,
             "0 0 2 * * * *", receivers: ["ops@example.com"])
 
         @Assert(job.register())
@@ -100,7 +102,7 @@ public class ReportJob_test {
     @TestCase
     public func runOnceSendsReportWithoutAttachments(): Unit {
         let sender = FakeSender()
-        let job = ReportJob({=> draftWith()}, sender, FakeScheduler(),
+        let job = ReportJob(TestDraftProvider(), sender, FakeScheduler(),
             "0 0 2 * * * *", receivers: ["ops@example.com"])
 
         job.runOnce()
@@ -117,7 +119,7 @@ public class ReportJob_test {
         let sender = FakeSender()
         sender.fail = true
         let errors = ArrayList<String>()
-        let job = ReportJob({=> draftWith()}, sender, FakeScheduler(),
+        let job = ReportJob(TestDraftProvider(), sender, FakeScheduler(),
             "0 0 2 * * * *", receivers: ["ops@example.com"],
             logError: {message => errors.add(message)})
 

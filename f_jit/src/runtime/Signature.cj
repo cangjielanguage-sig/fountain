@@ -15,16 +15,10 @@ limitations under the License.
 */
 package fountain::f_jit.runtime
 
-import std.collection.ArrayList
-import std.collection.HashMap
-import std.math.numeric.Decimal
-import std.time.DateTime
 import std.reflect.FunctionTypeInfo
-import std.reflect.TypeInfo
 import fountain::f_jit.base.LocalType
 import fountain::f_jit.base.SignatureRegistry
 import fountain::f_jit.base.TypeNames
-import fountain::f_jit.bytecode.ConstMapKey
 
 /**
  * 宿主闭包签名编码（m2 §1/§4）—— 参数 LocalType 序列 + 返回 LocalType。
@@ -86,15 +80,17 @@ public class SignatureDescriptor {
 /**
  * 宿主闭包验签（m2 §4）—— **纯静态工具类**：只有静态函数，无实例、无构造、无状态。
  *
- * 判定面 = 一次 `is (T1..Tn) -> R` 的等价实现：
+ * 判定面 = 函数类型子类型：
  *
  * ```
  * 函数类型子类型：(U1..Un) -> S <: (T1..Tn) -> R  ⇔  ∀i. Ti <: Ui  ∧  S <: R
  * ```
  *
- * 参数侧逐位独立（逆变）、返回侧独立（协变），故「元数 ∥ 逐位 ∥ 返回」的合取与单次整体判定
- * 结果逐位一致；实现之所以不能直接写 `is (T1..Tn) -> R`，是因为 Cangjie 的 `is` 要求静态
- * 类型，而 `T/R` 是运行期描述符数据。
+ * 参数侧逐位独立（逆变）、返回侧独立（协变），故「元数 ∥ 逐位 ∥ 返回」的合取与整体判定
+ * 结果逐位一致。**实现**：当前 SDK 下对函数值写 `is (Nothing) -> Any` / `is (Nothing) -> Int64`
+ * 等运行期判定会把合法闭包误判为 false（含值返回与 `Any` 位置的函数类型 `is` 语义不可靠），
+ * 故验签经 `FunctionTypeInfo.of` 取真实形参/返回类型名，再按「形参逆变、返回协变」比对，
+ * 不依赖运行期函数类型 `is`。
  *
  * **支持面**：元数 0–2（M2 宿主回调的交付面）。>2 ⇒ `None`（由 Marshal 转 19），
  * 不进入「验签通过、转发才失败」的分裂状态。
@@ -105,8 +101,8 @@ public class SignatureVerifier {
     /**
      * **反射验签**：用 `FunctionTypeInfo` 取出宿主函数值的真实签名，与声明逐位比对。
      *
-     * 与 `verify` 的区别：`verify` 走「元数 ∥ 逐位 ∥ 返回」的分步核对且只覆盖 0–2 元、
-     * 14 位置不校验具体类；本函数元数不受限，且 14 位置按类名逐字比对（GAP-04/05）。
+     * 与 `verify` 的区别：`verify` 只覆盖 0–2 元、14 位置不校验具体类、形参额外放行 `Any`
+     * 宽类型；本函数元数不受限，且 14 位置按类名逐字比对（GAP-04/05）。
      */
     public static func verifyReflective(value: Any, declared: SignatureDescriptor):
         ?SignatureDescriptor {
@@ -171,166 +167,53 @@ public class SignatureVerifier {
             return None
         }
         let n = declared.params.size
-        if (!SignatureVerifier.arityMatches(value, n)) {
+        if (n > 2) {
+            return None
+        }
+        let ti = try {
+            FunctionTypeInfo.of(value)
+        } catch (e: Exception) {
+            return None
+        }
+        if (Int64(ti.parameters.size) != n) {
             return None
         }
         var i = 0
         while (i < n) {
-            if (!SignatureVerifier.paramMatches(value, n, i, declared.params[i])) {
+            if (!SignatureVerifier.verifyParamMatches(ti.parameters[i].name, declared.params[i])) {
                 return None
             }
             i = i + 1
         }
-        if (!SignatureVerifier.returnMatches(value, n, declared.ret)) {
+        if (!SignatureVerifier.verifyRetMatches(ti.returnType.name, declared.ret)) {
             return None
         }
         SignatureDescriptor(declared.params, declared.ret)
     }
 
-    /** 元数判定（同时排除非函数值）：`is (Nothing×n) -> Any` 只约束「是 n 元函数」。 */
-    private static func arityMatches(value: Any, n: Int64): Bool {
-        match (n) {
-            case 0 => value is () -> Any
-            case 1 => value is (Nothing) -> Any
-            case 2 => value is (Nothing, Nothing) -> Any
-            case _ => false
-        }
-    }
-
-    /** 第 i 位的逆变判定；其余位用 `Nothing`（bottom）消去约束。 */
-    private static func paramMatches(value: Any, n: Int64, i: Int64, code: UInt16): Bool {
+    /**
+     * 旧式验签的实参逆变判定：`Any` 形参接受任意声明；14 位置不校验具体类（与旧 `paramMatches`
+     * 口径一致）；其余按类型名 → 码精确比对。
+     */
+    private static func verifyParamMatches(actualName: String, code: UInt16): Bool {
         if (code == LocalType.HOST_OBJECT) {
-            // 14 的具体类由声明侧静态知识承载（不进描述符），此处只要求是函数值。
             return true
         }
-        if (n == 1) {
-            return SignatureVerifier.pos1(value, code)
+        if (actualName == 'Any') {
+            return true
         }
-        if (i == 0) {
-            return SignatureVerifier.pos2a(value, code)
-        }
-        SignatureVerifier.pos2b(value, code)
+        TypeNames.codeOf(actualName) == code
     }
 
-    /** 返回协变判定（R 取具体非函数类型，天然拒绝高阶返回）。 */
-    private static func returnMatches(value: Any, n: Int64, ret: UInt16): Bool {
-        if (n == 0) {
-            return SignatureVerifier.ret0(value, ret)
+    /** 旧式验签的返回协变判定：`Nothing` 返回放行；`Any` 返回不放行；其余按类型名 → 码比对。 */
+    private static func verifyRetMatches(actualName: String, code: UInt16): Bool {
+        if (actualName == 'Nothing') {
+            return true
         }
-        if (n == 1) {
-            return SignatureVerifier.ret1(value, ret)
+        if (actualName == 'Any') {
+            return false
         }
-        SignatureVerifier.ret2(value, ret)
-    }
-
-    // ---- 逐位判定表（元数 × 位置 × LocalType）----
-
-    private static func pos1(value: Any, code: UInt16): Bool {
-        match (code) {
-            case 0u16 => value is (Int64) -> Any
-            case 1u16 => value is (Float64) -> Any
-            case 2u16 => value is (Bool) -> Any
-            case 3u16 => value is (Unit) -> Any
-            case 4u16 => value is (String) -> Any
-            case 5u16 => value is (Decimal) -> Any
-            case 6u16 => value is (DateTime) -> Any
-            case 7u16 => value is (Duration) -> Any
-            case 8u16 => value is (Range<Int64>) -> Any
-            case 10u16 => value is (ArrayList<Any>) -> Any
-            case 11u16 => value is (HashMap<ConstMapKey, Any>) -> Any
-            case 14u16 => true
-            case _ => false
-        }
-    }
-
-    private static func pos2a(value: Any, code: UInt16): Bool {
-        match (code) {
-            case 0u16 => value is (Int64, Nothing) -> Any
-            case 1u16 => value is (Float64, Nothing) -> Any
-            case 2u16 => value is (Bool, Nothing) -> Any
-            case 3u16 => value is (Unit, Nothing) -> Any
-            case 4u16 => value is (String, Nothing) -> Any
-            case 5u16 => value is (Decimal, Nothing) -> Any
-            case 6u16 => value is (DateTime, Nothing) -> Any
-            case 7u16 => value is (Duration, Nothing) -> Any
-            case 8u16 => value is (Range<Int64>, Nothing) -> Any
-            case 10u16 => value is (ArrayList<Any>, Nothing) -> Any
-            case 11u16 => value is (HashMap<ConstMapKey, Any>, Nothing) -> Any
-            case 14u16 => true
-            case _ => false
-        }
-    }
-
-    private static func pos2b(value: Any, code: UInt16): Bool {
-        match (code) {
-            case 0u16 => value is (Nothing, Int64) -> Any
-            case 1u16 => value is (Nothing, Float64) -> Any
-            case 2u16 => value is (Nothing, Bool) -> Any
-            case 3u16 => value is (Nothing, Unit) -> Any
-            case 4u16 => value is (Nothing, String) -> Any
-            case 5u16 => value is (Nothing, Decimal) -> Any
-            case 6u16 => value is (Nothing, DateTime) -> Any
-            case 7u16 => value is (Nothing, Duration) -> Any
-            case 8u16 => value is (Nothing, Range<Int64>) -> Any
-            case 10u16 => value is (Nothing, ArrayList<Any>) -> Any
-            case 11u16 => value is (Nothing, HashMap<ConstMapKey, Any>) -> Any
-            case 14u16 => true
-            case _ => false
-        }
-    }
-
-    private static func ret0(value: Any, ret: UInt16): Bool {
-        match (ret) {
-            case 0u16 => value is () -> Int64
-            case 1u16 => value is () -> Float64
-            case 2u16 => value is () -> Bool
-            case 3u16 => value is () -> Unit
-            case 4u16 => value is () -> String
-            case 5u16 => value is () -> Decimal
-            case 6u16 => value is () -> DateTime
-            case 7u16 => value is () -> Duration
-            case 8u16 => value is () -> Range<Int64>
-            case 10u16 => value is () -> ArrayList<Any>
-            case 11u16 => value is () -> HashMap<ConstMapKey, Any>
-            case 14u16 => value is () -> Object
-            case _ => false
-        }
-    }
-
-    private static func ret1(value: Any, ret: UInt16): Bool {
-        match (ret) {
-            case 0u16 => value is (Nothing) -> Int64
-            case 1u16 => value is (Nothing) -> Float64
-            case 2u16 => value is (Nothing) -> Bool
-            case 3u16 => value is (Nothing) -> Unit
-            case 4u16 => value is (Nothing) -> String
-            case 5u16 => value is (Nothing) -> Decimal
-            case 6u16 => value is (Nothing) -> DateTime
-            case 7u16 => value is (Nothing) -> Duration
-            case 8u16 => value is (Nothing) -> Range<Int64>
-            case 10u16 => value is (Nothing) -> ArrayList<Any>
-            case 11u16 => value is (Nothing) -> HashMap<ConstMapKey, Any>
-            case 14u16 => value is (Nothing) -> Object
-            case _ => false
-        }
-    }
-
-    private static func ret2(value: Any, ret: UInt16): Bool {
-        match (ret) {
-            case 0u16 => value is (Nothing, Nothing) -> Int64
-            case 1u16 => value is (Nothing, Nothing) -> Float64
-            case 2u16 => value is (Nothing, Nothing) -> Bool
-            case 3u16 => value is (Nothing, Nothing) -> Unit
-            case 4u16 => value is (Nothing, Nothing) -> String
-            case 5u16 => value is (Nothing, Nothing) -> Decimal
-            case 6u16 => value is (Nothing, Nothing) -> DateTime
-            case 7u16 => value is (Nothing, Nothing) -> Duration
-            case 8u16 => value is (Nothing, Nothing) -> Range<Int64>
-            case 10u16 => value is (Nothing, Nothing) -> ArrayList<Any>
-            case 11u16 => value is (Nothing, Nothing) -> HashMap<ConstMapKey, Any>
-            case 14u16 => value is (Nothing, Nothing) -> Object
-            case _ => false
-        }
+        TypeNames.codeOf(actualName) == code
     }
 
     /**

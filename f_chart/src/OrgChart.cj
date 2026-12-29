@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.StringGenerator
 import std.collection.ArrayList
 import fountain::f_data.json.*
 import fountain::f_svg.{SvgBuilder, SvgViewBox, formatSvgNumber}
@@ -121,7 +122,7 @@ public class OrgChart <: Chart {
             throw chartInvalidValue("nodes", "必须恰好有一个根节点")
         }
         let rootNode = roots[0]
-        let nodeArrayValue = nodes.toArray()
+        let nodeArrayValue = nodes.unsafeData()
         orgLayout(nodeArrayValue, rootNode, nodeWidth, nodeHeight, levelGap, layout == "horizontal")
 
         let frame = ChartFrame(config, false, 0.0, 0.0)
@@ -157,7 +158,7 @@ public class OrgChart <: Chart {
                     let endX = child.x
                     let endY = child.y + nodeHeight / 2.0
                     let midX = (startX + endX) / 2.0
-                    "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
+                        "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
                         " H ${formatSvgNumber(midX)} V ${formatSvgNumber(endY)}" +
                         " H ${formatSvgNumber(endX)}"
                 } else {
@@ -166,7 +167,7 @@ public class OrgChart <: Chart {
                     let endX = child.x + nodeWidth / 2.0
                     let endY = child.y
                     let midY = (startY + endY) / 2.0
-                    "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
+                        "M ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
                         " V ${formatSvgNumber(midY)} H ${formatSvgNumber(endX)}" +
                         " V ${formatSvgNumber(endY)}"
                 }
@@ -268,7 +269,7 @@ internal func orgFitLabel(text: String, maxWidth: Float64, fontSize: Float64): S
         return text
     }
     let ellipsisWidth = chartTextWidth("…", fontSize)
-    var result = ""
+    let result = StringGenerator()
     var width = 0.0
     for (rune in text.runes()) {
         let charWidth = if (rune.position() >= 0x2E80) {
@@ -279,8 +280,9 @@ internal func orgFitLabel(text: String, maxWidth: Float64, fontSize: Float64): S
         if (width + charWidth + ellipsisWidth > maxWidth) {
             break
         }
-        result += rune.toString()
+        result.append(rune)
         width += charWidth
     }
-    result + "…"
+    result.append("…")
+    result.toString()
 }

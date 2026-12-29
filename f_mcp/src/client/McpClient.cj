@@ -15,6 +15,8 @@ limitations under the License.
  */
 package fountain::f_mcp.client
 
+import fountain::f_base.UnsafeBytes
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap}
 import std.io.*
 import std.process.*
@@ -303,9 +305,7 @@ public class McpClient {
         var rounds = 0
         while (rounds < 100 && all.size < 1000) {
             let page = listTools(cursor: cursor)
-            for (tool in page.tools) {
-                all.add(tool)
-            }
+            all.add(all: page.tools)
             cursor = page.nextCursor
             if (cursor.isNone()) {
                 break
@@ -315,7 +315,7 @@ public class McpClient {
         if (cursor.isSome()) {
             throw McpException(McpProtocol.INTERNAL_ERROR, 'tools/list pagination exceeded 100 pages')
         }
-        all.toArray()
+        all.unsafeData()
     }
 
     public func callTool(name: String, arguments!: JsonValue = JsonObject()): McpCallToolResult {

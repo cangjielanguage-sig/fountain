@@ -41,7 +41,7 @@ protected class ExecutorDispatcher {
     private let exportExecutor: ExportExecutor
     private let catalog: ?LogicalCatalog
 
-    public init(router: PartitionRouter, globals: GlobalTableRouter, resources: NodeAccessor,
+    protected init(router: PartitionRouter, globals: GlobalTableRouter, resources: NodeAccessor,
         idmaker: IdMakerConfig, sequenceDatabase: String,
         customIdGenerators: HashMap<String, IdGenerator>, bootScript: ?BootScriptWriter,
         catalog!: ?LogicalCatalog = None) {
@@ -75,7 +75,7 @@ protected class ExecutorDispatcher {
         }
     }
 
-    public func execute(session: DbdSession, sql: String, params: Array<DataAny>): ExecutionOutcome {
+    protected func execute(session: DbdSession, sql: String, params: Array<DataAny>): ExecutionOutcome {
         let parsed = SqlParser.parse(sql, session.database)
         let statement = ParameterBinder.bind(parsed, params)
         ensureKnownLogicalDatabase(session, statement)

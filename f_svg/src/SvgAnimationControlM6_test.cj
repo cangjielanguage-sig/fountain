@@ -77,8 +77,8 @@ public class SvgAnimationControlM6_test {
     @TestCase
     public func indefiniteBegin(): Unit {
         let document = this.parse(
-            "<rect id=\"r\" x=\"0\"><animate id=\"a\" attributeName=\"x\" values=\"0;10\" " +
-            "dur=\"10s\" begin=\"indefinite\"/></rect>"
+                "<rect id=\"r\" x=\"0\"><animate id=\"a\" attributeName=\"x\" values=\"0;10\" " +
+                "dur=\"10s\" begin=\"indefinite\"/></rect>"
         )
         let timeline = SvgTimeline(document)
         timeline.setCurrentTime(50.0)
@@ -92,8 +92,8 @@ public class SvgAnimationControlM6_test {
     @TestCase
     public func fireEvent(): Unit {
         let document = this.parse(
-            "<rect id=\"r\" x=\"0\"><animate id=\"a\" attributeName=\"x\" values=\"0;10\" " +
-            "dur=\"10s\" begin=\"click; mouseover\" end=\"mouseout\" fill=\"freeze\"/></rect>"
+                "<rect id=\"r\" x=\"0\"><animate id=\"a\" attributeName=\"x\" values=\"0;10\" " +
+                "dur=\"10s\" begin=\"click; mouseover\" end=\"mouseout\" fill=\"freeze\"/></rect>"
         )
         let timeline = SvgTimeline(document)
         timeline.setCurrentTime(2.0)
@@ -107,8 +107,8 @@ public class SvgAnimationControlM6_test {
         @Assert(this.xOf(timeline.sample(8.0), "r") == "10")
 
         let access = this.parse(
-            "<rect id=\"r\" x=\"0\"><animate id=\"a\" attributeName=\"x\" values=\"0;10\" " +
-            "dur=\"10s\" begin=\"accessKey(k); wallclock(2020)\"/></rect>"
+                "<rect id=\"r\" x=\"0\"><animate id=\"a\" attributeName=\"x\" values=\"0;10\" " +
+                "dur=\"10s\" begin=\"accessKey(k); wallclock(2020)\"/></rect>"
         )
         let second = SvgTimeline(access)
         second.fireEvent("a", "accessKey(k)")
@@ -120,8 +120,8 @@ public class SvgAnimationControlM6_test {
     @TestCase
     public func explicitEnd(): Unit {
         let document = this.parse(
-            "<rect id=\"r\" x=\"0\"><animate id=\"a\" attributeName=\"x\" values=\"0;100\" " +
-            "dur=\"10s\" begin=\"0s\" fill=\"freeze\"/></rect>"
+                "<rect id=\"r\" x=\"0\"><animate id=\"a\" attributeName=\"x\" values=\"0;100\" " +
+                "dur=\"10s\" begin=\"0s\" fill=\"freeze\"/></rect>"
         )
         let timeline = SvgTimeline(document)
         @Assert(this.xOf(timeline.sample(5.0), "r") == "50")
@@ -134,9 +134,9 @@ public class SvgAnimationControlM6_test {
     @TestCase
     public func attributeTypeCss(): Unit {
         let document = this.parse(
-            "<rect id=\"r\" style=\"stroke: green; fill: red\">" +
-            "<animate attributeName=\"fill\" values=\"red;blue\" dur=\"10s\" begin=\"0s\" " +
-            "attributeType=\"CSS\"/></rect>"
+                "<rect id=\"r\" style=\"stroke: green; fill: red\">" +
+                "<animate attributeName=\"fill\" values=\"red;blue\" dur=\"10s\" begin=\"0s\" " +
+                "attributeType=\"CSS\"/></rect>"
         )
         let snapshot = SvgTimeline(document).sample(9.9)
         let target = snapshot.elementById("r") ?? throw invalidValue("missing")
@@ -153,21 +153,21 @@ public class SvgAnimationControlM6_test {
     @TestCase
     public func minMax(): Unit {
         let document = this.parse(
-            "<rect id=\"r\" x=\"0\"><animate attributeName=\"x\" values=\"0;100\" dur=\"10s\" " +
-            "begin=\"0s\" max=\"2s\" fill=\"freeze\"/></rect>"
+                "<rect id=\"r\" x=\"0\"><animate attributeName=\"x\" values=\"0;100\" dur=\"10s\" " +
+                "begin=\"0s\" max=\"2s\" fill=\"freeze\"/></rect>"
         )
         @Assert(this.xOf(SvgTimeline(document).sample(5.0), "r") == "100")
 
         let extended = this.parse(
-            "<rect id=\"r\" x=\"0\"><animate attributeName=\"x\" values=\"0;100\" dur=\"10s\" " +
-            "begin=\"0s\" min=\"15s\"/></rect>"
+                "<rect id=\"r\" x=\"0\"><animate attributeName=\"x\" values=\"0;100\" dur=\"10s\" " +
+                "begin=\"0s\" min=\"15s\"/></rect>"
         )
         let extendedTimeline = SvgTimeline(extended)
         @Assert(this.xOf(extendedTimeline.sample(12.0), "r") == "100")
 
         let invalid = this.parse(
-            "<rect id=\"r\" x=\"0\"><animate attributeName=\"x\" values=\"0;100\" dur=\"10s\" " +
-            "begin=\"0s\" min=\"20s\" max=\"5s\"/></rect>"
+                "<rect id=\"r\" x=\"0\"><animate attributeName=\"x\" values=\"0;100\" dur=\"10s\" " +
+                "begin=\"0s\" min=\"20s\" max=\"5s\"/></rect>"
         )
         let timeline = SvgTimeline(invalid)
         @Assert(this.xOf(timeline.sample(12.0), "r") == "0")
@@ -184,8 +184,8 @@ public class SvgAnimationControlM6_test {
     @TestCase
     public func discard(): Unit {
         let document = this.parse(
-            "<rect id=\"r\" x=\"0\" width=\"10\" height=\"10\"/>" +
-            "<discard begin=\"5s\" dur=\"1s\" href=\"#r\"/>"
+                "<rect id=\"r\" x=\"0\" width=\"10\" height=\"10\"/>" +
+                "<discard begin=\"5s\" dur=\"1s\" href=\"#r\"/>"
         )
         let timeline = SvgTimeline(document)
         @Assert(timeline.sample(4.5).elementById("r").isSome())
@@ -197,8 +197,8 @@ public class SvgAnimationControlM6_test {
     @TestCase
     public func attributeTypeInvalid(): Unit {
         let document = this.parse(
-            "<rect id=\"r\" x=\"0\"><animate attributeName=\"x\" values=\"0;100\" " +
-            "dur=\"10s\" begin=\"0s\" attributeType=\"AUTO\"/></rect>"
+                "<rect id=\"r\" x=\"0\"><animate attributeName=\"x\" values=\"0;100\" " +
+                "dur=\"10s\" begin=\"0s\" attributeType=\"AUTO\"/></rect>"
         )
         let timeline = SvgTimeline(document)
         let snapshot = timeline.sample(9.0)
@@ -217,9 +217,9 @@ public class SvgAnimationControlM6_test {
     @TestCase
     public func nestedDiscardWarns(): Unit {
         let document = this.parse(
-            "<rect id=\"r\" x=\"0\" width=\"10\" height=\"10\"/>" +
-            "<discard begin=\"1s\" dur=\"1s\" href=\"#r\">" +
-            "<discard begin=\"1s\" dur=\"1s\" href=\"#r\"/></discard>"
+                "<rect id=\"r\" x=\"0\" width=\"10\" height=\"10\"/>" +
+                "<discard begin=\"1s\" dur=\"1s\" href=\"#r\">" +
+                "<discard begin=\"1s\" dur=\"1s\" href=\"#r\"/></discard>"
         )
         let timeline = SvgTimeline(document)
         let snapshot = timeline.sample(2.5)

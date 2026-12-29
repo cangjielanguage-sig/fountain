@@ -238,7 +238,7 @@ private func svgSplitFeatureEntries(text: String): Array<String> {
     if (tail.size > 0) {
         result.add(tail)
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 /** 解析单条 `"tag" 0|1|on|off`；非法返回 None 并 warning。 */

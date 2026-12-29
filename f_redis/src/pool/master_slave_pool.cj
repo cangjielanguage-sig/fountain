@@ -16,9 +16,10 @@ limitations under the License.
 package fountain::f_redis.pool
 
 import std.collection.{ArrayList, HashMap}
-import fountain::f_base.ExtendThreadLocal
+import fountain::f_base.{ExtendThreadLocal, UnsafeData}
 import std.sync.*
 import std.time.*
+import fountain::f_log.*
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.{ConnectionException, PoolExhaustedException, RedisErrorException, UnavailableNodeException}
@@ -60,6 +61,8 @@ protected class ActiveSnapshot {
  * 主从池：只为当前 active 节点建普通池；从节点池在首次读分流时懒建。
  */
 public class MasterSlavePool <: UnavailableSwitch {
+    private static let log = LoggerFactory.getLogger('fountain::f_redis.pool')
+    private static let DEL_KEYS_BATCH_SIZE: Int64 = 1000
     private let state: AtomicReference<ActiveSnapshot>
     private let hosts: HashMap<String, MasterSlave>
     private let configs: HashMap<String, EndpointConfig>
@@ -148,6 +151,7 @@ public class MasterSlavePool <: UnavailableSwitch {
             }
         }
         this.replicaOrder = order
+        log.debug{"master-slave pool created: active=${firstKey}, replicas=${slaves.size}"}
     }
 
     private func buildPool(cfg: EndpointConfig): ClientPool {
@@ -185,6 +189,7 @@ public class MasterSlavePool <: UnavailableSwitch {
                     return existing
                 case None =>
                     replicaPools[rk] = built
+                    log.debug{"replica pool created in master-slave pool: ${rk}"}
                     return built
             }
         }
@@ -313,7 +318,14 @@ public class MasterSlavePool <: UnavailableSwitch {
             if (peer != activeNode()) {
                 throw RedisErrorException("unknown or non-active node in master-slave group: " + peer)
             }
-            primaryDown.store(unavailable)
+            if (primaryDown.load() != unavailable) {
+                primaryDown.store(unavailable)
+                if (unavailable) {
+                    log.warn{"node ${peer} marked unavailable in master-slave pool"}
+                } else {
+                    log.debug{"node ${peer} restored in master-slave pool"}
+                }
+            }
         }
     }
 
@@ -339,6 +351,7 @@ public class MasterSlavePool <: UnavailableSwitch {
                 case Some(c) => c
                 case None => throw RedisErrorException("unknown node in master-slave group: " + key)
             }
+            let oldActive = activeNode()
             let next = buildPool(cfg)
             var previous: ?ClientPool = None
             var staleReplica: ?ClientPool = None
@@ -371,6 +384,7 @@ public class MasterSlavePool <: UnavailableSwitch {
                 accepted = true
             }
             if (accepted) {
+                log.debug{"master-slave active switched ${oldActive} -> ${key}"}
                 match (staleReplica) {
                     case Some(p) => p.close()
                     case None => ()
@@ -458,6 +472,42 @@ public class MasterSlavePool <: UnavailableSwitch {
         }
     }
 
+    /**
+     * 按 pattern 扫描删除：仅在 active 主连接上循环 SCAN，每页键按 1000 键上限分批 DEL，
+     * 每批成功后记录写键（读己之写）；返回实际删除键数。
+     */
+    public func delKeys(scanSize: Int64, pattern: String): Int64 {
+        if (scanSize <= 0) {
+            throw RedisErrorException("scanSize must be positive")
+        }
+        let (node, client) = borrow()
+        try {
+            var deleted: Int64 = 0
+            var cursor: Int64 = 0
+            while (true) {
+                let (next, keys) = client.scan(cursor, matchCmdPattern: Some(pattern), count: Some(scanSize))
+                let rawKeys = keys.unsafeData()
+                var offset: Int64 = 0
+                while (offset < rawKeys.size) {
+                    let end = if (offset + DEL_KEYS_BATCH_SIZE < rawKeys.size) { offset + DEL_KEYS_BATCH_SIZE } else { rawKeys.size }
+                    let batch = rawKeys[offset..end]
+                    deleted += client.del(batch)
+                    markWriteKeys(batch)
+                    offset = end
+                }
+                cursor = next
+                if (cursor == 0) {
+                    break
+                }
+            }
+            release(node, client)
+            return deleted
+        } catch (e: Exception) {
+            releaseAfterFailure(node, client)
+            throw e
+        }
+    }
+
     public func isClosed(): Bool {
         return closed.load()
     }
@@ -485,5 +535,6 @@ public class MasterSlavePool <: UnavailableSwitch {
         for (rp in replicas) {
             rp.close()
         }
+        log.debug{"master-slave pool closed (last active=${st.key})"}
     }
 }

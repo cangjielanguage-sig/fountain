@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_jit.bytecode
 
 import std.collection.ArrayList
+import fountain::f_base.StringGenerator
 import fountain::f_jit.base.Version
 import fountain::f_util.Crc32
 
@@ -231,11 +232,7 @@ public class FbcReader {
         // （`optimize-compile-hotpath`）。
         let n = raw.size - off
         let payload = Array<UInt8>(n, repeat: 0u8)
-        var i = 0
-        while (i < n) {
-            payload[i] = raw[off + i]
-            i = i + 1
-        }
+        raw.copyTo(payload, off, 0, n)
         let actual = Crc32.isoHdlc.compute(payload)
         if (actual != h.crc32) {
             rejectFormat('crc32 不符: 声明 0x${hexOf32(h.crc32)}, 实算 0x${hexOf32(actual)}（§11.6）')
@@ -432,17 +429,15 @@ internal func sliceOf(raw: Array<UInt8>, off: Int64, len: Int64): Array<UInt8> {
         rejectFormat('段越界: off=${off}, len=${len}, raw=${raw.size}')
     }
     let out = Array<UInt8>(len, repeat: 0u8)
-    for (i in 0..len) {
-        out[i] = raw[off + i]
-    }
+    raw.copyTo(out, off, 0, len)
     out
 }
 
 /** 32 位十六进制（诊断文本用）。 */
 internal func hexOf32(v: UInt32): String {
-    var out = ''
+    let out = StringGenerator()
     for (i in 0..4) {
-        out = out + hex2(UInt8((v >> (8 * (3 - i))) & 0xFFu32))
+        out.append(hex2(UInt8((v >> (8 * (3 - i))) & 0xFFu32)))
     }
-    out
+    out.toString()
 }

@@ -15,6 +15,7 @@ limitations under the License.
  */
 package fountain::f_data.base
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.collection.concurrent.ConcurrentHashMap
 import std.reflect.ClassTypeInfo
@@ -72,6 +73,6 @@ public class DataTypeRegistry {
         for ((name, creator) in creators) {
             list.add((name, creator))
         }
-        list.toArray()
+        list.unsafeData()
     }
 }

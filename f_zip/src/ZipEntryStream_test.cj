@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_zip
 
+import fountain::f_base.UnsafeBytes
 import std.io.OutputStream
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -31,7 +32,7 @@ import fountain::f_util.crc32
 @Test
 public class ZipEntryStream_test {
     private static func text(value: String): Array<Byte> {
-        value.toArray()
+        value.unsafeBytes()
     }
 
     private static func build(writer: (ZipWriter) -> Unit, capacity!: Int64 = 64 * 1024): Array<Byte> {

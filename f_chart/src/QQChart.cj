@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -155,9 +156,7 @@ public class QQChart <: Chart {
 
     private func sortValues(values: Array<Float64>): Array<Float64> {
         let sorted = ArrayList<Float64>()
-        for (value in values) {
-            sorted.add(value)
-        }
+            sorted.add(all: values)
         for (i in 1..sorted.size) {
             var j = i
             while (j > 0 && sorted[j] < sorted[j - 1]) {
@@ -205,7 +204,7 @@ internal func qqTheoryQuantiles(count: Int64, distribution: String): Array<Float
         }
         quantiles.add(value)
     }
-    quantiles.toArray()
+    quantiles.unsafeData()
 }
 
 /** 标准正态分位数（Acklam 有理逼近）。 */

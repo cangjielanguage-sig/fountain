@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_jit.compiler
 
 import fountain::f_base.UnsafeBytes
+import fountain::f_base.StringGenerator
 import fountain::f_jit.bytecode.OpInfo
 
 /**
@@ -35,43 +36,43 @@ internal class CodeDump {
     /** 逐行反汇编；未知 opcode 记为 `RSVD(op)`（保持行数与指令数一致）。 */
     public static func dump(code: Array<UInt8>): String {
         let table = OpInfo.OPCODE_TABLE
-        var out = ''
+        let out = StringGenerator()
         var p = 0
         while (p < code.size) {
             let op = code[p]
             let info = table[Int64(op)]
-            if (p > 0) {
-                out = out + '\n'
+            if (out.size > 0) {
+                out.append(r'\n')
             }
-            out = out + pad4(p) + ': ' + mnemonicOf(info.name, info.cat) + operandsOf(code, p, info)
+            out.append(pad4(p)).append(": ").append(mnemonicOf(info.name, info.cat)).append(operandsOf(code, p, info))
             p = p + info.len
         }
-        out
+        out.toString()
     }
 
     /** 只留助记符序列（空格分隔）。 */
     public static func ops(code: Array<UInt8>): String {
         let table = OpInfo.OPCODE_TABLE
-        var out = ''
+        let out = StringGenerator()
         var p = 0
         while (p < code.size) {
             let info = table[Int64(code[p])]
-            if (p > 0) {
-                out = out + ' '
+            if (out.size > 0) {
+                out.append(r' ')
             }
-            out = out + mnemonicOf(info.name, info.cat)
+            out.append(mnemonicOf(info.name, info.cat))
             p = p + info.len
         }
-        out
+        out.toString()
     }
 
     /** 小写十六进制（无分隔符）。 */
     public static func hex(bs: Array<UInt8>): String {
-        var out = ''
+        let out = StringGenerator()
         for (b in bs) {
-            out = out + hex2(b)
+            out.append(hex2(b))
         }
-        out
+        out.toString()
     }
 
     private static func mnemonicOf(name: String, _: UInt8): String {
@@ -88,9 +89,7 @@ internal class CodeDump {
     private static func sliceText(s: String, n: Int64): String {
         let bs = s.unsafeBytes()
         var out = Array<UInt8>(bs.size - n, repeat: 0u8)
-        for (i in n..bs.size) {
-            out[i - n] = bs[i]
-        }
+        bs.copyTo(out, n, 0, bs.size - n)
         String.fromUtf8(out)
     }
 
@@ -124,16 +123,16 @@ internal class CodeDump {
         } else {
             v.toString()
         }
-        var pad = ''
+        let pad = StringGenerator()
         var n = byteLenOf(s)
         while (n < 4) {
-            pad = pad + '0'
+            pad.append(r'0')
             n = n + 1
         }
         if (v < 0) {
-            '-' + pad + s
+            '-' + pad.toString() + s
         } else {
-            pad + s
+            pad.toString() + s
         }
     }
 

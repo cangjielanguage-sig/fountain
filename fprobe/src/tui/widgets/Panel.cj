@@ -25,7 +25,7 @@ import ratatui_style.{Color, Modifier, Style}
  * 只操作 `Buffer` 单元格，不承担业务语义；内容区域由返回值给出，
  * 排布交给 `FprobePainter`。
  */
-public class Panel {
+protected class Panel {
     /** 绘制边框并返回内容区域；区域过小时返回空矩形。 */
     public static func draw(buffer: Buffer, area: Rect, title: String,
         accent!: Color = Color.Cyan): Rect {

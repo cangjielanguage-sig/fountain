@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.unittest.*
 import std.unittest.testmacro.*
@@ -82,7 +83,7 @@ class RangeIndex_test {
                 out.add(handle)
             }
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     /** 五种范围算子与全扫结果逐条一致。 */

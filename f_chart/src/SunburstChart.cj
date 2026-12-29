@@ -267,7 +267,7 @@ internal func sunburstArcPath(
     let innerEndY = centerY + innerRadius * sin(endAngle)
     let innerStartX = centerX + innerRadius * cos(startAngle)
     let innerStartY = centerY + innerRadius * sin(startAngle)
-    "M ${formatSvgNumber(outerStartX)} ${formatSvgNumber(outerStartY)}" +
+        "M ${formatSvgNumber(outerStartX)} ${formatSvgNumber(outerStartY)}" +
         " A ${formatSvgNumber(outerRadius)} ${formatSvgNumber(outerRadius)} 0 ${largeArc} 1" +
         " ${formatSvgNumber(outerEndX)} ${formatSvgNumber(outerEndY)}" +
         " L ${formatSvgNumber(innerEndX)} ${formatSvgNumber(innerEndY)}" +

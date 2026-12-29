@@ -24,7 +24,7 @@ import fountain::fprobe.collect.health.{HttpProbe, HttpProbeResult}
 
 /** 单个服务目标的探测结果。 */
 @DataAssist[props fields]
-public class ServiceTargetResult {
+protected class ServiceTargetResult {
     private var name: String = ""
     private var url: String = ""
     private var reachable: Bool = false
@@ -32,9 +32,9 @@ public class ServiceTargetResult {
     private var statusCode: Int64 = 0
     private var error: String = ""
 
-    public init() {}
+    protected init() {}
 
-    public init(name: String, url: String, reachable: Bool, latencyMs: Float64, statusCode: Int64, error: String) {
+    protected init(name: String, url: String, reachable: Bool, latencyMs: Float64, statusCode: Int64, error: String) {
         this.name = name
         this.url = url
         this.reachable = reachable
@@ -46,12 +46,12 @@ public class ServiceTargetResult {
 
 /** `service` 监控项的数据形状。 */
 @DataAssist[props fields]
-public class ServiceSample {
+protected class ServiceSample {
     private var targets: Array<ServiceTargetResult> = []
 
-    public init() {}
+    protected init() {}
 
-    public init(targets: Array<ServiceTargetResult>) {
+    protected init(targets: Array<ServiceTargetResult>) {
         this.targets = targets
     }
 }
@@ -78,13 +78,13 @@ private class TargetSpec {
  * HTTP/HTTPS 走 `HttpProbe`（生产实现为 f_httpclient），TCP 走 `TcpProbe`。
  * 任一目标失败只记录该目标的 `reachable=false` 与原因，不影响其它目标。
  */
-public class ServiceReachabilityProbe <: ProbeAgent {
+protected class ServiceReachabilityProbe <: ProbeAgent {
     private let http: HttpProbe
     private let tcp: TcpProbe
     private let targets: Array<String>
     private let timeoutMs: Int64
 
-    public init(http: HttpProbe, tcp: TcpProbe, targets: Array<String>, timeoutMs!: Int64 = 2000) {
+    protected init(http: HttpProbe, tcp: TcpProbe, targets: Array<String>, timeoutMs!: Int64 = 2000) {
         this.http = http
         this.tcp = tcp
         this.targets = targets

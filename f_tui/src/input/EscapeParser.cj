@@ -33,9 +33,7 @@ public class EscapeParser {
 
     /// 追加一段字节。
     public func feed(values: Array<UInt8>): Unit {
-        for (value in values) {
-            bytes.add(value)
-        }
+            bytes.add(all: values)
     }
 
     /// 未完成的字节数。

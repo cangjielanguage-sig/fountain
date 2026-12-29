@@ -17,6 +17,7 @@ package fountain::fprobe.collect.proc
 
 import std.collection.ArrayList
 import std.convert.*
+import fountain::f_base.*
 
 /**
  * 按空白切分一行文本。
@@ -31,21 +32,18 @@ func splitWhitespace(line: String): Array<String> {
             result.add(trimmed)
         }
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 /** 把 `tokens[start..]` 重新用单空格拼接，用于恢复带空格的挂载点。 */
-func joinFrom(tokens: Array<String>, start: Int64): String {
-    var result = ""
-    var index = start
-    while (index < tokens.size) {
-        if (!result.isEmpty()) {
-            result += " "
-        }
-        result += tokens[index]
-        index += 1
+exclave func joinFrom(tokens: Array<String>, start: Int64): String @ local! {
+    if (start >= tokens.size) {
+        return ""
     }
-    result
+    let joined = String.join(tokens[start..tokens.size], delimiter: " ")
+    let builder: StringBuilder @ local! = StringBuilder() @ local!
+    builder.append(joined)
+    builder.toString()
 }
 
 /** 解析成功返回 Some；供各探针把「格式错误」统一收敛为 COLLECT 错误。 */

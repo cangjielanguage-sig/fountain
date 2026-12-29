@@ -102,9 +102,7 @@ public class HostFieldTable {
             let list = ArrayList<HostFieldAccessor>()
             match (old.buckets.get(index)) {
                 case Some(src) =>
-                    for (e in src) {
-                        list.add(e)
-                    }
+                        list.add(all: src)
                 case None => ()
             }
             list.add(acc)

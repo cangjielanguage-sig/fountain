@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_zip
 
+
+import fountain::f_base.*
 import cangjie_tpc::charset4cj.charset.Charsets
 
 /**
@@ -39,7 +41,7 @@ internal func isAsciiBytes(bytes: Array<Byte>): Bool {
  * 编码条目名。返回 `(名字字节, 是否置 bit 11)`。
  */
 internal func encodeName(name: String): (Array<Byte>, Bool) {
-    let bytes = name.toArray()
+    let bytes = name.unsafeBytes()
     if (isAsciiBytes(bytes)) {
         (bytes, false)
     } else {

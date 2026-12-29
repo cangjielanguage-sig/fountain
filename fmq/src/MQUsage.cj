@@ -18,9 +18,9 @@ package fountain::fmq
 import fountain::fmq.config.MQConfig
 
 /** 用法文本拼装。 */
-public class MQUsage {
+protected class MQUsage {
     /** 顶层用法：只列 server / manager。 */
-    public static func root(): String {
+    protected static exclave func root(): String @ local! {
         """
 Usage: fmq <command> [options]
 
@@ -33,20 +33,24 @@ Run 'fmq server --help' or 'fmq manager --help' for details.
     }
 
     /** `fmq server --help`：配置项 + 目录说明。 */
-    public static func serverHelp(): String {
-        """
+    protected static exclave func serverHelp(): String @ local! {
+        let out: StringBuilder @ local! = StringBuilder() @ local!
+        out.append("""
 Usage: fmq server [--help]
 
 启动消息队列服务（阻塞运行），配置项：
 
-${MQConfig.helpText()}
+""")
+        out.append(MQConfig.helpText())
+        out.append("""
 元数据存放在可执行文件目录下的 metas/；消息段与死信分别写入
 mqServer_segmentedLogDir / mqServer_deadMsgDir。
-"""
+""")
+        out.toString()
     }
 
     /** `fmq manager --help`：七个子命令与 --server。 */
-    public static func managerHelp(): String {
+    protected static exclave func managerHelp(): String @ local! {
         """
 Usage: fmq manager [--server=host:port] <subcommand> [args...]
 

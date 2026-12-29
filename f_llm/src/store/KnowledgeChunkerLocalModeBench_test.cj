@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_llm.store
 
+
 import std.collection.*
 import std.convert.*
 import std.fs.*
@@ -58,8 +59,8 @@ public class KnowledgeChunkerLocalModeBenchTest {
         let elapsed = MonoTime.now() - started
         let heapAfter = getAllocatedHeapSize()
         println('${label}: bytes=${content.size} chunks=${chunks.size} ' +
-            'heapDelta=${heapAfter - heapBefore} elapsed=${elapsed.toNanoseconds() / 1_000_000}ms ' +
-            'tier=${if (useLocal) { 'local' } else { 'heap' }} vmhwm=${peakRssKb()}kB')
+                'heapDelta=${heapAfter - heapBefore} elapsed=${elapsed.toNanoseconds() / 1_000_000}ms ' +
+                'tier=${if (useLocal) { 'local' } else { 'heap' }} vmhwm=${peakRssKb()}kB')
         @Expect(chunks.size > 0, true)
     }
 

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_jit.compiler
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import fountain::f_jit.base.DiagnosticsSink
 import fountain::f_jit.base.LocalType
@@ -147,7 +148,7 @@ protected class SourceCompiler {
         }
         CompiledSourceUnit(raw, UInt32(sess.funcCount), entryFn, fp,
             ctorHelpers: sess.ctorHelperList(), captures: lowerer.captureDescriptors(),
-            entryParamClasses: classes0.toArray(), entryParamSigs: sigs0.toArray())
+            entryParamClasses: classes0.unsafeData(), entryParamSigs: sigs0.unsafeData())
     }
 
     /** JSON 谱系类名（m3 内建码 16–19；构造写法在降低期拒绝）。 */

@@ -57,9 +57,7 @@ public class ArgInSqlTest {
         MOCKDB.execution = {sql: String, args: ArrayList<Any> =>
             captured.sql = sql
             captured.args.clear()
-            for (a in args) {
-                captured.args.add(a)
-            }
+                captured.args.add(all: args)
         }
         ORM.register(DriverManager.getDriver(ORMConfig.mockdb).getOrThrow(), 'mockdb://', default: true)
         let ex = ORM.executor(ORMConfig.mockdb)

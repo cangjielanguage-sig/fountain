@@ -58,9 +58,9 @@ public class SvgRenderTree_test {
     @TestCase
     public func displayNoneAndOrder(): Unit {
         let document = svgDoc(
-            '<rect id="hidden" width="10" height="10" display="none"/>' +
-            '<circle id="first" cx="5" cy="5" r="3"/>' +
-            '<g><rect id="second" width="4" height="4"/></g>'
+                '<rect id="hidden" width="10" height="10" display="none"/>' +
+                '<circle id="first" cx="5" cy="5" r="3"/>' +
+                '<g><rect id="second" width="4" height="4"/></g>'
         )
         let before = document.toString()
         let list = SvgRenderTreeBuilder().build(document)
@@ -85,8 +85,8 @@ public class SvgRenderTree_test {
         @Assert(pointNear(fills[0].matrix.apply(SvgPoint(10.0, 10.0)), SvgPoint(20.0, 30.0)))
 
         let symbolDocument = svgDoc(
-            '<defs><symbol id="s" viewBox="0 0 10 10"><rect width="10" height="10"/></symbol></defs>' +
-            '<use href="#s" width="20" height="20"/>'
+                '<defs><symbol id="s" viewBox="0 0 10 10"><rect width="10" height="10"/></symbol></defs>' +
+                '<use href="#s" width="20" height="20"/>'
         )
         let symbolList = SvgRenderTreeBuilder().build(symbolDocument)
         let symbolFills = fillCommands(symbolList)
@@ -100,8 +100,8 @@ public class SvgRenderTree_test {
         @Assert(missingBuilder.warnings.size >= 1)
 
         let cycle = svgDoc(
-            '<defs><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></defs>' +
-            '<use href="#a"/>'
+                '<defs><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></defs>' +
+                '<use href="#a"/>'
         )
         let cycleBuilder = SvgRenderTreeBuilder()
         cycleBuilder.build(cycle)
@@ -167,8 +167,8 @@ public class SvgRenderTree_test {
     @TestCase
     public func useCycleWarnsInsteadOfFailing(): Unit {
         let document = svgDoc(
-            '<defs><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></defs>' +
-            '<use href="#a"/>'
+                '<defs><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></defs>' +
+                '<use href="#a"/>'
         )
         let builder = SvgRenderTreeBuilder()
         let list = builder.build(document)
@@ -186,8 +186,8 @@ public class SvgRenderTree_test {
     @TestCase
     public func nestedSvg(): Unit {
         let document = svgDoc(
-            '<svg x="10" y="10" width="50" height="50" viewBox="0 0 25 25">' +
-            '<rect width="25" height="25"/></svg>'
+                '<svg x="10" y="10" width="50" height="50" viewBox="0 0 25 25">' +
+                '<rect width="25" height="25"/></svg>'
         )
         let list = SvgRenderTreeBuilder().build(document)
         let fills = fillCommands(list)

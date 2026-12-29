@@ -136,7 +136,7 @@ private func splitSwitchTokens(text: String): Array<String> {
             result.add(token)
         }
     }
-    result.toArray()
+    result.unsafeData()
 }
 
 /** 大小写不敏感的前缀匹配，边界为 `-`：`zh` 匹配 `zh-CN`，不匹配 `zhx`。 */

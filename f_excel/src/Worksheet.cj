@@ -201,9 +201,7 @@ public class Worksheet {
             }
             let rangeValues = this.valuesOfRange(format.range)
             let sorted = ArrayList<CfRule>()
-            for (rule in format.rules) {
-                sorted.add(rule)
-            }
+                sorted.add(all: format.rules)
             for (i in 1..sorted.size) {
                 let key = sorted[i]
                 var j = i - 1

@@ -23,16 +23,16 @@ import fountain::f_tui.term.{RealPosixFfi, STDIN_FILENO, StdinByteSource}
  *
  * 用例注入脚本化读取器，覆盖全部 `TerminalKey` 分支，不需要真实 stdin。
  */
-public interface TerminalKeyReader {
+protected interface TerminalKeyReader {
     /** 在超时内读取一个终端按键；超时 / EOF 返回 `None`。 */
     func readKey(timeoutMs: Int64): Option<TerminalKey>
 }
 
 /** 生产读取器：直接委托 `f_tui` 的 `KeyReader`。 */
-public class TuiTerminalKeyReader <: TerminalKeyReader {
+protected class TuiTerminalKeyReader <: TerminalKeyReader {
     private let reader: KeyReader
 
-    public init(reader: KeyReader) {
+    protected init(reader: KeyReader) {
         this.reader = reader
     }
 
@@ -47,10 +47,10 @@ public class TuiTerminalKeyReader <: TerminalKeyReader {
  * 映射表固定：`q` 退出、`r` 刷新、`a` 告警页、`Tab`/`Shift+Tab` 翻页、
  * `↑`/`↓` 选择节点；其余字符与不可识别序列统一落 `Unknown`，保持无害。
  */
-public class TtyKeySource <: KeySource {
+protected class TtyKeySource <: KeySource {
     private let reader: TerminalKeyReader
 
-    public init(reader: TerminalKeyReader) {
+    protected init(reader: TerminalKeyReader) {
         this.reader = reader
     }
 
@@ -61,7 +61,7 @@ public class TtyKeySource <: KeySource {
         }
     }
 
-    public static func map(key: TerminalKey): UiKey {
+    protected static func map(key: TerminalKey): UiKey {
         match (key) {
             case Char(value) =>
                 if (value == r'q') {
@@ -85,7 +85,7 @@ public class TtyKeySource <: KeySource {
 }
 
 /** 生产按键来源：`stdin` 字节 → `KeyReader` → `TtyKeySource`。 */
-public func systemKeySource(): KeySource {
+protected func systemKeySource(): KeySource {
     let ffi = RealPosixFfi()
     TtyKeySource(TuiTerminalKeyReader(KeyReader(StdinByteSource(ffi, STDIN_FILENO))))
 }

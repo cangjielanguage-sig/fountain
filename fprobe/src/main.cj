@@ -47,7 +47,7 @@ func dispatchWith(agentFactory: () -> Int64, supervisorFactory: (Bool) -> Int64,
     }
 
     // 允许配置参数前置：`fprobe --probe_port=12325 agent`
-    var commandIndex = -1
+    var commandIndex: Int64 = -1
     for (i in 0..args.size) {
         if (!args[i].startsWith("-")) {
             commandIndex = i

@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_excel
 
+import fountain::f_base.StringGenerator
 import std.io.ByteBuffer
 import fountain::f_zip.ZipWriter
 
@@ -29,16 +30,18 @@ internal func contentTypesXml(sheetCount: Int64): String {
         overrides +=
             "<Override PartName=\"/xl/worksheets/sheet${i}.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
     }
-    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-        "<Types xmlns=\"${NS_CONTENT_TYPES}\">" +
-        "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
-        "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
-        "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>" +
-        overrides + "</Types>"
+    StringGenerator("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>")
+        .append("<Types xmlns=\"${NS_CONTENT_TYPES}\">")
+        .append("<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>")
+        .append("<Default Extension=\"xml\" ContentType=\"application/xml\"/>")
+        .append("<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>")
+        .append(overrides)
+        .append("</Types>")
+        .toString()
 }
 
 internal func rootRelsXml(): String {
-    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
         "<Relationships xmlns=\"${NS_PKG_REL}\">" +
         "<Relationship Id=\"rId1\" Type=\"${NS_REL}/officeDocument\" Target=\"xl/workbook.xml\"/>" +
         "</Relationships>"
@@ -55,9 +58,11 @@ internal func workbookXml(sheetNames: Array<String>, date1904!: Bool = false): S
     } else {
         ""
     }
-    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-        "<workbook xmlns=\"${NS_MAIN}\" xmlns:r=\"${NS_REL}\">" + pr +
-        "<sheets>${sheets}</sheets></workbook>"
+    StringGenerator("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>")
+        .append("<workbook xmlns=\"${NS_MAIN}\" xmlns:r=\"${NS_REL}\">")
+        .append(pr)
+        .append("<sheets>${sheets}</sheets></workbook>")
+        .toString()
 }
 
 internal func workbookRelsXml(sheetCount: Int64): String {
@@ -66,8 +71,11 @@ internal func workbookRelsXml(sheetCount: Int64): String {
         rels +=
             "<Relationship Id=\"rId${i}\" Type=\"${NS_REL}/worksheet\" Target=\"worksheets/sheet${i}.xml\"/>"
     }
-    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-        "<Relationships xmlns=\"${NS_PKG_REL}\">" + rels + "</Relationships>"
+    StringGenerator("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>")
+        .append("<Relationships xmlns=\"${NS_PKG_REL}\">")
+        .append(rels)
+        .append("</Relationships>")
+        .toString()
 }
 
 /** 最小 styles.xml：cellXfs 按给定 numFmtId 顺序（索引即 s）。 */
@@ -76,7 +84,7 @@ internal func stylesXml(numFmtIds: Array<Int64>): String {
     for (id in numFmtIds) {
         xfs += "<xf numFmtId=\"${id}\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>"
     }
-    "<?xml version=\"1.0\"?><styleSheet xmlns=\"${NS_MAIN}\">" +
+        "<?xml version=\"1.0\"?><styleSheet xmlns=\"${NS_MAIN}\">" +
         "<fonts count=\"1\"><font><sz val=\"11\"/></font></fonts>" +
         "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill>" +
         "<fill><patternFill patternType=\"gray125\"/></fill></fills>" +
@@ -88,7 +96,7 @@ internal func stylesXml(numFmtIds: Array<Int64>): String {
 }
 
 internal func worksheetXml(rows: String): String {
-    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
         "<worksheet xmlns=\"${NS_MAIN}\"><sheetData>${rows}</sheetData></worksheet>"
 }
 

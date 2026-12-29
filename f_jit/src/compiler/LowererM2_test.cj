@@ -109,8 +109,8 @@ public class LowererM2_test {
     public func fieldGetChainUsesTypeRef(): Unit {
         let unit = LowererM2_test.compileM2('{ u: User => u.addr.city }')
         @Assert(LowererM2_test.entryOps(unit),
-            'LOADL PUSH_I64 SET_SITE CALL_HELPER CHECK_ERR PUSH_I64 SET_SITE ' +
-            'CALL_HELPER CHECK_ERR RET')
+                'LOADL PUSH_I64 SET_SITE CALL_HELPER CHECK_ERR PUSH_I64 SET_SITE ' +
+                'CALL_HELPER CHECK_ERR RET')
         @Assert(unit.dir.at(0).retType, LocalType.STRING)
     }
 

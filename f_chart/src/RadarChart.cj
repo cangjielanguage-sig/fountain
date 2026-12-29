@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -207,7 +208,7 @@ public class RadarChart <: Chart {
             ))
             index++
         }
-        series.toArray()
+        series.unsafeData()
     }
 
     private func radarPoint(

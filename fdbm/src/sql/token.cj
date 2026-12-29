@@ -17,6 +17,7 @@ package fountain::fdbm.sql
 
 import std.collection.ArrayList
 import std.unicode.UnicodeStringExtension
+import fountain::f_base.*
 import fountain::f_dbd.common.DbdErrorCode
 import fountain::fdbm.exception.FdbmException
 
@@ -49,14 +50,14 @@ protected enum TokenKind <: Equatable<TokenKind> {
 
 /** 一个记号：原文、位置（0 起）与大小写无关的上界（关键字比较用）。 */
 protected class Token {
-    public let kind: TokenKind
-    public let text: String
-    public let position: Int64
+    protected let kind: TokenKind
+    protected let text: String
+    protected let position: Int64
     /** 该标识符在原文里是否带引用符（`"..."` / `` `...` ``）。 */
-    public let quoted: Bool
+    protected let quoted: Bool
     private let upper: String
 
-    public init(kind: TokenKind, text: String, position: Int64, quoted!: Bool = false) {
+    protected init(kind: TokenKind, text: String, position: Int64, quoted!: Bool = false) {
         this.kind = kind
         this.text = text
         this.position = position
@@ -65,11 +66,11 @@ protected class Token {
     }
 
     /** 是否关键字（大小写不敏感）；引用过的标识符不算关键字。 */
-    public func isKeyword(word: String): Bool {
-        kind == TokenKind.Ident && !quoted && upper == word.toUpper()
+    protected func isKeyword(word: String): Bool {
+        kind == TokenKind.Ident && !quoted && asciiEquals(upper, word)
     }
 
-    public func upperText(): String {
+    protected func upperText(): String {
         upper
     }
 }
@@ -83,13 +84,13 @@ protected class Token {
 protected struct Lexer {
     private let source: String
 
-    public init(source: String) {
+    protected init(source: String) {
         this.source = source
     }
 
-    public func tokenize(): Array<Token> {
+    protected func tokenize(): Array<Token> {
         let tokens = ArrayList<Token>()
-        let chars = source.toArray()
+        let chars = source.unsafeBytes()
         var i: Int64 = 0
         while (i < chars.size) {
             let byte = chars[i]
@@ -136,7 +137,7 @@ protected struct Lexer {
                     throw syntax('unterminated hex literal', start)
                 }
                 i += 1
-                tokens.add(Token(TokenKind.HexText, String.fromUtf8(digits.toArray()), start))
+                tokens.add(Token(TokenKind.HexText, String.fromUtf8(digits.unsafeData()), start))
                 continue
             }
             if (byte == 0x27) {
@@ -162,7 +163,7 @@ protected struct Lexer {
                 if (!closed) {
                     throw syntax('unterminated string literal', start)
                 }
-                tokens.add(Token(TokenKind.Text, String.fromUtf8(text.toArray()), start))
+                tokens.add(Token(TokenKind.Text, String.fromUtf8(text.unsafeData()), start))
                 continue
             }
             if (byte == 0x22) {
@@ -188,7 +189,7 @@ protected struct Lexer {
                 if (!closed) {
                     throw syntax('unterminated quoted identifier', start)
                 }
-                tokens.add(Token(TokenKind.Ident, String.fromUtf8(name.toArray()), start,
+                tokens.add(Token(TokenKind.Ident, String.fromUtf8(name.unsafeData()), start,
                     quoted: true))
                 continue
             }
@@ -215,7 +216,7 @@ protected struct Lexer {
                 if (!closed) {
                     throw syntax('unterminated quoted identifier', start)
                 }
-                tokens.add(Token(TokenKind.Ident, String.fromUtf8(name.toArray()), start,
+                tokens.add(Token(TokenKind.Ident, String.fromUtf8(name.unsafeData()), start,
                     quoted: true))
                 continue
             }

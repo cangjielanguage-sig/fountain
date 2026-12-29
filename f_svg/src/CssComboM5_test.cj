@@ -20,13 +20,13 @@ import std.unittest.*
 import std.unittest.testmacro.*
 
 internal let M5_COMBO_SVG =
-    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"100\"><style>" +
-    ":root { --brand: red }" +
-    "@media screen and (min-width: 600px) {" +
-    "rect[data-k]:first-child { fill: var(--brand); stroke-width: calc(2px * 2) }" +
-    "}</style>" +
-    "<g><rect data-k=\"1\" width=\"20\" height=\"20\"/>" +
-    "<rect data-k=\"1\" x=\"40\" width=\"20\" height=\"20\"/></g></svg>"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"100\"><style>" +
+        ":root { --brand: red }" +
+        "@media screen and (min-width: 600px) {" +
+        "rect[data-k]:first-child { fill: var(--brand); stroke-width: calc(2px * 2) }" +
+        "}</style>" +
+        "<g><rect data-k=\"1\" width=\"20\" height=\"20\"/>" +
+        "<rect data-k=\"1\" x=\"40\" width=\"20\" height=\"20\"/></g></svg>"
 
 @Test
 public class CssComboM5_test {

@@ -59,9 +59,73 @@ bash fmq.sh restart   # 先 stop 再 start
 备份载荷携带每组真实位点（`cursors`），恢复时据此不回放已确认消息；备份段按位点与 `segmentedLogTTL`
 一起参与清理，磁盘不会无界增长。`fmq server --help` 打印全部配置项。
 
+## 集群角色、节点监听与故障转移
+
+服务端节点表仍由 `mqClient_hosts` 给出（下标即顺序），每个节点运行 `ClusterCoordinator`：
+
+- **持续监听**：按探测周期（默认 5s，`MQServerOptions.clusterProbeInterval`）主动探测其余全部节点；
+  已判定失效的节点继续每轮探测。连续失败达到阈值（默认 3 次，`clusterFailureThreshold`）才标记失效，
+  一次成功即恢复存活。
+- **主从与任期**：0 号节点在无更高任期信息时初始为主（`term = 1`），其余为从；节点采纳更高任期或
+  同任期更小主下标的状态广播。
+- **自动故障转移**：主节点失效后，存活从节点中下标最小者自动升主（`term + 1`）并广播；其它从节点
+  采纳新主。主节点存活时任意从节点失效不改变角色。
+- **恢复与主从互换**：失效节点恢复后自动采纳当前更高任期与主下标成为从，原主不回切；若原主仍自认主，
+  收到更高任期后降级为从。
+- **先同步后服务**：节点确定角色后须完成数据同步——从当前主定向拉取元数据快照、按最新分配补齐并打开
+  本机队列、刷盘；完成前 `serving = false`，外部业务命令（发布/订阅/消费/确认、管理端注册/注销/统计）
+  返回 `ERROR(INTERNAL, "node not ready: data sync in progress")`，集群控制、元数据复制与备份复制仍放行。
+  同步失败保持门禁并在每个探测周期重试，成功后恢复服务。
+- 集群控制消息复用 `REGISTER` + `MQInternalMessage{kind = "cluster"}`，不新增协议命令号。
+
 `SIGTERM`/`SIGINT` 会触发优雅关闭：退出钩子调用 `MQServer.close()`，按固定顺序释放
-server → 定时器 → 反熵 → 备份 → 清理器 → 消费 → 订阅表 → 备份存储 → `queues.sync` → 队列 →
+server → 定时器 → 反熵 → 集群协调 → 备份 → 清理器 → 消费 → 订阅表 → 备份存储 → `queues.sync` → 队列 →
 死信 → 元数据 → 节点连接；单步失败不影响其它步骤，再次调用 `close()` 只重试失败步骤。
+
+## local mode 与 `cjLocalRegionMaxSize`
+
+本模块在 `cjpm.toml` 的 `compile-option` 中开启 `--experimental --enable-local-mode`。**只对非 Copyable 对象使用 local mode**：`Int64`、`Bool`、`Float64`、`UInt8`、`Rune`、`Unit` 等基本类型不标注 `@ local!`；`String`、`Array<T>`、`ArrayList`/`HashMap`/`HashSet`、`StringBuilder` 与模块内类实例在可本地化调用链中的形参、返回类型、局部变量使用 `@ local!` / `@ local?`，创建点使用 `@ local!`，随函数返回整块释放，不进入 GC 堆。
+
+已落地的对象级改造：
+
+- `manager/MQManagerOutput.cj`：`topicList` / `stats` / `assignments` / `table` 保留堆返回的公共入口，内部 `topicListLocal` / `statsLocal` / `assignmentsLocal` / `tableLocal` / `renderRow` 使用 local `StringBuilder` 与 local 宽度数组直接构造局部结果；`stats` 的 TSV 拆分沿用堆 `split` 结果，不再对字段做 `String(value)` 防御性复制；公共入口只在返回堆 `String` 时复制一次。
+- `meta/MQFileNames.cj`：`escape(name @ local?)` / `unescape(name @ local?)` 使用 local `ArrayList<Byte>` / `Array<Byte>`，直接返回 local `String.fromUtf8(...)`；`BackupStore` 在构造堆分组名时单点 `String(...)` 复制。
+- `cluster/BackupReplicator.cj`：`joinNodes(nodes @ local?)` 使用 local `StringBuilder` 直接返回 local `String`；`sendBatch` 的失败目标 `ArrayList<Int64>` 为 local，写入重试条目前复制成堆数组。
+- `server/ConsumeService.cj`：`stats` 是堆返回入口，内部 `statsLocal` 用 local `StringBuilder` 直接返回局部结果，入口单点复制为堆 `String`。
+- `meta/MetaStore.cj`、`queue/CursorCatalog.cj`、`queue/GroupCursor.cj`、`queue/QueueLog.cj` 仅显式补全 `Bool` 局部类型，未标注 `@ local!`，无对象拷贝改动。
+
+逃逸边界：消息数据面的 `MQMessageRecord`/`QueueLog`/`MetaStore` 等载荷、元数据对象会跨线程或写入依赖模块的堆结构，不能标 `@ local!`；管理端公开接口保持 `@ ~local` 签名；`cjLocalRegionMaxSize` 主要按管理/统计输出链路估算。
+
+### `cjLocalRegionMaxSize`
+
+- 含义：**所有线程当前活跃 local region（含嵌套调用各层）合计**的内存上限，默认 `256MB`。
+- 设置：进程启动前用环境变量配置，必须带单位（`KB` / `MB` / `GB`）：`export cjLocalRegionMaxSize=64MB`。
+- 超限：创建 local 对象时抛 `LocalRegionOutOfMemoryError`；大表格/批量控制面请求需留足余量。
+- 观测：`std.runtime.getAllocatedLocalObjectSize()` 返回当前活跃 local region 占用字节数（会暂停所有仓颉线程，只适合基准/诊断）；local 对象在函数返回时释放。
+
+### 实测与生产建议（WSL Ubuntu 24.04 + Linux SDK 1.3.0-alpha.20261208001013）
+
+负载：`MQManagerOutput.table`（7 列 3 行管理表格，代表统计/列表/管理输出链路；`-O2` 测试二进制，`LocalModeBench_test`，每档 1000 次/线程；`—` 表示触发 `LocalRegionOutOfMemoryError`）：
+
+| `cjLocalRegionMaxSize` | 1 线程 QPS | 4 线程 QPS | 16 线程 QPS | 结果 |
+| --- | --- | --- | --- | --- |
+| 4KB | — | — | — | 失败 |
+| 16KB | 125000 | 363636 | — | 16 线程失败 |
+| 64KB | 111111 | 444444 | 761904 | 通过 |
+| 256KB | 125000 | 400000 | 727272 | 通过 |
+| 1MB | 111111 | 250000 | 761904 | 通过 |
+| 16MB | 125000 | 307692 | 727272 | 通过 |
+
+实测结论：控制面单次渲染的活跃 local 峰值约 1–4 KB（16 并发在 16KB 失败、64KB 通过）；16 并发下 64KB 起吞吐约 72–76 万 QPS。消息数据面在跨入 `f_io`/协议栈边界时把载荷放回 GC 堆，不受 `cjLocalRegionMaxSize` 限制。按「同时在途的控制面请求数 × 4 KB × 2 倍安全系数」：
+
+| 目标吞吐量（管理/统计输出） | 建议 `cjLocalRegionMaxSize` |
+| --- | --- |
+| ≤ 1,000 QPS | 1MB |
+| ≤ 10,000 QPS | 4MB |
+| ≤ 50,000 QPS | 16MB |
+| > 50,000 QPS 或大表格/批量控制面请求 | 64MB（默认 256MB 同样安全） |
+
+说明：生产流量主要为消息收发时，默认 256MB 或 16–64MB 即可；只有管理端吞吐很大或并发执行多条管理命令时才需要上调。
 
 ## 管理命令
 
@@ -148,7 +212,8 @@ skippedUnreadable / skippedNoMatch / skippedUnsupported`：
 ## 已知限制
 
 - at-least-once：未确认消息会被重复投递。
-- 无自动故障转移：备份副本只保证落盘，不自动接管。
+- 集群主从是协调层领导者语义：不迁移队列所有权、不做数据重分片，也无多数派仲裁；主节点失效期间
+  其持有队列的写入不会被其它节点接管，网络分区时两侧可能各自认为主。
 - manager 与普通客户端共用 TCP 协议，没有强身份隔离（客户端 API 不提供注册入口）。
 - BODY 为未注册对象类型且存在非空 filter 的活跃订阅时，发布返回 `FILTER_UNSUPPORTED_BODY`
   且不落盘；空 filter 不需要服务端解码 BODY。

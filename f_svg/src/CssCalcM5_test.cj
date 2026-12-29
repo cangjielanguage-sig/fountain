@@ -15,14 +15,20 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.StringGenerator
 import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
 
 internal func m5StyleWith(styleText: String, elementText: String): SvgComputedStyle {
     let (document, tree, _) = m5ComputeStyles(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" + styleText + "</style>" +
-        "<rect id=\"r\" " + elementText + "/></svg>"
+        StringGenerator("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>")
+            .append(styleText)
+            .append("</style>")
+            .append("<rect id=\"r\" ")
+            .append(elementText)
+            .append("/></svg>")
+            .toString()
     )
     m5StyleOf(tree, document.elementById("r"))
 }
@@ -66,8 +72,8 @@ public class CssCalcM5_test {
     @TestCase
     public func mixedUnitsAreInvalid(): Unit {
         let (document, tree, resolver) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { stroke-width: calc(50% + 10px) }</style><rect id=\"r\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect { stroke-width: calc(50% + 10px) }</style><rect id=\"r\"/></svg>"
         )
         let style = m5StyleOf(tree, document.elementById("r"))
         @Assert(style.strokeWidth().value == 1.0)
@@ -116,8 +122,8 @@ public class CssCalcM5_test {
     @TestCase
     public func calcNotAllowedOnColors(): Unit {
         let (document, tree, resolver) = m5ComputeStyles(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
-            "rect { fill: calc(1px) }</style><rect id=\"r\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" +
+                "rect { fill: calc(1px) }</style><rect id=\"r\"/></svg>"
         )
         @Assert(m5StyleOf(tree, document.elementById("r")).fill().toString() == "#000000")
         @Assert(resolver.warnings.size >= 1)

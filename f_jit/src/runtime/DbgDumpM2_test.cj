@@ -79,8 +79,8 @@ public class DbgDumpM2_test {
             ts.set(2, UInt8(LocalType.HOST_OBJECT))
             let text = DbgDump.report(21, 3, 7, ts, site, name, p)
             @Assert(text,
-                '（code=21，site=3）\n  源码行 12:4 · fnId=7\n  变量: ' +
-                '[0] cb: <HostClosure>#9999; [1] Int64 = 5; [2] obj: <HostObject>#8888')
+                    '（code=21，site=3）\n  源码行 12:4 · fnId=7\n  变量: ' +
+                    '[0] cb: <HostClosure>#9999; [1] Int64 = 5; [2] obj: <HostObject>#8888')
         } finally {
             JitContext.free(ctx)
             DbgDump.freeDump(p)

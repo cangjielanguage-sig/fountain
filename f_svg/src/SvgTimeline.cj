@@ -165,7 +165,7 @@ public class SvgTimeline {
         let collected = ArrayList<SvgAnimationSpec>()
         collectAnimationSpecs(document.root, collected, this.warnings)
         collectSvgDiscardElements(document.root, this.discards)
-        let array = collected.toArray()
+        let array = collected.unsafeData()
         for (spec in array) {
             match (spec.element.attr("id")) {
                 case Some(id) => this.specById[id] = spec
@@ -1272,9 +1272,7 @@ private func cloneSvgDocument(source: SvgDocument): SvgDocument {
     for (node in source.epilog) {
         document.epilog.add(cloneSvgNode(node))
     }
-    for (warning in source.warnings) {
-        document.warnings.add(warning)
-    }
+        document.warnings.add(all: source.warnings)
     document
 }
 

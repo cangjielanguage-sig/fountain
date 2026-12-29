@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_svg
 
+import fountain::f_base.UnsafeData
 import std.collection.*
 import std.math.*
 
@@ -92,9 +93,7 @@ public class SvgRenderer {
         let builder = SvgRenderTreeBuilder()
         builder.attachGuard(this.sessionGuard)
         let list = builder.build(document, options: this.options)
-        for (warning in builder.warnings) {
-            this.warnings.add(warning)
-        }
+            this.warnings.add(all: builder.warnings)
         this.renderDisplayList(list)
     }
 
@@ -102,9 +101,7 @@ public class SvgRenderer {
         let builder = SvgRenderTreeBuilder()
         builder.attachGuard(this.sessionGuard)
         let list = builder.buildElement(element, width, height, options: this.options)
-        for (warning in builder.warnings) {
-            this.warnings.add(warning)
-        }
+            this.warnings.add(all: builder.warnings)
         this.renderDisplayList(list)
     }
 
@@ -256,12 +253,8 @@ public class SvgRenderer {
                     }
             }
         }
-        for (warning in patterns.warnings) {
-            this.warnings.add(warning)
-        }
-        for (warning in filters.warnings) {
-            this.warnings.add(warning)
-        }
+            this.warnings.add(all: patterns.warnings)
+            this.warnings.add(all: filters.warnings)
         output
     }
 
@@ -290,9 +283,7 @@ public class SvgRenderer {
                 }
                 let textRenderer = SvgTextRenderer(registry: registry, layoutCache: list.textLayouts)
                 let layout = textRenderer.outline(text, style: style, root: Some(list.root), styles: list.styles)
-                for (warning in textRenderer.warnings) {
-                    this.warnings.add(warning)
-                }
+                    this.warnings.add(all: textRenderer.warnings)
                 let outline = match (layout) {
                     case Some(value) => value
                     case None => return
@@ -376,9 +367,7 @@ public class SvgRenderer {
                         if (run.wavy) {
                             continue
                         }
-                        for (item in run.path.commands) {
-                            merged.add(item)
-                        }
+                            merged.add(all: run.path.commands)
                     }
                     let decorationCommand = SvgDisplayCommand(
                         SvgDisplayCommandKind.FillPath,
@@ -625,7 +614,7 @@ public class SvgRenderer {
                                 transformed.add(points.toArray())
                             }
                             raster.fillContoursShader(
-                                transformed.toArray(),
+                                transformed.unsafeData(),
                                 SvgFillRule.Nonzero,
                                 opacity,
                                 shader
@@ -1016,7 +1005,7 @@ private func scaleStrokeDash(values: Array<Float64>, scale: Float64): Array<Floa
     for (value in values) {
         scaled.add(value * scale)
     }
-    scaled.toArray()
+    scaled.unsafeData()
 }
 
 private func rectPathData(box: SvgBounds): SvgPathData {

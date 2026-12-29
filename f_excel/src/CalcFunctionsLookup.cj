@@ -143,9 +143,7 @@ internal func fnMatch(ev: Evaluator, args: Array<Expr>): CalcValue {
         }
     } else {
         for (row in grid) {
-            for (item in row) {
-                items.add(item)
-            }
+                items.add(all: row)
         }
     }
     var best: Int64 = -1

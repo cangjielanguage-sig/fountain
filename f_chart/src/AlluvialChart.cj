@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -231,15 +232,15 @@ public class AlluvialChart <: Chart {
             let path = StringBuilder()
             path.append("M ${formatSvgNumber(sourceX)} ${formatSvgNumber(sourceTop)}")
             path.append(
-                " C ${formatSvgNumber(midX)} ${formatSvgNumber(sourceTop)}" +
-                " ${formatSvgNumber(midX)} ${formatSvgNumber(targetTop)}" +
-                " ${formatSvgNumber(targetX)} ${formatSvgNumber(targetTop)}"
+                    " C ${formatSvgNumber(midX)} ${formatSvgNumber(sourceTop)}" +
+                    " ${formatSvgNumber(midX)} ${formatSvgNumber(targetTop)}" +
+                    " ${formatSvgNumber(targetX)} ${formatSvgNumber(targetTop)}"
             )
             path.append(" L ${formatSvgNumber(targetX)} ${formatSvgNumber(targetBottom)}")
             path.append(
-                " C ${formatSvgNumber(midX)} ${formatSvgNumber(targetBottom)}" +
-                " ${formatSvgNumber(midX)} ${formatSvgNumber(sourceBottom)}" +
-                " ${formatSvgNumber(sourceX)} ${formatSvgNumber(sourceBottom)}"
+                    " C ${formatSvgNumber(midX)} ${formatSvgNumber(targetBottom)}" +
+                    " ${formatSvgNumber(midX)} ${formatSvgNumber(sourceBottom)}" +
+                    " ${formatSvgNumber(sourceX)} ${formatSvgNumber(sourceBottom)}"
             )
             path.append(" Z")
             builder.group()
@@ -300,5 +301,5 @@ internal func alluvialHeights(totals: Array<Float64>, available: Float64, gap: F
             heights.add(total / sum * usable)
         }
     }
-    heights.toArray()
+    heights.unsafeData()
 }

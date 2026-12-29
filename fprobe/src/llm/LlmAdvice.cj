@@ -20,14 +20,14 @@ import fountain::f_data.macros.*
 
 /** 一条可展示的建议；`action` 只有白名单动作会被执行。 */
 @DataAssist[props fields]
-public class LlmSolution {
+protected class LlmSolution {
     private var title: String = ""
     private var action: String = "none"
     private var risk: String = ""
 
-    public init() {}
+    protected init() {}
 
-    public init(title: String, action: String, risk: String) {
+    protected init(title: String, action: String, risk: String) {
         this.title = title
         this.action = action
         this.risk = risk
@@ -36,14 +36,14 @@ public class LlmSolution {
 
 /** LLM 结构化输出（spec「结构化建议」）。 */
 @DataAssist[props fields]
-public class LlmAdvice {
+protected class LlmAdvice {
     private var summary: String = ""
     private var problems: Array<String> = []
     private var solutions: Array<LlmSolution> = []
 
-    public init() {}
+    protected init() {}
 
-    public init(summary: String, problems: Array<String>, solutions: Array<LlmSolution>) {
+    protected init(summary: String, problems: Array<String>, solutions: Array<LlmSolution>) {
         this.summary = summary
         this.problems = problems
         this.solutions = solutions

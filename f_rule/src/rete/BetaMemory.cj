@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_rule.rete
 
+import fountain::f_base.UnsafeData
 import std.collection.{ArrayList, HashMap, HashSet}
 import fountain::f_concurrent.ConcurrentSkipListMap
 import fountain::f_rule.condition.{JoinConstraint, Operator}
@@ -131,9 +132,7 @@ public class BetaMemory <: ReteNode {
         let out = ArrayList<Token>()
         match (eqIndex_[fieldKey].get(key)) {
             case Some(found) =>
-                for (token in found) {
-                    out.add(token)
-                }
+                    out.add(all: found)
             case None => ()
         }
         out.toArray()
@@ -272,7 +271,7 @@ public class BetaMemory <: ReteNode {
         for ((_, token) in ordIndex_[fieldKey].header(bound, including: including)) {
             out.add(token)
         }
-        out.toArray()
+        out.unsafeData()
     }
 
     private func ensureEqIndex(fieldKey: String): Unit {

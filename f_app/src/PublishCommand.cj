@@ -33,9 +33,6 @@ public class PublishCommand <: SubCommand {
     private var version = ''
     private var bundleArgs = Array<String>()
 
-    private func entireFile(path: String): String {
-        entireFile(Path(path))
-    }
     private func entireFile(path: Path): String {
         if(exists(path)){
             path |> File.readFrom |> String.fromUtf8
@@ -50,9 +47,6 @@ public class PublishCommand <: SubCommand {
         }else{
             false
         }}
-    }
-    private func lines(path: String): Iterator<String> {
-        path |> canonicalize |> lines
     }
     private func replaceVersion(){
         let dir = getWorkingDirectory()
@@ -88,80 +82,15 @@ public class PublishCommand <: SubCommand {
             throw Exception('version must be specified and command line must be like fboot pub <x.y.z> [--skip-lint] [--skip-test]')
         }
         replaceVersion()
-        let lines = this.lines('./.modules')
-        let includes = HashSet<String>()
-        let excludes = HashSet<String>()
-        const INCLUDING = 1
-        const EXCLUDING = 2
-        const DETENTION = 3
-        var section = 0
-        for (line in lines where line != '') {
-            if (line == '[include]') {
-                section = INCLUDING
-                continue
-            } else if (line == '[exclude]') {
-                section = EXCLUDING
-                continue
-            } else if (line == '[detention]') {
-                section = DETENTION
-                continue
-            }
-            let module = if(line == '.'){
-                canonicalize('./').fileName
-            }else{
-                line
-            }
-            if(section == INCLUDING){
-                includes.add(module)
-            }else if (section == EXCLUDING) {
-                excludes.add(module)
-            }
-        }
-        println('including modules: ${includes}')
-        println('excluding modules: ${excludes}')
-        if(includes.size > 0 && excludes.size > 0){
-            throw Exception('[include] and [exclude] cannot be used at the same time')
-        }else if(includes.size > 0){
-            publishIncludes(includes)
-        }else if(excludes.size > 0){
-            publishExcludes(excludes)
-        }else{
-            publishAll()
-        }
+        let selection = parseModulesSelection(Path('./.modules'))
+        println('including modules: ${selection.includes}')
+        println('excluding modules: ${selection.excludes}')
+        // [include] 与 [exclude] 同时出现时，exclude 优先：从 include 里剔除后再发布
+        let all = allModules(canonicalize('./'))
+        let includes = resolveModulesSelection(selection, all)
+        publish(includes, all)
         println('publish completed in ${MonoTime.now() - start}')
         0
-    }
-    private func allModules(path: Path, modules: HashMap<String, Path>): Unit{
-        // Directory.walk 自身递归，回调返回 false 会中断整次遍历，所以这里恒返回 true，
-        // 只用路径判定过滤隐藏目录（.git / .worktrees / .assets 等）的子树。
-        Directory.walk(path){fi => 
-            if(fi.isDirectory()){
-                var hidden = false
-                for(seg in fi.path.toString().split('/')){
-                    if(seg.startsWith('.')){
-                        hidden = true
-                    }
-                }
-                if(!hidden && exists(fi.path.join('cjpm.toml'))){
-                    modules[fi.path.fileName] = fi.path |> canonicalize
-                }
-            }
-            true
-        }
-    }
-    private func allModules(): HashMap<String, Path> {
-        let modules = HashMap<String, Path>()
-        let path = canonicalize('./')
-        if(exists(path.join('cjpm.toml'))){
-            modules[path.fileName] = path
-        }
-        allModules(path, modules)
-        modules
-    }
-    private func check(modules: HashSet<String>, all: HashMap<String, Path>): Unit {
-        for(m in modules where !all.contains(m)){
-            throw Exception('module ${m} which is in [include] does not exists')
-        }
     }
     private func extractCjpm(includes: HashSet<String>, modules: HashMap<String, Path>): HashMap<String, ModuleInfo> {
         let moduleInfos = HashMap<String, ModuleInfo>()
@@ -235,7 +164,7 @@ public class PublishCommand <: SubCommand {
         q
     }
     
-    private func replaceDependencies(path: Path, organization: String, all: HashMap<String, Path>, dry: Bool){
+    private func replaceDependencies(path: Path, organization: String, all: HashMap<String, Path>, dependencyVersions: HashMap<String, String>, dry: Bool){
         let cjpmPath = path.join('cjpm.toml')
         var cjpmContent = String.fromUtf8(File.readFrom(cjpmPath))
         cjpmContent = Regex(#'\s+version\s*=\s*"(.+)"'#).replace(cjpmContent, '\n  version = "${version}"')
@@ -256,11 +185,12 @@ public class PublishCommand <: SubCommand {
             regexGen.append(m)
         }
         let moduleRegex = Regex('^\\s*"?(${organization}::)?(${regexGen})"?\\s*=\\s*\\{.*(path|git)\\s*=\\s*".+".*\\}\\s*$')
+        let depreg = Regex('\\{.*(path|git)\\s*=\\s*".+".*\\}')
         let replaced = StringGenerator()
         for(line in this.lines(cjpmPath)){
             let replacedLine = if(moduleRegex.matches(line)){
-                let depreg = Regex('\\{.*(path|git)\\s*=\\s*".+".*\\}')
-                depreg.replaceAll(line, '"${version}"')
+                let target = dependencyTargetVersion(line, dependencyVersions, this.version)
+                depreg.replaceAll(line, '"${target}"')
             }else{
                 line
             }
@@ -319,12 +249,113 @@ public class PublishCommand <: SubCommand {
             None<Bool>
         }
     }
+    /**
+     * 查询中心仓中某模块的最新已发布版本；返回 None 表示中心仓尚无该模块。
+     * 网络/解析异常按斐波那契退避重试。
+     */
+    private func latestPublishedVersion(organization: String, module: String): Option<String> {
+        let url = 'https://pkg.cangjie-lang.cn/v1/artifact/getPackageMetadata?group=${organization}&moduleName=${module}'
+        println('querying latest published version of ${organization}::${module} ...; url: ${url}')
+        checkLoop<Option<String>>('querying ${organization}::${module} ...'){
+            var tls = TlsClientConfig()
+            tls.verifyMode = TrustAll
+            let client = ClientBuilder().tlsConfig(tls).build()
+            try{
+                let resp = client.get(url)
+                let body = StringReader(resp.body).readToEnd()
+                let json = JsonValue.fromStr(body).asObject()
+                let code = (json.get('code')?.asInt().toInt64()) ?? 0
+                let msg = (json.get('msg')?.asString().value) ?? ''
+                println('query url response - code: ${code}, msg: ${msg}')
+                if(code == 200 && msg == 'success'){
+                    let dataObj = json.get('data')?.asObject()
+                    let latest = if (let Some(obj) <- dataObj) {
+                        match (obj.get('version')) {
+                            case Some(v) => v.asString().value
+                            case None => ''
+                        }
+                    } else {
+                        ''
+                    }
+                    return Some(if(latest.isEmpty()){ None<String> } else { Some(latest) })
+                }else if(code == 600009){
+                    return Some(None<String>)
+                }
+            }catch(e: Exception){
+                e.printStackTrace()
+            }finally{
+                client.close()
+            }
+            None<Option<String>>
+        }
+    }
+    /**
+     * 产出本次发布计划：候选集按 `.modules` 选定（即 includes），其中中心仓已有且自上一发布版本
+     * 未变更的模块跳过，其余打包发布。同时给出每个内部依赖在发布模块 cjpm.toml 中应写入的版本：
+     * 本次发布的依赖写当前发布版本，跳过的依赖写它在中心仓的最新已发布版本。
+     */
+    private func planPublishModules(includes: HashSet<String>, moduleInfos: HashMap<String, ModuleInfo>): (PublishPlan, HashMap<String, String>) {
+        let root = canonicalize('./')
+        let rootModule = root.fileName
+        let tags = gitTags(root)
+        let changedCache = HashMap<String, Option<HashSet<String>>>()
+        // 基准是该模块在中心仓的最新已发布版本（不是 git 上一个 release tag）：
+        // 未变更而被跳过的模块在中心仓可能还停留在更早的版本，diff 要从那个版本算起。
+        let changedSince = {module: String, centerVersion: String =>
+            if (let Some(tag) <- findReleaseTag(tags, centerVersion)) {
+                println('checking ${module} changed since center version ${centerVersion} (tag ${tag}) ...')
+                let changed = if (let Some(cached) <- changedCache.get(tag)) {
+                    cached
+                } else {
+                    let computed = gitChangedModules(root, tag, includes, rootModule)
+                    changedCache[tag] = computed
+                    computed
+                }
+                match (changed) {
+                    case Some(modules) => modules.contains(module)
+                    case None => true
+                }
+            } else {
+                println('no release tag found for ${module} center version ${centerVersion}; treat as changed')
+                true
+            }
+        }
+        let centerCache = HashMap<String, Option<String>>()
+        let latestPublished = {module: String =>
+            if (let Some(cached) <- centerCache.get(module)) {
+                cached
+            } else {
+                let organization = if (let Some(info) <- moduleInfos.get(module)) {
+                    info.organization
+                } else {
+                    'default'
+                }
+                let version = latestPublishedVersion(organization, module)
+                centerCache[module] = version
+                version
+            }
+        }
+        let dependencies = HashMap<String, ArrayList<String>>()
+        for ((module, info) in moduleInfos) {
+            dependencies[module] = info.dependencing
+        }
+        let plan = planPublish(includes, dependencies, latestPublished, changedSince)
+        let dependencyVersions = resolveDependencyVersions(includes, plan.toPublish, latestPublished, this.version)
+        (plan, dependencyVersions)
+    }
     private func publish(includes: HashSet<String>, all: HashMap<String, Path>): Unit {
         let pout = getStdOut()
         let moduleInfos = extractCjpm(includes, all)
+        let (plan, dependencyVersions) = planPublishModules(includes, moduleInfos)
+        println('modules to publish (${plan.toPublish.size}): ${plan.toPublish}')
+        println('modules skipped (${plan.skipped.size}): ${plan.skipped}')
         let q = populateQueue(includes)
         while(let Some(m) <- q.remove()){
             if(let Some(info) <- moduleInfos.get(m)) {
+                if (!plan.toPublish.contains(m)) {
+                    moduleInfos.remove(m)
+                    continue
+                }
                 let path = all[m]
                 let lastFail = Box<MonoTime>(MonoTime.now())
                 func pub(dry: Bool){
@@ -334,7 +365,7 @@ public class PublishCommand <: SubCommand {
                         return
                     }
                     println('publishing ${info.organization}::${m} ...')
-                    replaceDependencies(path, info.organization, all, dry)
+                    replaceDependencies(path, info.organization, all, dependencyVersions, dry)
                     try{
                         cjpm(path, 'cjpm clean success', ['clean'], dry)
                         removeIfExists(path.join('cjpm.lock'))
@@ -431,24 +462,6 @@ public class PublishCommand <: SubCommand {
             e.printStackTrace()
         }
         false
-    }
-    private func publishIncludes(includes: HashSet<String>): Unit {
-        let all = allModules()
-        check(includes, all)
-        publish(includes, all)
-    }
-    private func publishExcludes(excludes: HashSet<String>): Unit {
-        let all = allModules()
-        let includes = all.keys().iterator().filter{m => !excludes.contains(m)}.fold(HashSet<String>()){set, m => 
-            set.add(m)
-            set
-        }
-        check(includes, all)
-        publish(includes, all)
-    }
-    private func publishAll(): Unit {
-        let all = allModules()
-        publish(HashSet<String>(all.keys()), all)
     }
 }
 

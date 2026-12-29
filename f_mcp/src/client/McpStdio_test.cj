@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_mcp.client
 
+import fountain::f_base.StringGenerator
 import std.fs.File
 import std.time.{DateTime, MonoTime}
 import std.unittest.*
@@ -71,9 +72,13 @@ class McpStdio_test {
     @TestCase
     public func testStdioSkipsNotificationsAndNoise(): Unit {
         let script = writeStdioScript('noise',
-            "#!/bin/bash\nwhile IFS= read -r line; do\n" + "  echo 'starting server...'\n" +
-                "  echo '{\"jsonrpc\":\"2.0\",\"method\":\"notifications/tools/list_changed\"}'\n" + ECHO_ID +
-                responseLine('after-noise') + "done\n")
+            StringGenerator("#!/bin/bash\nwhile IFS= read -r line; do\n")
+                .append("  echo 'starting server...'\n")
+                .append("  echo '{\"jsonrpc\":\"2.0\",\"method\":\"notifications/tools/list_changed\"}'\n")
+                .append(ECHO_ID)
+                .append(responseLine('after-noise'))
+                .append("done\n")
+                .toString())
         let client = McpClient.stdio('/bin/bash', args: [script])
         try {
             let result = client.callTool('anything')
@@ -89,10 +94,13 @@ class McpStdio_test {
         let stamp = DateTime.now().toUnixTimeStamp().toNanoseconds().toString()
         let requests = '/tmp/mcp_stdio_requests_${stamp}.txt'
         let script = writeStdioScript('ids',
-            "#!/bin/bash\nwhile IFS= read -r line; do\n" + "  echo \"@line\" >> '${requests}'\n" + ECHO_ID +
-                "  echo '{\"jsonrpc\":\"2.0\",\"id\":999,\"result\":{\"content\":[]}}'\n" +
-                "  echo \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":@id,\\\"result\\\":{\\\"resultType\\\":\\\"complete\\\",\\\"content\\\":[{\\\"type\\\":\\\"text\\\",\\\"text\\\":\\\"v@id\\\"}]}}\"\n" +
-                "done\n")
+            StringGenerator("#!/bin/bash\nwhile IFS= read -r line; do\n")
+                .append("  echo \"@line\" >> '${requests}'\n")
+                .append(ECHO_ID)
+                .append("  echo '{\"jsonrpc\":\"2.0\",\"id\":999,\"result\":{\"content\":[]}}'\n")
+                .append("  echo \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":@id,\\\"result\\\":{\\\"resultType\\\":\\\"complete\\\",\\\"content\\\":[{\\\"type\\\":\\\"text\\\",\\\"text\\\":\\\"v@id\\\"}]}}\"\n")
+                .append("done\n")
+                .toString())
         let client = McpClient.stdio('/bin/bash', args: [script])
         try {
             let first = client.callTool('anything')

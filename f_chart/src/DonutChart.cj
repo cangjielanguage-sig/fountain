@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_chart
 
+
 import std.collection.ArrayList
 import std.math.*
 import fountain::f_data.json.*
@@ -113,7 +114,7 @@ public class DonutChart <: Chart {
                 let endX = centerX + radius * cos(endAngle * 3.141592653589793 / 180.0)
                 let endY = centerY + radius * sin(endAngle * 3.141592653589793 / 180.0)
                 let largeArc = if (sweep > 180.0) { 1 } else { 0 }
-                let path = "M ${formatSvgNumber(centerX)} ${formatSvgNumber(centerY)}" +
+                let path ="M ${formatSvgNumber(centerX)} ${formatSvgNumber(centerY)}" +
                     " L ${formatSvgNumber(startX)} ${formatSvgNumber(startY)}" +
                     " A ${formatSvgNumber(radius)} ${formatSvgNumber(radius)} 0 ${largeArc} 1 " +
                     "${formatSvgNumber(endX)} ${formatSvgNumber(endY)} Z"

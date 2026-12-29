@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_email
 
+import fountain::f_base.UnsafeData
 import std.collection.ArrayList
 import std.fs.{Directory, File, Path, exists}
 import std.io.InputStream
@@ -147,9 +148,7 @@ public class MailAttachment {
             if (n <= 0) {
                 break
             }
-            for (i in 0..n) {
-                out.add(buffer[i])
-            }
+            out.add(all: buffer[0..n])
         }
         out.toArray()
     }
@@ -170,9 +169,7 @@ public class MailAttachment {
                     break
                 }
                 let chunk = Array<Byte>(n, repeat: 0)
-                for (i in 0..n) {
-                    chunk[i] = buffer[i]
-                }
+                buffer.copyTo(chunk, 0, 0, n)
                 file.write(chunk)
             }
         } finally {
@@ -341,7 +338,7 @@ public class Email <: Resource {
                     )
                     index += 1
                 }
-                return out.toArray()
+                return out.unsafeData()
         }
     }
 

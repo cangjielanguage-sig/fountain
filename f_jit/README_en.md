@@ -317,7 +317,7 @@ user-defined types). Literals and operators:
 | ------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | **Int64**    | scalar                              | `42`, `-7`                                                                                                 | `+ - * / % **`, comparisons; `/` and `%` by zero → 3; `Int64(x)` narrowing                                                          |
 | **Float64**  | scalar                              | `1.5`, `1.0f64`, `1.5e3f64`, `.123e2f64`                                                                   | `+ - * /`, comparisons; `strictFp` defaults to `true` ⇒ ÷0 fails with 1, otherwise IEEE ±Inf                                      |
-| **String**   | `std.core.String`                   | `'abc'` / `"abc"`, multi-line `'''…'''` / `"""…"""`, raw `#`×n; interpolation `"v${x}"`                 | `+` concat, `* 3` repeat, `s[a..=b]` (code-point half-open range)                                                                    |
+| **String**   | `std.core.String`                   | `'abc'` / `"abc"`, multi-line `'''…'''` / `"""…"""`, raw `#`×n; multi-line strings support line-anchor `>|` and end-of-line `\` continuation (§6.1); interpolation `"v${x}"`                 | `+` concat, `* 3` repeat, `s[a..=b]` (code-point half-open range)                                                                    |
 | **Range**    | `std.core.Range`                    | `a..b`, `a..=b`, optional `: step`                                                                         | `for x in a..b { … }`                                                                                                               |
 | **List**     | `std.collection.ArrayList`          | `[1, 2, 3]` (**constant, shared read-only**), `[]` (fresh **mutable** empty list, needs a contextual type) | `xs[i]`, `xs[i] = v`, `for x in xs`; append/remove are mutating helpers (`LIST_APPEND`/`LIST_REMOVE`; writing a constant → 20)      |
 | **Map**      | `std.collection.HashMap`            | `{k: v}` (constant, read-only), `{}` (mutable, needs a contextual type)                                    | `m[k]`, `m[k] = v`, `for (k, v) in m`                                                                                                |
@@ -370,7 +370,7 @@ Notes:
   has **no flags**; use the literal form when flags are needed;
 - operators: `re ~ s` (match), `re !~ s` (negated), `re/s/r/g` (replace all), `re/s/r/n` (replace n times).
 
-### 6.1 Multi-line strings and the line-anchor marker `>|`
+### 6.1 Multi-line strings: line-anchor marker `>|` and end-of-line continuation `\`
 
 Multi-line strings use `'''…'''` / `"""…"""` (raw `#`×n strings are separate). When **source
 indentation** conflicts with **content indentation** (typically JSON embedded in a string), use the
@@ -399,6 +399,25 @@ the content.
 
 > Note: `>|` is **not** a global dedent — only lines with a valid marker are sliced; all other lines are
 > preserved verbatim.
+
+Multi-line strings also support **end-of-line continuation** (a f_jit extension, not in Cangjie): write a long single-line value across source lines by putting `\` immediately before a newline (`CRLF`/`CR` are first normalised to LF). Both the `\` and the newline are removed and never enter the value.
+
+```text
+let a = '''
+a\
+b'''
+let b = 'ab'          // a == b is true
+```
+
+
+| Rule           | Detail                                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Scope          | **Multi-line forms only** (`'''` / `"""`); a single-line `\`+newline is still `BadEscape`; raw strings stay verbatim       |
+| Rule           | `\` immediately before a newline ⇒ both bytes are deleted; repeatable across several lines                                |
+| Leading blanks | blanks at the start of the next line are **not** swallowed (kept literally); indent is handled by `>|` (anchoring runs first) |
+| Backslash parity | `\\` first decodes to one literal `\` and keeps the following newline; only a lone trailing `\` triggers continuation     |
+| Interpolation  | `${…}` is preserved verbatim and interpolates as usual; continuation only affects text segments                             |
+| Opening line   | the mandatory newline after the opening triple quote is still syntax (no `\` allowed on that line)                          |
 
 ### 6.2 Recursion (`recursive`)
 
