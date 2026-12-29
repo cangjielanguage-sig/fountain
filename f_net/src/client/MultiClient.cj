@@ -118,13 +118,13 @@ public class MultiClientBuilder<W, T> where W <: Addable<W> & Comparable<W>, T <
      * 先调用roundRobin(step, min, max)或random(min, max)再调用add函数
      */
     public func add(weight: W, address: String): This {
-        add(weight, IPSocketAddress.tryParse(address).getOrThrow())
+        add(weight, resolveClientSocketAddress(address))
     }
     /**
      * 先调用roundRobin(step, min, max)或random(min, max)再调用add函数
      */
     public func add(weight: W, host: String, port: UInt16): This {
-        add(weight, IPSocketAddress(host, port))
+        add(weight, resolveClientSocketAddress(host, port))
     }
     /**
      * 先调用roundRobin(step, min, max)或random(min, max)再调用add函数
