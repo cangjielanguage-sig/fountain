@@ -119,7 +119,7 @@ internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> I
         }
     }
     if(dynamic){
-        load(path, Regex('^lib.*(${extractPattern()}|.+${APP_STATIC_RESOURCE_SUFFIX}).*$'))
+        load(path, Regex('^lib.*(${extractPattern()}).*$'))
     }
     for(dylib in toLoad){
         PackageInfo.load(dylib)

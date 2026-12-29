@@ -18,11 +18,15 @@ public const FountainVersion: String = "fountain(" + Version + ")"
 
 ## 应用项目版本号
 
-使用fboot构建应用项目，会创建一个模块并把项目版本填充到这个模块。fountain::f_app.App会从这个模块读取项目名和版本号。
+`f_version` 通过保护宏 `@ExtractAppVersion` 在编译期读取当前项目根目录的 `cjpm.toml` 与 `banner.txt`，并把结果展开为顶层 `AppVersion.set(banner, name, version)` 调用；运行期不读取项目文件，`fboot build` 也不再创建临时版本模块。
+
+- `version` / `name` 从项目根 `cjpm.toml` 解析（支持 `[package]` 与 `[workspace]`）：`name` 缺失或为空时回退为项目目录名，`version` 缺失或为空时保持空字符串；
+- `banner.txt` 存在、可读且去除空白后非空时使用文件原文，否则使用内置默认 ASCII banner；`banner.txt` 缺失或不可读时使用默认 banner；
+- `cjpm.toml` 缺失或不可读时不抛异常，按 `version` 为空、`name` 为目录名处理。
 
 ```cj
 public struct AppVersion {
-    /**由fboot生成的应用信息模块调用，进程内只应调用一次*/
+    /**由 @ExtractAppVersion 保护宏展开调用，进程内只应调用一次*/
     public static func set(banner: String, name: String, version: String): Unit
     /**应用的启动BANNER，未调用set时为空字符串*/
     public static prop banner: String

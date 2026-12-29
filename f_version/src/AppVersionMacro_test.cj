@@ -13,6 +13,22 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package fountain::f_app
+package fountain::f_version
 
-internal const APP_STATIC_RESOURCE_SUFFIX = '_stAtIc__'
+import fountain::f_version.extract.*
+import std.env.*
+import std.fs.File
+import std.unittest.*
+import std.unittest.testmacro.*
+
+@Test
+public class AppVersionMacro_test {
+    @TestCase
+    public func testPackageMetadataExpanded(): Unit {
+        let tomlPath = getWorkingDirectory().join('cjpm.toml')
+        let (version, _) = parseCjpmInfo(String.fromUtf8(File.readFrom(tomlPath)))
+        @Assert(AppVersion.version, version)
+        @Assert(AppVersion.name, 'f_version')
+        @Assert(AppVersion.banner, defaultBanner())
+    }
+}
