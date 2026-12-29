@@ -118,11 +118,11 @@ internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> I
             true
         }
     }
-    for(dylib in toLoad){
-        PackageInfo.load(dylib)
-    }
     if(dynamic){
         load(path, Regex('^lib.*(${extractPattern()}|.+${APP_STATIC_RESOURCE_SUFFIX}).*$'))
+    }
+    for(dylib in toLoad){
+        PackageInfo.load(dylib)
     }
     let providers = InitializerCollection.initialize()
     ExitCallbacks.toExitGracefully()
