@@ -152,7 +152,8 @@ diff --git a/f_version/src/FountainVersion.cj b/f_version/src/FountainVersion.cj
     }
 
     @TestCase
-    public func reportsEachCandidateOnceAndSchedulesDependents(): Unit {
+    public func cascadesChangedModuleToAllTransitiveDependents(): Unit {
+        // f_data 依赖 f_base，f_orm 依赖 f_data：f_base 变更后，依赖方也要以同一版本重新发布
         let deps = HashMap<String, Array<String>>()
         deps['f_base'] = Array<String>()
         deps['f_data'] = ['f_base']
@@ -162,15 +163,52 @@ diff --git a/f_version/src/FountainVersion.cj b/f_version/src/FountainVersion.cj
         center['f_data'] = '1.3.2030'
         center['f_orm'] = '1.3.2030'
         let (plan, visits) = planForWithVisits(['f_base', 'f_data', 'f_orm'], deps, center, ['f_base'])
+        @Assert(plan.toPublish.size == 3)
         @Assert(plan.toPublish.contains('f_base'))
-        @Assert(!plan.toPublish.contains('f_data'))
-        @Assert(!plan.toPublish.contains('f_orm'))
-        @Assert(plan.skipped.contains('f_data'))
-        @Assert(plan.skipped.contains('f_orm'))
-        @Assert(plan.toPublish.size + plan.skipped.size == 3)
+        @Assert(plan.toPublish.contains('f_data'))
+        @Assert(plan.toPublish.contains('f_orm'))
+        @Assert(plan.skipped.isEmpty())
         @Assert((visits.get('f_base') ?? 0) == 1)
         @Assert((visits.get('f_data') ?? 0) == 1)
         @Assert((visits.get('f_orm') ?? 0) == 1)
+    }
+
+    @TestCase
+    public func cascadesUnchangedDependentAndKeepsUnchangedDependencyOnCenterLatest(): Unit {
+        // b 依赖 a，c 依赖 b；b 变更、a 与 c 未变更：
+        // c 随 b 一起改用同一发布版本；a 不发布，b 对 a 的依赖取中心仓 a 的最新版。
+        let deps = HashMap<String, Array<String>>()
+        deps['a'] = Array<String>()
+        deps['b'] = ['a']
+        deps['c'] = ['b']
+        let center = HashMap<String, String>()
+        center['a'] = '1.3.2030'
+        center['b'] = '1.3.2030'
+        center['c'] = '1.3.2030'
+        let includes = HashSet<String>(['a', 'b', 'c'])
+        let dependencies = HashMap<String, ArrayList<String>>()
+        for ((m, ds) in deps) {
+            let list = ArrayList<String>()
+            for (d in ds) {
+                list.add(d)
+            }
+            dependencies[m] = list
+        }
+        let changed = HashSet<String>(['b'])
+        let plan = planPublish(
+            includes,
+            dependencies,
+            {m: String => center.get(m)},
+            {m: String, _: String => changed.contains(m)}
+        )
+        @Assert(plan.toPublish.size == 2)
+        @Assert(plan.toPublish.contains('b'))
+        @Assert(plan.toPublish.contains('c'))
+        @Assert(plan.skipped.size == 1 && plan.skipped.contains('a'))
+        let versions = resolveDependencyVersions(includes, plan.toPublish, {m: String => center.get(m)}, '1.3.2031')
+        @Assert(versions['a'] == '1.3.2030')
+        @Assert(versions['b'] == '1.3.2031')
+        @Assert(versions['c'] == '1.3.2031')
     }
 
     @TestCase

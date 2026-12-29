@@ -27,7 +27,8 @@
    - `changed` = 在 `git diff --name-only release-<v>` 中 `m` 有实质变更；
      纯版本号改动（`cjpm.toml` 的 `version` / `cjc-version`、`FountainVersion.cj` 的 `Version` 常量）不算变更；
    - 未变更 → 跳过；
-   - 有变更 → 发布 `m`，同时把依赖 `m` 的模块重新入队；
+   - 有变更 → 发布 `m`，同时把依赖 `m` 的模块标记为「必须随当前版本发布」并重新入队
+     （级联：未变更的依赖方也强制发布，并继续级联到它们的依赖方；如 c 依赖 b、b 依赖 a，b 变更则 c 同版本发布，未变更的 a 跳过）；
 4. 依赖版本改写：发布某模块时，其 `cjpm.toml` 中同项目模块依赖的版本号取该依赖模块的**最新已发布版本**——
    本次发布的依赖写当前发布版本 `publishVersion`，本次跳过的依赖写它在中心仓的最新已发布版本
    （未变更的依赖本次没有新版本，写成当前发布版本会指向不存在的制品）；中心仓查不到时回退 `publishVersion`。
@@ -43,6 +44,6 @@
 ## 测试
 
 `f_app/src/PublishPlan_test.cj`：`findReleaseTag`、`isVersionOnlyLine`、`isVersionOnlyDiff`、
-`modulesOfChangedFiles`、`planPublish`（新模块/未变更跳过/变更只发布自身/依赖方重入队且只判定一次/未变更传递依赖跳过）、
+`modulesOfChangedFiles`、`planPublish`（新模块/未变更跳过/变更只发布自身/级联未变更依赖方同版本发布/未变更传递依赖跳过/基准版本取自中心仓最新已发布版本）、
 `resolveDependencyVersions`、`dependencyTargetVersion`，
 以及 `gitChangedModules` 的真实临时 git 仓库集成用例。
