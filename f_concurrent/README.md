@@ -337,6 +337,73 @@ public class DelayQueue<T> <: Queue<T> where T <: Delayed<T> {
 }
 ```
 
+## 并发队列与双端队列
+
+新增四个可自动扩容的线程安全队列容器，均实现标准库 `Queue<T>` / `Deque<T>` 与 `Collection<T>`：
+
+```cj
+// 无锁 MPMC 环形数组队列：槽位序号避免 ABA；满时按 2 倍扩容（Array.copyTo 复制）
+public class ConcurrentArrayQueue<T> <: Queue<T> {
+    public init(initialCapacity!: Int64 = 16)   // 归一化为 >=16 的 2 的幂；<=0 抛 IllegalArgumentException
+    public prop size: Int64
+    public prop capacity: Int64
+    public func isEmpty(): Bool
+    public func add(element: T): Unit
+    public func peek(): ?T
+    public func remove(): ?T
+    public func toArray(): Array<T>
+    public func iterator(): Iterator<T>
+}
+
+// 环形数组双端队列：双端操作由内部 Mutex 串行化；满时按 2 倍扩容（Array.copyTo）
+public class ConcurrentArrayDeque<T> <: Deque<T> {
+    public init(initialCapacity!: Int64 = 16)
+    public prop size: Int64
+    public prop capacity: Int64
+    public prop first: ?T
+    public prop last: ?T
+    public func isEmpty(): Bool
+    public func addFirst(element: T): Unit
+    public func addLast(element: T): Unit
+    public func removeFirst(): ?T
+    public func removeLast(): ?T
+    public func toArray(): Array<T>
+    public func iterator(): Iterator<T>
+}
+
+// Michael-Scott 无锁链表队列：无界自动增长
+public class ConcurrentLinkedQueue<T> <: Queue<T> {
+    public init()
+    public prop size: Int64
+    public func isEmpty(): Bool
+    public func add(element: T): Unit
+    public func peek(): ?T
+    public func remove(): ?T
+    public func toArray(): Array<T>
+    public func iterator(): Iterator<T>
+}
+
+// 双向链表双端队列：无界自动增长；双端操作由内部 Mutex 串行化
+public class ConcurrentLinkedDeque<T> <: Deque<T> {
+    public init()
+    public prop size: Int64
+    public prop first: ?T
+    public prop last: ?T
+    public func isEmpty(): Bool
+    public func addFirst(element: T): Unit
+    public func addLast(element: T): Unit
+    public func removeFirst(): ?T
+    public func removeLast(): ?T
+    public func toArray(): Array<T>
+    public func iterator(): Iterator<T>
+}
+```
+
+- `ConcurrentArrayQueue` 常规 `add/remove/peek` 无锁（Vyukov 有界 MPMC，槽位 `seq` 编码轮次）；扩容通过 `resizing/active` 活跃操作屏障串行化，复制旧数组使用 `Array.copyTo` 分段完成。
+- `ConcurrentLinkedQueue` 为无锁 Michael-Scott 队列（哨兵头节点 + CAS `next`/`tail`/`head`）。
+- `ConcurrentArrayDeque` / `ConcurrentLinkedDeque` 为保证两端线性一致性，内部使用 `Mutex`，各自可自动扩容。
+- `size` 与 `toArray()` / `iterator()` 为弱一致视图；迭代器基于快照，不会消费队列。
+
 ## 补充：README 未展开的公开面（以源码为准）
 
 - **`Executors` / `Executor` / `ExecutorFuture`**（`Executor.cj`）：线程池 + Future ——

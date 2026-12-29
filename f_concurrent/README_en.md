@@ -337,6 +337,73 @@ public class DelayQueue<T> <: Queue<T> where T <: Delayed<T> {
 }
 ```
 
+## Concurrent queues and deques
+
+Four auto-growing thread-safe queue containers implementing the standard `Queue<T>` / `Deque<T>` and `Collection<T>` interfaces:
+
+```cj
+// Lock-free MPMC ring array queue: per-slot sequence avoids ABA; doubles capacity via Array.copyTo
+public class ConcurrentArrayQueue<T> <: Queue<T> {
+    public init(initialCapacity!: Int64 = 16)   // rounded up to a power of two >= 16; <= 0 throws IllegalArgumentException
+    public prop size: Int64
+    public prop capacity: Int64
+    public func isEmpty(): Bool
+    public func add(element: T): Unit
+    public func peek(): ?T
+    public func remove(): ?T
+    public func toArray(): Array<T>
+    public func iterator(): Iterator<T>
+}
+
+// Ring array deque: both-end operations serialized by an internal Mutex; grows 2x via Array.copyTo
+public class ConcurrentArrayDeque<T> <: Deque<T> {
+    public init(initialCapacity!: Int64 = 16)
+    public prop size: Int64
+    public prop capacity: Int64
+    public prop first: ?T
+    public prop last: ?T
+    public func isEmpty(): Bool
+    public func addFirst(element: T): Unit
+    public func addLast(element: T): Unit
+    public func removeFirst(): ?T
+    public func removeLast(): ?T
+    public func toArray(): Array<T>
+    public func iterator(): Iterator<T>
+}
+
+// Michael-Scott lock-free linked queue: unbounded growth
+public class ConcurrentLinkedQueue<T> <: Queue<T> {
+    public init()
+    public prop size: Int64
+    public func isEmpty(): Bool
+    public func add(element: T): Unit
+    public func peek(): ?T
+    public func remove(): ?T
+    public func toArray(): Array<T>
+    public func iterator(): Iterator<T>
+}
+
+// Doubly-linked deque: unbounded growth; both-end operations serialized by an internal Mutex
+public class ConcurrentLinkedDeque<T> <: Deque<T> {
+    public init()
+    public prop size: Int64
+    public prop first: ?T
+    public prop last: ?T
+    public func isEmpty(): Bool
+    public func addFirst(element: T): Unit
+    public func addLast(element: T): Unit
+    public func removeFirst(): ?T
+    public func removeLast(): ?T
+    public func toArray(): Array<T>
+    public func iterator(): Iterator<T>
+}
+```
+
+- `ConcurrentArrayQueue` uses the lock-free bounded MPMC protocol for `add/remove/peek` (per-slot `seq` encodes the lap); growth is serialized by a `resizing/active` operation barrier and copies slots with `Array.copyTo`.
+- `ConcurrentLinkedQueue` is a lock-free Michael-Scott queue (sentinel head; CAS on `next`/`tail`/`head`).
+- `ConcurrentArrayDeque` / `ConcurrentLinkedDeque` use an internal `Mutex` for both-end linearizability and grow automatically.
+- `size`, `toArray()` and `iterator()` are weakly consistent; iterators work on snapshots and never consume the queue.
+
 ## Supplement: public surface not expanded in this README (the source code is authoritative)
 
 - **`Executors` / `Executor` / `ExecutorFuture`** (`Executor.cj`): thread pool + Future ——
