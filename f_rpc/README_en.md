@@ -119,7 +119,7 @@ public class UserServiceImpl <: UserService {
 }
 ```
 
-The server version number is extracted automatically from the `version=` field of the `cjpm.toml` in the working directory.
+The server version number comes from `AppVersion.version` in `f_version` (written at startup by the version module that fboot generates at build time, via `AppVersion.set`).
 
 ### 3. Client: generate the stub and call it
 
@@ -405,7 +405,7 @@ public struct ServiceHub {
 }
 ```
 
-- The version number is extracted from the `version=` field of the `cjpm.toml` in the working directory; when missing, `RPCVersionException` is thrown
+- The version number comes from `AppVersion.version` in `f_version` (set at startup by the generated version module via `AppVersion.set`; an empty string when not set)
 - Whether an exact version is used is controlled by the configuration item `rpcServer_exactlyVersion` (`false` by default, keeping only the first two digits)
 - The bean name comes from the `name` attribute of the `@BeanMeta[name='nameOfBean']` annotation (an empty string when unnamed; the IOC has an
   internal default name but does not expose it, so by default it is not specified)
@@ -433,7 +433,7 @@ public class RPCVersionException <: BaseException {
 }
 ```
 
-Thrown when the `cjpm.toml` of the server has no `version=` field.
+Retained exception type (used earlier when the version was read from `cjpm.toml`; `ServiceHub` now reads `AppVersion.version` and no longer throws it).
 
 #### LogMessage / ErrorMessage — server log and error carriers
 
@@ -574,7 +574,7 @@ The logger name is `rpc` (`LoggerFactory.getLogger('rpc')`), and its level can b
 
 | Side | Source of the version | Truncation rule |
 | --- | --- | --- |
-| Server | The `version=` field of the `cjpm.toml` in the working directory | `rpcServer_exactlyVersion=false` (the default) keeps the first two digits; `true` keeps all |
+| Server | `AppVersion.version` in `f_version` (set via `AppVersion.set` at application startup) | `rpcServer_exactlyVersion=false` (the default) keeps the first two digits; `true` keeps all |
 | Client (attribute form) | The `version` attribute of `@RPCStub` (a literal value or a configuration item defined by the client developer) | `exactlyVersion=false` (the default) keeps the first two digits; `true` keeps all; the default is `false`, and it may also be a configuration item defined by the client developer |
 | Client (attributeless form) | The version is fixed to `*` (wildcard) | — |
 
@@ -600,7 +600,7 @@ The implementation is in `f_rpc/src/base/ControllerTraceAspect.cj` (the source c
 1. `@RPCStub` can only implement **instance member functions declared directly by the decorated interface**; it can neither implement properties nor implement functions of parent interfaces
 2. An interface decorated with `@RPCStub` must not take generic parameters, otherwise compilation fails
 3. RPC method argument types must support `ToData` serialization, and the return type must satisfy `DataFields<R>` (decorating it with `@DataAssist` is enough)
-4. The `cjpm.toml` of the server working directory must contain a `version=` field, otherwise `RPCVersionException` is thrown at startup
+4. The server version comes from `AppVersion.version` in `f_version`; fboot generates a version module that calls `AppVersion.set` at build time, and a hand-written entry that never sets it yields an empty string
 5. `rpcClient_retryCount` is the "number of retries beyond the first attempt": the first call is made even with the default `0`, the test is
    `tried > retryCount`, and once exceeded an `RPCException("retry count exceeded")` is thrown (multiple node failures are aggregated with `addSuppressed`)
 6. The interface definitions of the client and the server must match (the fully qualified interface name, the method name and the fully qualified

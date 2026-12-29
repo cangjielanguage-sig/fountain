@@ -88,6 +88,7 @@ Behavior highlights:
 - **Heartbeat tolerance**: a connection is only torn down and rebuilt after `CHECK_FAILURE_TOLERANCE = 3` consecutive failed checks; one successful check requires
   `res.id == m.id && Command.ACK`;
 - `Client` closes itself once all buffers are closed; `transfer` throws `Exception('Client is closed')` when already closed;
+- **Address resolution**: the `address` of `ClientBuilder` (a `host:port` string or `(host, port)`) and `MultiClientBuilder.add` accept hostnames — non-literal IPs are resolved via DNS (IPv4 preferred when several addresses are returned); an empty host, an unresolvable host or an invalid port throws `ClientException`.
 - A failed build throws `ClientException`.
 
 ### `MultiClient<W, T>`: multi-node client pool

@@ -109,7 +109,7 @@ public class DefaultCodec <: Codec & Releasable {
 Behavior highlights:
 
 - **Type registration**: when decoding meets an unregistered object type, it automatically fills the table from the `DataTypeRegistry` of `f_data` (`@DataAssist` self-registration);
-  if it still misses, `CodecException` is thrown. When `@RPCStub` / `@RPCSkeleton` expand, they automatically register the parameter/return types of the interface, so business code usually does not write this by hand;
+  if it still misses, `CodecException` is thrown. When two different qualified names land on the same 128-bit murmur hash, registration throws a `CodecException` naming both types instead of silently reusing the creator registered first. When `@RPCStub` / `@RPCSkeleton` expand, they automatically register the parameter/return types of the interface, so business code usually does not write this by hand;
 - **Large payloads spilled to disk**: when a payload exceeds `fileThreshold` (4096 by default, following `setBytesPool(arraySize:)`), it is written to
   `/tmp/tmpFile<UUID>` and the file name is carried along, so that large objects do not stay fully in memory;
 - **Pools**: the encoding buffer pool and the byte array pool are created at package initialization by default, and `f_rpc` rebuilds them from the `rpc_codec*` configuration at the first `start()` (see the f_rpc README);

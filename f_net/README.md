@@ -87,6 +87,7 @@ public class Client<T> where T <: DataFields<T> {
 - **心跳容忍**：连续 `CHECK_FAILURE_TOLERANCE = 3` 次检查失败才拆链重建；一次检查成功要求
   `res.id == m.id && Command.ACK`；
 - 所有 buffer 关闭后 `Client` 自行关闭；`transfer` 在已关闭时抛 `Exception('Client is closed')`；
+- **地址解析**：`ClientBuilder` 的 `address`（`host:port` 字符串或 `(host, port)`）与 `MultiClientBuilder.add` 支持主机名——非 IP 字面量时通过 DNS 解析（多地址优先取 IPv4）；空主机名、无法解析的主机或非法端口抛 `ClientException`。
 - 构建失败会抛出 `ClientException`。
 
 ### `MultiClient<W, T>`：多节点客户端池

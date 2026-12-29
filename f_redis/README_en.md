@@ -123,7 +123,7 @@ single.close()
 | `redisRegularCheckOnBorrowing` | `true` | `redisBlockingCheckOnBorrowing` | `true` |
 | `redisRegularCheckOnReturning` | `false` | `redisBlockingCheckOnReturning` | `true` |
 
-Unparseable or out-of-range counts/timeouts/booleans (negative sizes, `maxSize <= 0`, invalid/negative durations, invalid booleans) fall back to their own defaults. All facade factories and pool constructors accept an optional `blocking!: ?BlockingPoolOptions`; its defaults match the blocking column above (`commandTimeout = None` inherits the owning pool's command timeout).
+Unparseable or out-of-range counts/timeouts/booleans (negative sizes, `maxSize <= 0`, invalid/negative durations, invalid booleans) fall back to their own defaults. All facade factories and pool constructors accept an optional `blocking!: ?BlockingPoolOptions`; its defaults match the blocking column above (`commandTimeout = None` inherits the owning pool's command timeout). The fields of `BlockingPoolOptions` are `initSize` / `minSize` / `maxSize` / `borrowTimeout` / `commandTimeout` / `checkOnCreation` / `checkOnBorrowing` / `checkOnReturning`.
 
 ```cangjie
 import std.time.*
