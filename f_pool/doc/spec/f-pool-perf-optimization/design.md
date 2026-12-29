@@ -68,3 +68,11 @@
 - 每项候选：`git checkout` 可独立回滚；改动前写/跑对应失败测试（TDD）；改动后跑 `f_pool` 全量回归（融合环境 `fusion_build.sh`）+ `-O2` 五场景探针；记录逐轮中位数与倍数到 `docs/perf/<日期>/f_pool.md`。
 - 门禁规则沿用上一轮：任一必测场景中位数慢于基线即回滚该优化；全绿且不慢于基线才保留。
 - 公开 API 变更（批量/缓存）同步 `f_pool/README.md` 与 `README_en.md` 并补充 doc；变更产物同步 `f_pool/doc/spec/f-pool-perf-optimization/`。
+
+
+## 实际实施结果（2026-12-29）
+
+- 实施：建议 1（预分配环形缓冲 `RingDeque` 替代 Fifo/Lifo 的链表队列；`SyncDeque` 保留给 Weak 池与队列自测，并做节点回收/锁内计数优化）、建议 2（`Pool<V>`/单键池直通 `BasePool` 无校验热路径，缓存校验/销毁方法值，消除每 op 闭包与接口分派）、建议 3（缓存单键销毁闭包；`Ref` 空闲时间惰性初始化、巡检关闭时跳过时钟读取；尝试线程本地空 Ref 复用因 `ThreadLocal` 开销更慢已回退）、建议 4（`RingDeque` 热路径移除链表自检/原子字段；`SyncDeque` 的 `nodes/out` 改为锁内普通字段并去掉取项嵌套锁）、建议 5 的批量 API（`Pool/KeyPool.getMany`、`giveBackMany`，无校验路径一次锁内批量取还）。
+- 未实施/留后续：通用线程本地缓存未下沉到 `Pool`（已有 `BytesListOutputStream` 的 `LocalBufferCache`，通用化需处理有界池饥饿与 close/回收语义，风险高，留独立变更）；建议 6 的分片/无锁队列未实施（`RingDeque` 单锁已使 8 线程争用场景约 2.27× 提升，进一步分片收益/风险不划算，留后续按需）。
+- 性能（-O2，同一时间窗口基线 vs 最终候选，3 轮中位数，ns/op）：单对象 7,533→3,473（2.17×）；10 个顺序 7,648→3,462（2.21×）；10 个随机 7,591→3,859（1.97×）；100 个顺序 7,568→3,785（2.00×）；100 个随机 7,558→3,875（1.95×）；8 线程争用 12,221→5,381（2.27×）；批量 `getMany/giveBackMany` 10/100 个约 2.49/2.44 µs/op（同窗口基线约 7.5 µs/op，约 3×）。宿主机有其他构建任务时绝对耗时会整体漂移，同窗口对比倍数稳定约 2×。
+- 回归：融合环境 `fusion_build.sh` 对 `f_pool` 全量构建与测试通过（77/77），含新增 `PerfOptimizationTest` 5 个用例；`README.md` / `README_en.md` 已同步批量 API。

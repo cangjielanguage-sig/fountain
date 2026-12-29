@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_pool
 
+public import std.collection.ArrayList
+
 import fountain::f_pool.exception.PoolException
 
 public interface ObjectManager<V> {
@@ -230,6 +232,14 @@ public struct Pool<V> <: Resource {
     }
     public func giveBack(value: V): Unit {
         pool.giveBack((), value)
+    }
+    /** 批量获取最多 count 个对象；取不满返回已获取部分（timeout 仅用于等待第一个对象，其余非阻塞）。 */
+    public func getMany(count: Int64, timeout!: Duration = Duration.Zero): ArrayList<V> {
+        pool.getMany((), count, timeout: timeout)
+    }
+    /** 批量归还对象（逐项语义等价于循环 giveBack；无校验热路径走一次锁内批量入队）。 */
+    public func giveBackMany(values: ArrayList<V>): Unit {
+        pool.giveBackMany((), values)
     }
 }
 private class InitKeyIterator <: Iterator<Unit> {

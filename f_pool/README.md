@@ -93,6 +93,10 @@ public struct Pool<V> <: Resource {
     public func get(timeout!: Duration = Duration.Max): ?V
     // 归还对象
     public func giveBack(value: V): Unit
+    // 批量获取最多 count 个对象；取不满返回已获取部分（timeout 仅用于等待第一个对象，其余非阻塞）
+    public func getMany(count: Int64, timeout!: Duration = Duration.Zero): ArrayList<V>
+    // 批量归还对象（逐项语义等价于循环 giveBack；无校验热路径走一次锁内批量入队）
+    public func giveBackMany(values: ArrayList<V>): Unit
 }
 ```
 
@@ -195,6 +199,10 @@ public class KeyPool<K, V> <: Resource where K <: Hashable & Equatable<K> {
     public func get(key: K, timeout!: Duration = Duration.Max): ?V
     // 归还对象
     public func giveBack(key: K, object: V): Unit
+    // 批量获取最多 count 个对象；取不满返回已获取部分（timeout 仅用于等待第一个对象，其余非阻塞）
+    public func getMany(key: K, count: Int64, timeout!: Duration = Duration.Zero): ArrayList<V>
+    // 批量归还对象
+    public func giveBackMany(key: K, values: ArrayList<V>): Unit
     // 摘掉某个键的池：先关闭 + 销毁它的池项，再把键从键表里删掉（键不存在 = 空操作）
     public func remove(key: K): Unit
 }

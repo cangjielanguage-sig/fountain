@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_pool
 
+import std.collection.ArrayList
 import std.collection.concurrent.ArrayBlockingQueue
 import std.sync.{AtomicBool, AtomicInt64, Mutex, Condition}
 import std.ref.{CleanupPolicy, WeakRef}
@@ -244,6 +245,13 @@ public class KeyPool<K, V> <: Resource where K <: Hashable & Equatable<K> {
      */
     private var checkOnBorrowFn: (K, Ref<V>) -> Bool = {_, _ => false}
     private var checkOnReturnFn: (K, Ref<V>) -> Bool = {_, _ => false}
+    /** `keyedDestroy` 方法值缓存，避免每次 get/giveBack 现建方法值。 */
+    private var destroyRefFn: (K, Ref<V>) -> Unit = {_, _ =>}
+    /** 单键池的 `BasePool` 直通引用（多键池为 `None`）。 */
+    private var directPool: ?BasePool<Ref<V>> = None
+    /** 单键池的固定销毁闭包缓存（避免每次 giveBack 新建 Ref 销毁闭包）。 */
+    private var unitDestroyFn: ?(V) -> Unit = None
+    private var unitDestroyRefFn: ?(Ref<V>) -> Unit = None
 
     public KeyPool(
         mode!: Mode = Mode.Fifo,
@@ -281,6 +289,13 @@ public class KeyPool<K, V> <: Resource where K <: Hashable & Equatable<K> {
         // 所有成员已有值 ⇒ 这里才允许取方法值（`POOL-L5` 的方法值缓存）
         checkOnBorrowFn = checkOnBorrow
         checkOnReturnFn = checkOnReturn
+        destroyRefFn = keyedDestroy
+        if (let Some(u) <- (this.pool as UnitKeyPool<K, Ref<V>>)) {
+            directPool = Some(u.basePool())
+            let uk = (() as K).getOrThrow()
+            unitDestroyFn = Some({obj => this.doDestroy(uk, obj, destroier)})
+            unitDestroyRefFn = Some({r => this.keyedDestroy(uk, r)})
+        }
         PoolDiagnostics.onPoolCreated()
         // 把池内的常规告警接到 f_log（幂等：应用若已用 redirectWarningsTo 接管，这里不会覆盖）
         PoolDiagnostics.installDefaultHooks(
@@ -577,8 +592,19 @@ public class KeyPool<K, V> <: Resource where K <: Hashable & Equatable<K> {
             }
         }
     }
-    private func ref(key: K, object: V){
-        Ref<V>(object, idleTimeout){object => destroier(key, object)}
+    private func effectiveIdleTimeout(): Duration {
+        if (checkInterval <= Duration.Zero || checkInterval == Duration.Max) {
+            Duration.Zero
+        } else {
+            idleTimeout
+        }
+    }
+    private func ref(key: K, object: V): Ref<V> {
+        if (let Some(destroyFn) <- unitDestroyFn) {
+            Ref<V>(object, effectiveIdleTimeout(), destroyFn)
+        } else {
+            Ref<V>(object, effectiveIdleTimeout()){object => destroier(key, object)}
+        }
     }
     public func isClosed(): Bool {
         !running.load()
@@ -746,11 +772,19 @@ public class KeyPool<K, V> <: Resource where K <: Hashable & Equatable<K> {
     private func checkOnReturn(key: K, ref: Ref<V>): Bool {
         this.keyedCheck(checkOnReturning, key, ref)
     }
+    private func takeFromPool(key: K): ?Ref<V> {
+        if (!checkOnBorrowing) {
+            if (let Some(dp) <- directPool) {
+                return dp.getNoCheck()
+            }
+        }
+        pool.get(key, checkOnBorrowFn, destroyRefFn)
+    }
     public func get(key: K, timeout!: Duration = Duration.Max): ?V {
         if(timeout <= Duration.Zero){
             // 借出从 Ref 里 take()：借出即把值取空，终结器就不会在借用方手里销毁这一项
             // （见 .autocode/bugs/bug-pool.md §1.1）。
-            if(running.load() && let Some(r) <- pool.get(key, checkOnBorrowFn, keyedDestroy) && let Some(v) <- r.take()){
+            if(running.load() && let Some(r) <- takeFromPool(key) && let Some(v) <- r.take()){
                 return v
             }
         }else{
@@ -765,7 +799,7 @@ public class KeyPool<K, V> <: Resource where K <: Hashable & Equatable<K> {
             let infinite = limit == Duration.Max
             while(running.load()) {
                 let seen = available.load()
-                if (let Some(r) <- pool.get(key, checkOnBorrowFn, keyedDestroy) && let Some(v) <- r.take()) {
+                if (let Some(r) <- takeFromPool(key) && let Some(v) <- r.take()) {
                     return v
                 }
                 // 还有额度就把「建一个」入队；建好由创建线程 wakeWaiters 唤醒（被别的键/线程唤醒也会重试）
@@ -786,6 +820,57 @@ public class KeyPool<K, V> <: Resource where K <: Hashable & Equatable<K> {
         }
         None
     }
+    public func getMany(key: K, count: Int64, timeout!: Duration = Duration.Zero): ArrayList<V> {
+        let result = ArrayList<V>()
+        if (count <= 0) {
+            return result
+        }
+        if (let Some(dp) <- directPool) {
+            if (!checkOnBorrowing && running.load()) {
+                let refs = dp.getManyNoCheck(count)
+                for (r in refs) {
+                    if (let Some(v) <- r.take()) {
+                        result.add(v)
+                    }
+                }
+                if (result.size > 0 || timeout <= Duration.Zero) {
+                    return result
+                }
+            }
+        }
+        if (let Some(v) <- get(key, timeout: timeout)) {
+            result.add(v)
+        } else {
+            return result
+        }
+        while (result.size < count) {
+            if (let Some(v) <- get(key, timeout: Duration.Zero)) {
+                result.add(v)
+            } else {
+                break
+            }
+        }
+        result
+    }
+    public func giveBackMany(key: K, objects: ArrayList<V>): Unit {
+        if (objects.size == 0) {
+            return
+        }
+        if (let Some(dp) <- directPool) {
+            if (!checkOnReturning && !clearOnReturning && running.load()) {
+                let refs = ArrayList<Ref<V>>()
+                for (obj in objects) {
+                    refs.add(ref(key, obj))
+                }
+                dp.giveBackManyNoCheck(refs, unitDestroyRefFn.getOrThrow())
+                wakeWaiters()
+                return
+            }
+        }
+        for (obj in objects) {
+            giveBack(key, obj)
+        }
+    }
     public func giveBack(key: K, object: V): Unit {
         if(!running.load()){
             return doDestroy(key, object, destroier)
@@ -804,7 +889,14 @@ public class KeyPool<K, V> <: Resource where K <: Hashable & Equatable<K> {
                 throw failure
             }
         }
-        pool.giveBack(key, ref(key, object), checkOnReturnFn, keyedDestroy)
+        if (let Some(dp) <- directPool) {
+            if (!checkOnReturning && !clearOnReturning) {
+                dp.giveBackNoCheck(ref(key, object), unitDestroyRefFn.getOrThrow())
+                wakeWaiters()
+                return
+            }
+        }
+        pool.giveBack(key, ref(key, object), checkOnReturnFn, destroyRefFn)
         // 与 close() / remove(key) 交错的情形现在由底层兜住：
         // - `BaseKeyPool.giveBack` 在关停（`!running`）或键已被摘掉时直接销毁；
         // - `BasePool` 的关闭标志让「晚于清空才入队」的那一项当场销毁（见 §2.6 POOL-11）。

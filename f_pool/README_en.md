@@ -93,6 +93,10 @@ public struct Pool<V> <: Resource {
     public func get(timeout!: Duration = Duration.Max): ?V
     // Give an object back
     public func giveBack(value: V): Unit
+    // Borrow up to count objects; returns what is available (timeout only waits for the first one, the rest is non-blocking)
+    public func getMany(count: Int64, timeout!: Duration = Duration.Zero): ArrayList<V>
+    // Return objects in batch (equivalent to calling giveBack in a loop; check-free hot path uses one lock)
+    public func giveBackMany(values: ArrayList<V>): Unit
 }
 ```
 
@@ -196,6 +200,10 @@ public class KeyPool<K, V> <: Resource where K <: Hashable & Equatable<K> {
     public func get(key: K, timeout!: Duration = Duration.Max): ?V
     // Give an object back
     public func giveBack(key: K, object: V): Unit
+    // Borrow up to count objects; returns what is available (timeout only waits for the first one, the rest is non-blocking)
+    public func getMany(key: K, count: Int64, timeout!: Duration = Duration.Zero): ArrayList<V>
+    // Return objects in batch
+    public func giveBackMany(key: K, values: ArrayList<V>): Unit
     // Take out the pool of a key: close it and destroy its pool items first, then delete the key from the key table (a nonexistent key is a no-op)
     public func remove(key: K): Unit
 }
