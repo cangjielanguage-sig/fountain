@@ -43,6 +43,7 @@ public class DefaultCodec <: Codec & Releasable {
     private static let MAX_INT = BigInt(UInt64.Max)
     private static let TEN_POW_NINE = BigInt(10 ** 9)
     private static let typeMurmurHashs = ConcurrentHashMap<TypeInfo, UInt128>()
+    private static let typeMurmurNames = ConcurrentHashMap<UInt128, String>()
     private static let typeMurmurCreators = ConcurrentHashMap<UInt128, () -> SimpleDataObject>()
     // 取池项的等待上限是**池初始化参数**（.autocode/bugs/bug-archived-on-20261004.md 7.6）：池耗尽超过它就 WARN 并返回 None，由调用方失败可见。
     // 需要"无限等待"的部署把它设成 Duration.Max（实现仍每轮让出 CPU）。
@@ -82,10 +83,19 @@ public class DefaultCodec <: Codec & Releasable {
             maxWaiting: maxWaiting)
         fileThreshold = arraySize
     }
+    private static func registerCreator(qualifiedName: String, typeMurmur: UInt128, creator: () -> SimpleDataObject): Unit {
+        if (let Some(existing) <- typeMurmurNames.addIfAbsent(typeMurmur, qualifiedName)) {
+            if (existing != qualifiedName) {
+                throw CodecException(
+                    'object type murmur ${typeMurmur} collision between ${existing} and ${qualifiedName}')
+            }
+        }
+        typeMurmurCreators.addIfAbsent(typeMurmur, creator)
+    }
     public static func registerType<T>(): UInt128 where T <: Object & ObjectData<T> & DataFields<T> {
         let typeInfo = ClassTypeInfo.of<T>()
         let typeMurmur = typeMurmurHashs.computeIfAbsent(typeInfo) {murmurHash(typeInfo.qualifiedName)}
-        typeMurmurCreators.addIfAbsent(typeMurmur, {
+        registerCreator(typeInfo.qualifiedName, typeMurmur, {
             => if (let o: T <- T.dataFields().create() && let x: SimpleDataObject <- o.toData()) {
                 x
             } else {
@@ -106,7 +116,7 @@ public class DefaultCodec <: Codec & Releasable {
             return
         }
         for ((name, creator) in DataTypeRegistry.snapshot()) {
-            typeMurmurCreators.addIfAbsent(murmurHash(name), creator)
+            registerCreator(name, murmurHash(name), creator)
         }
         pulledTypeCount = total
     }
@@ -118,7 +128,7 @@ public class DefaultCodec <: Codec & Releasable {
      * 键与 `registerType<T>()` 完全一致（都是 murmurHash(限定名)），两种登记方式可混用。
      */
     public static func registerType(qualifiedName: String, creator: () -> SimpleDataObject): Unit {
-        typeMurmurCreators.addIfAbsent(murmurHash(qualifiedName), creator)
+        registerCreator(qualifiedName, murmurHash(qualifiedName), creator)
     }
 
     private func lastBuffer(): BytesListOutputStream {
@@ -181,10 +191,8 @@ public class DefaultCodec <: Codec & Releasable {
                 let typeMurmur = typeMurmurHashs.computeIfAbsent(typeInfo) {
                     murmurHash(typeInfo.qualifiedName)
                 }
-                // 注册创建者（同一个类型反复编码是正常的，addIfAbsent 不会覆盖）
-                typeMurmurCreators.addIfAbsent(typeMurmur, x.dataCreator())
-                // 注：真正的 murmur 哈希碰撞（两个不同类型相同 128b 哈希）理论上
-                // 会使用先注册的类型创建者，概率极低，暂不处理
+                // 注册创建者并显式拒绝不同类型之间的 128 位哈希冲突
+                registerCreator(typeInfo.qualifiedName, typeMurmur, x.dataCreator())
                 encodeBytes(OBJECT, typeMurmur.toBytes(), buffer)
                 let sizeBuf = encodeSizeOfEncoded(x.size)
                 buffer.write(sizeBuf)
