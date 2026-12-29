@@ -201,7 +201,9 @@ public class DatabasePool <: Resource & Datasource {
             if (MonoTime.now() >= deadline) { return false }
             sleep(Duration.millisecond)
         }
-        if (!pool.awaitTermination(timeout: timeout)) { return false }
+        let remaining = deadline - MonoTime.now()
+        if (remaining <= Duration.Zero) { return false }
+        if (!pool.awaitTermination(timeout: remaining)) { return false }
         closeDatasource()
         true
     }
