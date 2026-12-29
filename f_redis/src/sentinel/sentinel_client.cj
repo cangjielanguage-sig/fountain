@@ -60,7 +60,7 @@ private class BuiltShard {
  */
 public class SentinelClient {
     private static let log = LoggerFactory.getLogger('fountain::f_redis.sentinel')
-    private let sentinelConfigs: ArrayList<EndpointConfig>
+    private let sentinelConfigs: Array<EndpointConfig>
     private var control: ?Resp = None
     private var ctrlIdx: Int64 = 0
     private let controlMutex = Mutex()
@@ -117,8 +117,7 @@ public class SentinelClient {
                 borrowTimeout!: Duration = Duration.Max,
                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
                 checkOnReturning!: Bool = false, blocking!: ?BlockingPoolOptions = None) {
-        this.sentinelConfigs = ArrayList<EndpointConfig>()
-        this.sentinelConfigs.add(config)
+        this.sentinelConfigs = Array<EndpointConfig>(1, repeat: config)
         this.masterName = masterName
         this.masterNames = ArrayList<String>()
         this.masterNames.add(masterName)
@@ -299,10 +298,8 @@ public class SentinelClient {
 
     /** 数据节点 EndpointConfig：优先命中 Sentinel 种子配置，否则继承首个 Sentinel 的连接参数（认证/DB/名称/超时）。 */
     private func resolvedEndpoint(host: String, port: UInt16): EndpointConfig {
-        for (s in sentinelConfigs) {
-            if (s.host == host && s.port == port) {
-                return s
-            }
+        for (s in sentinelConfigs where s.host == host && s.port == port) {
+            return s
         }
         let base = sentinelConfigs[0]
         return EndpointConfig(host, port, user: base.user, password: base.password, db: base.db,
