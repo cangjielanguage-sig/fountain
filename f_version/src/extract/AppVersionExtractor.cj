@@ -18,7 +18,7 @@ package fountain::f_version.extract
 import std.fs.*
 
 /** 解析 cjpm.toml 文本，返回 (version, name)；未找到时对应值为空串。 */
-public func parseCjpmInfo(toml: String): (String, String) {
+protected func parseCjpmInfo(toml: String): (String, String) {
     var version = ''
     var name = ''
     for (rawLine in toml.split('\n')) {
@@ -66,7 +66,7 @@ private func valueOf(line: String, key: String): ?String {
  * - version 缺失或为空：保持 ""；
  * 任何情况下不抛异常。
  */
-public func extractAppInfo(projectDir: Path): (String, String) {
+protected func extractAppInfo(projectDir: Path): (String, String) {
     let tomlPath = projectDir.join('cjpm.toml')
     var content = ''
     try {
@@ -86,7 +86,7 @@ public func extractAppInfo(projectDir: Path): (String, String) {
 }
 
 /** 读取项目根 banner.txt：存在、可读且 trimAscii() 非空返回原文；否则返回默认 ASCII banner。 */
-public func readBannerOrDefault(projectDir: Path): String {
+protected func readBannerOrDefault(projectDir: Path): String {
     let path = projectDir.join('banner.txt')
     try {
         if (exists(path)) {
@@ -102,7 +102,7 @@ public func readBannerOrDefault(projectDir: Path): String {
 }
 
 /** 默认 ASCII banner（与旧 BuildCommand.banner() 逐字符一致）。 */
-public func defaultBanner(): String {
+protected func defaultBanner(): String {
     #'
   _____                    __         .__
 _/ ____\____  __ __  _____/  |______  |__| ____
