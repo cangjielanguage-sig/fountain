@@ -386,7 +386,7 @@ public func prolong(key: String, deathTime: DateTime): Bool {
   三轮的最大值均低于改造前三轮的最小值（如 `once`：改造前最小 2.215 us > 改造后最大 1.931 us），
   排除单纯宿主漂移。
 - 结论：静态锁/时钟计数由「1+5 次锁 / 2 次时钟」降为「1 次锁 / 1 次时钟」的目标已达成，四条热路径
-  bench 中位数一致下降（6.3%~19.6%），且 50 条全量测试（40 既有 + 10 新增）连续两次全绿；不设耗时断言门禁。
+  bench 中位数一致下降（6.3%~19.6%），且 50 条全量测试（40 既有 + 10 新增）全绿；不设耗时断言门禁。
 - 收益解读：`cjpm bench` 含基准框架固定开销（对照 `benchGetHit` 约 1.8 us），按增量开销看
   `once`/`prolong` 的锁+时钟部分约减少一半；`set` 已有键原本就只有一个有效临界区，主要为 5 次重入锁
   与 1 次多余时钟的固定成本，故百分比相对较小。
@@ -401,6 +401,7 @@ public func prolong(key: String, deathTime: DateTime): Bool {
 - 新增测试：`HeapCache_entryLock_test.cj` 10 个用例（`set` ref+2 / 旧值寿命 once / `once` 过期无副作用 /
   `prolong` 两重载过期无副作用 / `once` 存活更新 / `prolong` 两重载存活更新 / `isAliveLocked` 边界 /
   并发同键覆盖旧值链 / 并发过期拒绝不复活 / 并发混合操作 ref 精确累计）。
-- 回归：融合环境 `fusion_build.sh` 连续两次 BUILD_OK + TEST_OK（TOTAL 50、PASSED 50、FAILED 0）；
+- 回归：融合环境 `fusion_build.sh` 改造后 49 条全量测试（含 9 个新增用例）连续两次 BUILD_OK + TEST_OK
+  （TOTAL 49、PASSED 49、FAILED 0）；补齐第 10 个 `isAliveLocked` 边界用例后再次 50/50 全绿；
   `Priority` 新增方法体内无 `synchronized`/`DateTime.now()`；四个热路径各 1 次 `synchronized(p.lock)`
   与 1 次 `DateTime.now()`；`expected-api.txt` 未变；改动只在 `f_cache` 内。
