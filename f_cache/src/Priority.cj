@@ -195,20 +195,81 @@ public open class Priority<V> <: Comparable<Priority<V>> where V <: Object {
         }
         set(value) {
             synchronized(lock) {
-                maxLife_ = Duration.nanosecond * (value - (if (once_) {
-                    birth
-                } else {
-                    lastUsed
-                }))
+                setDeathNanosLocked(value)
             }
         }
     }
-    private func deathNanosLocked(): Int64 {
-        addLife(if (once_) {
+    private func baseLocked(): Int64 {
+        if (once_) {
             birth
         } else {
             lastUsed
-        }, maxLife_)
+        }
+    }
+    func deathNanosLocked(): Int64 {
+        addLife(baseLocked(), maxLife_)
+    }
+    func isAliveLocked(nowNanos: Int64): Bool {
+        nowNanos < deathNanosLocked()
+    }
+    func incrLocked(nowNanos: Int64): Unit {
+        ref++
+        lastUsed = nowNanos
+    }
+    func loadLocked(nowNanos: Int64): V {
+        let old = value
+        incrLocked(nowNanos)
+        old
+    }
+    func storeLocked(value: V, nowNanos: Int64): Unit {
+        this.value = value
+        incrLocked(nowNanos)
+    }
+    func setMaxLifeLocked(life: Duration): Unit {
+        maxLife_ = life
+    }
+    func setOnceLocked(once: Bool): Unit {
+        once_ = once
+    }
+    func setDeathNanosLocked(deathNanos: Int64): Unit {
+        maxLife_ = Duration.nanosecond * (deathNanos - baseLocked())
+    }
+    /**已有键覆盖：返回 (旧值, 新死亡时间)；ref 增加 2（loadLocked 与 storeLocked 各 +1）*/
+    func overwriteLocked(value: V, life: Duration, once: Bool, nowNanos: Int64): (V, Int64) {
+        let old = loadLocked(nowNanos)
+        storeLocked(value, nowNanos)
+        setMaxLifeLocked(life)
+        setOnceLocked(once)
+        (old, deathNanosLocked())
+    }
+    /**once 存活路径：先在锁内按修改前状态判活，过期返回 (false, Int64.Max) 且不改字段*/
+    func onceIfAliveLocked(nowNanos: Int64): (Bool, Int64) {
+        if (!isAliveLocked(nowNanos)) {
+            return (false, Int64.Max)
+        }
+        incrLocked(nowNanos)
+        setOnceLocked(true)
+        (true, deathNanosLocked())
+    }
+    /**prolong(life, once) 存活路径：过期返回 (false, Int64.Max) 且不改字段*/
+    func prolongIfAliveLocked(life: Duration, once: Bool, nowNanos: Int64): (Bool, Int64) {
+        if (!isAliveLocked(nowNanos)) {
+            return (false, Int64.Max)
+        }
+        incrLocked(nowNanos)
+        setMaxLifeLocked(life)
+        setOnceLocked(once)
+        (true, deathNanosLocked())
+    }
+    /**prolong(deathTime) 存活路径：保持现有字段顺序与 noteDeath 入参口径*/
+    func prolongDeathIfAliveLocked(deathNanos: Int64, nowNanos: Int64): (Bool, Int64) {
+        if (!isAliveLocked(nowNanos)) {
+            return (false, Int64.Max)
+        }
+        incrLocked(nowNanos)
+        setDeathNanosLocked(deathNanos)
+        setOnceLocked(true)
+        (true, deathNanos)
     }
     /**base + life（纳秒）；跨 Int64 边界时饱和，避免回绕成过去时刻导致条目被误判过期*/
     private static func addLife(base: Int64, life: Duration): Int64 {
@@ -231,6 +292,10 @@ public open class Priority<V> <: Comparable<Priority<V>> where V <: Object {
     protected open func incr() {
         ref++
         lastUsed = DateTime.now().toUnixTimeStamp().toNanoseconds()
+    }
+    /**仅供同包用例使用：调用方须已持有 `lock`，读取访问次数而不改变任何字段*/
+    func refLocked(): Int64 {
+        ref
     }
     /**
      * 单次加锁完成「判过期 + 记一次使用 + 取值」，供 HeapCache.get 走读路径。
