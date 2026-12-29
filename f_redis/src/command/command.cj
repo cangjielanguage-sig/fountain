@@ -21,6 +21,7 @@ import fountain::f_redis.exception.UnavailableNodeException
 import fountain::f_redis.value.*
 
 import std.time.DateTime
+import std.sync.AtomicInt8
 import fountain::f_data.base.{DataFields, THROWING_ON_INT_OVERFLOW}
 import fountain::f_data.json.{fromJson, toJson}
 import fountain::f_redis.exception.RedisErrorException
@@ -65,6 +66,12 @@ public interface Command <: Resource & StringCommand & HashCommand & ListCommand
     }
 }
 
+private let hasJsonCmd = AtomicInt8(0)
+
+protected func resetHasJsonCmdForTest(): Unit {
+    hasJsonCmd.store(0)
+}
+
 private func unixSeconds(time: DateTime): Int64 {
     return time.toUnixTimeStamp().toSeconds()
 }
@@ -104,22 +111,9 @@ private func readStringObject<T>(cmd: Command, key: String, expireSeconds: ?Int6
     }
 }
 
-private func readObjectFromJson<T>(cmd: Command, key: String, expireSeconds: ?Int64,
-                                   expireAtUnixSeconds: ?Int64): ?T where T <: DataFields<T> {
-    var jsonValue: ?JsonValue = None<JsonValue>
-    var useStringPath = false
-    try {
-        jsonValue = cmd.jsonGet(key, indent: None, newline: None, space: None,
-                                formatSTRING: false, formatEXPAND1: false, formatEXPAND: false, paths: [])
-    } catch (e: RedisErrorException) {
-        if (!isUnknownJsonCommand(e, "JSON.GET")) {
-            throw e
-        }
-        useStringPath = true
-    }
-    if (useStringPath) {
-        return readStringObject<T>(cmd, key, expireSeconds, expireAtUnixSeconds)
-    }
+private func finishJsonRead<T>(cmd: Command, key: String, jsonValue: ?JsonValue,
+                               expireSeconds: ?Int64,
+                               expireAtUnixSeconds: ?Int64): ?T where T <: DataFields<T> {
     match (jsonValue) {
         case Some(value) =>
             refreshExpire(cmd, key, expireSeconds, expireAtUnixSeconds)
@@ -128,29 +122,82 @@ private func readObjectFromJson<T>(cmd: Command, key: String, expireSeconds: ?In
     }
 }
 
+private func readJsonObject<T>(cmd: Command, key: String, expireSeconds: ?Int64,
+                               expireAtUnixSeconds: ?Int64): ?T where T <: DataFields<T> {
+    let jsonValue = cmd.jsonGet(key, indent: None, newline: None, space: None,
+                                formatSTRING: false, formatEXPAND1: false, formatEXPAND: false, paths: [])
+    return finishJsonRead<T>(cmd, key, jsonValue, expireSeconds, expireAtUnixSeconds)
+}
+
+private func readObjectFromJson<T>(cmd: Command, key: String, expireSeconds: ?Int64,
+                                   expireAtUnixSeconds: ?Int64): ?T where T <: DataFields<T> {
+    let state = hasJsonCmd.load()
+    if (state == 2) {
+        return readStringObject<T>(cmd, key, expireSeconds, expireAtUnixSeconds)
+    }
+    if (state == 1) {
+        return readJsonObject<T>(cmd, key, expireSeconds, expireAtUnixSeconds)
+    }
+    var jsonValue: ?JsonValue = None<JsonValue>
+    try {
+        jsonValue = cmd.jsonGet(key, indent: None, newline: None, space: None,
+                                formatSTRING: false, formatEXPAND1: false, formatEXPAND: false, paths: [])
+    } catch (e: RedisErrorException) {
+        if (!isUnknownJsonCommand(e, "JSON.GET")) {
+            throw e
+        }
+        let _ = hasJsonCmd.compareAndSwap(0, 2)
+        return readStringObject<T>(cmd, key, expireSeconds, expireAtUnixSeconds)
+    }
+    let _ = hasJsonCmd.compareAndSwap(0, 1)
+    return finishJsonRead<T>(cmd, key, jsonValue, expireSeconds, expireAtUnixSeconds)
+}
+
+private func jsonSetValue(cmd: Command, key: String, text: String): Unit {
+    cmd.jsonSet(key, "$", text, nx: false, xx: false,
+                fphaBF16: false, fphaFP16: false, fphaFP32: false, fphaFP64: false,
+                formatSTRING: false, formatJSON: false, formatBSON: false)
+}
+
+private func writeJsonObject(cmd: Command, key: String, text: String,
+                             expireSeconds: ?Int64, expireAtUnixSeconds: ?Int64): Unit {
+    jsonSetValue(cmd, key, text)
+    refreshExpire(cmd, key, expireSeconds, expireAtUnixSeconds)
+}
+
+private func writeStringObject(cmd: Command, key: String, text: String,
+                               expireSeconds: ?Int64, expireAtUnixSeconds: ?Int64): Unit {
+    cmd.set(key, text, nx: false, xx: false, ifeqValue: None, ifneValue: None,
+            ifdeqDigest: None, ifdneDigest: None, get: false,
+            exSeconds: expireSeconds, pxMilliseconds: None,
+            exatUnixTimeSeconds: expireAtUnixSeconds, pxatUnixTimeMilliseconds: None,
+            keepttl: false)
+}
+
 private func writeObjectFromJson<T>(cmd: Command, key: String, value: T, expireSeconds: ?Int64,
                                     expireAtUnixSeconds: ?Int64): Unit where T <: DataFields<T> {
     let text = toJson<T>(value)
-    var storedByJson = false
+    let state = hasJsonCmd.load()
+    if (state == 2) {
+        writeStringObject(cmd, key, text, expireSeconds, expireAtUnixSeconds)
+        return
+    }
+    if (state == 1) {
+        writeJsonObject(cmd, key, text, expireSeconds, expireAtUnixSeconds)
+        return
+    }
     try {
-        cmd.jsonSet(key, "$", text, nx: false, xx: false,
-                    fphaBF16: false, fphaFP16: false, fphaFP32: false, fphaFP64: false,
-                    formatSTRING: false, formatJSON: false, formatBSON: false)
-        storedByJson = true
+        jsonSetValue(cmd, key, text)
     } catch (e: RedisErrorException) {
         if (!isUnknownJsonCommand(e, "JSON.SET")) {
             throw e
         }
+        let _ = hasJsonCmd.compareAndSwap(0, 2)
+        writeStringObject(cmd, key, text, expireSeconds, expireAtUnixSeconds)
+        return
     }
-    if (storedByJson) {
-        refreshExpire(cmd, key, expireSeconds, expireAtUnixSeconds)
-    } else {
-        cmd.set(key, text, nx: false, xx: false, ifeqValue: None, ifneValue: None,
-                ifdeqDigest: None, ifdneDigest: None, get: false,
-                exSeconds: expireSeconds, pxMilliseconds: None,
-                exatUnixTimeSeconds: expireAtUnixSeconds, pxatUnixTimeMilliseconds: None,
-                keepttl: false)
-    }
+    let _ = hasJsonCmd.compareAndSwap(0, 1)
+    refreshExpire(cmd, key, expireSeconds, expireAtUnixSeconds)
 }
 
 private func getOrCreateObjectFromJson<T>(cmd: Command, key: String, expireSeconds: ?Int64,

@@ -13,7 +13,7 @@
 | 订阅 | `Subscription`（独立连接，有界队列）、`MultiSubscription`（每节点一条，任一断开整体关闭）；`PubSubMessage.payload` 为二进制安全 `Array<Byte>` |
 | 键遍历 | `KeyIterator`：`MultiPool`/`MultiMasterSlavePool` 的 `keyIteratorByKeys`（一次性）与 `keyIteratorByScan`（游标分批），支持跨节点去重、`dedup` 与 `bytesNext` 二进制键 |
 | 批量删除 | `Command.delKeys(pattern)` / `delKeys(scanSize, pattern)`：单节点（`SingleClient`/`ClientPool`/`MasterSlavePool`）循环 `SCAN`（`COUNT scanSize`，默认 `100000`）并按每批最多 **1000** 个键分批 `DEL`，直到游标归 0；多主/多主多从/集群逐主汇总删除数（集群页内键按槽分组删除以避免 `CROSSSLOT`），单主失败仍尝试其余主后抛 `BroadcastException`；哨兵/静态哨兵委派当前内部拓扑；`UnavailableNodeCommand` 抛 `UnavailableNodeException`；返回实际删除键数，`scanSize <= 0` 抛 `RedisErrorException` |
-| 对象 JSON | `Command.getObjectFromJson<T>` 六个带默认实现的读取方法（`key`、`key+expire`、`key+expireAt`、`key+supplier`、`key+expire+supplier`、`key+expireAt+supplier`，`T <: DataFields<T>`）：优先 `JSON.GET`/`JSON.SET`，服务端报告 unknown command 时回退 `GET`/`GETEX`/`SET`；命中带 `expire`/`expireAt` 刷新 TTL，带 `supplier` 未命中调用一次并写入（同时应用 TTL）；JSON 解析或对象转换失败抛异常不静默返回 `None`/不覆盖；无 `supplier` 未命中返回 `None` 且不写入；`UnavailableNodeCommand` 抛 `UnavailableNodeException`；六个方法不计入 614 命令覆盖与签名基线 |
+| 对象 JSON | `Command.getObjectFromJson<T>` 六个带默认实现的读取方法（`key`、`key+expire`、`key+expireAt`、`key+supplier`、`key+expire+supplier`、`key+expireAt+supplier`，`T <: DataFields<T>`）：进程级缓存 JSON 命令能力状态（`0` 未判定 / `1` 支持 / `2` 不支持，经 `AtomicInt8` 原子 CAS 收敛）；未判定时先尝试 `JSON.GET`/`JSON.SET`，成功置 `1`，服务端报告对应命令 unknown command 时置 `2` 并回退 `GET`/`GETEX`/`SET`，`WRONGTYPE` 等其它错误原样抛出且不改变状态；已判定后按状态直走对应路径、不再探测，状态 `2` 不再发送任何 `JSON.*` 命令；命中带 `expire`/`expireAt` 刷新 TTL，带 `supplier` 未命中调用一次并写入（同时应用 TTL）；JSON 解析或对象转换失败抛异常不静默返回 `None`/不覆盖；无 `supplier` 未命中返回 `None` 且不写入；`UnavailableNodeCommand` 抛 `UnavailableNodeException`；六个方法不计入 614 命令覆盖与签名基线 |
 | 全局广播 | `Redis.broadcast(client, command, args, allowPartial!)`：支持 `MultiPool`、`MultiMasterSlavePool`、`SentinelClient`（含静态哨兵解包）、`ClusterClient`；返回逐节点成功/失败清单 `BroadcastResult` |
 | 静态哨兵与自愈 | `Redis.sentinel(shards: Array<MasterSlaves>)` 返回 `StaticSentinelClient`（不建控制连接）；动态 `SentinelClient` 支持 `startEventListener()`/`stopEventListener()` 订阅拓扑事件并定期全量刷新，`markUnavailable(peer, unavailable!)`/`isUnavailable(peer)` 手动开关节点可用性 |
 | 推送分发 | `SingleClient` 与 `ClientPool` 公开 `onPush((PushFrame) -> Unit)` 与 `droppedPushCount(): Int64`（覆盖 RESP3 `CLIENT TRACKING` 推送；池共享计数取主池与懒建阻塞池之和） |
@@ -26,7 +26,7 @@
 - **无键命令**：多节点池/集群客户端**显式不支持**（抛 `RedisErrorException("<CMD> is not supported on a multi-node pool")`）——单返回值无法表达"每节点结果"，返回任意一个节点的值会误导调用方；全局操作请用 `broadcast`（返回 `BroadcastResult`，含每节点成功/失败清单）；
 - **`PING`**：只在单节点池（`ClientPool`/`MasterSlavePool`）实现；多节点池的判活由内部各单节点池承担；
 - **`delKeys`**：按模式批量删除并返回 `DEL` 实际删除数（非扫描数，键可能已过期或 `SCAN` 重复返回）；每页键按 1000 键/批分批删除，避免单条巨型 `DEL`。跨页/跨主删除非原子、不保证不漏键；多主任一失败时不回滚已删键、不返回部分计数，全部主尝试后抛 `BroadcastException`；集群模式下页内键按槽分组并经槽路由删除（避免多键 `DEL` 跨槽）；
-- **`getObjectFromJson`**：对象与 JSON 文本经 `fountain::f_data.json.toJson`/`fromJson` 互转；读/写先尝试 `JSON.GET`/`JSON.SET`（写根路径 `$`），仅当服务端报对应命令 unknown command 时回退 `GET`/`GETEX`/`SET`，`WRONGTYPE` 等其它错误原样抛出；`expire` 为相对秒数、`expireAt` 转 Unix 秒，命中时刷新键 TTL，带 `supplier` 未命中时调用一次并把结果写入 Redis（写入时应用 TTL）；无 `supplier` 未命中返回 `None` 且不写入；JSON 文本非法或无法还原为 `T` 时抛异常，不当作未命中、不调用 `supplier` 覆盖；`UnavailableNodeCommand` 六个重载均抛 `UnavailableNodeException`；
+- **`getObjectFromJson`**：对象与 JSON 文本经 `fountain::f_data.json.toJson`/`fromJson` 互转；读/写在进程级状态（`0` 未判定、`1` 支持、`2` 不支持）未判定时先尝试 `JSON.GET`/`JSON.SET`（写根路径 `$`），成功调用后经 `AtomicInt8.compareAndSwap(0, 1)` 置 `1`，仅当服务端报对应命令 unknown command 时经 `compareAndSwap(0, 2)` 置 `2` 并回退 `GET`/`GETEX`/`SET`；`WRONGTYPE` 等其它错误原样抛出且不改变状态；已判定支持后直走 JSON 路径、已判定不支持后直走字符串路径，均不再执行异常探测，状态 `2` 不再发送任何 `JSON.*` 命令；`expire` 为相对秒数、`expireAt` 转 Unix 秒，命中时刷新键 TTL，带 `supplier` 未命中时调用一次并把结果写入 Redis（写入时应用 TTL）；无 `supplier` 未命中返回 `None` 且不写入；JSON 文本非法或无法还原为 `T` 时抛异常，不当作未命中、不调用 `supplier` 覆盖；`UnavailableNodeCommand` 六个重载均抛 `UnavailableNodeException`；
 - **超时**：门面工厂 `commandTimeout` 默认 `Some(30s)`；不设超时（`None`）时半包/丢帧会永久阻塞。
 
 ### 对象 JSON 读取示例
@@ -175,11 +175,13 @@ let multi = MultiSubscription([cfgA, cfgB])   // 每节点一条；任一断开 
 ## 测试
 
 ```bash
-cjpm test                                  # 316 条测试：298 假服务端单测 + 18 真实集成（集成在 F_REDIS_SMOKE≠1 时直接返回）
+cjpm test                                  # 420 条测试：397 假服务端单测 + 23 真实集成（集成在 F_REDIS_SMOKE≠1 时直接返回）
 bash scripts/smoke_real_redis.sh           # 真实 redis-server 8.12.2 全量：起实例 → F_REDIS_SMOKE=1 cjpm test → 清理
 ```
 
 真实集成需要本机有 `redis-server`/`redis-cli`/`redis-sentinel`。脚本起：单机 6390/6395、主从 6391/6392、Sentinel 26390、三主无从集群 7000-7002、三主三从集群 7100-7105。真实覆盖：单机读写、主从复制与 `switchActive`、多主哈希、Sentinel 发现与 `syncMaster`、集群槽路由、三主三从拓扑、**真实 `MOVED` 重路由**（手工 `SETSLOT IMPORTING/MIGRATING` + `MIGRATE` + `SETSLOT NODE` 迁移槽后由缓存旧主的客户端触发）、`XREAD`/`XREADGROUP`/`XINFO STREAM`/`XCLAIM`/`XAUTOCLAIM`、`GEOPOS`/GEO 变体、`ACL GETUSER`/`ACL LOG`/`LATENCY LATEST`、`MEMORY STATS`、`VEMB`/`VLINKS`/`VSIM`、`ZRANDMEMBER`/`HRANDFIELD`/`LPOS`、真实 pub/sub 与多节点订阅。
+
+对象 JSON 用例共享进程级 JSON 命令能力探测状态（`hasJsonCmd`）：既有 `SingleClient_objectjson_test`、`ClientPool_objectjson_test`、`ClusterClient_objectjson_test`、`Command_test` 占位命令与 `RealRedisSmoke_test` 的对象 JSON 用例在每个用例开头/`finally` 通过模块内非公开的 `protected resetHasJsonCmdForTest()` 逐用例复位；回退供应商用例的日志断言已随缓存语义更新为 unknown 置 `2` 后写入直接发送 `SET`（带 `EX`/`EXAT`）、不再出现第二次 `JSON.SET`；新增 `SingleClient_jsonprobe_test` 覆盖 `0 → 1`、`0 → 2`、普通错误不改变状态、成功置 `1` 后解码失败/TTL 失败异常传播且状态保持 `1`、未判定写入 `JSON.SET` 非 unknown 错误原样抛出且状态保持 `0`、并发首次探测收敛与复位后重新探测。
 
 ---
 

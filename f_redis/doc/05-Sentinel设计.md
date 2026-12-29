@@ -194,5 +194,5 @@ public struct Topology {
 
 ## 补充说明（getObjectFromJson）
 
-- `getObjectFromJson<T>` 六个方法由 `Command` 默认实现提供，`SentinelClient` 与 `StaticSentinelClient` 无需重复实现：动态哨兵通过 `shard()`、静态哨兵通过 `doExecute` 把调用的底层命令路由到当前内部数据池，JSON 插件优先/字符串回退、TTL 与 supplier 语义在所有单主/多主/多主多从内部池上一致。
+- `getObjectFromJson<T>` 六个方法由 `Command` 默认实现提供，`SentinelClient` 与 `StaticSentinelClient` 无需重复实现：动态哨兵通过 `shard()`、静态哨兵通过 `doExecute` 把调用的底层命令路由到当前内部数据池，JSON 插件优先/字符串回退、TTL 与 supplier 语义在所有单主/多主/多主多从内部池上一致。JSON 命令能力探测状态 `hasJsonCmd`（`0` 未判定、`1` 支持、`2` 不支持）为模块级进程共享，经 `AtomicInt8` CAS 收敛；哨兵委派到任一内部池的默认方法都复用同一缓存结果，已判定后不再探测，状态 `2` 不再发送 `JSON.*` 命令。
 - 数据池为 `UnavailableNodeCommand` 占位时，六个重载均抛带 `host:port` 的 `UnavailableNodeException`，`supplier` 不被调用。

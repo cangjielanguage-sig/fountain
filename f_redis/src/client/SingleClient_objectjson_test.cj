@@ -18,6 +18,7 @@ package fountain::f_redis.client
 import fountain::f_base.UnsafeBytes
 import fountain::f_data.*
 import fountain::f_data.macros.DataAssist
+import fountain::f_redis.command.resetHasJsonCmdForTest
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.exception.RedisErrorException
 import fountain::f_redis.resp.Resp
@@ -63,6 +64,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func jsonPluginReadsAndDecodesObject(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -86,6 +88,7 @@ public class SingleClient_objectjson_test {
             @Assert("alpha", obj.name)
             @Assert("JSON.GET|obj:1", log.load().value)
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -93,6 +96,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func jsonPluginReadWithExpireRefreshesTtl(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -114,6 +118,7 @@ public class SingleClient_objectjson_test {
             @Assert(true, client.getObjectFromJson<ObjJsonSample>("obj:1", 60).isSome())
             @Assert("JSON.GET|obj:1;EXPIRE|obj:1|60", log.load().value)
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -121,6 +126,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func jsonPluginReadWithExpireAtRefreshesTtl(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -142,6 +148,7 @@ public class SingleClient_objectjson_test {
             @Assert(true, client.getObjectFromJson<ObjJsonSample>("obj:1", expireAt).isSome())
             @Assert("JSON.GET|obj:1;EXPIREAT|obj:1|" + expireAtUnix.toString(), log.load().value)
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -149,6 +156,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func jsonPluginSupplierMissingWritesWithJsonSet(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let supplied = AtomicInt64(0)
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
@@ -180,6 +188,7 @@ public class SingleClient_objectjson_test {
             @Assert(true, !seen.contains("EXPIRE"))
             @Assert(true, !seen.contains(";SET|"))
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -187,6 +196,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func jsonPluginSupplierWithExpireSetsExpireAfterSet(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -211,6 +221,7 @@ public class SingleClient_objectjson_test {
             @Assert(true, seen.contains("JSON.GET|obj:3;JSON.SET|obj:3|$|"))
             @Assert(true, seen.contains(";EXPIRE|obj:3|60"))
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -218,6 +229,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func jsonPluginSupplierWithExpireAtSetsExpireAtAfterSet(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -242,6 +254,7 @@ public class SingleClient_objectjson_test {
             @Assert(true, seen.contains("JSON.GET|obj:4;JSON.SET|obj:4|$|"))
             @Assert(true, seen.contains(";EXPIREAT|obj:4|" + expireAtUnix.toString()))
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -249,6 +262,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func jsonUnknownCommandFallsBackToGet(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -272,6 +286,7 @@ public class SingleClient_objectjson_test {
             @Assert(8, got.getOrThrow().id)
             @Assert("JSON.GET|obj:1;GET|obj:1", log.load().value)
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -279,6 +294,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func jsonUnknownCommandWithExpireFallsBackToGetexEx(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -300,6 +316,7 @@ public class SingleClient_objectjson_test {
             @Assert(9, client.getObjectFromJson<ObjJsonSample>("obj:1", 60).getOrThrow().id)
             @Assert("JSON.GET|obj:1;GETEX|obj:1|EX|60", log.load().value)
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -307,6 +324,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func jsonUnknownCommandWithExpireAtFallsBackToGetexExat(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -328,6 +346,7 @@ public class SingleClient_objectjson_test {
             @Assert(10, client.getObjectFromJson<ObjJsonSample>("obj:1", expireAt).getOrThrow().id)
             @Assert("JSON.GET|obj:1;GETEX|obj:1|EXAT|" + expireAtUnix.toString(), log.load().value)
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -335,6 +354,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func jsonNonUnknownErrorPropagatesWithoutFallback(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -363,6 +383,7 @@ public class SingleClient_objectjson_test {
             @Assert(true, thrown)
             @Assert("JSON.GET|obj:1", log.load().value)
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -370,6 +391,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func jsonUnknownCommandSupplierFallsBackToSetWithExpire(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let supplied = AtomicInt64(0)
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
@@ -400,11 +422,12 @@ public class SingleClient_objectjson_test {
             @Assert(11, got.id)
             @Assert(1, supplied.load())
             let seen = log.load().value
-            @Assert(true, seen.contains("JSON.GET|obj:5;GETEX|obj:5|EX|60;JSON.SET|obj:5|$|"))
-            @Assert(true, seen.contains(";SET|obj:5|"))
+            @Assert(true, seen.contains("JSON.GET|obj:5;GETEX|obj:5|EX|60;SET|obj:5|"))
             @Assert(true, seen.contains("|EX|60"))
             @Assert(true, !seen.contains(";EXPIRE"))
+            @Assert(true, !seen.contains("JSON.SET"))
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -412,6 +435,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func jsonUnknownCommandSupplierFallsBackToSetWithExpireAt(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -435,10 +459,11 @@ public class SingleClient_objectjson_test {
             let got = client.getObjectFromJson<ObjJsonSample>("obj:6", expireAt, { => ObjJsonSample(12, "kappa") })
             @Assert(12, got.id)
             let seen = log.load().value
-            @Assert(true, seen.contains("JSON.GET|obj:6;GETEX|obj:6|EXAT|" + expireAtUnix.toString() + ";JSON.SET|obj:6|$|"))
-            @Assert(true, seen.contains(";SET|obj:6|"))
+            @Assert(true, seen.contains("JSON.GET|obj:6;GETEX|obj:6|EXAT|" + expireAtUnix.toString() + ";SET|obj:6|"))
             @Assert(true, seen.contains("|EXAT|" + expireAtUnix.toString()))
+            @Assert(true, !seen.contains("JSON.SET"))
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -446,6 +471,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func supplierHitDoesNotCallSupplierOrWrite(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let supplied = AtomicInt64(0)
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
@@ -472,6 +498,7 @@ public class SingleClient_objectjson_test {
             @Assert(0, supplied.load())
             @Assert("JSON.GET|obj:7", log.load().value)
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -479,6 +506,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func supplierExceptionPropagatesWithoutWrite(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -506,6 +534,7 @@ public class SingleClient_objectjson_test {
             @Assert("supplier boom", message)
             @Assert("JSON.GET|obj:8", log.load().value)
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -513,6 +542,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func missingWithoutSupplierReturnsNoneAndWritesNothing(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -534,6 +564,7 @@ public class SingleClient_objectjson_test {
             let seen = log.load().value
             @Assert("JSON.GET|missing;JSON.GET|missing2", seen)
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -541,6 +572,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func noExpireOverloadDoesNotSendExpire(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -560,6 +592,7 @@ public class SingleClient_objectjson_test {
             @Assert(true, client.getObjectFromJson<ObjJsonSample>("obj:1").isSome())
             @Assert("JSON.GET|obj:1", log.load().value)
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -567,6 +600,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func invalidJsonThrowsAndIsNotTreatedAsMissing(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let supplied = AtomicInt64(0)
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
@@ -604,6 +638,7 @@ public class SingleClient_objectjson_test {
             @Assert(0, supplied.load())
             @Assert(true, !log.load().value.contains("SET"))
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -611,6 +646,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func fallbackInvalidJsonThrowsAndDoesNotCallSupplier(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let supplied = AtomicInt64(0)
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
@@ -643,6 +679,7 @@ public class SingleClient_objectjson_test {
             @Assert(0, supplied.load())
             @Assert(true, !log.load().value.contains("SET"))
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -650,6 +687,7 @@ public class SingleClient_objectjson_test {
 
     @TestCase
     public func schemaMismatchThrowsAndDoesNotCallSupplier(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let supplied = AtomicInt64(0)
         let (client, fake) = open({ c: String, a: ArrayList<String> =>
@@ -680,6 +718,7 @@ public class SingleClient_objectjson_test {
             @Assert(0, supplied.load())
             @Assert(true, !log.load().value.contains("SET"))
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }

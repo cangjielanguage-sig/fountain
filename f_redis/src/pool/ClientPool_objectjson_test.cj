@@ -21,6 +21,7 @@ import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_base.UnsafeBytes
+import fountain::f_redis.command.resetHasJsonCmdForTest
 import fountain::f_redis.config.EndpointConfig
 
 @Test
@@ -37,6 +38,7 @@ public class ClientPool_objectjson_test {
 
     @TestCase
     public func clientPoolInheritsFallbackReadAndSupplierWrite(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let supplied = AtomicInt64(0)
         let fake = TestFakeRedis({ c: String, a: ArrayList<String> =>
@@ -81,10 +83,11 @@ public class ClientPool_objectjson_test {
             @Assert(Some(2), created.get("b"))
             @Assert(1, supplied.load())
             let seen = log.load().value
-            @Assert(true, seen.contains("JSON.GET|miss;GETEX|miss|EX|30;JSON.SET|miss|$|"))
-            @Assert(true, seen.contains(";SET|miss|"))
+            @Assert(true, seen.contains("GETEX|miss|EX|30;SET|miss|"))
             @Assert(true, seen.contains("|EX|30"))
+            @Assert(true, !seen.contains("JSON."))
         } finally {
+            resetHasJsonCmdForTest()
             pool.close()
             fake.close()
         }
@@ -92,6 +95,7 @@ public class ClientPool_objectjson_test {
 
     @TestCase
     public func clientPoolInheritsJsonPluginReadWithExpire(): Unit {
+        resetHasJsonCmdForTest()
         let log = AtomicReference<Box<String>>(Box<String>(""))
         let fake = TestFakeRedis({ c: String, a: ArrayList<String> =>
             if (c == "HELLO") {
@@ -118,6 +122,7 @@ public class ClientPool_objectjson_test {
             @Assert(Some(5), got.getOrThrow().get("a"))
             @Assert("JSON.GET|hit;EXPIRE|hit|10", log.load().value)
         } finally {
+            resetHasJsonCmdForTest()
             pool.close()
             fake.close()
         }
