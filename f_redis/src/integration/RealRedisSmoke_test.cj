@@ -21,6 +21,7 @@ import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_redis.cluster.ClusterClient
+import fountain::f_redis.command.resetHasJsonCmdForTest
 import fountain::f_redis.convert.{asInt, asString}
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.facade.Redis
@@ -70,6 +71,7 @@ public class RealRedisSmoke_test {
             @Assert(Some("v1"), p.get("smoke:k"))
             @Assert(true, p.set("smoke:k", "v2"))
             @Assert(Some("v2"), p.get("smoke:k"))
+            resetHasJsonCmdForTest()
             let objKey = "smoke:obj"
             let obj = HashMap<String, Int64>()
             obj.add("a", 1)
@@ -82,6 +84,7 @@ public class RealRedisSmoke_test {
             @Assert(Some(1), loaded.getOrThrow().get("a"))
             @Assert(true, p.pttl(objKey) > 0)
         } finally {
+            resetHasJsonCmdForTest()
             p.close()
         }
     }

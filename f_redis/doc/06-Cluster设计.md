@@ -197,5 +197,5 @@ execute(args)
 
 ## 补充说明（getObjectFromJson）
 
-- `getObjectFromJson<T>` 六个方法由 `Command` 默认实现提供，`ClusterClient` 无需重复实现；`JSON.GET`/`JSON.SET`/`GET`/`GETEX`/`SET`/`EXPIRE`/`EXPIREAT` 均按 key 槽路由到所属节点，回退判定（unknown command）与 TTL/supplier 语义与单节点一致。
+- `getObjectFromJson<T>` 六个方法由 `Command` 默认实现提供，`ClusterClient` 无需重复实现；`JSON.GET`/`JSON.SET`/`GET`/`GETEX`/`SET`/`EXPIRE`/`EXPIREAT` 均按 key 槽路由到所属节点，回退判定（unknown command）与 TTL/supplier 语义与单节点一致。JSON 命令能力探测状态 `hasJsonCmd`（`0` 未判定、`1` 支持、`2` 不支持）为模块级进程共享，经 `AtomicInt8` CAS 收敛；集群各节点的读写都复用同一缓存结果，已判定后不再探测，状态 `2` 不再发送 `JSON.*` 命令（混部集群中节点间 RedisJSON 能力不一致时按进程内首次判定结果生效，不支持按节点分别探测）。
 - 单条命令跨节点不成立（对象读取只操作单 key），无需槽分组；解析/转换失败抛异常，不静默降级为 `None`。

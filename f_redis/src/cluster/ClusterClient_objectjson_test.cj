@@ -21,6 +21,7 @@ import std.time.*
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_base.UnsafeBytes
+import fountain::f_redis.command.resetHasJsonCmdForTest
 import fountain::f_redis.config.EndpointConfig
 import fountain::f_redis.pool.TestFakeRedis
 
@@ -79,6 +80,7 @@ private class ObjJsonNode {
 @Test
 public class ClusterClient_objectjson_test {
     private func build(): (ClusterClient, TestFakeRedis, ObjJsonNode) {
+        resetHasJsonCmdForTest()
         let node = ObjJsonNode()
         let fake = TestFakeRedis({ c: String, a: ArrayList<String> => node.handle(c, a) })
         node.port = fake.port
@@ -110,6 +112,7 @@ public class ClusterClient_objectjson_test {
             @Assert(true, seen.contains("JSON.GET|new;JSON.SET|new|$|"))
             @Assert(true, seen.contains(";EXPIRE|new|30"))
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
@@ -137,10 +140,11 @@ public class ClusterClient_objectjson_test {
             @Assert(Some(3), created.get("b"))
             @Assert(1, supplied.load())
             let seen = node.log.load().value
-            @Assert(true, seen.contains("JSON.GET|new;GETEX|new|EX|20;JSON.SET|new|$|"))
-            @Assert(true, seen.contains(";SET|new|"))
+            @Assert(true, seen.contains("GETEX|new|EX|20;SET|new|"))
             @Assert(true, seen.contains("|EX|20"))
+            @Assert(true, !seen.contains("JSON."))
         } finally {
+            resetHasJsonCmdForTest()
             client.close()
             fake.close()
         }
