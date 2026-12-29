@@ -1190,3 +1190,4 @@ The declarations below are not expanded above; they are grouped by module level 
 - `CompiledSchema`: `compile` (func), `prop patternCount`, `prop schema`
 - `ValidationOptions`: `let unknownKeyword`
 - `ValidationResult`: `prop isValid`, `let skipped`
+- `ExternDataObject`: `prop typeInfo: TypeInfo`, `func annotations(name: String): Collection<Annotation>`, `func annotation<A>(name: String): ?A where A <: Annotation`

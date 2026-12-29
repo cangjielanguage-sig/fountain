@@ -1180,3 +1180,4 @@ depth=n: match(...match(@.name, 'Alice')..., 'Alice')
 - `CompiledSchema`：`compile`（func）、`prop patternCount`、`prop schema`
 - `ValidationOptions`：`let unknownKeyword`
 - `ValidationResult`：`prop isValid`、`let skipped`
+- `ExternDataObject`：`prop typeInfo: TypeInfo`、`func annotations(name: String): Collection<Annotation>`、`func annotation<A>(name: String): ?A where A <: Annotation`
