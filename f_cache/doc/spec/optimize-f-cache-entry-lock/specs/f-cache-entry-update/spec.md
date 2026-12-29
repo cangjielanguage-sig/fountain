@@ -93,7 +93,7 @@ MUST NOT 在 `p.lock` 内获取分段锁。
 
 - **WHEN** 在持锁状态下调用 `overwriteLocked(value, life, once, nowNanos)`
 - **THEN** 返回 `(旧值, 新 deathNanos)`；`ref` 增加 2（`loadLocked` 与 `storeLocked` 各 +1），
-  `lastUsed` 只写一次 `nowNanos`，新值与 `life`/`once` 生效
+  `lastUsed` 设为同一个 `nowNanos`（不读取第二次时钟），新值与 `life`/`once` 生效
 
 #### Scenario: 存活 once/prolong 原子更新
 

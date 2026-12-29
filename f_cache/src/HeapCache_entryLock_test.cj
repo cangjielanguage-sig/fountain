@@ -89,11 +89,13 @@ public class HeapCache_entryLock_test {
         let last0 = p.lastUsedNanos
         let death0 = p.deathNanos
         let once0 = p.once
+        let max0 = p.maxLife
         @Assert(false, cache.once('k'))
         @Assert(ref0, refOf(p))
         @Assert(last0, p.lastUsedNanos)
         @Assert(death0, p.deathNanos)
         @Assert(once0, p.once)
+        @Assert(max0, p.maxLife)
         cache.close()
     }
 
@@ -109,12 +111,14 @@ public class HeapCache_entryLock_test {
         let last0 = p.lastUsedNanos
         let death0 = p.deathNanos
         let once0 = p.once
+        let max0 = p.maxLife
         @Assert(false, cache.prolong('k', Duration.second * 5))
         @Assert(false, cache.prolong('k', DateTime.now() + Duration.second * 5))
         @Assert(ref0, refOf(p))
         @Assert(last0, p.lastUsedNanos)
         @Assert(death0, p.deathNanos)
         @Assert(once0, p.once)
+        @Assert(max0, p.maxLife)
         @Assert(false, cache.contains('k'))
         cache.close()
     }
@@ -171,6 +175,17 @@ public class HeapCache_entryLock_test {
         @Assert(true, birth2 < death2)
         @Assert(true, cache.contains('d'))
         cache.close()
+    }
+
+    @TestCase
+    public func testIsAliveLockedBoundary(): Unit {
+        let p = Priority<Test>('k', Test(1), Duration.millisecond * 200, Duration.second, false)
+        let dead = p.deathNanos
+        synchronized(p.lock) {
+            @Assert(true, p.isAliveLocked(dead - 1))
+            @Assert(false, p.isAliveLocked(dead))
+            @Assert(false, p.isAliveLocked(dead + 1))
+        }
     }
 
     @TestCase
