@@ -17,6 +17,8 @@ package fountain::f_net.client
 
 import std.env
 import std.collection.HashMap
+import std.convert.Parsable
+import std.net.IPAddress
 import fountain::f_protocol.*
 import fountain::f_protocol.exception.InputClosedException
 import fountain::f_random.*
@@ -349,6 +351,49 @@ public class Client<T> <: Resource where T <: DataFields<T> {
     }
 }
 
+internal func resolveClientSocketAddress(host: String, port: UInt16): IPSocketAddress {
+    let trimmed = host.trimAscii()
+    if (trimmed.isEmpty()) {
+        throw ClientException('invalid empty host in socket address')
+    }
+    if (let Some(ip) <- IPAddress.tryParse(trimmed)) {
+        return IPSocketAddress(ip, port)
+    }
+    let resolved = IPAddress.resolve(trimmed)
+    if (resolved.isEmpty()) {
+        throw ClientException('failed to resolve host: ${trimmed}')
+    }
+    for (addr in resolved) {
+        if (addr.isIPv4()) {
+            return IPSocketAddress(addr, port)
+        }
+    }
+    IPSocketAddress(resolved[0], port)
+}
+
+internal func resolveClientSocketAddress(address: String): IPSocketAddress {
+    let trimmed = address.trimAscii()
+    if (let Some(parsed) <- IPSocketAddress.tryParse(trimmed)) {
+        return parsed
+    }
+    let colon = trimmed.lastIndexOf(b':')
+    match (colon) {
+        case Some(idx) =>
+            var host = trimmed[0..idx].trimAscii()
+            if (host.startsWith('[') && host.endsWith(']') && host.size >= 2) {
+                host = host[1..host.size - 1]
+            }
+            let portText = trimmed[idx + 1..].trimAscii()
+            let port = match (UInt16.tryParse(portText)) {
+                case Some(p) => p
+                case None => throw ClientException('invalid port in socket address: ${address}')
+            }
+            resolveClientSocketAddress(host, port)
+        case None =>
+            throw ClientException('invalid socket address (expected host:port): ${address}')
+    }
+}
+
 public class ClientBuilder<T> where T <: DataFields<T>{
     // 10ms 对一次 PING 往返（4 次线程唤醒 + 2 次编解码）过紧：调度稍有抖动即超时 → 拆链重连风暴。
     // 这里放宽到 1s（可用 ClientBuilder.pingTimeout 覆盖）。
@@ -360,14 +405,14 @@ public class ClientBuilder<T> where T <: DataFields<T>{
         checkDuration!: Duration, checker!: () -> ?Message) {
             this(queueSize: queueSize, 
                  socketCount: socketCount,
-                 address: '${host}:${port}',
+                 address: resolveClientSocketAddress(host, port),
                  checkDuration: checkDuration, checker: checker)
     }
     init(queueSize!: Int64 = 1024, socketCount!: Int64 = 1, address!: String, 
         checkDuration!: Duration, checker!: () -> ?Message){
         this(queueSize: queueSize, 
             socketCount: socketCount,
-            address: IPSocketAddress.tryParse(address).getOrThrow(),
+            address: resolveClientSocketAddress(address),
             checkDuration: checkDuration, checker: checker)
     }
     private let params = SocketParams()
