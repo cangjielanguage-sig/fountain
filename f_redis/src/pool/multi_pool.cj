@@ -22,7 +22,7 @@ import std.convert.*
 import fountain::f_log.*
 import fountain::f_base.UnsafeData
 import fountain::f_redis.client.SingleClient
-import fountain::f_redis.config.{EndpointConfig, GroupOptions}
+import fountain::f_redis.config.{BlockingPoolOptions, EndpointConfig, GroupOptions}
 import fountain::f_redis.exception.{BroadcastException, ConnectionException, PoolExhaustedException}
 import fountain::f_redis.exception.RedisErrorException
 import fountain::f_redis.ring.{HashRing, MergeMode, KeyPartition, partitionByNode, mergeReplies, sameNodeOrThrow}
@@ -71,6 +71,7 @@ public class MultiPool <: UnavailableSwitch {
     private let checkOnCreation: Bool
     private let checkOnBorrowing: Bool
     private let checkOnReturning: Bool
+    private let blocking: ?BlockingPoolOptions
     private let broadcastConcurrent: Bool
     private let mutex = Mutex()
     private let closed = AtomicBool(false)
@@ -86,7 +87,7 @@ public class MultiPool <: UnavailableSwitch {
          commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
          checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false,
          broadcastConcurrent!: Bool = false, options!: ?GroupOptions = None,
-         kickUnavailable!: Bool = false) {
+         kickUnavailable!: Bool = false, blocking!: ?BlockingPoolOptions = None) {
         this.kickUnavailable = kickUnavailable
         this.initSize = initSize
         this.minSize = minSize
@@ -96,6 +97,7 @@ public class MultiPool <: UnavailableSwitch {
         this.checkOnCreation = checkOnCreation
         this.checkOnBorrowing = checkOnBorrowing
         this.checkOnReturning = checkOnReturning
+        this.blocking = blocking
         this.broadcastConcurrent = match (options) {
             case Some(o) => o.broadcastConcurrent
             case None => broadcastConcurrent
@@ -116,7 +118,7 @@ public class MultiPool <: UnavailableSwitch {
         pools[peer] = ClientPool.regular(config, initSize: initSize, minSize: minSize, maxSize: maxSize,
                                         borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
                                         checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                                        checkOnReturning: checkOnReturning)
+                                        checkOnReturning: checkOnReturning, blocking: blocking)
     }
 
     func removeNode(peer: String): Unit {
@@ -134,7 +136,7 @@ public class MultiPool <: UnavailableSwitch {
         return ClientPool.regular(cfg, initSize: initSize, minSize: minSize, maxSize: maxSize,
                                   borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
                                   checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                                  checkOnReturning: checkOnReturning)
+                                  checkOnReturning: checkOnReturning, blocking: blocking)
     }
 
     /** 取节点池（锁内查找）；关闭或无该节点时抛明确异常。 */

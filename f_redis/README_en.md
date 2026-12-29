@@ -95,6 +95,52 @@ single.close()
 
 > `Redis.*` factories return `Command`. Optional parameters with defaults (e.g. on `set`) must be passed explicitly through the interface, or call a concrete pool type to use its defaults.
 
+## Configuration-driven entry (`RedisConfig` and `Redis.command`)
+
+`fountain::f_redis.config.RedisConfig` reads `redis*` keys from `fountain::f_config` on every access without caching; unset or invalid scalars fall back to defaults. Invalid `redisMode` values and invalid `redisHost` entries throw `RedisErrorException` (the message includes the key and offending value). `Redis.command` re-reads configuration and creates a new client/pool on every access, selecting `single` / `multi` / `sentinel` / `cluster` by `redisMode` (no instance caching).
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `redisMode` | `single` | `single`/`multi`/`sentinel`/`cluster` (case-insensitive, trimmed; other values throw) |
+| `redisHost` | `127.0.0.1:6379` | Comma-separated `ip:port` or `[IPv6]:port`; empty means unset; `single` uses only the first entry, other modes use all |
+| `redisAuth` / `redisUser` | none (`None`) | Optional text; empty string means unset |
+| `redisMasterName` | none (`None`) | Required for `sentinel`; missing it makes `Redis.command` throw with the key name |
+| `redisDb` | `0` | Non-negative integer; invalid or negative falls back to `0` |
+| `redisClientName` | none (`None`) | Optional text; empty string means unset |
+| `redisConnectTimeout` | `3s` | `Duration` text (e.g. `250ms`); invalid or negative falls back to default |
+| `redisKickUnavailable` | `false` | Accepts `true`/`false`/`1`/`0` (case-insensitive, trimmed) |
+| `redisPeriodicRefreshInterval` | `30s` | Sentinel periodic refresh interval; `Redis.command` also uses it for cluster periodic refresh |
+| `redisDebounceWindow` | `1s` | Sentinel topology rebuild debounce window |
+
+| Regular pool key | Default | Blocking pool key | Default |
+| --- | --- | --- | --- |
+| `redisRegularInitSize` | `5` | `redisBlockingInitSize` | `0` |
+| `redisRegularMinSize` | `5` | `redisBlockingMinSize` | `0` |
+| `redisRegularMaxSize` | `64` | `redisBlockingMaxSize` | `4` |
+| `redisRegularBorrowTimeout` | infinite (`Duration.Max`) | `redisBlockingBorrowTimeout` | `100ms` |
+| `redisRegularCommandTimeout` | `30s` | `redisBlockingCommandTimeout` | `30s` |
+| `redisRegularCheckOnCreation` | `false` | `redisBlockingCheckOnCreation` | `false` |
+| `redisRegularCheckOnBorrowing` | `true` | `redisBlockingCheckOnBorrowing` | `true` |
+| `redisRegularCheckOnReturning` | `false` | `redisBlockingCheckOnReturning` | `true` |
+
+Unparseable or out-of-range counts/timeouts/booleans (negative sizes, `maxSize <= 0`, invalid/negative durations, invalid booleans) fall back to their own defaults. All facade factories and pool constructors accept an optional `blocking!: ?BlockingPoolOptions`; its defaults match the blocking column above (`commandTimeout = None` inherits the owning pool's command timeout).
+
+```cangjie
+import std.time.*
+import fountain::f_redis.config.{BlockingPoolOptions, EndpointConfig, RedisConfig}
+import fountain::f_redis.facade.Redis
+
+// Configuration may come from environment/command line (e.g. --redisMode=sentinel) or fountain::f_config.Config.set
+let cmd = Redis.command
+cmd.ping(message: None)
+cmd.close()
+
+// Facade factories can also take blocking pool options independently
+let client = Redis.single(
+    EndpointConfig("127.0.0.1", 6379),
+    blocking: BlockingPoolOptions(maxSize: 8, borrowTimeout: 500 * Duration.millisecond))
+```
+
 ### Pub/Sub
 
 ```cangjie
@@ -113,8 +159,8 @@ let multi = MultiSubscription([cfgA, cfgB])   // one connection per node; any di
 | Object | Connections |
 |---|---|
 | `ClientPool.regular(initSize, minSize, maxSize)` | Prewarms `initSize`, bounded by `maxSize` (default 5/5/64) |
-| Blocking connections | Dedicated blocking pool created lazily on first blocking borrow (no prewarm, max 4, fails fast after 100 ms, liveness check on return) |
-| `MasterSlavePool` | Active master `ClientPool` (default `initSize=5`) + lazily built `ClientPool` per replica on first replica read; bound `maxSize × (1 + accessed replicas)`; `switchActive` swaps the active pool and closes the old one |
+| Blocking connections | Dedicated blocking pool created lazily on first blocking borrow (defaults: no prewarm, max 4, fails fast after 100 ms, liveness check on return); independently configurable via `BlockingPoolOptions` or `redisBlocking*` without changing defaults |
+| `MasterSlavePool` | Active master `ClientPool` (default `initSize=5`) + lazily built `ClientPool` per replica on first replica read; blocking options propagate to master/replica pools and switched pools; bound `maxSize × (1 + accessed replicas)`; `switchActive` swaps the active pool and closes the old one |
 | `ClusterClient` | One pool per slot-owning shard (master-only → `ClientPool`, master+replicas → `MasterSlavePool`); slot refresh replaces the whole table |
 | `SentinelClient` | 1 control connection + 1 lazily built data pool |
 | `Subscription` / `MultiSubscription` | 1 dedicated connection per subscription, outside command pools |

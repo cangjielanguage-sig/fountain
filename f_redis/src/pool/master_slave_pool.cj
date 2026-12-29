@@ -21,7 +21,7 @@ import std.sync.*
 import std.time.*
 import fountain::f_log.*
 import fountain::f_redis.client.SingleClient
-import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.config.{BlockingPoolOptions, EndpointConfig}
 import fountain::f_redis.exception.{ConnectionException, PoolExhaustedException, RedisErrorException, UnavailableNodeException}
 
 /** 主从组里的一个节点。`isActive` 是**派生观测值**，真源是 `MasterSlavePool.state`。 */
@@ -68,8 +68,8 @@ public class MasterSlavePool <: UnavailableSwitch {
     private let configs: HashMap<String, EndpointConfig>
     private let mutex = Mutex()
     private let switchMutex = Mutex()
-    /** 从节点池（懒建；读写受 mutex 保护）。 */
-    private let replicaPools: HashMap<String, ClientPool>
+    /** 从节点池（懒建；读写受 mutex 保护）。包内可见（测试校验配置下传）。 */
+    let replicaPools: HashMap<String, ClientPool>
     private let replicaOrder: ArrayList<String>
     /** 本线程刚写过的键（读己之写）：命中则同线程读同一键回主读；每条线程最多保留 128 个。 */
     private let recentWrites = ThreadLocal<ArrayList<String>>()
@@ -82,6 +82,7 @@ public class MasterSlavePool <: UnavailableSwitch {
     private let checkOnCreation: Bool
     private let checkOnBorrowing: Bool
     private let checkOnReturning: Bool
+    private let blocking: ?BlockingPoolOptions
     /** 是否启用读分流到从节点。 */
     private let readFromReplicas: Bool
     /** 读从前是否先向从连接发送 `READONLY`。 */
@@ -96,7 +97,8 @@ public class MasterSlavePool <: UnavailableSwitch {
                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
                 checkOnReturning!: Bool = false, readFromReplicas!: Bool = true,
                 readonlyOnReplicas!: Bool = false,
-                primaryUnavailable!: Bool = false) {
+                primaryUnavailable!: Bool = false,
+                blocking!: ?BlockingPoolOptions = None) {
         this.primaryDown = AtomicBool(primaryUnavailable)
         this.initSize = initSize
         this.minSize = minSize
@@ -106,6 +108,7 @@ public class MasterSlavePool <: UnavailableSwitch {
         this.checkOnCreation = checkOnCreation
         this.checkOnBorrowing = checkOnBorrowing
         this.checkOnReturning = checkOnReturning
+        this.blocking = blocking
         this.readFromReplicas = readFromReplicas
         this.readonlyOnReplicas = readonlyOnReplicas
 
@@ -141,7 +144,7 @@ public class MasterSlavePool <: UnavailableSwitch {
             ClientPool.regular(master, initSize: eagerInit, minSize: eagerMin, maxSize: maxSize,
                                borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
                                checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                               checkOnReturning: checkOnReturning)))
+                               checkOnReturning: checkOnReturning, blocking: blocking)))
         this.replicaPools = HashMap<String, ClientPool>()
         let order = ArrayList<String>()
         for (cfg in slaves) {
@@ -159,7 +162,7 @@ public class MasterSlavePool <: UnavailableSwitch {
                                   borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
                                   checkOnCreation: checkOnCreation,
                                   checkOnBorrowing: checkOnBorrowing,
-                                  checkOnReturning: checkOnReturning)
+                                  checkOnReturning: checkOnReturning, blocking: blocking)
     }
 
     /** 懒建某从节点池：构造在锁外完成，锁内只处理映射与关闭竞态。 */

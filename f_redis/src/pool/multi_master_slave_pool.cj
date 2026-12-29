@@ -20,7 +20,7 @@ import std.convert.*
 import std.sync.*
 import std.time.*
 import fountain::f_log.*
-import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.config.{BlockingPoolOptions, EndpointConfig}
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.exception.{BroadcastException, ConnectionException, PoolExhaustedException, RedisErrorException}
 import fountain::f_redis.ring.{HashRing, sameNodeOrThrow}
@@ -46,6 +46,7 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
     private let checkOnCreation: Bool
     private let checkOnBorrowing: Bool
     private let checkOnReturning: Bool
+    private let blocking: ?BlockingPoolOptions
     private let mutex = Mutex()
     private let closed = AtomicBool(false)
     private let kickUnavailable: Bool
@@ -57,7 +58,8 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
          maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
          commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
          checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false,
-         kickUnavailable!: Bool = false, unavailableShards!: Array<String> = []) {
+         kickUnavailable!: Bool = false, unavailableShards!: Array<String> = [],
+         blocking!: ?BlockingPoolOptions = None) {
         for (peer in unavailableShards) {
             this.initialDown.add(peer)
         }
@@ -70,6 +72,7 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
         this.checkOnCreation = checkOnCreation
         this.checkOnBorrowing = checkOnBorrowing
         this.checkOnReturning = checkOnReturning
+        this.blocking = blocking
         for ((master, slaves) in shards) {
             addShard(master, slaves)
         }
@@ -90,7 +93,7 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
                                          checkOnCreation: checkOnCreation,
                                          checkOnBorrowing: checkOnBorrowing,
                                          checkOnReturning: checkOnReturning,
-                                         primaryUnavailable: down)
+                                         primaryUnavailable: down, blocking: blocking)
         if (down) {
             downShards.add(peer)
         }
@@ -113,7 +116,7 @@ public class MultiMasterSlavePool <: UnavailableSwitch {
         return MasterSlavePool(master, slaves, initSize: initSize, minSize: minSize, maxSize: maxSize,
                                borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
                                checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                               checkOnReturning: checkOnReturning)
+                               checkOnReturning: checkOnReturning, blocking: blocking)
     }
 
     func shardOf(peer: String): MasterSlavePool {

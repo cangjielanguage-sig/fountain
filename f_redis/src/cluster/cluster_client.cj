@@ -22,7 +22,7 @@ import std.time.*
 import fountain::f_log.*
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.command.Command
-import fountain::f_redis.config.{EndpointConfig, GroupOptions, parseNodeAddress}
+import fountain::f_redis.config.{BlockingPoolOptions, EndpointConfig, GroupOptions, parseNodeAddress}
 import fountain::f_redis.exception.{BroadcastException, ConnectionException, CrossSlotException, RedisErrorException}
 import fountain::f_redis.pool.{BroadcastResult, ClientPool, MasterSlavePool}
 import fountain::f_redis.resp.Resp
@@ -59,6 +59,7 @@ public class ClusterClient {
     private let checkOnCreation: Bool
     private let checkOnBorrowing: Bool
     private let checkOnReturning: Bool
+    private let blocking: ?BlockingPoolOptions
     /** 周期刷新间隔；`None`/零 = 不周期刷新（仅按需/MOVED/CLUSTERDOWN/连接失败触发）。 */
     private let refreshInterval: ?Duration
     private var lastRefreshAt: MonoTime = MonoTime.now()
@@ -72,7 +73,7 @@ public class ClusterClient {
                 initSize!: Int64 = 5, minSize!: Int64 = 5, maxSize!: Int64 = 64,
                 borrowTimeout!: Duration = Duration.Max,
                 checkOnCreation!: Bool = false, checkOnBorrowing!: Bool = true,
-                checkOnReturning!: Bool = false) {
+                checkOnReturning!: Bool = false, blocking!: ?BlockingPoolOptions = None) {
         if (seeds.size == 0) {
             throw RedisErrorException("cluster seeds must not be empty")
         }
@@ -91,6 +92,7 @@ public class ClusterClient {
         this.checkOnCreation = checkOnCreation
         this.checkOnBorrowing = checkOnBorrowing
         this.checkOnReturning = checkOnReturning
+        this.blocking = blocking
         this.refreshInterval = refreshInterval
         refreshSlots()
     }
@@ -293,13 +295,13 @@ public class ClusterClient {
             ClientPool.regular(master, initSize: initSize, minSize: minSize, maxSize: maxSize,
                                borrowTimeout: borrowTimeout, commandTimeout: commandTimeout,
                                checkOnCreation: checkOnCreation, checkOnBorrowing: checkOnBorrowing,
-                               checkOnReturning: checkOnReturning)
+                               checkOnReturning: checkOnReturning, blocking: blocking)
         } else {
             MasterSlavePool(master, slaveConfigs.toArray(), initSize: initSize, minSize: minSize,
                             maxSize: maxSize, borrowTimeout: borrowTimeout,
                             commandTimeout: commandTimeout, checkOnCreation: checkOnCreation,
                             checkOnBorrowing: checkOnBorrowing, checkOnReturning: checkOnReturning,
-                            readFromReplicas: true, readonlyOnReplicas: true)
+                            readFromReplicas: true, readonlyOnReplicas: true, blocking: blocking)
         }
         var chosen: Command = shard
         var inserted = false

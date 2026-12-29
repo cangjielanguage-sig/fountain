@@ -22,7 +22,7 @@ import fountain::f_log.*
 import fountain::f_pool.Pool
 import fountain::f_redis.client.SingleClient
 import fountain::f_redis.resp.Reply
-import fountain::f_redis.config.EndpointConfig
+import fountain::f_redis.config.{BlockingPoolOptions, EndpointConfig}
 import fountain::f_redis.exception.{ConnectionException, PoolExhaustedException, RedisErrorException, UnavailableNodeException}
 import fountain::f_redis.value.PendingReply
 import fountain::f_redis.resp.{PushFrame, Resp}
@@ -81,6 +81,7 @@ public class ClientPool <: UnavailableSwitch {
     private let endpoint: String
     private let config: EndpointConfig
     private let commandTimeout: ?Duration
+    private let blockingOptions: BlockingPoolOptions
     /** 阻塞池**懒创建**：只有真的调用阻塞命令时才建，避免每个节点常驻一个空池。 */
     private var blocking: ?Pool<SingleClient> = None
     private let blockingMutex = Mutex()
@@ -94,11 +95,12 @@ public class ClientPool <: UnavailableSwitch {
     private init(config: EndpointConfig, initSize: Int64, minSize: Int64, maxSize: Int64,
                  borrowTimeout: Duration, commandTimeout: ?Duration,
                  checkOnCreation: Bool, checkOnBorrowing: Bool, checkOnReturning: Bool,
-                 pushState: PushState) {
+                 pushState: PushState, blocking: BlockingPoolOptions) {
         this.endpoint = config.peer()
         this.borrowTimeout = borrowTimeout
         this.config = config
         this.commandTimeout = commandTimeout
+        this.blockingOptions = blocking
         this.pushState = pushState
         let cfg = config
         let st = pushState
@@ -129,9 +131,15 @@ public class ClientPool <: UnavailableSwitch {
     public static func regular(config: EndpointConfig, initSize!: Int64 = 5, minSize!: Int64 = 5,
                        maxSize!: Int64 = 64, borrowTimeout!: Duration = Duration.Max,
                        commandTimeout!: ?Duration = None, checkOnCreation!: Bool = false,
-                       checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false): ClientPool {
+                       checkOnBorrowing!: Bool = true, checkOnReturning!: Bool = false,
+                       blocking!: ?BlockingPoolOptions = None): ClientPool {
+        let blockingOptions = match (blocking) {
+            case Some(options) => options
+            case None => BlockingPoolOptions()
+        }
         return ClientPool(config, initSize, minSize, maxSize, borrowTimeout, commandTimeout,
-                          checkOnCreation, checkOnBorrowing, checkOnReturning, PushState())
+                          checkOnCreation, checkOnBorrowing, checkOnReturning, PushState(),
+                          blockingOptions)
     }
 
     /**
@@ -155,16 +163,26 @@ public class ClientPool <: UnavailableSwitch {
             if (blocking.isNone()) {
                 let cfg = config
                 let st = pushState
+                let options = blockingOptions
+                let effectiveCommandTimeout: ?Duration = match (options.commandTimeout) {
+                    case Some(v) => Some(v)
+                    case None => commandTimeout
+                }
+                let maxWait = if (options.borrowTimeout == Duration.Max) {
+                    30 * Duration.second
+                } else {
+                    options.borrowTimeout
+                }
                 let bp = Pool<SingleClient>.builder()
-                    .setInitSize(0)
-                    .setMinSize(0)
-                    .setMaxSize(4)
-                    .setCheckOnCreation(false)
-                    .setCheckOnBorrowing(true)
-                    .setCheckOnReturning(true)
+                    .setInitSize(options.initSize)
+                    .setMinSize(options.minSize)
+                    .setMaxSize(options.maxSize)
+                    .setCheckOnCreation(options.checkOnCreation)
+                    .setCheckOnBorrowing(options.checkOnBorrowing)
+                    .setCheckOnReturning(options.checkOnReturning)
                     .setChecker({ c: SingleClient => c.isAlive() })
                     .setCreator({ =>
-                        let c = SingleClient(Resp(cfg), timeout: commandTimeout)
+                        let c = SingleClient(Resp(cfg), timeout: effectiveCommandTimeout)
                         c.onPush({ f: PushFrame => st.emit(f) })
                         c
                     })
@@ -172,7 +190,7 @@ public class ClientPool <: UnavailableSwitch {
                         c.close()
                     })
                     .setCheckInterval(100 * Duration.millisecond)
-                    .setMaxWaiting(100 * Duration.millisecond)
+                    .setMaxWaiting(maxWait)
                     .build()
                 if (closed.load()) {
                     bp.close()
@@ -180,7 +198,7 @@ public class ClientPool <: UnavailableSwitch {
                 }
                 blocking = Some(bp)
                 blockingReady.store(true)
-                log.debug{"blocking pool created for ${endpoint} (max=4, borrowTimeout=100ms)"}
+                log.debug{"blocking pool created for ${endpoint} (max=${options.maxSize}, borrowTimeout=${options.borrowTimeout})"}
             }
         }
         return blocking.getOrThrow()
@@ -194,10 +212,11 @@ public class ClientPool <: UnavailableSwitch {
         if (primaryDown.load()) {
             throw UnavailableNodeException(endpoint)
         }
-        match (blockingPool().get(timeout: 100 * Duration.millisecond)) {
+        let options = blockingOptions
+        match (blockingPool().get(timeout: options.borrowTimeout)) {
             case Some(c) => return (endpoint, c)
             case None => throw PoolExhaustedException(
-                endpoint + " blocking pool exhausted (max 4, waited 100ms)")
+                endpoint + " blocking pool exhausted (max ${options.maxSize}, waited ${options.borrowTimeout})")
         }
     }
 
