@@ -97,10 +97,11 @@ internal func modulesOfChangedFiles(files: Array<String>, moduleNames: HashSet<S
  * 候选集均匀入队 q，逐个出队 m（已判定的忽略）：
  * 1. 中心仓没有 m → 打包发布 m；
  * 2. 中心仓已有 m → 自上一发布版本有变更才发布，未变更跳过；
- * 3. 发布 m 时，把依赖 m 的模块重新入队（未变更的依赖方仍会被跳过）。
+ * 3. 发布 m 时，依赖 m 的模块必须以同一发布版本一起重新发布（级联：即使它们未变更，
+ *    也强制发布，并继续级联到它们的依赖方）。
  *
- * 未变更的模块不会产生当前发布版本；发布模块的 cjpm.toml 里依赖版本由 `resolveDependencyVersions` 给出
- * （本次发布的依赖写当前发布版本，跳过的依赖写它在中心仓的最新已发布版本）。
+ * 未变更且未被级联的模块不会产生当前发布版本；发布模块的 cjpm.toml 里依赖版本由
+ * `resolveDependencyVersions` 给出（本次发布的依赖写当前发布版本，跳过的依赖写它在中心仓的最新已发布版本）。
  */
 internal func planPublish(
     includes: HashSet<String>,
@@ -126,6 +127,7 @@ internal func planPublish(
     }
     let plan = PublishPlan()
     let settled = HashSet<String>()
+    let required = HashSet<String>()
     let centerCache = HashMap<String, Option<String>>()
     let q = ArrayQueue<String>()
     for (m in includes) {
@@ -144,7 +146,7 @@ internal func planPublish(
             queried
         }
         let toPublish = if (let Some(version) <- lastVersion) {
-            changed(m, version)
+            required.contains(m) || changed(m, version)
         } else {
             true
         }
@@ -154,11 +156,17 @@ internal func planPublish(
         }
         plan.toPublish.add(m)
         plan.skipped.remove(m)
+        // 依赖 m 的模块必须与 m 使用同一发布版本重新发布（级联，未变更也强制发布）
         if (let Some(list) <- dependents.get(m)) {
             for (dependent in list) {
-                if (!settled.contains(dependent)) {
-                    q.add(dependent)
+                if (dependent == m || !includes.contains(dependent) || plan.toPublish.contains(dependent)) {
+                    continue
                 }
+                required.add(dependent)
+                if (settled.contains(dependent)) {
+                    settled.remove(dependent)
+                }
+                q.add(dependent)
             }
         }
     }
