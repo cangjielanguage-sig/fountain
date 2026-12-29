@@ -18,9 +18,13 @@ package fountain::f_pool
 internal import std.time.MonoTime
 
 class Ref<T> {
-    private var pooledTime_ = MonoTime.now()
+    private var pooledTime_: ?MonoTime = None
     //value是?T，目的是为了判定是否执行过终结器
-    Ref(private var value: ?T, private let idleTimeout: Duration, private let destroy: (T) -> Unit){}
+    Ref(private var value: ?T, private let idleTimeout: Duration, private let destroy: (T) -> Unit){
+        if (idleTimeout > Duration.Zero) {
+            pooledTime_ = Some(MonoTime.now())
+        }
+    }
     ~init(){
         if(let Some(v) <- value){
             try{
@@ -47,13 +51,21 @@ class Ref<T> {
     }
     prop pooledTime: MonoTime {
         get(){
-            pooledTime_
+            match(pooledTime_) {
+                case Some(t) => t
+                case None => MonoTime.now()
+            }
         }
     }
     func reset(): Unit {
-        pooledTime_ = MonoTime.now()
+        if (idleTimeout > Duration.Zero) {
+            pooledTime_ = Some(MonoTime.now())
+        }
     }
     func isIdleTimeout(): Bool {
-        idleTimeout > Duration.Zero && MonoTime.now() - pooledTime >= idleTimeout
+        idleTimeout > Duration.Zero && match(pooledTime_) {
+            case Some(t) => MonoTime.now() - t >= idleTimeout
+            case None => true
+        }
     }
 }

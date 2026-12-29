@@ -61,6 +61,49 @@ class PoolInvariantTest {
         @Assert(pool.size == 3)
     }
 
+    /** FifoPool（无锁 ConcurrentArrayQueue 适配）满容量稳态并发借还：不允许出现假空 None 或丢失。 */
+    @TestCase
+    public func fifoPoolConcurrentSteadyStateNoSpuriousEmpty(): Unit {
+        let pool = Pool<Box<Int64>>(
+            mode: Fifo,
+            initSize: 16,
+            minSize: 0,
+            maxSize: 16,
+            idleTimeout: Duration.hour,
+            checkOnCreation: false,
+            checkOnBorrowing: false,
+            checkOnReturning: false,
+            clearOnReturning: false,
+            checkInterval: Duration.Zero,
+            creator: {=> Box<Int64>(7)},
+            checker: {_ => true},
+            destroier: {_ => ()}
+        )
+        let ready = ArrayList<Box<Int64>>()
+        for (_ in 0..16) {
+            ready.add(pool.get(timeout: Duration.second * 5).getOrThrow())
+        }
+        for (o in ready) {
+            pool.giveBack(o)
+        }
+        let futs = ArrayList<Future<Unit>>()
+        for (_ in 0..8) {
+            let fut = spawn {
+                for (_ in 0..5000) {
+                    let o = pool.get(timeout: Duration.Zero).getOrThrow()
+                    @Assert(o.value, 7)
+                    pool.giveBack(o)
+                }
+            }
+            futs.add(fut)
+        }
+        for (f in futs) {
+            f.get()
+        }
+        pool.close()
+        sleep(Duration.millisecond * 50)
+    }
+
     /** 并发借还：借到的缓冲必须是空的 —— 若两个借用者拿到同一底层 list（double-lend）或归还未清空，这里会失败。 */
     @TestCase
     public func concurrentBorrowNeverSharesBuffer(): Unit {

@@ -60,6 +60,10 @@ struct UnitKeyPool<K, V> <: IKeyPool<K, V> {
     public func audit(): Int64 {
         pool.audit()
     }
+    /** 供 `KeyPool` 在单键且关闭校验时直通 `BasePool` 热路径。 */
+    func basePool(): BasePool<V> {
+        pool
+    }
     public prop size: Int64{
         get(){
             pool.size

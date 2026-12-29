@@ -28,7 +28,10 @@ protected interface Deque<T> {
     func insertTail(value: T): Unit
     func prepend(value: T, checker: (T) -> Bool, destroier: (T) -> Unit): Unit
     func append(value: T, checker: (T) -> Bool, destroier: (T) -> Unit): Unit
+    func prependNoCheck(value: T, destroier: (T) -> Unit): Unit
+    func appendNoCheck(value: T, destroier: (T) -> Unit): Unit
     func remove(checker: (T) -> Bool, destroier: (T) -> Unit): ?T
+    func removeNoCheck(): ?T
     func check(running: () -> Bool, checker: (T) -> Bool, taskPusher: () -> Unit): Int64
     /** 主动审计自愈（巡检线程每轮调用）：返回校正的动作数，见 .autocode/bugs/bug-archived-on-20261004.md 7.12。 */
     func audit(): Int64
@@ -37,15 +40,15 @@ protected interface Deque<T> {
 public class SyncDeque<T> <: Deque<T> {
     private let head = HeadNode<T>(Mutex())
     private var s = AtomicInt64(0)
-    /** 已借出（不在队列里）的数量。不变量：s ≡ 队列节点数 + out。 */
-    private let out = AtomicInt64(0)
+    /** 已借出（不在队列里）的数量。不变量：s ≡ 队列节点数 + out；只在 head.globalLock 内读写。 */
+    private var out = 0i64
     /**
      * 挂在队列上的 `ValueNode` 数。**只在 `head.globalLock` 临界区里**与 `s`/`out` 一起维护
      * （插入 4 处 +1、被取走/校验不过摘掉 2 处 −1），供 `selfCheck` 用 **O(1)** 判据核对
      * `s ≡ nodes + out` —— 原来那里每 1e4 次操作就在锁里实走一遍全队列，队列 50 万时单次采样 ~107 ms
      * （见 .autocode/bugs/bug-pool.md §3 `POOL-L4`）。计数的漂移由 `reconcileIfWedge()` 的实走对账并修正。
      */
-    private let nodes = AtomicInt64(0)
+    private var nodes = 0i64
 
     private let opCount = AtomicInt64(0)
     /** 最近一次进入的操作代号（诊断用，见 .autocode/bugs/bug-archived-on-20261004.md 7.2）。 */
@@ -79,8 +82,8 @@ public class SyncDeque<T> <: Deque<T> {
         // 见 .autocode/bugs/bug-pool.md §3 `POOL-L1`）。
         var errorMsg: ?String = None
         synchronized(head.globalLock){
-            let total = nodes.load()
-            let o = out.load()
+            let total = nodes
+            let o = out
             let sa = s.load()
             if (sa != total + o) {
                 errorMsg = "DEQUE-SELFCHECK] invariant broken: size=${sa} nodes=${total} out=${o}, lastOp=${DEQUE_OP_NAMES[lastOp.load()]}"
@@ -92,12 +95,12 @@ public class SyncDeque<T> <: Deque<T> {
     }
 
     private func markBorrowed(): Unit {
-        out.fetchAdd(1)
+        out += 1
     }
 
     private func markReturned(): Unit {
-        if (out.load() > 0) {
-            out.fetchSub(1)
+        if (out > 0) {
+            out -= 1
         }
     }
 
@@ -126,7 +129,7 @@ public class SyncDeque<T> <: Deque<T> {
         synchronized(head.globalLock){
             head.insertNext(value)
             s.fetchAdd(1)
-            nodes.fetchAdd(1)
+            nodes += 1
         }
         PoolDiagnostics.onItemAdded()
         selfCheck()
@@ -134,9 +137,9 @@ public class SyncDeque<T> <: Deque<T> {
     public func insertTail(value: T): Unit {
         lastOp.store(1)
         synchronized(head.globalLock){
-            head.tail.insertPrev(value)
+            head.insertPrevTail(value)
             s.fetchAdd(1)
-            nodes.fetchAdd(1)
+            nodes += 1
         }
         PoolDiagnostics.onItemAdded()
         selfCheck()
@@ -146,7 +149,7 @@ public class SyncDeque<T> <: Deque<T> {
         if(checkedBeforeReturn(value, checker, destroier)){
             synchronized(head.globalLock){
                 head.insertNext(value)
-                nodes.fetchAdd(1)         // 归还：节点 +1、out −1（`s` 不变，见 §3 POOL-L4 的计数说明）
+                nodes += 1         // 归还：节点 +1、out −1（`s` 不变，见 §3 POOL-L4 的计数说明）
                 markReturned()
                 PoolDiagnostics.onItemReturned()
             }
@@ -157,11 +160,33 @@ public class SyncDeque<T> <: Deque<T> {
         lastOp.store(3)
         if(checkedBeforeReturn(value, checker, destroier)){
             synchronized(head.globalLock){
-                head.tail.insertPrev(value)
-                nodes.fetchAdd(1)         // 同上
+                head.insertPrevTail(value)
+                nodes += 1         // 同上
                 markReturned()
                 PoolDiagnostics.onItemReturned()
             }
+        }
+        selfCheck()
+    }
+    /** 无校验版 prepend：`checkOnReturning = false` 热路径使用，语义等同 checker 恒真。 */
+    public func prependNoCheck(value: T, destroier: (T) -> Unit): Unit {
+        lastOp.store(2)
+        synchronized(head.globalLock){
+            head.insertNext(value)
+            nodes += 1
+            markReturned()
+            PoolDiagnostics.onItemReturned()
+        }
+        selfCheck()
+    }
+    /** 无校验版 append：`checkOnReturning = false` 热路径使用，语义等同 checker 恒真。 */
+    public func appendNoCheck(value: T, destroier: (T) -> Unit): Unit {
+        lastOp.store(3)
+        synchronized(head.globalLock){
+            head.insertPrevTail(value)
+            nodes += 1
+            markReturned()
+            PoolDiagnostics.onItemReturned()
         }
         selfCheck()
     }
@@ -204,7 +229,7 @@ public class SyncDeque<T> <: Deque<T> {
             var taken = None<T>
             synchronized(head.globalLock){
                 if(let Some(x) <- head.nextForGet()){
-                    nodes.fetchSub(1)         // 取走一个节点（`s` 不变、`out` +1，见 §3 POOL-L4 的计数说明）
+                    nodes -= 1         // 取走一个节点（`s` 不变、`out` +1，见 §3 POOL-L4 的计数说明）
                     markBorrowed()
                     PoolDiagnostics.onItemBorrowed()
                     taken = Some(x)
@@ -227,6 +252,29 @@ public class SyncDeque<T> <: Deque<T> {
                     discardItem(x, destroier)
                     selfCheck()
                 }
+            }else{
+                break
+            }
+        }
+        reconcileIfWedge()
+        None
+    }
+    /** 无校验版 remove：`checkOnBorrowing = false` 热路径使用，语义等同 checker 恒真。 */
+    public func removeNoCheck(): ?T {
+        lastOp.store(4)
+        while(true){
+            var taken = None<T>
+            synchronized(head.globalLock){
+                if(let Some(x) <- head.nextForGet()){
+                    nodes -= 1
+                    markBorrowed()
+                    PoolDiagnostics.onItemBorrowed()
+                    taken = Some(x)
+                }
+            }
+            if(let Some(x) <- taken){
+                selfCheck()
+                return x
             }else{
                 break
             }
@@ -258,7 +306,7 @@ public class SyncDeque<T> <: Deque<T> {
                 return 0                // 有 check 在飞：非 idle 节点是合法中间态，不动手
             }
             let (total, idles, checkings) = countNodes()
-            let o = out.load()
+            let o = out
             let healed = StringGenerator()
             var actions = 0
             if (total > idles) {
@@ -274,12 +322,12 @@ public class SyncDeque<T> <: Deque<T> {
                 PoolDiagnostics.onBookkeepingHealed()
                 actions += 1
             }
-            let seenNodes = nodes.load()
+            let seenNodes = nodes
             if (seenNodes != total) {
                 // O(1) 计数与实走对不上 = 计数漂移：`POOL-L4` 之后全遍历只在这条低频路径上做，
                 // 这里就是 ground truth ⇒ 报告 + 以实走为准修正
                 healed.append(" nodeCount: ").append(seenNodes).append(" -> ").append(total)
-                nodes.store(total)
+                nodes = total
                 PoolDiagnostics.onBookkeepingHealed()
                 actions += 1
             }
@@ -331,7 +379,7 @@ public class SyncDeque<T> <: Deque<T> {
                 // 「节点已摘、s 未减」的中间态，被并发的不变量校验误判成记账脱钩。
                 if(!n.check(checker, onRemoved: {=>
                     s.fetchSub(1)
-                    nodes.fetchSub(1)         // 校验不过 ⇒ 摘节点（与 s 递减同一临界区，见 §3 POOL-L4）
+                    nodes -= 1         // 校验不过 ⇒ 摘节点（与 s 递减同一临界区，见 §3 POOL-L4）
                 })){
                     taskPusher()
                     rm++
@@ -410,11 +458,27 @@ protected struct WeakSyncDeque<T> <: Deque<T> {
     public func append(value: T, checker: (T) -> Bool, destroier: (T) -> Unit): Unit {
         q.append(ref(value), refChecker(checker), refDestroier(destroier))
     }
+    public func prependNoCheck(value: T, destroier: (T) -> Unit): Unit {
+        q.prependNoCheck(ref(value), refDestroier(destroier))
+    }
+    public func appendNoCheck(value: T, destroier: (T) -> Unit): Unit {
+        q.appendNoCheck(ref(value), refDestroier(destroier))
+    }
     public func remove(checker: (T) -> Bool, destroier: (T) -> Unit): ?T {
         if (let Some(ref) <- q.remove(refChecker(checker), refDestroier(destroier))) {
             // 引用类型的池项包的就是对象本身（WeakRef<Object>），只有值类型才被 Box 包一层；
             // 原来这里只匹配 WeakRef<Box<T>> ⇒ 引用类型会「节点已摘掉、却返回 None」：池项凭空丢失
             // （与 .autocode/bugs/bug-archived-on-20261004.md 7.2 的 `ValueNode.nextForGet` 同一类问题，弱引用池这条路径当前无人使用）。
+            match (ref.value) {
+                case Some(x: T) => return x
+                case Some(x: Box<T>) => return x.value
+                case _ => return None
+            }
+        }
+        None
+    }
+    public func removeNoCheck(): ?T {
+        if (let Some(ref) <- q.removeNoCheck()) {
             match (ref.value) {
                 case Some(x: T) => return x
                 case Some(x: Box<T>) => return x.value

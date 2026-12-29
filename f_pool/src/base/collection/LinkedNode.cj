@@ -62,10 +62,13 @@ abstract class AbstractNode<T> <: Node<T> {
 protected class HeadNode<T> <: AbstractNode<T> {
     private let next_ = AtomicOptionReference<Node<T>>()
     protected let tail: TailNode<T>
+    private let recycler: NodeRecycler<T>
     protected init(globalLock: Mutex){
         super(globalLock)
+        let r = NodeRecycler<T>()
+        this.recycler = r
         synchronized(globalLock){
-            this.tail = TailNode<T>(globalLock)
+            this.tail = TailNode<T>(globalLock, r)
             this.next = tail
             tail.prev = this
         }
@@ -73,7 +76,13 @@ protected class HeadNode<T> <: AbstractNode<T> {
     }
     protected func insertNext(value: T): ValueNode<T> {
         synchronized(globalLock){
-            ValueNode<T>(globalLock, this, next, value)
+            recycler.acquire(globalLock, this, next, value)
+        }
+    }
+    /** 队尾入队（复用空闲节点，无新分配）。 */
+    protected func insertPrevTail(value: T): ValueNode<T> {
+        synchronized(globalLock){
+            recycler.acquire(globalLock, tail.prev, tail, value)
         }
     }
     protected mut prop next: Node<T> {
@@ -97,13 +106,8 @@ protected class HeadNode<T> <: AbstractNode<T> {
             case x: TailNode<T> => None
             case x: ValueNode<T> => 
                 if(x.idle){
-                    synchronized(globalLock){
-                        if(x.idle){
-                            x.setBusy()
-                            x.doRemove()
-                            return x.value
-                        }
-                    }
+                    x.setBusy()
+                    return x.takeValueAndRemove()
                 }
                 x.nextForGet()
             case _ => throw UnreachableException()
@@ -112,18 +116,14 @@ protected class HeadNode<T> <: AbstractNode<T> {
 }
 protected class TailNode<T> <: AbstractNode<T> {
     private let prev_ = AtomicOptionReference<Node<T>>()
-    init(globalLock: Mutex){
+    private let recycler: NodeRecycler<T>
+    init(globalLock: Mutex, recycler: NodeRecycler<T>){
         super(globalLock)
-    }
-    init(globalLock: Mutex, prev: Node<T>){
-        super(globalLock)
-        synchronized(globalLock){
-            this.prev = prev
-        }
+        this.recycler = recycler
     }
     protected func insertPrev(value: T): ValueNode<T> {
         synchronized(globalLock){
-            ValueNode<T>(globalLock, prev, this, value)
+            recycler.acquire(globalLock, prev, this, value)
         }
     }
     protected func prevForChecking(): ?Node<T> {
@@ -151,12 +151,33 @@ protected class TailNode<T> <: AbstractNode<T> {
         }
     }
 }
+/** 节点回收池：只在所属队列的 globalLock 临界区内访问；避免每次入队都新建 ValueNode。 */
+class NodeRecycler<T> {
+    private var freeHead: ?ValueNode<T> = None
+    func acquire(globalLock: Mutex, prev: Node<T>, next: Node<T>, value: T): ValueNode<T> {
+        if (let Some(n) <- freeHead) {
+            freeHead = n.freeNext()
+            n.reinit(prev, next, value)
+            return n
+        }
+        ValueNode<T>(globalLock, this, prev, next, value)
+    }
+    func recycle(n: ValueNode<T>): Unit {
+        n.setFreeNext(freeHead)
+        freeHead = n
+    }
+}
 protected class ValueNode<T> <: AbstractNode<T> {
     private let status = AtomicInt8(VALUE_NODE_IDLE)
     private let prev_ = AtomicOptionReference<Node<T>>()
     private let next_ = AtomicOptionReference<Node<T>>()
-    ValueNode(globalLock: Mutex, prev: Node<T>, next: Node<T>, let value: T){
+    private let recycler: NodeRecycler<T>
+    private var value_: ?T
+    private var freeNext_: ?ValueNode<T> = None
+    ValueNode(globalLock: Mutex, recycler: NodeRecycler<T>, prev: Node<T>, next: Node<T>, value: T){
         super(globalLock)
+        this.recycler = recycler
+        this.value_ = Some(value)
         synchronized(globalLock){
             this.prev = prev
             this.next = next
@@ -171,6 +192,43 @@ protected class ValueNode<T> <: AbstractNode<T> {
                 case _ => throw UnreachableException()
             }
         }
+    }
+    prop value: T {
+        get(){ value_.getOrThrow() }
+    }
+    func freeNext(): ?ValueNode<T> { freeNext_ }
+    func setFreeNext(n: ?ValueNode<T>): Unit { freeNext_ = n }
+    /** 复用节点（调用方持 globalLock）：重置状态/值并重新挂链。 */
+    func reinit(prev: Node<T>, next: Node<T>, value: T): Unit {
+        status.store(VALUE_NODE_IDLE)
+        value_ = Some(value)
+        freeNext_ = None
+        this.prev = prev
+        this.next = next
+        match(next){
+            case n: TailNode<T> => n.prev = this
+            case n: ValueNode<T> => n.prev = this
+            case _ => throw UnreachableException()
+        }
+        match(prev){
+            case p: HeadNode<T> => p.next = this
+            case p: ValueNode<T> => p.next = this
+            case _ => throw UnreachableException()
+        }
+    }
+    /** 摘链、取走值并回收节点（调用方持 globalLock）。 */
+    func takeValueAndRemove(): T {
+        let v = value_.getOrThrow()
+        value_ = None
+        doRemove()
+        recycler.recycle(this)
+        v
+    }
+    /** 摘链并回收节点（丢弃值，调用方持 globalLock）。 */
+    func removeAndRecycle(): Unit {
+        value_ = None
+        doRemove()
+        recycler.recycle(this)
     }
     protected mut prop prev: Node<T> {
         get(){
@@ -190,7 +248,7 @@ protected class ValueNode<T> <: AbstractNode<T> {
     }
     func remove(): Unit {
         synchronized(globalLock){
-            doRemove()
+            removeAndRecycle()
         }
     }
     func doRemove(): Unit {
@@ -241,19 +299,10 @@ protected class ValueNode<T> <: AbstractNode<T> {
                 sleep(Duration.Zero)
                 continue
             }
-            var taken = None<T>
-            synchronized(globalLock){
-                if(x.idle){
-                    x.setBusy()
-                    x.doRemove()
-                    taken = Some(x.value)
-                }
-            }
-            // 摘到的项必须**返回**给调用方。原来这里写的是 `synchronized(...){ ... x.value }`，
-            // 但块的值被后面的 sleep 丢掉 ⇒ 项被摘掉却没人拿到：池项凭空消失、`size` 还记着它，
-            // 累积到 `size` 顶满就再也没有可用项（历史症状，见 .autocode/bugs/bug-archived-on-20261004.md 7.2）。
-            if (let Some(v) <- taken) {
-                return v
+            // 调用方已持 globalLock（SyncDeque.remove/removeNoCheck 在同一临界区内取项）
+            if(x.idle){
+                x.setBusy()
+                return x.takeValueAndRemove()
             }
             node = x.next
             sleep(Duration.Zero)
@@ -315,7 +364,7 @@ protected class ValueNode<T> <: AbstractNode<T> {
             true
         }else{
             synchronized(globalLock){
-                doRemove()
+                removeAndRecycle()
                 onRemoved()
             }
             false

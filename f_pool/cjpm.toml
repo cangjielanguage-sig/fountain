@@ -2,6 +2,7 @@
   "fountain::f_base" = {path = "../f_base"}
   "fountain::f_exception" = {path = "../f_exception"}
   "fountain::f_log" = {path = "../f_log"}
+  "fountain::f_concurrent" = {path = "../f_concurrent"}
 [package]
   cjc-version = "1.2.0"
   compile-option = "--dy-std"

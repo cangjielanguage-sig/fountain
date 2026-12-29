@@ -15,8 +15,9 @@ limitations under the License.
 */
 protected package fountain::f_pool.base
 
+import std.collection.ArrayList
 import std.sync.AtomicBool
-import fountain::f_pool.base.collection.{SyncDeque, WeakSyncDeque}
+import fountain::f_pool.base.collection.{ConcurrentFifoDeque, RingDeque, SyncDeque, WeakSyncDeque}
 import fountain::f_pool.diagnostics.PoolDiagnostics
 
 protected interface BasePool<T> {
@@ -27,6 +28,14 @@ protected interface BasePool<T> {
     func add(value: T): Bool
     func giveBack(value: T, checker: (T) -> Bool, destroier: (T) -> Unit): Unit
     func get(checker: (T) -> Bool, destroier: (T) -> Unit): ?T
+    /** 无校验快速归还（`checkOnReturning = false` 热路径）。 */
+    func giveBackNoCheck(value: T, destroier: (T) -> Unit): Unit
+    /** 无校验快速借出（`checkOnBorrowing = false` 热路径）。 */
+    func getNoCheck(): ?T
+    /** 无校验批量借出（最多 maxCount 个）。 */
+    func getManyNoCheck(maxCount: Int64): ArrayList<T>
+    /** 无校验批量归还。 */
+    func giveBackManyNoCheck(values: ArrayList<T>, destroier: (T) -> Unit): Unit
     func check(running: () -> Bool, checker: (T) -> Bool, taskPusher: () -> Unit): Int64 
     /** 主动审计自愈（巡检线程每轮调用，见 .autocode/bugs/bug-archived-on-20261004.md 7.12）：返回校正的动作数。 */
     func audit(): Int64
@@ -58,7 +67,7 @@ private func closeDestroyed<T>(destroier: (T) -> Unit, value: T): Unit {
 
 
 protected struct FifoPool<T> <: BasePool<T> {
-    private let q = SyncDeque<T>()
+    private let q = ConcurrentFifoDeque<T>()
     /** 已关闭（`close` 之后）：`add` / `get` / `giveBack` 都不再碰队列（`POOL-11`）。 */
     private let closed = AtomicBool(false)
     public func add(value: T): Bool {
@@ -87,6 +96,43 @@ protected struct FifoPool<T> <: BasePool<T> {
         }
         return q.remove(checker, destroier)
     }
+    public func giveBackNoCheck(value: T, destroier: (T) -> Unit): Unit {
+        if (closed.load()) {
+            closeDestroyed(destroier, value)
+            return
+        }
+        q.appendNoCheck(value, destroier)
+        if (closed.load()) {
+            while (let Some(_) <- q.remove({_ => false}, destroier)) {}
+        }
+    }
+    public func getNoCheck(): ?T {
+        if (closed.load()) {
+            return None<T>
+        }
+        q.removeNoCheck()
+    }
+    public func getManyNoCheck(maxCount: Int64): ArrayList<T> {
+        if (closed.load() || maxCount <= 0) {
+            return ArrayList<T>()
+        }
+        q.removeManyNoCheck(maxCount)
+    }
+    public func giveBackManyNoCheck(values: ArrayList<T>, destroier: (T) -> Unit): Unit {
+        if (values.size == 0) {
+            return
+        }
+        if (closed.load()) {
+            for (v in values) {
+                closeDestroyed(destroier, v)
+            }
+            return
+        }
+        q.appendManyNoCheck(values)
+        if (closed.load()) {
+            while (let Some(_) <- q.remove({_ => false}, destroier)) {}
+        }
+    }
     public func check(running: () -> Bool, checker: (T) -> Bool, taskPusher: () -> Unit): Int64 {
         q.check(running, checker, taskPusher)
     }
@@ -107,7 +153,7 @@ protected struct FifoPool<T> <: BasePool<T> {
     }
 }
 protected struct LifoPool<T> <: BasePool<T> {
-    private let q = SyncDeque<T>()
+    private let q = RingDeque<T>()
     /** 已关闭（`close` 之后）：`add` / `get` / `giveBack` 都不再碰队列（`POOL-11`）。 */
     private let closed = AtomicBool(false)
     public func add(value: T): Bool {
@@ -134,6 +180,43 @@ protected struct LifoPool<T> <: BasePool<T> {
             return None<T>
         }
         return q.remove(checker, destroier)
+    }
+    public func giveBackNoCheck(value: T, destroier: (T) -> Unit): Unit {
+        if (closed.load()) {
+            closeDestroyed(destroier, value)
+            return
+        }
+        q.prependNoCheck(value, destroier)
+        if (closed.load()) {
+            while (let Some(_) <- q.remove({_ => false}, destroier)) {}
+        }
+    }
+    public func getNoCheck(): ?T {
+        if (closed.load()) {
+            return None<T>
+        }
+        q.removeNoCheck()
+    }
+    public func getManyNoCheck(maxCount: Int64): ArrayList<T> {
+        if (closed.load() || maxCount <= 0) {
+            return ArrayList<T>()
+        }
+        q.removeManyNoCheck(maxCount)
+    }
+    public func giveBackManyNoCheck(values: ArrayList<T>, destroier: (T) -> Unit): Unit {
+        if (values.size == 0) {
+            return
+        }
+        if (closed.load()) {
+            for (v in values) {
+                closeDestroyed(destroier, v)
+            }
+            return
+        }
+        q.prependManyNoCheck(values)
+        if (closed.load()) {
+            while (let Some(_) <- q.remove({_ => false}, destroier)) {}
+        }
     }
     public func check(running: () -> Bool, checker: (T) -> Bool, taskPusher: () -> Unit): Int64 {
         q.check(running, checker, taskPusher)
@@ -183,6 +266,41 @@ protected struct WeakFifoPool<T> <: BasePool<T> {
         }
         q.remove(checker, destroier)
     }
+    public func giveBackNoCheck(value: T, destroier: (T) -> Unit): Unit {
+        if (closed.load()) {
+            closeDestroyed(destroier, value)
+            return
+        }
+        q.appendNoCheck(value, destroier)
+        if (closed.load()) {
+            while (let Some(_) <- q.remove({_ => false}, destroier)) {}
+        }
+    }
+    public func getNoCheck(): ?T {
+        if (closed.load()) {
+            return None<T>
+        }
+        q.removeNoCheck()
+    }
+    public func getManyNoCheck(maxCount: Int64): ArrayList<T> {
+        let result = ArrayList<T>()
+        if (closed.load()) {
+            return result
+        }
+        while (result.size < maxCount) {
+            if (let Some(v) <- q.removeNoCheck()) {
+                result.add(v)
+            } else {
+                break
+            }
+        }
+        result
+    }
+    public func giveBackManyNoCheck(values: ArrayList<T>, destroier: (T) -> Unit): Unit {
+        for (v in values) {
+            giveBackNoCheck(v, destroier)
+        }
+    }
     public func check(running: () -> Bool, checker: (T) -> Bool, taskPusher: () -> Unit): Int64 {
         q.check(running, checker, taskPusher)
     }
@@ -229,6 +347,41 @@ protected struct WeakLifoPool<T> <: BasePool<T> {
             return None<T>
         }
         q.remove(checker, destroier)
+    }
+    public func giveBackNoCheck(value: T, destroier: (T) -> Unit): Unit {
+        if (closed.load()) {
+            closeDestroyed(destroier, value)
+            return
+        }
+        q.prependNoCheck(value, destroier)
+        if (closed.load()) {
+            while (let Some(_) <- q.remove({_ => false}, destroier)) {}
+        }
+    }
+    public func getNoCheck(): ?T {
+        if (closed.load()) {
+            return None<T>
+        }
+        q.removeNoCheck()
+    }
+    public func getManyNoCheck(maxCount: Int64): ArrayList<T> {
+        let result = ArrayList<T>()
+        if (closed.load()) {
+            return result
+        }
+        while (result.size < maxCount) {
+            if (let Some(v) <- q.removeNoCheck()) {
+                result.add(v)
+            } else {
+                break
+            }
+        }
+        result
+    }
+    public func giveBackManyNoCheck(values: ArrayList<T>, destroier: (T) -> Unit): Unit {
+        for (v in values) {
+            giveBackNoCheck(v, destroier)
+        }
     }
     public func check(running: () -> Bool, checker: (T) -> Bool, taskPusher: () -> Unit): Int64 {
         q.check(running, checker, taskPusher)
