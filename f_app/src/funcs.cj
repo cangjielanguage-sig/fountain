@@ -99,6 +99,7 @@ internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> I
         }
         p
     }
+    let toLoad = ArrayList<String>()
     func load(path: Path, pattern: Regex): Unit {
         Directory.walk(path) {
             fi =>
@@ -107,13 +108,21 @@ internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> I
                 load(fi.path, pattern)
             } else if (fi.path.fileName.endsWith(ext) && pattern.matches(fi.path.fileNameWithoutExtension)) {
                 log.debug{"loading: ${fi.path}"}
-                fi.path.toString().replace(ext, '') |> PackageInfo.load
+                let libPath = fi.path.toString().replace(ext, '')
+                if(libPath.endsWith('f_version@fountain')){
+                    PackageInfo.load(libPath)
+                }else{
+                    toLoad.add(libPath)
+                }
             }
             true
         }
     }
     if(dynamic){
         load(path, Regex('^lib.*(${extractPattern()}|f_version@fountain).*$'))
+    }
+    for(libPath in toLoad){
+        PackageInfo.load(libPath)
     }
     let providers = InitializerCollection.initialize()
     ExitCallbacks.toExitGracefully()

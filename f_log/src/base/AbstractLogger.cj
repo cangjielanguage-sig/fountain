@@ -25,14 +25,13 @@ import fountain::f_log.output.LogWriterImpl
 public abstract class AbstractLogger <: Logger & Resource {
     private let locks = Mutex()
     protected let name: String
-    private var level_: LogLevel
     protected let pattern: LogPattern
     private var output_: OutputStream
     private var writer: LogWriterImpl
     private let tag: String
     protected init(name: String, level: LogLevel, pattern: LogPattern, output: OutputStream, tag: String) {
+        super(level)
         this.name = name
-        this.level_ = level
         this.pattern = pattern
         this.output_ = output
         this.writer = LogWriterImpl(output)
@@ -63,14 +62,6 @@ public abstract class AbstractLogger <: Logger & Resource {
         }
     }
 
-    public mut prop level: LogLevel {
-        get() {
-            level_
-        }
-        set(value) {
-            level_ = value
-        }
-    }
     private let attrs = ThreadLocal<Array<Attr>>()
     public func withAttrs(attrs: Array<Attr>): Logger {
         this.attrs.set(attrs)

@@ -28,25 +28,37 @@ import fountain::f_util.TextTemplate
  * 函数logLevelEnabled和各种日志级别的Enabled属性，不必在应用代码中显式调用，本日志框架记录日志前已做过判断
  */
 public abstract class Logger <: StdLogger {
-    public mut prop level: LogLevel
-    protected var fastLevels: Bool
-    protected var fastTrace: Bool
-    protected var fastDebug: Bool
-    protected var fastInfo: Bool
-    protected var fastWarn: Bool
-    protected var fastError: Bool
-    protected var fastFatal: Bool
-    public init(){
-        fastTrace = enabled(LogLevel.TRACE)
-        fastDebug = enabled(LogLevel.DEBUG)
-        fastInfo = enabled(LogLevel.INFO)
-        fastWarn = enabled(LogLevel.WARN)
-        fastError = enabled(LogLevel.ERROR)
-        fastFatal = enabled(LogLevel.FATAL)
+    private var level_: LogLevel = LogLevel.OFF
+    protected var fastLevels = false
+    protected var fastTrace = false
+    protected var fastDebug = false
+    protected var fastInfo = false
+    protected var fastWarn = false
+    protected var fastError = false
+    protected var fastFatal = false
+
+    public init(level: LogLevel){
+        level_ = level
+        fastTrace = level_ <= LogLevel.TRACE
+        fastDebug = level_ <= LogLevel.DEBUG
+        fastInfo = level_ <= LogLevel.INFO
+        fastWarn = level_ <= LogLevel.WARN
+        fastError = level_ <= LogLevel.ERROR
+        fastFatal = level_ <= LogLevel.FATAL
         fastLevels = fastTrace || fastDebug || fastInfo || fastWarn || fastError || fastFatal
     }
+    
+    public mut prop level: LogLevel {
+        get() {
+            level_
+        }
+        set(value) {
+            level_ = value
+        }
+    }
+
     public open func logLevelEnabled(level: LogLevel): Bool {
-        fastLevels && enabled(level)
+        fastLevels && level_ <= level
     }
 
     protected func append(level: LogLevel, message: () -> String, ex: ?Exception): Unit
