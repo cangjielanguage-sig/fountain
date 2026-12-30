@@ -111,8 +111,8 @@ public class LLMConfsHolderTest {
             mkConf(4, 'chat-mini', 1, 'deepseek')
         ])
         let holder = LLMConfsHolder(source: CountingSource(confs))
-        @Expect(holder.candidates('chat-pro').size, 2)
+        @Expect(holder.candidates(addrOf('chat-pro')).size, 2)
         @Expect(holder.all().size, 3)
-        @Expect(holder.candidates('nope').size, 0)
+        @Expect(holder.candidates(addrOf('nope')).size, 0)
     }
 }

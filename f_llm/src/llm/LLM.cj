@@ -97,11 +97,16 @@ public class LLM {
 
     private static func callByName(llmName: String, params: LLMParams, kind: LLMApiKind): LLMResp {
         let holder = LLMConfs.holder()
+        let parsed = ModelAddress.parse(llmName)
+        if(parsed.isNone()){
+            throw LLMException('invalid llm address: ${llmName}, expected <model-name> or <provider>/<model-name>')
+        }
+        let address = parsed.getOrThrow()
         let available = ArrayList<LLMConf>()
-        let all = holder.candidates(llmName)
+        let all = holder.candidates(address)
         // 从权重命中的位置开始，绕一圈，尽量让被熔断的排到最后
         var startId: Int64 = -1
-        if(let Some(start) <- holder.peekNext(llmName)){
+        if(let Some(start) <- holder.peekNext(address)){
             available.add(start)
             startId = start.id
         }
@@ -111,11 +116,12 @@ public class LLM {
             }
         }
         if(available.isEmpty()){
-            // 消息里带上当前可用的 llmName：否则「打错了名字」和「配置全熔断」分不清
+            // 消息里带上当前可用的地址：否则「打错了名字」和「配置全熔断」分不清
             let names = ArrayList<String>()
             for(conf in holder.all()){
-                if(!names.contains(conf.llmName)){
-                    names.add(conf.llmName)
+                let text = '${conf.provider}/${conf.llmName}'
+                if(!names.contains(text)){
+                    names.add(text)
                 }
             }
             throw LLMException('no available llm conf for: ${llmName}, available: ${names}')

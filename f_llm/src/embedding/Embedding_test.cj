@@ -70,6 +70,19 @@ func embedConf(id: Int64, llmName: String): LLMConf {
     conf
 }
 
+func embedConfOf(id: Int64, provider: String, llmName: String, actualLlmName: String, weight: Int64): LLMConf {
+    let conf = LLMConf()
+    conf.id = id
+    conf.provider = provider
+    conf.llmName = llmName
+    conf.actualLlmName = actualLlmName
+    conf.url = 'https://api.example/v1'
+    conf.auth = 'sk-test'
+    conf.weight = weight
+    conf.setConf(HashMap<String, String>([('llmType', 'embedding')]))
+    conf
+}
+
 func embedHolder(confs: ArrayList<LLMConf>): LLMConfsHolder {
     LLMConfsHolder(source: EmbedSource(confs), refreshInterval: Duration.second * 3600)
 }
@@ -136,5 +149,49 @@ public class EmbeddingTest {
             thrown = true
         }
         @Expect(thrown, true)
+    }
+
+    @TestCase
+    func testProviderPrefixHitsOnlyThatProvider(): Unit {
+        // zhipu 权重远高于 dashscope：若前缀被忽略，几乎必落在 zhipu
+        LLMConfs.setHolder(embedHolder(ArrayList<LLMConf>([
+            embedConfOf(621, 'dashscope', 'embed-pro', 'text-embedding-v3', 1),
+            embedConfOf(622, 'zhipu', 'embed-pro', 'embedding-3', 1000)
+        ])))
+        let transport = EmbedTransport(ArrayList<Int64>([200]))
+        Embedding.setTransport(transport)
+        for(_ in 0 .. 3){
+            let response = Embedding.embed('dashscope/embed-pro', EmbeddingParam(agentId: 1, session: 's', input: 'x'))
+            @Expect(response.usage.llmId, 621)
+            @Expect(transport.lastBody.contains('"model":"text-embedding-v3"'), true)
+        }
+        @Expect(transport.calls, 3)
+    }
+
+    @TestCase
+    func testProviderPrefixFallbackByActualNameStaysInProvider(): Unit {
+        LLMConfs.setHolder(embedHolder(ArrayList<LLMConf>([
+            embedConfOf(631, 'zhipu', 'embed-pro', 'embedding-3', 1000),
+            embedConfOf(632, 'dashscope', 'embed-other', 'embedding-3', 1)
+        ])))
+        let transport = EmbedTransport(ArrayList<Int64>([200]))
+        Embedding.setTransport(transport)
+        let response = Embedding.embed('dashscope/embedding-3', EmbeddingParam(agentId: 1, session: 's', input: 'x'))
+        @Expect(response.usage.llmId, 632)
+    }
+
+    @TestCase
+    func testInvalidAddressThrows(): Unit {
+        LLMConfs.setHolder(embedHolder(ArrayList<LLMConf>([embedConf(641, 'embed-pro')])))
+        let transport = EmbedTransport(ArrayList<Int64>([200]))
+        Embedding.setTransport(transport)
+        var message = ''
+        try{
+            Embedding.embed('/embed-pro', EmbeddingParam(agentId: 1, session: 's', input: 'x'))
+        }catch(e: EmbeddingException){
+            message = e.message
+        }
+        @Expect(message.contains('invalid embedding address'), true)
+        @Expect(transport.calls, 0)
     }
 }

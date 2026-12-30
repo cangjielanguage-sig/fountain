@@ -102,10 +102,12 @@ main(): Int64 {
 | 方法 | 说明 |
 |---|---|
 | `chat(candidates, params, hooks?)` | 按候选列表调用，失败转移 + 熔断 |
-| `chatByName(llmName, params)` | 按名字从配置快照取候选 |
-| `respond` / `respondByName` | Responses 风格接口 |
+| `chatByName(llmName, params)` | 按名字从配置快照取候选；`llmName` 可写 `<model-name>` 或 `<provider>/<model-name>` |
+| `respond` / `respondByName` | Responses 风格接口（地址写法同上） |
 | `chatStream` / `respondStream` | 流式，逐段回调 |
 | `setTransport` / `setStreamTransport` | 替换底层传输（测试注入） |
+
+**模型地址**：`<model-name>` 只写统一模型名时，同名下的全部平台配置按权重分流；`<provider>/<model-name>`（如 `deepseek/chat-pro`）只访问指定供应商的同名模型，失败不跨供应商回落。解析按第一个 `/` 切分且两侧非空，非法地址立即报错；`<model-name>` 是统一模型名 `llmName`，平台实际模型名 `actualLlmName` 只用于报文 `model`。
 
 ### 4. 编排
 
@@ -171,6 +173,7 @@ let outcome = Supervisor.current().getOrThrow().dispatch('把今天的提交汇�
 | `LLMConfService` | 配置服务：刷新、下发、持久化 |
 | `LLMConfSource` | 来源：`StaticConfSource` / `FileConfSource` / `EnvConfSource` / `DatabaseConfSource` / `StoreMetaConfSource` |
 | `LLMCandidateProvider` | 候选提供者（按模型名或权重） |
+| `ModelAddress` | 模型地址解析：`<provider>/<model-name>` 或 `<model-name>` |
 | `CircuitBreaker` | 失败计数 + 冷却窗口 |
 
 配置来源由 `llm_confSource` 选择；`llm_confs` 可直接内联一组配置（静态部署）。
