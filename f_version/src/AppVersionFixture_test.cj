@@ -156,7 +156,7 @@ public class AppVersionFixture_test {
         withFixtureDir { dir =>
             let name = 'fixture_custom'
             let version = '9.8.7'
-            let banner = "  first 'single' \"double\" \\ backslash $dollar\nsecond line  \n"
+            let banner = "  first 'single' \"double\" \\ backslash $dollar '#hash\nsecond line  \n"
             let toml = packageToml(name, version)
             writeText(dir.join('cjpm.toml'), toml)
             writeText(dir.join('banner.txt'), banner)
@@ -165,6 +165,8 @@ public class AppVersionFixture_test {
 package ${name}
 
 import fountain::f_verdef.AppVersion
+import fountain::f_version.*
+import std.fs.*
 
 main(args: Array<String>): Int64 {
     if (AppVersion.name != '${name}') {
@@ -173,7 +175,8 @@ main(args: Array<String>): Int64 {
     if (AppVersion.version != '${version}') {
         return 12
     }
-    if (AppVersion.banner != #'${banner}'#) {
+    let expected = String.fromUtf8(File.readFrom(Path('banner.txt')))
+    if (AppVersion.banner != expected) {
         return 13
     }
     0
@@ -201,6 +204,7 @@ main(args: Array<String>): Int64 {
 package ${name}
 
 import fountain::f_verdef.AppVersion
+import fountain::f_version.*
 
 main(args: Array<String>): Int64 {
     if (AppVersion.name != '${name}') {
@@ -262,6 +266,7 @@ main(args: Array<String>): Int64 {
 package hello
 
 import fountain::f_verdef.AppVersion
+import fountain::f_version.*
 
 main(args: Array<String>): Int64 {
     if (AppVersion.name != '${expectedName}') {

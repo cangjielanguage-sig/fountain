@@ -33,14 +33,7 @@ public macro ExtractAppVersion(_: Tokens): Tokens {
     )
 }
 
-/** 将任意字符串转义为合法 Cangjie 字符串字面量 Token（quote 的 String 插值不会自动转义）。 */
+/** 用多行原始字符串 Token 承载任意文本；std.ast 渲染时会按内容中的 `'#` 自动增加两侧 `#` 定界符。 */
 private func stringLiteralToken(s: String): Token {
-    let escaped = s.replace('\\', '\\\\')
-        .replace('"', '\\"')
-        .replace('\n', '\\n')
-        .replace('\r', '\\r')
-        .replace('\t', '\\t')
-        .replace('\0', '\\0')
-        .replace('$', '\\$')
-    Token(TokenKind.STRING_LITERAL, escaped)
+    Token(TokenKind.MULTILINE_RAW_STRING, s)
 }

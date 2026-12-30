@@ -20,7 +20,7 @@ protected macro package fountain::f_version.ProtectedMacros
 public macro ExtractAppVersion(_: Tokens): Tokens
 ```
 
-宏在编译期读取项目信息并转义为字符串字面量 Token，展开结果为：
+宏在编译期读取项目信息并构造多行原始字符串（`MULTILINE_RAW_STRING`）Token，展开结果为：
 
 ```cj
 private let _ = {=>
@@ -28,7 +28,7 @@ private let _ = {=>
 }()
 ```
 
-运行期不再读取任何文件；`banner.txt` 中的引号、反斜杠、换行、制表符、空字符与 `$` 均会被正确转义。
+运行期不再读取任何文件；`banner.txt` 按原文嵌入，引号、反斜杠、换行、制表符、空字符、`$` 以及 `'#` 序列都由 `std.ast` 的原始字符串渲染自动选取足够的 `#` 定界符保持逐字符一致。
 
 ## 根包
 

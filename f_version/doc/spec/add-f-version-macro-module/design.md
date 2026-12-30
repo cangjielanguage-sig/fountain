@@ -149,7 +149,7 @@ public macro ExtractAppVersion(_: Tokens): Tokens {
 }
 ```
 
-- `stringLiteralToken(s)` 把 `\`、`"`、`\n`、`\r`、`\t`、`\0`、`$` 转义后构造 `Token(TokenKind.STRING_LITERAL, escaped)`，避免 `quote` 对 `String` 插值不转义导致 special banner 破坏生成代码（旧方案验证过 `'`、`"`、`\`、`\n` 用例）。
+- `stringLiteralToken(s)` 构造 `Token(TokenKind.MULTILINE_RAW_STRING, s)` 直接承载任意原文；`std.ast` 在渲染原始字符串 Token 时若默认 `#'...'#` 定界符不足以避免内容中的 `'#` 序列构成闭合定界符，会自动增加两侧 `#` 数量（如 `##'...'##`），避免 `quote` 对 `String` 插值不转义导致 special banner 破坏生成代码。
 - 编译期以 `getWorkingDirectory()` 定位当前被编译项目根：与旧 `banner()` 的取值来源一致，`fboot build` 在项目根目录以 `cjpm build` 工作目录编译，宏在编译依赖时继承该 cwd。
 - 宏展开为顶层 `private let _`，在 `f_version` 包初始化时求值一次；展开体只含字面量与 `AppVersion.set` 调用，不含运行期文件读取。
 

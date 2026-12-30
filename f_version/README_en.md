@@ -20,7 +20,7 @@ protected macro package fountain::f_version.ProtectedMacros
 public macro ExtractAppVersion(_: Tokens): Tokens
 ```
 
-The macro reads the project information at compile time and escapes it into string-literal tokens; it expands to:
+The macro reads the project information at compile time and builds multiline raw string (`MULTILINE_RAW_STRING`) tokens; it expands to:
 
 ```cj
 private let _ = {=>
@@ -28,7 +28,7 @@ private let _ = {=>
 }()
 ```
 
-No file is read at run time; quotes, backslashes, newlines, tabs, NUL and `$` in `banner.txt` are properly escaped.
+No file is read at run time; `banner.txt` is embedded verbatim, and quotes, backslashes, newlines, tabs, NUL, `$` and `'#` sequences are preserved exactly because `std.ast` raw-string token rendering automatically chooses enough leading/trailing `#` delimiters.
 
 ## Root package
 
