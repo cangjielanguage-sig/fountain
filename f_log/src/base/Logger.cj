@@ -46,23 +46,7 @@ public abstract class Logger <: StdLogger {
         fastLevels = fastTrace || fastDebug || fastInfo || fastWarn || fastError || fastFatal
     }
     public open func logLevelEnabled(level: LogLevel): Bool {
-        if (!fastLevels) {
-            false
-        } else if (level == LogLevel.DEBUG) {
-            fastDebug
-        } else if (level == LogLevel.INFO) {
-            fastInfo
-        } else if (level == LogLevel.WARN) {
-            fastWarn
-        } else if (level == LogLevel.ERROR) {
-            fastError
-        } else if (level == LogLevel.TRACE) {
-            fastTrace
-        } else if (level == LogLevel.FATAL) {
-            fastFatal
-        } else {
-            enabled(level)//enabled 函数就是this.level <= level
-        }
+        fastLevels && enabled(level)
     }
 
     protected func append(level: LogLevel, message: () -> String, ex: ?Exception): Unit

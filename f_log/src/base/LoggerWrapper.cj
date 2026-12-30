@@ -56,7 +56,7 @@ public class LoggerWrapper <: AbstractLogger {
         } else if (level == LogLevel.FATAL) {
             fastFatal
         } else {
-            facade.load().logLevelEnabled(level)
+            false
         }
     }
 
