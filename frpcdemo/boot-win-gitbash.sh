@@ -50,7 +50,7 @@ exports(){
     # stdx 的动态库不在产物目录里，得靠 CANGJIE_STDX_DYNAMIC_PATH 指过去
     # （git-bash 里它可能是 /d/... 形式，转成 MSYS 形式后 MSYS 会再转成 Windows 形式交给子进程）。
     local dirs="" stdx="" d
-    dirs=$(find "$lib_base/release"/* -type d 2>/dev/null | grep -a -v -E "_stAtIc__|\.build-logs|$1" | tr '\n' ':')
+    dirs=$(find "$lib_base/release"/* -type d 2>/dev/null | grep -a -v -E "\.build-logs|$1" | tr '\n' ':')
     d="${CANGJIE_STDX_DYNAMIC_PATH:-$CANGJIE_STDX_PATH}"
     if [[ -n "$d" ]]; then
         stdx="$(cygpath -u "$d"):"

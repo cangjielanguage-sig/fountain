@@ -12,6 +12,7 @@
   "fountain::f_time" = {path = "../f_time"}
   "fountain::f_util" = {path = "../f_util"}
   "fountain::f_verdef" = {path = "../f_verdef"}
+  "fountain::f_version" = {path = "../f_version"}
 
 [workspace]
   version = "1.3.2036"

@@ -109,17 +109,13 @@ internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> I
             } else if (fi.path.fileName.endsWith(ext) && pattern.matches(fi.path.fileNameWithoutExtension)) {
                 log.debug{"loading: ${fi.path}"}
                 let dylibPath = fi.path.toString().replace(ext, '')
-                if(dylibPath.endsWith(APP_STATIC_RESOURCE_SUFFIX)){
-                    PackageInfo.load(dylibPath)
-                }else{
-                    toLoad.add(dylibPath)
-                }
+                toLoad.add(dylibPath)
             }
             true
         }
     }
     if(dynamic){
-        load(path, Regex('^lib.*(${extractPattern()}|.+${APP_STATIC_RESOURCE_SUFFIX}).*$'))
+        load(path, Regex('^lib.*(${extractPattern()}).*$'))
     }
     for(dylibPath in toLoad){
         PackageInfo.load(dylibPath)

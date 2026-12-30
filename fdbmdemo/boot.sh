@@ -360,7 +360,7 @@ run_demo() {
     # 自建库目录必须排在 LD_LIBRARY_PATH 前面，否则可能命中安装目录里的旧副本
     # （旧 .so 无 SONAME，链接器按文件名先命中它 → undefined symbol）；规则同 frpcdemo/boot.sh
     local libs
-    libs="$(find "$SCRIPT_DIR/target/release" -type d 2>/dev/null | grep -a -v -P '_stAtIc__' | tr '\n' ':')"
+    libs="$(find "$SCRIPT_DIR/target/release" -type d 2>/dev/null | tr '\n' ':')"
     local fboot_dir
     fboot_dir="$(dirname "$fboot")"
     say "fboot 启动客户端（动态库 + Initializer.start）"

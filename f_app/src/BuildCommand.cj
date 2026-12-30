@@ -53,25 +53,6 @@ internal func doBuild(path: Path, args: Array<String>): Int64 {
     stdOut.writeln('fboot build is used to compile the project which depends fountain.')
     let (workingDir, targetDir) = directories(path)
     stdOut.writeln('fboot build ${workingDir} --target-dir=${targetDir}')
-    let (version, name) = extract(workingDir)
-    let n = name.replace('.', '_').replace('-', '_')
-    let versionModuleName = appVersionModuleName(n)
-    let versionModuleDir = workingDir.join(versionModuleName)
-    let (toml, versionModuleMember, tomlPath) = addModule(workingDir, versionModuleName)
-    atExit{
-        if (toml.size > 0) {
-            File.writeTo(tomlPath, toml.replace(versionModuleMember, ']').unsafeBytes())
-        }
-        removeIfExists(versionModuleDir, recursive: true)
-    }
-    removeIfExists(versionModuleDir, recursive: true)
-    Directory.create(versionModuleDir, recursive: true)
-    let execode = execute('cjpm', ['init', '--type=dynamic'], workingDirectory: versionModuleDir)
-    if (execode != 0) {
-        return execode
-    }
-    let appVersionPath = versionModuleDir.join('src/${n}_AppVersion.cj')
-    File.writeTo(appVersionPath, genCode(n, version).unsafeBytes())
     let buildArgs = ArrayList<String>()
     let envvars = HashMap<String, String>(getVariables())
     for(arg in args){
@@ -90,54 +71,4 @@ internal func doBuild(path: Path, args: Array<String>): Int64 {
     }
     stdOut.writeln('BUILD ARGS: ${argArray}')
     execute('cjpm', argArray, workingDirectory: workingDir, environment: envvars)
-}
-
-private func extract(dir: Path): (String, String) {
-    var version = ''
-    var name = ''
-    try(file = File(dir.join('cjpm.toml'), Read)){
-        let reader = StringReader(file)
-        for (line in reader.lines()) {
-            let l = line.trimAscii()
-            if (l.startsWith('version') && let Some(idx) <- l.indexOf('"')) {
-                version = l[idx + 1 .. l.size - 1]
-            } else if (l.startsWith('name') && let Some(idx) <- l.indexOf('"')) {
-                name = l[idx + 1 .. l.size - 1]
-            }
-            if (!(version.isEmpty() || name.isEmpty())) {
-                break
-            }
-        }
-    }
-    (version, if (name.isEmpty()) {
-        dir.fileName
-    } else {
-        name
-    })
-}
-
-private func banner(): String {
-    let path = getWorkingDirectory().join('banner.txt')
-    if(exists(path) && let banner <- entireFileText(path) && !banner.trimAscii().isEmpty()) {
-        return banner
-    }
-#'
-  _____                    __         .__
-_/ ____\____  __ __  _____/  |______  |__| ____
-\   __\/  _ \|  |  \/    \   __\__  \ |  |/    \
- |  | (  <_> )  |  /   |  \  |  / __ \|  |   |  \
- |__|  \____/|____/|___|  /__| (____  /__|___|  /
-                        \/          \/        \/'#.removePrefix('\n')
-}
-
-private func appVersionModuleName(name: String): String {
-    '${name}${APP_STATIC_RESOURCE_SUFFIX}'
-}
-
-private func genCode(name: String, version: String): String {
-'''
-package ${appVersionModuleName(name)}
-import fountain::f_verdef.AppVersion
-private let _ = AppVersion.set(#'${banner()}'#, '${name}', '${version}')
-'''
 }
