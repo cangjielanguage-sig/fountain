@@ -1332,6 +1332,17 @@ public func download(data: Array<File>): Unit
 
 ## 性能
 
+### 测试环境
+
+本机 WSL2 Ubuntu 24.04.4 LTS（Noble Numbat）环境信息：
+
+| 项目 | 信息 |
+| :--- | :--- |
+| 操作系统 | Ubuntu 24.04.4 LTS（Noble Numbat），内核 `6.18.58.1-microsoft-standard-WSL2`（x86_64） |
+| CPU | Intel(R) Core(TM) Ultra 7 155H，1 插槽 11 核 22 线程（22 vCPU） |
+| 内存 | 15 GiB RAM（`MemTotal` 16,094,624 kB），4 GiB Swap |
+| 缓存 | L1d 528 KiB / L1i 704 KiB / L2 22 MiB / L3 24 MiB |
+
 以下结果为 2026-12-28 的最新实测数据（完整报告见 `docs/perf/2026-12-28/fdemo-f_mvc-helloworld-sdk-benchmark.md`）。测试对象为临时 worktree 中移除全部 f_log 日志 API 调用的 f_mvc：删除 `cjpm.toml` 的 `fountain::f_log` 依赖与 `imports.cj` 的公共导入，移除 `AcceptQueue`、`MVCStarter`、`OverallStopwatch`、`FileDownload`、`MultiRequestMethodHandler`、`WSMeta`、`RequestMeta` 中的日志字段与日志调用（`RequestMeta.accessLog` 保留异常响应处理而不再输出日志；`MVCStarter` 不再注入 `stdx.net.http` logger），测试完成后该 worktree 与分支已删除，**该改动未包含在本仓库中**。应用为 fdemo 的 `GET /helloworld`（日志级别 OFF，无事务/业务调用），返回 200、`text/plain` 的 `helloworld`。环境：WSL2 Ubuntu 24.04.4，Intel Core Ultra 7 155H（22 vCPU），15 GiB RAM；官方 SDK `Cangjie 1.3.0-alpha.20261228001010` / `cjpm 1.3.0-alpha.16`，cjcj SDK `cjcj 0.0.8` / `cjpm 1.3.0-alpha.08`；构建 `-O2 --lto=full --dy-std -Woff unused`；统一运行参数 `cjHeapSize=8GB`、`cjSoftMaxHeapSize=8GB`；`wrk 4.1.0`，`-t<min(N,8)> -c<N> -d10s --timeout 10s --latency -H "Accept: text/plain" -H "Content-Type: application/x-www-form-urlencoded"`，服务端与压测客户端同机 `127.0.0.1`；每档 2s 预热 + 3 轮 × 10s 取中位数，串行测量；全档位 0 non-2xx。
 
 ### 官方 SDK

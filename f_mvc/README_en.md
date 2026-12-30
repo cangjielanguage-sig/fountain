@@ -1347,6 +1347,17 @@ public func download(data: Array<File>): Unit
 
 ## Performance
 
+### Test environment
+
+Local WSL2 Ubuntu 24.04.4 LTS (Noble Numbat) environment:
+
+| Item | Information |
+| :--- | :--- |
+| OS | Ubuntu 24.04.4 LTS (Noble Numbat), kernel `6.18.58.1-microsoft-standard-WSL2` (x86_64) |
+| CPU | Intel(R) Core(TM) Ultra 7 155H, 1 socket, 11 cores, 22 threads (22 vCPU) |
+| Memory | 15 GiB RAM (`MemTotal` 16,094,624 kB), 4 GiB swap |
+| Cache | L1d 528 KiB / L1i 704 KiB / L2 22 MiB / L3 24 MiB |
+
 The results below are the latest measurements taken on 2026-12-28 (full report: `docs/perf/2026-12-28/fdemo-f_mvc-helloworld-sdk-benchmark.md`). The benchmark subject is `f_mvc` with all f_log logging API calls removed in a temporary worktree: the `fountain::f_log` dependency in `cjpm.toml` and the public import in `imports.cj` were removed, and log fields and calls were removed from `AcceptQueue`, `MVCStarter`, `OverallStopwatch`, `FileDownload`, `MultiRequestMethodHandler`, `WSMeta`, and `RequestMeta` (`RequestMeta.accessLog` keeps exception response handling but no longer logs; `MVCStarter` no longer injects the `stdx.net.http` logger). The worktree and branch were deleted after testing, so **this change is not included in the repository**. The benchmark app is fdemo serving `GET /helloworld` (log level OFF, no transaction or business call), returning 200 with `helloworld` as `text/plain`. Environment: WSL2 Ubuntu 24.04.4, Intel Core Ultra 7 155H (22 vCPU), 15 GiB RAM; official SDK `Cangjie 1.3.0-alpha.20261228001010` / `cjpm 1.3.0-alpha.16`, cjcj SDK `cjcj 0.0.8` / `cjpm 1.3.0-alpha.08`; build `-O2 --lto=full --dy-std -Woff unused`; uniform runtime flags `cjHeapSize=8GB`, `cjSoftMaxHeapSize=8GB`; `wrk 4.1.0` with `-t<min(N,8)> -c<N> -d10s --timeout 10s --latency -H "Accept: text/plain" -H "Content-Type: application/x-www-form-urlencoded"`, server and client on the same host over `127.0.0.1`; each level runs a 2s warmup plus 3 rounds x 10s and reports the median, measured serially; 0 non-2xx at every level.
 
 ### Official SDK
