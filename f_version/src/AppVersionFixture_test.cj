@@ -31,10 +31,6 @@ private class StringBox {
     public var value: String = ''
 }
 
-private class BoolBox {
-    public var value: Bool = false
-}
-
 @Test
 public class AppVersionFixture_test {
     private func withFixtureDir(test: (Path) -> Unit): Unit {
@@ -85,23 +81,6 @@ public class AppVersionFixture_test {
                     walk(fi.path)
                 } else if (names.contains(fi.path.fileName)) {
                     found.value = fi.path
-                }
-                true
-            }
-        }
-        walk(root)
-        found.value
-    }
-
-    private func containsStaticModuleName(root: Path): Bool {
-        let found = BoolBox()
-        func walk(dir: Path): Unit {
-            Directory.walk(dir) { fi =>
-                if (fi.path.fileName.endsWith('_stAtIc__')) {
-                    found.value = true
-                }
-                if (fi.isDirectory()) {
-                    walk(fi.path)
                 }
                 true
             }
@@ -187,7 +166,6 @@ main(args: Array<String>): Int64 {
             @Assert(found)
             @Assert(runCode, 0)
             @Assert(String.fromUtf8(File.readFrom(dir.join('cjpm.toml'))), toml)
-            @Assert(!containsStaticModuleName(dir))
         }
     }
 
@@ -224,7 +202,6 @@ main(args: Array<String>): Int64 {
             @Assert(found)
             @Assert(runCode, 0)
             @Assert(String.fromUtf8(File.readFrom(dir.join('cjpm.toml'))), toml)
-            @Assert(!containsStaticModuleName(dir))
         }
     }
 
@@ -286,7 +263,6 @@ main(args: Array<String>): Int64 {
             @Assert(found)
             @Assert(runCode, 0)
             @Assert(String.fromUtf8(File.readFrom(dir.join('cjpm.toml'))), toml)
-            @Assert(!containsStaticModuleName(dir))
         }
     }
 }

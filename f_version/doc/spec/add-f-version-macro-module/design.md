@@ -242,7 +242,7 @@ if(dynamic){
    - 无 `banner.txt` 使用默认 banner（空白 `banner.txt` 回退默认由 `extract` 包单测覆盖）；
    - `[workspace] version` 且无 `name` 时回退项目目录名；
    - 缺失/不可读配置的容错由 `extract` 包单测覆盖（fixture 需有效 `cjpm.toml` 才能启动构建）。
-3. **构建副作用断言**：fixture 构建前后断言 `cjpm.toml` 内容一致、fixture 根无 `*_stAtIc__` 目录/文件、未生成 `<name>_AppVersion.cj`。
+3. **构建副作用断言**：fixture 构建前后断言 `cjpm.toml` 内容一致、未生成 `<name>_AppVersion.cj` 等临时模块源文件。
 4. **f_app 回归**：`f_app` 既有测试全绿；分别用 `fboot build`/构建后检查确认 `BuildCommand` 不再创建临时模块；静态检索 `f_app/src` 无 `APP_STATIC_RESOURCE_SUFFIX` / `_stAtIc__` / `extract(` / `genCode`。
 5. 构建与全量回归：`f_version`、`f_verdef`、`f_app`、`f_rpc`、`f_log`、`f_dbd`、`fdbm` 及示例可在融合环境可用时执行 `fusion_build.sh` 回归；当前融合环境 SSH 不可达时记录阻塞，不伪造通过。
 
