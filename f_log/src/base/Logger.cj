@@ -61,7 +61,7 @@ public abstract class Logger <: StdLogger {
         } else if (level == LogLevel.FATAL) {
             fastFatal
         } else {
-            enabled(level)
+            enabled(level)//enabled 函数就是this.level <= level
         }
     }
 
