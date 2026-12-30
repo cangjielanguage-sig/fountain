@@ -29,23 +29,52 @@ import fountain::f_util.TextTemplate
  */
 public abstract class Logger <: StdLogger {
     public mut prop level: LogLevel
-
+    protected var fastLevels: Bool
+    protected var fastTrace: Bool
+    protected var fastDebug: Bool
+    protected var fastInfo: Bool
+    protected var fastWarn: Bool
+    protected var fastError: Bool
+    protected var fastFatal: Bool
+    public init(){
+        fastTrace = enabled(LogLevel.TRACE)
+        fastDebug = enabled(LogLevel.DEBUG)
+        fastInfo = enabled(LogLevel.INFO)
+        fastWarn = enabled(LogLevel.WARN)
+        fastError = enabled(LogLevel.ERROR)
+        fastFatal = enabled(LogLevel.FATAL)
+        fastLevels = fastTrace || fastDebug || fastInfo || fastWarn || fastError || fastFatal
+    }
     public open func logLevelEnabled(level: LogLevel): Bool {
-        enabled(level)//enabled 函数仅仅是 this.level <= level
+        if (!fastLevels) {
+            false
+        } else if (level == LogLevel.DEBUG) {
+            fastDebug
+        } else if (level == LogLevel.INFO) {
+            fastInfo
+        } else if (level == LogLevel.WARN) {
+            fastWarn
+        } else if (level == LogLevel.ERROR) {
+            fastError
+        } else if (level == LogLevel.TRACE) {
+            fastTrace
+        } else if (level == LogLevel.FATAL) {
+            fastFatal
+        } else {
+            enabled(level)
+        }
     }
 
     protected func append(level: LogLevel, message: () -> String, ex: ?Exception): Unit
     protected func append(level: LogLevel, message: () -> String): Unit {
-        if (!logLevelEnabled(level)) {
-            return
+        if (logLevelEnabled(level)) {
+            append(level, message, None<Exception>)
         }
-        append(level, message, None<Exception>)
     }
     protected func append(level: LogLevel, message: String): Unit {
-        if (!logLevelEnabled(level)) {
-            return
+        if (logLevelEnabled(level)) {
+            appendString(level, message, None<Exception>)
         }
-        appendString(level, message, None<Exception>)
     }
 
     /**

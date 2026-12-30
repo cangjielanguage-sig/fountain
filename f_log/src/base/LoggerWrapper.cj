@@ -24,14 +24,6 @@ import fountain::f_io.DummyOutputStream
 public class LoggerWrapper <: AbstractLogger {
     private var facade: AtomicReference<LoggerAppenderFacade>
 
-    private var fastLevels = false
-    private var fastTrace = false
-    private var fastDebug = false
-    private var fastInfo = false
-    private var fastWarn = false
-    private var fastError = false
-    private var fastFatal = false
-
     public LoggerWrapper(name: String) {
         super(name, LogLevel.ALL, LogPattern.default, DummyOutputStream.THROW_ON_ACCESSING, name)
         this.facade = AtomicReference<LoggerAppenderFacade>(LoggerConfig.createFacade(name))
