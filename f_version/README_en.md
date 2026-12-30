@@ -1,5 +1,9 @@
 # f_version
 
+## Usage
+
+Just add this module as a dependency of the application project, and the application version and name are automatically extracted from the project workspace's `cjpm.toml` and registered with the tool library.
+
 ## STDX dependency
 
 Configure the environment variable: `export CANGJIE_STDX_DYNAMIC_PATH=/path/to/dynamic_stdx`

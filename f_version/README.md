@@ -1,5 +1,9 @@
 # f_version
 
+## 使用
+
+只需要在应用项目添加本模块的依赖，即可自动从项目 workspace 的 `cjpm.toml` 提取应用版本和名称，并把它们注册到工具库。
+
 ## STDX依赖
 
 配置环境变量：`export CANGJIE_STDX_DYNAMIC_PATH=/path/to/dynamic_stdx`
