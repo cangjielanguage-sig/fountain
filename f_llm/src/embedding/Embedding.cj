@@ -58,7 +58,11 @@ public class Embedding {
 
     public static func embed(llmName: String, params: EmbeddingParam): EmbeddingResp {
         let holder = LLMConfs.holder()
-        let candidates = candidatesOf(llmName)
+        let parsed = ModelAddress.parse(llmName)
+        if(parsed.isNone()){
+            throw EmbeddingException('invalid embedding address: ${llmName}, expected <model-name> or <provider>/<model-name>')
+        }
+        let candidates = candidatesOf(parsed.getOrThrow())
         if(candidates.isEmpty()){
             throw EmbeddingException('no embedding conf available for: ${llmName}')
         }
@@ -94,11 +98,11 @@ public class Embedding {
         throw EmbeddingException('all embedding confs failed for: ${llmName}, last: ${lastError}')
     }
 
-    /** 先按 `llmName` 找；找不到再按 `actualLlmName` 兜底（兼容直接传模型名的调用方） */
-    private static func candidatesOf(llmName: String): ArrayList<LLMConf> {
+    /** 先按统一模型名（地址）找；找不到再按 `actualLlmName` 兜底（兼容直接传模型名的调用方），两条路径都受供应商前缀限定 */
+    private static func candidatesOf(address: ModelAddress): ArrayList<LLMConf> {
         let holder = LLMConfs.holder()
         let byName = ArrayList<LLMConf>()
-        for(conf in holder.candidates(llmName)){
+        for(conf in holder.candidates(address)){
             if(isEmbedding(conf)){
                 byName.add(conf)
             }
@@ -107,11 +111,18 @@ public class Embedding {
             return byName
         }
         for(conf in holder.all()){
-            if(isEmbedding(conf) && conf.actualLlmName == llmName){
+            if(isEmbedding(conf) && conf.actualLlmName == address.modelName && inProviderScope(conf, address)){
                 byName.add(conf)
             }
         }
         byName
+    }
+
+    private static func inProviderScope(conf: LLMConf, address: ModelAddress): Bool {
+        match(address.provider){
+            case Some(provider) => conf.provider == provider
+            case None => true
+        }
     }
 
     private static func isEmbedding(conf: LLMConf): Bool {

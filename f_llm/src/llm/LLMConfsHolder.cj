@@ -45,13 +45,19 @@ public class LLMConfsSnapshot {
         this.loadedAt = loadedAt
     }
 
-    /** 候选列表：`weight <= 0` 与停用等价，任何来源（库/文件/环境变量）都不得进入候选 */
-    public func candidates(llmName: String): ArrayList<LLMConf> {
+    /** 候选列表：`weight <= 0` 与停用等价；带供应商前缀时只保留该供应商的配置 */
+    public func candidates(address: ModelAddress): ArrayList<LLMConf> {
         let list = ArrayList<LLMConf>()
-        for(conf in byName.get(llmName) ?? ArrayList<LLMConf>()){
-            if(conf.weight > 0){
-                list.add(conf)
+        for(conf in byName.get(address.modelName) ?? ArrayList<LLMConf>()){
+            if(conf.weight <= 0){
+                continue
             }
+            if(let Some(provider) <- address.provider){
+                if(conf.provider != provider){
+                    continue
+                }
+            }
+            list.add(conf)
         }
         list
     }
@@ -121,9 +127,9 @@ public class LLMConfsHolder {
         refresh(snapshot)
     }
 
-    public func candidates(llmName: String): ArrayList<LLMConf> {
+    public func candidates(address: ModelAddress): ArrayList<LLMConf> {
         ensureFresh()
-        snapshot.candidates(llmName)
+        snapshot.candidates(address)
     }
 
     public func all(): ArrayList<LLMConf> {
@@ -162,13 +168,13 @@ public class LLMConfsHolder {
     /**
      * 按权重选出"下一次会用到"的 conf；跳过已熔断的。
      *
-     * 调度器按 llmName 缓存、随快照版本重建（轮询算法靠实例内的游标，不能每次都新建）；
+     * 调度器按地址（`provider/model` 或无前缀的 `model`）缓存、随快照版本重建（轮询算法靠实例内的游标，不能每次都新建）；
      * 用 iterator() 而不是 call(maxRetrying)：后者会把 4xx 也当故障转移。
      */
-    public func peekNext(llmName: String): ?LLMConf {
+    public func peekNext(address: ModelAddress): ?LLMConf {
         ensureFresh()
-        if(let Some(balancer) <- balancerFor(llmName)){
-            let count = snapshot.candidates(llmName).size
+        if(let Some(balancer) <- balancerFor(address)){
+            let count = snapshot.candidates(address).size
             let it = balancer.iterator()
             var i = 0
             while(i < count){
@@ -186,18 +192,19 @@ public class LLMConfsHolder {
         None<LLMConf>
     }
 
-    private func balancerFor(llmName: String): ?LoadBalance<Int64, Unit, LLMConf> {
+    private func balancerFor(address: ModelAddress): ?LoadBalance<Int64, Unit, LLMConf> {
         synchronized(balancerMutex){
             if(balancersVersion != snapshot.version){
                 balancers.clear()
                 balancersVersion = snapshot.version
             }
-            if(let Some(exist) <- balancers.get(llmName)){
+            let key = address.toString()
+            if(let Some(exist) <- balancers.get(key)){
                 return Some(exist)
             }
             let usable = ArrayList<LLMConf>()
             var total = 0
-            for(conf in snapshot.candidates(llmName)){
+            for(conf in snapshot.candidates(address)){
                 if(conf.weight > 0){
                     usable.add(conf)
                     total += conf.weight
@@ -216,7 +223,7 @@ public class LLMConfsHolder {
                 let chosen = conf
                 balancer.add(chosen.weight){_ => chosen}
             }
-            balancers[llmName] = balancer
+            balancers[key] = balancer
             Some(balancer)
         }
     }
