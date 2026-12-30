@@ -85,7 +85,8 @@ src/
 |---|---|
 | `LLMConfSource` | 配置来源：`StaticConfSource` / `FileConfSource` / `EnvConfSource` / `DatabaseConfSource` / `StoreMetaConfSource` |
 | `LLMConfService` | 装配来源、按 `llm_confRefreshSeconds` 懒式刷新 |
-| `LLMConfsHolder` / `LLMConfsSnapshot` | 持有不可变快照，替换整体而非逐字段改 |
+| `ModelAddress` | 模型地址解析：`<model-name>` 或 `<provider>/<model-name>`（首个 `/` 切分、两侧非空；`<model-name>` 指统一模型名 `llmName`，平台实际模型名 `actualLlmName` 只用于报文 `model`） |
+| `LLMConfsHolder` / `LLMConfsSnapshot` | 持有不可变快照，替换整体而非逐字段改；候选/调度查询的入参是 `ModelAddress` |
 | `LLMCandidateProvider` | 按 `llmName` 或权重给出候选列表 |
 
 刷新是**懒式**的：调用方取快照时检查 TTL，过期则重新装载并整体替换；没有后台线程。
@@ -94,6 +95,14 @@ src/
 
 一次调用按候选列表顺序尝试：命中即返回；抛错则记录并换下一个（`llm_accessTryingCount` / `llm_accessTryingElapsed` 控制重试预算）。
 连续失败达 `llm_failureThreshold` 后该候选进入 `llm_cooldownSeconds` 冷却（`CircuitBreaker`），冷却期内跳过。
+
+**模型地址**：`chatByName` / `respondByName` / `embed` 的名字参数接受两种写法——`<model-name>` 与 `<provider>/<model-name>`。
+
+- 只写 `<model-name>`：该模型名下的全部平台配置按 `weight` 分流，失败在全部候选间转移（行为不变）；
+- 带 `<provider>/` 前缀：只使用该供应商下该模型名的配置，失败只在该供应商内转移，**不跨供应商回落**；
+- 解析按第一个 `/` 切分、两侧都非空才合法；非法地址（`/chat-pro`、`deepseek/`）与查无配置都立即报错，后者消息带请求地址与去重后的 `<provider>/<llmName>` 可用地址列表；
+- `<model-name>` 是统一模型名 `llmName`（`llm_name`），平台实际模型名 `actualLlmName` 仍只用于报文 `model`；向量化按 `actualLlmName` 兜底的既有分支保留，并同样受前缀限定；
+- 前缀只是调用期语法：`llm_conf` 仍分别存 `provider` / `llm_name`，权重调度器缓存键为规范地址（`provider/model` 或 `model`）。
 
 ### 2.4 协议层
 
@@ -149,8 +158,8 @@ src/
 | 方法 | 说明 |
 |---|---|
 | `chat(candidates, params, hooks?)` | 按候选列表调用 |
-| `chatByName(llmName, params)` | 从快照取候选 |
-| `respond` / `respondByName` | Responses 形态 |
+| `chatByName(llmName, params)` | 从快照取候选；`llmName` 可写 `<model-name>` 或 `<provider>/<model-name>` |
+| `respond` / `respondByName` | Responses 形态，地址写法同上 |
 | `chatStream` / `respondStream` | 流式，逐段回调 |
 | `getTransport` / `getStreamTransport` | 读当前传输（排障用） |
 
@@ -300,7 +309,7 @@ f_llm:evo-state:kn:{docId}                            → 已消费的知识
 
 | 组件 | 说明 |
 |---|---|
-| `Embedding` | 门面：`embed(llmName, EmbeddingParam)`，复用候选与熔断 |
+| `Embedding` | 门面：`embed(llmName, EmbeddingParam)`，复用候选与熔断；`llmName` 同样支持 `<provider>/<model-name>` 前缀 |
 | `HttpEmbedder` | OpenAI 兼容 `/v1/embeddings` 客户端，`EmbeddingTransport` 可替换 |
 | `BgeM3Transport` / `BgeM3Codec` | BGE-M3 三路（dense / sparse / colbert）的报文编解码 |
 | `DefaultEmbedder` | 生产 `Embedder`，读 `llm_embeddingUrl` / 超时 / 重试 |

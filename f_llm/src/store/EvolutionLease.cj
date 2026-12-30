@@ -31,7 +31,7 @@ public class TimeUuid {
     private init() {
     }
 
-    /** 生成时间型 UUID（f_util 的 v6：重排后的 v1，时间戳在最前面） */
+    /** 生成时间型 UUID（f_util 的 v7：前 6 字节是毫秒时间戳） */
     public static func create(): String {
         UUID.unixTimeBased().toString()
     }
@@ -66,10 +66,9 @@ public class TimeUuid {
         for(index in 0..12){
             high48 = high48 * 16 + nibbles[index]
         }
-        // f_util 的 unixTimeBased 把时间戳右移了 16 位写入前 6 字节，解码时补回来；
-        // 因此秒级精度有 ≤66s 误差——对「按天判重」足够，取整后不会跨天漂移。
-        let millis = high48 << 16
-        millis / 1000
+        // f_util 的 unixTimeBased 把毫秒时间戳按大端原样写入前 6 字节（无移位）；
+        // 这里换算成秒，供按天判重使用。
+        high48 / 1000
     }
 
     private static func hexDigitOf(byte: UInt8): Int64 {

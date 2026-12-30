@@ -49,11 +49,15 @@ class FixedTransport <: LLMTransport {
 }
 
 func byNameConf(id: Int64, llmName: String, weight: Int64): LLMConf {
+    namedConf(id, 'deepseek', llmName, 'deepseek-flash', weight)
+}
+
+func namedConf(id: Int64, provider: String, llmName: String, actualLlmName: String, weight: Int64): LLMConf {
     let conf = LLMConf()
     conf.id = id
-    conf.provider = 'deepseek'
+    conf.provider = provider
     conf.llmName = llmName
-    conf.actualLlmName = 'deepseek-flash'
+    conf.actualLlmName = actualLlmName
     conf.url = 'https://api.deepseek.com'
     conf.auth = 'sk-test'
     conf.temperature = -1.0f64
@@ -63,6 +67,10 @@ func byNameConf(id: Int64, llmName: String, weight: Int64): LLMConf {
 
 func byNameHolder(confs: ArrayList<LLMConf>): LLMConfsHolder {
     LLMConfsHolder(source: StaticSource(confs), refreshInterval: Duration.second * 3600)
+}
+
+func addrOf(raw: String): ModelAddress {
+    ModelAddress.parse(raw).getOrThrow()
 }
 
 @Test
@@ -104,7 +112,7 @@ public class LLMByNameTest {
         // weight <= 0 与停用等价：不得进入任何候选列表
         let holder = byNameHolder(ArrayList<LLMConf>([byNameConf(701, 'zero-weight', 0)]))
         LLMConfs.setHolder(holder)
-        @Expect(holder.candidates('zero-weight').size, 0)
+        @Expect(holder.candidates(addrOf('zero-weight')).size, 0)
         @Expect(holder.all().size, 0)
         var message = ''
         try{
@@ -139,5 +147,82 @@ public class LLMByNameTest {
         conf.setConf(HashMap<String, String>([('tokenThreshold', '10')]))
         @Expect(holder.saturated(conf, messages), true)
         @Expect(holder.getTokenThreshold(conf), 10)
+    }
+
+    @TestCase
+    func testProviderPrefixHitsOnlyThatProvider(): Unit {
+        // zhipu 权重远高于 deepseek：若前缀被忽略，随机权重几乎必落在 zhipu
+        let holder = byNameHolder(ArrayList<LLMConf>([
+            namedConf(501, 'deepseek', 'chat-pro', 'deepseek-chat', 1),
+            namedConf(502, 'zhipu', 'chat-pro', 'glm-4', 1000)
+        ]))
+        LLMConfs.setHolder(holder)
+        let transport = FixedTransport(ArrayList<Int64>([200]))
+        LLM.setTransport(transport)
+        let params = LLMParams(model: 'chat-pro', messages: ArrayList<ChatMessage>([UserMessage('hi')]))
+        for(_ in 0 .. 5){
+            let response = LLM.chatByName('deepseek/chat-pro', params)
+            @Expect(response.usage.llmId, 501)
+        }
+        @Expect(transport.calls, 5)
+    }
+
+    @TestCase
+    func testProviderPrefixDoesNotFailOverToOtherProvider(): Unit {
+        let holder = byNameHolder(ArrayList<LLMConf>([
+            namedConf(511, 'deepseek', 'chat-pro', 'deepseek-chat', 1),
+            namedConf(512, 'zhipu', 'chat-pro', 'glm-4', 1000)
+        ]))
+        LLMConfs.setHolder(holder)
+        let transport = FixedTransport(ArrayList<Int64>([500, 200]))
+        LLM.setTransport(transport)
+        let params = LLMParams(model: 'chat-pro', messages: ArrayList<ChatMessage>([UserMessage('hi')]))
+        var message = ''
+        try{
+            LLM.chatByName('deepseek/chat-pro', params)
+        }catch(e: LLMException){
+            message = e.message
+        }
+        @Expect(transport.calls, 1)
+        @Expect(message.contains('deepseek'), true)
+    }
+
+    @TestCase
+    func testInvalidAddressThrows(): Unit {
+        let holder = byNameHolder(ArrayList<LLMConf>([byNameConf(521, 'chat-pro', 1)]))
+        LLMConfs.setHolder(holder)
+        let transport = FixedTransport(ArrayList<Int64>([200]))
+        LLM.setTransport(transport)
+        let params = LLMParams(model: 'chat-pro', messages: ArrayList<ChatMessage>([UserMessage('hi')]))
+        for(raw in ['/chat-pro', 'deepseek/']){
+            var message = ''
+            try{
+                LLM.chatByName(raw, params)
+            }catch(e: LLMException){
+                message = e.message
+            }
+            @Expect(message.contains('invalid llm address'), true)
+            @Expect(message.contains(raw), true)
+        }
+        @Expect(transport.calls, 0)
+    }
+
+    @TestCase
+    func testUnknownProviderPrefixListsAvailableAddresses(): Unit {
+        let holder = byNameHolder(ArrayList<LLMConf>([namedConf(531, 'deepseek', 'chat-pro', 'deepseek-chat', 1)]))
+        LLMConfs.setHolder(holder)
+        let transport = FixedTransport(ArrayList<Int64>([200]))
+        LLM.setTransport(transport)
+        let params = LLMParams(model: 'chat-pro', messages: ArrayList<ChatMessage>([UserMessage('hi')]))
+        var message = ''
+        try{
+            LLM.chatByName('openai/chat-pro', params)
+        }catch(e: LLMException){
+            message = e.message
+        }
+        @Expect(message.contains('no available llm conf'), true)
+        @Expect(message.contains('openai/chat-pro'), true)
+        @Expect(message.contains('deepseek/chat-pro'), true)
+        @Expect(transport.calls, 0)
     }
 }

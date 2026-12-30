@@ -100,10 +100,12 @@ main(): Int64 {
 | Method | Behaviour |
 |---|---|
 | `chat(candidates, params, hooks?)` | Try candidates in order, failover + circuit breaking |
-| `chatByName(llmName, params)` | Resolve candidates from the configuration snapshot |
-| `respond` / `respondByName` | Responses-style API |
+| `chatByName(llmName, params)` | Resolve candidates from the configuration snapshot; `llmName` accepts `<model-name>` or `<provider>/<model-name>` |
+| `respond` / `respondByName` | Responses-style API (same address syntax) |
 | `chatStream` / `respondStream` | Streaming with per-chunk callbacks |
 | `setTransport` / `setStreamTransport` | Replace the transport (test injection) |
+
+**Model address**: `<model-name>` alone spreads traffic by weight across all provider configs for that name; `<provider>/<model-name>` (e.g. `deepseek/chat-pro`) only uses that provider's configs and never fails over to another provider. Parsing splits at the first `/` with both sides non-empty; invalid addresses fail immediately. `<model-name>` is the unified model name `llmName`; the provider-side `actualLlmName` is only used for the request `model` field.
 
 ### 4. Orchestrate
 
@@ -169,6 +171,7 @@ let outcome = Supervisor.current().getOrThrow().dispatch('summarise today's comm
 | `LLMConfService` | Refresh / distribution / persistence of configs |
 | `LLMConfSource` | `StaticConfSource` / `FileConfSource` / `EnvConfSource` / `DatabaseConfSource` / `StoreMetaConfSource` |
 | `LLMCandidateProvider` | Candidate provider (by name or weight) |
+| `ModelAddress` | Model address parser: `<provider>/<model-name>` or `<model-name>` |
 | `CircuitBreaker` | Failure counting and cooldown window |
 
 The source is chosen by `llm_confSource`; `llm_confs` can inline a set of configs for static deployments.
