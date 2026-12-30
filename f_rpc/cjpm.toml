@@ -32,6 +32,7 @@
   "fountain::f_net" = {path = "../f_net"}
   "fountain::f_protocol" = {path = "../f_protocol"}
   "fountain::f_verdef" = {path = "../f_verdef"}
+  "fountain::f_version" = {path = "../f_version"}
 
 [target]
 [target.x86_64-unknown-linux-gnu]
