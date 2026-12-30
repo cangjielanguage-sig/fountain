@@ -65,7 +65,7 @@ AGGREGATE = {
     "ticktock": "f_ticktock",
     "time": "f_time",
     "util": "f_util",
-    "version": "f_version",
+    "version": "f_verdef",
 }
 
 # 当前 fountain 的库模块（`fountain::f_<x>`）；用于判断旧扁平 import `f_<x>` 是否该改写。
@@ -76,7 +76,7 @@ MODULES = {
     "f_exception", "f_health", "f_http", "f_httpclient", "f_io", "f_jwt", "f_log", "f_macros",
     "f_mockdb", "f_mvc", "f_net", "f_orm", "f_pool", "f_process", "f_protocol", "f_random",
     "f_regex", "f_rpc", "f_rx", "f_security", "f_store", "f_ticktock", "f_time", "f_uring",
-    "f_util", "f_version",
+    "f_util", "f_verdef",
 }
 
 SKIP_DIRS = {"target", ".git", ".build-logs", "node_modules", ".cache", ".assets"}

@@ -94,7 +94,7 @@ grep -aE '\[STATUS\]|\[RATE-LIMIT\]|\[SUMMARY\]' /tmp/fp.log
 
 ## 发布前检查
 
-- 版本号已由 `fountain-tag` 升好并提交；`f_version/src/FountainVersion.cj` 的 `Version` 与各 `cjpm.toml` 应等于 `a.b.c`。不一致时 `fboot pub` 会强制改掉（`replaceVersion`），改完会留在工作区。
+- 版本号已由 `fountain-tag` 升好并提交；`f_verdef/src/FountainVersion.cj` 的 `Version` 与各 `cjpm.toml` 应等于 `a.b.c`。不一致时 `fboot pub` 会强制改掉（`replaceVersion`），改完会留在工作区。
 - `git status` 不应有与本轮发布无关的改动——`fboot pub` 会改写各模块 `cjpm.toml` 再还原，别和手工改动混在一起。
 - fboot 未安装不用手工试探，`run` 会自动装；只有 `--skip-install` 时才要求 PATH 里已有可用 fboot。
 

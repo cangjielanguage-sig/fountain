@@ -21,7 +21,7 @@ import std.database.sql.{DriverManager, SqlOption}
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_config.Config
-import fountain::f_version.FountainVersion
+import fountain::f_verdef.FountainVersion
 import fountain::f_dbd.common.DbdErrorCode
 import fountain::f_dbd.common.UpdateResultPayload
 

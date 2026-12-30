@@ -8,7 +8,7 @@ description: 当用户要求新建 fountain workspace、初始化项目骨架，
 ## 执行步骤
 
 **只能用 `fboot workspace` 创建**（先完成工作流 A）。不得用 `cjpm init --workspace` 或手工写 cjpm.toml 代替：
-`cjpm init` 的产物缺 fboot 注入的 `[dependencies]`（f_base / f_version）、编译选项与各平台 `[target]` 段，手工补极易漏项。
+`cjpm init` 的产物缺 fboot 注入的 `[dependencies]`（f_base / f_verdef）、编译选项与各平台 `[target]` 段，手工补极易漏项。
 
 ```bash
 fboot workspace <name>    # 在当前目录创建 <name>/ 并初始化为 workspace
@@ -19,7 +19,7 @@ cd <name>
 fboot 在 `cjpm init --workspace` 之后自动改写 `cjpm.toml`：
 
 - `[workspace] version = "1.0.0"`、`compile-option = "--dy-std -Woff all"`
-- `[dependencies]` 注入 `"fountain::f_base"` 与 `"fountain::f_version"`，**版本 = 当前 fboot 的版本**
+- `[dependencies]` 注入 `"fountain::f_base"` 与 `"fountain::f_verdef"`，**版本 = 当前 fboot 的版本**
 - 补齐各平台 `[target.*]` 与 `${CANGJIE_STDX_DYNAMIC_PATH}` / `${CANGJIE_STDX_PATH}` path-option
 
 验收：`cjpm.toml` 中含上述 `[dependencies]` 与 `[target]` 段（完整产物样例见 `references/project-setup.md`）。Windows 下不要传 `D:\...` 绝对路径（只识别 `/` 开头的绝对路径）：先 `cd` 到目标父目录再 `fboot workspace <name>`。

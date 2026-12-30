@@ -5,7 +5,7 @@
   "fountain::f_data" = {path = "../f_data"}
   "fountain::f_log" = {path = "../f_log"}
   "fountain::f_rpc" = {path = "../f_rpc"}
-  "fountain::f_version" = {path = "../f_version"}
+  "fountain::f_verdef" = {path = "../f_verdef"}
   "fountain::rpcdef" = {path = "./rpcdef"}
 
 [workspace]

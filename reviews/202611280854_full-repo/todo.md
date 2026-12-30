@@ -272,7 +272,7 @@
 - **来源**：存量（`git blame -L 415,426 -- f_app/src/App.cj` → `4be871f2fd 2026-10-02`）
 - **判据**：review-checklist §3（静默失效 / 空操作）+ §14.1（接线缺失）
 - **证据**：静态确定 —— `addModule` 只有在 `toml.indexOf('members')` 与随后的 `']'` 都命中时才改写；否则直接返回原 `toml`，既不打日志也不报错。`doBuild` 不看返回状态，照样 `Directory.create(versionModuleDir)`、`cjpm init`、写 `src/<n>_AppVersion.cj`（`:442-449`），但这个目录不在 workspace 的 `members` 里，`cjpm build` 不会编译它 → `AppVersion.set(...)` 永不执行。
-- **描述**：单模块工程（没有 `[workspace] members`）或 `members` 写法不被 `indexOf(']')` 命中的工程，`fboot build` 会"成功"产出一个没有版本号、没有横幅的产物：`run` 时 `AppVersion.version.isEmpty()` 为真，只打印 `'<app> started by fountain(...)'`，`banner.txt` 也不生效（`App.cj:49-53`、`:371-383`）。排查方向会被引向 `AppVersion` / `f_version`，而真正的断点在 `addModule` 的静默 no-op。
+- **描述**：单模块工程（没有 `[workspace] members`）或 `members` 写法不被 `indexOf(']')` 命中的工程，`fboot build` 会"成功"产出一个没有版本号、没有横幅的产物：`run` 时 `AppVersion.version.isEmpty()` 为真，只打印 `'<app> started by fountain(...)'`，`banner.txt` 也不生效（`App.cj:49-53`、`:371-383`）。排查方向会被引向 `AppVersion` / `f_verdef`，而真正的断点在 `addModule` 的静默 no-op。
 
 ## f_aspect
 
@@ -15268,8 +15268,8 @@
 - **位置**：`f_tui/src/package.cj:7-9`（返回 `"1.3.17"`）
 - **来源**：存量（`d061ff0e71`）
 - **判据**：review-checklist §14.1（版本与依赖漂移）+ §2（字面量复制）
-- **证据**：静态确定 —— `f_tui/cjpm.toml:21` 为 `version = "1.3.2021"`；`f_version/src/FountainVersion.cj:21` 为 `public const Version = "1.3.2021"`；全仓只有此处硬编码 `"1.3.17"`
-- **描述**：对外 API `version()` 报的是上一个发布版本，宿主用它做版本门禁会得到错误结论；同时这是全仓唯一一处硬编码版本串（其余模块走 `f_version`）
+- **证据**：静态确定 —— `f_tui/cjpm.toml:21` 为 `version = "1.3.2021"`；`f_verdef/src/FountainVersion.cj:21` 为 `public const Version = "1.3.2021"`；全仓只有此处硬编码 `"1.3.17"`
+- **描述**：对外 API `version()` 报的是上一个发布版本，宿主用它做版本门禁会得到错误结论；同时这是全仓唯一一处硬编码版本串（其余模块走 `f_verdef`）
 
 ### [一般][存量] `package.cj` 缺版权头，注释与「不实现 Backend」的约定矛盾
 
@@ -15931,30 +15931,30 @@
 - **证据**：静态确定 —— `generate`（`:582`）对每个 UUID 调 `node(i - 10)`，i = 10..15 ⇒ 索引 0..5，数组短于 6 直接 `IndexOutOfBoundsException`；`ether` 传入少于 17 个 rune 的串时 `parse(None)` 抛 `UnreachableException`（把「格式不对」报成「不可达」）；`randomMd5(bytes: -1)` 只会在 `SecureRandom.nextBytes` 里炸，负值和超大值都没有前置校验。
 - **描述**：三个 `public` 入口都把调用方错误变成不相关的运行时异常，排障时看不到真实原因；`randomMd5(bytes: 10^9)` 还会按调用方给的长度一次性分配。仓内调用点（`fdbm` 用 `randomNode()`）不会踩到，但这是对外契约的一部分。
 
-## f_version
+## f_verdef
 
 ### [一般][存量] README 指认的发布命令不会改写 `Version`，版本号的两处真相在下次发版时会漂移
 
-- **位置**：`f_version/README.md:17`（`README_en.md:17`；同段代码示例与注释在 `README.md:12-14` / `README_en.md:12-14`）
-- **来源**：存量（快照模式无基线）。`git blame -L 12,17 -- f_version/README.md`：该句由 `2623bbfff2 2026-10-06` 写入，示例注释由 `4be871f2fd 2026-10-02` 起未改；此后从 1.3.9 到 1.3.2021 的十余次 `chore(release)` 只改 `f_version/src/FountainVersion.cj`（最近 `06ebb90ebf 2026-11-24`），`README.md` 最后一次修改停在 `2623bbfff2`，`README_en.md` 于 `b2d31d5cb 2026-10-07` 新增时照抄了同一句，版本示例从未随发版回改。
+- **位置**：`f_verdef/README.md:17`（`README_en.md:17`；同段代码示例与注释在 `README.md:12-14` / `README_en.md:12-14`）
+- **来源**：存量（快照模式无基线）。`git blame -L 12,17 -- f_verdef/README.md`：该句由 `2623bbfff2 2026-10-06` 写入，示例注释由 `4be871f2fd 2026-10-02` 起未改；此后从 1.3.9 到 1.3.2021 的十余次 `chore(release)` 只改 `f_verdef/src/FountainVersion.cj`（最近 `06ebb90ebf 2026-11-24`），`README.md` 最后一次修改停在 `2623bbfff2`，`README_en.md` 于 `b2d31d5cb 2026-10-07` 新增时照抄了同一句，版本示例从未随发版回改。
 - **判据**：review-checklist §13（文档与实现不符）+ §14.1（承诺的发布行为不存在）
-- **证据**：静态确定 —— 当前源码 `f_version/src/FountainVersion.cj:21-22` 已不存在 `fountain(x.y.z)` 字面量，`FountainVersion` 是由 `"fountain(" + Version + ")"` 拼接出来的常量。两个被点名的工具都只匹配字面量：
+- **证据**：静态确定 —— 当前源码 `f_verdef/src/FountainVersion.cj:21-22` 已不存在 `fountain(x.y.z)` 字面量，`FountainVersion` 是由 `"fountain(" + Version + ")"` 拼接出来的常量。两个被点名的工具都只匹配字面量：
   - `fboot version`：`f_app/src/App.cj:398-401`，`Regex('fountain\((\d+\.)+\d+\)')` 与 `Regex('release-(\d+\.)+\d+')` 对当前文件均无匹配，`Version` 常量不被触碰；
   - `cangjie.sh`：`cangjie.sh:126`（`cangjie-hmos.sh:137` 同）的 `sed -E "s/fountain\([0-9]+\.[0-9]+\.[0-9]+\)/fountain($1)/g"` 同样只认 `fountain(...)` 字面量，对当前文件是空操作。
   仓内唯一会改写 `Version` 的是 `fboot pub`：`f_app/src/PublishCommand.cj:56-60` 用 `\d+\.\d+\.\d+` 对整文件替换，README 未提。
-- **描述**：按 README 的指引执行 `fboot version 1.3.2022` 时，`f_app/src/App.cj:82-115` 会先递归把所有 `cjpm.toml` 的 `version` 改成新值并在 `:117-165` `git commit` / `git push`，而 `f_version/src/FountainVersion.cj:21-22` 仍是 `1.3.2021`。结果是「所有模块 cjpm.toml 是新版本、`f_version` 的 `Version` / `FountainVersion` 是旧版本」的漂移，直接违反 `fountain-baseline.md §1`（模块 version 必须与 fountain 版本对齐）。下游 `skills/fountain-add-dependency/scripts/fountain_lookup.py:76,131-134` 正是从 `Version` 常量解析依赖版本，漂移后会按旧版本号生成 `"fountain::f_*"` 依赖，拉到旧制品。
+- **描述**：按 README 的指引执行 `fboot version 1.3.2022` 时，`f_app/src/App.cj:82-115` 会先递归把所有 `cjpm.toml` 的 `version` 改成新值并在 `:117-165` `git commit` / `git push`，而 `f_verdef/src/FountainVersion.cj:21-22` 仍是 `1.3.2021`。结果是「所有模块 cjpm.toml 是新版本、`f_verdef` 的 `Version` / `FountainVersion` 是旧版本」的漂移，直接违反 `fountain-baseline.md §1`（模块 version 必须与 fountain 版本对齐）。下游 `skills/fountain-add-dependency/scripts/fountain_lookup.py:76,131-134` 正是从 `Version` 常量解析依赖版本，漂移后会按旧版本号生成 `"fountain::f_*"` 依赖，拉到旧制品。
   1. 改工具：`replaceVersion` 除 `fountain(...)` 外再改写 `Version = "..."`（更简单的做法是让 `Version` 成为唯一写入点，`FountainVersion` 保持派生）；
   2. 改文档：把 `fboot version x.y.z` / `cangjie.sh` 换成实际生效的 `fboot pub x.y.z`，并写明它同时改 `cjpm.toml` 与 `Version`。
 
 ### [一般][存量] `AppVersion` 用三个无同步的静态可变字段发布，`set` 无幂等也无「已设置」信号，读取方缓存后不会跟随
 
-- **位置**：`f_version/src/AppVersion.cj:19-27`（共享路径的另一端在范围外：`f_log/src/base/LogPattern.cj:167,174`，由同文件 `:27-28` 的静态成员构造）
-- **来源**：存量（`git blame -L 18,27 -- f_version/src/AppVersion.cj` → `4be871f2fd 2026-10-02`，纯换行符 / 包名迁移，逻辑未变；快照模式无基线）
+- **位置**：`f_verdef/src/AppVersion.cj:19-27`（共享路径的另一端在范围外：`f_log/src/base/LogPattern.cj:167,174`，由同文件 `:27-28` 的静态成员构造）
+- **来源**：存量（`git blame -L 18,27 -- f_verdef/src/AppVersion.cj` → `4be871f2fd 2026-10-02`，纯换行符 / 包名迁移，逻辑未变；快照模式无基线）
 - **判据**：review-checklist §12.1（共享可变状态无保护、发布 / 可见性）+ §11（契约与实现不符）
 - **证据**：静态确定 —— `set`（`AppVersion.cj:23-27`）对 `banner_` / `name_` / `version_` 三个 `static var` 逐条赋值，无锁、无原子引用替换、无「已设置」标志，重复调用直接覆盖；「进程内只应调用一次」只写在 README，代码不校验。读取方会缓存：`AppLogPart` / `AppVersionLogPart` 在构造时把 `AppVersion.name` / `.version` 存入 `private let`（`f_log/src/base/LogPattern.cj:167,174`），而这两个对象是 `LogPattern` 的静态成员（`:27-28`）。
   待确认 —— `f_log` 包初始化与 `fboot build` 生成的 `<app>_stAtIc__` 模块初始化（`f_app/src/App.cj:408-413`，顶层 `private let _ = AppVersion.set(...)`）的先后顺序；这决定正常启动下 `%app` / `%appver` 是否为空。
 - **描述**：三种后果，触发条件不同：
-  1. 若 `f_log` 的静态 `LogPattern` 先于生成模块初始化，`%app` / `%appver` 会整进程保持空串，与 `f_version/README.md:36`「`%app`、`%appver` 就是从这三个属性取值」的承诺不符；
+  1. 若 `f_log` 的静态 `LogPattern` 先于生成模块初始化，`%app` / `%appver` 会整进程保持空串，与 `f_verdef/README.md:36`「`%app`、`%appver` 就是从这三个属性取值」的承诺不符；
   2. 任何运行期二次 `set` 都只影响之后新建的读取对象，已缓存的日志部件与 `f_app` 已打印的启动行不会更新，属静默部分生效；
   3. 并发 `set` 与 `banner` / `name` / `version` 读取之间没有 happens-before 保障，可能读到「新 name + 旧 version」的组合（三个字段不是一次原子发布）。
   当前仓内唯一调用点是生成模块的包初始化，未发现运行期二次调用，因此不是现网故障；但契约对调用时机、线程与重复调用没有任何约束，模块也无法向调用方暴露「已设置」。
@@ -16532,7 +16532,7 @@
 - **判据**：review-checklist §14.2（公开能力未文档化）+ §13（文档与实现不符）
 - **证据**：静态确定 —— 权威分发在 `f_app/src/App.cj:615-630`，内置子命令为 `run` / `shutdown` / `restart` / `module` / `workspace` / `cleanUpdate` / `build` / `test` / `count` / `version` / `help`，另有动态注册的 `pub`（`f_app/src/PublishCommand.cj:21`）、`randhex`（`f_app/src/RandHex.cj:28-30`）。README 只列了 9 个具体子命令（`run` / `workspace` / `module` / `build` / `cleanUpdate` / `count` / `pub` / `version` / `help`），缺 `shutdown <PID>`、`restart <PID> [PATH]`、`test [PATH]`、`randhex <n>`。
 - **描述**：按 README 学不会停机与自测——`run` 是 `while(true) { sleep(Duration.Max) }` 的常驻进程（`f_app/src/App.cj:60-63`），唯一的正常停机手段 `fboot shutdown <PID>` 未在任何一份 fboot README 中出现；`test` 同样缺失。另外三处描述不完整：
-  1. `fboot/README.md:38` 只写「`fboot version` 显示当前fountain版本号」，实际带参数时是破坏性操作：`git pull` → 递归改写全部 `cjpm.toml` 的 `version`/`cjc-version` → 改写 `f_version/src/FountainVersion.cj` → `git add/commit` → `git push`（`f_app/src/App.cj:69-171`，`git push` 在 `:162`），README 未提示会提交并推送。
+  1. `fboot/README.md:38` 只写「`fboot version` 显示当前fountain版本号」，实际带参数时是破坏性操作：`git pull` → 递归改写全部 `cjpm.toml` 的 `version`/`cjc-version` → 改写 `f_verdef/src/FountainVersion.cj` → `git add/commit` → `git push`（`f_app/src/App.cj:69-171`，`git push` 在 `:162`），README 未提示会提交并推送。
   2. `fboot/README.md:32` 只写「编译使用fountain开发的应用项目」，漏了 `build [<path>] [--cfgkey=cfgval[,...]]` 的约定——`--k=v` 形式的参数被转成子进程环境变量、其余参数透传给 `cjpm build`（`f_app/src/App.cj:450-461`，help 文本 `:594`）。
   3. `fboot/README.md:35` 的 `pub <version>` 未提 `--skip-lint` / `--skip-test`，而实现把它们写进了错误提示的推荐命令行（`f_app/src/PublishCommand.cj:73,87`）；`fboot/README.md:29` 说 `<direct_path>` 是「绝对路径」，实现同时接受相对路径并按当前目录拼接（`f_app/src/App.cj:296-305`，help 文本 `:590`）。
   中英文两版逐条对齐，因此 `README_en.md:26,29,32,35,38` 存在完全相同的缺口（属"同步地一起过期"，不是翻译漏译）。

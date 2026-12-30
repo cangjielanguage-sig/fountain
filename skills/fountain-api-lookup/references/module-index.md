@@ -62,7 +62,7 @@
 | `f_time` | 时间 API 扩展 | 时间换算/格式化 |
 | `f_tui` | Unix 终端后端：POSIX `termios` raw mode、终端尺寸、按键解码、ANSI 差分渲染 | 终端 UI（`f_chart.tui` 的底层） |
 | `f_util` | crc16/密钥交换/命名风格转换/设计模式/geohash/snowflake/UUID/murmur/FNV/路径匹配/文本模板/树结构 | 各种工具 |
-| `f_version` | 应用与 fountain 版本信息、BANNER | 版本管理 |
+| `f_verdef` | 应用与 fountain 版本信息、BANNER | 版本管理 |
 | `f_xml` | XML 1.0 解析与生成：流式事件（推 / 拉）、DOM、命名空间、DTD 内部实体、安全上限 | 读写 XML |
 | `f_zip` | ZIP 容器读写：ZIP64 双向、流式写入、大条目落盘、Zip Slip / 符号链接 / 炸弹防护 | 打包 / 解包 |
 | `f_uring` | liburing 的 FFI 封装 | 仅 Linux，高性能 IO |

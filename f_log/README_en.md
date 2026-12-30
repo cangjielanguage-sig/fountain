@@ -15,8 +15,8 @@ You can also use the same-named APIs of this module through the `fountain::fount
     # pattern may be omitted; there is a default value
     # %level records the current log level
     # %name records the current log name
-    # %app records the application name (f_version.AppVersion.name)
-    # %appver records the application version number (f_version.AppVersion.version)
+    # %app records the application name (f_verdef.AppVersion.name)
+    # %appver records the application version number (f_verdef.AppVersion.version)
     # %d records the current log time; the braces contain the time format
     # %m records the current log message text
     # %tid records the current thread ID
@@ -85,7 +85,7 @@ Other configuration items: `loggerAsyncBufsize` (initial size of the asynchronou
 
 - Log writes go through each appender's asynchronous queue (`AsyncLogger` subclasses), and `LoggerAppenderFacade` only dispatches to enabled appenders; when the queue is full, entries are handled according to `loggerAsyncTimeout`/`loggerAsyncTimeoutPolicy`; `loggerAsyncBufsize` only affects the initial async buffer capacity.
 - `Logger.level` is a `mut prop` and can be adjusted at runtime; `traceEnabled`/`debugEnabled`/... are used to avoid building expensive log arguments.
-- `%app`/`%appver` come from `f_version.AppVersion` and are empty strings when the application has not called `AppVersion.set`.
+- `%app`/`%appver` come from `f_verdef.AppVersion` and are empty strings when the application has not called `AppVersion.set`.
 
 ## Performance
 

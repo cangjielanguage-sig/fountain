@@ -170,7 +170,7 @@
 - **来源**：存量（`git blame -L 415,426 -- f_app/src/App.cj` → `4be871f2fd 2026-10-02`）
 - **判据**：review-checklist §3（静默失效 / 空操作）+ §14.1（接线缺失）
 - **证据**：静态确定 —— `addModule` 只有在 `toml.indexOf('members')` 与随后的 `']'` 都命中时才改写；否则直接返回原 `toml`，既不打日志也不报错。`doBuild` 不看返回状态，照样 `Directory.create(versionModuleDir)`、`cjpm init`、写 `src/<n>_AppVersion.cj`（`:442-449`），但这个目录不在 workspace 的 `members` 里，`cjpm build` 不会编译它 → `AppVersion.set(...)` 永不执行。
-- **描述**：单模块工程（没有 `[workspace] members`）或 `members` 写法不被 `indexOf(']')` 命中的工程，`fboot build` 会"成功"产出一个没有版本号、没有横幅的产物：`run` 时 `AppVersion.version.isEmpty()` 为真，只打印 `'<app> started by fountain(...)'`，`banner.txt` 也不生效（`App.cj:49-53`、`:371-383`）。排查方向会被引向 `AppVersion` / `f_version`，而真正的断点在 `addModule` 的静默 no-op。
+- **描述**：单模块工程（没有 `[workspace] members`）或 `members` 写法不被 `indexOf(']')` 命中的工程，`fboot build` 会"成功"产出一个没有版本号、没有横幅的产物：`run` 时 `AppVersion.version.isEmpty()` 为真，只打印 `'<app> started by fountain(...)'`，`banner.txt` 也不生效（`App.cj:49-53`、`:371-383`）。排查方向会被引向 `AppVersion` / `f_verdef`，而真正的断点在 `addModule` 的静默 no-op。
 - **建议**：`if (!toml.contains(moduleMember))` 且找不到可插入位置时抛 `BootException('cjpm.toml 缺少 [workspace] members，无法注入 ${versionModuleName}')`；`doBuild` 前先用返回状态校验一次。
 
 ### [轻微][存量] 死代码集合：不可达语句、恒假分支、无读字段、未用 import、无调用者私有函数、恒空状态导致的死分支、未读形参
@@ -196,7 +196,7 @@
 - **判据**：review-checklist §13（文档与实现不符）+ §14.2（README 覆盖不足）
 - **证据**：静态确定 ——
   1. README:270 说 `--dylibPattern` 的提取是"取首个非 `--dylibPattern=` 参数的下一个下标再切片 ⇒ 缺省 `PATH` 或没有位置参数时会下标越界"。实际实现是 `funcs.cj:38-44`：`Config.getDylibPattern()` 去掉成对引号。配置值来自 `f_config` 的静态初始化（`f_config/src/Config.cj:60-68` 解析 `env.getCommandLine()`，`:304-306` 提供 getter），与位置参数顺序无关，也不存在那段切片，因此"会下标越界"这条排障提示已经不成立，真正的约束（`--dylibPattern` 没给时正则退化为 `^lib.*(|.+_stAtIc__).*$`，等于匹配全部 `lib*`）反而没写；
-  2. README:3 写"当前 `1.3.7`，与 `f_version/src/FountainVersion.cj` 同步"，实际 `f_app/cjpm.toml:6` 与 `FountainVersion.cj:21` 都是 `1.3.2021`；
+  2. README:3 写"当前 `1.3.7`，与 `f_verdef/src/FountainVersion.cj` 同步"，实际 `f_app/cjpm.toml:6` 与 `FountainVersion.cj:21` 都是 `1.3.2021`；
   3. README:4 的依赖列表漏了 `f_config`（`cjpm.toml:24`，`funcs.cj` / `App.cj` 都直接用 `Config`），同时列了 `f_concurrent`（`cjpm.toml:23`），但 `f_app/src/**` 没有任何 `f_concurrent` 符号引用（待确认是否为运行期需要）；
   4. README:80 的 `count` 参数列缺 `--ignoreTests` 与 `--ignoreDemos`（实现在 `App.cj:563-566`），`help` 文本（`App.cj:597`）同样没提，两个新能力只能靠读源码发现；
   5. README:82 说 `help`"不含 `test`"，实际 `help` 还缺 `shutdown` / `restart`（见 #3）。
@@ -211,7 +211,7 @@
 - **证据**：静态确定 ——
   - `App.replaceVersion`：要求 `workingDir.fileName` 是 `fountain` 或 `fboot`，只替换 `fountain\((\d+\.)+\d+\)` 与 `release-(\d+\.)+\d+` 两处；
   - `PublishCommand.replaceVersion`：要求路径 `endsWith('fountain')`，用 `\d+\.\d+\.\d+` 对整文件做 `replaceAll`，会把注释、示例、任何三段数字一起改掉；
-  - 两者对同一文件（`f_version/src/FountainVersion.cj`）的触发条件（目录名 vs 路径后缀）与替换粒度都不同，且都不做"改完是否仍合法"的校验。
+  - 两者对同一文件（`f_verdef/src/FountainVersion.cj`）的触发条件（目录名 vs 路径后缀）与替换粒度都不同，且都不做"改完是否仍合法"的校验。
 - **描述**：`fboot pub 1.3.2022` 与 `fboot version 1.3.2022` 对同一个文件产生不同的写入结果；`pub` 那条一旦文件里出现其它三段数字（注释里的示例、历史记录）会被一起改写。`check()` 被 `publishExcludes`（`:408`）复用时报错仍写 "which is in [include]"，用户会去检查 `[exclude]` 里没有的内容。
 - **建议**：抽一个 `VersionFile.update(fountainRoot, version)`（唯一写入点，只改 `Version` 常量并派生 `FountainVersion`），两处命令都调它；`check()` 增加 `source` 参数用于文案。
 

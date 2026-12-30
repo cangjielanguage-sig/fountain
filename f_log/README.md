@@ -15,8 +15,8 @@
     # pattern可省略，有默认值
     # %level 记录当前日志级别
     # %name 记录当前日志名称
-    # %app 记录应用名（f_version.AppVersion.name）
-    # %appver 记录应用版本号（f_version.AppVersion.version）
+    # %app 记录应用名（f_verdef.AppVersion.name）
+    # %appver 记录应用版本号（f_verdef.AppVersion.version）
     # %d 记录当前日志时间，花括号内是时间格式
     # %m 记录当前日志消息文本
     # %tid 记录当前线程ID
@@ -85,7 +85,7 @@ public func foo(name: String): Unit {
 
 - 日志写入由各 appender 的异步队列完成（`AsyncLogger` 子类），`LoggerAppenderFacade` 只负责分发给已启用的 appender；队列满时按 `loggerAsyncTimeout`/`loggerAsyncTimeoutPolicy` 策略处理，`loggerAsyncBufsize`只影响异步缓冲的初始容量。
 - `Logger.level`是`mut prop`，可以在运行期调整；`traceEnabled`/`debugEnabled`/... 用于避免构造昂贵的日志参数。
-- `%app`/`%appver`取自`f_version.AppVersion`，应用未调用`AppVersion.set`时为空字符串。
+- `%app`/`%appver`取自`f_verdef.AppVersion`，应用未调用`AppVersion.set`时为空字符串。
 
 ## 性能
 

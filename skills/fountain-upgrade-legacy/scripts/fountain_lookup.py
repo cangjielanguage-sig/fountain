@@ -31,7 +31,7 @@
   4. 从本脚本位置向上查找（技能源码放在 fountain 仓库内时的 skills/fountain-developer/ 上溯）
   5. 技能目录下的克隆副本 <skill-root>/fountain
 
-  （判据：存在 f_version/src/FountainVersion.cj）
+  （判据：存在 f_verdef/src/FountainVersion.cj）
 
 以上都找不到时，自动执行：
   git clone --depth 1 https://gitcode.com/Cangjie-TPC/fountain.git <skill-root>/fountain
@@ -56,7 +56,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-MARKER = Path("f_version") / "src" / "FountainVersion.cj"
+MARKER = Path("f_verdef") / "src" / "FountainVersion.cj"
 DEFAULT_REPO_URL = "https://gitcode.com/Cangjie-TPC/fountain.git"
 CLONE_DIR_NAME = "fountain"
 SKIP_PARTS = {"target", ".build-logs", ".git", "node_modules", ".assets", ".cache"}
@@ -129,7 +129,7 @@ def read_text(path: Path) -> str:
 
 
 def source_version(root: Path) -> "str | None":
-    """仓库根（或副本）当前源码版本：f_version/src/FountainVersion.cj 的 Version。"""
+    """仓库根（或副本）当前源码版本：f_verdef/src/FountainVersion.cj 的 Version。"""
     m = VERSION_MARKER_RE.search(read_text(root / MARKER))
     return m.group(1) if m else None
 
@@ -184,7 +184,7 @@ def project_version(start: Path) -> "tuple[str, Path, str] | None":
             deps.setdefault(m.group(1), m.group(2) or m.group(3))
         if not deps:
             continue
-        name = next((n for n in ("f_version", "f_base") if n in deps), next(iter(deps)))
+        name = next((n for n in ("f_verdef", "f_base") if n in deps), next(iter(deps)))
         note = ""
         if len(set(deps.values())) > 1:
             note = "（依赖里版本不一致：" + "、".join(

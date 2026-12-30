@@ -15,7 +15,7 @@ limitations under the License.
 */
 package fountain::f_app
 
-internal import fountain::f_version.*
+internal import fountain::f_verdef.*
 internal import std.collection.*
 internal import std.collection.concurrent.{ConcurrentHashMap, ConcurrentLinkedQueue}
 internal import std.convert.*
@@ -33,7 +33,7 @@ internal import stdx.net.tls.common.*
 internal import fountain::f_base.*
 internal import fountain::f_data.*
 internal import fountain::f_log.impl.*
-internal import fountain::f_version.Version as FVersion
+internal import fountain::f_verdef.Version as FVersion
 
 internal let log = LoggerFactory.getLogger<App>()
 internal let stdOut = getStdOut()

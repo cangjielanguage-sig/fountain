@@ -121,7 +121,7 @@ f_llm 的取舍：
 | 分组 | 模块 | 原因 |
 |---|---|---|
 | 已完成复用，无需 local | f_xml、f_email、f_dbd、f_zip、f_excel、f_hydra、f_http、f_data、f_mq | 复用后分配已为 0 或只剩逃逸结果 |
-| 小对象（< 1 KB） | f_codec、f_protocol、f_http ContentDisposition、f_chart、f_time、f_bloom、f_util、f_version、f_random、f_exception | local 头 16 B + 记账，收益为负 |
+| 小对象（< 1 KB） | f_codec、f_protocol、f_http ContentDisposition、f_chart、f_time、f_bloom、f_util、f_verdef、f_random、f_exception | local 头 16 B + 记账，收益为负 |
 | 逃逸 / 接口 / 泛型 / 线程 | f_io、f_orm、f_mvc、f_jit、f_tui、f_ticktock、f_net、f_rpc、f_a2a、f_mcp 主体、f_jsonrpc 主体、f_concurrent、f_collection、f_pool | this mode 锁死 / `toArray()` 不能返回 / `spawn` 不能捕获 / 泛型参数不能带 mode |
 | FFI / native 堆 | f_crypto、f_zip 压缩主体、f_encoding 相关 | local region 管不到 native 堆 |
 | 跨调用持有 | f_store 索引、f_cache 条目、f_config、f_security 上下文、f_bean、f_aspect、f_app、f_probe、f_process、f_uring、f_dbm、f_dbpool、f_jwt、f_rx、f_health、f_cmd、f_mockdb、f_macros | 生命周期超出函数 |

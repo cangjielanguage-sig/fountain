@@ -1,7 +1,7 @@
 # fountain::f_app API reference
 
-> This document is compiled from the current source of the `f_app` module: the version follows `f_app/cjpm.toml` (currently `1.3.7`, kept in sync with `f_version/src/FountainVersion.cj`), and the output type is `dynamic`.
-> Dependent packages: `f_base`, `f_concurrent`, `f_data`, `f_log`, `f_random`, `f_version`, plus `std.env` / `std.fs` / `std.process` / `std.regex` / `std.random` / `stdx.net.http` / `stdx.net.tls` (queried by `pub` for the artifact repository and for random strings).
+> This document is compiled from the current source of the `f_app` module: the version follows `f_app/cjpm.toml` (currently `1.3.7`, kept in sync with `f_verdef/src/FountainVersion.cj`), and the output type is `dynamic`.
+> Dependent packages: `f_base`, `f_concurrent`, `f_data`, `f_log`, `f_random`, `f_verdef`, plus `std.env` / `std.fs` / `std.process` / `std.regex` / `std.random` / `stdx.net.http` / `stdx.net.tls` (queried by `pub` for the artifact repository and for random strings).
 > All types live in the single package `fountain::f_app` (there is no subpackage such as `f_app.SubCommand`).
 
 ## Contents
@@ -73,7 +73,7 @@ Application name and banner:
 | `shutdown` | `fboot shutdown <PID>` | `findProcess(pid).terminate()` and poll until the process exits; the `atExit` callbacks of the terminated process (the wrap-up logic registered by the modules) run as the process exits |
 | `restart` | `fboot restart <PID> [PATH] --dylibPattern=<regex>` | `shutdown` first, then `run` |
 | `module` | `fboot module [name]` | Run `cjpm init --type=dynamic` in the `name` directory (the current directory by default); if the target directory is the current directory or a direct subdirectory of it, the module name is added to the `members` of the `cjpm.toml` of the **parent directory** (that `cjpm.toml` must already exist); then `src/<module name>.cj` is written (content `package <module name>`) |
-| `workspace` | `fboot workspace [dir]` | Run `cjpm init --workspace` in `dir` (the current directory by default) and rewrite its `cjpm.toml`: `[workspace] version = "1.0.0"` (a fixed value), the `f_base` / `f_version` dependencies take the version of the current fboot, the empty `compile-option` is replaced with `--dy-std -Woff all --experimental --enable-local-mode --mock=off`, and the target and `path-option` configuration for each platform is filled in |
+| `workspace` | `fboot workspace [dir]` | Run `cjpm init --workspace` in `dir` (the current directory by default) and rewrite its `cjpm.toml`: `[workspace] version = "1.0.0"` (a fixed value), the `f_base` / `f_verdef` dependencies take the version of the current fboot, the empty `compile-option` is replaced with `--dy-std -Woff all --experimental --enable-local-mode --mock=off`, and the target and `path-option` configuration for each platform is filled in |
 | `cleanUpdate` | `fboot cleanUpdate [PATH]` | Print the command, then run `cjpm clean --target-dir=<...>`, delete `cjpm.lock`, and run `cjpm update` |
 | `build` | `fboot build [PATH] [args...]` | See 3.6 |
 | `test` | `fboot test [PATH] [args...] --dylibPattern=<regex>` | Overlay `PATH/cjpm.toml` with `PATH/test/cjpm.toml`, `build` first and then start with `run`; when `--dylibPattern` is missing it throws `BootException("arg --dylibPattern='...' in command line is required")` |
@@ -95,8 +95,8 @@ Application name and banner:
 
 Only used to manage fountain itself (requires password-less git access):
 
-* `fboot version`: prints `FountainVersion` (the `f_version` module).
-* `fboot version x.y.z [msg] [tag [tagmsg]]`: `git pull` → recursively rewrite the `version` of every `cjpm.toml` under the working directory to `x.y.z`, and update `cjc-version` to the version reported by `cjc -v` → if the working directory belongs to the `fountain` / `fboot` project, replace the `fountain(x.y.z)` and `release-x.y.z` in `f_version/src/FountainVersion.cj` → `git add .` → `git commit` (when `msg` is absent the message is `Some codes were changed, version: x.y.z`) → as soon as a `tag` argument is present, run `git tag -a release-x.y.z -m <commit message>` (an extra `tagmsg` is only concatenated as an additional line; the `tagmsg` given by the user is not actually used directly) → `git push` and `git push origin release-x.y.z`.
+* `fboot version`: prints `FountainVersion` (the `f_verdef` module).
+* `fboot version x.y.z [msg] [tag [tagmsg]]`: `git pull` → recursively rewrite the `version` of every `cjpm.toml` under the working directory to `x.y.z`, and update `cjc-version` to the version reported by `cjc -v` → if the working directory belongs to the `fountain` / `fboot` project, replace the `fountain(x.y.z)` and `release-x.y.z` in `f_verdef/src/FountainVersion.cj` → `git add .` → `git commit` (when `msg` is absent the message is `Some codes were changed, version: x.y.z`) → as soon as a `tag` argument is present, run `git tag -a release-x.y.z -m <commit message>` (an extra `tagmsg` is only concatenated as an additional line; the `tagmsg` given by the user is not actually used directly) → `git push` and `git push origin release-x.y.z`.
 * The version number must be three dot-separated numeric segments (regex `^\d+\.\d+\.\d+$`); otherwise only a message is printed and nothing is executed.
 
 ## 4. Custom subcommands
@@ -218,7 +218,7 @@ Behavior:
 * `App.run()` calls `provider()` for each provider to obtain the instance, then `spawn`s its `start()`; the main thread then blocks forever. Whether `start()` blocks is up to each module.
 * A host that needs custom extensions (for example fdbm) may call `initialize()` itself, iterate the returned `ArrayList<() -> Initializer>`, and pattern-match the required interface implementations; fdbm does not call `start()`.
 * The customary approach of other modules: define `<module name>Initializer <: Initializer` and call `InitializerCollection.register(...)` in `static init()` (for example the `BeanInitializer` of `f_bean`, the `MVCInitializer` of `f_mvc`, the `ORMInitializer` of `f_orm`). When the dynamic libraries are loaded during the `run` stage, these `static init()` functions run automatically to complete registration, and application code usually does not need to call them by hand.
-* The `AppVersion` of the `f_version` module (carried by the `<module name>_stAtIc__` generated by `build`) provides the startup banner and the application version, part of the same "effective as soon as it is loaded" mechanism.
+* The `AppVersion` of the `f_verdef` module (carried by the `<module name>_stAtIc__` generated by `build`) provides the startup banner and the application version, part of the same "effective as soon as it is loaded" mechanism.
 
 ## 6. `pub`: publishing modules in bulk
 

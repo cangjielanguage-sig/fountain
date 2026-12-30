@@ -1,0 +1,4 @@
+f_verdef/README.md
+f_verdef/README_en.md
+f_verdef/src/AppVersion.cj
+f_verdef/src/FountainVersion.cj

@@ -87,7 +87,7 @@ fboot run --dylibPattern=<REGEX_OF_PROJECT_DYLIB_FILENAMES> # 具体查看项目
 
 ```bash
 fboot workspace <workspace_name> # 省略<workspace_name>，就是以当前工作路径创建workspace，此时工作路径必须是空的
-# 自动添加版本号为1.0.0和fountain::f_base fountain::f_version的依赖
+# 自动添加版本号为1.0.0和fountain::f_base fountain::f_verdef的依赖
 # 自动添加的依赖与fboot版本一致
 # 自动添加stdx依赖，请自行定义环境变量CAGNJIE_STDX_DYNAMIC_PATH
 cd <workspace_name>
@@ -99,7 +99,7 @@ fboot help # 显示fboot的其他功能
 [dependencies]
 # 把a.b.c与`fboot version`相同
 "fountain::f_base" = "a.b.c" 
-"fountain::f_version" = "a.b.c"
+"fountain::f_verdef" = "a.b.c"
 ```
 
 ## 模块依赖关系
@@ -415,12 +415,12 @@ crc16/密钥交换协议/命名风格转换/常用设计模式/geohash/snowflake
 
 **详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_util/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_util/README.md)
 
-### `fountain::f_version`
+### `fountain::f_verdef`
 
 应用与fountain的版本信息和应用BANNER
 也可以使用`fountain::fountain.version`包使用本模块的同名API。
 
-**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_version/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_version/README.md)
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_verdef/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_verdef/README.md)
 
 ### `fountain::f_email`
 

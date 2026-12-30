@@ -17,7 +17,7 @@ package fountain::fdbm
 
 import std.unittest.*
 import std.unittest.testmacro.*
-import fountain::f_version.FountainVersion
+import fountain::f_verdef.FountainVersion
 
 /** 阶段 0：证明可执行模块也能跑 `cjpm test`。 */
 @Test

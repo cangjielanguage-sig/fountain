@@ -11,7 +11,7 @@
 日志格式由LogPattern定义，日志格式由%开头的标记定义日志字段，每个字段都实现接口LogPart，现在支持以下格式：
 
 -   %level——日志级别。
--   %app——当前应用的名称，应用项目使用`fboot build`时会把项目根目录cjpm.toml的name和version节点读取出来，并创建一个新的模块，用项目名称和项目版本号调用`fountain::f_version.AppVersion.set`。%app对应的AppLogPart会从AppVersion获取应用名称。
+-   %app——当前应用的名称，应用项目使用`fboot build`时会把项目根目录cjpm.toml的name和version节点读取出来，并创建一个新的模块，用项目名称和项目版本号调用`fountain::f_verdef.AppVersion.set`。%app对应的AppLogPart会从AppVersion获取应用名称。
 -   %appver——当前应用的版本号。版本来源如前所述。
 -   %name——当前日志的名称。日志实例初始化时都会指定名称作为日志实例的唯一标识。
 -   %fver——fountain的版本号。

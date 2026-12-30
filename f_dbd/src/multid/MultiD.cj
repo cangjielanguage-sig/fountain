@@ -16,7 +16,7 @@ limitations under the License.
 package fountain::f_dbd.multid
 
 import std.database.sql.{Datasource, Driver, DriverManager}
-import fountain::f_version.FountainVersion
+import fountain::f_verdef.FountainVersion
 import fountain::f_dbd.common.DbdErrorCode
 import fountain::f_dbd.exception.DbdException
 

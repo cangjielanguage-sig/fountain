@@ -6,7 +6,7 @@
 
 引用方式有两种写法，完全等价。一种是在 cjpm.toml 里写 fountain::f_orm 等于版本号，另一种是用聚合包 fountain::fountain.orm。对应的包名分别是 fountain::f_orm 点什么、和 fountain::fountain.orm 点什么。两种都可以，团队里统一一种即可。
 
-版本号方面：fountain 各模块版本一致，可以在仓库 README 或者 f_version 模块里查。安装 fboot 也是同样一条 cjpm install 命令。`}
+版本号方面：fountain 各模块版本一致，可以在仓库 README 或者 f_verdef 模块里查。安装 fboot 也是同样一条 cjpm install 命令。`}
 >
   <Box style={{ height: 100, flexDirection: 'row', alignItems: 'center', gap: 18 }}>
     <Box style={{ width: 4, height: 40, background: '#38BDF8' }} />
@@ -56,7 +56,7 @@
       <Box style={{ width: 4, height: 56, background: '#38BDF8' }} />
       <Box style={{ flexDirection: 'column', flex: 1 }}>
         <Text style={{ fontSize: 17, fontWeight: 'bold', color: '#E2E8F0' }}>安装启动器：cjpm install "fountain::fboot"="【版本号】" --root ~/.cjpm</Text>
-        <Text style={{ fontSize: 15, color: '#94A3B8', lineHeight: 1.7, marginTop: 6 }}>版本号可在仓库 README 或 f_version 模块查看。</Text>
+        <Text style={{ fontSize: 15, color: '#94A3B8', lineHeight: 1.7, marginTop: 6 }}>版本号可在仓库 README 或 f_verdef 模块查看。</Text>
       </Box>
     </Box>
   </Box>

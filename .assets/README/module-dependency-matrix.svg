@@ -319,8 +319,8 @@ f_log depends on f_io (direct dependency, 71.2 API references (not in top 3))</t
 f_log depends on f_time (direct dependency, 81.9 API references (not in top 3))</title></rect>
 <rect class="c" x="683" y="895" width="16" height="16" rx="3" fill="#5d8bd9" stroke="#ffffff" stroke-width="0.5"><title>f_log 依赖 f_util（直接依赖，源码里已引用对方 API，引用 95.8 次（前三））
 f_log depends on f_util (direct dependency, 95.8 API references (top 3))</title></rect>
-<rect class="c" x="197" y="895" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_log 依赖 f_version（直接依赖，源码里已引用对方 API，引用 35.6 次（未进前三））
-f_log depends on f_version (direct dependency, 35.6 API references (not in top 3))</title></rect>
+<rect class="c" x="197" y="895" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_log 依赖 f_verdef（直接依赖，源码里已引用对方 API，引用 35.6 次（未进前三））
+f_log depends on f_verdef (direct dependency, 35.6 API references (not in top 3))</title></rect>
 <rect class="c" x="143" y="913" width="16" height="16" rx="3" fill="#d23e49" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_base（直接依赖，源码里已引用对方 API，引用 236.8 次（前三））
 f_app depends on f_base (direct dependency, 236.8 API references (top 3))</title></rect>
 <rect class="c" x="629" y="913" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_config（直接依赖，源码里已引用对方 API，引用 8.9 次（未进前三））
@@ -331,8 +331,8 @@ f_app depends on f_data (direct dependency, 353.7 API references (top 3))</title
 f_app depends on f_log (direct dependency, 103.3 API references (top 3))</title></rect>
 <rect class="c" x="251" y="913" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_random（直接依赖，源码里已引用对方 API，引用 6.5 次（未进前三））
 f_app depends on f_random (direct dependency, 6.5 API references (not in top 3))</title></rect>
-<rect class="c" x="197" y="913" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_version（直接依赖，源码里已引用对方 API，引用 64.8 次（未进前三））
-f_app depends on f_version (direct dependency, 64.8 API references (not in top 3))</title></rect>
+<rect class="c" x="197" y="913" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_app 依赖 f_verdef（直接依赖，源码里已引用对方 API，引用 64.8 次（未进前三））
+f_app depends on f_verdef (direct dependency, 64.8 API references (not in top 3))</title></rect>
 <rect class="c" x="143" y="931" width="16" height="16" rx="3" fill="#3ed25d" stroke="#ffffff" stroke-width="0.5"><title>f_pool 依赖 f_base（直接依赖，源码里已引用对方 API，引用 294.5 次（前三））
 f_pool depends on f_base (direct dependency, 294.5 API references (top 3))</title></rect>
 <rect class="c" x="467" y="931" width="16" height="16" rx="3" fill="#3ed25d" stroke="#ffffff" stroke-width="0.5"><title>f_pool 依赖 f_concurrent（直接依赖，源码里已引用对方 API，引用 363.5 次（前三））
@@ -613,8 +613,8 @@ f_dbd depends on f_log (direct dependency, 69 API references (not in top 3))</ti
 f_dbd depends on f_net (direct dependency, 16.3 API references (not in top 3))</title></rect>
 <rect class="c" x="1043" y="1309" width="16" height="16" rx="3" fill="#5dd987" stroke="#ffffff" stroke-width="0.5"><title>f_dbd 依赖 f_protocol（直接依赖，源码里已引用对方 API，引用 86.3 次（前三））
 f_dbd depends on f_protocol (direct dependency, 86.3 API references (top 3))</title></rect>
-<rect class="c" x="197" y="1309" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_dbd 依赖 f_version（直接依赖，源码里已引用对方 API，引用 4 次（未进前三））
-f_dbd depends on f_version (direct dependency, 4 API references (not in top 3))</title></rect>
+<rect class="c" x="197" y="1309" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_dbd 依赖 f_verdef（直接依赖，源码里已引用对方 API，引用 4 次（未进前三））
+f_dbd depends on f_verdef (direct dependency, 4 API references (not in top 3))</title></rect>
 <rect class="c" x="143" y="1327" width="16" height="16" rx="3" fill="#9b3ed2" stroke="#ffffff" stroke-width="0.5"><title>f_jsonrpc 依赖 f_base（直接依赖，源码里已引用对方 API，引用 123.5 次（前三））
 f_jsonrpc depends on f_base (direct dependency, 123.5 API references (top 3))</title></rect>
 <rect class="c" x="827" y="1327" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_jsonrpc 依赖 f_bean（直接依赖，源码里已引用对方 API，引用 65.3 次（未进前三））
@@ -675,8 +675,8 @@ f_rpc depends on f_macros (direct dependency, 16.9 API references (not in top 3)
 f_rpc depends on f_net (direct dependency, 132.9 API references (top 3))</title></rect>
 <rect class="c" x="1043" y="1363" width="16" height="16" rx="3" fill="#3eb2d2" stroke="#ffffff" stroke-width="0.5"><title>f_rpc 依赖 f_protocol（直接依赖，源码里已引用对方 API，引用 187 次（前三））
 f_rpc depends on f_protocol (direct dependency, 187 API references (top 3))</title></rect>
-<rect class="c" x="197" y="1363" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_rpc 依赖 f_version（直接依赖，源码里已引用对方 API，引用 21 次（未进前三））
-f_rpc depends on f_version (direct dependency, 21 API references (not in top 3))</title></rect>
+<rect class="c" x="197" y="1363" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_rpc 依赖 f_verdef（直接依赖，源码里已引用对方 API，引用 21 次（未进前三））
+f_rpc depends on f_verdef (direct dependency, 21 API references (not in top 3))</title></rect>
 <rect class="c" x="755" y="1381" width="16" height="16" rx="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="0.5"><title>f_rule 依赖 f_app（直接依赖，源码里已引用对方 API，引用 2 次（未进前三））
 f_rule depends on f_app (direct dependency, 2 API references (not in top 3))</title></rect>
 <rect class="c" x="143" y="1381" width="16" height="16" rx="3" fill="#d23e86" stroke="#ffffff" stroke-width="0.5"><title>f_rule 依赖 f_base（直接依赖，源码里已引用对方 API，引用 205.2 次（前三））
@@ -886,8 +886,8 @@ fprobe depends on f_tui (direct dependency, 162.8 API references (not in top 3))
 <text x="134" y="348.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="end">f_time</text>
 <text x="190.0" y="274" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="start" transform="rotate(-90 190.0 274)">f_time</text>
 <text x="186.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">6</text>
-<text x="134" y="366.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="end">f_version</text>
-<text x="208.0" y="274" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="start" transform="rotate(-90 208.0 274)">f_version</text>
+<text x="134" y="366.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="end">f_verdef</text>
+<text x="208.0" y="274" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="start" transform="rotate(-90 208.0 274)">f_verdef</text>
 <text x="204.0" y="290" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle">4</text>
 <text x="134" y="384.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="end">f_dbm</text>
 <text x="226.0" y="274" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#334155" text-anchor="start" transform="rotate(-90 226.0 274)">f_dbm</text>

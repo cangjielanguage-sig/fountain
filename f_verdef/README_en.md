@@ -1,4 +1,4 @@
-# f_version
+# f_verdef
 
 ## STDX dependency
 
@@ -38,8 +38,8 @@ When `set` has not been called, the three properties of `AppVersion` return empt
 ## Process startup time
 
 ```cj
-/**Evaluated when the f_version package is initialized; serves as the starting point for application startup timing*/
+/**Evaluated when the f_verdef package is initialized; serves as the starting point for application startup timing*/
 public let AppStarts: MonoTime
 ```
 
-`AppStarts` is a top-level `let`, evaluated when the `f_version` package is initialized; `f_app` uses it to compute the application startup time.
+`AppStarts` is a top-level `let`, evaluated when the `f_verdef` package is initialized; `f_app` uses it to compute the application startup time.

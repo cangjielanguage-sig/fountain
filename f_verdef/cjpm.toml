@@ -1,6 +1,6 @@
 [package]
   cjc-version = "1.2.0"
-  name = "f_version"
+  name = "f_verdef"
   organization = "fountain"
   description = "应用与fountain的版本信息和应用BANNER"
   version = "1.3.2036"
@@ -16,7 +16,7 @@
   include = ["src"]
   exclude = ["cjpm.toml.bak", "cjpm.lock", "target"]
   authors = ["吴京润"]
-  repository = "https://gitcode.com/Cangjie-TPC/fountain/tree/master/f_version"
+  repository = "https://gitcode.com/Cangjie-TPC/fountain/tree/master/f_verdef"
 
 [target]
 [target.x86_64-unknown-linux-gnu]

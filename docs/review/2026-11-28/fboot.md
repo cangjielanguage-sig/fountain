@@ -39,7 +39,7 @@
 - **判据**：review-checklist §14.2（公开能力未文档化）+ §13（文档与实现不符）
 - **证据**：静态确定 —— 权威分发在 `f_app/src/App.cj:615-630`，内置子命令为 `run` / `shutdown` / `restart` / `module` / `workspace` / `cleanUpdate` / `build` / `test` / `count` / `version` / `help`，另有动态注册的 `pub`（`f_app/src/PublishCommand.cj:21`）、`randhex`（`f_app/src/RandHex.cj:28-30`）。README 只列了 9 个具体子命令（`run` / `workspace` / `module` / `build` / `cleanUpdate` / `count` / `pub` / `version` / `help`），缺 `shutdown <PID>`、`restart <PID> [PATH]`、`test [PATH]`、`randhex <n>`。
 - **描述**：按 README 学不会停机与自测——`run` 是 `while(true) { sleep(Duration.Max) }` 的常驻进程（`f_app/src/App.cj:60-63`），唯一的正常停机手段 `fboot shutdown <PID>` 未在任何一份 fboot README 中出现；`test` 同样缺失。另外三处描述不完整：
-  1. `fboot/README.md:38` 只写「`fboot version` 显示当前fountain版本号」，实际带参数时是破坏性操作：`git pull` → 递归改写全部 `cjpm.toml` 的 `version`/`cjc-version` → 改写 `f_version/src/FountainVersion.cj` → `git add/commit` → `git push`（`f_app/src/App.cj:69-171`，`git push` 在 `:162`），README 未提示会提交并推送。
+  1. `fboot/README.md:38` 只写「`fboot version` 显示当前fountain版本号」，实际带参数时是破坏性操作：`git pull` → 递归改写全部 `cjpm.toml` 的 `version`/`cjc-version` → 改写 `f_verdef/src/FountainVersion.cj` → `git add/commit` → `git push`（`f_app/src/App.cj:69-171`，`git push` 在 `:162`），README 未提示会提交并推送。
   2. `fboot/README.md:32` 只写「编译使用fountain开发的应用项目」，漏了 `build [<path>] [--cfgkey=cfgval[,...]]` 的约定——`--k=v` 形式的参数被转成子进程环境变量、其余参数透传给 `cjpm build`（`f_app/src/App.cj:450-461`，help 文本 `:594`）。
   3. `fboot/README.md:35` 的 `pub <version>` 未提 `--skip-lint` / `--skip-test`，而实现把它们写进了错误提示的推荐命令行（`f_app/src/PublishCommand.cj:73,87`）；`fboot/README.md:29` 说 `<direct_path>` 是「绝对路径」，实现同时接受相对路径并按当前目录拼接（`f_app/src/App.cj:296-305`，help 文本 `:590`）。
   中英文两版逐条对齐，因此 `README_en.md:26,29,32,35,38` 存在完全相同的缺口（属"同步地一起过期"，不是翻译漏译）。

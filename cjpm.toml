@@ -40,7 +40,7 @@
   "fountain::f_ticktock" = {path = "./f_ticktock"}
   "fountain::f_time" = {path = "./f_time"}
   "fountain::f_util" = {path = "./f_util"}
-  "fountain::f_version" = {path = "./f_version"}
+  "fountain::f_verdef" = {path = "./f_verdef"}
 
 [package]
   cjc-version = "1.2.0"

@@ -239,10 +239,10 @@ python "<技能目录>/scripts/bump_version.py" <x.y.z> --old <a.b.c> --root <�
 |---|---|
 | 仓库内所有 `cjpm.toml` | `version = "a.b.c"` → `version = "x.y.z"` |
 | `fdemo/`、`frpcdemo/` 下的 `cjpm.toml` | 不论当前值，行首 `version = "…"` → `version = "x.y.z"` |
-| `f_version/src/FountainVersion.cj` | `"a.b.c"` → `"x.y.z"` |
+| `f_verdef/src/FountainVersion.cj` | `"a.b.c"` → `"x.y.z"` |
 
 - **根 README.md / README_en.md 不参与替换**：模块文档链接已是版本无关形态（`https://atomgit.com/Cangjie-TPC/fountain/blob/master/<模块>/README.md`），升版时别去改它们，也别做 `/a.b.c/ → /x.y.z/` 全局替换。
-- 复核 `git diff --stat`：文件数应等于「参与发布的 cjpm.toml 总数（含 fdemo / frpcdemo 子树）+ `f_version/src/FountainVersion.cj`」，且除版本号外没有别的改动（Step 1 的文档改动此时已提交入库，不应再出现在 diff 里）。先 `--dry-run` 看一遍也可以。
+- 复核 `git diff --stat`：文件数应等于「参与发布的 cjpm.toml 总数（含 fdemo / frpcdemo 子树）+ `f_verdef/src/FountainVersion.cj`」，且除版本号外没有别的改动（Step 1 的文档改动此时已提交入库，不应再出现在 diff 里）。先 `--dry-run` 看一遍也可以。
 - 脚本退出码 2 = 一处都没替换 → 先核对 `--old` 是否等于文件里当前的版本号。
 - 本步只改文件，**不提交**；提交、推送、合入 master 都在 Step 3。
 
@@ -305,7 +305,7 @@ python "<技能目录>/scripts/bump_version.py" <x.y.z> --old <a.b.c> --root <�
    - 先按提交日期分组，再按主题：新增与接口变化 / 修复 / 文档 / 工程；`refactor!` / 破坏性变更必须在摘要里标 `!` 或「不兼容」。
    - 每条写「模块：做了什么——动机/影响」，不写提交号；纯合并提交不单列。
    - 功能性 / 行为性描述必须回到 `git diff` 核对（与 Step 5 同一口径）；提交信息与 diff 冲突时以代码为准。
-   - 工程段至少写本次升版：所有模块 `cjpm.toml`（含 fdemo / frpcdemo 工作区）与 `f_version/src/FountainVersion.cj` 由 a.b.c 升到 x.y.z；已有同版本条目则跳过。
+   - 工程段至少写本次升版：所有模块 `cjpm.toml`（含 fdemo / frpcdemo 工作区）与 `f_verdef/src/FountainVersion.cj` 由 a.b.c 升到 x.y.z；已有同版本条目则跳过。
    - 只把**缺失**的条目插入；已有条目保持原文，不重写、不删改（除非日期段乱序需要整段移动）。
 
 4. **写入 `CHANGELOG`（时间倒序，越近越靠前）**：
@@ -377,7 +377,7 @@ git log --oneline BASE..origin/master            # 本次要总结的提交集�
    - 分节：一、新增与接口变化；二、修复；三、文档；四、工程（空分节删掉）。
    - 每条一行：`- 模块：做了什么——动机/影响`；写模块与行为，不写提交号。
    - 「三、文档」要涵盖 Step 1 的 README、依赖图、fountain-developer 同步改动与 Step 3.5 的 CHANGELOG 更新（每条同样回到 diff 核对；CHANGELOG 条目与 tag 信息不能互相矛盾）。
-   - 工程分节必须写到本次升版：全部模块 `cjpm.toml`（含 fdemo / frpcdemo 工作区）与 `f_version/src/FountainVersion.cj` 由 a.b.c 升到 x.y.z（根 README 的链接与版本无关，不在列）。
+   - 工程分节必须写到本次升版：全部模块 `cjpm.toml`（含 fdemo / frpcdemo 工作区）与 `f_verdef/src/FountainVersion.cj` 由 a.b.c 升到 x.y.z（根 README 的链接与版本无关，不在列）。
 
 ## Step 6 — 建附注 tag
 

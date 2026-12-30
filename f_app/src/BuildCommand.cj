@@ -137,7 +137,7 @@ private func appVersionModuleName(name: String): String {
 private func genCode(name: String, version: String): String {
 '''
 package ${appVersionModuleName(name)}
-import fountain::f_version.AppVersion
+import fountain::f_verdef.AppVersion
 private let _ = AppVersion.set(#'${banner()}'#, '${name}', '${version}')
 '''
 }

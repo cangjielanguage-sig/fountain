@@ -8,7 +8,7 @@
 | 项目 | 结果 |
 |---|---|
 | `cjpm test` | **525 / 525 通过，0 skipped，0 error，0 failed** |
-| `cjpm build` | 成功；`f_svg/src` 自身 warning 为 **0**（构建日志只命中 `f_base` / `f_mockdb` / `f_version` 等依赖模块） |
+| `cjpm build` | 成功；`f_svg/src` 自身 warning 为 **0**（构建日志只命中 `f_base` / `f_mockdb` / `f_verdef` 等依赖模块） |
 | M1/M2 逐字节基线 | `SvgSceneByteBaseline_test` 6 个场景以容差 0 全部通过；快照 mtime 仍为 2026-11-05 14:06（`text.rgba` 为 14:49），未被改写 |
 | C4 | **已清除** |
 | C6 | **已清除** |

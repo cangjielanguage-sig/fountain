@@ -1,4 +1,4 @@
-# f_version
+# f_verdef
 
 ## STDX依赖
 
@@ -38,8 +38,8 @@ public struct AppVersion {
 ## 进程启动时刻
 
 ```cj
-/**f_version包初始化时求值，作为应用启动耗时的起点*/
+/**f_verdef包初始化时求值，作为应用启动耗时的起点*/
 public let AppStarts: MonoTime
 ```
 
-`AppStarts` 是顶层 `let`，在 `f_version` 包初始化时求值，`f_app` 用它计算应用启动耗时。
+`AppStarts` 是顶层 `let`，在 `f_verdef` 包初始化时求值，`f_app` 用它计算应用启动耗时。

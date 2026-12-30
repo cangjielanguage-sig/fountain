@@ -1,7 +1,7 @@
 # fountain::f_app API 参考
 
-> 本文档基于 `f_app` 模块当前源码整理：版本以 `f_app/cjpm.toml` 为准（当前 `1.3.7`，与 `f_version/src/FountainVersion.cj` 同步），输出类型 `dynamic`。
-> 依赖包：`f_base`、`f_concurrent`、`f_data`、`f_log`、`f_random`、`f_version`，以及 `std.env` / `std.fs` / `std.process` / `std.regex` / `std.random` / `stdx.net.http` / `stdx.net.tls`（`pub` 查询制品仓库与随机串使用）。
+> 本文档基于 `f_app` 模块当前源码整理：版本以 `f_app/cjpm.toml` 为准（当前 `1.3.7`，与 `f_verdef/src/FountainVersion.cj` 同步），输出类型 `dynamic`。
+> 依赖包：`f_base`、`f_concurrent`、`f_data`、`f_log`、`f_random`、`f_verdef`，以及 `std.env` / `std.fs` / `std.process` / `std.regex` / `std.random` / `stdx.net.http` / `stdx.net.tls`（`pub` 查询制品仓库与随机串使用）。
 > 全部类型都在唯一包 `fountain::f_app` 下（没有 `f_app.SubCommand` 这样的子包）。
 
 ## 目录
@@ -73,7 +73,7 @@ main(args: Array<String>): Int64 {
 | `shutdown` | `fboot shutdown <PID>` | `findProcess(pid).terminate()` 并轮询等待进程退出；被终止进程的 `atExit` 回调（各模块注册的收尾逻辑）随进程退出执行 |
 | `restart` | `fboot restart <PID> [PATH] --dylibPattern=<正则>` | 先 `shutdown` 再 `run` |
 | `module` | `fboot module [name]` | 在 `name` 目录（缺省当前目录）执行 `cjpm init --type=dynamic`；若目标目录是当前目录或当前目录的一层子目录，会把模块名加入**上一层目录**的 `cjpm.toml` `members`（该 `cjpm.toml` 必须已存在）；随后写入 `src/<模块名>.cj`（内容 `package <模块名>`） |
-| `workspace` | `fboot workspace [dir]` | 在 `dir`（缺省当前目录）执行 `cjpm init --workspace`，并重写其 `cjpm.toml`：`[workspace] version = "1.0.0"`（固定值）、`f_base` / `f_version` 依赖取当前fboot的版本、把空的 `compile-option` 换成 `--dy-std -Woff all --experimental --enable-local-mode --mock=off`，并补齐各平台 target 与 `path-option` 配置 |
+| `workspace` | `fboot workspace [dir]` | 在 `dir`（缺省当前目录）执行 `cjpm init --workspace`，并重写其 `cjpm.toml`：`[workspace] version = "1.0.0"`（固定值）、`f_base` / `f_verdef` 依赖取当前fboot的版本、把空的 `compile-option` 换成 `--dy-std -Woff all --experimental --enable-local-mode --mock=off`，并补齐各平台 target 与 `path-option` 配置 |
 | `cleanUpdate` | `fboot cleanUpdate [PATH]` | 打印命令后依次执行 `cjpm clean --target-dir=<...>`、删除 `cjpm.lock`、`cjpm update` |
 | `build` | `fboot build [PATH] [args...]` | 见 3.6 |
 | `test` | `fboot test [PATH] [args...] --dylibPattern=<正则>` | 用 `PATH/test/cjpm.toml` 覆盖 `PATH/cjpm.toml`，先 `build` 再用 `run` 启动；缺少 `--dylibPattern` 时抛 `BootException("arg --dylibPattern='...' in command line is required")` |
@@ -95,8 +95,8 @@ main(args: Array<String>): Int64 {
 
 仅用于管理 fountain 自身（要求可免密操作 git）：
 
-* `fboot version`：打印 `FountainVersion`（`f_version` 模块）。
-* `fboot version x.y.z [msg] [tag [tagmsg]]`：`git pull` → 递归改写工作目录下所有 `cjpm.toml` 的 `version` 为 `x.y.z`，同时把 `cjc-version` 更新为 `cjc -v` 报出的版本 → 若工作目录属于 `fountain` / `fboot` 项目，替换 `f_version/src/FountainVersion.cj` 中的 `fountain(x.y.z)` 与 `release-x.y.z` → `git add .` → `git commit`（`msg` 缺省时为 `Some codes were changed, version: x.y.z`）→ 只要出现 `tag` 参数就执行 `git tag -a release-x.y.z -m <提交信息>`（额外的 `tagmsg` 只会被拼成附加行，用户给的 `tagmsg` 实际未被直接使用）→ `git push` 与 `git push origin release-x.y.z`。
+* `fboot version`：打印 `FountainVersion`（`f_verdef` 模块）。
+* `fboot version x.y.z [msg] [tag [tagmsg]]`：`git pull` → 递归改写工作目录下所有 `cjpm.toml` 的 `version` 为 `x.y.z`，同时把 `cjc-version` 更新为 `cjc -v` 报出的版本 → 若工作目录属于 `fountain` / `fboot` 项目，替换 `f_verdef/src/FountainVersion.cj` 中的 `fountain(x.y.z)` 与 `release-x.y.z` → `git add .` → `git commit`（`msg` 缺省时为 `Some codes were changed, version: x.y.z`）→ 只要出现 `tag` 参数就执行 `git tag -a release-x.y.z -m <提交信息>`（额外的 `tagmsg` 只会被拼成附加行，用户给的 `tagmsg` 实际未被直接使用）→ `git push` 与 `git push origin release-x.y.z`。
 * 版本号必须是三段数字（正则 `^\d+\.\d+\.\d+$`），不匹配时只打印提示，不执行任何操作。
 
 ## 4. 自定义子命令
@@ -214,7 +214,7 @@ public struct InitializerCollection {
 * `App.run()` 对每个提供器调用 `provider()` 取得实例，再 `spawn` 其 `start()`；主线程随后进入永久阻塞。`start()` 是否阻塞由各模块自行决定。
 * 需要自定义扩展的宿主（如 fdbm）可以自行调用 `initialize()`，遍历返回的 `ArrayList<() -> Initializer>`，用模式匹配收集需要的接口实现；fdbm 不调用 `start()`。
 * 其它模块的惯用做法：定义 `<模块名>Initializer <: Initializer`，在 `static init()` 中调用 `InitializerCollection.register(...)`（例如 `f_bean` 的 `BeanInitializer`、`f_mvc` 的 `MVCInitializer`、`f_orm` 的 `ORMInitializer`）。动态库在 `run` 阶段被加载时，这些 `static init()` 会自动执行完成注册，应用代码通常无需手工调用。
-* `f_version` 模块的 `AppVersion`（由 `build` 生成 `<模块名>_stAtIc__` 携带）提供启动横幅与应用版本，属于同一套“加载即生效”的机制。
+* `f_verdef` 模块的 `AppVersion`（由 `build` 生成 `<模块名>_stAtIc__` 携带）提供启动横幅与应用版本，属于同一套“加载即生效”的机制。
 
 ## 6. `pub`：批量发布模块
 

@@ -55,9 +55,9 @@
 - **位置**：`f_tui/src/package.cj:7-9`（返回 `"1.3.17"`）
 - **来源**：存量（`d061ff0e71`）
 - **判据**：review-checklist §14.1（版本与依赖漂移）+ §2（字面量复制）
-- **证据**：静态确定 —— `f_tui/cjpm.toml:21` 为 `version = "1.3.2021"`；`f_version/src/FountainVersion.cj:21` 为 `public const Version = "1.3.2021"`；全仓只有此处硬编码 `"1.3.17"`
-- **描述**：对外 API `version()` 报的是上一个发布版本，宿主用它做版本门禁会得到错误结论；同时这是全仓唯一一处硬编码版本串（其余模块走 `f_version`）
-- **建议**：`f_tui` 依赖 `f_version` 并 `return Version`；或删掉 `version()`（`public` 对外可达，删前需用户确认契约影响）
+- **证据**：静态确定 —— `f_tui/cjpm.toml:21` 为 `version = "1.3.2021"`；`f_verdef/src/FountainVersion.cj:21` 为 `public const Version = "1.3.2021"`；全仓只有此处硬编码 `"1.3.17"`
+- **描述**：对外 API `version()` 报的是上一个发布版本，宿主用它做版本门禁会得到错误结论；同时这是全仓唯一一处硬编码版本串（其余模块走 `f_verdef`）
+- **建议**：`f_tui` 依赖 `f_verdef` 并 `return Version`；或删掉 `version()`（`public` 对外可达，删前需用户确认契约影响）
 
 ### [一般][存量] `package.cj` 缺版权头，注释与「不实现 Backend」的约定矛盾
 
@@ -440,7 +440,7 @@
 2. 退出钩子表与 `restore()` 在信号路径上没有同步，终端恢复与帧写入可能交错；
 3. `EscapeParser` 对残缺 CSI 没有超时丢弃策略：既会吞掉下一个按键，缓冲区也没有上限。
 
-文档侧的问题集中且好修：README 的「其他公开 API」漏了 `AnsiRenderer.render`、`RawMode.restore` 与全部 `public const`，`Termios` 只抄了 macOS 布局（Linux 按 README 写会编译不过），`doc/terminal-backend.md` 有三处与实现/测试名不符；`version()` 还停在 1.3.17，与 `cjpm.toml` / `f_version` 的 1.3.2021 不一致。这些都属于「对外契约写错」，建议与代码修复一起在本轮收掉。
+文档侧的问题集中且好修：README 的「其他公开 API」漏了 `AnsiRenderer.render`、`RawMode.restore` 与全部 `public const`，`Termios` 只抄了 macOS 布局（Linux 按 README 写会编译不过），`doc/terminal-backend.md` 有三处与实现/测试名不符；`version()` 还停在 1.3.17，与 `cjpm.toml` / `f_verdef` 的 1.3.2021 不一致。这些都属于「对外契约写错」，建议与代码修复一起在本轮收掉。
 
 性能方面本部分没有任何测量数据（仓库没有 f_tui 的 profile / bench），因此只给了 5 条无基线的优化方案与 5 条待验证假设：最值得先测的是每帧两次整屏 `ScreenBuffer` 分配（`draw` 新建 + `render` `clone`）与 `styleFor` 的每单元格临时对象 —— 它们决定 60 fps 下的分配速率与 GC 抖动，但在拿到 `cjprof` 数据前不应当作结论，也不应进 `tasks.md`。
 

@@ -22,7 +22,7 @@ fboot 先执行 `cjpm init --workspace`，再对生成的 cjpm.toml 做四次替
 
 [dependencies]
   "fountain::f_base" = "1.3.2036"
-  "fountain::f_version" = "1.3.2036"
+  "fountain::f_verdef" = "1.3.2036"
 
 [workspace]
   version = "1.0.0"
@@ -45,7 +45,7 @@ fboot 先执行 `cjpm init --workspace`，再对生成的 cjpm.toml 做四次替
 要点：
 
 - `[workspace] version = "1.0.0"` 是 fboot 写死的固定值，与依赖版本无关。
-- `f_base` / `f_version` 的版本**等于当前 fboot 的版本**；换成别的 fboot 重装后要同步改这两条。
+- `f_base` / `f_verdef` 的版本**等于当前 fboot 的版本**；换成别的 fboot 重装后要同步改这两条。
 - `[target]` 的 `path-option` 引用 `${CANGJIE_STDX_DYNAMIC_PATH}` 与 `${CANGJIE_STDX_PATH}`，所以编译前这两个变量必须已设置。
 - 若目标目录已有非空内容，`fboot workspace` 无参形式不可用（`cjpm init --workspace` 只对空目录干净），改用 `fboot workspace <name>` 建子目录。
 
@@ -132,7 +132,7 @@ fboot run $target_path --dylibPattern='(boot|user\.util\.(auth|cron)|\.(controll
 
 ## 5. 初始化完成的检查清单
 
-1. workspace 根 cjpm.toml：`[dependencies]` 含 `f_base`/`f_version`（版本=fboot 版本）+ 本次要用的模块。
+1. workspace 根 cjpm.toml：`[dependencies]` 含 `f_base`/`f_verdef`（版本=fboot 版本）+ 本次要用的模块。
 2. `members` 含全部模块目录。
 3. 每个模块 `output-type = "dynamic"`。
 4. `fboot build` 成功，`target/release/` 下出现对应 `*.so`。

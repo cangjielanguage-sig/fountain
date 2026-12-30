@@ -96,7 +96,7 @@ python <skill-root>/scripts/fountain_lookup.py --version <老项目在用版本>
 python <skill-root>/scripts/fountain_lookup.py --version <目标版本> search "<关键词>" --module f_mvc      # 新版行为
 ```
 
-- **老版本号怎么取**：读老项目所依赖的 fountain 源码里 `f_version/src/FountainVersion.cj` 的 `Version`
+- **老版本号怎么取**：读老项目所依赖的 fountain 源码里 `f_verdef/src/FountainVersion.cj` 的 `Version`
   （老项目的 fountain 依赖正是指向该源码的 path / git 依赖），例如 `1.0.48`。
 - **1.0.x 的 tag 名与版本标记不总相等**：实测 `release-1.0.49` ~ `release-1.0.54` 的 `FountainVersion` 标记都还是 `1.0.48`。
   查旧版时出现 `⚠ 版本不一致` 先分辨：若是「tag 名 ≠ 标记」属常态，内容以切到的 tag 为准；若是真切错了版本，按提示重切。
