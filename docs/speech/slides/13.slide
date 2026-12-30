@@ -8,7 +8,7 @@
 
 第三步验证，fboot version。屏幕上应该打印出当前的 fountain 版本号，比如 1.3.x。
 
-提醒一句：讲稿里所有出现「版本号」占位的地方，都要替换成实际版本。fountain 各模块版本一致，可以在仓库 README 或者 f_version 模块里查。`}
+提醒一句：讲稿里所有出现「版本号」占位的地方，都要替换成实际版本。fountain 各模块版本一致，可以在仓库 README 或者 f_verdef 模块里查。`}
 >
   <Box style={{ height: 100, flexDirection: 'row', alignItems: 'center', gap: 18 }}>
     <Box style={{ width: 4, height: 40, background: '#38BDF8' }} />
@@ -29,7 +29,7 @@
         </Box>
         <Box style={{ background: '#111C2E', borderRadius: 12, border: '1px solid #1E293B', padding: 20, flexDirection: 'column', flex: 1 }}>
           <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#E2E8F0' }}>② 安装 fboot</Text>
-          <Text style={{ fontSize: 14, color: '#94A3B8', lineHeight: 1.7, marginTop: 8 }}>把版本号换成实际版本；各模块版本一致，可在仓库 README 或 f_version 查看。</Text>
+          <Text style={{ fontSize: 14, color: '#94A3B8', lineHeight: 1.7, marginTop: 8 }}>把版本号换成实际版本；各模块版本一致，可在仓库 README 或 f_verdef 查看。</Text>
         </Box>
         <Box style={{ background: 'rgba(56,189,248,0.06)', borderRadius: 12, border: '1px solid #38BDF8', padding: 20, flexDirection: 'column', flex: 1 }}>
           <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#38BDF8' }}>③ 验证</Text>

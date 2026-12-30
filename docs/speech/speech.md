@@ -171,7 +171,7 @@ fboot version
 
 **【预期】** 打印出当前 fountain 版本号，例如 `1.3.x`。
 
-> 讲稿里所有 `<版本号>` 都要替换成实际版本。fountain 各模块版本一致，可在仓库 README 或 `f_version` 模块查看。
+> 讲稿里所有 `<版本号>` 都要替换成实际版本。fountain 各模块版本一致，可在仓库 README 或 `f_verdef` 模块查看。
 
 ---
 
@@ -258,7 +258,7 @@ fboot workspace /path/to/project
 
 > `fboot workspace` 底层做了两件事：
 > 1. 在目标目录执行 `cjpm init --workspace`；
-> 2. **重写 `cjpm.toml`**：把 `[workspace] version` 定为 `1.0.0`、写入 `f_base` / `f_version` 依赖、把空的 `compile-option` 换成 `--dy-std -Woff all`、补齐 Linux/macOS/Windows/OHOS 各平台的 `[target.*]` 与 `path-option`。
+> 2. **重写 `cjpm.toml`**：把 `[workspace] version` 定为 `1.0.0`、写入 `f_base` / `f_verdef` 依赖、把空的 `compile-option` 换成 `--dy-std -Woff all`、补齐 Linux/macOS/Windows/OHOS 各平台的 `[target.*]` 与 `path-option`。
 >
 > 换句话说，**它替你写好了那 60 行跨平台配置**，你不用再手抄。
 
@@ -271,7 +271,7 @@ cd hello_app
 cat cjpm.toml
 ```
 
-**【预期】** `cjpm.toml` 里已经有 `[workspace]`、`f_base` / `f_version` 依赖、`--dy-std -Woff all`、以及各平台 target 段。
+**【预期】** `cjpm.toml` 里已经有 `[workspace]`、`f_base` / `f_verdef` 依赖、`--dy-std -Woff all`、以及各平台 target 段。
 
 > 一句话总结：**workspace 是「装模块的盒子」，每个模块都必须编译为动态链接库。**
 

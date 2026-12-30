@@ -19,7 +19,7 @@ package fountain::f_dbd.driver
 import std.database.sql.*
 import fountain::f_config.Config
 import fountain::f_log.LoggerFactory
-import fountain::f_version.FountainVersion
+import fountain::f_verdef.FountainVersion
 import fountain::f_dbd.common.DbdErrorCode
 import fountain::f_dbd.exception.DbdException
 

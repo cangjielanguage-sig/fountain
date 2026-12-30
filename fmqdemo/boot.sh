@@ -33,7 +33,7 @@ exports(){
     # （如 <install>/libs/fboot）下的旧副本（那些 .so 没有 SONAME），表现为「符号明明在新库里有，
     # 却报 undefined symbol」。
     export LD_LIBRARY_PATH=$(find ./target/release -maxdepth 2 -type d 2>/dev/null \
-        | grep -a -v '_stAtIc__' | tr '\n' ':')${LD_LIBRARY_PATH:-}
+        | tr '\n' ':')${LD_LIBRARY_PATH:-}
     echo "mqClient_hosts=$mqClient_hosts"
     echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
 }

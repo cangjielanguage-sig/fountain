@@ -108,21 +108,21 @@ internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> I
                 load(fi.path, pattern)
             } else if (fi.path.fileName.endsWith(ext) && pattern.matches(fi.path.fileNameWithoutExtension)) {
                 log.debug{"loading: ${fi.path}"}
-                let dylibPath = fi.path.toString().replace(ext, '')
-                if(dylibPath.endsWith(APP_STATIC_RESOURCE_SUFFIX)){
-                    PackageInfo.load(dylibPath)
+                let libPath = fi.path.toString().replace(ext, '')
+                if(libPath.endsWith('f_version@fountain')){
+                    PackageInfo.load(libPath)
                 }else{
-                    toLoad.add(dylibPath)
+                    toLoad.add(libPath)
                 }
             }
             true
         }
     }
     if(dynamic){
-        load(path, Regex('^lib.*(${extractPattern()}|.+${APP_STATIC_RESOURCE_SUFFIX}).*$'))
+        load(path, Regex('^lib.*(${extractPattern()}|f_version@fountain).*$'))
     }
-    for(dylibPath in toLoad){
-        PackageInfo.load(dylibPath)
+    for(libPath in toLoad){
+        PackageInfo.load(libPath)
     }
     let providers = InitializerCollection.initialize()
     ExitCallbacks.toExitGracefully()

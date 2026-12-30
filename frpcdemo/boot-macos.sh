@@ -46,7 +46,7 @@ exports(){
     # 不需要再出现在搜索路径里）。注意：本工程自建的库目录必须放在搜索路径**前面**，否则会命中别处的旧副本
     # （旧副本里没有新符号，表现为“新符号明明在自建库里有，却报 symbol not found”）。
     local dirs
-    dirs=$(find "$lib_base/release"/* -type d 2>/dev/null | grep -a -v -E "_stAtIc__|\.build-logs|$1" | tr '\n' ':')
+    dirs=$(find "$lib_base/release"/* -type d 2>/dev/null | grep -a -v -E "\.build-logs|$1" | tr '\n' ':')
     export DYLD_FALLBACK_LIBRARY_PATH="$dirs$DYLD_FALLBACK_LIBRARY_PATH"
     echo "DYLD_FALLBACK_LIBRARY_PATH=$DYLD_FALLBACK_LIBRARY_PATH"
 }

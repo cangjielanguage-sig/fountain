@@ -13,7 +13,7 @@
   "fountain::f_protocol" = {path = "../f_protocol"}
   "fountain::f_store" = {path = "../f_store"}
   "fountain::f_util" = {path = "../f_util"}
-  "fountain::f_version" = {path = "../f_version"}
+  "fountain::f_verdef" = {path = "../f_verdef"}
 
 [test-dependencies]
   "fountain::f_mockdb" = {path = "../f_mockdb"}

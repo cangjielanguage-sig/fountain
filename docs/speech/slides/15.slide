@@ -4,7 +4,7 @@
 
 第一种，直接在目标目录执行 fboot workspace，把当前目录初始化成 workspace。第二种，fboot workspace 加一个名字，比如 fdemo，它会在当前目录下新建这个子目录并初始化。第三种，直接给一个绝对或相对路径，把那个路径初始化成 workspace。
 
-它底层其实做了两件事。第一，在目标目录执行 cjpm init --workspace。第二，重写 cjpm.toml：把 workspace 的 version 定成 1.0.0，写入 f_base 和 f_version 依赖，把空的 compile-option 换成 --dy-std 和 -Woff all，再补齐 Linux、macOS、Windows、OHOS 各平台的 target 段和 path-option。
+它底层其实做了两件事。第一，在目标目录执行 cjpm init --workspace。第二，重写 cjpm.toml：把 workspace 的 version 定成 1.0.0，写入 f_base 和 f_verdef 依赖，把空的 compile-option 换成 --dy-std 和 -Woff all，再补齐 Linux、macOS、Windows、OHOS 各平台的 target 段和 path-option。
 
 换句话说，它替你写好了那六十行跨平台配置，你不用再手抄。
 
@@ -42,7 +42,7 @@
             <Box style={{ flexDirection: 'column', flex: 1 }}>
               <Text style={{ fontSize: 15, color: '#94A3B8', lineHeight: 1.7 }}>重写 cjpm.toml：</Text>
               <Text style={{ fontSize: 14, color: '#94A3B8', lineHeight: 1.7, marginTop: 4 }}>· [workspace] version 定为 1.0.0</Text>
-              <Text style={{ fontSize: 14, color: '#94A3B8', lineHeight: 1.7 }}>· 写入 f_base / f_version 依赖</Text>
+              <Text style={{ fontSize: 14, color: '#94A3B8', lineHeight: 1.7 }}>· 写入 f_base / f_verdef 依赖</Text>
               <Text style={{ fontSize: 14, color: '#94A3B8', lineHeight: 1.7 }}>· 空的 compile-option 换成 --dy-std -Woff all</Text>
               <Text style={{ fontSize: 14, color: '#94A3B8', lineHeight: 1.7 }}>· 补齐 Linux / macOS / Windows / OHOS 的 [target.*] 与 path-option</Text>
             </Box>

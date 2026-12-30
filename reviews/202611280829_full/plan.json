@@ -3595,13 +3595,13 @@
   ]
  },
  {
-  "module": "f_version",
-  "rel": "f_version",
+  "module": "f_verdef",
+  "rel": "f_verdef",
   "file_count": 2,
   "parts": [
    [
-    "f_version/src/AppVersion.cj",
-    "f_version/src/FountainVersion.cj"
+    "f_verdef/src/AppVersion.cj",
+    "f_verdef/src/FountainVersion.cj"
    ]
   ]
  },

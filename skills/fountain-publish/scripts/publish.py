@@ -54,7 +54,7 @@ EXIT_FAILED = 4
 EXIT_INTERRUPTED = 130
 
 SCRIPT = Path(__file__).resolve()
-REPO_LAYOUT = ("cjpm.toml", ".modules", "f_version")
+REPO_LAYOUT = ("cjpm.toml", ".modules", "f_verdef")
 
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 
@@ -138,7 +138,7 @@ def resolve_repo(argument):
         if looks_like_repo(resolved):
             return resolved
     die(
-        "定位不到 fountain 仓库根（需要同时有 cjpm.toml、.modules、f_version/）。"
+        "定位不到 fountain 仓库根（需要同时有 cjpm.toml、.modules、f_verdef/）。"
         "请在仓库根执行，或用 --repo / FU_PUBLISH_REPO 指定。"
     )
 

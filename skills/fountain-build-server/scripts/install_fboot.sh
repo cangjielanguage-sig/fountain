@@ -7,7 +7,7 @@
 #   bash install_fboot.sh install [--root DIR] [--source FOUNTAIN_ROOT] [--cangjie-sh PATH] [--from-registry X.Y.Z]
 #
 # version :: 查看 fboot 版本，一次列出三处（fboot 不在 PATH 时也能查）：
-#              PATH 中的 fboot / 安装目录（--root、$CJPM_INSTALL、~/.cjpm）中的 fboot / 源码 f_version 的版本
+#              PATH 中的 fboot / 安装目录（--root、$CJPM_INSTALL、~/.cjpm）中的 fboot / 源码 f_verdef 的版本
 #
 # check   :: 探测环境（cjc / cjpm / fboot / stdx / fountain 源码）；
 #            若 cjpm 不在 PATH，会先尝试 source 仓颉环境脚本（与用户交互 shell 的行为一致），
@@ -51,7 +51,7 @@ case "$MODE" in
 esac
 
 # 定位 fountain 仓库根：--source > FOUNTAIN_ROOT > 脚本位置（skills/fountain-developer/scripts/ 上溯）
-# > 当前目录向上。判据：存在 fboot/cjpm.toml 与 f_version/src/FountainVersion.cj。
+# > 当前目录向上。判据：存在 fboot/cjpm.toml 与 f_verdef/src/FountainVersion.cj。
 find_fountain_root() {
   local d
   if [ -n "$SOURCE_DIR" ] && [ -f "$SOURCE_DIR/fboot/cjpm.toml" ]; then
@@ -64,13 +64,13 @@ find_fountain_root() {
   local i
   for i in 1 2 3; do
     d="$(dirname "$d")"
-    if [ -f "$d/fboot/cjpm.toml" ] && [ -f "$d/f_version/src/FountainVersion.cj" ]; then
+    if [ -f "$d/fboot/cjpm.toml" ] && [ -f "$d/f_verdef/src/FountainVersion.cj" ]; then
       echo "$d"; return 0
     fi
   done
   d="$(pwd)"
   while [ -n "$d" ] && [ "$d" != "/" ]; do
-    if [ -f "$d/fboot/cjpm.toml" ] && [ -f "$d/f_version/src/FountainVersion.cj" ]; then
+    if [ -f "$d/fboot/cjpm.toml" ] && [ -f "$d/f_verdef/src/FountainVersion.cj" ]; then
       echo "$d"; return 0
     fi
     local parent
@@ -120,7 +120,7 @@ do_check() {
   local fr
   if fr="$(find_fountain_root)"; then
     echo "根目录: $fr"
-    echo "版本  : $(grep -oE 'Version = \"[^\"]+\"' "$fr/f_version/src/FountainVersion.cj" 2>/dev/null | head -n 1)"
+    echo "版本  : $(grep -oE 'Version = \"[^\"]+\"' "$fr/f_verdef/src/FountainVersion.cj" 2>/dev/null | head -n 1)"
   else
     echo "未找到（可用 --source / FOUNTAIN_ROOT 指定，或只从中心仓安装 fboot）"
   fi
@@ -182,7 +182,7 @@ do_install() {
   else
     local fr
     if ! fr="$(find_fountain_root)"; then
-      echo "错误: 未找到 fountain 源码（需含 fboot/cjpm.toml 与 f_version/src/FountainVersion.cj）。" >&2
+      echo "错误: 未找到 fountain 源码（需含 fboot/cjpm.toml 与 f_verdef/src/FountainVersion.cj）。" >&2
       echo "      用 --source 指定源码目录，或用 --from-registry X.Y.Z 从中心仓安装。" >&2
       exit 1
     fi
@@ -286,10 +286,10 @@ do_version() {
   [ "$found" -eq 1 ] || echo "未找到（用 install 子命令安装，或确认 --root 是否指对）"
   echo
 
-  echo "-- 源码版本（f_version/src/FountainVersion.cj） --"
+  echo "-- 源码版本（f_verdef/src/FountainVersion.cj） --"
   local fr
   if fr="$(find_fountain_root)"; then
-    echo "$fr -> $(grep -oE 'Version = "[^"]+"' "$fr/f_version/src/FountainVersion.cj" 2>/dev/null | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')"
+    echo "$fr -> $(grep -oE 'Version = "[^"]+"' "$fr/f_verdef/src/FountainVersion.cj" 2>/dev/null | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')"
   else
     echo "未找到源码（--source / FOUNTAIN_ROOT 可指定）"
   fi

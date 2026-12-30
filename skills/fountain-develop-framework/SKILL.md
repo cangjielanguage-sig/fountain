@@ -23,7 +23,7 @@ description: 当开发对象就是 fountain 仓库自身（修改 `f_*` 模块�
 3. **步骤 3 — 用户评审（门禁）**：把 `design.md` / `tasks.md` 交用户逐条评审——**新建模块**重点：模块职责边界、公开 API 签名、与既有模块的依赖方向、`.modules` 发布登记、README 中英同步、`doc/` 设计与规格、是否需要示例模块（对齐 `fmqdemo` / `fdbmdemo`：应用侧示例是 fboot 加载的动态库）、边界场景与兼容性；**既有模块改动**重点：兼容性（是否动公开 API、破坏调用方）、测试与文档影响。反馈用 `opsx:update` 折回产物并保持一致。**用户明确确认前不进入 apply。**
 4. **步骤 4 — `opsx:apply`（逐任务 TDD）**：严格跟随 design / tasks（新建模块的目录 / 包结构 / 测试布局以 design 为准，既有约束 `[detention]`、聚合根 shim 冻结不破）；先写失败用例（Red）→ 最小实现（Green）→ 重构（Refactor）；用例放语义所属的层 / 包；**跑绿才勾任务**——不许出现「任务已勾选但没有对应测试」的假进度；公开 API 变化同步该模块 README（中英成对）；实现与 design 冲突时回步骤 3 问用户，不自行改设计。
 5. **步骤 5 — 回归 + `opsx:verify`**：受影响模块 + 全量 `cjpm test` 全绿再提交；涉及 fboot / 应用启动链的改动按 `references/delivery-workflow.md` 第 5 节做冒烟；最后 `opsx:verify`，**CRITICAL 未清零不往下走**（启用与回退见 openspec-workflow 第 6 节）。
-6. **步骤 6 — 交付 + `opsx:archive` + 落盘**：提交与建 tag 按 delivery-workflow 第 6 / 7 节；fountain 自身的升版（各 `cjpm.toml` + `f_version/src/FountainVersion.cj`）与发布文档同步按仓库既有发布流程；执行 `opsx:archive` 归档；最后用最终版**覆盖更新相应模块的 `doc/spec/<变更名>/`**（四件套全量）。仓库里可能有其他会话的并行工作线（`.worktrees/` 工作树与分支）——只操作自己的，不 prune、不删除任何工作树与分支。
+6. **步骤 6 — 交付 + `opsx:archive` + 落盘**：提交与建 tag 按 delivery-workflow 第 6 / 7 节；fountain 自身的升版（各 `cjpm.toml` + `f_verdef/src/FountainVersion.cj`）与发布文档同步按仓库既有发布流程；执行 `opsx:archive` 归档；最后用最终版**覆盖更新相应模块的 `doc/spec/<变更名>/`**（四件套全量）。仓库里可能有其他会话的并行工作线（`.worktrees/` 工作树与分支）——只操作自己的，不 prune、不删除任何工作树与分支。
 
 ## 前置与依赖
 

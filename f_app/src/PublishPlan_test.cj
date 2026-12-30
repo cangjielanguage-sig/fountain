@@ -74,9 +74,9 @@ diff --git a/f_data/cjpm.toml b/f_data/cjpm.toml
         @Assert(!isVersionOnlyDiff(withDepChange))
 
         let versionApiChange = '''
-diff --git a/f_version/src/FountainVersion.cj b/f_version/src/FountainVersion.cj
---- a/f_version/src/FountainVersion.cj
-+++ b/f_version/src/FountainVersion.cj
+diff --git a/f_verdef/src/FountainVersion.cj b/f_verdef/src/FountainVersion.cj
+--- a/f_verdef/src/FountainVersion.cj
++++ b/f_verdef/src/FountainVersion.cj
 @@ -20 +20 @@
 -public const Version = "1.3.2030"
 +public const Version = "1.3.2031"
@@ -86,7 +86,7 @@ diff --git a/f_version/src/FountainVersion.cj b/f_version/src/FountainVersion.cj
 
     @TestCase
     public func mapsChangedFilesToModules(): Unit {
-        let modules = HashSet<String>(['f_data', 'f_app', 'f_version', 'fountain'])
+        let modules = HashSet<String>(['f_data', 'f_app', 'f_verdef', 'fountain'])
         let files = [
             'f_data/src/DataJson.cj',
             'f_data/README.md',
@@ -106,7 +106,7 @@ diff --git a/f_version/src/FountainVersion.cj b/f_version/src/FountainVersion.cj
         @Assert(changed.contains('f_data'))
         @Assert(changed.contains('fountain'))
         @Assert(!changed.contains('f_app'))
-        @Assert(!changed.contains('f_version'))
+        @Assert(!changed.contains('f_verdef'))
     }
 
     @TestCase

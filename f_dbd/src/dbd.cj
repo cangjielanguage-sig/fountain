@@ -15,7 +15,7 @@ limitations under the License.
 */
 package fountain::f_dbd
 
-import fountain::f_version.FountainVersion
+import fountain::f_verdef.FountainVersion
 
 /**
  * f_dbd 根包：驱动注册入口、版本信息与公开重导出（设计 §2）。

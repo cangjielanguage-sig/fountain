@@ -20,7 +20,7 @@ import std.database.sql.*
 import std.sync.Mutex
 import fountain::f_data.ToData
 import fountain::f_protocol.default.Message
-import fountain::f_version.FountainVersion
+import fountain::f_verdef.FountainVersion
 import fountain::f_dbd.common.DbdErrorCode
 import fountain::f_dbd.common.{QueryResultClosePayload, QueryResultImpl}
 import fountain::f_dbd.exception.DbdException

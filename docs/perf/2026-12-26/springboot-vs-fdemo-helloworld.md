@@ -205,7 +205,7 @@ public class HellowordController {
 为排除 fdemo 的 boot/模块/配置干扰，另建了最小 workspace `.autocode/perf/clean-workspace`（`fboot workspace` + `fboot module boot/hello`）：
 
 - `hello/src/controller/HelloController.cj`：只声明 `@Controller` + `@GetMapping[path: "/helloworld", produces: 'text/plain']`，方法体仅 `return "helloworld"`；
-- 依赖 `fountain::f_base`、`fountain::f_version`、`fountain::f_mvc`（本地 path）；
+- 依赖 `fountain::f_base`、`fountain::f_verdef`、`fountain::f_mvc`（本地 path）；
 - 构建：workspace 编译选项 `-O2 --dy-std -Woff unused --experimental --enable-local-mode`，`[target.x86_64-unknown-linux-gnu]` 为 `-O2 --lto=full --dy-std -Woff unused -ldl`；运行日志级别 ERROR，端口 8080，仅加载 `hello.controller`；
 - 压测与主报告完全同规程：wrk `-c N -d10s --latency`，每档预热 2s + 3 轮 × 10s 取中位数，发送 `Accept: text/plain`（该端点未声明 `consumes`，带 `Content-Type: application/x-www-form-urlencoded` 会返回 415，故不带该头）。
 - 注意：`/tmp/fountain-clean` 为迁到 WSL 本机 ext4 的源码副本用于快速编译（仓库内 `.autocode/perf/clean-workspace` 为同源 workspace）；仍需 7.2 的 `compat.patch`。

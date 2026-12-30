@@ -50,6 +50,7 @@ public class WorkspaceCommand <: SubCommand {
 .replace('[dependencies]', '''
 [dependencies]
   "fountain::f_base" = "${FVersion}"
+  "fountain::f_verdef" = "${FVersion}"
   "fountain::f_version" = "${FVersion}"'''
 ) + '''
 

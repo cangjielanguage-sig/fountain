@@ -82,7 +82,7 @@ After installing `fboot`, you can run `fboot workspace` to initialize the curren
 Any module the project needs is added to the cjpm.toml in the project root directory. Take `f_base` as an example:
 ```bash
 fboot workspace <workspace_name> # Omit <workspace_name> to create a workspace at the current working path, which must then be empty
-# Automatically adds the dependencies fountain::f_base and fountain::f_version with version 1.0.0
+# Automatically adds the dependencies fountain::f_base, fountain::f_verdef and fountain::f_version with version 1.0.0
 # The automatically added dependencies match the fboot version
 # Automatically adds the stdx dependencies; define the environment variable CANGNJIE_STDX_DYNAMIC_PATH yourself
 cd <workspace_name>
@@ -93,6 +93,7 @@ fboot help # Display the other features of fboot
 [dependencies]
 # Make a.b.c the same as `fboot version`
 "fountain::f_base" = "a.b.c" 
+"fountain::f_verdef" = "a.b.c"
 "fountain::f_version" = "a.b.c"
 ```
 
@@ -379,9 +380,15 @@ You can also use the same-named APIs of this module through the `fountain::fount
 
 **See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_util/README_en.md>
 
-### `fountain::f_version`
+### `fountain::f_verdef`
 Version information of the application and fountain, and the application BANNER
 You can also use the same-named APIs of this module through the `fountain::fountain.version` package.
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_verdef/README_en.md>
+
+### `fountain::f_version`
+
+Extract the application name, version and startup banner at compile time and write them to `f_verdef.AppVersion` during module initialization through the `@ExtractAppVersion` protected macro (depends on `f_verdef`)
 
 **See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_version/README_en.md>
 

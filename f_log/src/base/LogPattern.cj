@@ -21,7 +21,7 @@ import std.time.DateTime
 import stdx.log.{LogLevel, LogWriter}
 import fountain::f_base.*
 import fountain::f_log.output.LineBuffer
-import fountain::f_version.*
+import fountain::f_verdef.*
 
 public class LogPattern <: LogPart & Hashable & Equatable<LogPattern> {
     private static let appLogPart = AppLogPart()

@@ -28,7 +28,7 @@ import fountain::f_util.TextTemplate
  * 函数logLevelEnabled和各种日志级别的Enabled属性，不必在应用代码中显式调用，本日志框架记录日志前已做过判断
  */
 public abstract class Logger <: StdLogger {
-    public mut prop level: LogLevel
+    private var level_: LogLevel = LogLevel.OFF
     protected var fastLevels = false
     protected var fastTrace = false
     protected var fastDebug = false
@@ -36,42 +36,40 @@ public abstract class Logger <: StdLogger {
     protected var fastWarn = false
     protected var fastError = false
     protected var fastFatal = false
+
+    public init(level: LogLevel){
+        level_ = level
+        fastTrace = level_ <= LogLevel.TRACE
+        fastDebug = level_ <= LogLevel.DEBUG
+        fastInfo = level_ <= LogLevel.INFO
+        fastWarn = level_ <= LogLevel.WARN
+        fastError = level_ <= LogLevel.ERROR
+        fastFatal = level_ <= LogLevel.FATAL
+        fastLevels = fastTrace || fastDebug || fastInfo || fastWarn || fastError || fastFatal
+    }
+    
+    public mut prop level: LogLevel {
+        get() {
+            level_
+        }
+        set(value) {
+            level_ = value
+        }
+    }
+
     public open func logLevelEnabled(level: LogLevel): Bool {
-        enabled(level)
+        fastLevels && level_ <= level
     }
 
     protected func append(level: LogLevel, message: () -> String, ex: ?Exception): Unit
     protected func append(level: LogLevel, message: () -> String): Unit {
-        if (!logLevelEnabled(level)) {
-            return
+        if (logLevelEnabled(level)) {
+            append(level, message, None<Exception>)
         }
-        append(level, message, None<Exception>)
     }
     protected func append(level: LogLevel, message: String): Unit {
-        if (fastLevels) {
-            if (!fastEnabled(level)) {
-                return
-            }
-        } else if (!logLevelEnabled(level)) {
-            return
-        }
-        appendString(level, message, None<Exception>)
-    }
-    private func fastEnabled(level: LogLevel): Bool {
-        if (level == LogLevel.DEBUG) {
-            fastDebug
-        } else if (level == LogLevel.INFO) {
-            fastInfo
-        } else if (level == LogLevel.WARN) {
-            fastWarn
-        } else if (level == LogLevel.ERROR) {
-            fastError
-        } else if (level == LogLevel.TRACE) {
-            fastTrace
-        } else if (level == LogLevel.FATAL) {
-            fastFatal
-        } else {
-            logLevelEnabled(level)
+        if (logLevelEnabled(level)) {
+            appendString(level, message, None<Exception>)
         }
     }
 

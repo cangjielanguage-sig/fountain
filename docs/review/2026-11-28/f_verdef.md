@@ -1,7 +1,7 @@
-# f_version 模块审查报告
+# f_verdef 模块审查报告
 
 - **审查日期**：2026-11-28
-- **模块路径**：`f_version`（2 个源文件 + 2 个文档，共 4 个文件）
+- **模块路径**：`f_verdef`（2 个源文件 + 2 个文档，共 4 个文件）
 - **基线**：工作区快照（sts/1.3.x，未对照远端目标分支；无 diff，全部问题记「存量」）
 - **审查重点**：正确性、死代码、重复逻辑、空实现、并发安全、存量 BUG、README 覆盖率
 - **报告版本**：v1
@@ -10,27 +10,27 @@
 
 ### [一般][存量] README 指认的发布命令不会改写 `Version`，版本号的两处真相在下次发版时会漂移
 
-- **位置**：`f_version/README.md:17`（`README_en.md:17`；同段代码示例与注释在 `README.md:12-14` / `README_en.md:12-14`）
-- **来源**：存量（快照模式无基线）。`git blame -L 12,17 -- f_version/README.md`：该句由 `2623bbfff2 2026-10-06` 写入，示例注释由 `4be871f2fd 2026-10-02` 起未改；此后从 1.3.9 到 1.3.2021 的十余次 `chore(release)` 只改 `f_version/src/FountainVersion.cj`（最近 `06ebb90ebf 2026-11-24`），`README.md` 最后一次修改停在 `2623bbfff2`，`README_en.md` 于 `b2d31d5cb 2026-10-07` 新增时照抄了同一句，版本示例从未随发版回改。
+- **位置**：`f_verdef/README.md:17`（`README_en.md:17`；同段代码示例与注释在 `README.md:12-14` / `README_en.md:12-14`）
+- **来源**：存量（快照模式无基线）。`git blame -L 12,17 -- f_verdef/README.md`：该句由 `2623bbfff2 2026-10-06` 写入，示例注释由 `4be871f2fd 2026-10-02` 起未改；此后从 1.3.9 到 1.3.2021 的十余次 `chore(release)` 只改 `f_verdef/src/FountainVersion.cj`（最近 `06ebb90ebf 2026-11-24`），`README.md` 最后一次修改停在 `2623bbfff2`，`README_en.md` 于 `b2d31d5cb 2026-10-07` 新增时照抄了同一句，版本示例从未随发版回改。
 - **判据**：review-checklist §13（文档与实现不符）+ §14.1（承诺的发布行为不存在）
-- **证据**：静态确定 —— 当前源码 `f_version/src/FountainVersion.cj:21-22` 已不存在 `fountain(x.y.z)` 字面量，`FountainVersion` 是由 `"fountain(" + Version + ")"` 拼接出来的常量。两个被点名的工具都只匹配字面量：
+- **证据**：静态确定 —— 当前源码 `f_verdef/src/FountainVersion.cj:21-22` 已不存在 `fountain(x.y.z)` 字面量，`FountainVersion` 是由 `"fountain(" + Version + ")"` 拼接出来的常量。两个被点名的工具都只匹配字面量：
   - `fboot version`：`f_app/src/App.cj:398-401`，`Regex('fountain\((\d+\.)+\d+\)')` 与 `Regex('release-(\d+\.)+\d+')` 对当前文件均无匹配，`Version` 常量不被触碰；
   - `cangjie.sh`：`cangjie.sh:126`（`cangjie-hmos.sh:137` 同）的 `sed -E "s/fountain\([0-9]+\.[0-9]+\.[0-9]+\)/fountain($1)/g"` 同样只认 `fountain(...)` 字面量，对当前文件是空操作。
   仓内唯一会改写 `Version` 的是 `fboot pub`：`f_app/src/PublishCommand.cj:56-60` 用 `\d+\.\d+\.\d+` 对整文件替换，README 未提。
-- **描述**：按 README 的指引执行 `fboot version 1.3.2022` 时，`f_app/src/App.cj:82-115` 会先递归把所有 `cjpm.toml` 的 `version` 改成新值并在 `:117-165` `git commit` / `git push`，而 `f_version/src/FountainVersion.cj:21-22` 仍是 `1.3.2021`。结果是「所有模块 cjpm.toml 是新版本、`f_version` 的 `Version` / `FountainVersion` 是旧版本」的漂移，直接违反 `fountain-baseline.md §1`（模块 version 必须与 fountain 版本对齐）。下游 `skills/fountain-add-dependency/scripts/fountain_lookup.py:76,131-134` 正是从 `Version` 常量解析依赖版本，漂移后会按旧版本号生成 `"fountain::f_*"` 依赖，拉到旧制品。
+- **描述**：按 README 的指引执行 `fboot version 1.3.2022` 时，`f_app/src/App.cj:82-115` 会先递归把所有 `cjpm.toml` 的 `version` 改成新值并在 `:117-165` `git commit` / `git push`，而 `f_verdef/src/FountainVersion.cj:21-22` 仍是 `1.3.2021`。结果是「所有模块 cjpm.toml 是新版本、`f_verdef` 的 `Version` / `FountainVersion` 是旧版本」的漂移，直接违反 `fountain-baseline.md §1`（模块 version 必须与 fountain 版本对齐）。下游 `skills/fountain-add-dependency/scripts/fountain_lookup.py:76,131-134` 正是从 `Version` 常量解析依赖版本，漂移后会按旧版本号生成 `"fountain::f_*"` 依赖，拉到旧制品。
 - **建议**：二选一，并中英同步：
   1. 改工具：`replaceVersion` 除 `fountain(...)` 外再改写 `Version = "..."`（更简单的做法是让 `Version` 成为唯一写入点，`FountainVersion` 保持派生）；
   2. 改文档：把 `fboot version x.y.z` / `cangjie.sh` 换成实际生效的 `fboot pub x.y.z`，并写明它同时改 `cjpm.toml` 与 `Version`。
 
 ### [一般][存量] `AppVersion` 用三个无同步的静态可变字段发布，`set` 无幂等也无「已设置」信号，读取方缓存后不会跟随
 
-- **位置**：`f_version/src/AppVersion.cj:19-27`（共享路径的另一端在范围外：`f_log/src/base/LogPattern.cj:167,174`，由同文件 `:27-28` 的静态成员构造）
-- **来源**：存量（`git blame -L 18,27 -- f_version/src/AppVersion.cj` → `4be871f2fd 2026-10-02`，纯换行符 / 包名迁移，逻辑未变；快照模式无基线）
+- **位置**：`f_verdef/src/AppVersion.cj:19-27`（共享路径的另一端在范围外：`f_log/src/base/LogPattern.cj:167,174`，由同文件 `:27-28` 的静态成员构造）
+- **来源**：存量（`git blame -L 18,27 -- f_verdef/src/AppVersion.cj` → `4be871f2fd 2026-10-02`，纯换行符 / 包名迁移，逻辑未变；快照模式无基线）
 - **判据**：review-checklist §12.1（共享可变状态无保护、发布 / 可见性）+ §11（契约与实现不符）
 - **证据**：静态确定 —— `set`（`AppVersion.cj:23-27`）对 `banner_` / `name_` / `version_` 三个 `static var` 逐条赋值，无锁、无原子引用替换、无「已设置」标志，重复调用直接覆盖；「进程内只应调用一次」只写在 README，代码不校验。读取方会缓存：`AppLogPart` / `AppVersionLogPart` 在构造时把 `AppVersion.name` / `.version` 存入 `private let`（`f_log/src/base/LogPattern.cj:167,174`），而这两个对象是 `LogPattern` 的静态成员（`:27-28`）。
   待确认 —— `f_log` 包初始化与 `fboot build` 生成的 `<app>_stAtIc__` 模块初始化（`f_app/src/App.cj:408-413`，顶层 `private let _ = AppVersion.set(...)`）的先后顺序；这决定正常启动下 `%app` / `%appver` 是否为空。
 - **描述**：三种后果，触发条件不同：
-  1. 若 `f_log` 的静态 `LogPattern` 先于生成模块初始化，`%app` / `%appver` 会整进程保持空串，与 `f_version/README.md:36`「`%app`、`%appver` 就是从这三个属性取值」的承诺不符；
+  1. 若 `f_log` 的静态 `LogPattern` 先于生成模块初始化，`%app` / `%appver` 会整进程保持空串，与 `f_verdef/README.md:36`「`%app`、`%appver` 就是从这三个属性取值」的承诺不符；
   2. 任何运行期二次 `set` 都只影响之后新建的读取对象，已缓存的日志部件与 `f_app` 已打印的启动行不会更新，属静默部分生效；
   3. 并发 `set` 与 `banner` / `name` / `version` 读取之间没有 happens-before 保障，可能读到「新 name + 旧 version」的组合（三个字段不是一次原子发布）。
   当前仓内唯一调用点是生成模块的包初始化，未发现运行期二次调用，因此不是现网故障；但契约对调用时机、线程与重复调用没有任何约束，模块也无法向调用方暴露「已设置」。
@@ -38,10 +38,10 @@
 
 ### [轻微][存量] README 示例版本仍是 `1.3.7`，且通篇按三段式 `x.y.z` 描述四段版本 `1.3.2021`
 
-- **位置**：`f_version/README.md:13`（`README_en.md:13`），相关叙述在 `README.md:17` / `README_en.md:17`
-- **来源**：存量（`git blame -L 13,13 -- f_version/README.md` → `2623bbfff2 2026-10-06`；`FountainVersion.cj:21` 由 `06ebb90ebf 2026-11-24` 更新为 `1.3.2021`）
+- **位置**：`f_verdef/README.md:13`（`README_en.md:13`），相关叙述在 `README.md:17` / `README_en.md:17`
+- **来源**：存量（`git blame -L 13,13 -- f_verdef/README.md` → `2623bbfff2 2026-10-06`；`FountainVersion.cj:21` 由 `06ebb90ebf 2026-11-24` 更新为 `1.3.2021`）
 - **判据**：review-checklist §13（文档过期：示例值 / 版本形态与实现不一致）
-- **证据**：静态确定 —— `f_version/cjpm.toml:6` 与 `f_version/src/FountainVersion.cj:21` 都是 `1.3.2021`；README 示例写 `public const Version = "1.3.7"`，正文又用 `fboot version x.y.z` 的三段式口径。
+- **证据**：静态确定 —— `f_verdef/cjpm.toml:6` 与 `f_verdef/src/FountainVersion.cj:21` 都是 `1.3.2021`；README 示例写 `public const Version = "1.3.7"`，正文又用 `fboot version x.y.z` 的三段式口径。
 - **描述**：读者会以为版本恒为三段，照抄示例会写成 `1.3.2022` 这类形式，与本仓库现有的 `1.3.2021` 及 `release-1.3.2021` 标签形态不一致；示例值过期也会让人误判当前版本。
 - **建议**：示例改成 `public const Version = "1.3.2021"`（或写 `<当前版本>`），并把 `fboot version x.y.z` 改成实际接受的写法；若四段（`1.3.<build>`）是有意约定，在 README 里明确说明。中英同步。
 
@@ -63,10 +63,10 @@
 
 | # | 文件 | 类型 | 已读 | 说明 |
 | --- | --- | --- | --- | --- |
-| 1 | `f_version/README.md` | .md | ✅ | 结构完整、覆盖全部 public 符号；发布命令与版本示例过期，见发现 #1 / #3 |
-| 2 | `f_version/README_en.md` | .md | ✅ | 与中文版逐段对齐（45 行对 45 行），同 #1 / #3 |
-| 3 | `f_version/src/AppVersion.cj` | .cj | ✅ | 版权头在 `package` 之前；静态可变状态契约缺失，见发现 #2；`private init` 为全仓静态命名空间惯例，非死代码 |
-| 4 | `f_version/src/FountainVersion.cj` | .cj | ✅ | 版权头规范、`import std.time.MonoTime` 已使用；常量派生关系正确，见发现 #1 / #3 |
+| 1 | `f_verdef/README.md` | .md | ✅ | 结构完整、覆盖全部 public 符号；发布命令与版本示例过期，见发现 #1 / #3 |
+| 2 | `f_verdef/README_en.md` | .md | ✅ | 与中文版逐段对齐（45 行对 45 行），同 #1 / #3 |
+| 3 | `f_verdef/src/AppVersion.cj` | .cj | ✅ | 版权头在 `package` 之前；静态可变状态契约缺失，见发现 #2；`private init` 为全仓静态命名空间惯例，非死代码 |
+| 4 | `f_verdef/src/FountainVersion.cj` | .cj | ✅ | 版权头规范、`import std.time.MonoTime` 已使用；常量派生关系正确，见发现 #1 / #3 |
 
 合计：`.cj` 2 个 / `.md` 2 个 / 共 4 个，全部读完。
 
@@ -110,7 +110,7 @@
 
 风险集中在「单一真相」两处，都不在运行时计算逻辑里：
 
-1. **发布链路（发现 #1，建议排期）**：README 把 `Version` 的写入归给 `fboot version` 与 `cangjie.sh`，但这两个工具只替换 `fountain(x.y.z)` 字面量，而源码早已改成拼接形式；下次按文档发版会得到「cjpm.toml 已升级、f_version 版本未变」的漂移，进而让 `fountain_lookup.py` 按旧版本解析依赖。这是本模块唯一会实际咬人的问题，修法很小（改一句正则或改文档口径）。
+1. **发布链路（发现 #1，建议排期）**：README 把 `Version` 的写入归给 `fboot version` 与 `cangjie.sh`，但这两个工具只替换 `fountain(x.y.z)` 字面量，而源码早已改成拼接形式；下次按文档发版会得到「cjpm.toml 已升级、f_verdef 版本未变」的漂移，进而让 `fountain_lookup.py` 按旧版本解析依赖。这是本模块唯一会实际咬人的问题，修法很小（改一句正则或改文档口径）。
 2. **状态发布（发现 #2，建议与 f_log 一起改）**：`AppVersion` 是三个无同步的静态可变字段，`set` 不校验重复调用，读取方（`f_log` 的 `LogPart`）在构造时快照；正常启动下 `%app` 是否有值取决于包初始化顺序，且运行期二次 `set` 会静默只生效一半。用「一次性不可变快照 + 已设置标志」即可收口，代价极低。
 
 示例版本号过期（发现 #3）属文档维护，随手改即可。综合看：无阻塞级缺陷，代码质量良好；建议下次发版前先修 #1，避免版本漂移进入发布提交。

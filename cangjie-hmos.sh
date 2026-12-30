@@ -134,7 +134,7 @@ cj(){
     cd $CJPM_INSTALL
     ;;
   publish)
-    sed -E "s/fountain\([0-9]+\.[0-9]+\.[0-9]+\)/fountain($1)/g" ./f_version/src/FountainVersion.cj
+    sed -E "s/fountain\([0-9]+\.[0-9]+\.[0-9]+\)/fountain($1)/g" ./f_verdef/src/FountainVersion.cj
     fboot pub $1
     git add .
     git commit -m"升级版本：$1"

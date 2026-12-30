@@ -32,16 +32,18 @@ public class LoggerWrapper <: AbstractLogger {
     }
     private func updateLevels(): Unit {
         let f = facade.load()
-        fastLevels = true
         fastTrace = f.logLevelEnabled(LogLevel.TRACE)
         fastDebug = f.logLevelEnabled(LogLevel.DEBUG)
         fastInfo = f.logLevelEnabled(LogLevel.INFO)
         fastWarn = f.logLevelEnabled(LogLevel.WARN)
         fastError = f.logLevelEnabled(LogLevel.ERROR)
         fastFatal = f.logLevelEnabled(LogLevel.FATAL)
+        fastLevels = fastTrace || fastDebug || fastInfo || fastWarn || fastError || fastFatal
     }
     public func logLevelEnabled(level: LogLevel): Bool {
-        if (level == LogLevel.DEBUG) {
+        if (!fastLevels) {
+            false
+        } else if (level == LogLevel.DEBUG) {
             fastDebug
         } else if (level == LogLevel.INFO) {
             fastInfo
@@ -54,7 +56,7 @@ public class LoggerWrapper <: AbstractLogger {
         } else if (level == LogLevel.FATAL) {
             fastFatal
         } else {
-            facade.load().logLevelEnabled(level)
+            false
         }
     }
 

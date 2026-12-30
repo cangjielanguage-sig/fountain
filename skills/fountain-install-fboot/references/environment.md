@@ -26,7 +26,7 @@ wsl -d Ubuntu-24.04 bash -lc "<命令>"
 | 中心仓缓存（CJPM_CONFIG） | `/mnt/d/docs/work/cangjie/repository` |
 | stdx 动态库 | 以 `$CANGJIE_STDX_DYNAMIC_PATH` 为准（参照 `linux_x86_64_cjnative/dynamic/stdx` 布局） |
 
-版本号是活的：依赖要用的版本以 `f_version/src/FountainVersion.cj` 的 `Version` 或 `fboot version` 现场读取为准。
+版本号是活的：依赖要用的版本以 `f_verdef/src/FountainVersion.cj` 的 `Version` 或 `fboot version` 现场读取为准。
 
 ### 2.1 本机没有 fountain 源码时（文档副本 + 按版本切换）
 

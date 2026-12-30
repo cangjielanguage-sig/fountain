@@ -1,7 +1,7 @@
 # fountain::f_app API 参考
 
-> 本文档基于 `f_app` 模块当前源码整理：版本以 `f_app/cjpm.toml` 为准（当前 `1.3.7`，与 `f_version/src/FountainVersion.cj` 同步），输出类型 `dynamic`。
-> 依赖包：`f_base`、`f_concurrent`、`f_data`、`f_log`、`f_random`、`f_version`，以及 `std.env` / `std.fs` / `std.process` / `std.regex` / `std.random` / `stdx.net.http` / `stdx.net.tls`（`pub` 查询制品仓库与随机串使用）。
+> 本文档基于 `f_app` 模块当前源码整理：版本以 `f_app/cjpm.toml` 为准（当前 `1.3.7`，与 `f_verdef/src/FountainVersion.cj` 同步），输出类型 `dynamic`。
+> 依赖包：`f_base`、`f_concurrent`、`f_data`、`f_log`、`f_random`、`f_verdef`，以及 `std.env` / `std.fs` / `std.process` / `std.regex` / `std.random` / `stdx.net.http` / `stdx.net.tls`（`pub` 查询制品仓库与随机串使用）。
 > 全部类型都在唯一包 `fountain::f_app` 下（没有 `f_app.SubCommand` 这样的子包）。
 
 ## 目录
@@ -63,7 +63,7 @@ main(args: Array<String>): Int64 {
 应用名与横幅：
 
 * 应用名取 `name` 参数；未指定时按加载路径（`confirmTargetPath(args)` 的结果）推断——路径以 `/target/release` 结尾取项目目录名、以 `/release` 结尾取上一级目录名、否则取路径自身的目录名。
-* `run` 启动时打印 `AppVersion.banner` + `'<应用名>(<版本>) started by <fountain 版本> in <耗时>'`；若当前目录存在非空的 `banner.txt`，`build` 阶段会把它作为 `AppVersion` 的横幅（见 3.6）。
+* `run` 启动时打印 `AppVersion.banner` + `'<应用名>(<版本>) started by <fountain 版本> in <耗时>'`；若项目根存在非空的 `banner.txt`，`f_version` 模块的保护宏 `@ExtractAppVersion` 会在编译期把它作为 `AppVersion` 的横幅（见 3.6）。
 
 ## 3. 内置子命令参考
 
@@ -73,7 +73,7 @@ main(args: Array<String>): Int64 {
 | `shutdown` | `fboot shutdown <PID>` | `findProcess(pid).terminate()` 并轮询等待进程退出；被终止进程的 `atExit` 回调（各模块注册的收尾逻辑）随进程退出执行 |
 | `restart` | `fboot restart <PID> [PATH] --dylibPattern=<正则>` | 先 `shutdown` 再 `run` |
 | `module` | `fboot module [name]` | 在 `name` 目录（缺省当前目录）执行 `cjpm init --type=dynamic`；若目标目录是当前目录或当前目录的一层子目录，会把模块名加入**上一层目录**的 `cjpm.toml` `members`（该 `cjpm.toml` 必须已存在）；随后写入 `src/<模块名>.cj`（内容 `package <模块名>`） |
-| `workspace` | `fboot workspace [dir]` | 在 `dir`（缺省当前目录）执行 `cjpm init --workspace`，并重写其 `cjpm.toml`：`[workspace] version = "1.0.0"`（固定值）、`f_base` / `f_version` 依赖取当前fboot的版本、把空的 `compile-option` 换成 `--dy-std -Woff all --experimental --enable-local-mode --mock=off`，并补齐各平台 target 与 `path-option` 配置 |
+| `workspace` | `fboot workspace [dir]` | 在 `dir`（缺省当前目录）执行 `cjpm init --workspace`，并重写其 `cjpm.toml`：`[workspace] version = "1.0.0"`（固定值）、`f_base` / `f_verdef` / `f_version` 依赖取当前fboot的版本、把空的 `compile-option` 换成 `--dy-std -Woff all --experimental --enable-local-mode --mock=off`，并补齐各平台 target 与 `path-option` 配置 |
 | `cleanUpdate` | `fboot cleanUpdate [PATH]` | 打印命令后依次执行 `cjpm clean --target-dir=<...>`、删除 `cjpm.lock`、`cjpm update` |
 | `build` | `fboot build [PATH] [args...]` | 见 3.6 |
 | `test` | `fboot test [PATH] [args...] --dylibPattern=<正则>` | 用 `PATH/test/cjpm.toml` 覆盖 `PATH/cjpm.toml`，先 `build` 再用 `run` 启动；缺少 `--dylibPattern` 时抛 `BootException("arg --dylibPattern='...' in command line is required")` |
@@ -88,15 +88,15 @@ main(args: Array<String>): Int64 {
 
 * `[PATH]` 必须是 `build` 后的第一个参数且只能是路径本身；缺省为当前目录。
 * 其余参数分两类：`--key=value` 形式会被转成传给 `cjpm build` 子进程的**环境变量**（与当前进程环境合并后传入），其它参数原样作为 `cjpm build` 的命令行参数。
-* 构建前会在项目目录下临时生成版本模块 `<模块名>_stAtIc__`（模块名中的 `.`、`-` 替换为 `_`）：写入 `src/<模块名>_AppVersion.cj`，内容为 `AppVersion.set(<banner>, <name>, <version>)`，并把该模块临时加进 workspace 的 `members`；进程退出（`atExit`）时恢复原 `cjpm.toml` 并删除该临时模块。
+* 构建过程不再生成临时版本模块、不改写 `cjpm.toml`、不执行 `cjpm init`，也不注册临时目录清理：应用依赖的 `fountain::f_version` 模块在编译期由保护宏 `@ExtractAppVersion` 读取项目根 `cjpm.toml` 的 `name`/`version` 与 `banner.txt`，展开为 `AppVersion.set(...)` 初始化调用（见 `f_version` 模块 README）。
 * 最终执行的是 `cjpm build --target-dir=<targetDir> <其它参数>`（`targetDir` 由 `PATH` 与工作目录推导）。
 
 ### 3.7 `version` 细节
 
 仅用于管理 fountain 自身（要求可免密操作 git）：
 
-* `fboot version`：打印 `FountainVersion`（`f_version` 模块）。
-* `fboot version x.y.z [msg] [tag [tagmsg]]`：`git pull` → 递归改写工作目录下所有 `cjpm.toml` 的 `version` 为 `x.y.z`，同时把 `cjc-version` 更新为 `cjc -v` 报出的版本 → 若工作目录属于 `fountain` / `fboot` 项目，替换 `f_version/src/FountainVersion.cj` 中的 `fountain(x.y.z)` 与 `release-x.y.z` → `git add .` → `git commit`（`msg` 缺省时为 `Some codes were changed, version: x.y.z`）→ 只要出现 `tag` 参数就执行 `git tag -a release-x.y.z -m <提交信息>`（额外的 `tagmsg` 只会被拼成附加行，用户给的 `tagmsg` 实际未被直接使用）→ `git push` 与 `git push origin release-x.y.z`。
+* `fboot version`：打印 `FountainVersion`（`f_verdef` 模块）。
+* `fboot version x.y.z [msg] [tag [tagmsg]]`：`git pull` → 递归改写工作目录下所有 `cjpm.toml` 的 `version` 为 `x.y.z`，同时把 `cjc-version` 更新为 `cjc -v` 报出的版本 → 若工作目录属于 `fountain` / `fboot` 项目，替换 `f_verdef/src/FountainVersion.cj` 中的 `fountain(x.y.z)` 与 `release-x.y.z` → `git add .` → `git commit`（`msg` 缺省时为 `Some codes were changed, version: x.y.z`）→ 只要出现 `tag` 参数就执行 `git tag -a release-x.y.z -m <提交信息>`（额外的 `tagmsg` 只会被拼成附加行，用户给的 `tagmsg` 实际未被直接使用）→ `git push` 与 `git push origin release-x.y.z`。
 * 版本号必须是三段数字（正则 `^\d+\.\d+\.\d+$`），不匹配时只打印提示，不执行任何操作。
 
 ## 4. 自定义子命令
@@ -214,7 +214,7 @@ public struct InitializerCollection {
 * `App.run()` 对每个提供器调用 `provider()` 取得实例，再 `spawn` 其 `start()`；主线程随后进入永久阻塞。`start()` 是否阻塞由各模块自行决定。
 * 需要自定义扩展的宿主（如 fdbm）可以自行调用 `initialize()`，遍历返回的 `ArrayList<() -> Initializer>`，用模式匹配收集需要的接口实现；fdbm 不调用 `start()`。
 * 其它模块的惯用做法：定义 `<模块名>Initializer <: Initializer`，在 `static init()` 中调用 `InitializerCollection.register(...)`（例如 `f_bean` 的 `BeanInitializer`、`f_mvc` 的 `MVCInitializer`、`f_orm` 的 `ORMInitializer`）。动态库在 `run` 阶段被加载时，这些 `static init()` 会自动执行完成注册，应用代码通常无需手工调用。
-* `f_version` 模块的 `AppVersion`（由 `build` 生成 `<模块名>_stAtIc__` 携带）提供启动横幅与应用版本，属于同一套“加载即生效”的机制。
+* `f_verdef` 模块的 `AppVersion`（由 `f_version` 模块的 `@ExtractAppVersion` 保护宏在其包初始化时调用 `AppVersion.set` 写入）提供启动横幅与应用版本，属于同一套“加载即生效”的机制。
 
 ## 6. `pub`：批量发布模块
 
@@ -278,8 +278,7 @@ fboot pub <x.y.z> [--skip-test] [--skip-lint]
 
 | 符号 | 说明 |
 | --- | --- |
-| `internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> Initializer>)` | 确定目标路径（`confirmTargetPath`）→ 按平台选扩展名（Windows `.dll` / macOS `.dylib` / 其它 `.so`；库搜索路径变量并未实际设置）→ `dynamic` 为真时递归扫描并 `PackageInfo.load` 文件名匹配 `^lib.*(<--dylibPattern 的值>\|.+_stAtIc__).*$` 的库 → 调用 `InitializerCollection.initialize()` → 注册 `ExitCallbacks.toExitGracefully()`。注意 `--dylibPattern` 的提取（`extractPattern`）是「取首个非 `--dylibPattern=` 参数的下一个下标」再切片 ⇒ 只有「正则紧跟第一个位置参数」这种写法可用，缺省 `PATH` 或不带位置参数时会下标越界 |
-| `internal const APP_STATIC_RESOURCE_SUFFIX = '_stAtIc__'` | 版本模块的固定后缀，`build` 阶段生成的 `<模块名>_stAtIc__` 会随主库一起被加载，用于携带 `AppVersion` |
+| `internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> Initializer>)` | 确定目标路径（`confirmTargetPath`）→ 按平台选扩展名（Windows `.dll` / macOS `.dylib` / 其它 `.so`；库搜索路径变量并未实际设置）→ `dynamic` 为真时递归扫描并 `PackageInfo.load` 文件名匹配 `^lib.*(<--dylibPattern 的值>).*$` 的库 → 调用 `InitializerCollection.initialize()` → 注册 `ExitCallbacks.toExitGracefully()`。注意 `--dylibPattern` 的提取（`extractPattern`）是「取首个非 `--dylibPattern=` 参数的下一个下标」再切片 ⇒ 只有「正则紧跟第一个位置参数」这种写法可用，缺省 `PATH` 或不带位置参数时会下标越界 |
 | `internal func confirmTargetPath(args: Array<String>): Path` | 传入的 `args` 已去掉子命令名，`args[0]` 不以 `-` 开头时视为路径（不存在则创建），否则用当前工作目录；返回规范化后的绝对路径 |
 | `internal let log` | `LoggerFactory.getLogger<App>()` |
 | `internal func parseModulesSelection / resolveModulesSelection / allModules` | `.modules` 解析（include/exclude/detention、`.` 映射、缺失文件返回空选择）、include 存在校验与模块选择、工作目录顶层模块发现（含 `cjpm.toml` 的目录；跳过隐藏目录），由 `PublishCommand` 与 `UnitTestCommand` 共用 |

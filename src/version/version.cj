@@ -15,4 +15,4 @@ limitations under the License.
 */
 package fountain::fountain.version
 
-public import fountain::f_version.*
+public import fountain::f_verdef.*

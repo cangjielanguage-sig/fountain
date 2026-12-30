@@ -2,13 +2,13 @@
   cjc-version = "1.2.0"
   name = "f_version"
   organization = "fountain"
-  description = "应用与fountain的版本信息和应用BANNER"
+  description = "编译期提取应用版本信息并初始化AppVersion的动态库模块"
   version = "1.3.2036"
   target-dir = ""
   src-dir = ""
   output-type = "dynamic"
-  compile-option = "--dy-std"
-  override-compile-option = "--dy-std"
+  compile-option = "--dy-std --debug-macro"
+  override-compile-option = "--dy-std --debug-macro"
   link-option = ""
   package-configuration = {}
   category = ["Utility"]
@@ -17,6 +17,9 @@
   exclude = ["cjpm.toml.bak", "cjpm.lock", "target"]
   authors = ["吴京润"]
   repository = "https://gitcode.com/Cangjie-TPC/fountain/tree/master/f_version"
+
+[dependencies]
+  "fountain::f_verdef" = {path = "../f_verdef"}
 
 [target]
 [target.x86_64-unknown-linux-gnu]
@@ -54,6 +57,6 @@
   override-compile-option = "--dy-std -ldl"
 [target.x86_64-linux-ohos.bin-dependencies]
   path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
-  
+
 [profile.build]
   incremental = true

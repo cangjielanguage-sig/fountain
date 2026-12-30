@@ -9,7 +9,7 @@
     1. 仓库内所有 cjpm.toml 的 version 节点 -> version = "x.y.z"
        （默认按值匹配，只替换值正好等于 a.b.c 的节点；
          fdemo/、frpcdemo/ 子树下的 cjpm.toml 不论当前值一律同步，因为它们跟随发布走）
-    2. f_version/src/FountainVersion.cj："a.b.c"  ->  "x.y.z"
+    2. f_verdef/src/FountainVersion.cj："a.b.c"  ->  "x.y.z"
 
 根 README.md / README_en.md 不参与替换：其模块文档链接已改为版本无关形态
 （https://gitcode.com/Cangjie-TPC/fountain/blob/master/<模块>/README.md）。
@@ -27,7 +27,7 @@ VER = re.compile(r"^\d+\.\d+\.\d+$")
 VER_NODE = re.compile(r'^([ \t]*)version = "\d+\.\d+\.\d+"', re.M)
 TAG_VER = re.compile(r"^release-(\d+\.\d+\.\d+)(?:\.(?:alpha|beta))?$")
 FORCE_DIRS = ("fdemo/", "frpcdemo/")
-VERSION_CJ = os.path.join("f_version", "src", "FountainVersion.cj")
+VERSION_CJ = os.path.join("f_verdef", "src", "FountainVersion.cj")
 
 
 def run_git(root, *args):

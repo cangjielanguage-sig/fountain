@@ -156,7 +156,7 @@ public class VersionCommand <: SubCommand {
             return
         }
         if(!version.isEmpty()) {
-            let appPath = fountainPath.join('f_version/src/FountainVersion.cj')
+            let appPath = fountainPath.join('f_verdef/src/FountainVersion.cj')
             var code = entireFileText(appPath)
             code = Regex(#'fountain\((\d+\.)+\d+\)'#).replaceAll(code, 'fountain(${version})')
             code = Regex(#'release-(\d+\.)+\d+'#).replaceAll(code, 'release-${version}')

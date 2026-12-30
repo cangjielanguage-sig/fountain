@@ -107,7 +107,7 @@
 
 ```bash
 # 1) 临时给依赖链加 -O2（仅测量用，勿提交）
-#    f_base f_time f_version f_codec f_data f_exception f_io f_pool f_random f_collection
+#    f_base f_time f_verdef f_codec f_data f_exception f_io f_pool f_random f_collection
 #    f_concurrent f_log f_macros f_regex f_util f_cache f_config f_protocol
 #    compile-option / override-compile-option 追加 " -O2"
 cd f_protocol && rm -rf target && cjpm test --filter '*FrameEncodeBench*' --no-progress

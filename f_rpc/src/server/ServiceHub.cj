@@ -20,7 +20,7 @@ import std.collection.concurrent.ConcurrentHashMap
 import std.env
 import std.fs.{File, exists}
 import std.reflect.*
-import fountain::f_version.*
+import fountain::f_verdef.*
 
 public struct ServiceHub {
     private init(){}
