@@ -63,7 +63,7 @@ The arguments passed to `App.start(args)` look like `--dylibPattern='<dylib_name
 Application name and banner:
 
 * The application name is taken from the `name` argument; when it is not given, it is inferred from the load path (the result of `confirmTargetPath(args)`) —— if the path ends with `/target/release` the project directory name is used, if it ends with `/release` the name of the parent directory is used, otherwise the directory name of the path itself is used.
-* At startup `run` prints `AppVersion.banner` + `'<application name>(<version>) started by <fountain version> in <elapsed time>'`; if a non-empty `banner.txt` exists in the current directory, the `build` stage takes it as the banner of `AppVersion` (see 3.6).
+* At startup `run` prints `AppVersion.banner` + `'<application name>(<version>) started by <fountain version> in <elapsed time>'`; if a non-empty `banner.txt` exists in the project root, the `@ExtractAppVersion` protected macro of the `f_version` module uses it as the banner of `AppVersion` at compile time (see 3.6).
 
 ## 3. Built-in subcommand reference
 
@@ -73,7 +73,7 @@ Application name and banner:
 | `shutdown` | `fboot shutdown <PID>` | `findProcess(pid).terminate()` and poll until the process exits; the `atExit` callbacks of the terminated process (the wrap-up logic registered by the modules) run as the process exits |
 | `restart` | `fboot restart <PID> [PATH] --dylibPattern=<regex>` | `shutdown` first, then `run` |
 | `module` | `fboot module [name]` | Run `cjpm init --type=dynamic` in the `name` directory (the current directory by default); if the target directory is the current directory or a direct subdirectory of it, the module name is added to the `members` of the `cjpm.toml` of the **parent directory** (that `cjpm.toml` must already exist); then `src/<module name>.cj` is written (content `package <module name>`) |
-| `workspace` | `fboot workspace [dir]` | Run `cjpm init --workspace` in `dir` (the current directory by default) and rewrite its `cjpm.toml`: `[workspace] version = "1.0.0"` (a fixed value), the `f_base` / `f_verdef` dependencies take the version of the current fboot, the empty `compile-option` is replaced with `--dy-std -Woff all --experimental --enable-local-mode --mock=off`, and the target and `path-option` configuration for each platform is filled in |
+| `workspace` | `fboot workspace [dir]` | Run `cjpm init --workspace` in `dir` (the current directory by default) and rewrite its `cjpm.toml`: `[workspace] version = "1.0.0"` (a fixed value), the `f_base` / `f_verdef` / `f_version` dependencies take the version of the current fboot, the empty `compile-option` is replaced with `--dy-std -Woff all --experimental --enable-local-mode --mock=off`, and the target and `path-option` configuration for each platform is filled in |
 | `cleanUpdate` | `fboot cleanUpdate [PATH]` | Print the command, then run `cjpm clean --target-dir=<...>`, delete `cjpm.lock`, and run `cjpm update` |
 | `build` | `fboot build [PATH] [args...]` | See 3.6 |
 | `test` | `fboot test [PATH] [args...] --dylibPattern=<regex>` | Overlay `PATH/cjpm.toml` with `PATH/test/cjpm.toml`, `build` first and then start with `run`; when `--dylibPattern` is missing it throws `BootException("arg --dylibPattern='...' in command line is required")` |
@@ -88,7 +88,7 @@ Application name and banner:
 
 * `[PATH]` must be the first argument after `build` and may only be the path itself; the current directory is the default.
 * The remaining arguments fall into two kinds: the `--key=value` form is turned into an **environment variable** passed to the `cjpm build` child process (merged with the current process environment), and the other arguments are passed as command line arguments of `cjpm build` unchanged.
-* Before building, a version module `<module name>_stAtIc__` is generated temporarily in the project directory (`.` and `-` in the module name are replaced with `_`): `src/<module name>_AppVersion.cj` is written with the content `AppVersion.set(<banner>, <name>, <version>)`, and the module is temporarily added to the `members` of the workspace; when the process exits (`atExit`) the original `cjpm.toml` is restored and the temporary module is deleted.
+* The build stage no longer generates a temporary version module, rewrites `cjpm.toml`, runs `cjpm init`, or registers temporary directory cleanup: the `fountain::f_version` module that the application depends on reads `name`/`version` from the project root `cjpm.toml` and `banner.txt` at compile time via the `@ExtractAppVersion` protected macro, expanding to an `AppVersion.set(...)` initialization call (see the `f_version` module README).
 * What is finally executed is `cjpm build --target-dir=<targetDir> <other arguments>` (`targetDir` is derived from `PATH` and the working directory).
 
 ### 3.7 Details of `version`
@@ -218,7 +218,7 @@ Behavior:
 * `App.run()` calls `provider()` for each provider to obtain the instance, then `spawn`s its `start()`; the main thread then blocks forever. Whether `start()` blocks is up to each module.
 * A host that needs custom extensions (for example fdbm) may call `initialize()` itself, iterate the returned `ArrayList<() -> Initializer>`, and pattern-match the required interface implementations; fdbm does not call `start()`.
 * The customary approach of other modules: define `<module name>Initializer <: Initializer` and call `InitializerCollection.register(...)` in `static init()` (for example the `BeanInitializer` of `f_bean`, the `MVCInitializer` of `f_mvc`, the `ORMInitializer` of `f_orm`). When the dynamic libraries are loaded during the `run` stage, these `static init()` functions run automatically to complete registration, and application code usually does not need to call them by hand.
-* The `AppVersion` of the `f_verdef` module (carried by the `<module name>_stAtIc__` generated by `build`) provides the startup banner and the application version, part of the same "effective as soon as it is loaded" mechanism.
+* The `AppVersion` of the `f_verdef` module (written by `AppVersion.set` when the `@ExtractAppVersion` protected macro of the `f_version` module initializes its package) provides the startup banner and the application version, part of the same "effective as soon as it is loaded" mechanism.
 
 ## 6. `pub`: publishing modules in bulk
 
@@ -283,8 +283,7 @@ The following symbols are package-visible (internal) and are listed here to make
 
 | Symbol | Description |
 | --- | --- |
-| `internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> Initializer>)` | Determine the target path (`confirmTargetPath`) → choose the extension by platform (Windows `.dll` / macOS `.dylib` / others `.so`; the library search path variable is not actually set) → when `dynamic` is true, recursively scan and `PackageInfo.load` the libraries whose file names match `^lib.*(<value of --dylibPattern>\|.+_stAtIc__).*$` → call `InitializerCollection.initialize()` → register `ExitCallbacks.toExitGracefully()`. Note that the extraction of `--dylibPattern` (`extractPattern`) is "take the next index after the first non-`--dylibPattern=` argument" and then slice ⇒ only the form "the regex immediately follows the first positional argument" works; omitting `PATH` or giving no positional argument causes an out-of-bounds index |
-| `internal const APP_STATIC_RESOURCE_SUFFIX = '_stAtIc__'` | Fixed suffix of the version module; the `<module name>_stAtIc__` generated during the `build` stage is loaded together with the main library to carry `AppVersion` |
+| `internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> Initializer>)` | Determine the target path (`confirmTargetPath`) → choose the extension by platform (Windows `.dll` / macOS `.dylib` / others `.so`; the library search path variable is not actually set) → when `dynamic` is true, recursively scan and `PackageInfo.load` the libraries whose file names match `^lib.*(<value of --dylibPattern>).*$` → call `InitializerCollection.initialize()` → register `ExitCallbacks.toExitGracefully()`. Note that the extraction of `--dylibPattern` (`extractPattern`) is "take the next index after the first non-`--dylibPattern=` argument" and then slice ⇒ only the form "the regex immediately follows the first positional argument" works; omitting `PATH` or giving no positional argument causes an out-of-bounds index |
 | `internal func confirmTargetPath(args: Array<String>): Path` | The passed `args` no longer include the subcommand name; when `args[0]` does not start with `-` it is taken as the path (created if it does not exist), otherwise the current working directory is used; returns the normalized absolute path |
 | `internal let log` | `LoggerFactory.getLogger<App>()` |
 | `internal func parseModulesSelection / resolveModulesSelection / allModules` | `.modules` parsing (include/exclude/detention, `.` mapping, missing file yields an empty selection), include validation and module selection, and top-level module discovery under the working directory (directories containing `cjpm.toml`; hidden directories skipped); shared by `PublishCommand` and `UnitTestCommand` |

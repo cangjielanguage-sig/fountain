@@ -119,7 +119,7 @@ public class UserServiceImpl <: UserService {
 }
 ```
 
-The server version number comes from `AppVersion.version` in `f_verdef`: at build time fboot generates a `<module name>_stAtIc__` version module, which is loaded before the other dynamic libraries in the startup load phase and calls `AppVersion.set(banner, name, version)` to write the value; `ServiceHub` reads and caches it on first use. A hand-written entry that never calls `AppVersion.set` yields an empty string.
+The server version number comes from `AppVersion.version` in `f_verdef`: the `fountain::f_version` module that the application depends on reads the project `cjpm.toml` and `banner.txt` at compile time through the `@ExtractAppVersion` protected macro and calls `AppVersion.set(banner, name, version)` when the module initializes; `ServiceHub` reads and caches it on first use. A hand-written entry that never calls `AppVersion.set` yields an empty string.
 
 ### 3. Client: generate the stub and call it
 
@@ -405,7 +405,7 @@ public struct ServiceHub {
 }
 ```
 
-- The version number comes from `AppVersion.version` in `f_verdef`: `ServiceHub` reads and caches it as a static value on first use; at application startup the `<module name>_stAtIc__` version module is loaded first and calls `AppVersion.set(banner, name, version)` to write it, and it is an empty string when never set
+- The version number comes from `AppVersion.version` in `f_verdef`: `ServiceHub` reads and caches it as a static value on first use; at application startup the `f_version` module initialization calls `AppVersion.set(banner, name, version)` to write it, and it is an empty string when never set
 - Whether an exact version is used is controlled by the configuration item `rpcServer_exactlyVersion` (`false` by default, keeping only the first two digits)
 - The bean name comes from the `name` attribute of the `@BeanMeta[name='nameOfBean']` annotation (an empty string when unnamed; the IOC has an
   internal default name but does not expose it, so by default it is not specified)
@@ -574,7 +574,7 @@ The logger name is `rpc` (`LoggerFactory.getLogger('rpc')`), and its level can b
 
 | Side | Source of the version | Truncation rule |
 | --- | --- | --- |
-| Server | `AppVersion.version` in `f_verdef` (written at startup by the `<module name>_stAtIc__` version module via `AppVersion.set`) | `rpcServer_exactlyVersion=false` (the default) keeps the first two digits; `true` keeps all |
+| Server | `AppVersion.version` in `f_verdef` (written at startup by `AppVersion.set` during `f_version` module initialization) | `rpcServer_exactlyVersion=false` (the default) keeps the first two digits; `true` keeps all |
 | Client (attribute form) | The `version` attribute of `@RPCStub` (a literal value or a configuration item defined by the client developer) | `exactlyVersion=false` (the default) keeps the first two digits; `true` keeps all; the default is `false`, and it may also be a configuration item defined by the client developer |
 | Client (attributeless form) | The version is fixed to `*` (wildcard) | — |
 
@@ -600,7 +600,7 @@ The implementation is in `f_rpc/src/base/ControllerTraceAspect.cj` (the source c
 1. `@RPCStub` can only implement **instance member functions declared directly by the decorated interface**; it can neither implement properties nor implement functions of parent interfaces
 2. An interface decorated with `@RPCStub` must not take generic parameters, otherwise compilation fails
 3. RPC method argument types must support `ToData` serialization, and the return type must satisfy `DataFields<R>` (decorating it with `@DataAssist` is enough)
-4. The server version comes from `AppVersion.version` in `f_verdef`; the `<module name>_stAtIc__` version module that fboot generates at build time is loaded first at startup and calls `AppVersion.set`, and a hand-written entry that never sets it yields an empty string
+4. The server version comes from `AppVersion.version` in `f_verdef`; the `fountain::f_version` module that the application depends on extracts the version at compile time through the `@ExtractAppVersion` macro and calls `AppVersion.set`, and a hand-written entry that never sets it yields an empty string
 5. `rpcClient_retryCount` is the "number of retries beyond the first attempt": the first call is made even with the default `0`, the test is
    `tried > retryCount`, and once exceeded an `RPCException("retry count exceeded")` is thrown (multiple node failures are aggregated with `addSuppressed`)
 6. The interface definitions of the client and the server must match (the fully qualified interface name, the method name and the fully qualified

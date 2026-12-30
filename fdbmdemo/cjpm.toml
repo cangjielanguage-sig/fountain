@@ -4,6 +4,7 @@
   "fountain::f_dbd" = {path = "../f_dbd"}
   "fountain::f_log" = {path = "../f_log"}
   "fountain::f_verdef" = {path = "../f_verdef"}
+  "fountain::f_version" = {path = "../f_version"}
 
 # fdbm + f_dbd 演示工程：workspace 下的模块一律编译为**动态链接库**，由 fboot 启动（参考 frpcdemo）。
 [workspace]
