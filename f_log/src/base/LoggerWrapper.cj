@@ -24,6 +24,14 @@ import fountain::f_io.DummyOutputStream
 public class LoggerWrapper <: AbstractLogger {
     private var facade: AtomicReference<LoggerAppenderFacade>
 
+    private var fastLevels = false
+    private var fastTrace = false
+    private var fastDebug = false
+    private var fastInfo = false
+    private var fastWarn = false
+    private var fastError = false
+    private var fastFatal = false
+
     public LoggerWrapper(name: String) {
         super(name, LogLevel.ALL, LogPattern.default, DummyOutputStream.THROW_ON_ACCESSING, name)
         this.facade = AtomicReference<LoggerAppenderFacade>(LoggerConfig.createFacade(name))
@@ -32,16 +40,18 @@ public class LoggerWrapper <: AbstractLogger {
     }
     private func updateLevels(): Unit {
         let f = facade.load()
-        fastLevels = true
         fastTrace = f.logLevelEnabled(LogLevel.TRACE)
         fastDebug = f.logLevelEnabled(LogLevel.DEBUG)
         fastInfo = f.logLevelEnabled(LogLevel.INFO)
         fastWarn = f.logLevelEnabled(LogLevel.WARN)
         fastError = f.logLevelEnabled(LogLevel.ERROR)
         fastFatal = f.logLevelEnabled(LogLevel.FATAL)
+        fastLevels = fastTrace || fastDebug || fastInfo || fastWarn || fastError || fastFatal
     }
     public func logLevelEnabled(level: LogLevel): Bool {
-        if (level == LogLevel.DEBUG) {
+        if (!fastLevels) {
+            false
+        } else if (level == LogLevel.DEBUG) {
             fastDebug
         } else if (level == LogLevel.INFO) {
             fastInfo

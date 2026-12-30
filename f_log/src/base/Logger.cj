@@ -29,15 +29,9 @@ import fountain::f_util.TextTemplate
  */
 public abstract class Logger <: StdLogger {
     public mut prop level: LogLevel
-    protected var fastLevels = false
-    protected var fastTrace = false
-    protected var fastDebug = false
-    protected var fastInfo = false
-    protected var fastWarn = false
-    protected var fastError = false
-    protected var fastFatal = false
+
     public open func logLevelEnabled(level: LogLevel): Bool {
-        enabled(level)
+        enabled(level)//enabled 函数仅仅是 this.level <= level
     }
 
     protected func append(level: LogLevel, message: () -> String, ex: ?Exception): Unit
@@ -48,31 +42,10 @@ public abstract class Logger <: StdLogger {
         append(level, message, None<Exception>)
     }
     protected func append(level: LogLevel, message: String): Unit {
-        if (fastLevels) {
-            if (!fastEnabled(level)) {
-                return
-            }
-        } else if (!logLevelEnabled(level)) {
+        if (!logLevelEnabled(level)) {
             return
         }
         appendString(level, message, None<Exception>)
-    }
-    private func fastEnabled(level: LogLevel): Bool {
-        if (level == LogLevel.DEBUG) {
-            fastDebug
-        } else if (level == LogLevel.INFO) {
-            fastInfo
-        } else if (level == LogLevel.WARN) {
-            fastWarn
-        } else if (level == LogLevel.ERROR) {
-            fastError
-        } else if (level == LogLevel.TRACE) {
-            fastTrace
-        } else if (level == LogLevel.FATAL) {
-            fastFatal
-        } else {
-            logLevelEnabled(level)
-        }
     }
 
     /**
