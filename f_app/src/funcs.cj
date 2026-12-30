@@ -113,7 +113,7 @@ internal func load(args: Array<String>, dynamic: Bool): (Path, ArrayList<() -> I
         }
     }
     if(dynamic){
-        load(path, Regex('^lib.*(${extractPattern()}).*$'))
+        load(path, Regex('^lib.*(${extractPattern()}|f_version@fountain).*$'))
     }
     let providers = InitializerCollection.initialize()
     ExitCallbacks.toExitGracefully()
