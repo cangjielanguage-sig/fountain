@@ -293,7 +293,7 @@ func generateProps(decl: ClassDecl, exclusion: HashSet<String>) {
                         assigns.add(parseExpr(quote(this.$(member.identifier) = $(p.identifier))))
                     }
                     let p = funcParams[i]
-                    if (let x: MacroExpandParam <- p) {//TODO: x.macroInputDecl x.toTokens()有BUG，无法完成，等待修复
+                    if (let x: MacroExpandParam <- p) {
                         let mp = extract(x)
                         if(mp.isMemberParam()){
                             gen(mp, x.toTokens())

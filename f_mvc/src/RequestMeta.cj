@@ -534,7 +534,7 @@ public class RequestMeta <: HttpRequestHandler & ToString & Comparable<RequestMe
             if (toThrow) {
                 log.warn{'controller function param ${pname}'}
                 throw MVCException(
-                    'parameter of controller function must be with one and only one Annotation as @RequestBody or @RequestParam or @RequestHeader or @PathVariable or @MultipartFormData')
+                    'parameter ${pname} of controller ${typeInfo} function ${fnName} must be with one and only one Annotation as @RequestBody or @RequestParam or @RequestHeader or @PathVariable or @MultipartFormData')
             }
         }
         let ignoreSecurity = function.findAnnotation<IgnoreSecurity>().isSome()
