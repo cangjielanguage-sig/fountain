@@ -228,6 +228,8 @@ public class GeneralRequest <: ControllerFuncParam {
                             a.name
                         }
                         a.extractValue(n, ctx, pattern, a.default)
+                    } else {
+                        None<String>
                     }
                     if (let Some(v) <- value) {
                         if (let Some(validator) <- field.tryFindAnnotation<Validator>() && !validator.validate(v)) {
