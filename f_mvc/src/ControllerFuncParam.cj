@@ -72,7 +72,7 @@ abstract sealed class AbstractRequestParam <: ControllerFuncParam {
 
 @Annotation[target: [Parameter, MemberVariable, MemberProperty]]
 public class RequestParam <: AbstractRequestParam {
-    public const RequestParam(private let name: String, private let default!: ?String = None) {}
+    public const RequestParam(public let name: String, private let default!: ?String = None) {}
     public const init(default!: ?String = None) {
         this('', default: default)
     }
@@ -113,7 +113,7 @@ public class RequestParamObject <: AbstractRequestParam {
 
 @Annotation[target: [Parameter, MemberVariable, MemberProperty]]
 public class PathVariable <: ControllerFuncParam {
-    public const PathVariable(private let name: String, private let default!: ?String = None) {}
+    public const PathVariable(public let name: String, private let default!: ?String = None) {}
     public const init(default!: ?String = None) {
         this('', default: default)
     }
@@ -143,7 +143,7 @@ public class PathVariable <: ControllerFuncParam {
 
 @Annotation[target: [Parameter, MemberVariable, MemberProperty]]
 public class RequestHeader <: ControllerFuncParam {
-    public const RequestHeader(private let name: String, private let default!: ?String = None) {}
+    public const RequestHeader(public let name: String, private let default!: ?String = None) {}
     public const init(default!: ?String = None) {
         this('', default: default)
     }
