@@ -64,7 +64,7 @@ public interface SimpleDataObject <: Data {
     func get<V>(name: String, flag: DataConversionFlag): ?V where V <: DataFields<V>
 }
 
-public class DataObject<T> <: SimpleDataObject & Collection<(String, Data)> & NamedData where T <: ObjectData<T> & DataFields<T> {
+public struct DataObject<T> <: SimpleDataObject & Collection<(String, Data)> & NamedData where T <: ObjectData<T> & DataFields<T> {
     public DataObject(public let data: T) {}
     public func getData(): Any {
         this.data

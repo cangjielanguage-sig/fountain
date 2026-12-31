@@ -27,7 +27,7 @@ import std.unittest.testmacro.*
  * handle 分支回 415；用例自己装一个 handle 接住它（`HttpContext` 造不出来，绕开它直接驱动接缝）。
  */
 @Test
-class ControllerFuncParam_test {
+public class ControllerFuncParam_test {
     /** 接缝以 415 快速失败时返回该状态；修前形态（抛异常 / 返回 None）统一回退成 OK 当哨兵 */
     private func breakStatus(contentType: ?String): HttpStatus {
         let status = Box<Option<HttpStatus>>(None<HttpStatus>)   // handle 分支不能捕获 var，用 Box 兜
