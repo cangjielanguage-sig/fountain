@@ -1,4 +1,4 @@
-U[package]
+[package]
   cjc-version = "1.2.0"
   name = "f_rpc"
   organization = "fountain"
