@@ -72,7 +72,7 @@ abstract sealed class AbstractRequestParam <: ControllerFuncParam {
 
 @Annotation[target: [Parameter, MemberVariable, MemberProperty]]
 public class RequestParam <: AbstractRequestParam {
-    public const RequestParam(public let name: String, private let default!: ?String = None) {}
+    public const RequestParam(public let name: String, public let default!: ?String = None) {}
     public const init(default!: ?String = None) {
         this('', default: default)
     }
@@ -113,7 +113,7 @@ public class RequestParamObject <: AbstractRequestParam {
 
 @Annotation[target: [Parameter, MemberVariable, MemberProperty]]
 public class PathVariable <: ControllerFuncParam {
-    public const PathVariable(public let name: String, private let default!: ?String = None) {}
+    public const PathVariable(public let name: String, public let default!: ?String = None) {}
     public const init(default!: ?String = None) {
         this('', default: default)
     }
@@ -143,7 +143,7 @@ public class PathVariable <: ControllerFuncParam {
 
 @Annotation[target: [Parameter, MemberVariable, MemberProperty]]
 public class RequestHeader <: ControllerFuncParam {
-    public const RequestHeader(public let name: String, private let default!: ?String = None) {}
+    public const RequestHeader(public let name: String, public let default!: ?String = None) {}
     public const init(default!: ?String = None) {
         this('', default: default)
     }
@@ -206,17 +206,30 @@ public class GeneralRequest <: ControllerFuncParam {
         }
         if(let Some(o) <- object && let data: SimpleDataObject <- o.toData()){
             for (field in data.mutableFields()) {
-                if(let Some(annotation) <- field.tryFindAnnotation<RequestHeader>() && let fieldName <- field.name){
-                    let n = if (let p: RequestParam <- annotation && p.name.size > 0) {
-                        p.name
-                    } else if (let h: RequestHeader <- annotation && h.name.size > 0) {
-                        h.name
-                    } else if (let v: PathVariable <- annotation && v.name.size > 0) {
-                        v.name
-                    } else {
-                        fieldName
+                if(let fieldName <- field.name){
+                    let value = if (let Some(a) <- field.tryFindAnnotation<RequestHeader>()) {
+                        let n = if (a.name.isEmpty()) {
+                            fieldName
+                        } else {
+                            a.name
+                        }
+                        a.extractValue(n, ctx, pattern, a.default)
+                    } else if (let Some(a) <- field.tryFindAnnotation<RequestParam>()) {
+                        let n = if (a.name.isEmpty()) {
+                            fieldName
+                        } else {
+                            a.name
+                        }
+                        a.extractValue(n, ctx, pattern, a.default)
+                    } else if (let Some(a) <- field.tryFindAnnotation<PathVariable>()) {
+                        let n = if (a.name.isEmpty()) {
+                            fieldName
+                        } else {
+                            a.name
+                        }
+                        a.extractValue(n, ctx, pattern, a.default)
                     }
-                    if (let Some(v) <- annotation.extractValue(n, ctx, pattern, None<String>)) {
+                    if (let Some(v) <- value) {
                         if (let Some(validator) <- field.tryFindAnnotation<Validator>() && !validator.validate(v)) {
                             throw MVCException('${fieldName} is invalid')
                         }
