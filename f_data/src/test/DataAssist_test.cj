@@ -43,6 +43,16 @@ public class DupDeclared <: Hashable & ToString & Equatable<DupDeclared> {
 }
 
 @Test
+public class TestSet {
+    @TestCase
+    public func testSet(): Unit {
+        let dd = DupDeclared()
+        let o = DataObject<DupDeclared>(dd)
+        o.set('id', '100')
+        @Assert(dd.id, 100)
+    }
+}
+@Test
 public class DataAssistSuperTypesTest {
     @TestCase
     public func testExplicitComparableAndEquatable(): Unit {

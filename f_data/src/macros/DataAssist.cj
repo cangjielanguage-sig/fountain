@@ -123,7 +123,7 @@ private func assist(attr: Tokens, input: Decl): Tokens {
             // 见 .autocode/bugs/bug-archived-on-20261004.md 7.10：weight 未被排除 ⇒ 客户端 stub 与服务端注册的 meta 哈希不同 ⇒ 查表永远落空）。
             // 这里把改名后的名字一并登记。prop 不在其列：props 生成发生在改名之前。
             for (set in [excludeHash, excludeEqual, excludeCompare, excludeToString, excludeFields]) {
-                for (name in set.toArray()) {
+                for (name in set) {
                     set.add('${name}_')
                 }
             }
@@ -137,10 +137,19 @@ private func assist(attr: Tokens, input: Decl): Tokens {
             generate('tostring', d, excludeToString, generateToString)
             generate('fields', d, excludeFields, generateToFields)
             normalizeSuperTypes(d)
-            quote(
-                $d
-                private let _ = None<DataObject<$(d.identifier)$(d.genericParam)>>
-            )
+            if(set.contains('fields')){
+                let generic = try {
+                    d.genericParam.toTokens()
+                } catch (_) {
+                    `empty_tokens`
+                }
+                quote(
+                    $d
+                    private let _ = None<DataObject<$(d.identifier)$generic>>
+                )
+            }else{
+                d.toTokens()
+            }
         case d: MacroExpandDecl => 
             var ind = d
             while(let md: MacroExpandDecl <- ind.macroInputDecl) {
@@ -149,10 +158,14 @@ private func assist(attr: Tokens, input: Decl): Tokens {
             let tokens = assist(attr, ind.macroInputDecl)
             let (first, next) = parseDeclFragment(tokens)
             ind.macroInputDecl = first
-            quote(
-                $d
-                $(tokens[next ..])
-            )
+            if(next >= tokens.size){
+                d.toTokens()
+            }else{
+                quote(
+                    $d
+                    $(tokens[next ..])
+                )
+            }
         case _ =>
             diagReport(ERROR, input.toTokens(), 'input must be class decl', '')
             throw IllegalArgumentException("input must be a class decl")
