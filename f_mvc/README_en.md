@@ -1358,37 +1358,38 @@ Local WSL2 Ubuntu 24.04.4 LTS (Noble Numbat) environment:
 | Memory | 15 GiB RAM (`MemTotal` 16,094,624 kB), 4 GiB swap |
 | Cache | L1d 528 KiB / L1i 704 KiB / L2 22 MiB / L3 24 MiB |
 
-The results below are the latest measurements taken on 2026-12-28 (full report: `docs/perf/2026-12-28/fdemo-f_mvc-helloworld-sdk-benchmark.md`). The benchmark subject is `f_mvc` with all f_log logging API calls removed in a temporary worktree: the `fountain::f_log` dependency in `cjpm.toml` and the public import in `imports.cj` were removed, and log fields and calls were removed from `AcceptQueue`, `MVCStarter`, `OverallStopwatch`, `FileDownload`, `MultiRequestMethodHandler`, `WSMeta`, and `RequestMeta` (`RequestMeta.accessLog` keeps exception response handling but no longer logs; `MVCStarter` no longer injects the `stdx.net.http` logger). The worktree and branch were deleted after testing, so **this change is not included in the repository**. The benchmark app is fdemo serving `GET /helloworld` (log level OFF, no transaction or business call), returning 200 with `helloworld` as `text/plain`. Environment: WSL2 Ubuntu 24.04.4, Intel Core Ultra 7 155H (22 vCPU), 15 GiB RAM; official SDK `Cangjie 1.3.0-alpha.20261228001010` / `cjpm 1.3.0-alpha.16`, cjcj SDK `cjcj 0.0.8` / `cjpm 1.3.0-alpha.08`; build `-O2 --lto=full --dy-std -Woff unused`; uniform runtime flags `cjHeapSize=8GB`, `cjSoftMaxHeapSize=8GB`; `wrk 4.1.0` with `-t<min(N,8)> -c<N> -d10s --timeout 10s --latency -H "Accept: text/plain" -H "Content-Type: application/x-www-form-urlencoded"`, server and client on the same host over `127.0.0.1`; each level runs a 2s warmup plus 3 rounds x 10s and reports the median, measured serially; 0 non-2xx at every level.
+The results below are the latest measurements taken on 2026-12-31 (full report: `docs/perf/2026-12-31/fdemo-f_mvc-helloworld-sdk-benchmark.md`). The benchmark subject is the current `f_mvc` implementation (f_log logging calls retained, log level OFF) served by fdemo at `GET /helloworld` (no transaction or business call), returning 200 with `helloworld` as `text/plain`. Environment: WSL2 Ubuntu 24.04.4, Intel Core Ultra 7 155H (22 vCPU), 15 GiB RAM; official SDK `Cangjie 1.3.0-alpha.20261231001009` / `cjpm 1.3.0-alpha.17`, cjcj SDK `cjcj 0.0.9` / `cjpm 1.3.0-alpha.08`; build `-O2 --lto=full --dy-std -Woff unused`; uniform runtime flags `cjHeapSize=8GB`, `cjSoftMaxHeapSize=8GB`; `wrk 4.1.0` with `-t<min(N,8)> -c<N> -d10s --timeout 10s --latency -H "Accept: text/plain" -H "Content-Type: application/x-www-form-urlencoded"`, server and client on the same host over `127.0.0.1`; each level runs a 2s warmup plus 3 rounds x 10s and reports the median, measured serially; 0 non-2xx at every level. The source under test came from `.worktrees/perf-log-bench`; for the official SDK build, a temporary copy applied a semantically equivalent workaround to the optional function fields of `ResultFilter` in `f_base/src/Result.cj` (to avoid the new SDK's `generic infinite instantiation` compile error), with no changes to the repository source.
 
 ### Official SDK
 
 | Concurrency | RPS (median) | RPS range | p50 ms | p99 ms | Server CPU cores |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 15,483 | 15,427-16,846 | 0.052 | 0.220 | 1.03 |
-| 2 | 32,262 | 31,377-35,352 | 0.052 | 0.206 | 1.99 |
-| 4 | 42,097 | 39,717-46,986 | 0.076 | 0.295 | 3.44 |
-| 8 | 59,013 | 58,840-65,029 | 0.130 | 0.332 | 6.54 |
-| 16 | 104,537 | 94,791-105,209 | 0.147 | 0.462 | 9.73 |
-| 32 | 138,947 | 136,594-144,472 | 0.202 | 0.796 | 10.95 |
-| 64 | 177,602 | 174,517-193,534 | 0.309 | 1.460 | 12.25 |
-| 128 | 204,347 | 200,797-221,118 | 0.541 | 2.930 | 13.34 |
+| 1 | 11,166 | 11,105-11,651 | 0.072 | 0.299 | 1.01 |
+| 2 | 22,226 | 21,507-23,749 | 0.075 | 0.320 | 1.96 |
+| 4 | 33,334 | 33,260-36,671 | 0.101 | 0.360 | 3.47 |
+| 8 | 45,647 | 45,401-50,579 | 0.164 | 0.480 | 6.57 |
+| 16 | 68,143 | 67,813-77,425 | 0.203 | 0.930 | 9.57 |
+| 32 | 85,027 | 83,397-85,228 | 0.279 | 2.310 | 11.20 |
+| 64 | 86,012 | 84,004-93,883 | 0.378 | 6.510 | 11.35 |
+| 128 | 83,407 | 82,476-92,619 | 0.577 | 16.160 | 11.25 |
 
 ### cjcj SDK
 
 | Concurrency | RPS (median) | RPS range | p50 ms | p99 ms | Server CPU cores |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 15,790 | 15,731-17,431 | 0.052 | 78.710 | 0.64 |
-| 2 | 29,403 | 28,134-32,112 | 0.057 | 91.140 | 1.28 |
-| 4 | 43,140 | 41,550-46,526 | 0.074 | 84.200 | 2.62 |
-| 8 | 61,423 | 60,237-65,320 | 0.112 | 81.790 | 5.27 |
-| 16 | 99,342 | 96,367-106,522 | 0.122 | 95.820 | 7.56 |
-| 32 | 138,749 | 136,045-147,971 | 0.163 | 94.930 | 8.66 |
-| 64 | 168,927 | 164,487-191,808 | 0.233 | 97.310 | 9.33 |
-| 128 | 166,980 | 162,207-200,765 | 0.408 | 100.910 | 9.40 |
+| 1 | 15,574 | 15,385-15,721 | 0.055 | 0.207 | 0.69 |
+| 2 | 30,204 | 29,221-32,895 | 0.060 | 0.217 | 1.27 |
+| 4 | 36,158 | 35,969-41,353 | 0.074 | 9.810 | 1.79 |
+| 8 | 67,381 | 66,243-67,397 | 0.114 | 5.170 | 3.94 |
+| 16 | 132,115 | 129,981-141,500 | 0.102 | 0.411 | 7.37 |
+| 32 | 208,522 | 206,794-231,039 | 0.119 | 1.440 | 9.62 |
+| 64 | 273,792 | 272,586-307,144 | 0.173 | 3.020 | 11.11 |
+| 128 | 319,738 | 319,329-344,139 | 0.285 | 4.180 | 12.42 |
 
-- Compared with fdemo at log level OFF (f_mvc logging calls kept, official SDK; median RPS at 1/2/4/8/16/32/64/128: 11,360 / 22,793 / 33,018 / 45,136 / 68,452 / 82,882 / 81,789 / 80,372), removing the calls improves throughput by 1.36x / 1.42x / 1.28x / 1.31x / 1.53x / 1.68x / 2.17x / 2.54x and reaches 204,347 req/s at concurrency 128.
-- With the uniform 8GB heap, cjcj 0.0.8 reaches a similar RPS range as the official SDK, but p99 shows periodic 80-100ms stalls (minor STW pauses of the current generational GC) and server CPU plateaus around 9.4 cores; with the default 256MB heap, high concurrency causes throughput collapse or segfaults.
-- Conclusion: removing f_mvc per-request logging calls significantly improves throughput under the official SDK and removes logging overhead; under cjcj the RPS is close to the official SDK, but tail latency is much worse because of the current runtime GC behavior.
+- At 1/2/4/8/16/32/64/128 concurrency, cjcj 0.0.9 reaches 1.39x / 1.36x / 1.08x / 1.48x / 1.94x / 2.45x / 3.18x / 3.83x the official SDK's median RPS; the official SDK plateaus at roughly 83k-86k RPS after concurrency 32, while cjcj scales to 319,738 RPS at concurrency 128.
+- cjcj 0.0.9 no longer shows the periodic 80-100ms GC stalls of 0.0.8: p99 is 0.21-4.18ms at 1/2/16/32/64/128 concurrency, while concurrency 4/8 still shows an occasional multi-millisecond tail (p99 9.81ms / 5.17ms); server CPU usage no longer caps at about 9.4 cores and reaches 12.4 cores.
+- Compared with the same-scope 2026-12-28 data: official SDK RPS is essentially flat across all levels (about 0.98x-1.05x); cjcj 0.0.9 improves by about 1.10x-3.73x at every level (at concurrency 128, from 85,838 to 319,738 RPS, with p99 dropping from 207.18ms to 4.18ms).
+- With default DEBUG/INFO logging, disk writes dominate (server CPU about 0.3-0.4 cores, throughput about 140-220 RPS), so the performance comparison uses log level OFF; see the report above for the default-logging reference data and full details.
 
 ### Spring Boot 4.2.1 (JDK 27) reference data
 
