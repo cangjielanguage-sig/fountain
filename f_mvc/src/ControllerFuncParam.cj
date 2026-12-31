@@ -19,6 +19,9 @@ abstract class ControllerFuncParam {
     protected const init() {}
     protected func extract<T>(name: String, converter: ?AbstractDateTimeConverter, ctx: HttpContext,
         pattern: HttpRequestPathPatterns, validator: Validator): ?T where T <: DataFields<T>
+    protected open func extractValue(name: String, ctx: HttpContext, pattern: HttpRequestPathPatterns, default: ?String): ?String {
+        None<String>
+    }
     static func concat(list: Collection<String>) {
         let b = StringGenerator()
         for (v in list) {
@@ -42,7 +45,7 @@ abstract class ControllerFuncParam {
 
 abstract sealed class AbstractRequestParam <: ControllerFuncParam {
     public const init() {}
-    protected func extractValue(name: String, ctx: HttpContext, default: ?String): ?String {
+    protected func extractValue(name: String, ctx: HttpContext, _: HttpRequestPathPatterns, default: ?String): ?String {
         let request = ctx.request
         let form = request.form
         var list: List<String> = EmptyList<String>.instance()
@@ -67,20 +70,20 @@ abstract sealed class AbstractRequestParam <: ControllerFuncParam {
     }
 }
 
-@Annotation[target: [Parameter]]
+@Annotation[target: [Parameter, MemberVariable, MemberProperty]]
 public class RequestParam <: AbstractRequestParam {
     public const RequestParam(private let name: String, private let default!: ?String = None) {}
     public const init(default!: ?String = None) {
         this('', default: default)
     }
     protected func extract<T>(name: String, converter: ?AbstractDateTimeConverter, ctx: HttpContext,
-        _: HttpRequestPathPatterns, validator: Validator): ?T where T <: DataFields<T> {
+        patterns: HttpRequestPathPatterns, validator: Validator): ?T where T <: DataFields<T> {
         let n = if (this.name.isEmpty()) {
             name
         } else {
             this.name
         }
-        let value = extractValue(n, ctx, default)
+        let value = extractValue(n, ctx, patterns, default)
         validate<T>(n, value, validator)
         if (let Some(s) <- value) {
             parseValue<T>(s, converter)
@@ -90,15 +93,15 @@ public class RequestParam <: AbstractRequestParam {
     }
 }
 
-@Annotation[target: [Parameter]]
+@Annotation[target: [Parameter, Type]]
 public class RequestParamObject <: AbstractRequestParam {
     public const init() {}
-    protected func extract<T>(name: String, _: ?AbstractDateTimeConverter, ctx: HttpContext,
-        pattern: HttpRequestPathPatterns, _: Validator): ?T where T <: DataFields<T> {
+    protected func extract<T>(_: String, _: ?AbstractDateTimeConverter, ctx: HttpContext,
+        patterns: HttpRequestPathPatterns, _: Validator): ?T where T <: DataFields<T> {
         if (let ti <- TypeInfo.of<T>() && let df: ObjectFields <- ti.getStaticFunction('dataFields', []).apply(ti, []) &&
             let o: T <- df.create() && let data: SimpleDataObject <- o.toData()) {
             for (field in data.mutableFields()) {
-                if (let Some(s) <- extractValue(field.name, ctx, None<String>)) {
+                if (let Some(s) <- extractValue(field.name, ctx, patterns, None<String>)) {
                     data.set(field.name, s.toData())
                 }
             }
@@ -108,24 +111,28 @@ public class RequestParamObject <: AbstractRequestParam {
     }
 }
 
-@Annotation[target: [Parameter]]
+@Annotation[target: [Parameter, MemberVariable, MemberProperty]]
 public class PathVariable <: ControllerFuncParam {
     public const PathVariable(private let name: String, private let default!: ?String = None) {}
     public const init(default!: ?String = None) {
         this('', default: default)
     }
+    protected func extractValue(name: String, ctx: HttpContext, pattern: HttpRequestPathPatterns, default: ?String): ?String {
+        let v = pattern.extract(ctx.request.url.path, name)
+        if(v.isSome()){
+            v
+        } else {
+            default
+        }
+    }
     protected func extract<T>(name: String, converter: ?AbstractDateTimeConverter, ctx: HttpContext,
         pattern: HttpRequestPathPatterns, validator: Validator): ?T where T <: DataFields<T> {
-        let path = ctx.request.url.path
         let n = if (this.name.isEmpty()) {
             name
         } else {
             this.name
         }
-        var value = pattern.extract(path, n)
-        if (value.isNone() && default.isSome()) {
-            value = default
-        }
+        var value = extractValue(n, ctx, pattern, default)
         validate<T>(n, value, validator)
         if (value.isNone()) {
             return None<T>
@@ -134,45 +141,82 @@ public class PathVariable <: ControllerFuncParam {
     }
 }
 
-@Annotation[target: [Parameter]]
+@Annotation[target: [Parameter, MemberVariable, MemberProperty]]
 public class RequestHeader <: ControllerFuncParam {
     public const RequestHeader(private let name: String, private let default!: ?String = None) {}
     public const init(default!: ?String = None) {
         this('', default: default)
     }
-    protected func extract<T>(name: String, converter: ?AbstractDateTimeConverter, ctx: HttpContext,
-        pattern: HttpRequestPathPatterns, validator: Validator): ?T where T <: DataFields<T> {
+    protected func extractValue(name: String, ctx: HttpContext, _: HttpRequestPathPatterns, default: ?String): ?String {
+        let value = ctx.request.headers.get(name)
+        if (value.isEmpty() && default.isSome()) {
+            return default
+        } else if (value.isEmpty()){
+            ''
+        } else {
+            concat(value)
+        }
+    }
+    protected func extract<T>(name: String, converter: ?AbstractDateTimeConverter, ctx: HttpContext, patterns: HttpRequestPathPatterns, validator: Validator): ?T where T <: DataFields<T> {
         let n = if (this.name.isEmpty()) {
             name
         } else {
             this.name
         }
-        var value = ctx.request.headers.get(n)
-        if (value.isEmpty() && let Some(d) <- default) {
-            value = d.split(',')
-        }
-        let v = if (value.isEmpty()) {
-            ''
-        } else {
-            concat(value)
-        }
-        validate<T>(n, v, validator)
-        if (value.isEmpty()) {
+        var value = extractValue(n, ctx, patterns, default)
+        validate<T>(n, value, validator)
+        if (let Some(x) <- value && x.isEmpty()) {
+            None<T>
+        } else if (value.isNone()) {
             None<T>
         } else {
-            parseValue<T>(v, converter)
+            parseValue<T>(value, converter)
         }
     }
 }
 
-@Annotation[target: [Parameter]]
+@Annotation[target: [Parameter, Type]]
 public class RequestBody <: ControllerFuncParam {
     public const init() {}
-    protected func extract<T>(name: String, _: ?AbstractDateTimeConverter, ctx: HttpContext,
+    protected func extract<T>(_: String, _: ?AbstractDateTimeConverter, ctx: HttpContext,
         pattern: HttpRequestPathPatterns, _: Validator): ?T where T <: DataFields<T> {
         let body = ctx.request.body
         let mediaType = requestBodyMediaType(ctx.request.headers.getFirst("Content-Type"))
         mediaType.toDataFields<T>(body)
+    }
+}
+@Annotation[target: [Parameter]]
+public class GeneralRequest <: ControllerFuncParam {
+    public const init(){}
+    protected func extract<T>(name: String, converter: ?AbstractDateTimeConverter, ctx: HttpContext, 
+                              pattern: HttpRequestPathPatterns, validator: Validator): ?T where T <: DataFields<T> {
+        let t = ClassTypeInfo.of<T>()
+        var object = None<T>
+        var populated = false
+        for (annotation in t.annotations){
+            if(populated){
+                throw MVCException('param ${name} is annotated by RequestBody and RequestParamObject at meanwhile')
+            }else if(let p: ControllerFuncParam <- annotation){
+                object = p.extract<T>(name, converter, ctx, pattern, validator)
+                populated = true
+            }
+        }
+        if(object.isNone() && let ti <- TypeInfo.of<T>() && let df: ObjectFields <- ti.getStaticFunction('dataFields', []).apply(ti, []) && let o: T <- df.create()){
+            object = o
+        }
+        if(let Some(o) <- object && let data: SimpleDataObject <- o.toData()){
+            for (field in data.mutableFields()) {
+                if(let Some(annotation) <- field.tryFindAnnotation<RequestHeader>() && let fieldName <- field.name){
+                    if(let Some(v) <- annotation.extractValue(fieldName, ctx, pattern, None<String>)){
+                        if(let Some(validator) <- field.tryFindAnnotation<Validator>() && !validator.validate(v)){
+                            throw MVCException('${fieldName} is invalid')
+                        }
+                        data.set(fieldName, v)
+                    }
+                }
+            }
+        }
+        object
     }
 }
 

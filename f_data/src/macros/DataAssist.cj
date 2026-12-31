@@ -137,15 +137,22 @@ private func assist(attr: Tokens, input: Decl): Tokens {
             generate('tostring', d, excludeToString, generateToString)
             generate('fields', d, excludeFields, generateToFields)
             normalizeSuperTypes(d)
-            d.toTokens()
+            quote(
+                $d
+                private let _ = None<DataObject<$(d.identifier)$(d.genericParam)>>
+            )
         case d: MacroExpandDecl => 
             var ind = d
             while(let md: MacroExpandDecl <- ind.macroInputDecl) {
                 ind = md
             }
             let tokens = assist(attr, ind.macroInputDecl)
-            ind.macroInputDecl = parseDecl(tokens)
-            d.toTokens()
+            let (first, next) = parseDeclFragment(tokens)
+            ind.macroInputDecl = first
+            quote(
+                $d
+                $(tokens[next ..])
+            )
         case _ =>
             diagReport(ERROR, input.toTokens(), 'input must be class decl', '')
             throw IllegalArgumentException("input must be a class decl")

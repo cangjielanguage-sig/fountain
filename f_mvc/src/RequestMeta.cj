@@ -532,9 +532,24 @@ public class RequestMeta <: HttpRequestHandler & ToString & Comparable<RequestMe
                 }
             }
             if (toThrow) {
-                log.warn{'controller function param ${pname}'}
-                throw MVCException(
-                    'parameter ${pname} of controller ${typeInfo} function ${fnName} must be with one and only one Annotation as @RequestBody or @RequestParam or @RequestHeader or @PathVariable or @MultipartFormData')
+                let pt = param.typeInfo
+                if(pt.isSubtypeOf(ClassTypeInfo.of<Object>())){
+                    for(i in pt.superInterfaces where i.qualifiedName == 'fountain::f_data.base.ObjectData<${pt.qualifiedName}>'){
+                        match(args.get(pname)){
+                            case Some((_, v, c)) => 
+                                args[pname] = (GeneralRequest(), v, c)
+                            case _ => 
+                                args[pname] = (GeneralRequest(), DummyValidator.instance, None<AbstractDateTimeConverter>)
+                        }
+                        toThrow = false
+                        break
+                    }
+                }
+            }
+            if (toThrow) {
+                let msg = 'parameter ${pname} of controller ${typeInfo} function ${fnName} must be with one of annotation @RequestBody or @RequestParam or @RequestHeader or @PathVariable or @MultipartFormData.'
+                log.warn(msg)
+                throw MVCException(msg)
             }
         }
         let ignoreSecurity = function.findAnnotation<IgnoreSecurity>().isSome()
