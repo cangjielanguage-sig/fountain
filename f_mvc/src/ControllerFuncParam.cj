@@ -195,7 +195,7 @@ public class GeneralRequest <: ControllerFuncParam {
         var populated = false
         for (annotation in t.annotations){
             if(populated){
-                throw MVCException('param ${name} is annotated by RequestBody and RequestParamObject at meanwhile')
+                throw MVCException('param ${name} is annotated by more than one instance ControllerFuncParam at meanwhile')
             }else if(let p: ControllerFuncParam <- annotation){
                 object = p.extract<T>(name, converter, ctx, pattern, validator)
                 populated = true
