@@ -206,13 +206,12 @@ public class GeneralRequest <: ControllerFuncParam {
         }
         if(let Some(o) <- object && let data: SimpleDataObject <- o.toData()){
             for (field in data.mutableFields()) {
-                if(let Some(annotation) <- field.tryFindAnnotation<RequestHeader>() && let fieldName <- field.name){
-                    if(let Some(v) <- annotation.extractValue(fieldName, ctx, pattern, None<String>)){
-                        if(let Some(validator) <- field.tryFindAnnotation<Validator>() && !validator.validate(v)){
-                            throw MVCException('${fieldName} is invalid')
-                        }
-                        data.set(fieldName, v)
+                if(let Some(annotation) <- field.tryFindAnnotation<RequestHeader>() && let fieldName <- field.name &&
+                   let Some(v) <- annotation.extractValue(fieldName, ctx, pattern, None<String>)){
+                    if(let Some(validator) <- field.tryFindAnnotation<Validator>() && !validator.validate(v)){
+                        throw MVCException('${fieldName} is invalid')
                     }
+                    data.set(fieldName, v)
                 }
             }
         }
