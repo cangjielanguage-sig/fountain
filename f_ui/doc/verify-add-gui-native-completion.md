@@ -68,3 +68,11 @@
 - 规格副本：`f_ui/doc/spec/add-gui-native-completion/`（与归档最终版一致）
 - 模块说明：`f_ui/README.md`、`f_font/README.md`、`f_gfx/README.md`、`f_view_core/README.md`、`f_view/README.md`、`f_view_wasm/README.md` 及对应英文版
 - 技能：`skills/designing-and-building-gui/references/fountain-gui.md`「原生补齐」章节、`CHANGELOG.md` v1.9.0
+
+## 后续自动浏览器复验（2027-01-01）
+
+- 新增 `f_view_wasm/js/selftest/`：`run_selftest.sh` 通过 CDP 驱动无头 Chromium，自动执行 JS 胶水/ARIA/IME/剪贴板/WebGPU 离屏像素与 wasm 加载测试。
+- 实跑结果：WSL Chromium 159（SwiftShader Vulkan）**JS/WebGPU 24/24、wasm 加载 5/5**；Windows Chrome 158（真实 GPU）**24/24、5/5**。
+- WebGPU 调整：显式共享 bind group layout 使 canvas/offscreen 双管线兼容；新增 `WEBGPU_WGSL`（与 `WebGpuEncoder.shaderWgsl()` 逐字节一致）与 `renderToTexture` 离屏回读（反预乘 RGBA）；确认 headless 下 `drawImage(WebGPU canvas)` 读回为透明，故像素断言改走离屏纹理回读，Canvas 路径仅做验证错误检查。
+- wasm 兼容性：Node 18.19 编译当前 `.wasm` 报 `unknown section code #0x78`；Chromium 159/Windows Chrome 158 均正常加载并初始化（约 3.5 MB 内存）。
+- 仍未接线：完整应用 UI 的 wasm 入口导出（`fview_*`）与 `wasm_adapter` 纳入构建；真实 GPU 的可见 Canvas 呈现截图；HarmonyOS sysroot 编译、Apple 目标机编译、Android 设备运行。
