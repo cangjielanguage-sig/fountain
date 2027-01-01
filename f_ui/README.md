@@ -175,7 +175,7 @@ cjpm test
 - 输入：`TextField`（单行、`password`/`readOnly`/`placeholder`/`maxLength`/`onSubmit`/`charset`）、`TextArea`（多行/`rows`/Enter 换行）、`Checkbox`、`Switch`、`Slider`（点击/拖动/方向键/Home/End/step）。
 - 展示：`Image`（`ImageFit.Contain/Cover/Fill/NoFit`、alt 语义）。
 - 滚动与集合：`ScrollView` + `ScrollController`（偏移、裁剪、PageUp/PageDown/Home/End）、`List`（`ListItem`）、`TableView`（表头/行列/选择）。
-- 导航：`Tabs`/`TabItem`、`Tree`/`TreeNode`（展开/折叠/选择/方向键）、`Accordion`/`AccordionSection`、`BladeView`/`BladeItem`（Windows Community Toolkit 语义：水平刀片排列、逐层打开、`AutoCollapseCountThreshold` 超阈值自动折叠最早打开的面板）。
+- 导航：`Tabs`/`TabItem`、`Tree`/`TreeNode`（展开/折叠/选择/方向键；有子节点前显示 `+`（折叠）/`-`（展开），叶子节点留空对齐）、`Accordion`/`AccordionSection`、`BladeView`/`BladeItem`（Windows Community Toolkit 语义：水平刀片排列、逐层打开、`AutoCollapseCountThreshold` 超阈值自动折叠最早打开的面板）。
 - 浮层：`Dialog`、`Menu`/`MenuItem`、`Tooltip`（受控 `show` 或 `hover=true` 自动探测，按 `delayMs` 延迟显示，已接入独立 overlay 通道、模态拦截与焦点陷阱）。
 - 拖拽：`Draggable`/`DropTarget`（阈值默认 4vp、`accepts` 过滤、`onDrop(DragEvent)`/`onDragEnd(placed)`、Esc 取消、浮层 preview 与模态限制）。
 

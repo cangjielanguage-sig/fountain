@@ -18,7 +18,7 @@ function countLightPixels(canvas, x, y, w, h, threshold = 200) {
   return n;
 }
 function textOf(tree) { return tree || ""; }
-const EXPECTED_SNAPSHOT_HASH = "9f1093e9cff03f1812b25320e820c01d16cc98dd1a92a99f3c8148f9e0fdc449";
+const EXPECTED_SNAPSHOT_HASH = "ad0484f5c4de1b0810901f9b814e8765391b31b9d88cb2adfc3075f68aa930bb";
 
 (async () => {
   const out = document.getElementById("out");

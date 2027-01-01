@@ -2523,7 +2523,8 @@ public class UiApp {
                 }
                 let indent = Float64(row.depth) * 16.0 * dpr
                 let hasKids = this.treeHasChildren(ctl, row.key)
-                let mark = if (hasKids) { if (this.hasKey(ctl.expandedKeys, row.key)) { "v " } else { "> " } } else { "  " }
+                // 有子节点：展开显示「-」、折叠显示「+」；叶子节点留空对齐
+                let mark = if (hasKids) { if (this.hasKey(ctl.expandedKeys, row.key)) { "- " } else { "+ " } } else { "  " }
                 this.paintLabel(canvas, node, mark + row.title, ax + 6.0 * dpr + indent, y + 4.0 * dpr, fg,
                     maxW: Some(max(0.0, rect.width - 12.0 * dpr - indent)))
                 y += rh
@@ -4174,19 +4175,34 @@ public class UiApp {
                                 case Some(c) => c
                                 case None => node.theme.colors.text
                             }
-                            var tx = ax + res.paddingLeftPx
-                            let contentW = max(0.0, w - res.paddingLeftPx - res.paddingRightPx)
+                            let isButton = node.kind.toString() == "Button"
                             var alignMode = res.textAlign.toString()
                             if (this.env.direction.toString() == "Rtl") {
                                 if (alignMode == "Start") { alignMode = "End" }
                                 else if (alignMode == "End") { alignMode = "Start" }
                             }
-                            if (alignMode == "Center") {
-                                tx += max(0.0, (contentW - tr.width) / 2.0)
-                            } else if (alignMode == "End") {
-                                tx += max(0.0, contentW - tr.width)
+                            // 按钮标签默认在控件内水平、垂直居中（textAlign 仅覆盖水平方向）
+                            let tx = if (isButton) {
+                                if (alignMode == "End") {
+                                    ax + w - res.paddingRightPx - tr.width
+                                } else {
+                                    ax + max(0.0, (w - tr.width) / 2.0)
+                                }
+                            } else {
+                                var bx = ax + res.paddingLeftPx
+                                let contentW = max(0.0, w - res.paddingLeftPx - res.paddingRightPx)
+                                if (alignMode == "Center") {
+                                    bx += max(0.0, (contentW - tr.width) / 2.0)
+                                } else if (alignMode == "End") {
+                                    bx += max(0.0, contentW - tr.width)
+                                }
+                                bx
                             }
-                            let ty = ay + res.paddingTopPx
+                            let ty = if (isButton) {
+                                ay + max(0.0, (h - tr.height) / 2.0)
+                            } else {
+                                ay + res.paddingTopPx
+                            }
                             let needRebuild = match (node.cachedTextRuns) {
                                 case None => true
                                 case Some(_) =>

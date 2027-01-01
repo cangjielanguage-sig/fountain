@@ -60,9 +60,10 @@ public class ShowcasePalette {
     public let secondary: Color
     public let canvasBg: Color
     public let barColor: Color
+    public let onPrimary: Color
 
     public init(pageBg: Color, cardBg: Color, cardBorder: Color, ink: Color, muted: Color, inputBg: Color,
-        primary: Color, secondary: Color, canvasBg: Color, barColor: Color) {
+        primary: Color, secondary: Color, canvasBg: Color, barColor: Color, onPrimary: Color) {
         this.pageBg = pageBg
         this.cardBg = cardBg
         this.cardBorder = cardBorder
@@ -73,20 +74,21 @@ public class ShowcasePalette {
         this.secondary = secondary
         this.canvasBg = canvasBg
         this.barColor = barColor
+        this.onPrimary = onPrimary
     }
 
     public static func light(): ShowcasePalette {
         ShowcasePalette(Color(0.92, 0.94, 0.97), Color(1.0, 1.0, 1.0), Color(0.84, 0.87, 0.92),
             Color(0.10, 0.13, 0.20), Color(0.40, 0.44, 0.52), Color(0.97, 0.98, 0.995),
             Color(0.17, 0.38, 0.90), Color(0.30, 0.36, 0.48), Color(0.94, 0.96, 1.0),
-            Color(0.28, 0.55, 0.92))
+            Color(0.28, 0.55, 0.92), Color(1.0, 1.0, 1.0))
     }
 
     public static func dark(): ShowcasePalette {
         ShowcasePalette(Color(0.06, 0.08, 0.12), Color(0.12, 0.15, 0.20), Color(0.24, 0.29, 0.37),
             Color(0.92, 0.94, 0.97), Color(0.62, 0.67, 0.75), Color(0.08, 0.10, 0.14),
             Color(0.32, 0.52, 0.98), Color(0.27, 0.33, 0.44), Color(0.09, 0.12, 0.17),
-            Color(0.42, 0.64, 1.0))
+            Color(0.42, 0.64, 1.0), Color(1.0, 1.0, 1.0))
     }
 }
 
@@ -191,7 +193,7 @@ func basicCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
         Button("点击 +1  (${model.clicks.value})",
             onClick: { => model.clicks.value = model.clicks.value + 1 },
             modifier: Modifier.empty().size(Vp(176.0), Vp(32.0)).background(pal.primary)
-                .borderRadius(Vp(8.0)), key: "btn-count"),
+                .foreground(pal.onPrimary).borderRadius(Vp(8.0)), key: "btn-count"),
         Checkbox(model.notify.value, label: "接收通知",
             onChange: { v: Bool => model.notify.value = v },
             modifier: Modifier.empty().size(Vp(128.0), Vp(32.0)), key: "chk-notify"),
@@ -270,10 +272,10 @@ func imageCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
         Row([
             Button("打开对话框", onClick: { => model.dialogOpen.value = true },
                 modifier: Modifier.empty().size(Vp(116.0), Vp(30.0)).background(pal.primary)
-                    .borderRadius(Vp(8.0)), key: "btn-dialog"),
+                    .foreground(pal.onPrimary).borderRadius(Vp(8.0)), key: "btn-dialog"),
             Button("打开菜单", onClick: { => model.menuOpen.value = true },
                 modifier: Modifier.empty().size(Vp(104.0), Vp(30.0)).background(pal.secondary)
-                    .borderRadius(Vp(8.0)), key: "btn-menu"),
+                    .foreground(pal.onPrimary).borderRadius(Vp(8.0)), key: "btn-menu"),
             Canvas({ ctx: DrawContext =>
                 let x = ctx.x + 4.0
                 let y = ctx.y + 4.0

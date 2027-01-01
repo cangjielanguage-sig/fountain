@@ -29,8 +29,8 @@ try:
     ch = hashlib.sha256(canvas.tobytes()).hexdigest()
     # 平台基准：WSL Chromium 与 Windows Chrome 在圆角边缘存在 ±1 级舍入差异，各记录基线哈希
     allowed = {
-        "57eba8741d6756da0be0e0f511ed2726e02af5a88aa29f5cc6e5acf6ed2363f5",
-        "3003794cf214c6ac7b57a26b28a575049e806fd59be989c35581cf5807e67ef6",
+        "b3feb507579d28167427a4ec819613bd622b2a0780fbb73acc087cd66793fc09",
+        "c811b87fde035e94049c4822dba8f8922c1128147ccb6ce83b363ce9ba6a2dbb",
     }
     check("demo canvas pixel hash", ch in allowed, ch)
     bg = canvas.getpixel((4, 4)); sw = canvas.getpixel((20, 20))
