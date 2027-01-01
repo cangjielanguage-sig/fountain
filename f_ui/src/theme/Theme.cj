@@ -19,6 +19,7 @@ import std.collection.{ArrayList, HashMap}
 import fountain::f_gfx.geom.Color
 import fountain::f_gfx.raster.GlassQuality
 import fountain::f_ui.reactive.Signal
+import fountain::f_ui.animation.{MotionTokens, TransitionSpec, EasingKind}
 
 public enum DiagnosticKind {
     | Overflow
@@ -295,11 +296,12 @@ public class Theme <: Equatable<Theme> {
     public let shadows: ShadowTokens
     public let glass: GlassTokens
     public let roles: RoleStyles
+    public let motion: MotionTokens
     let extras: HashMap<String, String>
 
     public init(colors: ThemeColors, typography: TypographyTokens, spacing: SpacingTokens, radii: RadiusTokens,
         shadows: ShadowTokens, glass: GlassTokens, roles: RoleStyles,
-        extras!: HashMap<String, String> = HashMap<String, String>()) {
+        extras!: HashMap<String, String> = HashMap<String, String>(), motion!: MotionTokens = MotionTokens()) {
         this.id = nextThemeId
         nextThemeId += 1
         this.colors = colors
@@ -309,6 +311,7 @@ public class Theme <: Equatable<Theme> {
         this.shadows = shadows
         this.glass = glass
         this.roles = roles
+        this.motion = motion
         this.extras = extras
     }
 
@@ -377,6 +380,11 @@ public class Theme <: Equatable<Theme> {
             oldRoles.surface)
         Theme(this.colors, this.typography.withFamily(family), this.spacing, this.radii, this.shadows, this.glass,
             newRoles, extras: this.extras)
+    }
+
+    public func withMotion(motion: MotionTokens): Theme {
+        Theme(this.colors, this.typography, this.spacing, this.radii, this.shadows, this.glass, this.roles,
+            extras: this.extras, motion: motion)
     }
 
     public func withGlass(glass: GlassTokens): Theme {

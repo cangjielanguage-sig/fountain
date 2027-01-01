@@ -65,3 +65,7 @@
 ## 2027-01-01 继续（背景图/裁剪）
 
 - `Modifier.backgroundImage(bitmap)` 与 `Modifier.clip()`：背景图绘制与子节点裁剪；`BoxStyleTest` 通过，f_ui 全量 54/54 通过。
+
+## 2027-01-01 继续（主题动效 token）
+
+- `Theme.motion: MotionTokens` 与 `withMotion`；animation 改用 `AnimationException` 解除 layout→theme→animation 循环依赖；`ThemeMotionTest` 通过，f_ui 全量 55/55 通过。

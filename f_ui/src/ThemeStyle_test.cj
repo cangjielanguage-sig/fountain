@@ -25,6 +25,7 @@ import fountain::f_ui.reactive.*
 import fountain::f_ui.layout.*
 import fountain::f_ui.theme.*
 import fountain::f_ui.style.*
+import fountain::f_ui.animation.*
 import fountain::f_ui.widgets.*
 import fountain::f_ui.runtime.*
 
@@ -290,5 +291,18 @@ public class BoxStyleTest {
         let out = app.renderToBitmap()
         let px = out.pixel(2, 2)
         @Assert(px.green > px.red && px.alpha > 0)
+    }
+}
+
+@Test
+public class ThemeMotionTest {
+    @TestCase
+    public func motionTokensDefaultAndWithMotion(): Unit {
+        let t = Theme.light()
+        @Assert(t.motion.normal.durationMs == 200 && t.motion.fast.durationMs == 120)
+        let custom = MotionTokens(fast: TransitionSpec(durationMs: 80),
+            normal: TransitionSpec(durationMs: 150), slow: TransitionSpec(durationMs: 300))
+        let t2 = t.withMotion(custom)
+        @Assert(t2.motion.normal.durationMs == 150 && t2.motion.fast.durationMs == 80)
     }
 }

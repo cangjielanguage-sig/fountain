@@ -15,7 +15,10 @@ limitations under the License.
 */
 package fountain::f_ui.animation
 
-import fountain::f_ui.layout.*
+public class AnimationException <: Exception {
+    public init(message: String) { super(message) }
+}
+
 
 public enum EasingKind {
     | Linear
@@ -41,7 +44,7 @@ public class TransitionSpec {
 
     public init(durationMs!: Int64 = 200, easing!: EasingKind = EasingKind.EaseInOut) {
         if (durationMs < 0) {
-            throw UiException(InvalidArgument, "过渡时长不能为负：${durationMs}")
+            throw AnimationException("过渡时长不能为负：${durationMs}")
         }
         this.durationMs = durationMs
         this.easing = easing
@@ -54,7 +57,7 @@ public class SpringSpec {
 
     public init(stiffness!: Float64 = 180.0, damping!: Float64 = 20.0) {
         if (stiffness <= 0.0 || damping <= 0.0) {
-            throw UiException(InvalidArgument, "弹簧参数必须为正")
+            throw AnimationException("弹簧参数必须为正")
         }
         this.stiffness = stiffness
         this.damping = damping
@@ -85,7 +88,7 @@ public func clamp01(t: Float64): Float64 {
 /** 计算 CubicBezier 的 y(x)，x/s 采样用牛顿迭代+二分兜底。 */
 public func cubicBezierAt(x1: Float64, y1: Float64, x2: Float64, y2: Float64, x: Float64): Float64 {
     if (x1 < 0.0 || x1 > 1.0 || x2 < 0.0 || x2 > 1.0) {
-        throw UiException(InvalidArgument, "CubicBezier 控制点 x 必须在 [0,1]")
+        throw AnimationException("CubicBezier 控制点 x 必须在 [0,1]")
     }
     let tInput = clamp01(x)
     if (tInput <= 0.0) { return 0.0 }

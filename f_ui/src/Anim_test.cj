@@ -26,7 +26,7 @@ public class AnimTest {
         var bad = false
         try {
             cubicBezierAt(-1.0, 0.0, 0.5, 1.0, 0.5)
-        } catch (e: UiException) {
+        } catch (e: Exception) {
             bad = true
         }
         @Assert(bad)
