@@ -28,6 +28,9 @@ import std.time.MonoTime
 import fountain::f_font.engine.TextEngine
 
 @When[os == "iOS" && fview_watchos == "0"]
+import fountain::f_gfx.geom.Rect
+
+@When[os == "iOS" && fview_watchos == "0"]
 import fountain::f_ui.layout.*
 
 @When[os == "iOS" && fview_watchos == "0"]
@@ -80,6 +83,15 @@ foreign func fv_ios_poll_event(handle: CPointer<Byte>, out: CPointer<IosShimEven
 foreign func fv_ios_is_available(): Int32
 
 @When[os == "iOS" && fview_watchos == "0"]
+foreign func fv_ios_clipboard_write(bytes: CPointer<Byte>, len: Int32): Int32
+
+@When[os == "iOS" && fview_watchos == "0"]
+foreign func fv_ios_clipboard_read(outLen: CPointer<Int32>): CPointer<Byte>
+
+@When[os == "iOS" && fview_watchos == "0"]
+foreign func fv_ios_clipboard_free(ptr: CPointer<Byte>): Unit
+
+@When[os == "iOS" && fview_watchos == "0"]
 public func iosKeyName(hidCode: Int64): String {
     match (hidCode) {
         case 40 => "Enter"
@@ -117,13 +129,16 @@ func createNativePlatformDriver(options: NativeOptions): PlatformDriver {
 }
 
 @When[os == "iOS" && fview_watchos == "0"]
-public class NativePlatformDriver <: PlatformDriver {
+public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme {
     let options: NativeOptions
     let handle: CPointer<Byte>
     let origin: MonoTime = MonoTime.now()
     let queued = ArrayList<PlatformEvent>()
     var currentMetrics: WindowMetrics
     var disposed: Bool = false
+    var imeRect: Option<Rect> = None
+    var imeStarts: Int64 = 0
+    var imeStops: Int64 = 0
 
     public init(options: NativeOptions) {
         this.options = options
@@ -156,7 +171,48 @@ public class NativePlatformDriver <: PlatformDriver {
     }
 
     public func describe(): PlatformInfo {
-        PlatformInfo(name: "ios", supportsTouch: true)
+        PlatformInfo(name: "ios", supportsIme: true, supportsClipboard: true, supportsTouch: true)
+    }
+
+    // ---- 剪贴板：经薄垫片调用 UIPasteboard（目标机编译验证） ----
+    public func readBytes(): Option<Array<Byte>> {
+        if (this.disposed) { return None }
+        var len: Int32 = 0
+        let ptr = unsafe { fv_ios_clipboard_read(inout len) }
+        if (ptr.isNull() || len <= 0) {
+            if (!ptr.isNull()) { unsafe { fv_ios_clipboard_free(ptr) } }
+            return None
+        }
+        let out = Array<Byte>(Int64(len), repeat: 0u8)
+        for (i in 0..Int64(len)) {
+            out[i] = unsafe { ptr.read(i) }
+        }
+        unsafe { fv_ios_clipboard_free(ptr) }
+        Some(out)
+    }
+
+    public func writeBytes(bytes: Array<Byte>): Bool {
+        if (this.disposed) { return false }
+        unsafe {
+            let h = acquireArrayRawData<Byte>(bytes)
+            let ok = fv_ios_clipboard_write(h.pointer, Int32(bytes.size))
+            releaseArrayRawData(h)
+            ok != 0
+        }
+    }
+
+    public func startIme(cursorRect: Rect): Unit {
+        this.imeStarts += 1
+        this.imeRect = Some(cursorRect)
+    }
+
+    public func updateImeCursor(cursorRect: Rect): Unit {
+        this.imeRect = Some(cursorRect)
+    }
+
+    public func stopIme(): Unit {
+        this.imeStops += 1
+        this.imeRect = None
     }
 
     public func initialMetrics(): WindowMetrics {

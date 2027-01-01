@@ -21,7 +21,8 @@ import fountain::f_gfx.raster.CpuRasterizer
 import fountain::f_font.engine.TextEngine
 import fountain::f_ui.layout.{Insets, UiLimits}
 import fountain::f_ui.theme.Theme
-import fountain::f_ui.events.{PointerEvent, PointerKind}
+import fountain::f_ui.events.{PointerEvent, PointerKind, ImeEvent, ImeKind}
+import fountain::f_ui.services.{ClipboardService, ImeService}
 import fountain::f_ui.widgets.Widget
 import fountain::f_ui.runtime.{UiApp, UiOptions, FrameResult}
 import fountain::f_view_core.events.*
@@ -113,6 +114,8 @@ public class ViewSession {
     let uiApp: UiApp
     let engine: TextEngine
     let options: SessionOptions
+    let clipboard: Option<PlatformClipboard>
+    let ime: Option<PlatformIme>
     let queue: InputQueue
     var metrics: WindowMetrics
     var bitmapOpt: Option<Bitmap> = None
@@ -133,10 +136,23 @@ public class ViewSession {
         }
         let wVp = Float64(this.metrics.widthPx) / this.metrics.dpr
         let hVp = Float64(this.metrics.heightPx) / this.metrics.dpr
+        let clipProbe: Option<PlatformClipboard> = this.driver as PlatformClipboard
+        let imeProbe: Option<PlatformIme> = this.driver as PlatformIme
+        this.clipboard = clipProbe
+        this.ime = imeProbe
+        let clipSvc: Option<ClipboardService> = match (clipProbe) {
+            case Some(c) => Some(c)
+            case None => None
+        }
+        let imeSvc: Option<ImeService> = match (imeProbe) {
+            case Some(i) => Some(i)
+            case None => None
+        }
         let uiOptions = UiOptions(theme: theme, dpr: this.metrics.dpr, fontScale: this.metrics.fontScale,
             viewportWidthVp: wVp, viewportHeightVp: hVp, safeArea: this.metrics.safeArea,
             reduceTransparency: this.metrics.reduceTransparency, reduceMotion: this.metrics.reduceMotion,
-            diagnosticsEnabled: options.diagnosticsEnabled, textEngine: Some(this.engine), limits: options.limits)
+            diagnosticsEnabled: options.diagnosticsEnabled, textEngine: Some(this.engine), limits: options.limits,
+            clipboard: clipSvc, ime: imeSvc)
         this.uiApp = UiApp(view, options: uiOptions)
         this.queue = InputQueue(capacity: options.eventQueueCapacity)
     }
@@ -147,6 +163,15 @@ public class ViewSession {
 
     public func textEngine(): TextEngine {
         this.engine
+    }
+
+    /** 驱动能力探测：实现了平台剪贴板/输入法服务时返回服务对象。 */
+    public func clipboardService(): Option<PlatformClipboard> {
+        this.clipboard
+    }
+
+    public func imeService(): Option<PlatformIme> {
+        this.ime
     }
 
     public func stats(): SessionStats {
@@ -238,6 +263,9 @@ public class ViewSession {
                         this.queue.pushPointer(PointerEvent(PointerKind.Leave, 0.0, 0.0))
                     }
                 case Wheel => this.statsObj.wheelEventsIgnored += 1
+                case ImePreedit => this.queue.pushIme(ImeEvent(ImeKind.Preedit, ev.text, caret: ev.caret))
+                case ImeCommit => this.queue.pushIme(ImeEvent(ImeKind.Commit, ev.text))
+                case ImeCancel => this.queue.pushIme(ImeEvent(ImeKind.Cancel, ""))
                 case PointerMove | PointerDown | PointerUp | PointerLeave =>
                     match (normalizePointer(ev, this.metrics.dpr)) {
                         case Some(p) => this.queue.pushPointer(p)
@@ -275,6 +303,12 @@ public class ViewSession {
             match (input.key) {
                 case Some(k) =>
                     this.uiApp.dispatchKey(k)
+                    this.statsObj.inputsDispatched += 1
+                case None => ()
+            }
+            match (input.ime) {
+                case Some(i) =>
+                    this.uiApp.dispatchIme(i)
                     this.statsObj.inputsDispatched += 1
                 case None => ()
             }

@@ -17,7 +17,7 @@ package fountain::f_view_core.events
 
 import std.collection.ArrayList
 import fountain::f_ui.layout.*
-import fountain::f_ui.events.{PointerEvent, PointerKind, KeyEvent, KeyKind}
+import fountain::f_ui.events.{PointerEvent, PointerKind, KeyEvent, KeyKind, ImeEvent, ImeKind}
 
 public enum PlatformEventKind {
     | PointerMove
@@ -31,6 +31,9 @@ public enum PlatformEventKind {
     | FocusChanged
     | RedrawRequested
     | CloseRequested
+    | ImePreedit
+    | ImeCommit
+    | ImeCancel
 
     public func toString(): String {
         match (this) {
@@ -45,6 +48,9 @@ public enum PlatformEventKind {
             case FocusChanged => "FocusChanged"
             case RedrawRequested => "RedrawRequested"
             case CloseRequested => "CloseRequested"
+            case ImePreedit => "ImePreedit"
+            case ImeCommit => "ImeCommit"
+            case ImeCancel => "ImeCancel"
         }
     }
 }
@@ -64,11 +70,12 @@ public class PlatformEvent {
     public let alt: Bool
     public let meta: Bool
     public let focused: Bool
+    public let caret: Int64
 
     public init(kind: PlatformEventKind, xPx!: Float64 = 0.0, yPx!: Float64 = 0.0, button!: Int64 = 0,
         deltaX!: Float64 = 0.0, deltaY!: Float64 = 0.0, key!: String = "", text!: String = "",
         shift!: Bool = false, ctrl!: Bool = false, alt!: Bool = false, meta!: Bool = false,
-        focused!: Bool = false) {
+        focused!: Bool = false, caret!: Int64 = 0) {
         this.kind = kind
         this.xPx = xPx
         this.yPx = yPx
@@ -82,6 +89,7 @@ public class PlatformEvent {
         this.alt = alt
         this.meta = meta
         this.focused = focused
+        this.caret = caret
     }
 
     public static func pointerMove(xPx: Float64, yPx: Float64): PlatformEvent {
@@ -129,16 +137,31 @@ public class PlatformEvent {
     public static func closeRequested(): PlatformEvent {
         PlatformEvent(PlatformEventKind.CloseRequested)
     }
+
+    public static func imePreedit(text: String, caret!: Int64 = 0): PlatformEvent {
+        PlatformEvent(PlatformEventKind.ImePreedit, text: text, caret: caret)
+    }
+
+    public static func imeCommit(text: String): PlatformEvent {
+        PlatformEvent(PlatformEventKind.ImeCommit, text: text)
+    }
+
+    public static func imeCancel(): PlatformEvent {
+        PlatformEvent(PlatformEventKind.ImeCancel)
+    }
 }
 
 /** 归一化后的输入（指针或键盘二选一）。 */
 public class UiInput {
     public let pointer: Option<PointerEvent>
     public let key: Option<KeyEvent>
+    public let ime: Option<ImeEvent>
 
-    public init(pointer!: Option<PointerEvent> = None, key!: Option<KeyEvent> = None) {
+    public init(pointer!: Option<PointerEvent> = None, key!: Option<KeyEvent> = None,
+        ime!: Option<ImeEvent> = None) {
         this.pointer = pointer
         this.key = key
+        this.ime = ime
     }
 
     public static func ofPointer(ev: PointerEvent): UiInput {
@@ -147,6 +170,10 @@ public class UiInput {
 
     public static func ofKey(ev: KeyEvent): UiInput {
         UiInput(key: Some(ev))
+    }
+
+    public static func ofIme(ev: ImeEvent): UiInput {
+        UiInput(ime: Some(ev))
     }
 
     public func isMove(): Bool {
@@ -215,6 +242,10 @@ public class InputQueue {
 
     public func pushKey(ev: KeyEvent): Unit {
         this.pushInput(UiInput.ofKey(ev))
+    }
+
+    public func pushIme(ev: ImeEvent): Unit {
+        this.pushInput(UiInput.ofIme(ev))
     }
 
     public func pushInput(input: UiInput): Unit {

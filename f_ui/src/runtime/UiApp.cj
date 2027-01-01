@@ -33,6 +33,7 @@ import fountain::f_ui.widgets.*
 import fountain::f_ui.events.*
 import fountain::f_ui.text.*
 import fountain::f_ui.animation.*
+import fountain::f_ui.services.*
 
 class VisibleTreeRow {
     let key: String
@@ -81,6 +82,41 @@ class FlexInfo {
     }
 }
 
+/** 节点属性过渡轨道：一次从 from 到 to 的缓动推进。 */
+class AnimTrack {
+    let kind: String
+    let fromF: Float64
+    let toF: Float64
+    let fromColor: Color
+    let toColor: Color
+    let startNs: Int64
+    let durationNs: Int64
+    let easing: EasingKind
+
+    init(kind: String, fromF!: Float64 = 0.0, toF!: Float64 = 0.0,
+        fromColor!: Color = Color(0.0, 0.0, 0.0), toColor!: Color = Color(0.0, 0.0, 0.0),
+        startNs!: Int64, durationNs!: Int64, easing!: EasingKind) {
+        this.kind = kind
+        this.fromF = fromF
+        this.toF = toF
+        this.fromColor = fromColor
+        this.toColor = toColor
+        this.startNs = startNs
+        this.durationNs = durationNs
+        this.easing = easing
+    }
+}
+
+func sameAnimColor(a: Color, b: Color): Bool {
+    a.red == b.red && a.green == b.green && a.blue == b.blue && a.alpha == b.alpha
+}
+
+func lerpColor(a: Color, b: Color, t: Float64): Color {
+    let k = clamp01(t)
+    Color(a.red + (b.red - a.red) * k, a.green + (b.green - a.green) * k,
+        a.blue + (b.blue - a.blue) * k, alpha: a.alpha + (b.alpha - a.alpha) * k)
+}
+
 public class UiApp {
     public let view: () -> Widget
     public let options: UiOptions
@@ -114,6 +150,10 @@ public class UiApp {
     let hoveredIds = ArrayList<Int64>()
     var disposed: Bool = false
     var diagnosticsEnabled: Bool
+    var clockNsOverride: Option<Int64> = None
+    let clipboard: Option<ClipboardService>
+    let ime: Option<ImeService>
+    let pendingIme = ArrayList<ImeEvent>()
 
     public init(view: () -> Widget, options!: UiOptions = UiOptions()) {
         this.view = view
@@ -135,6 +175,8 @@ public class UiApp {
         this.runBuilder = TextRunBuilder(this.engine.registry, cache: this.engine.cache,
             rasterizer: GlyphRasterizer(limits: this.engine.limits))
         this.diagnosticsEnabled = options.diagnosticsEnabled
+        this.clipboard = options.clipboard
+        this.ime = options.ime
     }
 
     public func textEngine(): TextEngine {
@@ -202,6 +244,11 @@ public class UiApp {
                 this.markLayoutDirty(r)
             case None => ()
         }
+        if (reduceMotion) {
+            for ((_, n) in this.aliveNodes) {
+                this.clearNodeAnimations(n)
+            }
+        }
         this.needsPaint = true
     }
 
@@ -218,8 +265,163 @@ public class UiApp {
         this.pendingKeys.add(event)
     }
 
+    public func dispatchIme(event: ImeEvent): Unit {
+        this.pendingIme.add(event)
+    }
+
     func nowNs(): Int64 {
-        (MonoTime.now() - this.origin).toNanoseconds()
+        match (this.clockNsOverride) {
+            case Some(v) => v
+            case None => (MonoTime.now() - this.origin).toNanoseconds()
+        }
+    }
+
+    /** 测试用：注入确定性动画时钟（毫秒）。 */
+    public func setClockMs(ms: Int64): Unit {
+        this.clockNsOverride = Some(ms * 1_000_000)
+    }
+
+    public func advanceClockMs(ms: Int64): Unit {
+        let cur = match (this.clockNsOverride) {
+            case Some(v) => v
+            case None => this.nowNs()
+        }
+        this.clockNsOverride = Some(cur + ms * 1_000_000)
+    }
+
+    public func clearClockOverride(): Unit {
+        this.clockNsOverride = None
+    }
+
+    /** 当前是否存在活动过渡动画。 */
+    public func isAnimating(): Bool {
+        for ((_, n) in this.aliveNodes) {
+            if (n.animations.size > 0) { return true }
+        }
+        false
+    }
+
+    func clearNodeAnimations(node: Node): Unit {
+        if (node.animations.size > 0 || node.animOpacity.isSome() || node.animBackground.isSome() ||
+            node.animBorderColor.isSome() || node.animRadiusPx.isSome()) {
+            node.animations.clear()
+            node.animOpacity = None
+            node.animBackground = None
+            node.animBorderColor = None
+            node.animRadiusPx = None
+            this.needsPaint = true
+        }
+    }
+
+    func replaceTrack(node: Node, track: AnimTrack): Unit {
+        let keep = ArrayList<AnimTrack>()
+        for (t in node.animations) {
+            if (t.kind != track.kind) {
+                keep.add(t)
+            }
+        }
+        keep.add(track)
+        node.animations = keep
+    }
+
+    func startControlFade(node: Node): Unit {
+        if (this.env.reduceMotion) { return }
+        let dur = node.theme.motion.fast.durationMs * 1_000_000
+        node.animOpacity = Some(0.0)
+        this.replaceTrack(node, AnimTrack("opacity", fromF: 0.0, toF: 1.0, startNs: this.nowNs(),
+            durationNs: dur, easing: node.theme.motion.fast.easing))
+        if (this.diagnosticsEnabled) { this.statsObj.animationsStarted += 1 }
+        this.needsPaint = true
+    }
+
+    func startTransition(node: Node, oldRes: ResolvedStyle, newRes: ResolvedStyle, spec: TransitionSpec): Unit {
+        if (spec.durationMs <= 0 || this.env.reduceMotion) {
+            return
+        }
+        let durNs = spec.durationMs * 1_000_000
+        let now = this.nowNs()
+        var started = false
+        if (oldRes.opacity != newRes.opacity) {
+            node.animOpacity = Some(oldRes.opacity)
+            this.replaceTrack(node, AnimTrack("opacity", fromF: oldRes.opacity, toF: newRes.opacity,
+                startNs: now, durationNs: durNs, easing: spec.easing))
+            started = true
+        }
+        match ((oldRes.background, newRes.background)) {
+            case (Some(a), Some(b)) =>
+                if (!sameAnimColor(a, b)) {
+                    node.animBackground = Some(a)
+                    this.replaceTrack(node, AnimTrack("background", fromColor: a, toColor: b,
+                        startNs: now, durationNs: durNs, easing: spec.easing))
+                    started = true
+                }
+            case _ => ()
+        }
+        match ((oldRes.borderColor, newRes.borderColor)) {
+            case (Some(a), Some(b)) =>
+                if (!sameAnimColor(a, b)) {
+                    node.animBorderColor = Some(a)
+                    this.replaceTrack(node, AnimTrack("borderColor", fromColor: a, toColor: b,
+                        startNs: now, durationNs: durNs, easing: spec.easing))
+                    started = true
+                }
+            case _ => ()
+        }
+        if (oldRes.radiusPx != newRes.radiusPx) {
+            node.animRadiusPx = Some(oldRes.radiusPx)
+            this.replaceTrack(node, AnimTrack("radius", fromF: oldRes.radiusPx, toF: newRes.radiusPx,
+                startNs: now, durationNs: durNs, easing: spec.easing))
+            started = true
+        }
+        if (started) {
+            if (this.diagnosticsEnabled) { this.statsObj.animationsStarted += 1 }
+            this.needsPaint = true
+        }
+    }
+
+    func tickAnimations(): Bool {
+        let now = this.nowNs()
+        var anyActive = false
+        var changed = false
+        for ((_, n) in this.aliveNodes) {
+            if (n.animations.size == 0) { continue }
+            if (this.env.reduceMotion) {
+                this.clearNodeAnimations(n)
+                continue
+            }
+            let keep = ArrayList<AnimTrack>()
+            for (t in n.animations) {
+                let elapsed = now - t.startNs
+                let raw = if (t.durationNs <= 0) { 1.0 } else { clamp01(Float64(elapsed) / Float64(t.durationNs)) }
+                let eased = applyEasing(t.easing, raw)
+                changed = true
+                if (raw >= 1.0) {
+                    match (t.kind) {
+                        case "opacity" => n.animOpacity = None
+                        case "radius" => n.animRadiusPx = None
+                        case "background" => n.animBackground = None
+                        case "borderColor" => n.animBorderColor = None
+                        case _ => ()
+                    }
+                    if (this.diagnosticsEnabled) { this.statsObj.animationsCompleted += 1 }
+                } else {
+                    match (t.kind) {
+                        case "opacity" => n.animOpacity = Some(lerpFloat(t.fromF, t.toF, eased))
+                        case "radius" => n.animRadiusPx = Some(lerpFloat(t.fromF, t.toF, eased))
+                        case "background" => n.animBackground = Some(lerpColor(t.fromColor, t.toColor, eased))
+                        case "borderColor" => n.animBorderColor = Some(lerpColor(t.fromColor, t.toColor, eased))
+                        case _ => ()
+                    }
+                    keep.add(t)
+                    anyActive = true
+                }
+            }
+            n.animations = keep
+        }
+        if (changed) {
+            this.needsPaint = true
+        }
+        anyActive
     }
 
     func incLayout(): Unit {
@@ -250,16 +452,17 @@ public class UiApp {
 
     func runFrame(): FrameResult {
         var didWork = false
-        if (this.pendingPointers.size > 0 || this.pendingKeys.size > 0) {
+        if (this.pendingPointers.size > 0 || this.pendingKeys.size > 0 || this.pendingIme.size > 0) {
             this.processEvents()
             didWork = true
         }
         flushEffects()
+        let animActive = this.tickAnimations()
         let initial = this.rootOpt.isNone()
         if (this.diagnosticsEnabled) {
             this.statsObj.frameIndex += 1
         }
-        if (!initial && !this.flag.needsFrame && !this.rootNeedsLayout() && !this.needsPaint) {
+        if (!initial && !this.flag.needsFrame && !this.rootNeedsLayout() && !this.needsPaint && !animActive) {
             return if (didWork) { FrameResult.Updated } else { FrameResult.NoWork }
         }
         let buildStart = this.nowNs()
@@ -442,6 +645,14 @@ public class UiApp {
 
     func paintFieldsSame(a: Widget, b: Widget): Bool {
         if (a.enabled != b.enabled) { return false }
+        match ((a.control, b.control)) {
+            case (Some(x), Some(y)) =>
+                if (x.isOpen != y.isOpen || x.checked != y.checked || x.value != y.value ||
+                    x.valueFloat != y.valueFloat || x.selectedKey != y.selectedKey) {
+                    return false
+                }
+            case _ => ()
+        }
         samePaintModifier(a.modifier, b.modifier)
     }
 
@@ -462,6 +673,14 @@ public class UiApp {
         }
         sb.append("|${widget.gapVp}|${widget.paddingVp}|${widget.columns}|${widget.ratio}|${themeId}|")
         match (spec.paddingVp) { case Some(v) => sb.append("p:${v};"); case None => () }
+        match (spec.paddingLeftVp) { case Some(v) => sb.append("pl:${v};"); case None => () }
+        match (spec.paddingRightVp) { case Some(v) => sb.append("pr:${v};"); case None => () }
+        match (spec.paddingTopVp) { case Some(v) => sb.append("pt:${v};"); case None => () }
+        match (spec.paddingBottomVp) { case Some(v) => sb.append("pb:${v};"); case None => () }
+        if (spec.marginLeftVp != 0.0 || spec.marginRightVp != 0.0 || spec.marginTopVp != 0.0 ||
+            spec.marginBottomVp != 0.0) {
+            sb.append("m:${spec.marginLeftVp},${spec.marginRightVp},${spec.marginTopVp},${spec.marginBottomVp};")
+        }
         match (spec.widthVp) { case Some(v) => sb.append("w:${v};"); case None => () }
         match (spec.heightVp) { case Some(v) => sb.append("h:${v};"); case None => () }
         match (spec.align) { case Some(a) => sb.append("a:" + a.toString() + ";"); case None => () }
@@ -491,6 +710,7 @@ public class UiApp {
             throw UiException(LimitExceeded, "控件树深度超过上限：${this.limits.maxTreeDepth}")
         }
         let oldWidget = node.widget
+        let oldRes = this.resolvedStyleFor(node)
         let theme = this.effectiveTheme(widget, inheritedTheme)
         let themeChanged = node.theme.id != theme.id
         var layoutChanged = themeChanged
@@ -513,6 +733,25 @@ public class UiApp {
         node.theme = theme
         node.widget = widget
         node.key = widget.key
+        if (paintChanged) {
+            let newRes = this.resolvedStyleRaw(node)
+            match (newRes.transition) {
+                case Some(spec) => this.startTransition(node, oldRes, newRes, spec)
+                case None => ()
+            }
+            match ((oldWidget.control, widget.control)) {
+                case (Some(oc), Some(nc)) =>
+                    let kname = widget.kind.toString()
+                    if (kname == "Dialog" || kname == "Menu" || kname == "Tooltip") {
+                        if (!oc.isOpen && nc.isOpen) {
+                            this.startControlFade(node)
+                        } else if (oc.isOpen && !nc.isOpen) {
+                            this.clearNodeAnimations(node)
+                        }
+                    }
+                case _ => ()
+            }
+        }
         let oldChildren = node.children
         let cws = this.childWidgets(widget)
         let used = Array<Bool>(oldChildren.size, repeat: false)
@@ -590,6 +829,11 @@ public class UiApp {
         for (c in node.children) {
             this.disposeNode(c)
         }
+        node.animations.clear()
+        node.animOpacity = None
+        node.animBackground = None
+        node.animBorderColor = None
+        node.animRadiusPx = None
         this.aliveNodes.remove(node.id)
         if (this.diagnosticsEnabled) {
             this.statsObj.nodesDisposed += 1
@@ -614,7 +858,7 @@ public class UiApp {
 
     // ---------------- style helpers ----------------
 
-    func resolvedStyleFor(node: Node): ResolvedStyle {
+    func resolvedStyleRaw(node: Node): ResolvedStyle {
         let flags = InteractionFlags(hovered: node.hovered, pressed: node.pressed, focused: node.focused,
             disabled: !node.widget.enabled)
         let role = match (node.kind) {
@@ -625,13 +869,51 @@ public class UiApp {
         resolveStyle(role, node.widget.modifier, flags, node.theme, this.env)
     }
 
-    func containerPaddingPx(node: Node): Float64 {
-        let spec = modifierLayout(node.widget.modifier)
-        let modPad = match (spec.paddingVp) {
-            case Some(v) => v
-            case None => 0.0
+    func resolvedStyleFor(node: Node): ResolvedStyle {
+        let res = this.resolvedStyleRaw(node)
+        // 动画瞬时值最后覆盖（主题→角色→状态→局部→动画）
+        match (node.animOpacity) { case Some(v) => res.opacity = v; case None => () }
+        match (node.animBackground) {
+            case Some(c) =>
+                res.background = Some(c)
+                res.gradient = None
+            case None => ()
         }
-        (node.widget.paddingVp + modPad) * this.env.dpr
+        match (node.animBorderColor) { case Some(c) => res.borderColor = Some(c); case None => () }
+        match (node.animRadiusPx) { case Some(v) => res.radiusPx = v; case None => () }
+        res
+    }
+
+    /** 返回指定路径节点的当前解析样式（测试/调试用，含动画瞬时值）。 */
+    public func resolvedStyleOf(path: String): Option<ResolvedStyle> {
+        match (this.findByPath(path)) {
+            case Some(n) => Some(this.resolvedStyleFor(n))
+            case None => None
+        }
+    }
+
+    /** 每边内边距（px）：左、右、上、下；包含容器自身的 paddingVp。 */
+    func padPx(node: Node): (Float64, Float64, Float64, Float64) {
+        let spec = modifierLayout(node.widget.modifier)
+        let wp = node.widget.paddingVp
+        let dpr = this.env.dpr
+        let l = (match (spec.paddingLeftVp) { case Some(v) => v; case None => 0.0 } + wp) * dpr
+        let r = (match (spec.paddingRightVp) { case Some(v) => v; case None => 0.0 } + wp) * dpr
+        let t = (match (spec.paddingTopVp) { case Some(v) => v; case None => 0.0 } + wp) * dpr
+        let b = (match (spec.paddingBottomVp) { case Some(v) => v; case None => 0.0 } + wp) * dpr
+        (l, r, t, b)
+    }
+
+    /** 子控件外边距（px）：左、右、上、下。 */
+    func childMarginPx(node: Node): (Float64, Float64, Float64, Float64) {
+        let spec = modifierLayout(node.widget.modifier)
+        let dpr = this.env.dpr
+        (spec.marginLeftVp * dpr, spec.marginRightVp * dpr, spec.marginTopVp * dpr, spec.marginBottomVp * dpr)
+    }
+
+    func containerPaddingPx(node: Node): Float64 {
+        let (l, r, t, b) = this.padPx(node)
+        (l + r + t + b) / 2.0
     }
 
     func specFixedWidth(spec: ModifierLayout, c: Constraints): Option<Float64> {
@@ -667,16 +949,38 @@ public class UiApp {
         }
     }
 
-    func measureTextNode(node: Node, c: Constraints, pad: Float64, style: TextStyleToken): Size2 {
+    func measureTextNode(node: Node, c: Constraints, padL: Float64, padR: Float64, padT: Float64,
+        padB: Float64, style: TextStyleToken, overflow: TextOverflow): Size2 {
         let spec = modifierLayout(node.widget.modifier)
         let fixedW = this.specFixedWidth(spec, c)
         let maxW = match (fixedW) {
             case Some(fw) => fw
             case None => if (c.maxWidth >= 1e8) { 1e9 } else { c.maxWidth }
         }
-        let availW = max(0.0, maxW - 2.0 * pad)
+        let availW = max(0.0, maxW - padL - padR)
         let maxWOpt: Option<Float64> = if (maxW >= 1e8) { None } else { Some(availW) }
-        let m = this.measurer.measure(node.widget.text, style, this.env, maxWOpt, node.widget.wrap)
+        let raw = node.widget.text
+        var m = this.measurer.measure(raw, style, this.env, maxWOpt, node.widget.wrap)
+        let ellipsisProbe = if (overflow.toString() == "Ellipsis" && raw != "" && maxW < 1e8) {
+            this.measurer.measure(raw, style, this.env, Some(availW), false)
+        } else {
+            m
+        }
+        if (overflow.toString() == "Ellipsis" && raw != "" && maxW < 1e8 && ellipsisProbe.truncated) {
+            // 单行省略：二分/逐 rune 回退到能容纳前缀 + … 的最长前缀
+            var cut = raw.size
+            var best = "…"
+            while (cut > 0) {
+                let cand = raw[0..cut] + "…"
+                let cm = this.measurer.measure(cand, style, this.env, Some(availW), false)
+                if (!cm.truncated && cm.width <= availW) {
+                    best = cand
+                    break
+                }
+                cut = TextEditOps.prevRuneBoundary(raw, cut)
+            }
+            m = this.measurer.measure(best, style, this.env, Some(availW), false)
+        }
         node.textResult = Some(m)
         node.cachedTextRuns = None
         if (m.missingFont) {
@@ -685,8 +989,8 @@ public class UiApp {
         if (m.truncated) {
             this.addDiagnostic(node.path, DiagnosticKind.TextTruncated, "horizontal", m.width, availW, "文本超出可用宽并已截断")
         }
-        var w = m.width + 2.0 * pad
-        var h = m.height + 2.0 * pad
+        var w = m.width + padL + padR
+        var h = m.height + padT + padB
         match (spec.widthVp) {
             case Some(v) => w = v * this.env.dpr
             case None => ()
@@ -723,11 +1027,13 @@ public class UiApp {
             case Text =>
                 let res = this.resolvedStyleFor(node)
                 let st = this.textStyleFor(node, res)
-                this.measureTextNode(node, c, res.paddingPx, st)
+                this.measureTextNode(node, c, res.paddingLeftPx, res.paddingRightPx, res.paddingTopPx,
+                    res.paddingBottomPx, st, res.textOverflow)
             case Button =>
                 let res = this.resolvedStyleFor(node)
                 let st = this.textStyleFor(node, res)
-                this.measureTextNode(node, c, res.paddingPx, st)
+                this.measureTextNode(node, c, res.paddingLeftPx, res.paddingRightPx, res.paddingTopPx,
+                    res.paddingBottomPx, st, res.textOverflow)
             case Row => this.flexInfo(node, c, true).size
             case Column => this.flexInfo(node, c, false).size
             case Stack => this.stackMeasure(node, c)
@@ -749,15 +1055,15 @@ public class UiApp {
 
     func singleChildMeasure(node: Node, c: Constraints): Size2 {
         let spec = modifierLayout(node.widget.modifier)
-        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
+        let (pl, pr, pt, pb) = this.padPx(node)
         let childOpt: Option<Widget> = match (node.widget.child) { case Some(ch) => Some(ch); case None => None }
         match (childOpt) {
             case Some(_) =>
-                let cc = Constraints(0.0, max(0.0, c.maxWidth - 2.0 * pad), 0.0, max(0.0, c.maxHeight - 2.0 * pad))
+                let cc = Constraints(0.0, max(0.0, c.maxWidth - pl - pr), 0.0, max(0.0, c.maxHeight - pt - pb))
                 let cs = this.measureNode(node.children[0], cc)
                 let spec2 = modifierLayout(node.widget.modifier)
-                var w = cs.width + 2.0 * pad
-                var h = cs.height + 2.0 * pad
+                var w = cs.width + pl + pr
+                var h = cs.height + pt + pb
                 match (spec2.widthVp) { case Some(v) => w = v * this.env.dpr; case None => () }
                 match (spec2.heightVp) { case Some(v) => h = v * this.env.dpr; case None => () }
                 Size2(c.constrainWidth(w), c.constrainHeight(h))
@@ -770,11 +1076,11 @@ public class UiApp {
             return Size2(c.constrainWidth(0.0), c.constrainHeight(0.0))
         }
         let spec = modifierLayout(node.widget.modifier)
-        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
-        let cc = Constraints(0.0, max(0.0, c.maxWidth - 2.0 * pad), 0.0, max(0.0, c.maxHeight - 2.0 * pad))
+        let (pl, pr, pt, pb) = this.padPx(node)
+        let cc = Constraints(0.0, max(0.0, c.maxWidth - pl - pr), 0.0, max(0.0, c.maxHeight - pt - pb))
         let cs = this.measureNode(node.children[0], cc)
-        var w = cs.width + 2.0 * pad
-        var h = cs.height + 2.0 * pad
+        var w = cs.width + pl + pr
+        var h = cs.height + pt + pb
         match (spec.widthVp) { case Some(v) => w = v * this.env.dpr; case None => () }
         match (spec.heightVp) { case Some(v) => h = v * this.env.dpr; case None => () }
         Size2(c.constrainWidth(w), c.constrainHeight(h))
@@ -782,9 +1088,9 @@ public class UiApp {
 
     func stackMeasure(node: Node, c: Constraints): Size2 {
         let spec = modifierLayout(node.widget.modifier)
-        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
-        let maxW = max(0.0, c.maxWidth - 2.0 * pad)
-        let maxH = max(0.0, c.maxHeight - 2.0 * pad)
+        let (pl, pr, pt, pb) = this.padPx(node)
+        let maxW = max(0.0, c.maxWidth - pl - pr)
+        let maxH = max(0.0, c.maxHeight - pt - pb)
         var mxW = 0.0
         var mxH = 0.0
         for (child in node.children) {
@@ -792,8 +1098,8 @@ public class UiApp {
             if (cs.width > mxW) { mxW = cs.width }
             if (cs.height > mxH) { mxH = cs.height }
         }
-        var w = mxW + 2.0 * pad
-        var h = mxH + 2.0 * pad
+        var w = mxW + pl + pr
+        var h = mxH + pt + pb
         match (spec.widthVp) { case Some(v) => w = v * this.env.dpr; case None => () }
         match (spec.heightVp) { case Some(v) => h = v * this.env.dpr; case None => () }
         Size2(c.constrainWidth(w), c.constrainHeight(h))
@@ -801,15 +1107,17 @@ public class UiApp {
 
     func aspectMeasure(node: Node, c: Constraints): Size2 {
         let spec = modifierLayout(node.widget.modifier)
-        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
+        let (pl, pr, pt, pb) = this.padPx(node)
+        let padH = pl + pr
+        let padV = pt + pb
         let ratio = node.widget.ratio
-        let maxW = max(0.0, c.maxWidth - 2.0 * pad)
-        let maxH = max(0.0, c.maxHeight - 2.0 * pad)
+        let maxW = max(0.0, c.maxWidth - padH)
+        let maxH = max(0.0, c.maxHeight - padV)
         var contentW = 0.0
         var contentH = 0.0
         match (spec.widthVp) {
             case Some(v) =>
-                contentW = max(0.0, v * this.env.dpr - 2.0 * pad)
+                contentW = max(0.0, v * this.env.dpr - padH)
                 contentH = contentW / ratio
             case None =>
                 if (isFiniteLimit(c.maxWidth)) {
@@ -827,12 +1135,12 @@ public class UiApp {
         }
         match (spec.heightVp) {
             case Some(v) =>
-                let fixedH = max(0.0, v * this.env.dpr - 2.0 * pad)
+                let fixedH = max(0.0, v * this.env.dpr - padV)
                 contentH = fixedH
                 contentW = fixedH * ratio
             case None => ()
         }
-        Size2(c.constrainWidth(contentW + 2.0 * pad), c.constrainHeight(contentH + 2.0 * pad))
+        Size2(c.constrainWidth(contentW + padH), c.constrainHeight(contentH + padV))
     }
 
     func measureChildIfAny(node: Node, cc: Constraints): Size2 {
@@ -844,7 +1152,9 @@ public class UiApp {
 
     func gridMeasure(node: Node, c: Constraints): Size2 {
         let spec = modifierLayout(node.widget.modifier)
-        let pad = this.containerPaddingPx(node)
+        let (pl, pr, pt, pb) = this.padPx(node)
+        let padH = pl + pr
+        let padV = pt + pb
         let gap = node.widget.gapVp * this.env.dpr
         let cols = node.widget.columns
         let fixedW = this.specFixedWidth(spec, c)
@@ -854,10 +1164,10 @@ public class UiApp {
         }
         if (outerW <= 0.0 && node.children.size > 0) {
             let pref = this.measureNode(node.children[0], Constraints.loose(1e9, c.maxHeight))
-            outerW = c.constrainWidth(pref.width * Float64(cols) + gap * Float64(cols - 1) + 2.0 * pad)
+            outerW = c.constrainWidth(pref.width * Float64(cols) + gap * Float64(cols - 1) + padH)
         }
         outerW = c.constrainWidth(outerW)
-        let contentW = max(0.0, outerW - 2.0 * pad)
+        let contentW = max(0.0, outerW - padH)
         let colW = max(0.0, (contentW - gap * Float64(cols - 1)) / Float64(cols))
         let n = node.children.size
         let rows = if (n == 0) { 0 } else { (n + cols - 1) / cols }
@@ -867,7 +1177,7 @@ public class UiApp {
             let cs = this.measureNode(node.children[i], Constraints.loose(colW, 1e9))
             if (cs.height > rowH[r]) { rowH[r] = cs.height }
         }
-        var totalH = 2.0 * pad
+        var totalH = padV
         for (r in 0..rows) {
             totalH += rowH[r]
             if (r > 0) { totalH += gap }
@@ -881,7 +1191,6 @@ public class UiApp {
     }
 
     func canvasMeasure(node: Node, c: Constraints, spec: ModifierLayout): Size2 {
-        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
         var w = match (this.specFixedWidth(spec, c)) {
             case Some(fw) => fw
             case None => if (c.maxWidth < 1e8) { c.maxWidth } else { 0.0 }
@@ -895,36 +1204,50 @@ public class UiApp {
 
     func flexInfo(node: Node, c: Constraints, horizontal: Bool): FlexInfo {
         let spec = modifierLayout(node.widget.modifier)
-        let pad = this.containerPaddingPx(node)
+        let (padL, padR, padT, padB) = this.padPx(node)
+        let padH = padL + padR
+        let padV = padT + padB
+        let mainPad = if (horizontal) { padH } else { padV }
+        let crossPad = if (horizontal) { padV } else { padH }
         let gap = node.widget.gapVp * this.env.dpr
         let n = node.children.size
         let fixedW = this.specFixedWidth(spec, c)
         let fixedH = this.specFixedHeight(spec, c)
         let pre = Array<Size2>(n, repeat: Size2(0.0, 0.0))
-        let maxAvailW = match (fixedW) { case Some(fw) => max(0.0, fw - 2.0 * pad); case None => max(0.0, c.maxWidth - 2.0 * pad) }
-        let maxAvailH = match (fixedH) { case Some(fh) => max(0.0, fh - 2.0 * pad); case None => max(0.0, c.maxHeight - 2.0 * pad) }
+        let mL = Array<Float64>(n, repeat: 0.0)
+        let mR = Array<Float64>(n, repeat: 0.0)
+        let mT = Array<Float64>(n, repeat: 0.0)
+        let mB = Array<Float64>(n, repeat: 0.0)
+        let maxAvailW = match (fixedW) { case Some(fw) => max(0.0, fw - padH); case None => max(0.0, c.maxWidth - padH) }
+        let maxAvailH = match (fixedH) { case Some(fh) => max(0.0, fh - padV); case None => max(0.0, c.maxHeight - padV) }
         let capW = if (maxAvailW > 1e8) { 1e9 } else { maxAvailW }
         let capH = if (maxAvailH > 1e8) { 1e9 } else { maxAvailH }
         for (i in 0..n) {
-            pre[i] = this.measureNode(node.children[i], Constraints.loose(capW, capH))
+            let (cl, cr, ct, cb) = this.childMarginPx(node.children[i])
+            mL[i] = cl
+            mR[i] = cr
+            mT[i] = ct
+            mB[i] = cb
+            pre[i] = this.measureNode(node.children[i], Constraints.loose(max(0.0, capW - cl - cr),
+                max(0.0, capH - ct - cb)))
         }
         var fixedMain = 0.0
         var flexSum = 0
         var maxCross = 0.0
         for (i in 0..n) {
             let f = node.children[i].widget.flex
+            let mainMargin = if (horizontal) { mL[i] + mR[i] } else { mT[i] + mB[i] }
+            let crossMargin = if (horizontal) { mT[i] + mB[i] } else { mL[i] + mR[i] }
             if (f > 0) {
                 flexSum += f
+                fixedMain += mainMargin
             } else if (horizontal) {
-                fixedMain += pre[i].width
+                fixedMain += pre[i].width + mainMargin
             } else {
-                fixedMain += pre[i].height
+                fixedMain += pre[i].height + mainMargin
             }
-            if (horizontal) {
-                if (pre[i].height > maxCross) { maxCross = pre[i].height }
-            } else {
-                if (pre[i].width > maxCross) { maxCross = pre[i].width }
-            }
+            let crossSize = if (horizontal) { pre[i].height + crossMargin } else { pre[i].width + crossMargin }
+            if (crossSize > maxCross) { maxCross = crossSize }
         }
         let gapsTotal = if (n > 1) { gap * Float64(n - 1) } else { 0.0 }
         var targetMain = 0.0
@@ -936,11 +1259,11 @@ public class UiApp {
                 if (flexSum > 0 && mainMax < 1e8) {
                     targetMain = mainMax
                 } else {
-                    let natural = fixedMain + gapsTotal + 2.0 * pad
+                    let natural = fixedMain + gapsTotal + mainPad
                     targetMain = if (horizontal) { c.constrainWidth(natural) } else { c.constrainHeight(natural) }
                 }
         }
-        let contentMain = max(0.0, targetMain - 2.0 * pad)
+        let contentMain = max(0.0, targetMain - mainPad)
         let remaining = max(0.0, contentMain - fixedMain - gapsTotal)
         if (fixedMain + gapsTotal > contentMain + 1e-6) {
             this.addDiagnostic(node.path, DiagnosticKind.Overflow, if (horizontal) { "horizontal" } else { "vertical" },
@@ -953,10 +1276,10 @@ public class UiApp {
         match (fixedCrossAxis) {
             case Some(fc) => targetCross = fc
             case None =>
-                let natural = maxCross + 2.0 * pad
+                let natural = maxCross + crossPad
                 targetCross = if (horizontal) { c.constrainHeight(natural) } else { c.constrainWidth(natural) }
         }
-        let contentCross = max(0.0, targetCross - 2.0 * pad)
+        let contentCross = max(0.0, targetCross - crossPad)
         let childConstraints = Array<Constraints>(n, repeat: Constraints.loose(0.0, 0.0))
         let childX = Array<Float64>(n, repeat: 0.0)
         let childY = Array<Float64>(n, repeat: 0.0)
@@ -1005,32 +1328,32 @@ public class UiApp {
             extraGap = leftover / Float64(n)
             startOffset = extraGap / 2.0
         }
-        var cursor = pad + startOffset
+        var cursor = (if (horizontal) { padL } else { padT }) + startOffset
         for (i in 0..n) {
             let fs = this.measureNode(node.children[i], childConstraints[i])
             let align = node.widget.alignItems.toString()
             if (horizontal) {
-                childX[i] = cursor
+                childX[i] = cursor + mL[i]
                 let fh = fs.height
                 if (align == "Center") {
-                    childY[i] = pad + (contentCross - fh) / 2.0
+                    childY[i] = padT + mT[i] + (contentCross - fh - mT[i] - mB[i]) / 2.0
                 } else if (align == "End") {
-                    childY[i] = pad + contentCross - fh
+                    childY[i] = padT + contentCross - fh - mB[i]
                 } else {
-                    childY[i] = pad
+                    childY[i] = padT + mT[i]
                 }
-                cursor += finalMain[i] + gap + extraGap
+                cursor += finalMain[i] + mL[i] + mR[i] + gap + extraGap
             } else {
-                childY[i] = cursor
+                childY[i] = cursor + mT[i]
                 let fw = fs.width
                 if (align == "Center") {
-                    childX[i] = pad + (contentCross - fw) / 2.0
+                    childX[i] = padL + mL[i] + (contentCross - fw - mL[i] - mR[i]) / 2.0
                 } else if (align == "End") {
-                    childX[i] = pad + contentCross - fw
+                    childX[i] = padL + contentCross - fw - mR[i]
                 } else {
-                    childX[i] = pad
+                    childX[i] = padL + mL[i]
                 }
-                cursor += finalMain[i] + gap + extraGap
+                cursor += finalMain[i] + mT[i] + mB[i] + gap + extraGap
             }
         }
         let outW = if (horizontal) { targetMain } else { targetCross }
@@ -1100,25 +1423,24 @@ public class UiApp {
 
     func arrangeStack(node: Node, c: Constraints): Size2 {
         let size = this.stackMeasure(node, c)
-        let spec = modifierLayout(node.widget.modifier)
-        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
-        let contentW = max(0.0, size.width - 2.0 * pad)
-        let contentH = max(0.0, size.height - 2.0 * pad)
+        let (pl, pr, pt, pb) = this.padPx(node)
+        let contentW = max(0.0, size.width - pl - pr)
+        let contentH = max(0.0, size.height - pt - pb)
         for (child in node.children) {
             let cs = this.layoutNode(child, Constraints.loose(contentW, contentH))
             let align = node.widget.alignment.toString()
-            child.box.x = pad + alignOffset(align, true, contentW, cs.width)
-            child.box.y = pad + alignOffset(align, false, contentH, cs.height)
+            child.box.x = pl + alignOffset(align, true, contentW, cs.width)
+            child.box.y = pt + alignOffset(align, false, contentH, cs.height)
         }
         size
     }
 
     func arrangeGrid(node: Node, c: Constraints): Size2 {
         let size = this.gridMeasure(node, c)
-        let pad = this.containerPaddingPx(node)
+        let (pl, pr, pt, pb) = this.padPx(node)
         let gap = node.widget.gapVp * this.env.dpr
         let cols = node.widget.columns
-        let contentW = max(0.0, size.width - 2.0 * pad)
+        let contentW = max(0.0, size.width - pl - pr)
         let colW = max(0.0, (contentW - gap * Float64(cols - 1)) / Float64(cols))
         let n = node.children.size
         let rows = if (n == 0) { 0 } else { (n + cols - 1) / cols }
@@ -1128,12 +1450,11 @@ public class UiApp {
             let hs = this.measureNode(node.children[i], Constraints.loose(colW, 1e9))
             if (hs.height > rowH[r]) { rowH[r] = hs.height }
         }
-        let availH = max(0.0, size.height - 2.0 * pad)
+        let availH = max(0.0, size.height - pt - pb)
         var totalRowsH = 0.0
         for (r in 0..rows) { totalRowsH += rowH[r] }
         if (rows > 1) { totalRowsH += gap * Float64(rows - 1) }
-        let extra = if (totalRowsH < availH) { 0.0 } else { 0.0 }
-        var yCursor = pad
+        var yCursor = pt
         for (i in 0..n) {
             let r = i / cols
             let col = i % cols
@@ -1141,7 +1462,7 @@ public class UiApp {
             let child = node.children[i]
             let cc = Constraints(colW, colW, rowH[r], rowH[r])
             this.layoutNode(child, cc)
-            child.box.x = pad + Float64(col) * (colW + gap)
+            child.box.x = pl + Float64(col) * (colW + gap)
             child.box.y = yCursor
             if (col == cols - 1 || i == n - 1) {
                 yCursor += rowH[r]
@@ -1152,45 +1473,42 @@ public class UiApp {
 
     func arrangeAspect(node: Node, c: Constraints): Size2 {
         let size = this.aspectMeasure(node, c)
-        let spec = modifierLayout(node.widget.modifier)
-        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
-        let contentW = max(0.0, size.width - 2.0 * pad)
-        let contentH = max(0.0, size.height - 2.0 * pad)
+        let (pl, pr, pt, pb) = this.padPx(node)
+        let contentW = max(0.0, size.width - pl - pr)
+        let contentH = max(0.0, size.height - pt - pb)
         if (node.children.size > 0) {
             let child = node.children[0]
             this.layoutNode(child, Constraints(contentW, contentW, contentH, contentH))
-            child.box.x = pad
-            child.box.y = pad
+            child.box.x = pl
+            child.box.y = pt
         }
         size
     }
 
     func arrangeSingle(node: Node, c: Constraints): Size2 {
         let size = this.singleChildMeasure(node, c)
-        let spec = modifierLayout(node.widget.modifier)
-        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
-        let contentW = max(0.0, size.width - 2.0 * pad)
-        let contentH = max(0.0, size.height - 2.0 * pad)
+        let (pl, pr, pt, pb) = this.padPx(node)
+        let contentW = max(0.0, size.width - pl - pr)
+        let contentH = max(0.0, size.height - pt - pb)
         if (node.children.size > 0) {
             let child = node.children[0]
             this.layoutNode(child, Constraints(0.0, contentW, 0.0, contentH))
-            child.box.x = pad
-            child.box.y = pad
+            child.box.x = pl
+            child.box.y = pt
         }
         size
     }
 
     func arrangeListener(node: Node, c: Constraints): Size2 {
         let size = this.listenerMeasure(node, c)
-        let spec = modifierLayout(node.widget.modifier)
-        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
-        let contentW = max(0.0, size.width - 2.0 * pad)
-        let contentH = max(0.0, size.height - 2.0 * pad)
+        let (pl, pr, pt, pb) = this.padPx(node)
+        let contentW = max(0.0, size.width - pl - pr)
+        let contentH = max(0.0, size.height - pt - pb)
         if (node.children.size > 0) {
             let child = node.children[0]
             this.layoutNode(child, Constraints(0.0, contentW, 0.0, contentH))
-            child.box.x = pad
-            child.box.y = pad
+            child.box.x = pl
+            child.box.y = pt
         }
         size
     }
@@ -1303,22 +1621,35 @@ public class UiApp {
             canvas.fillRoundedRect(rect, rad, Brush.solid(bg))
             canvas.strokePath(roundedRect(ax, ay, rect.width, rect.height, rad), Brush.solid(bc), width: dpr)
             let raw = ctl.value
+            var display = raw
+            if (!ctl.password && node.focused && node.editPreedit != "") {
+                let c = TextEditOps.clampOffset(raw, node.editCaret)
+                display = raw[0..c] + node.editPreedit + raw[c..raw.size]
+            }
             let shown = if (ctl.password) {
                 let sb = StringBuilder()
-                for (_ in 0..raw.toRuneArray().size) { sb.append("*") }
+                for (_ in 0..display.toRuneArray().size) { sb.append("*") }
                 sb.toString()
-            } else { raw }
+            } else { display }
             let text = if (shown == "") { ctl.placeholder } else { shown }
             let col = if (shown == "") { colors.textMuted } else { fg }
             let pad = max(8.0 * dpr, res.paddingPx)
-            let lines = if (kind == "TextArea" && ctl.value != "") { ctl.value.split("\n") } else { [text] }
+            let lines = if (kind == "TextArea" && display != "") { display.split("\n") } else { [text] }
             var ly = ay + pad
             for (line in lines) {
                 this.paintLabel(canvas, node, line, ax + pad, ly, col, maxW: Some(max(0.0, rect.width - 2.0 * pad)))
                 ly += 20.0 * dpr
             }
+            if (node.focused && !ctl.readOnly && !ctl.password && node.editAnchor >= 0 &&
+                node.editAnchor != node.editCaret) {
+                let (slo, shi) = TextEditOps.selectionRange(node.editAnchor, node.editCaret)
+                let sx = ax + pad + Float64(slo) * 8.0 * dpr
+                let sw = Float64(shi - slo) * 8.0 * dpr
+                canvas.fillRect(Rect(sx, ay + pad, sw, 18.0 * dpr), Brush.solid(colors.primary.withAlpha(0.25)))
+            }
             if (node.focused && !ctl.readOnly) {
-                let caretX = ax + pad + min(rect.width - 2.0 * pad, Float64(node.editCaret) * 8.0 * dpr)
+                let extra = if (node.editPreedit != "") { Int64(node.editPreedit.size) } else { 0 }
+                let caretX = ax + pad + min(rect.width - 2.0 * pad, Float64(node.editCaret + extra) * 8.0 * dpr)
                 canvas.fillRect(Rect(caretX, ay + pad, dpr, 18.0 * dpr), Brush.solid(fg))
             }
         } else if (kind == "Checkbox") {
@@ -1808,32 +2139,108 @@ public class UiApp {
             return false
         }
         // TextField / TextArea
-        if (ctl.readOnly) {
-            return ev.key == "ArrowLeft" || ev.key == "ArrowRight" || ev.key == "Home" || ev.key == "End"
+        if (!node.editInitialized) {
+            node.editInitialized = true
+            node.editCaret = ctl.value.size
+            node.editAnchor = -1
         }
         let text = ctl.value
-        if (!node.editInitialized) { node.editInitialized = true; node.editCaret = text.size }
         var caret = TextEditOps.clampOffset(text, node.editCaret)
+        var anchor = if (node.editAnchor < 0) { caret } else { TextEditOps.clampOffset(text, node.editAnchor) }
+        let cmd = ev.ctrl || ev.meta
+        if (cmd) {
+            if (ev.key == "a" || ev.key == "A") {
+                node.editAnchor = 0
+                node.editCaret = text.size
+                this.notifyImeCursor(node)
+                return true
+            }
+            if (ev.key == "c" || ev.key == "C") {
+                this.copySelection(node, ctl, text, anchor, caret, false)
+                return true
+            }
+            if (!ctl.readOnly && (ev.key == "x" || ev.key == "X")) {
+                this.copySelection(node, ctl, text, anchor, caret, true)
+                return true
+            }
+            if (!ctl.readOnly && (ev.key == "v" || ev.key == "V")) {
+                this.pasteClipboard(node, ctl, text, anchor, caret)
+                return true
+            }
+            return false
+        }
+        if (ev.shift && (ev.key == "ArrowLeft" || ev.key == "ArrowRight" || ev.key == "Home" || ev.key == "End")) {
+            var next = caret
+            if (ev.key == "ArrowLeft") {
+                next = TextEditOps.prevRuneBoundary(text, caret)
+            } else if (ev.key == "ArrowRight") {
+                next = TextEditOps.nextRuneBoundary(text, caret)
+            } else if (ev.key == "Home") {
+                next = 0
+            } else {
+                next = text.size
+            }
+            node.editAnchor = anchor
+            node.editCaret = next
+            this.notifyImeCursor(node)
+            return true
+        }
+        if (ctl.readOnly) {
+            if (ev.key == "ArrowLeft") {
+                node.editCaret = TextEditOps.prevRuneBoundary(text, caret)
+                node.editAnchor = -1
+                this.notifyImeCursor(node)
+                return true
+            }
+            if (ev.key == "ArrowRight") {
+                node.editCaret = TextEditOps.nextRuneBoundary(text, caret)
+                node.editAnchor = -1
+                this.notifyImeCursor(node)
+                return true
+            }
+            if (ev.key == "Home") { node.editCaret = 0; node.editAnchor = -1; this.notifyImeCursor(node); return true }
+            if (ev.key == "End") { node.editCaret = text.size; node.editAnchor = -1; this.notifyImeCursor(node); return true }
+            return false
+        }
+        let (lo, hi) = TextEditOps.selectionRange(anchor, caret)
         var nextText = text
         var changed = false
+        var nextCaret = caret
         if (ev.key == "Backspace") {
-            let r = TextEditOps.deleteBackward(text, caret)
-            nextText = r[0]; caret = r[1]; changed = true
+            if (lo < hi) {
+                let r = TextEditOps.replaceRange(text, lo, hi, "")
+                nextText = r[0]; nextCaret = r[1]; changed = true
+            } else {
+                let r = TextEditOps.deleteBackward(text, caret)
+                nextText = r[0]; nextCaret = r[1]; changed = true
+            }
         } else if (ev.key == "Delete") {
-            let r = TextEditOps.deleteForward(text, caret)
-            nextText = r[0]; caret = r[1]; changed = true
+            if (lo < hi) {
+                let r = TextEditOps.replaceRange(text, lo, hi, "")
+                nextText = r[0]; nextCaret = r[1]; changed = true
+            } else {
+                let r = TextEditOps.deleteForward(text, caret)
+                nextText = r[0]; nextCaret = r[1]; changed = true
+            }
         } else if (ev.key == "ArrowLeft") {
-            caret = TextEditOps.prevRuneBoundary(text, caret)
+            nextCaret = TextEditOps.prevRuneBoundary(text, caret)
+            node.editAnchor = -1
         } else if (ev.key == "ArrowRight") {
-            caret = TextEditOps.nextRuneBoundary(text, caret)
+            nextCaret = TextEditOps.nextRuneBoundary(text, caret)
+            node.editAnchor = -1
         } else if (ev.key == "Home") {
-            caret = 0
+            nextCaret = 0
+            node.editAnchor = -1
         } else if (ev.key == "End") {
-            caret = text.size
+            nextCaret = text.size
+            node.editAnchor = -1
         } else if (ev.key == "Enter") {
             if (kind == "TextArea") {
-                nextText = text[0..caret] + "\n" + text[caret..text.size]
-                caret += 1; changed = true
+                let ins = "\n"
+                if (ctl.maxLength < 0 || text.size - (hi - lo) + ins.size <= ctl.maxLength) {
+                    let r = TextEditOps.replaceRange(text, lo, hi, ins)
+                    nextText = r[0]; nextCaret = r[1]; changed = true
+                }
             } else {
                 match (ctl.onSubmit) {
                     case Some(cb) => cb(text)
@@ -1847,26 +2254,156 @@ public class UiApp {
         } else {
             var ins = ev.text
             if (ins == "") {
-                if (ev.key == "Space") { ins = " " } else if (ev.key.size == 1) { ins = ev.key } else { ins = "" }
+                if (ev.key == "Space" || ev.key == " ") { ins = " " } else if (ev.key.size == 1) { ins = ev.key } else { ins = "" }
             }
             if (ins != "") {
-                if (ctl.maxLength >= 0 && text.size + ins.size > ctl.maxLength) {
+                if (ctl.maxLength >= 0 && text.size - (hi - lo) + ins.size > ctl.maxLength) {
                     return true
                 }
-                let r = TextEditOps.replaceRange(text, caret, caret, ins)
-                nextText = r[0]; caret = r[1]; changed = true
+                let r = TextEditOps.replaceRange(text, lo, hi, ins)
+                nextText = r[0]; nextCaret = r[1]; changed = true
             }
         }
-        node.editCaret = caret
         if (changed) {
-            match (ctl.onChangeText) {
-                case Some(cb) => cb(nextText)
-                case None => ()
-            }
+            this.applyTextEdit(node, ctl, nextText, nextCaret)
+        } else {
+            node.editCaret = nextCaret
+            if (lo != hi) { node.editAnchor = -1 }
         }
+        this.notifyImeCursor(node)
         true
     }
 
+    func editableKind(node: Node): Bool {
+        let k = node.kind.toString()
+        k == "TextField" || k == "TextArea"
+    }
+
+    func applyTextEdit(node: Node, ctl: Control, nextText: String, newCaret: Int64): Unit {
+        node.editCaret = newCaret
+        node.editAnchor = -1
+        node.editPreedit = ""
+        match (ctl.onChangeText) {
+            case Some(cb) => cb(nextText)
+            case None => ()
+        }
+        this.needsPaint = true
+    }
+
+    func imeCursorRect(node: Node): Rect {
+        let dpr = this.env.dpr
+        let b = match (this.nodeBounds(node.path)) {
+            case Some(v) => v
+            case None => Rect(0.0, 0.0, 0.0, 0.0)
+        }
+        let pad = max(8.0 * dpr, 0.0)
+        let extra = if (node.editPreedit != "") { Int64(node.editPreedit.size) } else { 0 }
+        Rect(b.x + pad + Float64(node.editCaret + extra) * 8.0 * dpr, b.y + pad, dpr, 18.0 * dpr)
+    }
+
+    func notifyImeCursor(node: Node): Unit {
+        match (this.ime) {
+            case Some(svc) =>
+                if (node.focused && this.editableKind(node)) {
+                    svc.updateImeCursor(this.imeCursorRect(node))
+                }
+            case None => ()
+        }
+    }
+
+    func copySelection(node: Node, ctl: Control, text: String, anchor: Int64, caret: Int64, cut: Bool): Unit {
+        let (lo, hi) = TextEditOps.selectionRange(anchor, caret)
+        if (lo >= hi) { return }
+        let selected = text[lo..hi]
+        let bytes = TextCodec.encodeText(selected, charset: ctl.charset)
+        match (this.clipboard) {
+            case Some(cb) =>
+                if (this.diagnosticsEnabled) { this.statsObj.clipboardOps += 1 }
+                if (!cb.writeBytes(bytes)) {
+                    if (this.diagnosticsEnabled) { this.statsObj.clipboardUnavailable += 1 }
+                    this.addDiagnostic(node.path, DiagnosticKind.MissingToken, "clipboard", 0.0, 0.0,
+                        "剪贴板写入失败")
+                }
+            case None =>
+                if (this.diagnosticsEnabled) { this.statsObj.clipboardUnavailable += 1 }
+                this.addDiagnostic(node.path, DiagnosticKind.MissingToken, "clipboard", 0.0, 0.0,
+                    "平台未提供剪贴板服务")
+        }
+        if (cut) {
+            let r = TextEditOps.replaceRange(text, lo, hi, "")
+            this.applyTextEdit(node, ctl, r[0], r[1])
+        }
+    }
+
+    func pasteClipboard(node: Node, ctl: Control, text: String, anchor: Int64, caret: Int64): Unit {
+        let (lo, hi) = TextEditOps.selectionRange(anchor, caret)
+        match (this.clipboard) {
+            case Some(cb) =>
+                if (this.diagnosticsEnabled) { this.statsObj.clipboardOps += 1 }
+                match (cb.readBytes()) {
+                    case Some(bytes) =>
+                        var decoded = ""
+                        var ok = true
+                        try {
+                            decoded = TextCodec.decodeText(bytes, charset: ctl.charset)
+                        } catch (e: Exception) {
+                            ok = false
+                        }
+                        if (!ok) {
+                            this.addDiagnostic(node.path, DiagnosticKind.MissingToken, "clipboard", 0.0, 0.0,
+                                "剪贴板内容无法按控件字符集解码")
+                            return
+                        }
+                        if (decoded == "") { return }
+                        if (ctl.maxLength >= 0 && text.size - (hi - lo) + decoded.size > ctl.maxLength) {
+                            return
+                        }
+                        let r = TextEditOps.replaceRange(text, lo, hi, decoded)
+                        this.applyTextEdit(node, ctl, r[0], r[1])
+                    case None => ()
+                }
+            case None =>
+                if (this.diagnosticsEnabled) { this.statsObj.clipboardUnavailable += 1 }
+                this.addDiagnostic(node.path, DiagnosticKind.MissingToken, "clipboard", 0.0, 0.0,
+                    "平台未提供剪贴板服务")
+        }
+    }
+
+    func handleIme(ev: ImeEvent): Unit {
+        if (this.diagnosticsEnabled) { this.statsObj.imeEvents += 1 }
+        match (this.focusedNodeId) {
+            case Some(fid) =>
+                match (this.aliveNodes.get(fid)) {
+                    case Some(node) =>
+                        if (!this.editableKind(node)) { return }
+                        let ctl = this.controlOf(node)
+                        if (ctl.readOnly) { return }
+                        let kindName = ev.kind.toString()
+                        if (kindName == "Preedit") {
+                            node.editPreedit = ev.text
+                            this.needsPaint = true
+                        } else if (kindName == "Commit") {
+                            let text = ctl.value
+                            let caret = TextEditOps.clampOffset(text, node.editCaret)
+                            let anchor = if (node.editAnchor < 0) { caret } else { TextEditOps.clampOffset(text, node.editAnchor) }
+                            let (lo, hi) = TextEditOps.selectionRange(anchor, caret)
+                            if (ctl.maxLength >= 0 && text.size - (hi - lo) + ev.text.size > ctl.maxLength) {
+                                node.editPreedit = ""
+                                this.needsPaint = true
+                                return
+                            }
+                            let r = TextEditOps.replaceRange(text, lo, hi, ev.text)
+                            node.editPreedit = ""
+                            this.applyTextEdit(node, ctl, r[0], r[1])
+                        } else {
+                            node.editPreedit = ""
+                            this.needsPaint = true
+                        }
+                    case None => ()
+                }
+            case None => ()
+        }
+    }
 
     func dragNodeInPath(node: Node, kind: String): Option<Node> {
         var cur: Option<Node> = Some(node)
@@ -2054,10 +2591,9 @@ public class UiApp {
 
     func arrangeScrollView(node: Node, c: Constraints): Size2 {
         let size = this.controlMeasure(node, c, "ScrollView")
-        let spec = modifierLayout(node.widget.modifier)
-        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
-        let vw = max(0.0, size.width - 2.0 * pad)
-        let vh = max(0.0, size.height - 2.0 * pad)
+        let (pl, pr, pt, pb) = this.padPx(node)
+        let vw = max(0.0, size.width - pl - pr)
+        let vh = max(0.0, size.height - pt - pb)
         if (node.children.size > 0) {
             let child = node.children[0]
             let cs = this.layoutNode(child, Constraints(0.0, vw, 0.0, 1e9))
@@ -2065,8 +2601,8 @@ public class UiApp {
             let maxOff = if (cs.height > vh) { cs.height - vh } else { 0.0 }
             var off = this.scrollOffsetOf(node)
             if (off > maxOff) { off = maxOff }
-            child.box.x = pad
-            child.box.y = pad - off
+            child.box.x = pl
+            child.box.y = pt - off
         }
         size
     }
@@ -2153,13 +2689,44 @@ public class UiApp {
             case None => ()
         }
         // border
-        match (res.borderColor) {
-            case Some(bc) =>
-                if (res.borderWidthPx > 0.0) {
-                    let path = roundedRect(ax, ay, w, h, res.radiusPx)
-                    canvas.strokePath(path, Brush.solid(bc), width: res.borderWidthPx)
-                }
-            case None => ()
+        if (res.borderPerSide) {
+            match (res.borderTopColor) {
+                case Some(bc) =>
+                    if (res.borderTopPx > 0.0) {
+                        canvas.fillRect(Rect(ax, ay, w, res.borderTopPx), Brush.solid(bc))
+                    }
+                case None => ()
+            }
+            match (res.borderBottomColor) {
+                case Some(bc) =>
+                    if (res.borderBottomPx > 0.0) {
+                        canvas.fillRect(Rect(ax, ay + h - res.borderBottomPx, w, res.borderBottomPx), Brush.solid(bc))
+                    }
+                case None => ()
+            }
+            match (res.borderLeftColor) {
+                case Some(bc) =>
+                    if (res.borderLeftPx > 0.0) {
+                        canvas.fillRect(Rect(ax, ay, res.borderLeftPx, h), Brush.solid(bc))
+                    }
+                case None => ()
+            }
+            match (res.borderRightColor) {
+                case Some(bc) =>
+                    if (res.borderRightPx > 0.0) {
+                        canvas.fillRect(Rect(ax + w - res.borderRightPx, ay, res.borderRightPx, h), Brush.solid(bc))
+                    }
+                case None => ()
+            }
+        } else {
+            match (res.borderColor) {
+                case Some(bc) =>
+                    if (res.borderWidthPx > 0.0) {
+                        let path = roundedRect(ax, ay, w, h, res.radiusPx)
+                        canvas.strokePath(path, Brush.solid(bc), width: res.borderWidthPx)
+                    }
+                case None => ()
+            }
         }
         // input controls
         let kname = node.kind.toString()
@@ -2201,14 +2768,14 @@ public class UiApp {
                                 case Some(c) => c
                                 case None => node.theme.colors.text
                             }
-                            var tx = ax + res.paddingPx
-                            let contentW = max(0.0, w - 2.0 * res.paddingPx)
+                            var tx = ax + res.paddingLeftPx
+                            let contentW = max(0.0, w - res.paddingLeftPx - res.paddingRightPx)
                             if (res.textAlign.toString() == "Center") {
                                 tx += max(0.0, (contentW - tr.width) / 2.0)
                             } else if (res.textAlign.toString() == "End") {
                                 tx += max(0.0, contentW - tr.width)
                             }
-                            let ty = ay + res.paddingPx
+                            let ty = ay + res.paddingTopPx
                             let needRebuild = match (node.cachedTextRuns) {
                                 case None => true
                                 case Some(_) =>
@@ -2283,6 +2850,11 @@ public class UiApp {
         this.pendingPointers.clear()
         for (ev in ptrs) {
             this.handlePointer(ev)
+        }
+        let imes = this.pendingIme.toArray()
+        this.pendingIme.clear()
+        for (ev in imes) {
+            this.handleIme(ev)
         }
         let keys = this.pendingKeys.toArray()
         this.pendingKeys.clear()
@@ -2654,6 +3226,13 @@ public class UiApp {
                             on.focused = false
                             this.needsPaint = true
                         }
+                        if (this.editableKind(on)) {
+                            on.editPreedit = ""
+                            match (this.ime) {
+                                case Some(svc) => svc.stopIme()
+                                case None => ()
+                            }
+                        }
                         if (on.alive) {
                             match (on.widget.onBlur) {
                                 case Some(cb) => cb()
@@ -2671,6 +3250,12 @@ public class UiApp {
                     case Some(nn) =>
                         nn.focused = true
                         this.needsPaint = true
+                        if (this.editableKind(nn)) {
+                            match (this.ime) {
+                                case Some(svc) => svc.startIme(this.imeCursorRect(nn))
+                                case None => ()
+                            }
+                        }
                         match (nn.widget.onFocus) {
                             case Some(cb) => cb()
                             case None => ()
@@ -2724,10 +3309,10 @@ public class UiApp {
 
     // ---------------- Queries ----------------
 
-    func findByPathRec(node: Node, path: String): Option<Node> {
+    func findNodeByPathRec(node: Node, path: String): Option<Node> {
         if (node.path == path) { return Some(node) }
         for (c in node.children) {
-            match (this.findByPathRec(c, path)) {
+            match (this.findNodeByPathRec(c, path)) {
                 case Some(found) => return Some(found)
                 case None => ()
             }
@@ -2737,7 +3322,7 @@ public class UiApp {
 
     func findByPath(path: String): Option<Node> {
         match (this.rootOpt) {
-            case Some(r) => this.findByPathRec(r, path)
+            case Some(r) => this.findNodeByPathRec(r, path)
             case None => None
         }
     }
@@ -2766,6 +3351,14 @@ public class UiApp {
     public func nodeBounds(path: String): Option<Rect> {
         match (this.rootOpt) {
             case Some(r) => this.nodeBoundsRec(r, path, 0.0, 0.0)
+            case None => None
+        }
+    }
+
+    /** 返回指定路径节点的文本测量结果（测试/调试用）。 */
+    public func textResultOf(path: String): Option<TextMeasureResult> {
+        match (this.findByPath(path)) {
+            case Some(n) => n.textResult
             case None => None
         }
     }
@@ -2831,6 +3424,20 @@ public class UiApp {
     public func dispose(): Unit {
         if (this.disposed) { return }
         this.disposed = true
+        match (this.focusedNodeId) {
+            case Some(fid) =>
+                match (this.aliveNodes.get(fid)) {
+                    case Some(n) =>
+                        if (this.editableKind(n)) {
+                            match (this.ime) {
+                                case Some(svc) => svc.stopIme()
+                                case None => ()
+                            }
+                        }
+                    case None => ()
+                }
+            case None => ()
+        }
         for (d in this.dependencies) {
             d.removeObserver(this.watcher)
         }

@@ -43,3 +43,19 @@ Development order: Linux → Windows → Android → HarmonyOS → macOS → iOS
 - HarmonyOS: source and tests written; compilation still blocked by missing official OHOS SDK/STDX/sysroot.
 - Apple targets: macOS/iOS/watchOS drivers, `shim/MacosAppKit.m`, `shim/IosUIKit.m`, `shim/WatchHost.swift` and `Apple_test.cj` are in place (source + tests only; build/run on target machines).
 - Progress and blockers: `doc/progress-add-f-view.md`.
+
+
+## Platform services (clipboard / IME)
+
+Drivers implement `PlatformClipboard` (`readBytes`/`writeBytes`) and `PlatformIme` (`startIme`/`updateImeCursor`/`stopIme`) when supported; `ViewSession` probes and injects them into `UiApp`, and `PlatformInfo` advertises the capability bits.
+
+| Platform | Clipboard | IME | Verified scope |
+| --- | --- | --- | --- |
+| Linux X11 | In-process byte cache (`supportsClipboard=true`; cross-app X11 CLIPBOARD selection protocol not implemented) | Not implemented (`supportsIme=false`, characters via KeyEvent `text`) | WSL real window: cache roundtrip + TextField copy/paste e2e |
+| Windows Win32 | `FountainClipboard` custom format via `OpenClipboard`/`GlobalAlloc`/`SetClipboardData`/`GetClipboardData` | `WM_IME_*` + imm32 `ImmGetCompositionStringW` (links `-limm32`) | Local cjcj 0.0.9: real clipboard roundtrip, TextField e2e, IME capability/mapping |
+| Android | In-process cache + `PlatformIme` cursor record (`supportsClipboard/Ime=true`; host can extend via JNI bridge) | same | WSL nightly SDK/NDK: `cjpm build` and `cjpm test --no-run` pass; device run left to user |
+| HarmonyOS | In-process cache + `PlatformIme` cursor record (host NAPI bridge extension point) | same | Source + tests written; not compiled (missing official OHOS SDK/STDX) |
+| macOS / iOS | Thin shim `fv_macos_clipboard_*`/`fv_ios_clipboard_*` over NSPasteboard/UIPasteboard (custom type) | `PlatformIme` records cursor rect | Source + tests only (build on target machines) |
+| watchOS | Services not implemented, `supportsClipboard=false` | `supportsIme=false` | Source + tests only |
+
+Test counts: Linux 9/9, Windows 8/8 (including service cases).

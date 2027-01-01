@@ -77,3 +77,15 @@
 ## 2027-01-01 状态样式扩展
 
 - `StateStyle` 增加 radius/opacity/shadow 并在 applyState 生效；`StateStyleExtTest` 通过，f_ui 全量 57/57 通过。
+
+
+## 2027-01-01 收尾（盒模型/省略/动画运行时/服务/文档）
+
+- 每边盒模型：`Modifier.paddingEach`/`padding(Insets)`/`marginEach`/`margin`/`borderSide`；`ModifierLayout` 增加四边 padding/margin 字段；UiApp 布局与文本绘制按四边偏移、Row/Column 计入子项 margin、单边边框按边绘制；`BoxModelTest` 4 例通过。
+- 文本省略：`TextOverflow.Ellipsis` 单行探测 + 逐 rune 回退 + "…" 重测量；`UiApp.textResultOf(path)` 检查接口；测试用真实测试字体覆盖。
+- 动画运行时：`AnimTrack`、`UiApp.setClockMs/advanceClockMs/isAnimating/resolvedStyleOf`、`Modifier.transition`、节点属性过渡与中途改向、Dialog/Menu/Tooltip 打开淡入、`reduceMotion`、空闲停帧、销毁清理；`AnimRuntimeTest` 5 例通过。
+- 服务：`f_ui.services.ClipboardService/ImeService`、`ClipboardText` 静态编解码便捷方法；`UiOptions.clipboard/ime`；`ImeEvent` 与 `UiApp.dispatchIme`；编辑控件选区/剪贴板/Ctrl+C/X/V/字符集/IME；`Services_test` 4 例通过；`UiApp` 测试合计 72/72。
+- `f_view_core`：`PlatformClipboard`/`PlatformIme`、IME 事件与队列、`ViewSession` 探测注入、`FakePlatformDriver` 服务；`Services_test` 3 例，合计 19/19。
+- 平台：Linux 剪贴板缓存 + e2e；Windows 剪贴板 + WM_IME_* + imm32，e2e 通过；wasm 宿主剪贴板/IME + cjcj `wasm32-js` 编译通过；Android/Harmony 服务缓存与 IME 记录（Android nightly 编译/测试编译通过）；Apple 垫片剪贴板桥 + 测试用例（目标机编译）；watchOS 能力位 false。
+- 基准/总览：`OverviewAndServicesBenchTest`（全控件总览 + `ui-transition-frame-16ms` 8ms 预算 + `ui-style-color-toggle` 4ms 预算 + 空闲零重绘断言）通过。
+- 回归：WSL `f_ui` 72、`f_view_core` 19、`f_view` 9、`f_view_wasm` 4、`f_font` 24、`f_gfx` 47 全通过；Windows `f_view` 8/8；Android build + test --no-run 成功；wasm cjcj 编译成功。

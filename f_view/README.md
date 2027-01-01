@@ -43,3 +43,19 @@
 - HarmonyOS：功能代码与测试已写；仍受工具链限制未完成编译（缺 OHOS 官方 SDK/STDX/sysroot）。
 - Apple 三端：macOS/iOS/watchOS 驱动、`shim/MacosAppKit.m`、`shim/IosUIKit.m`、`shim/WatchHost.swift` 与 `Apple_test.cj` 已补齐（仅代码+测试，目标机编译验证）。
 - 进度与阻塞：`doc/progress-add-f-view.md`。
+
+
+## 平台服务（剪贴板 / IME）
+
+驱动在实现 `PlatformDriver` 之外按能力实现 `PlatformClipboard`（`readBytes`/`writeBytes`）与 `PlatformIme`（`startIme`/`updateImeCursor`/`stopIme`）；`ViewSession` 构造时探测并注入 `UiApp`，`PlatformInfo` 能力位同时声明。
+
+| 平台 | 剪贴板 | IME | 实测范围 |
+| --- | --- | --- | --- |
+| Linux X11 | 进程内字节缓存（`supportsClipboard=true`；跨应用 X11 CLIPBOARD 选择协议未实现） | 未实现（`supportsIme=false`，字符经键事件 `text`） | WSL 真实窗口：剪贴板缓存 + TextField 复制/粘贴 e2e |
+| Windows Win32 | `FountainClipboard` 自定义格式（`OpenClipboard`/`GlobalAlloc`/`SetClipboardData`/`GetClipboardData`） | `WM_IME_STARTCOMPOSITION`/`WM_IME_COMPOSITION`/`WM_IME_ENDCOMPOSITION`/`WM_IME_CHAR` + imm32 `ImmGetCompositionStringW`（链接 `-limm32`） | 本机 cjcj 0.0.9：真实剪贴板往返、TextField e2e、IME 能力与映射 |
+| Android | 进程内缓存 + `PlatformIme` 光标记录（能力位 true；宿主可经 JNI 桥扩展） | 同左 | WSL nightly SDK/NDK：`cjpm build` 与 `cjpm test --no-run` 通过；设备运行待用户 |
+| HarmonyOS | 进程内缓存 + `PlatformIme` 光标记录（能力位 true；宿主可经 NAPI 桥扩展） | 同左 | 代码与测试已写；缺官方 OHOS SDK/STDX 未编译 |
+| macOS / iOS | 经薄垫片 `fv_macos_clipboard_*`/`fv_ios_clipboard_*` 调用 NSPasteboard/UIPasteboard（自定义类型） | `PlatformIme` 记录光标矩形 | 仅代码与测试用例（目标机编译） |
+| watchOS | 不实现服务，`supportsClipboard=false` | 未实现，`supportsIme=false` | 仅代码与测试用例 |
+
+测试数：Linux 9/9、Windows 8/8（含服务用例）。

@@ -90,3 +90,44 @@ public class WatchosTest {
         @Assert(watchPressedKeyName(0) == "Enter" && watchPressedKeyName(1) == "Escape" && watchPressedKeyName(9) == "")
     }
 }
+
+@When[os == "macOS"]
+@Test
+public class MacosClipboardTest {
+    @TestCase
+    public func macClipboardRoundTrip(): Unit {
+        let bytes: Array<Byte> = [104u8, 105u8]
+        unsafe {
+            let h = acquireArrayRawData<Byte>(bytes)
+            let ok = fv_macos_clipboard_write(h.pointer, 2)
+            releaseArrayRawData(h)
+            @Assert(ok != 0)
+            var len: Int32 = 0
+            let p = fv_macos_clipboard_read(inout len)
+            @Assert(len == 2 && !p.isNull())
+            let b0 = p.read(0)
+            @Assert(b0 == 104)
+            fv_macos_clipboard_free(p)
+        }
+    }
+}
+
+@When[os == "iOS" && fview_watchos == "0"]
+@Test
+public class IosClipboardTest {
+    @TestCase
+    public func iosClipboardRoundTrip(): Unit {
+        let bytes: Array<Byte> = [7u8, 8u8, 9u8]
+        unsafe {
+            let h = acquireArrayRawData<Byte>(bytes)
+            let ok = fv_ios_clipboard_write(h.pointer, 3)
+            releaseArrayRawData(h)
+            @Assert(ok != 0)
+            var len: Int32 = 0
+            let p = fv_ios_clipboard_read(inout len)
+            @Assert(len == 3 && !p.isNull())
+            @Assert(p.read(1) == 8)
+            fv_ios_clipboard_free(p)
+        }
+    }
+}

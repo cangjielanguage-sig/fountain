@@ -31,6 +31,9 @@ import std.time.MonoTime
 import fountain::f_font.engine.TextEngine
 
 @When[os == "Windows"]
+import fountain::f_gfx.geom.Rect
+
+@When[os == "Windows"]
 import fountain::f_ui.layout.*
 
 @When[os == "Windows"]
@@ -58,6 +61,18 @@ let WIN_WM_PAINT: UInt32 = 0x000F
 
 @When[os == "Windows"]
 let WIN_WM_CLOSE: UInt32 = 0x0010
+
+@When[os == "Windows"]
+let WIN_WM_IME_STARTCOMPOSITION: UInt32 = 0x010D
+
+@When[os == "Windows"]
+let WIN_WM_IME_ENDCOMPOSITION: UInt32 = 0x010E
+
+@When[os == "Windows"]
+let WIN_WM_IME_COMPOSITION: UInt32 = 0x010F
+
+@When[os == "Windows"]
+let WIN_WM_IME_CHAR: UInt32 = 0x0286
 
 @When[os == "Windows"]
 let WIN_WM_KEYDOWN: UInt32 = 0x0100
@@ -245,6 +260,93 @@ foreign func GetTickCount64(): UInt64
 @When[os == "Windows"]
 foreign func ScreenToClient(hwnd: CPointer<Byte>, pt: CPointer<WindowsPoint>): Int32
 
+@When[os == "Windows"]
+foreign func OpenClipboard(hwnd: CPointer<Byte>): Int32
+
+@When[os == "Windows"]
+foreign func CloseClipboard(): Int32
+
+@When[os == "Windows"]
+foreign func EmptyClipboard(): Int32
+
+@When[os == "Windows"]
+foreign func RegisterClipboardFormatW(name: CPointer<UInt16>): UInt32
+
+@When[os == "Windows"]
+foreign func SetClipboardData(format: UInt32, mem: CPointer<Byte>): CPointer<Byte>
+
+@When[os == "Windows"]
+foreign func GetClipboardData(format: UInt32): CPointer<Byte>
+
+@When[os == "Windows"]
+foreign func GlobalAlloc(flags: UInt32, bytes: UIntNative): CPointer<Byte>
+
+@When[os == "Windows"]
+foreign func GlobalLock(mem: CPointer<Byte>): CPointer<Byte>
+
+@When[os == "Windows"]
+foreign func GlobalUnlock(mem: CPointer<Byte>): Int32
+
+@When[os == "Windows"]
+foreign func GlobalSize(mem: CPointer<Byte>): UIntNative
+
+@When[os == "Windows"]
+foreign func GlobalFree(mem: CPointer<Byte>): CPointer<Byte>
+
+@When[os == "Windows"]
+foreign func ImmGetContext(hwnd: CPointer<Byte>): CPointer<Byte>
+
+@When[os == "Windows"]
+foreign func ImmReleaseContext(hwnd: CPointer<Byte>, himc: CPointer<Byte>): Int32
+
+@When[os == "Windows"]
+foreign func ImmGetCompositionStringW(himc: CPointer<Byte>, index: UInt32, buf: CPointer<Byte>, len: UInt32): Int32
+
+/** WM_IME_COMPOSITION 的 lParam 分类：GCS_RESULTSTR=0x800 提交，GCS_COMPSTR=0x8 预编辑。 */
+@When[os == "Windows"]
+public func win32ImeKind(lParam: Int64): String {
+    if ((lParam & 0x800) != 0) { "commit" } else if ((lParam & 0x8) != 0) { "preedit" } else { "none" }
+}
+
+/** UTF-16 字符单元序列（BMP）转 UTF-8 字符串（代理对以替换字符处理）。 */
+@When[os == "Windows"]
+func win32Utf16ToString(units: Array<UInt16>, count: Int64): String {
+    let sb = StringBuilder()
+    let pairs = ArrayList<UInt32>()
+    for (i in 0..count) {
+        let u = UInt32(units[Int64(i)])
+        if (u >= 0xD800 && u <= 0xDBFF) {
+            pairs.add(0x10000u32 + ((u - 0xD800u32) << 10))
+        } else if (u >= 0xDC00 && u <= 0xDFFF) {
+            if (pairs.size > 0) {
+                let base = pairs[pairs.size - 1]
+                pairs[pairs.size - 1] = base + (u - 0xDC00u32)
+            }
+        } else {
+            pairs.add(u)
+        }
+    }
+    for (cp in pairs) {
+        sb.append(cpToString(cp))
+    }
+    sb.toString()
+}
+
+@When[os == "Windows"]
+func cpToString(cp: UInt32): String {
+    if (cp < 0x80u32) {
+        String.fromUtf8([UInt8(cp)])
+    } else if (cp < 0x800u32) {
+        String.fromUtf8([UInt8(0xC0u32 | (cp >> 6)), UInt8(0x80u32 | (cp & 0x3Fu32))])
+    } else if (cp < 0x10000u32) {
+        String.fromUtf8([UInt8(0xE0u32 | (cp >> 12)), UInt8(0x80u32 | ((cp >> 6) & 0x3Fu32)),
+            UInt8(0x80u32 | (cp & 0x3Fu32))])
+    } else {
+        String.fromUtf8([UInt8(0xF0u32 | (cp >> 18)), UInt8(0x80u32 | ((cp >> 12) & 0x3Fu32)),
+            UInt8(0x80u32 | ((cp >> 6) & 0x3Fu32)), UInt8(0x80u32 | (cp & 0x3Fu32))])
+    }
+}
+
 // ---- 纯映射函数 ----
 
 @When[os == "Windows"]
@@ -369,7 +471,7 @@ func createNativePlatformDriver(options: NativeOptions): PlatformDriver {
 }
 
 @When[os == "Windows"]
-public class NativePlatformDriver <: PlatformDriver {
+public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme {
     let options: NativeOptions
     let hwnd: CPointer<Byte>
     let hInstance: CPointer<Byte>
@@ -380,6 +482,8 @@ public class NativePlatformDriver <: PlatformDriver {
     var currentMetrics: WindowMetrics
     var disposed: Bool = false
     var painted: Int64 = 0
+    var imeRect: Option<Rect> = None
+    var imeStarts: Int64 = 0
 
     public init(options: NativeOptions) {
         this.options = options
@@ -438,7 +542,107 @@ public class NativePlatformDriver <: PlatformDriver {
     }
 
     public func describe(): PlatformInfo {
-        PlatformInfo(name: "windows")
+        PlatformInfo(name: "windows", supportsIme: true, supportsClipboard: true)
+    }
+
+    // ---- 剪贴板：自定义字节格式（FountainClipboard）+ 系统文本格式回退 ----
+
+    func clipboardFormat(): UInt32 {
+        let name = winUtf16("FountainClipboard")
+        unsafe {
+            let h = acquireArrayRawData<UInt16>(name)
+            let f = RegisterClipboardFormatW(h.pointer)
+            releaseArrayRawData(h)
+            f
+        }
+    }
+
+    public func writeBytes(bytes: Array<Byte>): Bool {
+        if (this.disposed) { return false }
+        let fmt = this.clipboardFormat()
+        if (fmt == 0u32) { return false }
+        if (unsafe { OpenClipboard(this.hwnd) } == 0) { return false }
+        let ok = this.writeClipboardData(fmt, bytes)
+        unsafe { CloseClipboard() }
+        ok
+    }
+
+    func writeClipboardData(fmt: UInt32, bytes: Array<Byte>): Bool {
+        unsafe { EmptyClipboard() }
+        let size = bytes.size
+        let mem = unsafe { GlobalAlloc(0x0002u32, UIntNative(size)) }
+        if (mem.isNull()) { return false }
+        unsafe {
+            let p = GlobalLock(mem)
+            if (p.isNull()) {
+                GlobalFree(mem)
+                return false
+            }
+            for (i in 0..size) {
+                p.write(i, bytes[i])
+            }
+            GlobalUnlock(mem)
+            let r = SetClipboardData(fmt, mem)
+            if (r.isNull()) {
+                GlobalFree(mem)
+                return false
+            }
+        }
+        true
+    }
+
+    public func readBytes(): Option<Array<Byte>> {
+        if (this.disposed) { return None }
+        let fmt = this.clipboardFormat()
+        if (fmt == 0u32) { return None }
+        if (unsafe { OpenClipboard(this.hwnd) } == 0) { return None }
+        let out = this.readClipboardData(fmt)
+        unsafe { CloseClipboard() }
+        out
+    }
+
+    func readClipboardData(fmt: UInt32): Option<Array<Byte>> {
+        let h = unsafe { GetClipboardData(fmt) }
+        if (h.isNull()) { return None }
+        unsafe {
+            let p = GlobalLock(h)
+            if (p.isNull()) { return None }
+            let size = Int64(GlobalSize(h))
+            let out = Array<Byte>(size, repeat: 0u8)
+            for (i in 0..size) {
+                out[i] = p.read(i)
+            }
+            GlobalUnlock(h)
+            Some(out)
+        }
+    }
+
+    // ---- IME 服务：WM_IME_* 在窗口过程中处理；光标矩形仅记录（未调用 ImmSetCompositionWindow） ----
+
+    public func startIme(cursorRect: Rect): Unit {
+        this.imeStarts += 1
+        this.imeRect = Some(cursorRect)
+    }
+
+    public func updateImeCursor(cursorRect: Rect): Unit {
+        this.imeRect = Some(cursorRect)
+    }
+
+    public func stopIme(): Unit {
+        this.imeRect = None
+    }
+
+    public func imeRectValue(): Option<Rect> {
+        this.imeRect
+    }
+
+    public func imeStartCount(): Int64 {
+        this.imeStarts
+    }
+
+    /** 测试用：向驱动队列注入平台事件。 */
+    public func injectPlatformEvent(ev: PlatformEvent): Unit {
+        this.pushQueue(ev)
     }
 
     public func initialMetrics(): WindowMetrics {
@@ -542,6 +746,21 @@ public class NativePlatformDriver <: PlatformDriver {
         } else if (msg == WIN_WM_KEYUP) {
             this.emitKey(false, Int64(wParam), lParam)
             Some(0)
+        } else if (msg == WIN_WM_IME_STARTCOMPOSITION) {
+            this.pushQueue(PlatformEvent.imePreedit("", caret: 0))
+            None
+        } else if (msg == WIN_WM_IME_COMPOSITION) {
+            this.emitImeComposition(lParam)
+            None
+        } else if (msg == WIN_WM_IME_ENDCOMPOSITION) {
+            this.pushQueue(PlatformEvent.imeCancel())
+            None
+        } else if (msg == WIN_WM_IME_CHAR) {
+            let ch = cpToString(UInt32(wParam) & 0xFFFFu32)
+            if (ch != "") {
+                this.pushQueue(PlatformEvent.imeCommit(ch))
+            }
+            None
         } else if (msg == WIN_WM_MOUSEWHEEL) {
             let delta = win32WheelDelta(Int64(wParam))
             let lp = Int64(lParam)
@@ -559,6 +778,37 @@ public class NativePlatformDriver <: PlatformDriver {
                 case None => None
             }
         }
+    }
+
+    func emitImeComposition(lParam: IntNative): Unit {
+        let kind = win32ImeKind(Int64(lParam))
+        if (kind == "none") { return }
+        let himc = unsafe { ImmGetContext(this.hwnd) }
+        if (himc.isNull()) { return }
+        let isCommit = kind == "commit"
+        let gcs = if (isCommit) { 0x0800u32 } else { 0x0008u32 }
+        let byteLen = unsafe { ImmGetCompositionStringW(himc, gcs, CPointer<Byte>(), 0u32) }
+        if (byteLen > 0) {
+            let buf = Array<Byte>(Int64(byteLen), repeat: 0u8)
+            let h = unsafe { acquireArrayRawData<Byte>(buf) }
+            let n = unsafe { ImmGetCompositionStringW(himc, gcs, h.pointer, UInt32(byteLen)) }
+            unsafe { releaseArrayRawData(h) }
+            if (n > 0) {
+                let units = Array<UInt16>(Int64(n) / 2, repeat: 0u16)
+                for (i in 0..units.size) {
+                    units[i] = (UInt16(buf[i * 2]) & 0xFFu16) | ((UInt16(buf[i * 2 + 1]) & 0xFFu16) << 8)
+                }
+                let text = win32Utf16ToString(units, units.size)
+                if (isCommit) {
+                    this.pushQueue(PlatformEvent.imeCommit(text))
+                } else {
+                    this.pushQueue(PlatformEvent.imePreedit(text, caret: Int64(text.size)))
+                }
+            }
+        } else if (!isCommit) {
+            this.pushQueue(PlatformEvent.imeCancel())
+        }
+        unsafe { ImmReleaseContext(this.hwnd, himc) }
     }
 
     func emitKey(down: Bool, vk: Int64, lParam: IntNative): Unit {

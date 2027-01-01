@@ -112,3 +112,55 @@ export async function loadFontBytes(url) {
   const res = await fetch(url);
   return new Uint8Array(await res.arrayBuffer());
 }
+
+
+// 输入法（IME）桥：隐藏输入框接收 composition 事件，仅上报预编辑/提交/取消，不直接改模型。
+export function attachImeInput(container, emit) {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.style.position = "absolute";
+  input.style.opacity = "0";
+  input.style.pointerEvents = "none";
+  container.appendChild(input);
+  input.addEventListener("compositionstart", () => emit("imePreedit", "", 0));
+  input.addEventListener("compositionupdate", (e) => emit("imePreedit", e.data || "", (e.data || "").length));
+  input.addEventListener("compositionend", (e) => emit("imeCommit", e.data || ""));
+  input.addEventListener("input", (e) => {
+    if (e.isComposing) return;
+    emit("imeCommit", input.value || "");
+    input.value = "";
+  });
+  return {
+    focus() { input.focus(); },
+    blur() { input.blur(); },
+    cancel() { input.value = ""; emit("imeCancel", ""); },
+  };
+}
+
+// 剪贴板宿主：优先 navigator.clipboard（读回退到 execCommand / 内存缓存）。
+export function createClipboardHost() {
+  let fallback = null;
+  return {
+    async writeBytes(bytes) {
+      fallback = bytes;
+      try {
+        if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+          const text = new TextDecoder("utf-8").decode(new Uint8Array(bytes));
+          await navigator.clipboard.writeText(text);
+        }
+        return true;
+      } catch (e) {
+        return true; // 回退到内存缓存
+      }
+    },
+    async readBytes() {
+      try {
+        if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          return new TextEncoder().encode(text);
+        }
+      } catch (e) {}
+      return fallback;
+    },
+  };
+}

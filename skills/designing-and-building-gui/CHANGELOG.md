@@ -1,5 +1,14 @@
 # designing-and-building-gui 版本历史
 
+## v1.5.0（2027-01-01）
+
+### 适配 f_ui 控件与运行能力（add-f-ui-widgets）
+
+- `references/fountain-gui.md`：新增「控件与运行能力（add-f-ui-widgets）」章节，覆盖输入/图片/滚动集合/导航/浮层/拖拽控件清单与交互、样式与主题扩展（`ColorCodec`、任意颜色/字体、每边盒模型、渐变/背景图/裁剪/文本对齐与省略、状态样式、`Theme.motion`、覆盖顺序）、动画运行时（节点过渡、按需帧调度、`reduceMotion`、确定性时钟与 `resolvedStyleOf`）、文本编辑与字符集（`charset4cj`/`TextCodec`，Ctrl/Cmd+A/C/X/V）、IME 与剪贴板服务接口（`ClipboardService`/`ImeService`、`PlatformEvent.ime*`、`ViewSession` 探测注入）、平台实现矩阵（Linux 缓存/Windows 真实剪贴板+imm32/Android 编译/wasm 宿主/Apple 薄桥/watchOS 降级）、测试与基准口径（72/19/9/8/4 等）、以及未交付项清单（鼠标选区、独立 overlay、滚动条/滚轮、变换/径向渐变等）。
+- `SKILL.md`：资源清单补充控件与运行能力；版本号同步 1.5.0。
+- 验证：`quick_validate.py` 与 `release_engine.py` 通过；实现以 `f_ui` 72/72、`f_view_core` 19/19、`f_view` Linux 9/9 与 Windows 8/8、`f_view_wasm` 4/4、Android 交叉编译/测试编译、wasm cjcj 编译为证据，未实测项（Apple 目标机、HarmonyOS 编译、设备/浏览器运行）明确标注。
+
+
 ## v1.4.0（2027-01-01）
 
 ### 适配 f_view_core 平台无关宿主核心

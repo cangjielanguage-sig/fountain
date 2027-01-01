@@ -97,3 +97,16 @@
 - `f_view_core`（已实现）：`PlatformDriver` 切口、事件归一化/队列与 `ViewSession` 帧循环已就绪；下一步在 `f_view`（Linux X11 先行）与 `f_view_wasm` 中实现驱动与平台薄层，并用 `FakePlatformDriver` 做平台无关回归。
 - `f_view` / `f_view_core` / `f_view_wasm`：视图树经布局产出 `Canvas` 指令再交给 `Painter`；增量更新走 `DrawScene.replaceCommand` 与 `renderDirty`。
 - 阶段 5.2：GPU `Painter` 实现完整液态玻璃折射/动态高光，补齐 GPU 基准后再更新本文件。
+
+
+## 控件与运行能力（add-f-ui-widgets）
+
+- 控件（`f_ui`）：`TextField`/`TextArea`（掩码/只读/占位/maxLength/提交/Enter 换行/`charset`）、`Checkbox`、`Switch`、`Slider`、`Image`（Contain/Cover/Fill/NoFit）、`ScrollView`+`ScrollController`、`List`/`ListItem`、`TableView`、`Tabs`/`TabItem`、`Tree`/`TreeNode`、`Accordion`/`AccordionSection`、`BladeView`/`BladeItem`（`AutoCollapseCountThreshold`）、`Dialog`、`Menu`/`MenuItem`、`Tooltip`、`Draggable`/`DropTarget`（4vp 阈值、accepts 过滤、浮层预览、模态限制、Esc 取消）。
+- 样式：`ColorCodec.parse`（#RGB/#RRGGBB/#RRGGBBAA/命名色，非法抛 `UiException`）；`Modifier.foreground/background/border/borderSide/backgroundGradient/backgroundImage/borderRadius/paddingEach/padding(Insets)/marginEach/margin/font/textAlign/textOverflow/clip/transition`；`StateStyle` 支持 background/foreground/border/borderWidth/radius/opacity/shadow；`Theme.motion`/`withMotion`；覆盖顺序 主题→角色→状态→局部 Modifier→动画瞬时值。
+- 文本省略：`TextOverflow.Ellipsis` 单行探测（`wrap=false`）+ 逐 rune 回退到可行前缀 + "…" 后重测量；`Clip` 保持截断诊断；测试需注册测试字体，`UiApp.textResultOf(path)` 可检查。
+- 动画运行时：`Modifier.transition(durationMs, easing)`（或 `TransitionSpec`）驱动节点 opacity/background/borderColor/radius 过渡，中途改目标从当前插值继续；活动动画期间才继续出帧，settled 后空闲帧不重绘；`reduceMotion` 直接完成且动态开启立即结束；Dialog/Menu/Tooltip 打开默认按 `theme.motion.fast` 淡入；`UiApp.setClockMs/advanceClockMs/isAnimating/resolvedStyleOf` 用于确定性验收，`UiStats.animationsStarted/Completed`。
+- 编辑与字符集：`TextEditOps`（UTF-8 rune 边界/选区/替换/删除）；Ctrl/Cmd+A/C/X/V、Shift 扩选、Home/End、只读与 maxLength；`f_ui.text.TextCodec`（`cangjie_tpc::charset4cj` 1.0.5，默认 UTF-8，GBK/Shift_JIS 等往返，未支持 BOM）按控件 `charset` 编解码剪贴板字节。
+- 服务接口：`f_ui.services.ClipboardService`/`ImeService`（经 `UiOptions.clipboard/ime` 注入）；`f_view_core` 提供 `PlatformClipboard`/`PlatformIme`、`PlatformEvent.imePreedit/imeCommit/imeCancel`、`UiInput.pushIme`、`ViewSession.clipboardService()/imeService()`、`FakePlatformDriver` 内存实现；无服务时复制/粘贴安全失败并累计 `clipboardUnavailable` 诊断。
+- 平台矩阵：Linux（缓存剪贴板、不支持 IME，WSL 实跑 e2e）；Windows（真实剪贴板 + `WM_IME_*`/imm32，`-limm32`，本机实跑）；Android（缓存+IME 记录，nightly SDK/NDK 编译通过，设备未运行）；HarmonyOS（代码+用例，未编译）；wasm（宿主剪贴板 + IME 编解码 + JS composition 模板，原生测试 4/4、cjcj 编译通过，浏览器未跑）；macOS/iOS（NSPasteboard/UIPasteboard 薄桥 + 用例，目标机编译）；watchOS（`supportsClipboard/Ime=false`）。
+- 验收与预算：`f_ui` 72/72、`f_view_core` 19/19、`f_view` Linux 9/9 与 Windows 8/8、`f_view_wasm` 4/4、`f_font` 24/24、`f_gfx` 47/47；`ui-transition-frame-16ms`（8ms 预算）与 `ui-style-color-toggle`（4ms 预算）通过，settled 后空闲帧 `paints` 不变；颜色切换不增加 `layouts`。交付说明必须区分「已实跑」「仅编译/测试编译」「仅代码+用例」。
+- 本期限制：无鼠标点选/拖选与跨行选区；浮层为内联受控绘制（无 overlay 根/焦点陷阱）；无滚动条/滚轮接入/触控拖动/大规模虚拟化；无 CSS 变换、径向渐变、`Animated` 包装；Accordion/BladeView/Tabs/List/Table 默认内部过渡未做。

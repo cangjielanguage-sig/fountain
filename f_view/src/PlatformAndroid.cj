@@ -25,6 +25,9 @@ import std.time.MonoTime
 import fountain::f_font.engine.TextEngine
 
 @When[os == "Linux" && env == "android"]
+import fountain::f_gfx.geom.Rect
+
+@When[os == "Linux" && env == "android"]
 import fountain::f_ui.layout.*
 
 @When[os == "Linux" && env == "android"]
@@ -180,17 +183,57 @@ func createNativePlatformDriver(options: NativeOptions): PlatformDriver {
 }
 
 @When[os == "Linux" && env == "android"]
-public class NativePlatformDriver <: PlatformDriver {
+public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme {
     let options: NativeOptions
     let bridge = AndroidEventBridge()
     let origin: MonoTime = MonoTime.now()
     var surfaceWindow: CPointer<Byte> = CPointer<Byte>()
     var currentMetrics: WindowMetrics
     var disposed: Bool = false
+    var clipboardBytes: Option<Array<Byte>> = None
+    var imeRect: Option<Rect> = None
+    var imeStarts: Int64 = 0
+    var imeStops: Int64 = 0
 
     public init(options: NativeOptions) {
         this.options = options
         this.currentMetrics = WindowMetrics(widthPx: options.widthPx, heightPx: options.heightPx)
+    }
+
+    /** 进程内剪贴板缓存（宿主可经 JNI 桥扩展为系统剪贴板）。 */
+    public func readBytes(): Option<Array<Byte>> {
+        match (this.clipboardBytes) {
+            case Some(b) => Some(b.clone())
+            case None => None
+        }
+    }
+
+    public func writeBytes(bytes: Array<Byte>): Bool {
+        if (this.disposed) { return false }
+        this.clipboardBytes = Some(bytes.clone())
+        true
+    }
+
+    public func startIme(cursorRect: Rect): Unit {
+        this.imeStarts += 1
+        this.imeRect = Some(cursorRect)
+    }
+
+    public func updateImeCursor(cursorRect: Rect): Unit {
+        this.imeRect = Some(cursorRect)
+    }
+
+    public func stopIme(): Unit {
+        this.imeStops += 1
+        this.imeRect = None
+    }
+
+    public func imeStartCount(): Int64 {
+        this.imeStarts
+    }
+
+    public func imeStopCount(): Int64 {
+        this.imeStops
     }
 
     public func attachSurface(surface: CPointer<Byte>): Unit {

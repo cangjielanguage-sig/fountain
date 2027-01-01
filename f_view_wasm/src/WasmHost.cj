@@ -38,12 +38,15 @@ public interface WasmHost {
     func wakeup(): Unit
     func nowMs(): Int64
     func loadFont(family: String): Option<Array<Byte>>
+    func readClipboardBytes(): Option<Array<Byte>>
+    func writeClipboardBytes(bytes: Array<Byte>): Bool
 }
 
 /** 内存宿主替身：记录呈现帧/唤醒/字体，可控时钟。 */
 public class MemoryWasmHost <: WasmHost {
     let frames = ArrayList<WasmPresentedFrame>()
     let fonts = HashMap<String, Array<Byte>>()
+    var clipBytes: Option<Array<Byte>> = None
     var wakes: Int64 = 0
     var clock: Int64 = 0
 
@@ -67,6 +70,22 @@ public class MemoryWasmHost <: WasmHost {
 
     public func putFont(family: String, bytes: Array<Byte>): Unit {
         this.fonts.add(family, bytes)
+    }
+
+    public func readClipboardBytes(): Option<Array<Byte>> {
+        match (this.clipBytes) {
+            case Some(b) => Some(b.clone())
+            case None => None
+        }
+    }
+
+    public func writeClipboardBytes(bytes: Array<Byte>): Bool {
+        this.clipBytes = Some(bytes.clone())
+        true
+    }
+
+    public func clipboardData(): Option<Array<Byte>> {
+        this.readClipboardBytes()
     }
 
     public func setNow(ms: Int64): Unit {

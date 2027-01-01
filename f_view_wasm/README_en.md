@@ -6,7 +6,8 @@ WebAssembly platform driver (regular package `fountain::f_view_wasm`) implementi
 - `src/WasmDriver.cj`: `WasmPlatformDriver` (metrics/DPR, present bytes, wakeup, nowMs, prepareText, dispose; `onPointer/onWheel/onKey/onFocus/onClose`).
 - `src/WasmBridge.cj`: event codec, handler id table, coalescer for high-frequency pointermove/wheel/resize.
 - `js/f_view_wasm.js`: browser Canvas 2D + DOM event glue template (rAF coalescing, putImageData, pointer/key/wheel/resize/focus/close, font loading).
-- `wasm_adapter/WasmJsHost.cj`: cjcj `wasm32-js` adapter template (JS imports `fview_js_present/wakeup/now_ms/load_font`).
+- `wasm_adapter/WasmJsHost.cj`: cjcj `wasm32-js` adapter template (JS imports `fview_js_present/wakeup/now_ms/load_font` plus `fview_js_clip_write/read`).
+- Services: `WasmPlatformDriver` implements `PlatformClipboard` (via `WasmHost.readClipboardBytes/writeClipboardBytes`; `MemoryWasmHost` in-memory clipboard, JS `createClipboardHost()` uses `navigator.clipboard` with in-memory fallback) and `PlatformIme` (records cursor rect, `onImePreedit/onImeCommit/onImeCancel` + `WasmEventCodec.ime*`; JS `attachImeInput()` hooks hidden-input `compositionupdate/compositionend`).
 
 ## Toolchains and verification
 

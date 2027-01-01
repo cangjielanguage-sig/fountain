@@ -159,10 +159,51 @@ cd f_ui
 cjpm test
 ```
 
-共 34 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式 6、运行时/事件/焦点/语义/诊断 7、性能基准 4。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
+共 72 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
 
 ## 与后续模块的衔接
 
 - `f_view_core` / `f_view` / `f_view_wasm`：将平台事件转换为 `PointerEvent` / `KeyEvent` 交给 `UiApp.dispatchPointer/dispatchKey`，按需调用 `frame()` 并把 `paintScene()` 或 `renderToBitmap()` 上屏；字体字节在平台端读取后注入 `TextEngine`。
 - 阶段 4：文本编辑/IME/选区、浮层 `Overlay`/`Modal`、动画与过渡、滚动/虚拟化列表、`@Widget` 宏语法糖将基于本模块的控件与帧模型扩展。
 - 阶段 5：无障碍树桥接基于 `semantics()`；完整 CSS 样式表/RTL、命令式 UI 事务与 GPU `Painter` 另行立项。
+
+
+## 控件与运行能力（add-f-ui-widgets）
+
+### 控件清单
+
+- 输入：`TextField`（单行、`password`/`readOnly`/`placeholder`/`maxLength`/`onSubmit`/`charset`）、`TextArea`（多行/`rows`/Enter 换行）、`Checkbox`、`Switch`、`Slider`（点击/拖动/方向键/Home/End/step）。
+- 展示：`Image`（`ImageFit.Contain/Cover/Fill/NoFit`、alt 语义）。
+- 滚动与集合：`ScrollView` + `ScrollController`（偏移、裁剪、PageUp/PageDown/Home/End）、`List`（`ListItem`）、`TableView`（表头/行列/选择）。
+- 导航：`Tabs`/`TabItem`、`Tree`/`TreeNode`（展开/折叠/选择/方向键）、`Accordion`/`AccordionSection`、`BladeView`/`BladeItem`（Windows Community Toolkit 语义：水平刀片排列、逐层打开、`AutoCollapseCountThreshold` 超阈值自动折叠最早打开的面板）。
+- 浮层：`Dialog`、`Menu`/`MenuItem`、`Tooltip`（当前为受控内联绘制 + 模态拖拽拦截，独立 overlay 根/焦点陷阱列入后续）。
+- 拖拽：`Draggable`/`DropTarget`（阈值默认 4vp、`accepts` 过滤、`onDrop(DragEvent)`/`onDragEnd(placed)`、Esc 取消、浮层 preview 与模态限制）。
+
+### 样式与主题扩展
+
+- 任意颜色：`Modifier.foreground/background/border/borderSide/backgroundGradient/backgroundImage/borderRadius`；`ColorCodec.parse` 支持 `#RGB`/`#RRGGBB`/`#RRGGBBAA` 与命名色，非法抛 `UiException`。
+- 任意字体：`Modifier.font(family, size, weight, italic, lineHeight, letterSpacing)`，`TextStyleToken.italic` 参与测量/比较/签名。
+- 盒模型与 CSS 级能力：`paddingEach`/`padding(Insets)`/`marginEach`/`margin`、单边 `borderSide`、`textAlign(Start/Center/End)`、`textOverflow(Clip/Ellipsis)`（单行省略用可行前缀 + "…" 重新测量）、`clip()`、背景图、横向线性渐变；状态样式 `StateStyle` 支持 background/foreground/borderColor/borderWidth/radius/opacity/shadow；`Theme.motion: MotionTokens` 与 `withMotion`。
+- 覆盖顺序：主题 token → 角色样式 → 状态样式 → 局部 `Modifier` → 动画瞬时值。
+
+### 动画运行时
+
+- `Modifier.transition(durationMs, easing)` 或 `transition(TransitionSpec)`：节点属性变化在 opacity/background/borderColor/radius 上生成过渡，支持中途改目标从当前插值继续。
+- 帧调度：仅在存在活动过渡时产生动画帧，收敛后停帧（`paints` 不增长）；`dispose`/节点移除取消动画；`reduceMotion` 跳过过渡并在动态开启时立即结束进行中的动画。
+- 控件默认过渡：`Dialog`/`Menu`/`Tooltip` 打开时按 `theme.motion.fast` 淡入（0→1 透明度）。
+- 确定性测试入口：`UiApp.setClockMs/advanceClockMs/clearClockOverride/isAnimating`，`UiStats.animationsStarted/animationsCompleted`，`resolvedStyleOf(path)`。
+
+### 文本编辑、IME 与剪贴板
+
+- 编辑内核：`TextEditOps`（UTF-8 rune 边界/选区规范化/替换/删除）；TextField/TextArea 支持方向/Home/End、Shift 扩选、Ctrl/Cmd+A 全选、Ctrl/Cmd+C/X/V、`maxLength`、`readOnly`、密码掩码。
+- 字符集：`f_ui.text.TextCodec`（`cangjie_tpc::charset4cj` 1.0.5，默认 UTF-8，GBK/Shift_JIS/GB18030/BIG5/EUC-* 等往返）；剪贴板以字节读写并按控件 `charset` 编解码；limit：未支持 BOM。
+- 服务接口：`f_ui.services.ClipboardService`/`ImeService` 经 `UiOptions.clipboard/ime` 注入（`f_view_core`/`f_view`/`f_view_wasm` 探测平台驱动并提供）。无剪贴板服务时复制/粘贴安全失败并累计 `UiStats.clipboardUnavailable` + 诊断。
+- IME：`ImeEvent(Preedit/Commit/Cancel)` 经 `UiApp.dispatchIme` 或平台 `PlatformEvent.imePreedit/imeCommit/imeCancel` 进入；预编辑仅显示不写模型，提交写回并触发 `onChange`，取消清空；焦点进入/离开编辑控件时调用 `ImeService.startIme/stopIme`，光标移动/输入时调用 `updateImeCursor`。
+
+### 已知限制与后续工作
+
+- 鼠标点选/拖选文本、跨行选区、TextArea 多行光标几何未实现。
+- 浮层为内联受控绘制（无独立 overlay 根/z 序/焦点陷阱）；Menu 锚定翻转、Tooltip 延迟未做。
+- 滚动条绘制与滚轮滚动接入、ListView 十万级虚拟化、拖拽与 ScrollView/List 协同未完成。
+- 变换（translate/scale/rotate）、径向渐变、每边边框圆角、`Animated` 包装未实现；Accordion/BladeView/Tabs/List/Table 默认内部过渡未做（可用 `Modifier.transition`）。
+- 平台服务验证边界见 `f_view`/`f_view_wasm` README：Linux 剪贴板为进程内缓存；Windows 已实跑剪贴板与 IME 映射；wasm 仅原生测试 + cjcj 编译；Apple 仅代码与用例；HarmonyOS 未编过。

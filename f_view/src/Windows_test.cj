@@ -52,6 +52,12 @@ import fountain::f_view_core.platform.*
 import fountain::f_view_core.session.*
 
 @When[os == "Windows"]
+import fountain::f_ui.services.ClipboardText
+
+@When[os == "Windows"]
+import fountain::f_ui.reactive.Signal
+
+@When[os == "Windows"]
 @Test
 public class WindowsTest {
     @TestCase
@@ -192,6 +198,53 @@ public class WindowsTest {
         session.frame()
         @Assert(clicks[0] == 1)
         @Assert(session.stats().presentedFrames >= 2)
+        session.dispose()
+        driver.dispose()
+    }
+}
+
+@When[os == "Windows"]
+@Test
+public class WindowsServicesTest {
+    @TestCase
+    public func win32ImeKindMapping(): Unit {
+        @Assert(win32ImeKind(0x0800) == "commit")
+        @Assert(win32ImeKind(0x0008) == "preedit")
+        @Assert(win32ImeKind(0x0808) == "commit")
+        @Assert(win32ImeKind(0) == "none")
+    }
+
+    @TestCase
+    public func windowsClipboardRoundTripAndCapability(): Unit {
+        let driver = NativePlatformDriver(NativeOptions(title: "f_view-win-clip", widthPx: 320, heightPx: 200))
+        let info = driver.describe()
+        @Assert(info.supportsClipboard && info.supportsIme)
+        @Assert(driver.writeBytes([65u8, 66u8, 67u8]))
+        let raw = driver.readBytes().getOrThrow()
+        @Assert(raw.size == 3 && raw[0] == 65u8 && raw[2] == 67u8)
+        @Assert(ClipboardText.writeText(driver, "你好clip"))
+        @Assert(ClipboardText.readText(driver).getOrThrow() == "你好clip")
+        // 编辑控件经驱动剪贴板服务粘贴/复制
+        let value = Signal<String>("")
+        let view = { =>
+            Column([TextField(value.value, onChange: { s: String => value.value = s },
+                modifier: Modifier.empty().size(Vp(200.0), Vp(32.0)))])
+        }
+        let session = ViewSession(view, driver)
+        @Assert(session.frame().toString() == "Presented")
+        @Assert(session.clipboardService().isSome())
+        @Assert(session.imeService().isSome())
+        driver.injectPlatformEvent(PlatformEvent.keyDown("Tab"))
+        session.frame()
+        @Assert(driver.imeStartCount() >= 1)
+        driver.injectPlatformEvent(PlatformEvent.keyDown("v", ctrl: true))
+        session.frame()
+        @Assert(value.value == "你好clip")
+        driver.injectPlatformEvent(PlatformEvent.keyDown("a", ctrl: true))
+        session.frame()
+        driver.injectPlatformEvent(PlatformEvent.keyDown("c", ctrl: true))
+        session.frame()
+        @Assert(ClipboardText.readText(driver).getOrThrow() == "你好clip")
         session.dispose()
         driver.dispose()
     }

@@ -21,12 +21,38 @@ import fountain::f_gfx.base.Bitmap
 import fountain::f_ui.layout.{Alignment, UiEnv}
 import fountain::f_ui.layout.*
 import fountain::f_ui.theme.*
+import fountain::f_ui.animation.{EasingKind, TransitionSpec}
 
 public enum TextAlign {
     | Start
     | Center
     | End
     public func toString(): String { match (this) { case Start => "Start"; case Center => "Center"; case End => "End" } }
+}
+
+/** 文本溢出策略：Clip 截断，Ellipsis 截断并以省略号结尾。 */
+public enum TextOverflow {
+    | Clip
+    | Ellipsis
+    public func toString(): String { match (this) { case Clip => "Clip"; case Ellipsis => "Ellipsis" } }
+}
+
+/** 盒模型边：All 表示四边统一边框，其余为单边。 */
+public enum BoxSide {
+    | All
+    | Top
+    | Right
+    | Bottom
+    | Left
+    public func toString(): String {
+        match (this) {
+            case All => "All"
+            case Top => "Top"
+            case Right => "Right"
+            case Bottom => "Bottom"
+            case Left => "Left"
+        }
+    }
 }
 
 public enum ModifierPhase {
@@ -61,6 +87,12 @@ public enum ModifierOpKind {
     | BackgroundImage
     | Clip
     | TextAlign
+    | PaddingEach
+    | Margin
+    | MarginEach
+    | BorderSide
+    | TextOverflow
+    | Transition
 
     public func toString(): String {
         match (this) {
@@ -81,6 +113,12 @@ public enum ModifierOpKind {
             case BackgroundImage => "BackgroundImage"
             case Clip => "Clip"
             case TextAlign => "TextAlign"
+            case PaddingEach => "PaddingEach"
+            case Margin => "Margin"
+            case MarginEach => "MarginEach"
+            case BorderSide => "BorderSide"
+            case TextOverflow => "TextOverflow"
+            case Transition => "Transition"
         }
     }
 }
@@ -100,11 +138,17 @@ public class ModifierOp {
     public let gradientColors: Array<Color>
     public let image: Option<Bitmap>
     public let textAlign: Option<TextAlign>
+    public let insets: Option<Insets>
+    public let side: Option<BoxSide>
+    public let textOverflow: Option<TextOverflow>
+    public let transition: Option<TransitionSpec>
 
     public init(kind: ModifierOpKind, phase: ModifierPhase, vp1!: Float64 = 0.0, vp2!: Float64 = 0.0,
         color!: Option<Color> = None, align!: Option<Alignment> = None, text!: String = "",
         fontWeight!: Int64 = 0, fontItalic!: Bool = false, lineHeight!: Float64 = 0.0,
-        letterSpacing!: Float64 = 0.0, gradientColors!: Array<Color> = [], image!: Option<Bitmap> = None, textAlign!: Option<TextAlign> = None) {
+        letterSpacing!: Float64 = 0.0, gradientColors!: Array<Color> = [], image!: Option<Bitmap> = None,
+        textAlign!: Option<TextAlign> = None, insets!: Option<Insets> = None, side!: Option<BoxSide> = None,
+        textOverflow!: Option<TextOverflow> = None, transition!: Option<TransitionSpec> = None) {
         this.kind = kind
         this.phase = phase
         this.vp1 = vp1
@@ -119,6 +163,10 @@ public class ModifierOp {
         this.gradientColors = gradientColors
         this.image = image
         this.textAlign = textAlign
+        this.insets = insets
+        this.side = side
+        this.textOverflow = textOverflow
+        this.transition = transition
     }
 }
 
@@ -149,6 +197,43 @@ public class Modifier {
 
     public func padding(vp: Vp): Modifier {
         this.appended(ModifierOp(ModifierOpKind.Padding, ModifierPhase.Layout, vp1: vp.value))
+    }
+
+    public func padding(insets: Insets): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.PaddingEach, ModifierPhase.Layout, insets: Some(insets)))
+    }
+
+    public func paddingEach(left!: Float64 = 0.0, right!: Float64 = 0.0, top!: Float64 = 0.0,
+        bottom!: Float64 = 0.0): Modifier {
+        this.padding(Insets(top: top, right: right, bottom: bottom, left: left))
+    }
+
+    public func margin(vp: Vp): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Margin, ModifierPhase.Layout, vp1: vp.value))
+    }
+
+    public func marginEach(left!: Float64 = 0.0, right!: Float64 = 0.0, top!: Float64 = 0.0,
+        bottom!: Float64 = 0.0): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.MarginEach, ModifierPhase.Layout,
+            insets: Some(Insets(top: top, right: right, bottom: bottom, left: left))))
+    }
+
+    public func borderSide(side: BoxSide, width: Vp, color: Color): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.BorderSide, ModifierPhase.Paint, vp1: width.value,
+            color: Some(color), side: Some(side)))
+    }
+
+    public func textOverflow(overflow: TextOverflow): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.TextOverflow, ModifierPhase.Paint,
+            textOverflow: Some(overflow)))
+    }
+
+    public func transition(spec: TransitionSpec): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Transition, ModifierPhase.Paint, transition: Some(spec)))
+    }
+
+    public func transition(durationMs!: Int64 = 200, easing!: EasingKind = EasingKind.EaseInOut): Modifier {
+        this.transition(TransitionSpec(durationMs: durationMs, easing: easing))
     }
 
     public func background(color: Color): Modifier {
@@ -271,9 +356,51 @@ func sameAlignOpt(a: Option<Alignment>, b: Option<Alignment>): Bool {
     }
 }
 
+func sameInsetsOpt(a: Option<Insets>, b: Option<Insets>): Bool {
+    match ((a, b)) {
+        case (None, None) => true
+        case (Some(x), Some(y)) =>
+            x.top == y.top && x.right == y.right && x.bottom == y.bottom && x.left == y.left
+        case _ => false
+    }
+}
+
+func sameEnumOpt(a: Option<String>, b: Option<String>): Bool {
+    match ((a, b)) {
+        case (None, None) => true
+        case (Some(x), Some(y)) => x == y
+        case _ => false
+    }
+}
+
+func transitionKey(t: Option<TransitionSpec>): Option<String> {
+    match (t) {
+        case Some(spec) => Some("${spec.durationMs}:${spec.easing.toString()}")
+        case None => None
+    }
+}
+
+func sideKey(side: Option<BoxSide>): Option<String> {
+    match (side) {
+        case Some(s) => Some(s.toString())
+        case None => None
+    }
+}
+
+func overflowKey(o: Option<TextOverflow>): Option<String> {
+    match (o) {
+        case Some(v) => Some(v.toString())
+        case None => None
+    }
+}
+
 func sameOp(a: ModifierOp, b: ModifierOp): Bool {
     a.kind.toString() == b.kind.toString() && a.vp1 == b.vp1 && a.vp2 == b.vp2 &&
-        sameColorOpt(a.color, b.color) && sameAlignOpt(a.align, b.align) && a.text == b.text
+        sameColorOpt(a.color, b.color) && sameAlignOpt(a.align, b.align) && a.text == b.text &&
+        sameInsetsOpt(a.insets, b.insets) &&
+        sameEnumOpt(sideKey(a.side), sideKey(b.side)) &&
+        sameEnumOpt(overflowKey(a.textOverflow), overflowKey(b.textOverflow)) &&
+        sameEnumOpt(transitionKey(a.transition), transitionKey(b.transition))
 }
 
 func layoutOpLists(mod: Modifier): Array<ModifierOp> {
@@ -336,15 +463,35 @@ public class InteractionFlags {
     }
 }
 
+/** 每边盒模型（vp）：padding/margin 四边；统一 padding 会同步写入四边。 */
 public class ModifierLayout {
     public let paddingVp: Option<Float64>
+    public let paddingLeftVp: Option<Float64>
+    public let paddingRightVp: Option<Float64>
+    public let paddingTopVp: Option<Float64>
+    public let paddingBottomVp: Option<Float64>
+    public let marginLeftVp: Float64
+    public let marginRightVp: Float64
+    public let marginTopVp: Float64
+    public let marginBottomVp: Float64
     public let widthVp: Option<Float64>
     public let heightVp: Option<Float64>
     public let align: Option<Alignment>
 
     public init(paddingVp: Option<Float64>, widthVp: Option<Float64>, heightVp: Option<Float64>,
-        align: Option<Alignment>) {
+        align: Option<Alignment>, paddingLeftVp!: Option<Float64> = None,
+        paddingRightVp!: Option<Float64> = None, paddingTopVp!: Option<Float64> = None,
+        paddingBottomVp!: Option<Float64> = None, marginLeftVp!: Float64 = 0.0,
+        marginRightVp!: Float64 = 0.0, marginTopVp!: Float64 = 0.0, marginBottomVp!: Float64 = 0.0) {
         this.paddingVp = paddingVp
+        this.paddingLeftVp = paddingLeftVp
+        this.paddingRightVp = paddingRightVp
+        this.paddingTopVp = paddingTopVp
+        this.paddingBottomVp = paddingBottomVp
+        this.marginLeftVp = marginLeftVp
+        this.marginRightVp = marginRightVp
+        this.marginTopVp = marginTopVp
+        this.marginBottomVp = marginBottomVp
         this.widthVp = widthVp
         this.heightVp = heightVp
         this.align = align
@@ -353,12 +500,48 @@ public class ModifierLayout {
 
 public func modifierLayout(modifier: Modifier): ModifierLayout {
     var paddingVp: Option<Float64> = None
+    var paddingLeft: Option<Float64> = None
+    var paddingRight: Option<Float64> = None
+    var paddingTop: Option<Float64> = None
+    var paddingBottom: Option<Float64> = None
+    var marginLeft: Float64 = 0.0
+    var marginRight: Float64 = 0.0
+    var marginTop: Float64 = 0.0
+    var marginBottom: Float64 = 0.0
     var widthVp: Option<Float64> = None
     var heightVp: Option<Float64> = None
     var align: Option<Alignment> = None
     for (o in modifier.opsSnapshot()) {
         match (o.kind) {
-            case Padding => paddingVp = Some(o.vp1)
+            case Padding =>
+                paddingVp = Some(o.vp1)
+                paddingLeft = Some(o.vp1)
+                paddingRight = Some(o.vp1)
+                paddingTop = Some(o.vp1)
+                paddingBottom = Some(o.vp1)
+            case PaddingEach =>
+                match (o.insets) {
+                    case Some(ins) =>
+                        paddingLeft = Some(ins.left)
+                        paddingRight = Some(ins.right)
+                        paddingTop = Some(ins.top)
+                        paddingBottom = Some(ins.bottom)
+                    case None => ()
+                }
+            case Margin =>
+                marginLeft = o.vp1
+                marginRight = o.vp1
+                marginTop = o.vp1
+                marginBottom = o.vp1
+            case MarginEach =>
+                match (o.insets) {
+                    case Some(ins) =>
+                        marginLeft = ins.left
+                        marginRight = ins.right
+                        marginTop = ins.top
+                        marginBottom = ins.bottom
+                    case None => ()
+                }
             case Width => widthVp = Some(o.vp1)
             case Height => heightVp = Some(o.vp1)
             case Size =>
@@ -368,7 +551,10 @@ public func modifierLayout(modifier: Modifier): ModifierLayout {
             case _ => ()
         }
     }
-    ModifierLayout(paddingVp, widthVp, heightVp, align)
+    ModifierLayout(paddingVp, widthVp, heightVp, align, paddingLeftVp: paddingLeft,
+        paddingRightVp: paddingRight, paddingTopVp: paddingTop, paddingBottomVp: paddingBottom,
+        marginLeftVp: marginLeft, marginRightVp: marginRight, marginTopVp: marginTop,
+        marginBottomVp: marginBottom)
 }
 
 /** 解析后的最终样式（像素值用于绘制，布局约束保留 vp 值）。 */
@@ -391,6 +577,21 @@ public class ResolvedStyle {
     public var backgroundImage: Option<Bitmap> = None
     public var clip: Bool = false
     public var textAlign: TextAlign = TextAlign.Start
+    public var paddingLeftPx: Float64 = 0.0
+    public var paddingRightPx: Float64 = 0.0
+    public var paddingTopPx: Float64 = 0.0
+    public var paddingBottomPx: Float64 = 0.0
+    public var borderTopPx: Float64 = 0.0
+    public var borderRightPx: Float64 = 0.0
+    public var borderBottomPx: Float64 = 0.0
+    public var borderLeftPx: Float64 = 0.0
+    public var borderTopColor: Option<Color> = None
+    public var borderRightColor: Option<Color> = None
+    public var borderBottomColor: Option<Color> = None
+    public var borderLeftColor: Option<Color> = None
+    public var borderPerSide: Bool = false
+    public var textOverflow: TextOverflow = TextOverflow.Clip
+    public var transition: Option<TransitionSpec> = None
     public var id: Option<String> = None
 
     public init() {}
@@ -408,6 +609,11 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
     r.radiusPx = optionF(role.radius, 0.0) * env.dpr
     r.paddingPx = optionF(role.padding, 0.0) * env.dpr
     r.paddingVp = role.padding
+    let initialPad = optionF(role.padding, 0.0) * env.dpr
+    r.paddingLeftPx = initialPad
+    r.paddingRightPx = initialPad
+    r.paddingTopPx = initialPad
+    r.paddingBottomPx = initialPad
     r.font = role.font
     r.shadow = role.shadow
     r.glass = role.glass
@@ -422,6 +628,20 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
             case Padding =>
                 r.paddingVp = Some(o.vp1)
                 r.paddingPx = o.vp1 * env.dpr
+                r.paddingLeftPx = o.vp1 * env.dpr
+                r.paddingRightPx = o.vp1 * env.dpr
+                r.paddingTopPx = o.vp1 * env.dpr
+                r.paddingBottomPx = o.vp1 * env.dpr
+            case PaddingEach =>
+                match (o.insets) {
+                    case Some(ins) =>
+                        r.paddingLeftPx = ins.left * env.dpr
+                        r.paddingRightPx = ins.right * env.dpr
+                        r.paddingTopPx = ins.top * env.dpr
+                        r.paddingBottomPx = ins.bottom * env.dpr
+                    case None => ()
+                }
+            case Margin | MarginEach => ()
             case Background =>
                 r.background = o.color
                 r.gradient = None
@@ -429,6 +649,40 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
                 r.borderColor = o.color
                 borderWidthVp = o.vp1
                 r.borderWidthPx = o.vp1 * env.dpr
+                r.borderPerSide = false
+            case BorderSide =>
+                match (o.side) {
+                    case Some(sd) =>
+                        let w = o.vp1 * env.dpr
+                        let sideName = sd.toString()
+                        if (sideName == "All") {
+                            r.borderPerSide = false
+                            r.borderColor = o.color
+                            r.borderWidthPx = w
+                        } else {
+                            r.borderPerSide = true
+                            if (sideName == "Top") {
+                                r.borderTopPx = w
+                                r.borderTopColor = o.color
+                            } else if (sideName == "Right") {
+                                r.borderRightPx = w
+                                r.borderRightColor = o.color
+                            } else if (sideName == "Bottom") {
+                                r.borderBottomPx = w
+                                r.borderBottomColor = o.color
+                            } else if (sideName == "Left") {
+                                r.borderLeftPx = w
+                                r.borderLeftColor = o.color
+                            }
+                        }
+                    case None => ()
+                }
+            case TextOverflow =>
+                match (o.textOverflow) {
+                    case Some(v) => r.textOverflow = v
+                    case None => ()
+                }
+            case Transition => r.transition = o.transition
             case BorderRadius => r.radiusPx = o.vp1 * env.dpr
             case Width => r.widthVp = Some(o.vp1)
             case Height => r.heightVp = Some(o.vp1)
@@ -464,7 +718,12 @@ func applyState(r: ResolvedStyle, state: Option<StateStyle>, env: UiEnv): Unit {
         case Some(s) =>
             match (s.background) { case Some(c) => r.background = Some(c); case None => () }
             match (s.foreground) { case Some(c) => r.foreground = Some(c); case None => () }
-            match (s.borderColor) { case Some(c) => r.borderColor = Some(c); case None => () }
+            match (s.borderColor) {
+                case Some(c) =>
+                    r.borderColor = Some(c)
+                    r.borderPerSide = false
+                case None => ()
+            }
             match (s.borderWidth) { case Some(w) => r.borderWidthPx = w * env.dpr; case None => () }
             match (s.radius) { case Some(v) => r.radiusPx = v * env.dpr; case None => () }
             match (s.opacity) { case Some(v) => r.opacity = v; case None => () }

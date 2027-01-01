@@ -164,3 +164,33 @@ int fv_macos_poll_event(void* handle, FvMacEvent* out) {
 }
 
 int fv_macos_is_available(void) { return [NSThread isMainThread] || NSApp != nil; }
+
+
+// ---- 剪贴板薄桥：NSPasteboard 自定义字节类型 + UTF-8 文本 ----
+int fv_macos_clipboard_write(const uint8_t* bytes, int len) {
+    @autoreleasepool {
+        NSPasteboard* pb = [NSPasteboard generalPasteboard];
+        if (!pb) return 0;
+        [pb clearContents];
+        NSData* data = [NSData dataWithBytes:bytes length:(NSUInteger)len];
+        return [pb setData:data forType:@"fountain.bytes"] ? 1 : 0;
+    }
+}
+
+uint8_t* fv_macos_clipboard_read(int* outLen) {
+    @autoreleasepool {
+        if (outLen) *outLen = 0;
+        NSPasteboard* pb = [NSPasteboard generalPasteboard];
+        if (!pb) return NULL;
+        NSData* data = [pb dataForType:@"fountain.bytes"];
+        if (!data) return NULL;
+        NSUInteger n = data.length;
+        uint8_t* buf = (uint8_t*)malloc(n > 0 ? n : 1);
+        if (!buf) return NULL;
+        if (n > 0) memcpy(buf, data.bytes, n);
+        if (outLen) *outLen = (int)n;
+        return buf;
+    }
+}
+
+void fv_macos_clipboard_free(void* ptr) { if (ptr) free(ptr); }

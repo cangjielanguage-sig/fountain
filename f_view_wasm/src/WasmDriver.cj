@@ -17,6 +17,7 @@ package fountain::f_view_wasm
 
 import std.collection.ArrayList
 import fountain::f_font.engine.TextEngine
+import fountain::f_gfx.geom.Rect
 import fountain::f_ui.layout.*
 import fountain::f_view_core.events.*
 import fountain::f_view_core.platform.*
@@ -51,12 +52,15 @@ public class WasmDriverOptions {
 }
 
 /** wasm 平台驱动：Canvas/宿主操作全部经 WasmHost，事件经 DOM 桥入队。 */
-public class WasmPlatformDriver <: PlatformDriver {
+public class WasmPlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme {
     let host: WasmHost
     let options: WasmDriverOptions
     let queue = ArrayList<PlatformEvent>()
     var currentMetrics: WindowMetrics
     var disposed: Bool = false
+    var imeRect: Option<Rect> = None
+    var imeStarts: Int64 = 0
+    var imeStops: Int64 = 0
 
     public init(host: WasmHost, options!: WasmDriverOptions = WasmDriverOptions()) {
         if (options.widthPx <= 0 || options.heightPx <= 0 || options.dpr <= 0.0 || options.fontScale <= 0.0) {
@@ -69,7 +73,41 @@ public class WasmPlatformDriver <: PlatformDriver {
     }
 
     public func describe(): PlatformInfo {
-        PlatformInfo(name: "wasm", supportsTouch: true)
+        PlatformInfo(name: "wasm", supportsIme: true, supportsClipboard: true, supportsTouch: true)
+    }
+
+    /** 剪贴板经宿主（JS navigator.clipboard 或内存替身）。 */
+    public func readBytes(): Option<Array<Byte>> {
+        if (this.disposed) { return None }
+        this.host.readClipboardBytes()
+    }
+
+    public func writeBytes(bytes: Array<Byte>): Bool {
+        if (this.disposed) { return false }
+        this.host.writeClipboardBytes(bytes)
+    }
+
+    /** 浏览器 IME：由 JS 隐藏输入框 composition 事件驱动，Cangjie 侧记录光标矩形。 */
+    public func startIme(cursorRect: Rect): Unit {
+        this.imeStarts += 1
+        this.imeRect = Some(cursorRect)
+    }
+
+    public func updateImeCursor(cursorRect: Rect): Unit {
+        this.imeRect = Some(cursorRect)
+    }
+
+    public func stopIme(): Unit {
+        this.imeStops += 1
+        this.imeRect = None
+    }
+
+    public func imeStartCount(): Int64 {
+        this.imeStarts
+    }
+
+    public func imeStopCount(): Int64 {
+        this.imeStops
     }
 
     public func initialMetrics(): WindowMetrics {
@@ -171,5 +209,17 @@ public class WasmPlatformDriver <: PlatformDriver {
 
     public func onClose(): Unit {
         this.pushEvent(WasmEventCodec.close())
+    }
+
+    public func onImePreedit(text: String, caret!: Int64 = 0): Unit {
+        this.pushEvent(WasmEventCodec.imePreedit(text, caret))
+    }
+
+    public func onImeCommit(text: String): Unit {
+        this.pushEvent(WasmEventCodec.imeCommit(text))
+    }
+
+    public func onImeCancel(): Unit {
+        this.pushEvent(WasmEventCodec.imeCancel())
     }
 }

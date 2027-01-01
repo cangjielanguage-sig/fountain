@@ -22,6 +22,7 @@ import fountain::f_font.engine.TextEngine
 import fountain::f_ui.layout.*
 import fountain::f_ui.style.Modifier
 import fountain::f_ui.widgets.*
+import fountain::f_ui.reactive.Signal
 import fountain::f_view_core.events.*
 import fountain::f_view_core.platform.*
 import fountain::f_view_core.session.*
@@ -132,5 +133,48 @@ public class WasmTest {
         @Assert(out[2].kind.toString() == "FocusChanged")
         @Assert(out[3].kind.toString() == "CloseRequested")
         @Assert(co.take().size == 0)
+    }
+}
+
+@Test
+public class WasmServicesTest {
+    @TestCase
+    public func wasmServicesImeClipboard(): Unit {
+        let host = MemoryWasmHost()
+        let driver = WasmPlatformDriver(host, options: WasmDriverOptions(widthPx: 300, heightPx: 120))
+        let info = driver.describe()
+        @Assert(info.supportsClipboard && info.supportsIme && info.supportsTouch)
+        @Assert(driver.writeBytes([10u8, 20u8]))
+        @Assert(host.clipboardData().getOrThrow()[1] == 20u8)
+        @Assert(driver.readBytes().getOrThrow().size == 2)
+        let value = Signal<String>("")
+        let view = { =>
+            Column([TextField(value.value, onChange: { s: String => value.value = s },
+                modifier: Modifier.empty().size(Vp(200.0), Vp(32.0)))])
+        }
+        let session = ViewSession(view, driver)
+        @Assert(session.frame().toString() == "Presented")
+        @Assert(session.clipboardService().isSome() && session.imeService().isSome())
+        driver.onKey(true, "Tab")
+        session.frame()
+        @Assert(driver.imeStartCount() == 1)
+        driver.onImePreedit("ni", caret: 2)
+        session.frame()
+        @Assert(value.value == "")
+        driver.onImeCommit("你好")
+        session.frame()
+        @Assert(value.value == "你好")
+        driver.onKey(true, "a", ctrl: true)
+        driver.onKey(true, "c", ctrl: true)
+        session.frame()
+        @Assert(host.clipboardData().getOrThrow().size > 0)
+        driver.onKey(true, "x", ctrl: true)
+        session.frame()
+        @Assert(value.value == "")
+        driver.onKey(true, "v", ctrl: true)
+        session.frame()
+        @Assert(value.value == "你好")
+        session.dispose()
+        @Assert(driver.imeStopCount() == 1)
     }
 }

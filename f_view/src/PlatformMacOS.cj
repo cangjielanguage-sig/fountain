@@ -28,6 +28,9 @@ import std.time.MonoTime
 import fountain::f_font.engine.TextEngine
 
 @When[os == "macOS"]
+import fountain::f_gfx.geom.Rect
+
+@When[os == "macOS"]
 import fountain::f_ui.layout.*
 
 @When[os == "macOS"]
@@ -80,6 +83,15 @@ foreign func fv_macos_poll_event(handle: CPointer<Byte>, out: CPointer<MacShimEv
 foreign func fv_macos_is_available(): Int32
 
 @When[os == "macOS"]
+foreign func fv_macos_clipboard_write(bytes: CPointer<Byte>, len: Int32): Int32
+
+@When[os == "macOS"]
+foreign func fv_macos_clipboard_read(outLen: CPointer<Int32>): CPointer<Byte>
+
+@When[os == "macOS"]
+foreign func fv_macos_clipboard_free(ptr: CPointer<Byte>): Unit
+
+@When[os == "macOS"]
 public func macKeyName(keyCode: Int64): String {
     match (keyCode) {
         case 36 => "Enter"
@@ -127,13 +139,16 @@ func createNativePlatformDriver(options: NativeOptions): PlatformDriver {
 }
 
 @When[os == "macOS"]
-public class NativePlatformDriver <: PlatformDriver {
+public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme {
     let options: NativeOptions
     let handle: CPointer<Byte>
     let origin: MonoTime = MonoTime.now()
     let queued = ArrayList<PlatformEvent>()
     var currentMetrics: WindowMetrics
     var disposed: Bool = false
+    var imeRect: Option<Rect> = None
+    var imeStarts: Int64 = 0
+    var imeStops: Int64 = 0
 
     public init(options: NativeOptions) {
         this.options = options
@@ -168,7 +183,48 @@ public class NativePlatformDriver <: PlatformDriver {
     }
 
     public func describe(): PlatformInfo {
-        PlatformInfo(name: "macos")
+        PlatformInfo(name: "macos", supportsIme: true, supportsClipboard: true)
+    }
+
+    // ---- 剪贴板：经薄垫片调用 NSPasteboard（目标机编译验证） ----
+    public func readBytes(): Option<Array<Byte>> {
+        if (this.disposed) { return None }
+        var len: Int32 = 0
+        let ptr = unsafe { fv_macos_clipboard_read(inout len) }
+        if (ptr.isNull() || len <= 0) {
+            if (!ptr.isNull()) { unsafe { fv_macos_clipboard_free(ptr) } }
+            return None
+        }
+        let out = Array<Byte>(Int64(len), repeat: 0u8)
+        for (i in 0..Int64(len)) {
+            out[i] = unsafe { ptr.read(i) }
+        }
+        unsafe { fv_macos_clipboard_free(ptr) }
+        Some(out)
+    }
+
+    public func writeBytes(bytes: Array<Byte>): Bool {
+        if (this.disposed) { return false }
+        unsafe {
+            let h = acquireArrayRawData<Byte>(bytes)
+            let ok = fv_macos_clipboard_write(h.pointer, Int32(bytes.size))
+            releaseArrayRawData(h)
+            ok != 0
+        }
+    }
+
+    public func startIme(cursorRect: Rect): Unit {
+        this.imeStarts += 1
+        this.imeRect = Some(cursorRect)
+    }
+
+    public func updateImeCursor(cursorRect: Rect): Unit {
+        this.imeRect = Some(cursorRect)
+    }
+
+    public func stopIme(): Unit {
+        this.imeStops += 1
+        this.imeRect = None
     }
 
     public func initialMetrics(): WindowMetrics {

@@ -31,6 +31,9 @@ import std.time.MonoTime
 import fountain::f_font.engine.TextEngine
 
 @When[os == "Linux" && env == "gnu"]
+import fountain::f_gfx.geom.Rect
+
+@When[os == "Linux" && env == "gnu"]
 import fountain::f_ui.layout.*
 
 @When[os == "Linux" && env == "gnu"]
@@ -343,7 +346,7 @@ func createNativePlatformDriver(options: NativeOptions): PlatformDriver {
 }
 
 @When[os == "Linux" && env == "gnu"]
-public class NativePlatformDriver <: PlatformDriver {
+public class NativePlatformDriver <: PlatformDriver & PlatformClipboard {
     let options: NativeOptions
     let display: CPointer<Byte>
     let windowId: UIntNative
@@ -365,6 +368,7 @@ public class NativePlatformDriver <: PlatformDriver {
     var imageWidth: Int64 = 0
     var imageHeight: Int64 = 0
     var disposed: Bool = false
+    var clipboardBytes: Option<Array<Byte>> = None
 
     public init(options: NativeOptions) {
         this.options = options
@@ -459,7 +463,21 @@ public class NativePlatformDriver <: PlatformDriver {
     }
 
     public func describe(): PlatformInfo {
-        PlatformInfo(name: "linux")
+        PlatformInfo(name: "linux", supportsClipboard: true)
+    }
+
+    /** 进程内剪贴板缓存（跨应用 X11 CLIPBOARD 选择协议未实现，见 README 限制说明）。 */
+    public func readBytes(): Option<Array<Byte>> {
+        match (this.clipboardBytes) {
+            case Some(b) => Some(b.clone())
+            case None => None
+        }
+    }
+
+    public func writeBytes(bytes: Array<Byte>): Bool {
+        if (this.disposed) { return false }
+        this.clipboardBytes = Some(bytes.clone())
+        true
     }
 
     public func initialMetrics(): WindowMetrics {

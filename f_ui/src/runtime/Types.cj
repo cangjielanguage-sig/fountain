@@ -26,6 +26,7 @@ import fountain::f_ui.layout.*
 import fountain::f_ui.theme.*
 import fountain::f_ui.style.*
 import fountain::f_ui.widgets.*
+import fountain::f_ui.services.*
 
 public enum FrameResult {
     | NoWork
@@ -51,12 +52,15 @@ public class UiOptions {
     public var diagnosticsEnabled: Bool
     public var textEngine: Option<TextEngine>
     public var limits: UiLimits
+    public var clipboard: Option<ClipboardService>
+    public var ime: Option<ImeService>
 
     public init(theme!: Theme = Theme.light(), dpr!: Float64 = 1.0, fontScale!: Float64 = 1.0,
         viewportWidthVp!: Float64 = 1024.0, viewportHeightVp!: Float64 = 768.0,
         safeArea!: Insets = Insets(), reduceTransparency!: Bool = false, reduceMotion!: Bool = false,
         diagnosticsEnabled!: Bool = true, textEngine!: Option<TextEngine> = None,
-        limits!: UiLimits = UiLimits()) {
+        limits!: UiLimits = UiLimits(), clipboard!: Option<ClipboardService> = None,
+        ime!: Option<ImeService> = None) {
         this.theme = theme
         this.dpr = dpr
         this.fontScale = fontScale
@@ -68,6 +72,8 @@ public class UiOptions {
         this.diagnosticsEnabled = diagnosticsEnabled
         this.textEngine = textEngine
         this.limits = limits
+        this.clipboard = clipboard
+        this.ime = ime
     }
 }
 
@@ -108,6 +114,11 @@ public class UiStats {
     public var buildNs: Int64 = 0
     public var layoutNs: Int64 = 0
     public var paintNs: Int64 = 0
+    public var animationsStarted: Int64 = 0
+    public var animationsCompleted: Int64 = 0
+    public var clipboardOps: Int64 = 0
+    public var clipboardUnavailable: Int64 = 0
+    public var imeEvents: Int64 = 0
 
     public init() {}
 }
@@ -138,9 +149,16 @@ class Node {
     var cachedRunsColor: Option<Color> = None
     var alive: Bool = true
     var editCaret: Int64 = 0
+    var editAnchor: Int64 = -1
+    var editPreedit: String = ""
     var editInitialized: Bool = false
     var sliderDragging: Bool = false
     var scrollContentHeight: Float64 = 0.0
+    var animations: ArrayList<AnimTrack> = ArrayList<AnimTrack>()
+    var animOpacity: Option<Float64> = None
+    var animBackground: Option<Color> = None
+    var animBorderColor: Option<Color> = None
+    var animRadiusPx: Option<Float64> = None
 
     init(id: Int64, kind: WidgetKind, widget: Widget, key: String, theme: Theme) {
         this.id = id

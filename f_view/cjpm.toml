@@ -45,7 +45,7 @@
 [target.x86_64-w64-mingw32]
   compile-option = "--dy-std -lcrypt32 -O2"
   override-compile-option = "--dy-std -lcrypt32 -O2"
-  link-option = "-luser32 -lgdi32"
+  link-option = "-luser32 -lgdi32 -limm32"
 [target.x86_64-w64-mingw32.bin-dependencies]
   path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
 

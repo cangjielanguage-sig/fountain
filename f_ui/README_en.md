@@ -159,10 +159,19 @@ cd f_ui
 cjpm test
 ```
 
-34 test cases (`fountain::f_ui`): reactive 6, binding 4, layout 7, theme/style 6, runtime/events/focus/semantics/diagnostics 7, benchmarks 4. Tests use an in-tree minimal synthetic TrueType builder (`src/FontFixtures_test.cj`); no external font binaries.
+72 test cases (`fountain::f_ui`): reactive 6, binding 4, layout 7, theme/style 6, runtime/events/focus/semantics/diagnostics 7, benchmarks 4. Tests use an in-tree minimal synthetic TrueType builder (`src/FontFixtures_test.cj`); no external font binaries.
 
 ## Downstream integration
 
 - `f_view_core` / `f_view` / `f_view_wasm`: translate platform events into `PointerEvent` / `KeyEvent` for `UiApp.dispatchPointer/dispatchKey`, call `frame()` as needed and present `paintScene()` or `renderToBitmap()`; font bytes are read by the platform and injected into `TextEngine`.
 - Phase 4: text editing/IME/selection, `Overlay` / `Modal`, animations/transitions, scroll/virtualized lists and the `@Widget` macro syntax sugar extend this module's widget and frame model.
 - Phase 5: accessibility bridging builds on `semantics()`; full CSS stylesheets/RTL, imperative UI transactions and GPU `Painter` are separate changes.
+
+
+## Widgets and runtime capabilities (add-f-ui-widgets)
+
+- Controls: `TextField`/`TextArea` (masking, readOnly, placeholder, maxLength, submit, Enter newline), `Checkbox`, `Switch`, `Slider`, `Image` (Contain/Cover/Fill/NoFit), `ScrollView` + `ScrollController`, `List`/`ListItem`, `TableView`, `Tabs`/`TabItem`, `Tree`/`TreeNode`, `Accordion`/`AccordionSection`, `BladeView`/`BladeItem` (`AutoCollapseCountThreshold` auto-collapses the oldest open blade), `Dialog`, `Menu`/`MenuItem`, `Tooltip`, `Draggable`/`DropTarget` (4vp threshold, accepts filter, drag preview overlay, modal restriction, Esc cancel).
+- Style/theme: `ColorCodec.parse` (#RGB/#RRGGBB/#RRGGBBAA/named), `Modifier.foreground/background/border/borderSide/backgroundGradient/backgroundImage/borderRadius`, `Modifier.font(...)` with italic, per-side `paddingEach`/`marginEach`, `textAlign`, `textOverflow(Clip|Ellipsis)`, `clip()`, `StateStyle` radius/opacity/shadow, `Theme.motion`/`withMotion`; override order: theme -> role -> state -> local Modifier -> animation instant value.
+- Animation runtime: `Modifier.transition(...)` animates opacity/background/borderColor/radius with retargeting from the current interpolated value; frames are scheduled only while animations are active and stop when settled; `reduceMotion` completes transitions immediately; Dialog/Menu/Tooltip fade in on open; deterministic clock via `setClockMs`/`advanceClockMs`, `isAnimating()`, `resolvedStyleOf(path)`.
+- Editing/services: `TextEditOps` (UTF-8 rune boundaries, selection, replace/delete), Ctrl/Cmd+A/C/X/V via `ClipboardService` with per-control charset via `charset4cj` (`TextCodec`, default UTF-8), IME preedit/commit/cancel via `ImeService`/`ImeEvent` with focus lifecycle; `UiOptions.clipboard/ime` injected by `f_view_core`/`f_view`/`f_view_wasm`; missing services degrade safely and increment `UiStats.clipboardUnavailable`.
+- Limitations: no mouse caret placement/drag selection or cross-line selection; overlays are inline controlled widgets without a separate overlay root/focus trap; no scrollbar painting/wheel routing; no CSS transforms/radial gradients; default internal transitions for Accordion/BladeView/Tabs/List/Table are not implemented (use `Modifier.transition`); platform verification scope is documented in `f_view`/`f_view_wasm` READMEs.

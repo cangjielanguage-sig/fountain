@@ -49,6 +49,12 @@ import fountain::f_ui.widgets.*
 import fountain::f_view_core.session.*
 
 @When[os == "Linux" && env == "gnu"]
+import fountain::f_ui.services.ClipboardText
+
+@When[os == "Linux" && env == "gnu"]
+import fountain::f_ui.reactive.Signal
+
+@When[os == "Linux" && env == "gnu"]
 @Test
 public class LinuxTest {
     @TestCase
@@ -203,5 +209,46 @@ public class LinuxTest {
         driver.wakeup()
         driver.dispose()
         session.dispose()
+    }
+}
+
+@When[os == "Linux" && env == "gnu"]
+@Test
+public class LinuxServicesTest {
+    @TestCase
+    public func linuxClipboardRoundTripAndCapability(): Unit {
+        if (!NativePlatformDriver.isAvailable()) {
+            println("SKIP linuxClipboardRoundTripAndCapability: DISPLAY 不可用")
+            return
+        }
+        let driver = NativePlatformDriver(NativeOptions(title: "f_view-linux-clip", widthPx: 320, heightPx: 200))
+        let info = driver.describe()
+        @Assert(info.supportsClipboard && !info.supportsIme)
+        @Assert(driver.writeBytes([104u8, 105u8]))
+        let raw = driver.readBytes().getOrThrow()
+        @Assert(raw.size == 2 && raw[0] == 104u8 && raw[1] == 105u8)
+        @Assert(ClipboardText.writeText(driver, "你好世界"))
+        @Assert(ClipboardText.readText(driver).getOrThrow() == "你好世界")
+        // 编辑控件经驱动剪贴板服务粘贴/复制
+        let value = Signal<String>("")
+        let view = { =>
+            Column([TextField(value.value, onChange: { s: String => value.value = s },
+                modifier: Modifier.empty().size(Vp(200.0), Vp(32.0)))])
+        }
+        let session = ViewSession(view, driver)
+        @Assert(session.frame().toString() == "Presented")
+        @Assert(session.clipboardService().isSome())
+        driver.injectPlatformEvent(PlatformEvent.keyDown("Tab"))
+        session.frame()
+        driver.injectPlatformEvent(PlatformEvent.keyDown("v", ctrl: true))
+        session.frame()
+        @Assert(value.value == "你好世界")
+        driver.injectPlatformEvent(PlatformEvent.keyDown("a", ctrl: true))
+        session.frame()
+        driver.injectPlatformEvent(PlatformEvent.keyDown("c", ctrl: true))
+        session.frame()
+        @Assert(ClipboardText.readText(driver).getOrThrow() == "你好世界")
+        session.dispose()
+        driver.dispose()
     }
 }

@@ -155,3 +155,22 @@ f_view_wasm/src/WasmDriver.cj, WasmBridge.cj, js/f_view_wasm.js  # wasm 服务�
 - 文本范围单位：沿用设计总纲「窗口选区 UTF-16、正文范围 UTF-8」；本设计编辑内核统一内部用 UTF-8 字节偏移并在光标/选区与平台/UI 层转换时遵守总纲，是否需要在首版暴露 UTF-16 选区 API 待确认。
 - `charset4cj` 依赖接入（中心仓 1.0.5）在 cjc 1.3.0 各目标（Linux/Windows/Android/wasm）的可用性需在任务 1.6 首次验证；若中心仓/目标不兼容则先停下报告证据。
 - Linux X11 的 IME 范围（XIM 基础 vs 仅 key text 降级）、Android/HarmonyOS 设备侧桥接是否本期做到可安装示例。
+
+
+## 后续与延后项（本次交付边界）
+
+本次 `add-f-ui-widgets` 已交付并实测（`f_ui` 72/72、`f_view_core` 19/19、`f_view` Linux 9/9 与 Windows 8/8、`f_view_wasm` 4/4；Android 交叉编译与 wasm cjcj 编译通过）：
+
+- 控件：TextField/TextArea/Checkbox/Switch/Slider/Image/Tabs/Tree/Accordion/BladeView（含 `AutoCollapseCountThreshold`）/ScrollView/List/TableView/Dialog/Menu/Tooltip/Draggable/DropTarget。
+- 样式与主题：`ColorCodec.parse`、前景/背景/渐变/背景图/裁剪/文本对齐/文本省略/字体覆盖/每边 padding、margin、单边 border、状态样式扩展（radius/opacity/shadow）、`Modifier.transition`、`Theme.motion`。
+- 动画运行时：节点 opacity/background/borderColor/radius 过渡、确定性时钟、Dialog/Menu/Tooltip 淡入、`reduceMotion`、空闲停帧与销毁清理。
+- 服务：`ClipboardService`/`ImeService` 接口、IME 事件与输入队列、编辑控件剪贴板（Ctrl/Cmd+A/C/X/V、选区、maxLength、charset4cj 字节编解码与 GBK 往返）、IME 预编辑/提交/取消与焦点生命周期、Linux/Windows/wasm/Android/Harmony/Apple 平台实现或降级。
+
+未纳入本次交付（后续工作）：
+
+- 文本编辑的鼠标点选/拖选、跨行选区、TextArea 多行光标几何、TextArea 校验与 `rows` 自动扩高。
+- 浮层独立 overlay 根/z 序/焦点陷阱：Dialog/Menu/Tooltip 仍为受控内联绘制与模态拖拽限制。
+- 滚动条绘制、滚轮滚动接入 `UiApp`、触控拖动与 List/TableView 真正 10k 项虚拟化与滚动基准。
+- Accordion/BladeView/Tabs/List/Table 的默认内部过渡（当前用 `Modifier.transition` 或瞬时切换）。
+- CSS 变换（translate/scale/rotate）、径向渐变、每边边框圆角与 `Animated` 控件包装。
+- Linux X11 跨应用 CLIPBOARD 选择协议、HarmonyOS 官方 SDK/STDX 编译验证（缺工具链）、Android/wasm/Apple 设备或浏览器运行。

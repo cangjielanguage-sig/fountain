@@ -147,3 +147,33 @@ int fv_ios_poll_event(void* handle, FvIosEvent* out) {
 }
 
 int fv_ios_is_available(void) { return NSClassFromString(@"UIApplication") != nil; }
+
+
+// ---- 剪贴板薄桥：UIPasteboard 自定义字节类型 ----
+int fv_ios_clipboard_write(const uint8_t* bytes, int len) {
+    @autoreleasepool {
+        UIPasteboard* pb = [UIPasteboard generalPasteboard];
+        if (!pb) return 0;
+        NSData* data = [NSData dataWithBytes:bytes length:(NSUInteger)len];
+        [pb setData:data forPasteboardType:@"fountain.bytes"];
+        return 1;
+    }
+}
+
+uint8_t* fv_ios_clipboard_read(int* outLen) {
+    @autoreleasepool {
+        if (outLen) *outLen = 0;
+        UIPasteboard* pb = [UIPasteboard generalPasteboard];
+        if (!pb) return NULL;
+        NSData* data = [pb dataForPasteboardType:@"fountain.bytes"];
+        if (!data) return NULL;
+        NSUInteger n = data.length;
+        uint8_t* buf = (uint8_t*)malloc(n > 0 ? n : 1);
+        if (!buf) return NULL;
+        if (n > 0) memcpy(buf, data.bytes, n);
+        if (outLen) *outLen = (int)n;
+        return buf;
+    }
+}
+
+void fv_ios_clipboard_free(void* ptr) { if (ptr) free(ptr); }

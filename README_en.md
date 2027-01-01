@@ -539,7 +539,7 @@ Font and text kernel: parses TrueType (`glyf`, `cmap` 4/12, `hmtx`, `kern`) from
 
 ### `fountain::f_ui`
 
-Declarative UI kernel: fine-grained reactivity (`Signal` / `Computed` / `Effect` / `Scope`), bindings, constraints and Flex/Stack/Grid layout, theme tokens and Modifier styling, immutable widget descriptions with a retained reconciler, event dispatch/hit testing/focus, semantics export and `UiStats` diagnostics; `UiApp` renders `f_gfx` draw scenes and bitmaps headlessly. Depends on `f_gfx` and `f_font`, with no platform I/O.
+Declarative UI kernel: fine-grained reactivity (`Signal` / `Computed` / `Effect` / `Scope`), bindings, constraints and Flex/Stack/Grid layout, theme tokens and CSS-level Modifier styling (arbitrary colors/fonts, per-side box model, gradients/background images/clipping/text align and ellipsis, state styles), immutable widget descriptions with a retained reconciler, input controls (TextField/TextArea/Checkbox/Switch/Slider), image/scroll/collection widgets (Image/ScrollView/List/TableView), navigation (Tabs/Tree/Accordion/BladeView), overlays (Dialog/Menu/Tooltip) and drag-and-drop (Draggable/DropTarget), node transition animations with on-demand frame scheduling (`reduceMotion`), IME and clipboard services (`charset4cj` charsets), event dispatch/hit testing/focus, semantics export and `UiStats` diagnostics; `UiApp` renders `f_gfx` draw scenes and bitmaps headlessly. Depends on `f_gfx`, `f_font` and `charset4cj`, with no platform I/O.
 
 **See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_ui/README_en.md>
 

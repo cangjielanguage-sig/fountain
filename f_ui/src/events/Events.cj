@@ -79,3 +79,30 @@ public class KeyEvent {
         this.meta = meta
     }
 }
+
+public enum ImeKind {
+    | Preedit
+    | Commit
+    | Cancel
+
+    public func toString(): String {
+        match (this) {
+            case Preedit => "Preedit"
+            case Commit => "Commit"
+            case Cancel => "Cancel"
+        }
+    }
+}
+
+/** 输入法事件：预编辑文本不写入模型，提交写入，取消丢弃。 */
+public class ImeEvent {
+    public let kind: ImeKind
+    public let text: String
+    public let caret: Int64
+
+    public init(kind: ImeKind, text: String, caret!: Int64 = 0) {
+        this.kind = kind
+        this.text = text
+        this.caret = caret
+    }
+}

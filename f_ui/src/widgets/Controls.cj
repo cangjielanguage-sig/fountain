@@ -18,6 +18,8 @@ package fountain::f_ui.widgets
 import std.collection.ArrayList
 import fountain::f_gfx.base.Bitmap
 import fountain::f_ui.layout.*
+import cangjie_tpc::charset4cj.charset.Charsets
+import cangjie_tpc::charset4cj.charset.encoding.Charset
 import fountain::f_ui.style.Modifier
 
 /** 输入控件共享描述（受控值 + 回调 + 约束）。 */
@@ -61,6 +63,7 @@ public class Control {
     public let onDragEnd: Option<(Bool) -> Unit>
     public let dropAccepts: Option<(String) -> Bool>
     public let onDrop: Option<(DragEvent) -> Unit>
+    public let charset: Charset
 
     public init(multiline!: Bool = false, value!: String = "", checked!: Bool = false, valueFloat!: Float64 = 0.0,
         minValue!: Float64 = 0.0, maxValue!: Float64 = 1.0, step!: Float64 = 0.0, placeholder!: String = "",
@@ -77,7 +80,7 @@ public class Control {
         isOpen!: Bool = false, onDismiss!: Option<() -> Unit> = None, payload!: String = "",
         dragThresholdVp!: Float64 = 4.0, onDragStart!: Option<() -> Unit> = None,
         onDragEnd!: Option<(Bool) -> Unit> = None, dropAccepts!: Option<(String) -> Bool> = None,
-        onDrop!: Option<(DragEvent) -> Unit> = None) {
+        onDrop!: Option<(DragEvent) -> Unit> = None, charset!: Charset = Charsets.UTF8) {
         this.multiline = multiline
         this.value = value
         this.checked = checked
@@ -117,26 +120,27 @@ public class Control {
         this.onDragEnd = onDragEnd
         this.dropAccepts = dropAccepts
         this.onDrop = onDrop
+        this.charset = charset
     }
 }
 
 public func TextField(value: String, onChange!: Option<(String) -> Unit> = None,
     onSubmit!: Option<(String) -> Unit> = None, placeholder!: String = "", readOnly!: Bool = false,
     maxLength!: Int64 = -1, password!: Bool = false, modifier!: Modifier = Modifier.empty(),
-    enabled!: Bool = true, key!: String = ""): Widget {
+    enabled!: Bool = true, key!: String = "", charset!: Charset = Charsets.UTF8): Widget {
     Widget(WidgetKind.TextField, key: key, modifier: modifier, enabled: enabled,
         control: Some(Control(value: value, placeholder: placeholder, readOnly: readOnly, maxLength: maxLength,
-            password: password, onChangeText: onChange, onSubmit: onSubmit)))
+            password: password, onChangeText: onChange, onSubmit: onSubmit, charset: charset)))
 }
 
 public func TextArea(value: String, onChange!: Option<(String) -> Unit> = None,
     onSubmit!: Option<(String) -> Unit> = None, placeholder!: String = "", readOnly!: Bool = false,
     maxLength!: Int64 = -1, rows!: Int64 = 3, modifier!: Modifier = Modifier.empty(), enabled!: Bool = true,
-    key!: String = ""): Widget {
+    key!: String = "", charset!: Charset = Charsets.UTF8): Widget {
     let safeRows = if (rows < 1) { 1 } else { rows }
     Widget(WidgetKind.TextArea, key: key, modifier: modifier, enabled: enabled,
         control: Some(Control(multiline: true, value: value, placeholder: placeholder, readOnly: readOnly,
-            maxLength: maxLength, onChangeText: onChange, onSubmit: onSubmit)),
+            maxLength: maxLength, onChangeText: onChange, onSubmit: onSubmit, charset: charset)),
         flex: safeRows)
 }
 

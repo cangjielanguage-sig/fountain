@@ -29,6 +29,9 @@ public class WasmEventKind {
     public static let KEY_UP: Int64 = 6
     public static let FOCUS: Int64 = 7
     public static let CLOSE: Int64 = 8
+    public static let IME_PREEDIT: Int64 = 9
+    public static let IME_COMMIT: Int64 = 10
+    public static let IME_CANCEL: Int64 = 11
 }
 
 /** DOM 事件编码/解码：把 JS 侧传来的数值字段转为 PlatformEvent。 */
@@ -66,6 +69,18 @@ public class WasmEventCodec {
 
     public static func close(): PlatformEvent {
         PlatformEvent.closeRequested()
+    }
+
+    public static func imePreedit(text: String, caret: Int64): PlatformEvent {
+        PlatformEvent.imePreedit(text, caret: caret)
+    }
+
+    public static func imeCommit(text: String): PlatformEvent {
+        PlatformEvent.imeCommit(text)
+    }
+
+    public static func imeCancel(): PlatformEvent {
+        PlatformEvent.imeCancel()
     }
 
     /** DOM key 名到 f_view_core 键名：Space 保持 "Space"，其余原样。 */

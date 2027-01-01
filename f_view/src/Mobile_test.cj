@@ -15,6 +15,10 @@ limitations under the License.
 */
 package fountain::f_view
 
+import fountain::f_gfx.geom.Rect
+import fountain::f_ui.widgets.Column
+import fountain::f_view_core.session.{SessionOptions, ViewSession}
+
 @When[os == "Linux" && env == "android"]
 import std.unittest.*
 @When[os == "Linux" && env == "android"]
@@ -89,5 +93,49 @@ public class HarmonyTest {
         @Assert(evs2.size == 2 && evs2[0].kind.toString() == "PointerDown" && evs2[1].key == "Enter")
         driver.dispose()
         driver.dispose()
+    }
+}
+
+@When[os == "Linux" && env == "android"]
+@Test
+public class AndroidServicesTest {
+    @TestCase
+    public func androidClipboardAndImeService(): Unit {
+        let driver = NativePlatformDriver(NativeOptions(widthPx: 400, heightPx: 300))
+        let info = driver.describe()
+        @Assert(info.supportsClipboard && info.supportsIme)
+        @Assert(driver.writeBytes([1u8, 2u8, 3u8]))
+        @Assert(driver.readBytes().getOrThrow().size == 3)
+        @Assert(driver.readBytes().getOrThrow().size > 0)
+        let session = ViewSession({ => Column([]) }, driver,
+            options: SessionOptions(diagnosticsEnabled: true))
+        @Assert(session.clipboardService().isSome() && session.imeService().isSome())
+        @Assert(session.frame().toString() == "Presented")
+        driver.startIme(Rect(1.0, 2.0, 3.0, 4.0))
+        @Assert(driver.imeStartCount() == 1)
+        driver.stopIme()
+        @Assert(driver.imeStopCount() == 1)
+        session.dispose()
+    }
+}
+
+@When[os == "Linux" && env == "ohos"]
+@Test
+public class HarmonyServicesTest {
+    @TestCase
+    public func harmonyClipboardAndImeService(): Unit {
+        let driver = NativePlatformDriver(NativeOptions(widthPx: 400, heightPx: 300))
+        let info = driver.describe()
+        @Assert(info.supportsClipboard && info.supportsIme)
+        @Assert(driver.writeBytes([4u8, 5u8]))
+        @Assert(driver.readBytes().getOrThrow().size == 2)
+        let session = ViewSession({ => Column([]) }, driver)
+        @Assert(session.clipboardService().isSome() && session.imeService().isSome())
+        @Assert(session.frame().toString() == "Presented")
+        driver.startIme(Rect(1.0, 2.0, 3.0, 4.0))
+        @Assert(driver.imeStartCount() == 1)
+        driver.stopIme()
+        @Assert(driver.imeStopCount() == 1)
+        session.dispose()
     }
 }

@@ -18,7 +18,9 @@ package fountain::f_view_core.platform
 import std.collection.ArrayList
 import fountain::f_gfx.base.Bitmap
 import fountain::f_font.engine.TextEngine
+import fountain::f_gfx.geom.Rect
 import fountain::f_ui.layout.*
+import fountain::f_ui.services.*
 import fountain::f_view_core.events.PlatformEvent
 
 public class PlatformInfo {
@@ -114,6 +116,18 @@ public class PresentFrame {
     }
 }
 
+/** 可选平台服务接口：驱动按能力实现（实现即表示支持），能力位同步声明。 */
+public interface PlatformClipboard <: ClipboardService {
+    func readBytes(): Option<Array<Byte>>
+    func writeBytes(bytes: Array<Byte>): Bool
+}
+
+public interface PlatformIme <: ImeService {
+    func startIme(cursorRect: Rect): Unit
+    func updateImeCursor(cursorRect: Rect): Unit
+    func stopIme(): Unit
+}
+
 /** 平台驱动切口：各平台（f_view 七端 / f_view_wasm）实现本接口。 */
 public interface PlatformDriver {
     func describe(): PlatformInfo
@@ -128,7 +142,7 @@ public interface PlatformDriver {
 }
 
 /** 测试用假平台驱动：可注入事件、编排度量、记录呈现与唤醒。 */
-public class FakePlatformDriver <: PlatformDriver {
+public class FakePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme {
     let info: PlatformInfo
     var currentMetrics: WindowMetrics
     let textHook: Option<(TextEngine) -> Unit>
@@ -138,6 +152,11 @@ public class FakePlatformDriver <: PlatformDriver {
     var clock: Int64 = 0
     var disposed: Bool = false
     var textPrepared: Bool = false
+    var clipBytes: Option<Array<Byte>> = None
+    var imeStarts: Int64 = 0
+    var imeUpdates: Int64 = 0
+    var imeStops: Int64 = 0
+    var lastImeRect: Option<Rect> = None
 
     public init(info!: PlatformInfo = PlatformInfo(name: "fake"), metrics!: WindowMetrics = WindowMetrics(),
         textHook!: Option<(TextEngine) -> Unit> = None, nowMs!: Int64 = 0) {
@@ -194,6 +213,48 @@ public class FakePlatformDriver <: PlatformDriver {
     public func isDisposed(): Bool {
         this.disposed
     }
+
+    public func readBytes(): Option<Array<Byte>> {
+        match (this.clipBytes) {
+            case Some(b) => Some(b.clone())
+            case None => None
+        }
+    }
+
+    public func writeBytes(bytes: Array<Byte>): Bool {
+        if (this.disposed) { return false }
+        this.clipBytes = Some(bytes.clone())
+        true
+    }
+
+    public func startIme(cursorRect: Rect): Unit {
+        this.imeStarts += 1
+        this.lastImeRect = Some(cursorRect)
+    }
+
+    public func updateImeCursor(cursorRect: Rect): Unit {
+        this.imeUpdates += 1
+        this.lastImeRect = Some(cursorRect)
+    }
+
+    public func stopIme(): Unit {
+        this.imeStops += 1
+    }
+
+    public func clipboardBytes(): Option<Array<Byte>> {
+        match (this.clipBytes) {
+            case Some(b) => Some(b.clone())
+            case None => None
+        }
+    }
+
+    public func imeRect(): Option<Rect> {
+        this.lastImeRect
+    }
+
+    public func imeStarted(): Int64 { this.imeStarts }
+    public func imeUpdated(): Int64 { this.imeUpdates }
+    public func imeStopped(): Int64 { this.imeStops }
 
     public func wasTextPrepared(): Bool {
         this.textPrepared

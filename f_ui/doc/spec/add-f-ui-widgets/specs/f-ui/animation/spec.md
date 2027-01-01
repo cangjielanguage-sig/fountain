@@ -36,12 +36,23 @@
 - **THEN** 该过渡在同一帧直接到达目标值且不产生后续动画帧
 
 ### Requirement: 控件过渡动画
-系统 SHALL 为 `Dialog`、`Menu`、`Tooltip`、`Accordion`、`BladeView`、`Tabs` 与 List/Table 选择/展开提供默认过渡（淡入/滑入/高度或偏移展开），遵守 `reduceMotion` 与节点销毁清理；测试可用可注入时钟推进。
+系统 SHALL 为 `Dialog`、`Menu`、`Tooltip` 在 `isOpen` 由 false 变为 true 时提供默认淡入过渡（使用 `theme.motion.fast`，从 0 到 1 透明度），并遵守 `reduceMotion`（跳过过渡直接到达最终状态）与节点销毁清理（移除节点时清除其动画轨道与覆盖值）；其他控件（Accordion/BladeView/Tabs/List/Table 等）的展开/选中等变化可通过 `Modifier.transition(spec)` 驱动节点属性过渡（opacity/background/borderColor/radius），默认即时切换。测试可用 `setClockMs`/`advanceClockMs` 注入确定性时钟推进。
 
 #### Scenario: Dialog 打开动画
-- **WHEN** `Dialog` 从关闭变为打开
-- **THEN** 遮罩与对话框按默认过渡在设定时长内到达目标透明度，期间背景已不可交互
+- **WHEN** `Dialog` 从关闭变为打开且未开启 reduceMotion
+- **THEN** 起始帧解析透明度接近 0，推进时钟中间态介于 0 与 1 之间，过渡结束后回到 1 且不再产生动画帧
 
 #### Scenario: 销毁清理
-- **WHEN** 动画中的节点被从树移除
-- **THEN** 对应动画任务被取消且不访问已释放节点
+- **WHEN** 动画中的节点被从树移除后继续推进时钟并执行帧
+- **THEN** 对应动画被取消，`isAnimating()` 返回 false，不访问已释放节点
+
+#### Scenario: 动态减少动态效果
+- **WHEN** 过渡进行中调用 `setEnvironment(reduceMotion: true)`
+- **THEN** 活动过渡立即完成到目标值并停止后续动画帧
+
+### Requirement: 确定性动画时钟
+系统 SHALL 提供 `UiApp.setClockMs(ms)`、`advanceClockMs(ms)`、`clearClockOverride()` 与 `isAnimating()` 公开入口，使测试与非实时环境可确定性推进过渡；`UiStats` 记录 `animationsStarted`/`animationsCompleted`。
+
+#### Scenario: 时钟注入与统计
+- **WHEN** 测试调用 `setClockMs(0)` 触发过渡并推进 200ms 完成
+- **THEN** 采样值按缓动函数精确插值，`animationsStarted >= 1`、`animationsCompleted >= 1`
