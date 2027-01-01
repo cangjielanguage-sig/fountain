@@ -15,7 +15,10 @@ limitations under the License.
 */
 package fountain::f_gui_showcase_app
 
+import std.env.getVariable
+import std.unicode.UnicodeStringExtension
 import fountain::f_gui_showcase.{ShowcaseModel, buildShowcase}
+import fountain::f_ui.theme.Theme
 import fountain::f_view.*
 import fountain::f_view_core.session.{SessionOptions, ViewSession}
 
@@ -29,14 +32,27 @@ func showcaseFontPath(): String {
     "/mnt/c/Windows/Fonts/simhei.ttf"
 }
 
-main(): Int64 {
+func showcaseDarkRequested(args: Array<String>): Bool {
+    for (a in args) {
+        if (a == "--dark" || a == "-d") { return true }
+    }
+    match (getVariable("FOUNTAIN_SHOWCASE_THEME")) {
+        case Some(v) => v.trimAscii().toLower() == "dark"
+        case None => false
+    }
+}
+
+main(args: Array<String>): Int64 {
     let width: Int64 = 1040
     let height: Int64 = 760
-    let driver = createPlatformDriver(options: NativeOptions(title: "Fountain GUI 控件总览", widthPx: width,
+    let dark = showcaseDarkRequested(args)
+    let title = if (dark) { "Fountain GUI 控件总览（深色）" } else { "Fountain GUI 控件总览" }
+    let driver = createPlatformDriver(options: NativeOptions(title: title, widthPx: width,
         heightPx: height, fontFiles: [FontFile(family: "Sans", path: showcaseFontPath())]))
     let model = ShowcaseModel()
-    let session = ViewSession({ => buildShowcase(model, Float64(width), Float64(height)) }, driver,
-        options: SessionOptions(fontFamily: Some("Sans")))
+    let theme = if (dark) { Theme.dark() } else { Theme.light() }
+    let session = ViewSession({ => buildShowcase(model, Float64(width), Float64(height), dark: dark) }, driver,
+        options: SessionOptions(theme: theme, fontFamily: Some("Sans")))
     let _ = session.run()
     session.dispose()
     0

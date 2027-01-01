@@ -119,3 +119,5 @@ cd f_view_wasm && bash build_wasm.sh
 - `fview_wasm_runtime.js` 新增 `cspHint(error)`、`describeEnvironment()`（`secureContext`/`hasClipboard`/`crossOriginIsolated`/`hasFetch`/`origin`）、`explainClipboardError(message)`；`loadFViewWasm` 捕获 fetch/WebAssembly 编译/实例化错误并抛出带 `wasm-unsafe-eval` 提示的 `Error`（记录 `state.lastLoadError`，`cspBlocked` 标记），剪贴板失败记录带中文解释（权限拒绝/非安全上下文/不可用）。
 - `js/selftest/csp_server.py` 按路径返回不同 CSP 响应头：`csp_blocked.html` 不含 `wasm-unsafe-eval`（预期 `WebAssembly.compile` 被拒绝且页面显示提示），`csp_ok.html` 含 `'wasm-unsafe-eval'`（预期加载 wasm、注册字体、渲染一帧并输出环境摘要）；`csp_verify.py` 校验两页 `__CSPTEST__` 的 6 项断言，`run_selftest.sh` 自动起服务并纳入汇总。
 - 实测：WSL Chromium 159+SwiftShader 与 Windows Chrome 158（`--enable-unsafe-webgpu`）均通过：JS/WebGPU 24/24、wasm loader 5/5、wasm 应用 36/36、截图 10/10、CSP 6/6。
+
+控件总览示例页 `demo/showcase.html` 也支持深色版：`demo/showcase.html?theme=dark`（导出入口 `fview_use_showcase_dark`，会话使用 `Theme.dark()`，配合 `buildShowcase(..., dark: true)`）。

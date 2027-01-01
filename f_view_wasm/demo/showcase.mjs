@@ -4,9 +4,11 @@ import { loadFViewWasm, describeEnvironment } from "../js/fview_wasm_runtime.js"
 
 const canvas = document.getElementById("view");
 const status = document.getElementById("status");
+const dark = new URLSearchParams(location.search).get("theme") === "dark";
+if (dark) { document.documentElement.style.background = "#0f141d"; }
 try {
   const app = await loadFViewWasm("../target/wasm32-js/release/f_view_wasm@fountain/f_view_wasm@fountain.wasm", { canvas });
-  app.raw.fview_use_showcase();
+  if (dark) { app.raw.fview_use_showcase_dark(); } else { app.raw.fview_use_showcase(); }
   const fontRc = await app.loadFontBytes("./fonts/simhei.ttf", "Sans");
   app.init(1040, 760, 1);
   app.frame();
@@ -14,6 +16,7 @@ try {
   app.frame();
   window.__SHOWCASE__ = {
     ready: true,
+    theme: dark ? "dark" : "light",
     app,
     fontCount: app.fontCount(),
     fontLoaded: fontRc > 0,

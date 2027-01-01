@@ -19,9 +19,10 @@ package fountain::f_view_wasm
 import std.collection.{ArrayList, HashMap}
 import fountain::f_ui.reactive.Signal
 import fountain::f_ui.style.Modifier
+import fountain::f_ui.theme.Theme
 import fountain::f_ui.widgets.{Button, Column, Row, ScrollView, TextField, Widget}
 import fountain::f_gfx.geom.{Color, Vp}
-import fountain::f_view_core.session.ViewSession
+import fountain::f_view_core.session.{SessionOptions, ViewSession}
 import fountain::f_view_core.platform.WindowMetrics
 import fountain::f_gui_showcase.{ShowcaseModel, buildShowcase}
 
@@ -29,6 +30,7 @@ var gEntrySession: Option<ViewSession> = None
 var gEntryDriver: Option<WasmPlatformDriver> = None
 var gEntryFonts: Option<HashMap<String, Array<Byte>>> = None
 var gShowcaseMode: Bool = false
+var gShowcaseDark: Bool = false
 var gEntryWidthVp: Float64 = 240.0
 var gEntryHeightVp: Float64 = 260.0
 
@@ -70,6 +72,15 @@ func entryShutdownInternal(): Unit {
 @C
 public func fview_use_showcase(): Int32 {
     gShowcaseMode = true
+    gShowcaseDark = false
+    1
+}
+
+/** 切换为深色版控件总览界面（须在 fview_init 前调用）。 */
+@C
+public func fview_use_showcase_dark(): Int32 {
+    gShowcaseMode = true
+    gShowcaseDark = true
     1
 }
 
@@ -86,7 +97,7 @@ public func fview_init(widthPx: Int32, heightPx: Int32, dpr: Float64): Int32 {
         let showcase = ShowcaseModel()
         let view = { =>
             if (gShowcaseMode) {
-                buildShowcase(showcase, gEntryWidthVp, gEntryHeightVp)
+                buildShowcase(showcase, gEntryWidthVp, gEntryHeightVp, dark: gShowcaseDark)
             } else {
             let active = count.value % 2 == 1
             let swatch = if (active) { Color(0.1, 0.8, 0.2) } else { Color(0.85, 0.15, 0.15) }
@@ -126,7 +137,8 @@ public func fview_init(widthPx: Int32, heightPx: Int32, dpr: Float64): Int32 {
         let opts = WasmDriverOptions(widthPx: Int64(widthPx), heightPx: Int64(heightPx), dpr: dpr,
             fonts: fontList.toArray())
         let driver = WasmPlatformDriver(JsWasmHost(), options: opts)
-        let session = ViewSession(view, driver)
+        let sessionTheme = if (gShowcaseDark) { Theme.dark() } else { Theme.light() }
+        let session = ViewSession(view, driver, options: SessionOptions(theme: sessionTheme))
         gEntryDriver = Some(driver)
         gEntrySession = Some(session)
         1
