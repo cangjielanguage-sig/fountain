@@ -30,3 +30,7 @@
 ## 2027-01-01 继续（ScrollView 初版）
 
 - 新增 `ScrollController`/`ScrollView`（`Collections.cj`），UiApp 接入子内容偏移布局、裁剪绘制、控制器滚动与 PageUp/PageDown/Home/End 键盘处理（键盘路径待进一步排查测试）；`f_ui` 全量测试通过。
+
+## 2027-01-01 继续（List/TableView 初版）
+
+- 新增 `ListItem`/`List`/`TableView` 工厂与 `Control.cells`；UiApp 接入虚拟可见行绘制、选择点击、上下/PageUp/PageDown、list/table 语义；`ListTableTest` 通过，`f_ui` 全量 49/49 通过。

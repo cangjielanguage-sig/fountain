@@ -197,3 +197,36 @@ public class ScrollViewTest {
         @Assert(ctrl.offset() == 0.0)
     }
 }
+
+@Test
+public class ListTableTest {
+    @TestCase
+    public func listAndTableSelection(): Unit {
+        let items = ArrayList<ListItem>()
+        for (i in 0..100) { items.add(ListItem("k${i}", "Item ${i}")) }
+        let sel = Signal<String>("")
+        let ctrl = ScrollController()
+        let app = UiApp({ =>
+            Column([
+                List(items.toArray(), selectedKey: sel.value, onSelect: { k: String => sel.value = k },
+                    controller: Some(ctrl), modifier: Modifier.empty().size(Vp(200.0), Vp(80.0))),
+                TableView(["A", "B"], [["a1", "b1"], ["a2", "b2"]], ["r1", "r2"], selectedKey: sel.value,
+                    onSelect: { k: String => sel.value = k }, modifier: Modifier.empty().size(Vp(200.0), Vp(100.0)))
+            ])
+        }, options: UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 400.0, viewportHeightVp: 300.0))
+        app.frame()
+        // 点击列表第 2 行 (y=40)
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 20.0, 40.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 20.0, 40.0))
+        app.frame()
+        @Assert(sel.value == "k1")
+        // 点击表格第 2 行 (表格 y 起点 80，表头 28，行高 28 => 第二行中心约 80+28+28+14=150)
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 20.0, 150.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 20.0, 150.0))
+        app.frame()
+        @Assert(sel.value == "r2")
+        var roles = 0
+        for (s in app.semantics()) { if (s.role == "list" || s.role == "table") { roles += 1 } }
+        @Assert(roles == 2)
+    }
+}

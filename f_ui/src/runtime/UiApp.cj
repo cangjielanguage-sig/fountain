@@ -732,7 +732,7 @@ public class UiApp {
             case Listener => this.listenerMeasure(node, c)
             case Canvas => this.canvasMeasure(node, c, spec)
             case Fragment => this.stackMeasure(node, c)
-            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView =>
+            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView | List | TableView =>
                 this.controlMeasure(node, c, node.kind.toString())
         }
     }
@@ -1082,7 +1082,7 @@ public class UiApp {
             case Text => this.measureNode(node, c)
             case Button => this.measureNode(node, c)
             case Fragment => this.arrangeStack(node, c)
-            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView =>
+            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView | List | TableView =>
                 this.measureNode(node, c)
         }
     }
@@ -1238,6 +1238,10 @@ public class UiApp {
             if (spec.widthVp.isNone()) { w = if (c.maxWidth < 1e8) { c.maxWidth } else { 240.0 * dpr } }
             if (spec.heightVp.isNone()) { h = if (c.maxHeight < 1e8) { c.maxHeight } else { 160.0 * dpr } }
         }
+        if (kind == "List" || kind == "TableView") {
+            if (spec.widthVp.isNone()) { w = if (c.maxWidth < 1e8) { c.maxWidth } else { 260.0 * dpr } }
+            if (spec.heightVp.isNone()) { h = if (c.maxHeight < 1e8) { c.maxHeight } else { 160.0 * dpr } }
+        }
         if (kind == "Image" && spec.widthVp.isNone() && c.maxWidth < 1e8) { w = c.maxWidth }
         if (kind == "Image" && spec.heightVp.isNone()) { h = min(c.maxHeight, w * 0.6) }
         Size2(c.constrainWidth(w), c.constrainHeight(h))
@@ -1322,6 +1326,47 @@ public class UiApp {
             let thumbD = 14.0 * dpr
             canvas.fillRoundedRect(Rect(trackX + activeW - thumbD / 2.0, cy - thumbD / 2.0, thumbD, thumbD),
                 thumbD / 2.0, Brush.solid(colors.primary))
+        } else if (kind == "List" || kind == "TableView") {
+            let rowH = 28.0 * dpr
+            let off = this.scrollOffsetOf(node)
+            let start = if (rowH <= 0.0) { 0 } else { Int64(floor(off / rowH)) }
+            let rowsN = ctl.itemKeys.size
+            let visible = Int64(ceil(rect.height / rowH)) + 2
+            let cols = if (kind == "TableView") { if (ctl.itemTitles.size > 0) { ctl.itemTitles.size } else { 1 } } else { 1 }
+            // header for table
+            var bodyTop = ay
+            if (kind == "TableView") {
+                canvas.fillRect(Rect(ax, ay, rect.width, rowH), Brush.solid(colors.surfaceAlt))
+                let cw = rect.width / Float64(cols)
+                for (c in 0..ctl.itemTitles.size) {
+                    this.paintLabel(canvas, node, ctl.itemTitles[c], ax + Float64(c) * cw + 6.0 * dpr,
+                        ay + 4.0 * dpr, colors.text, maxW: Some(max(0.0, cw - 12.0 * dpr)))
+                }
+                bodyTop = ay + rowH
+            }
+            var shown = start
+            while (shown < rowsN && shown < start + visible) {
+                let y = bodyTop + Float64(shown) * rowH - off + (if (kind == "TableView") { rowH } else { 0.0 })
+                if (y + rowH > ay && y < ay + rect.height) {
+                    if (ctl.selectedKey == ctl.itemKeys[shown]) {
+                        canvas.fillRect(Rect(ax, y, rect.width, rowH), Brush.solid(colors.surfaceAlt))
+                    }
+                    if (kind == "TableView") {
+                        let cw = rect.width / Float64(cols)
+                        let row = if (shown < ctl.cells.size) { ctl.cells[shown] } else { Array<String>() }
+                        for (c in 0..row.size) {
+                            if (c < cols) {
+                                this.paintLabel(canvas, node, row[c], ax + Float64(c) * cw + 6.0 * dpr, y + 4.0 * dpr,
+                                    colors.text, maxW: Some(max(0.0, cw - 12.0 * dpr)))
+                            }
+                        }
+                    } else {
+                        this.paintLabel(canvas, node, ctl.itemTitles[shown], ax + 8.0 * dpr, y + 4.0 * dpr,
+                            colors.text, maxW: Some(max(0.0, rect.width - 16.0 * dpr)))
+                    }
+                }
+                shown += 1
+            }
         } else if (kind == "Image") {
             match (ctl.image) {
                 case Some(bmp) =>
@@ -1563,6 +1608,15 @@ public class UiApp {
                                         match (ctl.onSelectString) { case Some(cb) => cb(row.key); case None => () }
                                     }
                                 }
+                            } else if (k == "List" || k == "TableView") {
+                                let b = this.absBoxRec(hit, 0.0, 0.0)
+                                let rowH = 28.0 * this.env.dpr
+                                let off = this.scrollOffsetOf(hit)
+                                let top = if (k == "TableView") { rowH } else { 0.0 }
+                                let idx = Int64(floor((py - b.y - top + off) / max(1.0, rowH)))
+                                if (idx >= 0 && idx < ctl.itemKeys.size) {
+                                    match (ctl.onSelectString) { case Some(cb) => cb(ctl.itemKeys[idx]); case None => () }
+                                }
                             } else if (k == "BladeView") {
                                 let b = this.absBoxRec(hit, 0.0, 0.0)
                                 let bladeW = 180.0 * this.env.dpr + 8.0 * this.env.dpr
@@ -1641,6 +1695,29 @@ public class UiApp {
                         match (ctl.onToggleString) { case Some(cb) => cb(rows[idx].key); case None => () }
                     }
                 }
+                return true
+            }
+            return false
+        }
+        if (kind == "List" || kind == "TableView") {
+            let keys = ctl.itemKeys
+            if (keys.size == 0) { return false }
+            var idx = 0
+            for (i in 0..keys.size) { if (keys[i] == ctl.selectedKey) { idx = i } }
+            let rowH = 28.0 * this.env.dpr
+            if (ev.key == "ArrowDown" || ev.key == "PageDown") {
+                idx = if (ev.key == "PageDown") { min(keys.size - 1, idx + Int64(5)) } else { min(keys.size - 1, idx + 1) }
+                match (ctl.onSelectString) { case Some(cb) => cb(keys[idx]); case None => () }
+                match (ctl.scrollController) {
+                    case Some(sc) => sc.scrollTo(min(max(0.0, Float64(keys.size) * rowH - node.box.height), sc.offset() + (if (ev.key == "PageDown") { 5.0 } else { 1.0 }) * rowH))
+                    case None => ()
+                }
+                node.layoutDirty = true
+                return true
+            }
+            if (ev.key == "ArrowUp" || ev.key == "PageUp") {
+                idx = if (ev.key == "PageUp") { max(0, idx - Int64(5)) } else { max(0, idx - 1) }
+                match (ctl.onSelectString) { case Some(cb) => cb(keys[idx]); case None => () }
                 return true
             }
             return false
@@ -1840,7 +1917,8 @@ public class UiApp {
         let kname = node.kind.toString()
         if (kname == "TextField" || kname == "TextArea" || kname == "Checkbox" || kname == "Switch" ||
             kname == "Slider" || kname == "Image" || kname == "Tabs" || kname == "Accordion" ||
-            kname == "BladeView" || kname == "Tree" || kname == "ScrollView") {
+            kname == "BladeView" || kname == "Tree" || kname == "ScrollView" || kname == "List" ||
+            kname == "TableView") {
             this.paintInputControl(canvas, node, ax, ay, rect, res)
         }
         // custom canvas draw
@@ -2186,7 +2264,7 @@ public class UiApp {
                         let tk = target.kind.toString()
                         if (tk == "TextField" || tk == "TextArea" || tk == "Checkbox" || tk == "Switch" ||
                             tk == "Slider" || tk == "Tabs" || tk == "Accordion" || tk == "BladeView" || tk == "Tree" ||
-                            tk == "ScrollView") {
+                            tk == "ScrollView" || tk == "List" || tk == "TableView") {
                             if (this.handleControlKey(target, ev)) {
                                 this.needsPaint = true
                                 return
@@ -2230,7 +2308,7 @@ public class UiApp {
         let fk = node.kind.toString()
         if ((fk == "Button" || fk == "TextField" || fk == "TextArea" || fk == "Checkbox" || fk == "Switch" ||
             fk == "Slider" || fk == "Tabs" || fk == "Accordion" || fk == "BladeView" || fk == "Tree" ||
-            fk == "ScrollView") && node.widget.enabled) {
+            fk == "ScrollView" || fk == "List" || fk == "TableView") && node.widget.enabled) {
             out.add(node)
         }
         for (c in node.children) {
@@ -2430,6 +2508,8 @@ public class UiApp {
             case Switch => "switch"
             case Slider => "slider"
             case Tree => "tree"
+            case List => "list"
+            case TableView => "table"
             case _ => "group"
         }
         var label = if (node.kind.toString() == "Text" || node.kind.toString() == "Button") { node.widget.text } else { "" }
