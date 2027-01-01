@@ -62,15 +62,17 @@ public enum KeyKind {
 public class KeyEvent {
     public let kind: KeyKind
     public let key: String
+    public let text: String
     public let shift: Bool
     public let ctrl: Bool
     public let alt: Bool
     public let meta: Bool
 
-    public init(kind: KeyKind, key: String, shift!: Bool = false, ctrl!: Bool = false, alt!: Bool = false,
-        meta!: Bool = false) {
+    public init(kind: KeyKind, key: String, text!: String = "", shift!: Bool = false, ctrl!: Bool = false,
+        alt!: Bool = false, meta!: Bool = false) {
         this.kind = kind
         this.key = key
+        this.text = text
         this.shift = shift
         this.ctrl = ctrl
         this.alt = alt

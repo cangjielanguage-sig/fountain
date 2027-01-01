@@ -1,0 +1,105 @@
+/*
+Copyright (c) 2027 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+package fountain::f_ui.widgets
+
+import fountain::f_ui.layout.*
+import fountain::f_ui.style.Modifier
+
+/** 输入控件共享描述（受控值 + 回调 + 约束）。 */
+public class Control {
+    public let multiline: Bool
+    public let value: String
+    public let checked: Bool
+    public let valueFloat: Float64
+    public let minValue: Float64
+    public let maxValue: Float64
+    public let step: Float64
+    public let placeholder: String
+    public let label: String
+    public let readOnly: Bool
+    public let maxLength: Int64
+    public let password: Bool
+    public let onChangeText: Option<(String) -> Unit>
+    public let onSubmit: Option<(String) -> Unit>
+    public let onChangeBool: Option<(Bool) -> Unit>
+    public let onChangeFloat: Option<(Float64) -> Unit>
+
+    public init(multiline!: Bool = false, value!: String = "", checked!: Bool = false, valueFloat!: Float64 = 0.0,
+        minValue!: Float64 = 0.0, maxValue!: Float64 = 1.0, step!: Float64 = 0.0, placeholder!: String = "",
+        label!: String = "", readOnly!: Bool = false, maxLength!: Int64 = -1, password!: Bool = false,
+        onChangeText!: Option<(String) -> Unit> = None, onSubmit!: Option<(String) -> Unit> = None,
+        onChangeBool!: Option<(Bool) -> Unit> = None, onChangeFloat!: Option<(Float64) -> Unit> = None) {
+        this.multiline = multiline
+        this.value = value
+        this.checked = checked
+        this.valueFloat = valueFloat
+        this.minValue = minValue
+        this.maxValue = maxValue
+        this.step = step
+        this.placeholder = placeholder
+        this.label = label
+        this.readOnly = readOnly
+        this.maxLength = maxLength
+        this.password = password
+        this.onChangeText = onChangeText
+        this.onSubmit = onSubmit
+        this.onChangeBool = onChangeBool
+        this.onChangeFloat = onChangeFloat
+    }
+}
+
+public func TextField(value: String, onChange!: Option<(String) -> Unit> = None,
+    onSubmit!: Option<(String) -> Unit> = None, placeholder!: String = "", readOnly!: Bool = false,
+    maxLength!: Int64 = -1, password!: Bool = false, modifier!: Modifier = Modifier.empty(),
+    enabled!: Bool = true, key!: String = ""): Widget {
+    Widget(WidgetKind.TextField, key: key, modifier: modifier, enabled: enabled,
+        control: Some(Control(value: value, placeholder: placeholder, readOnly: readOnly, maxLength: maxLength,
+            password: password, onChangeText: onChange, onSubmit: onSubmit)))
+}
+
+public func TextArea(value: String, onChange!: Option<(String) -> Unit> = None,
+    onSubmit!: Option<(String) -> Unit> = None, placeholder!: String = "", readOnly!: Bool = false,
+    maxLength!: Int64 = -1, rows!: Int64 = 3, modifier!: Modifier = Modifier.empty(), enabled!: Bool = true,
+    key!: String = ""): Widget {
+    let safeRows = if (rows < 1) { 1 } else { rows }
+    Widget(WidgetKind.TextArea, key: key, modifier: modifier, enabled: enabled,
+        control: Some(Control(multiline: true, value: value, placeholder: placeholder, readOnly: readOnly,
+            maxLength: maxLength, onChangeText: onChange, onSubmit: onSubmit)),
+        flex: safeRows)
+}
+
+public func Checkbox(checked: Bool, label!: String = "", onChange!: Option<(Bool) -> Unit> = None,
+    modifier!: Modifier = Modifier.empty(), enabled!: Bool = true, key!: String = ""): Widget {
+    Widget(WidgetKind.Checkbox, key: key, modifier: modifier, enabled: enabled,
+        control: Some(Control(checked: checked, label: label, onChangeBool: onChange)))
+}
+
+public func Switch(checked: Bool, label!: String = "", onChange!: Option<(Bool) -> Unit> = None,
+    modifier!: Modifier = Modifier.empty(), enabled!: Bool = true, key!: String = ""): Widget {
+    Widget(WidgetKind.Switch, key: key, modifier: modifier, enabled: enabled,
+        control: Some(Control(checked: checked, label: label, onChangeBool: onChange)))
+}
+
+public func Slider(value: Float64, min!: Float64 = 0.0, max!: Float64 = 1.0, step!: Float64 = 0.0,
+    onChange!: Option<(Float64) -> Unit> = None, label!: String = "", modifier!: Modifier = Modifier.empty(),
+    enabled!: Bool = true, key!: String = ""): Widget {
+    if (max <= min) {
+        throw UiException(InvalidArgument, "Slider max 必须大于 min")
+    }
+    Widget(WidgetKind.Slider, key: key, modifier: modifier, enabled: enabled,
+        control: Some(Control(valueFloat: value, minValue: min, maxValue: max, step: step, label: label,
+            onChangeFloat: onChange)))
+}

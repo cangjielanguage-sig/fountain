@@ -31,6 +31,8 @@ import fountain::f_ui.theme.*
 import fountain::f_ui.style.*
 import fountain::f_ui.widgets.*
 import fountain::f_ui.events.*
+import fountain::f_ui.text.*
+import fountain::f_ui.animation.*
 
 class RuntimeFlag {
     var needsFrame: Bool = true
@@ -594,7 +596,7 @@ public class UiApp {
 
     func resolvedStyleFor(node: Node): ResolvedStyle {
         let flags = InteractionFlags(hovered: node.hovered, pressed: node.pressed, focused: node.focused,
-            disabled: node.kind.toString() == "Button" && !node.widget.enabled)
+            disabled: !node.widget.enabled)
         let role = match (node.kind) {
             case Text => node.theme.roles.text
             case Button => node.theme.roles.button
@@ -719,6 +721,8 @@ public class UiApp {
             case Listener => this.listenerMeasure(node, c)
             case Canvas => this.canvasMeasure(node, c, spec)
             case Fragment => this.stackMeasure(node, c)
+            case TextField | TextArea | Checkbox | Switch | Slider =>
+                this.controlMeasure(node, c, node.kind.toString())
         }
     }
 
@@ -1067,6 +1071,7 @@ public class UiApp {
             case Text => this.measureNode(node, c)
             case Button => this.measureNode(node, c)
             case Fragment => this.arrangeStack(node, c)
+            case TextField | TextArea | Checkbox | Switch | Slider => this.measureNode(node, c)
         }
     }
 
@@ -1167,6 +1172,268 @@ public class UiApp {
         size
     }
 
+
+    // ---------------- Input controls ----------------
+
+    func controlOf(node: Node): Control {
+        match (node.widget.control) {
+            case Some(c) => c
+            case None => Control()
+        }
+    }
+
+    func controlMeasure(node: Node, c: Constraints, kind: String): Size2 {
+        let spec = modifierLayout(node.widget.modifier)
+        let dpr = this.env.dpr
+        var w = match (this.specFixedWidth(spec, c)) {
+            case Some(fw) => fw
+            case None => if (c.maxWidth < 1e8) { c.maxWidth } else { 200.0 * dpr }
+        }
+        var h = match (this.specFixedHeight(spec, c)) {
+            case Some(fh) => fh
+            case None => if (kind == "TextArea") {
+                Float64(if (node.widget.flex < 1) { 3 } else { node.widget.flex }) * 22.0 * dpr
+            } else if (kind == "Checkbox" || kind == "Switch") { 28.0 * dpr } else { 36.0 * dpr }
+        }
+        if (kind == "Checkbox" || kind == "Switch" || kind == "Slider") {
+            if (spec.widthVp.isNone()) { w = 200.0 * dpr }
+        }
+        Size2(c.constrainWidth(w), c.constrainHeight(h))
+    }
+
+    func paintLabel(canvas: GfxCanvas, node: Node, text: String, tx: Float64, ty: Float64, color: Color,
+        maxW!: Option<Float64> = None): Unit {
+        if (text == "") { return }
+        let st = node.theme.typography.body
+        let m = this.measurer.measure(text, st, this.env, maxW, false)
+        match (m.layout) {
+            case Some(pl) =>
+                let runs = this.runBuilder.build(pl, tx, ty, color)
+                for (r in runs) { canvas.drawText(r) }
+            case None => ()
+        }
+    }
+
+    func paintInputControl(canvas: GfxCanvas, node: Node, ax: Float64, ay: Float64, rect: Rect, res: ResolvedStyle): Unit {
+        let ctl = this.controlOf(node)
+        let dpr = this.env.dpr
+        let colors = node.theme.colors
+        let kind = node.kind.toString()
+        if (kind == "TextField" || kind == "TextArea") {
+            let bg = match (res.background) { case Some(c) => c; case None => colors.surface }
+            let bc = if (node.focused) { colors.primary } else { colors.border }
+            let rad = if (res.radiusPx > 0.0) { res.radiusPx } else { 6.0 * dpr }
+            canvas.fillRoundedRect(rect, rad, Brush.solid(bg))
+            canvas.strokePath(roundedRect(ax, ay, rect.width, rect.height, rad), Brush.solid(bc), width: dpr)
+            let raw = ctl.value
+            let shown = if (ctl.password) {
+                let sb = StringBuilder()
+                for (_ in 0..raw.toRuneArray().size) { sb.append("*") }
+                sb.toString()
+            } else { raw }
+            let text = if (shown == "") { ctl.placeholder } else { shown }
+            let col = if (shown == "") { colors.textMuted } else { colors.text }
+            let pad = max(8.0 * dpr, res.paddingPx)
+            let lines = if (kind == "TextArea" && ctl.value != "") { ctl.value.split("\n") } else { [text] }
+            var ly = ay + pad
+            for (line in lines) {
+                this.paintLabel(canvas, node, line, ax + pad, ly, col, maxW: Some(max(0.0, rect.width - 2.0 * pad)))
+                ly += 20.0 * dpr
+            }
+            if (node.focused && !ctl.readOnly) {
+                let caretX = ax + pad + min(rect.width - 2.0 * pad, Float64(node.editCaret) * 8.0 * dpr)
+                canvas.fillRect(Rect(caretX, ay + pad, dpr, 18.0 * dpr), Brush.solid(colors.text))
+            }
+        } else if (kind == "Checkbox") {
+            let box = 18.0 * dpr
+            let br = Rect(ax + 4.0 * dpr, ay + (rect.height - box) / 2.0, box, box)
+            canvas.fillRoundedRect(br, 3.0 * dpr, Brush.solid(if (ctl.checked) { colors.primary } else { colors.surface }))
+            canvas.strokePath(roundedRect(br.x, br.y, br.width, br.height, 3.0 * dpr), Brush.solid(colors.border), width: dpr)
+            if (ctl.checked) {
+                canvas.strokePath(roundedRect(br.x + 4.0 * dpr, br.y + 5.0 * dpr, 10.0 * dpr, 5.0 * dpr, 2.0 * dpr),
+                    Brush.solid(colors.onPrimary), width: 2.0 * dpr)
+            }
+            this.paintLabel(canvas, node, ctl.label, ax + box + 10.0 * dpr, ay + (rect.height - 18.0 * dpr) / 2.0,
+                colors.text, maxW: Some(max(0.0, rect.width - box - 12.0 * dpr)))
+        } else if (kind == "Switch") {
+            let trackW = 36.0 * dpr
+            let trackH = 20.0 * dpr
+            let tr = Rect(ax + 4.0 * dpr, ay + (rect.height - trackH) / 2.0, trackW, trackH)
+            canvas.fillRoundedRect(tr, trackH / 2.0, Brush.solid(if (ctl.checked) { colors.primary } else { colors.surfaceAlt }))
+            let thumbD = 16.0 * dpr
+            let thumbX = if (ctl.checked) { tr.x + trackW - thumbD - 2.0 * dpr } else { tr.x + 2.0 * dpr }
+            canvas.fillRoundedRect(Rect(thumbX, tr.y + 2.0 * dpr, thumbD, thumbD), thumbD / 2.0,
+                Brush.solid(if (ctl.checked) { colors.onPrimary } else { colors.textMuted }))
+            this.paintLabel(canvas, node, ctl.label, ax + trackW + 12.0 * dpr, ay + (rect.height - 18.0 * dpr) / 2.0,
+                colors.text, maxW: Some(max(0.0, rect.width - trackW - 14.0 * dpr)))
+        } else if (kind == "Slider") {
+            let trackX = ax + 10.0 * dpr
+            let trackW = max(1.0, rect.width - 20.0 * dpr)
+            let cy = ay + rect.height / 2.0
+            canvas.fillRoundedRect(Rect(trackX, cy - 2.0 * dpr, trackW, 4.0 * dpr), 2.0 * dpr,
+                Brush.solid(colors.border))
+            let span = ctl.maxValue - ctl.minValue
+            let t = if (span <= 0.0) { 0.0 } else { clamp01((ctl.valueFloat - ctl.minValue) / span) }
+            let activeW = trackW * t
+            canvas.fillRoundedRect(Rect(trackX, cy - 2.0 * dpr, activeW, 4.0 * dpr), 2.0 * dpr,
+                Brush.solid(colors.primary))
+            let thumbD = 14.0 * dpr
+            canvas.fillRoundedRect(Rect(trackX + activeW - thumbD / 2.0, cy - thumbD / 2.0, thumbD, thumbD),
+                thumbD / 2.0, Brush.solid(colors.primary))
+        }
+    }
+
+    func controlSetFloat(node: Node, ctl: Control, raw: Float64): Unit {
+        var v = raw
+        if (v < ctl.minValue) { v = ctl.minValue }
+        if (v > ctl.maxValue) { v = ctl.maxValue }
+        if (ctl.step > 0.0) {
+            let steps = round((v - ctl.minValue) / ctl.step)
+            v = ctl.minValue + steps * ctl.step
+            if (v > ctl.maxValue) { v = ctl.maxValue }
+        }
+        match (ctl.onChangeFloat) {
+            case Some(cb) => cb(v)
+            case None => ()
+        }
+    }
+
+    func dispatchControlPointer(ev: PointerEvent, root: Node, px: Float64, py: Float64): Unit {
+        let hitOpt = this.hitTestNode(root, 0.0, 0.0, px, py)
+        match (ev.kind) {
+            case Move =>
+                match (hitOpt) {
+                    case Some(hit) =>
+                        if (hit.kind.toString() == "Slider" && hit.sliderDragging) {
+                            let ctl = this.controlOf(hit)
+                            let bx = this.absBoxRec(hit, 0.0, 0.0)
+                            let t = clamp01((px - (bx.x + 10.0 * this.env.dpr)) / max(1.0, bx.width - 20.0 * this.env.dpr))
+                            this.controlSetFloat(hit, ctl, ctl.minValue + t * (ctl.maxValue - ctl.minValue))
+                            this.needsPaint = true
+                        }
+                    case None => ()
+                }
+            case Down =>
+                match (hitOpt) {
+                    case Some(hit) =>
+                        let k = hit.kind.toString()
+                        if (k == "TextField" || k == "TextArea" || k == "Checkbox" || k == "Switch" || k == "Slider") {
+                            if (hit.widget.enabled) { this.setFocusNode(Some(hit.id)) }
+                        }
+                        if (k == "Slider" && hit.widget.enabled) {
+                            hit.sliderDragging = true
+                            this.controlSetFloat(hit, this.controlOf(hit), this.controlOf(hit).minValue +
+                                clamp01((px - (this.absBoxRec(hit, 0.0, 0.0).x + 10.0 * this.env.dpr)) /
+                                max(1.0, this.absBoxRec(hit, 0.0, 0.0).width - 20.0 * this.env.dpr)) *
+                                (this.controlOf(hit).maxValue - this.controlOf(hit).minValue))
+                        }
+                    case None => ()
+                }
+            case Up =>
+                match (hitOpt) {
+                    case Some(hit) =>
+                        let k = hit.kind.toString()
+                        let ctl = this.controlOf(hit)
+                        if (hit.widget.enabled) {
+                            if (k == "Checkbox" || k == "Switch") {
+                                match (ctl.onChangeBool) {
+                                    case Some(cb) => cb(!ctl.checked)
+                                    case None => ()
+                                }
+                            }
+                        }
+                        if (k == "Slider") { hit.sliderDragging = false }
+                    case None => ()
+                }
+            case _ => ()
+        }
+    }
+
+    func handleControlKey(node: Node, ev: KeyEvent): Bool {
+        if (!node.widget.enabled) { return false }
+        let ctl = this.controlOf(node)
+        let kind = node.kind.toString()
+        let down = ev.kind.toString() == "Down"
+        if (!down) { return false }
+        if (kind == "Checkbox" || kind == "Switch") {
+            if (ev.key == " " || ev.key == "Enter") {
+                match (ctl.onChangeBool) {
+                    case Some(cb) => cb(!ctl.checked)
+                    case None => ()
+                }
+                return true
+            }
+            return false
+        }
+        if (kind == "Slider") {
+            let span = ctl.maxValue - ctl.minValue
+            let inc = if (ctl.step > 0.0) { ctl.step } else { span / 10.0 }
+            if (ev.key == "ArrowLeft" || ev.key == "ArrowDown") { this.controlSetFloat(node, ctl, ctl.valueFloat - inc); return true }
+            if (ev.key == "ArrowRight" || ev.key == "ArrowUp") { this.controlSetFloat(node, ctl, ctl.valueFloat + inc); return true }
+            if (ev.key == "Home") { this.controlSetFloat(node, ctl, ctl.minValue); return true }
+            if (ev.key == "End") { this.controlSetFloat(node, ctl, ctl.maxValue); return true }
+            return false
+        }
+        // TextField / TextArea
+        if (ctl.readOnly) {
+            return ev.key == "ArrowLeft" || ev.key == "ArrowRight" || ev.key == "Home" || ev.key == "End"
+        }
+        let text = ctl.value
+        if (!node.editInitialized) { node.editInitialized = true; node.editCaret = text.size }
+        var caret = TextEditOps.clampOffset(text, node.editCaret)
+        var nextText = text
+        var changed = false
+        if (ev.key == "Backspace") {
+            let r = TextEditOps.deleteBackward(text, caret)
+            nextText = r[0]; caret = r[1]; changed = true
+        } else if (ev.key == "Delete") {
+            let r = TextEditOps.deleteForward(text, caret)
+            nextText = r[0]; caret = r[1]; changed = true
+        } else if (ev.key == "ArrowLeft") {
+            caret = TextEditOps.prevRuneBoundary(text, caret)
+        } else if (ev.key == "ArrowRight") {
+            caret = TextEditOps.nextRuneBoundary(text, caret)
+        } else if (ev.key == "Home") {
+            caret = 0
+        } else if (ev.key == "End") {
+            caret = text.size
+        } else if (ev.key == "Enter") {
+            if (kind == "TextArea") {
+                nextText = text[0..caret] + "\n" + text[caret..text.size]
+                caret += 1; changed = true
+            } else {
+                match (ctl.onSubmit) {
+                    case Some(cb) => cb(text)
+                    case None => ()
+                }
+                node.editCaret = caret
+                return true
+            }
+        } else if (ev.key == "Tab") {
+            return false
+        } else {
+            var ins = ev.text
+            if (ins == "") {
+                if (ev.key == "Space") { ins = " " } else if (ev.key.size == 1) { ins = ev.key } else { ins = "" }
+            }
+            if (ins != "") {
+                if (ctl.maxLength >= 0 && text.size + ins.size > ctl.maxLength) {
+                    return true
+                }
+                let r = TextEditOps.replaceRange(text, caret, caret, ins)
+                nextText = r[0]; caret = r[1]; changed = true
+            }
+        }
+        node.editCaret = caret
+        if (changed) {
+            match (ctl.onChangeText) {
+                case Some(cb) => cb(nextText)
+                case None => ()
+            }
+        }
+        true
+    }
+
     // ---------------- Paint ----------------
 
     func absPos(node: Node, parentAbsX: Float64, parentAbsY: Float64): (Float64, Float64) {
@@ -1237,8 +1504,13 @@ public class UiApp {
                 }
             case None => ()
         }
+        // input controls
+        let kname = node.kind.toString()
+        if (kname == "TextField" || kname == "TextArea" || kname == "Checkbox" || kname == "Switch" || kname == "Slider") {
+            this.paintInputControl(canvas, node, ax, ay, rect, res)
+        }
         // custom canvas draw
-        if (node.kind.toString() == "Canvas") {
+        if (kname == "Canvas") {
             match (node.widget.onDraw) {
                 case Some(cb) =>
                     cb(DrawContext(canvas, ax, ay, w, h, node.theme, this.env))
@@ -1358,6 +1630,7 @@ public class UiApp {
                 this.dispatchPointerHandlers(ev, root, px, py, allowClick: false, pressedId: None)
             case Down =>
                 this.updateHover(root, px, py)
+                this.dispatchControlPointer(ev, root, px, py)
                 let hit = this.hitTestNode(root, 0.0, 0.0, px, py)
                 match (hit) {
                     case Some(target) =>
@@ -1373,6 +1646,7 @@ public class UiApp {
                 }
                 this.dispatchPointerHandlers(ev, root, px, py, allowClick: false, pressedId: None)
             case Up =>
+                this.dispatchControlPointer(ev, root, px, py)
                 let hit = this.hitTestNode(root, 0.0, 0.0, px, py)
                 let pressedId = this.pressedNodeId
                 // clear press visual
@@ -1569,6 +1843,14 @@ public class UiApp {
             case Some(fid) =>
                 match (this.aliveNodes.get(fid)) {
                     case Some(target) =>
+                        let tk = target.kind.toString()
+                        if (tk == "TextField" || tk == "TextArea" || tk == "Checkbox" || tk == "Switch" ||
+                            tk == "Slider") {
+                            if (this.handleControlKey(target, ev)) {
+                                this.needsPaint = true
+                                return
+                            }
+                        }
                         if (ev.kind.toString() == "Down" && (ev.key == "Enter" || ev.key == " ")) {
                             if (target.kind.toString() == "Button" && target.widget.enabled) {
                                 match (target.widget.onClick) {
@@ -1604,7 +1886,9 @@ public class UiApp {
     // ---------------- Focus ----------------
 
     func collectFocusables(node: Node, out: ArrayList<Node>): Unit {
-        if (node.kind.toString() == "Button" && node.widget.enabled) {
+        let fk = node.kind.toString()
+        if ((fk == "Button" || fk == "TextField" || fk == "TextArea" || fk == "Checkbox" || fk == "Switch" ||
+            fk == "Slider") && node.widget.enabled) {
             out.add(node)
         }
         for (c in node.children) {
@@ -1798,11 +2082,25 @@ public class UiApp {
             case Text => "text"
             case Button => "button"
             case Canvas => "canvas"
+            case TextField => "textfield"
+            case TextArea => "textarea"
+            case Checkbox => "checkbox"
+            case Switch => "switch"
+            case Slider => "slider"
             case _ => "group"
         }
-        let label = if (node.kind.toString() == "Text" || node.kind.toString() == "Button") { node.widget.text } else { "" }
-        let enabled = if (node.kind.toString() == "Button") { node.widget.enabled } else { true }
-        out.add(SemanticsNode(node.path, role, label, label, enabled, node.focused,
+        var label = if (node.kind.toString() == "Text" || node.kind.toString() == "Button") { node.widget.text } else { "" }
+        var value = label
+        var enabled = node.widget.enabled
+        match (node.widget.control) {
+            case Some(ctl) =>
+                if (ctl.label != "") { label = ctl.label }
+                if (role == "checkbox" || role == "switch") { value = "${ctl.checked}" }
+                else if (role == "slider") { value = "${ctl.valueFloat}" }
+                else if (role == "textfield" || role == "textarea") { value = ctl.value }
+            case None => ()
+        }
+        out.add(SemanticsNode(node.path, role, label, value, enabled, node.focused,
             Rect(ax, ay, node.box.width, node.box.height)))
         for (c in node.children) {
             this.collectSemantics(c, ax, ay, out)

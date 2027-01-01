@@ -137,6 +137,9 @@ class Node {
     var cachedRunsY: Float64 = 0.0
     var cachedRunsColor: Option<Color> = None
     var alive: Bool = true
+    var editCaret: Int64 = 0
+    var editInitialized: Bool = false
+    var sliderDragging: Bool = false
 
     init(id: Int64, kind: WidgetKind, widget: Widget, key: String, theme: Theme) {
         this.id = id

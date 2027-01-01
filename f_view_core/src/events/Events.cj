@@ -175,10 +175,10 @@ public func normalizePointer(event: PlatformEvent, dpr: Float64): Option<Pointer
 public func normalizeKey(event: PlatformEvent): Option<KeyEvent> {
     match (event.kind) {
         case KeyDown =>
-            Some(KeyEvent(KeyKind.Down, normalizeKeyName(event.key), shift: event.shift, ctrl: event.ctrl,
+            Some(KeyEvent(KeyKind.Down, normalizeKeyName(event.key), text: event.text, shift: event.shift, ctrl: event.ctrl,
                 alt: event.alt, meta: event.meta))
         case KeyUp =>
-            Some(KeyEvent(KeyKind.Up, normalizeKeyName(event.key), shift: event.shift, ctrl: event.ctrl,
+            Some(KeyEvent(KeyKind.Up, normalizeKeyName(event.key), text: event.text, shift: event.shift, ctrl: event.ctrl,
                 alt: event.alt, meta: event.meta))
         case _ => None
     }

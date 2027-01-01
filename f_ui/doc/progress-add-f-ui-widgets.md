@@ -1,0 +1,18 @@
+# add-f-ui-widgets 实施进度
+
+## 已完成（2027-01-01）
+
+- 1.2 `f_ui/src/text/TextEdit.cj`：UTF-8 rune 边界、选区规范化、替换/前后删除（中文/emoji 边界测试）。
+- 1.3 `KeyEvent.text` 与 `f_view_core.normalizeKey` 透传。
+- 1.4 `f_ui/src/animation/Anim.cj`：EasingKind（含 CubicBezier 求解）、TransitionSpec、SpringSpec、MotionTokens、applyEasing/lerpFloat。
+- 1.6 `charset4cj`（`"cangjie_tpc::charset4cj" = "1.0.5"`）依赖与 `f_ui/src/text/TextCodec.cj`（默认 UTF-8、GBK/Shift_JIS 往返、非法字节/未知字符集测试）。
+
+## 进行中（已部分实现但任务未勾选）
+
+- 1.1 `WidgetKind` 已增加 TextField/TextArea/Checkbox/Switch/Slider 与 `Widget.control`；其余控件（Image/ScrollView/List/TableView/Tabs/Tree/Accordion/BladeView/Dialog/Menu/Tooltip/Draggable/DropTarget/Animated）待加。
+- 2.1–2.6 输入控件初版：`widgets/Controls.cj` 工厂 + `UiApp` 命中/焦点/键盘/绘制/语义；支持 TextField/TextArea 输入、Backspace/Delete、左右/Home/End、Enter 提交/换行、密码掩码、只读、maxLength；Checkbox/Switch 点击与 Space/Enter；Slider 点击/拖动/方向键/Home/End；已有 `Inputs_test.cj` 4 个测试。未完成 Shift 扩选/鼠标选区/IME/剪贴板/多行布局完整实现。
+- `f_ui` 全量 `cjpm test`：42/42 通过。
+
+## 未开始
+
+- 任务 1.5、3.x、4.x、5.x、6.x 运行时、7.x、8.x 平台服务、9.x 基准/回归、10.x 文档技能与收尾。当前改动未提交。

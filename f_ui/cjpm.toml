@@ -1,6 +1,7 @@
 [dependencies]
   "fountain::f_gfx" = {path = "../f_gfx"}
   "fountain::f_font" = {path = "../f_font"}
+  "cangjie_tpc::charset4cj" = "1.0.5"
 
 [package]
 
