@@ -44,6 +44,14 @@ WASM_DIR="$ROOT/target/wasm32-js/release/f_view_wasm@fountain"
 if [ -f "$WASM_DIR/f_view_wasm@fountain.wasm" ]; then
   run_one "wasm loader selftest" "wasm_loader.html" "__WASMTEST__" /tmp/f_view_wasm_wasmtest.json || RC=1
   run_one "wasm app selftest" "browser_app.html" "__APPTEST__" /tmp/f_view_wasm_apptest.json || RC=1
+  python3 "$HERE/cdp_screenshot.py" "http://127.0.0.1:$PORT/js/selftest/webgpu_canvas.html"     "window.__WG_CANVAS__ && window.__WG_CANVAS__.ready ? 'ready' : null" /tmp/f_view_wasm_wg.png 0 0 96 64 >/dev/null 2>&1 || RC=1
+  python3 "$HERE/cdp_screenshot.py" "http://127.0.0.1:$PORT/demo/index.html"     "window.__DEMO__ && window.__DEMO__.ready ? 'ready' : null" /tmp/f_view_wasm_demo_full.png >/dev/null 2>&1 || RC=1
+  python3 "$HERE/cdp_screenshot.py" "http://127.0.0.1:$PORT/demo/index.html"     "window.__DEMO__ && window.__DEMO__.ready ? 'ready' : null" /tmp/f_view_wasm_demo_canvas.png 25 25 240 260 >/dev/null 2>&1 || RC=1
+  python3 "$HERE/verify_screenshots.py" /tmp/f_view_wasm_wg.png /tmp/f_view_wasm_demo_full.png /tmp/f_view_wasm_demo_canvas.png > /tmp/f_view_wasm_shotcheck.txt 2>&1
+  SHOT_RC=$?
+  head -n -1 /tmp/f_view_wasm_shotcheck.txt | sed 's/^/  screenshot: /'
+  echo "screenshot verification: $([ "$SHOT_RC" -eq 0 ] && echo OK || echo FAILED)"
+  [ "$SHOT_RC" -eq 0 ] || RC=1
 else
   echo "wasm tests: SKIP (先运行 bash build_wasm.sh 生成 wasm 产物)"
 fi

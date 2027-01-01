@@ -234,6 +234,23 @@ const EXPECTED_SNAPSHOT_HASH = "9f1093e9cff03f1812b25320e820c01d16cc98dd1a92a99f
 
     app.shutdown();
     check("frame after shutdown returns 0", app.frame() === 0);
+
+    // 稳定性：重复 init -> frame -> shutdown 3 轮，检查状态复位与内存增长有界
+    const memBefore = app.memory().buffer.byteLength;
+    let repeatFrames = 0;
+    for (let i = 0; i < 3; i++) {
+      const rc2 = app.init(120, 120, 1);
+      const fr = app.frame();
+      const last = app.state.lastFrame;
+      if (rc2 === 1 && fr === 1 && last && last.widthPx === 120) repeatFrames++;
+      app.shutdown();
+    }
+    const memAfter = app.memory().buffer.byteLength;
+    bench.memoryBefore = memBefore;
+    bench.memoryAfter = memAfter;
+    check("repeated init/frame/shutdown", repeatFrames === 3 && app.frame() === 0, `frames=${repeatFrames}`);
+    check("repeat cycles keep memory bounded", memAfter - memBefore <= 2 * 1024 * 1024,
+      `${memBefore} -> ${memAfter}`);
   } catch (e) {
     check("uncaught", false, String(e && e.stack || e));
   }
