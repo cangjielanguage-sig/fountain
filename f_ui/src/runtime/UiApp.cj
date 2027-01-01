@@ -2147,6 +2147,11 @@ public class UiApp {
                     }
             }
         }
+        match (res.backgroundImage) {
+            case Some(img) =>
+                canvas.drawImage(img, rect, srcRect: Some(Rect(0.0, 0.0, Float64(img.width), Float64(img.height))))
+            case None => ()
+        }
         // border
         match (res.borderColor) {
             case Some(bc) =>
@@ -2176,13 +2181,14 @@ public class UiApp {
             canvas.strokePath(roundedRect(ax, ay, w, h, 4.0 * dpr), Brush.solid(node.theme.colors.primary), width: 2.0 * dpr)
         }
         // children
-        if (kname == "ScrollView") {
+        let needClip = kname == "ScrollView" || res.clip
+        if (needClip) {
             canvas.pushClipRect(rect)
         }
         for (child in node.children) {
             this.paintNode(canvas, child, ax, ay)
         }
-        if (kname == "ScrollView") {
+        if (needClip) {
             canvas.popClip()
         }
         // text content

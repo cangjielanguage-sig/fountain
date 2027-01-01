@@ -17,6 +17,7 @@ package fountain::f_ui.style
 
 import std.collection.ArrayList
 import fountain::f_gfx.geom.{Color, Vp}
+import fountain::f_gfx.base.Bitmap
 import fountain::f_ui.layout.{Alignment, UiEnv}
 import fountain::f_ui.layout.*
 import fountain::f_ui.theme.*
@@ -50,6 +51,8 @@ public enum ModifierOpKind {
     | Foreground
     | Font
     | Gradient
+    | BackgroundImage
+    | Clip
 
     public func toString(): String {
         match (this) {
@@ -67,6 +70,8 @@ public enum ModifierOpKind {
             case Foreground => "Foreground"
             case Font => "Font"
             case Gradient => "Gradient"
+            case BackgroundImage => "BackgroundImage"
+            case Clip => "Clip"
         }
     }
 }
@@ -84,11 +89,12 @@ public class ModifierOp {
     public let lineHeight: Float64
     public let letterSpacing: Float64
     public let gradientColors: Array<Color>
+    public let image: Option<Bitmap>
 
     public init(kind: ModifierOpKind, phase: ModifierPhase, vp1!: Float64 = 0.0, vp2!: Float64 = 0.0,
         color!: Option<Color> = None, align!: Option<Alignment> = None, text!: String = "",
         fontWeight!: Int64 = 0, fontItalic!: Bool = false, lineHeight!: Float64 = 0.0,
-        letterSpacing!: Float64 = 0.0, gradientColors!: Array<Color> = []) {
+        letterSpacing!: Float64 = 0.0, gradientColors!: Array<Color> = [], image!: Option<Bitmap> = None) {
         this.kind = kind
         this.phase = phase
         this.vp1 = vp1
@@ -101,6 +107,7 @@ public class ModifierOp {
         this.lineHeight = lineHeight
         this.letterSpacing = letterSpacing
         this.gradientColors = gradientColors
+        this.image = image
     }
 }
 
@@ -170,6 +177,14 @@ public class Modifier {
             throw UiException(InvalidArgument, "渐变至少需要两个颜色")
         }
         this.appended(ModifierOp(ModifierOpKind.Gradient, ModifierPhase.Paint, gradientColors: colors))
+    }
+
+    public func backgroundImage(image: Bitmap): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.BackgroundImage, ModifierPhase.Paint, image: Some(image)))
+    }
+
+    public func clip(): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Clip, ModifierPhase.Paint))
     }
 
     public func foreground(color: Color): Modifier {
@@ -358,6 +373,8 @@ public class ResolvedStyle {
     public var glass: Option<GlassTokens> = None
     public var font: Option<TextStyleToken> = None
     public var gradient: Option<Array<Color>> = None
+    public var backgroundImage: Option<Bitmap> = None
+    public var clip: Bool = false
     public var id: Option<String> = None
 
     public init() {}
@@ -408,6 +425,8 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
             case Id => r.id = Some(o.text)
             case Foreground => r.foreground = o.color
             case Gradient => r.gradient = Some(o.gradientColors)
+            case BackgroundImage => r.backgroundImage = o.image
+            case Clip => r.clip = true
             case Font =>
                 let base = match (r.font) { case Some(f) => f; case None => theme.typography.body }
                 let fam = if (o.text != "") { o.text } else { base.family }

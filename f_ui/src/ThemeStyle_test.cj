@@ -19,6 +19,7 @@ import std.collection.ArrayList
 import std.unittest.*
 import std.unittest.testmacro.*
 import fountain::f_gfx.geom.*
+import fountain::f_gfx.base.{Bitmap, Rgba8}
 import fountain::f_gfx.raster.*
 import fountain::f_ui.reactive.*
 import fountain::f_ui.layout.*
@@ -272,5 +273,22 @@ public class GradientStyleTest {
         let left = bmp.pixel(1, 10)
         let right = bmp.pixel(38, 10)
         @Assert(left.red > right.red && right.blue > left.blue)
+    }
+}
+
+@Test
+public class BoxStyleTest {
+    @TestCase
+    public func backgroundImageAndClip(): Unit {
+        let bmp = Bitmap(4, 4)
+        bmp.fill(Rgba8(0, 255, 0, alpha: 255))
+        let m = Modifier.empty().backgroundImage(bmp).clip()
+        let r = resolveStyle(RoleStyle(), m, InteractionFlags(), Theme.light(), UiEnv(dpr: 1.0))
+        @Assert(r.backgroundImage.isSome() && r.clip)
+        let app = UiApp({ => Column([], modifier: m.size(Vp(40.0), Vp(20.0))) },
+            options: UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 40.0, viewportHeightVp: 20.0))
+        let out = app.renderToBitmap()
+        let px = out.pixel(2, 2)
+        @Assert(px.green > px.red && px.alpha > 0)
     }
 }

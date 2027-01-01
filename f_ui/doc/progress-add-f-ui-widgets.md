@@ -61,3 +61,7 @@
 
 - `Modifier.backgroundGradient(colors)` 多色横向线性渐变（少于 2 色抛错）；`ResolvedStyle.gradient`，局部纯色 background 清除渐变；UiApp 以 Brush.linear/GradientStop 绘制；`GradientStyleTest` 通过，f_ui 全量 53/53 通过。
 - 输入控件绘制路径接入 `res.foreground` 局部前景色覆盖。
+
+## 2027-01-01 继续（背景图/裁剪）
+
+- `Modifier.backgroundImage(bitmap)` 与 `Modifier.clip()`：背景图绘制与子节点裁剪；`BoxStyleTest` 通过，f_ui 全量 54/54 通过。
