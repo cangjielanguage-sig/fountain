@@ -24,6 +24,9 @@ try:
     for r in d['results']:
         if not r['ok']:
             print('  FAIL', r['name'], r.get('detail', ''))
+    if d.get('bench'):
+        b = d['bench']
+        print(f"  bench: firstFrame={b.get('firstFrameMs',0):.2f}ms clickMedian={b.get('clickMedianMs',0):.2f}ms clickP95={b.get('clickP95Ms',0):.2f}ms hash={b.get('snapshotHash','')[:16]}...")
     sys.exit(0 if d['failed'] == 0 and d['total'] > 0 else 1)
 except Exception as e:
     print(f"{name}: failed to produce JSON ({e})")

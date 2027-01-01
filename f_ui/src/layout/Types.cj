@@ -327,6 +327,11 @@ public class TextMeasurer {
         this.maxEntries = if (maxEntries < 1) { 1 } else { maxEntries }
     }
 
+    /** 字体注册/重注册后清空度量缓存，迫使下一帧按新字体重新测量。 */
+    public func clearCache(): Unit {
+        this.cache.clear()
+    }
+
     public func measure(text: String, style: TextStyleToken, env: UiEnv, maxWidthPx: Option<Float64>,
         wrap: Bool): TextMeasureResult {
         let maxKey = match (maxWidthPx) {

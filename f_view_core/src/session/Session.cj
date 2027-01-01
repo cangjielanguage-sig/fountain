@@ -176,6 +176,17 @@ public class ViewSession {
         this.engine
     }
 
+    /** 运行中注册/重注册字体并刷新文本布局（成功返回 true；无效字体返回 false）。 */
+    public func registerFont(bytes: Array<Byte>, family: String): Bool {
+        try {
+            let _ = this.engine.register(bytes, family)
+            this.uiApp.refreshTextLayout()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     /** 驱动能力探测：实现了平台剪贴板/输入法服务时返回服务对象。 */
     public func clipboardService(): Option<PlatformClipboard> {
         this.clipboard

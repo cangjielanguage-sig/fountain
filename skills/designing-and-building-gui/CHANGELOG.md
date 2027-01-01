@@ -1,5 +1,11 @@
 # designing-and-building-gui 版本历史
 
+## v1.9.3（2027-01-01）
+
+### wasm 产品化：热字体/剪贴板双向/DOM IME/快照回归与基准
+
+- 运行期字体 `loadFontBytes`（`fview_js_load_font`+`ViewSession.registerFont`+`UiApp.refreshTextLayout`）、navigator 剪贴板双向异步桥与拒绝回退、`demo/index.html` 可见演示页、`browser_app` 34 项（DOM IME/滚轮列表/RGBA 快照 SHA-256/首帧与点击帧基准）；`f_ui` 109/109、`f_view_core` 21/21、WSL/Windows Chrome 34/34。
+
 ## v1.9.2（2027-01-01）
 
 ### wasm 字体加载与剪贴板读取入口

@@ -87,8 +87,11 @@ export async function loadFViewWasm(input, options = {}) {
     announcements: [],
     output: [],
     clipboard: toBytes(options.clipboard),
+    fonts: new Map(),
     hostBufferPtr: 0,
     hostBufferCap: 0,
+    lastClipboardError: null,
+    navigatorClipboardWrites: 0,
     exitCode: null,
     glue: null,
     onPresent: options.onPresent || null,
@@ -134,7 +137,12 @@ export async function loadFViewWasm(input, options = {}) {
       const now = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
       return BigInt(Math.floor(now));
     },
-    fview_js_load_font() { return 0; },
+    fview_js_load_font(familyPtr, familyLen) {
+      const family = readString(familyPtr, familyLen);
+      const bytes = state.fonts.get(family);
+      if (!bytes || bytes.length === 0) return 0;
+      return writeHostBuffer(bytes);
+    },
     fview_js_clip_read() {
       if (!state.clipboard || state.clipboard.length === 0) return 0;
       return writeHostBuffer(state.clipboard);
@@ -143,6 +151,7 @@ export async function loadFViewWasm(input, options = {}) {
       const bytes = new Uint8Array(memory.buffer, Number(ptr), Number(len)).slice();
       state.clipboard = bytes;
       if (options.onClipboardWrite) options.onClipboardWrite(bytes);
+      if (options.syncNavigatorClipboard !== false) writeNavigatorClipboard(bytes);
       return 1;
     },
     fview_js_a11y_update(ptr, len) {
@@ -209,6 +218,46 @@ export async function loadFViewWasm(input, options = {}) {
     state.glue = attachFViewWasm(options.canvas, wrappers, HANDLER);
   }
 
+  function getNavigatorClipboard() {
+    if (options.clipboardBridge) return options.clipboardBridge;
+    try {
+      return (typeof navigator !== "undefined" && navigator.clipboard) ? navigator.clipboard : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function readClipboardFromNavigator() {
+    const nav = getNavigatorClipboard();
+    if (!nav || typeof nav.readText !== "function") {
+      state.lastClipboardError = "navigator.clipboard unavailable";
+      return false;
+    }
+    try {
+      const text = await nav.readText();
+      state.clipboard = textEncoder.encode(String(text ?? ""));
+      state.lastClipboardError = null;
+      return true;
+    } catch (e) {
+      state.lastClipboardError = String(e && e.message || e);
+      return false;
+    }
+  }
+
+  function writeNavigatorClipboard(bytes) {
+    const nav = getNavigatorClipboard();
+    if (!nav || typeof nav.writeText !== "function") return;
+    state.navigatorClipboardWrites++;
+    try {
+      const pending = nav.writeText(textDecoder.decode(bytes));
+      if (pending && typeof pending.catch === "function") {
+        pending.catch((e) => { state.lastClipboardError = String(e && e.message || e); });
+      }
+    } catch (e) {
+      state.lastClipboardError = String(e && e.message || e);
+    }
+  }
+
   function registerFont(family, data) {
     const famBytes = textEncoder.encode(String(family || ""));
     const dataBytes = toBytes(data);
@@ -220,12 +269,47 @@ export async function loadFViewWasm(input, options = {}) {
       new Uint8Array(memory.buffer, famPtr, famBytes.length).set(famBytes);
       dataPtr = Number(raw.malloc(dataBytes.length));
       new Uint8Array(memory.buffer, dataPtr, dataBytes.length).set(dataBytes);
-      return raw.fview_register_font(famPtr, famBytes.length, dataPtr, dataBytes.length);
+      const rc = raw.fview_register_font(famPtr, famBytes.length, dataPtr, dataBytes.length);
+      if (rc) state.fonts.set(String(family), dataBytes);
+      return rc;
     } catch (e) {
       return 0;
     } finally {
       if (famPtr) raw.free(famPtr);
       if (dataPtr) raw.free(dataPtr);
+    }
+  }
+
+  function loadFontFromHost(family) {
+    const famBytes = textEncoder.encode(String(family || ""));
+    if (famBytes.length === 0) return 0;
+    let famPtr = 0;
+    try {
+      famPtr = Number(raw.malloc(famBytes.length));
+      new Uint8Array(memory.buffer, famPtr, famBytes.length).set(famBytes);
+      return raw.fview_load_font(famPtr, famBytes.length);
+    } catch (e) {
+      return 0;
+    } finally {
+      if (famPtr) raw.free(famPtr);
+    }
+  }
+
+  async function loadFontBytesFrom(urlOrBytes, family = "Sans") {
+    try {
+      let bytes;
+      if (typeof urlOrBytes === "string" || urlOrBytes instanceof URL) {
+        const resp = await fetch(urlOrBytes);
+        if (!resp.ok) return 0;
+        bytes = new Uint8Array(await resp.arrayBuffer());
+      } else {
+        bytes = toBytes(urlOrBytes);
+      }
+      if (!bytes || bytes.length === 0) return 0;
+      state.fonts.set(String(family), bytes);
+      return loadFontFromHost(String(family));
+    } catch (e) {
+      return 0;
     }
   }
 
@@ -258,7 +342,10 @@ export async function loadFViewWasm(input, options = {}) {
     focus(focused) { return raw.fview_focus(state.handlerId || HANDLER, focused ? 1 : 0); },
     close() { return raw.fview_close(state.handlerId || HANDLER); },
     registerFont(family, data) { return registerFont(family, data); },
+    loadFont(family) { return loadFontFromHost(family); },
+    loadFontBytes(urlOrBytes, family = "Sans") { return loadFontBytesFrom(urlOrBytes, family); },
     fontCount() { return raw.fview_font_count ? raw.fview_font_count() : 0; },
+    readClipboardFromNavigator() { return readClipboardFromNavigator(); },
     setClipboard(data) {
       state.clipboard = data == null ? null : toBytes(data);
       return true;

@@ -47,14 +47,9 @@ public class JsWasmHost <: WasmHost {
         unsafe { fview_js_now_ms() }
     }
 
-    public func loadFont(family: String): Option<Array<Byte>> {
-        None
-    }
-
-    public func readClipboardBytes(): Option<Array<Byte>> {
+    func readHostBytes(ptr: CPointer<Byte>): Option<Array<Byte>> {
+        if (ptr.isNull()) { return None }
         unsafe {
-            let ptr = fview_js_clip_read()
-            if (ptr.isNull()) { return None }
             var len: Int64 = 0
             for (i in 0..4) {
                 len = len | (Int64(CPointer<Byte>(ptr + i).read()) << (i * 8))
@@ -65,6 +60,22 @@ public class JsWasmHost <: WasmHost {
                 out[i] = CPointer<Byte>(ptr + 4 + i).read()
             }
             Some(out)
+        }
+    }
+
+    public func loadFont(family: String): Option<Array<Byte>> {
+        let famBytes = family.toArray()
+        unsafe {
+            let h = acquireArrayRawData<Byte>(famBytes)
+            let ptr = fview_js_load_font(h.pointer, Int64(famBytes.size))
+            releaseArrayRawData(h)
+            this.readHostBytes(ptr)
+        }
+    }
+
+    public func readClipboardBytes(): Option<Array<Byte>> {
+        unsafe {
+            this.readHostBytes(fview_js_clip_read())
         }
     }
 

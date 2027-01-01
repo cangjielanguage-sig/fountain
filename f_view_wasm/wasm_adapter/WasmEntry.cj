@@ -19,7 +19,7 @@ package fountain::f_view_wasm
 import std.collection.{ArrayList, HashMap}
 import fountain::f_ui.reactive.Signal
 import fountain::f_ui.style.Modifier
-import fountain::f_ui.widgets.{Button, Column, Row, TextField}
+import fountain::f_ui.widgets.{Button, Column, Row, ScrollView, TextField, Widget}
 import fountain::f_gfx.geom.{Color, Vp}
 import fountain::f_view_core.session.ViewSession
 import fountain::f_view_core.platform.WindowMetrics
@@ -27,8 +27,8 @@ import fountain::f_view_core.platform.WindowMetrics
 var gEntrySession: Option<ViewSession> = None
 var gEntryDriver: Option<WasmPlatformDriver> = None
 var gEntryFonts: Option<HashMap<String, Array<Byte>>> = None
-var gEntryWidthVp: Float64 = 200.0
-var gEntryHeightVp: Float64 = 160.0
+var gEntryWidthVp: Float64 = 240.0
+var gEntryHeightVp: Float64 = 260.0
 
 func entryFontMap(): HashMap<String, Array<Byte>> {
     match (gEntryFonts) {
@@ -77,6 +77,12 @@ public func fview_init(widthPx: Int32, heightPx: Int32, dpr: Float64): Int32 {
         let view = { =>
             let active = count.value % 2 == 1
             let swatch = if (active) { Color(0.1, 0.8, 0.2) } else { Color(0.85, 0.15, 0.15) }
+            let rows = ArrayList<Widget>()
+            for (i in 0..8) {
+                let shade = if (i % 2 == 0) { Color(0.25, 0.35, 0.55) } else { Color(0.45, 0.30, 0.50) }
+                rows.add(Row([], key: "row${i}",
+                    modifier: Modifier.empty().size(Vp(224.0), Vp(24.0)).background(shade)))
+            }
             Column([
                 Row([], key: "swatch",
                     modifier: Modifier.empty().size(Vp(64.0), Vp(48.0)).background(swatch)),
@@ -84,7 +90,11 @@ public func fview_init(widthPx: Int32, heightPx: Int32, dpr: Float64): Int32 {
                     onClick: { => count.value = count.value + 1 },
                     modifier: Modifier.empty().size(Vp(160.0), Vp(40.0)).background(Color(0.2, 0.4, 0.9))),
                 TextField(text.value, key: "input", onChange: { s: String => text.value = s },
-                    modifier: Modifier.empty().size(Vp(200.0), Vp(36.0)))
+                    modifier: Modifier.empty().size(Vp(200.0), Vp(36.0))),
+                ScrollView(Column(rows.toArray(), key: "rows",
+                        modifier: Modifier.empty().size(Vp(224.0), Vp(192.0))),
+                    key: "list",
+                    modifier: Modifier.empty().size(Vp(224.0), Vp(80.0)).background(Color(0.15, 0.15, 0.2)))
             ], modifier: Modifier.empty().size(Vp(gEntryWidthVp), Vp(gEntryHeightVp))
                 .padding(Vp(8.0)).background(Color(0.08, 0.08, 0.1)))
         }
@@ -267,7 +277,18 @@ public func fview_close(handlerId: Int32): Int32 {
     }
 }
 
-/** 注册字体字节（需在 fview_init 之前调用；family 为 UTF-8，data 为 TTF 字节）。返回 1 成功。 */
+func entryRegisterFontBytes(family: String, bytes: Array<Byte>): Int32 {
+    if (family.isEmpty() || bytes.size == 0) { return 0 }
+    match (gEntrySession) {
+        case Some(s) =>
+            if (!s.registerFont(bytes, family)) { return 0 }
+        case None => ()
+    }
+    entryFontMap().add(family, bytes.clone())
+    1
+}
+
+/** 注册字体字节（fview_init 前注册在初始化加载；init 后注册立即刷新文本布局）。返回 1 成功。 */
 @C
 public func fview_register_font(familyPtr: CPointer<Byte>, familyLen: Int32,
     dataPtr: CPointer<Byte>, dataLen: Int32): Int32 {
@@ -279,8 +300,22 @@ public func fview_register_font(familyPtr: CPointer<Byte>, familyLen: Int32,
         for (i in 0..n) {
             bytes[i] = unsafe { CPointer<Byte>(dataPtr + i).read() }
         }
-        entryFontMap().add(family, bytes)
-        1
+        entryRegisterFontBytes(family, bytes)
+    } catch (e: Exception) {
+        0
+    }
+}
+
+/** 经宿主回调 env.fview_js_load_font 加载字体并注册/重注册（运行时 loadFont/loadFontBytes 使用）。 */
+@C
+public func fview_load_font(familyPtr: CPointer<Byte>, familyLen: Int32): Int32 {
+    try {
+        let family = entryReadUtf8(familyPtr, familyLen)
+        if (family.isEmpty()) { return 0 }
+        match (JsWasmHost().loadFont(family)) {
+            case Some(bytes) => entryRegisterFontBytes(family, bytes)
+            case None => 0
+        }
     } catch (e: Exception) {
         0
     }

@@ -17,7 +17,7 @@ WebAssembly platform driver (regular package `fountain::f_view_wasm`) implementi
 
 - Native logic tests (WSL): `source /mnt/d/docs/work/cangjie/cangjie.sh && cd f_view_wasm && cjpm test` -> 5/5 passed.
 - cjcj 0.0.9 wasm build (WSL): `source /home/running/cjcj-0.0.9/wasm/cangjie/envsetup.sh`, `CANGJIE_STDX_STATIC_PATH=/home/running/cjcj-0.0.9/stdx-wasm/wasm32_js_cjnative/static/stdx`, `cjpm build --target wasm32-js` -> success; artifact `target/wasm32-js/release/f_view_wasm@fountain/f_view_wasm@fountain.wasm` (requires `[target.wasm32-js.bin-dependencies]` in `cjpm.toml`; `f_gfx` also gained that section to resolve `stdx.compress.zlib`).
-- Automated browser self-test (WSL Chromium 159 + SwiftShader Vulkan, and Windows Chrome 158 (`--enable-unsafe-webgpu`)): `bash js/selftest/run_selftest.sh` -> JS/WebGPU **24/24**, wasm loader **5/5**, wasm application entry **17/17** (see below).
+- Automated browser self-test (WSL Chromium 159 + SwiftShader Vulkan, and Windows Chrome 158 (`--enable-unsafe-webgpu`)): `bash js/selftest/run_selftest.sh` -> JS/WebGPU **24/24**, wasm loader **5/5**, wasm application entry **34/34** (see below).
 - Full wasm application UI now runs automatically: init, first frame canvas pixels, click, ARIA semantics update, IME commit, key input, resize, glue pointer events and shutdown; text glyph rendering still needs font injection (the demo shows backgrounds/control colors without fonts); visible acceptance on target browsers remains for the user.
 - Compatibility observed: Node 18.19 fails loading the current `.wasm` with `WebAssembly.compile(): unknown section code #0x78` (old V8 lacks the tag/exception section emitted by cjcj); Chromium 159 and Windows Chrome 158 instantiate it normally (about 3.5 MB memory after init).
 
@@ -71,7 +71,7 @@ cd f_view_wasm && bash build_wasm.sh
   bash js/selftest/run_selftest.sh
   ```
   The script serves `f_view_wasm` locally and drives Chromium over CDP with `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader`.
-- Coverage (WSL Chromium 159 + SwiftShader **24/24 + 5/5 + 17/17**; Windows Chrome 158 (`--enable-unsafe-webgpu`) **24/24 + 5/5 + 17/17** on the same pages):
+- Coverage (WSL Chromium 159 + SwiftShader **24/24 + 5/5 + 34/34**; Windows Chrome 158 (`--enable-unsafe-webgpu`) **24/24 + 5/5 + 17/17** on the same pages):
   - JS glue: pointer/wheel/key/focus/close events with rAF coalescing, DPR coordinate conversion, `present` into a 2D Canvas, close hook;
   - Accessibility bridge: hidden ARIA tree (role/aria-label/data-bounds), node add/remove, `aria-live` announcement;
   - IME: hidden input compositionstart/update/end and commit/cancel;

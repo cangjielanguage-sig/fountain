@@ -229,6 +229,19 @@ public class UiApp {
         }
     }
 
+    /** 字体注册/重注册后刷新文本测量与绘制缓存（布局与绘制在下一帧重算）。 */
+    public func refreshTextLayout(): Unit {
+        this.measurer.clearCache()
+        match (this.rootOpt) {
+            case Some(r) =>
+                this.invalidateEnvRec(r)
+                this.markLayoutDirty(r)
+            case None => ()
+        }
+        this.needsPaint = true
+        this.requestFrame()
+    }
+
     public func setEnvironment(dpr!: Float64, fontScale!: Float64, safeArea!: Insets,
         reduceTransparency!: Bool, reduceMotion!: Bool): Unit {
         if (dpr <= 0.0 || fontScale <= 0.0) {

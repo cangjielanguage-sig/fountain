@@ -20,6 +20,6 @@
 
 ## 边界
 
-- `fview_js_load_font` 仍返回空：字体经显式 `fview_register_font` 注册（不走 `WasmHost.loadFont`）；字体必须在 `fview_init` 前注册，运行中重注册需重新 `fview_init`。
+- 已由 add-f-view-wasm-productization 补齐：`fview_js_load_font` + `loadFontBytes` 可用，`fview_init` 后注册/重注册即时刷新文本。
 - `fview_wasm_runtime.js` 的剪贴板内容是同步预置的 `setClipboard`/`options.clipboard`；`navigator.clipboard.readText()` 为异步 API，需应用在用户手势中读取后调用 `setClipboard`。
 - 生成字体仅用于测试（无真实字体文件入库）；真实字体渲染需应用注入自己的 TTF。
