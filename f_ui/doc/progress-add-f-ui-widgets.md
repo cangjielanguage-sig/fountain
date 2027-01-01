@@ -49,3 +49,10 @@
 
 - UiApp 增加拖拽浮层预览（paintDragPreview，半透明圆角 payload 标签，不参与布局）与模态限制（存在打开的 Dialog 时禁止拖拽候选与 DropTarget 命中）；f_ui 全量 51/51 通过。
 - OpenSpec 新增 `f-ui/style` 规格（任意颜色/字体、CSS 级表现力、覆盖优先级）与任务 11.1–11.5。
+
+## 2027-01-01 样式与主题扩展（11.1/11.2 初版）
+
+- `Theme.TextStyleToken` 增加 `italic` 字段（并纳入 UiApp 样式比较/签名）。
+- `Style.cj`：`ModifierOpKind` 增加 `Foreground`/`Font`；`Modifier.foreground(color)`、`Modifier.font(family,size,weight,italic,lineHeight,letterSpacing)`；`ModifierOp` 增加字体字段；`resolveStyle` 覆盖顺序改为主题→角色→状态→局部 Modifier（局部背景/前景/字体覆盖状态，修复状态边框宽度保留）；新增 `ColorCodec.parse`（#RGB/#RRGGBB/#RRGGBBAA/命名色，非法抛 `UiException`）。
+- 新增 `StyleColorFontTest` 覆盖十六进制/命名色解析、foreground/font 解析；更新旧样式优先级测试；`f_ui` 全量 52/52 通过。
+- 未完成：任意颜色在各控件/布局实际绘制路径的全面接入（输入控件仍部分使用主题色）、CSS 级表现（渐变/变换/裁剪/文本省略/状态样式扩展等 11.3/11.4/11.5）。

@@ -157,18 +157,17 @@ public class ThemeStyleTest {
         // 局部修饰器覆盖角色基础
         let r0 = resolveStyle(role, local, InteractionFlags(), theme, env)
         @Assert(optColEq(r0.background, yellow))
-        // hover 状态最后叠加覆盖局部
+        // 局部 Modifier 覆盖状态样式（主题→角色→状态→局部）
         let r1 = resolveStyle(role, local, InteractionFlags(hovered: true), theme, env)
-        @Assert(optColEq(r1.background, green))
-        // focus 与 hover 同时：焦点描边 + hover 背景保留
+        @Assert(optColEq(r1.background, yellow))
+        // focus 与 hover 同时：焦点描边生效，但局部背景仍保留
         let r2 = resolveStyle(role, local, InteractionFlags(hovered: true, focused: true), theme, env)
-        @Assert(optColEq(r2.background, green) && optColEq(r2.borderColor, gold) && nearVal(r2.borderWidthPx, 2.0))
-        // press 覆盖 hover
+        @Assert(optColEq(r2.background, yellow) && optColEq(r2.borderColor, gold) && nearVal(r2.borderWidthPx, 2.0))
+        // 局部覆盖优先于 press/disabled 状态
         let r3 = resolveStyle(role, local, InteractionFlags(hovered: true, pressed: true), theme, env)
-        @Assert(optColEq(r3.background, blue))
-        // disabled 优先
+        @Assert(optColEq(r3.background, yellow))
         let r4 = resolveStyle(role, local, InteractionFlags(hovered: true, pressed: true, focused: true, disabled: true), theme, env)
-        @Assert(optColEq(r4.background, gray))
+        @Assert(optColEq(r4.background, yellow) && optColEq(r4.borderColor, gold))
     }
 
     @TestCase
@@ -223,5 +222,32 @@ public class ThemeStyleTest {
             if (d.kind.toString() == "GlassFallback") { hasDiag = true }
         }
         @Assert(hasDiag)
+    }
+}
+
+@Test
+public class StyleColorFontTest {
+    @TestCase
+    public func hexNamedAndForegroundFontOverride(): Unit {
+        let c1 = ColorCodec.parse("#336699")
+        @Assert(nearVal(c1.red, Float64(0x33) / 255.0) && nearVal(c1.blue, Float64(0x99) / 255.0) && nearVal(c1.alpha, 1.0))
+        let c2 = ColorCodec.parse("#f00")
+        @Assert(nearVal(c2.red, 1.0) && nearVal(c2.green, 0.0))
+        let c3 = ColorCodec.parse("#11223380")
+        @Assert(nearVal(c3.alpha, Float64(0x80) / 255.0))
+        let red = ColorCodec.parse("red")
+        @Assert(nearVal(red.red, 1.0) && nearVal(red.green, 0.0))
+        var bad = false
+        try { ColorCodec.parse("#xyz") } catch (e: UiException) { bad = true }
+        @Assert(bad)
+        let env = UiEnv(dpr: 1.0)
+        let theme = Theme.light()
+        let m = Modifier.empty().foreground(red).font(family: "Mono", size: 24.0, weight: 700, italic: true,
+            lineHeight: 32.0, letterSpacing: 1.5)
+        let r = resolveStyle(RoleStyle(), m, InteractionFlags(), theme, env)
+        @Assert(optColEq(r.foreground, red))
+        let f = r.font.getOrThrow()
+        @Assert(f.family == "Mono" && f.fontSizeFp == 24.0 && f.weight == 700 && f.italic && f.lineHeight == 32.0 &&
+            f.letterSpacing == 1.5)
     }
 }

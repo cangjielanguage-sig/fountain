@@ -18,6 +18,7 @@ package fountain::f_ui.style
 import std.collection.ArrayList
 import fountain::f_gfx.geom.{Color, Vp}
 import fountain::f_ui.layout.{Alignment, UiEnv}
+import fountain::f_ui.layout.*
 import fountain::f_ui.theme.*
 
 public enum ModifierPhase {
@@ -46,6 +47,8 @@ public enum ModifierOpKind {
     | Opacity
     | Glass
     | Id
+    | Foreground
+    | Font
 
     public func toString(): String {
         match (this) {
@@ -60,6 +63,8 @@ public enum ModifierOpKind {
             case Opacity => "Opacity"
             case Glass => "Glass"
             case Id => "Id"
+            case Foreground => "Foreground"
+            case Font => "Font"
         }
     }
 }
@@ -72,9 +77,15 @@ public class ModifierOp {
     public let color: Option<Color>
     public let align: Option<Alignment>
     public let text: String
+    public let fontWeight: Int64
+    public let fontItalic: Bool
+    public let lineHeight: Float64
+    public let letterSpacing: Float64
 
     public init(kind: ModifierOpKind, phase: ModifierPhase, vp1!: Float64 = 0.0, vp2!: Float64 = 0.0,
-        color!: Option<Color> = None, align!: Option<Alignment> = None, text!: String = "") {
+        color!: Option<Color> = None, align!: Option<Alignment> = None, text!: String = "",
+        fontWeight!: Int64 = 0, fontItalic!: Bool = false, lineHeight!: Float64 = 0.0,
+        letterSpacing!: Float64 = 0.0) {
         this.kind = kind
         this.phase = phase
         this.vp1 = vp1
@@ -82,6 +93,10 @@ public class ModifierOp {
         this.color = color
         this.align = align
         this.text = text
+        this.fontWeight = fontWeight
+        this.fontItalic = fontItalic
+        this.lineHeight = lineHeight
+        this.letterSpacing = letterSpacing
     }
 }
 
@@ -144,6 +159,16 @@ public class Modifier {
 
     public func opacity(value: Float64): Modifier {
         this.appended(ModifierOp(ModifierOpKind.Opacity, ModifierPhase.Paint, vp1: value))
+    }
+
+    public func foreground(color: Color): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Foreground, ModifierPhase.Paint, color: Some(color)))
+    }
+
+    public func font(family!: String = "", size!: Float64 = 0.0, weight!: Int64 = 0, italic!: Bool = false,
+        lineHeight!: Float64 = 0.0, letterSpacing!: Float64 = 0.0): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Font, ModifierPhase.Paint, text: family, vp1: size,
+            fontWeight: weight, fontItalic: italic, lineHeight: lineHeight, letterSpacing: letterSpacing))
     }
 
     public func glass(): Modifier {
@@ -334,13 +359,19 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
     r.foreground = role.foreground
     r.borderColor = role.borderColor
     var borderWidthVp = optionF(role.borderWidth, 0.0)
+    r.borderWidthPx = borderWidthVp * env.dpr
     r.radiusPx = optionF(role.radius, 0.0) * env.dpr
     r.paddingPx = optionF(role.padding, 0.0) * env.dpr
     r.paddingVp = role.padding
     r.font = role.font
     r.shadow = role.shadow
     r.glass = role.glass
-    // 局部修饰器（后写覆盖前写）
+    // 状态叠加（主题→角色→状态）
+    if (flags.hovered) { applyState(r, role.hover, env) }
+    if (flags.pressed) { applyState(r, role.press, env) }
+    if (flags.focused) { applyState(r, role.focus, env) }
+    if (flags.disabled) { applyState(r, role.disabled, env) }
+    // 局部 Modifier 最后覆盖（后写覆盖前写）
     for (o in modifier.opsSnapshot()) {
         match (o.kind) {
             case Padding =>
@@ -350,6 +381,7 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
             case Border =>
                 r.borderColor = o.color
                 borderWidthVp = o.vp1
+                r.borderWidthPx = o.vp1 * env.dpr
             case BorderRadius => r.radiusPx = o.vp1 * env.dpr
             case Width => r.widthVp = Some(o.vp1)
             case Height => r.heightVp = Some(o.vp1)
@@ -360,14 +392,18 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
             case Opacity => r.opacity = o.vp1
             case Glass => r.glass = Some(theme.glass)
             case Id => r.id = Some(o.text)
+            case Foreground => r.foreground = o.color
+            case Font =>
+                let base = match (r.font) { case Some(f) => f; case None => theme.typography.body }
+                let fam = if (o.text != "") { o.text } else { base.family }
+                let sz = if (o.vp1 > 0.0) { o.vp1 } else { base.fontSizeFp }
+                let wt = if (o.fontWeight > 0) { o.fontWeight } else { base.weight }
+                let lh = if (o.lineHeight > 0.0) { o.lineHeight } else { base.lineHeight }
+                let ls = if (o.letterSpacing != 0.0) { o.letterSpacing } else { base.letterSpacing }
+                r.font = Some(TextStyleToken(fam, sz, weight: wt, letterSpacing: ls, lineHeight: lh,
+                    italic: o.fontItalic || base.italic))
         }
     }
-    r.borderWidthPx = borderWidthVp * env.dpr
-    // 状态叠加（顺序即优先级）
-    if (flags.hovered) { applyState(r, role.hover, env) }
-    if (flags.pressed) { applyState(r, role.press, env) }
-    if (flags.focused) { applyState(r, role.focus, env) }
-    if (flags.disabled) { applyState(r, role.disabled, env) }
     r
 }
 
@@ -386,5 +422,57 @@ func optionF(opt: Option<Float64>, fallback: Float64): Float64 {
     match (opt) {
         case Some(v) => v
         case None => fallback
+    }
+}
+
+/** 十六进制/命名色解析：支持 #RGB/#RRGGBB/#RRGGBBAA 与常见命名色。 */
+public class ColorCodec {
+    public static func parse(text: String): Color {
+
+        let lower = text
+        match (lower) {
+            case "black" => Color(0.0, 0.0, 0.0)
+            case "white" => Color(1.0, 1.0, 1.0)
+            case "red" => Color(1.0, 0.0, 0.0)
+            case "green" => Color(0.0, 0.502, 0.0)
+            case "blue" => Color(0.0, 0.0, 1.0)
+            case "yellow" => Color(1.0, 1.0, 0.0)
+            case "gray" | "grey" => Color(0.502, 0.502, 0.502)
+            case "transparent" => Color(0.0, 0.0, 0.0, alpha: 0.0)
+            case _ => parseHex(text)
+        }
+    }
+
+    static func hexDigit(c: Byte): Int64 {
+        let v = Int64(c)
+        if (v >= 48 && v <= 57) { return v - 48 }
+        if (v >= 97 && v <= 102) { return v - 97 + 10 }
+        if (v >= 65 && v <= 70) { return v - 65 + 10 }
+        throw UiException(InvalidArgument, "非法颜色：${c}")
+    }
+
+    static func parseHex(text: String): Color {
+        if (text.size == 0 || Int64(text[0]) != 35) {
+            throw UiException(InvalidArgument, "非法颜色字面量：${text}")
+        }
+        let hex = text[1..text.size]
+        let bytes = hex.toArray()
+        let n = bytes.size
+        if (n == 3 || n == 4) {
+            let r = hexDigit(bytes[0])
+            let g = hexDigit(bytes[1])
+            let b = hexDigit(bytes[2])
+            let a = if (n == 4) { hexDigit(bytes[3]) } else { 15 }
+            return Color(Float64(r * 17) / 255.0, Float64(g * 17) / 255.0, Float64(b * 17) / 255.0,
+                alpha: Float64(a * 17) / 255.0)
+        }
+        if (n == 6 || n == 8) {
+            let r = hexDigit(bytes[0]) * 16 + hexDigit(bytes[1])
+            let g = hexDigit(bytes[2]) * 16 + hexDigit(bytes[3])
+            let b = hexDigit(bytes[4]) * 16 + hexDigit(bytes[5])
+            let a = if (n == 8) { hexDigit(bytes[6]) * 16 + hexDigit(bytes[7]) } else { 255 }
+            return Color(Float64(r) / 255.0, Float64(g) / 255.0, Float64(b) / 255.0, alpha: Float64(a) / 255.0)
+        }
+        throw UiException(InvalidArgument, "非法颜色字面量：${text}")
     }
 }

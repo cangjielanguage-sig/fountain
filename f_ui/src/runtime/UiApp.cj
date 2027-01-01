@@ -420,7 +420,7 @@ public class UiApp {
             case (None, None) => true
             case (Some(x), Some(y)) =>
                 x.family == y.family && x.fontSizeFp == y.fontSizeFp && x.weight == y.weight &&
-                    x.letterSpacing == y.letterSpacing && x.lineHeight == y.lineHeight
+                    x.letterSpacing == y.letterSpacing && x.lineHeight == y.lineHeight && x.italic == y.italic
             case _ => false
         }
     }
@@ -457,7 +457,7 @@ public class UiApp {
         sb.append(widget.wrap)
         sb.append("|")
         match (widget.textToken) {
-            case Some(t) => sb.append("${t.family},${t.fontSizeFp},${t.weight},${t.letterSpacing},${t.lineHeight}")
+            case Some(t) => sb.append("${t.family},${t.fontSizeFp},${t.weight},${t.letterSpacing},${t.lineHeight},${t.italic}")
             case None => ()
         }
         sb.append("|${widget.gapVp}|${widget.paddingVp}|${widget.columns}|${widget.ratio}|${themeId}|")
