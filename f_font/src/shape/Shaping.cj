@@ -1,0 +1,162 @@
+/*
+Copyright (c) 2027 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+package fountain::f_font.shape
+
+import std.collection.ArrayList
+import fountain::f_font.ttf.*
+import fountain::f_font.font.*
+
+/** 文本样式：`fontSizePx` 为像素字号；`lineHeight` 为行高倍数。 */
+public class TextStyle {
+    public let family: String
+
+    public let fontSizePx: Float64
+    public let weight: Int64
+    public let slant: FontSlant
+    public let letterSpacing: Float64
+    public let lineHeight: Float64
+
+    public init(family: String, fontSizePx: Float64, weight!: Int64 = 400,
+        slant!: FontSlant = FontSlant.Upright, letterSpacing!: Float64 = 0.0, lineHeight!: Float64 = 1.2) {
+        if (fontSizePx <= 0.0) {
+            throw FontException(InvalidArgument, "字号必须为正：${fontSizePx}")
+        }
+        if (letterSpacing < 0.0) {
+            throw FontException(InvalidArgument, "字母间距不能为负：${letterSpacing}")
+        }
+        if (lineHeight <= 0.0) {
+            throw FontException(InvalidArgument, "行高倍数必须为正：${lineHeight}")
+        }
+        if (weight < 1) {
+            throw FontException(InvalidArgument, "字重必须 >= 1：${weight}")
+        }
+        this.family = family
+        this.fontSizePx = fontSizePx
+        this.weight = weight
+        this.slant = slant
+        this.letterSpacing = letterSpacing
+        this.lineHeight = lineHeight
+    }
+}
+
+public class ShapedGlyph {
+    public let fontId: Int64
+    public let glyphId: Int64
+    public let codePoint: Int64
+    public let cluster: Int64
+    public let xAdvance: Float64
+    public let xOffset: Float64
+    public let yOffset: Float64
+    public let missing: Bool
+
+    public init(fontId: Int64, glyphId: Int64, codePoint: Int64, cluster: Int64, xAdvance: Float64,
+        xOffset!: Float64 = 0.0, yOffset!: Float64 = 0.0, missing!: Bool = false) {
+        this.fontId = fontId
+        this.glyphId = glyphId
+        this.codePoint = codePoint
+        this.cluster = cluster
+        this.xAdvance = xAdvance
+        this.xOffset = xOffset
+        this.yOffset = yOffset
+        this.missing = missing
+    }
+
+    public func withCluster(cluster: Int64): ShapedGlyph {
+        ShapedGlyph(this.fontId, this.glyphId, this.codePoint, cluster, this.xAdvance,
+            xOffset: this.xOffset, yOffset: this.yOffset, missing: this.missing)
+    }
+}
+
+public class ShapedText {
+    public let glyphs: Array<ShapedGlyph>
+    public let width: Float64
+    public let ascent: Float64
+    public let descent: Float64
+    public let missingCount: Int64
+
+    public init(glyphs: Array<ShapedGlyph>, width: Float64, ascent: Float64, descent: Float64,
+        missingCount: Int64) {
+        this.glyphs = glyphs
+        this.width = width
+        this.ascent = ascent
+        this.descent = descent
+        this.missingCount = missingCount
+    }
+}
+
+/** 可替换整形器接口；默认实现为 `BasicShaper`，复杂整形（阶段 5.4）实现同一接口。 */
+public interface TextShaper {
+    func shape(text: String, style: TextStyle, registry: FontRegistry): ShapedText
+}
+
+/** 基础水平整形：逐码点映射、同字体 `kern` 字距、字距与字母间距、放置标记。 */
+public class BasicShaper <: TextShaper {
+    public init() {}
+
+    public func shape(text: String, style: TextStyle, registry: FontRegistry): ShapedText {
+        let chain = registry.resolveChain(style.family, weight: style.weight, slant: style.slant)
+        if (chain.size == 0) {
+            throw FontException(InvalidArgument, "未登记字体族：${style.family}")
+        }
+        let runes = text.toRuneArray()
+        let n = runes.size
+        let chosen = Array<FontFace>(n, repeat: chain[0])
+        let gids = Array<Int64>(n, repeat: 0)
+        let missingFlags = Array<Bool>(n, repeat: false)
+        for (i in 0..n) {
+            let cp = Int64(UInt32(runes[i]))
+            var found = false
+            for (f in chain) {
+                match (f.font.glyphIndex(cp)) {
+                    case Some(g) =>
+                        chosen[i] = f
+                        gids[i] = g
+                        found = true
+                        break
+                    case None => ()
+                }
+            }
+            if (!found) {
+                chosen[i] = chain[0]
+                gids[i] = 0
+                missingFlags[i] = true
+            }
+        }
+        let advs = Array<Float64>(n, repeat: 0.0)
+        for (i in 0..n) {
+            let scale = style.fontSizePx / Float64(chosen[i].font.unitsPerEm())
+            advs[i] = chosen[i].font.advanceWidth(gids[i]) * scale + style.letterSpacing
+        }
+        for (i in 1..n) {
+            if (chosen[i - 1].id == chosen[i].id) {
+                let scale = style.fontSizePx / Float64(chosen[i].font.unitsPerEm())
+                advs[i - 1] += chosen[i].font.kern(gids[i - 1], gids[i]) * scale
+            }
+        }
+        let glyphs = ArrayList<ShapedGlyph>()
+        var width = 0.0
+        var missing = 0
+        for (i in 0..n) {
+            let cp = Int64(UInt32(runes[i]))
+            glyphs.add(ShapedGlyph(chosen[i].id, gids[i], cp, Int64(i), advs[i], missing: missingFlags[i]))
+            width += advs[i]
+            if (missingFlags[i]) { missing += 1 }
+        }
+        let metrics = chain[0].font.metrics()
+        let primaryScale = style.fontSizePx / Float64(metrics.unitsPerEm)
+        ShapedText(glyphs.toArray(), width, metrics.ascent * primaryScale, metrics.descent * primaryScale, missing)
+    }
+}

@@ -1,5 +1,13 @@
 # designing-and-building-gui 版本历史
 
+## v1.2.0（2027-01-01）
+
+### 适配 f_font 字体与文本内核
+
+- `references/fountain-gui.md`：里程碑表把 `f_font` 标为已实现并列出能力（TrueType `glyf`/`cmap` 4·12/`hmtx`/`kern`、注册与回退、基础整形、贪心断行与简化 CJK 禁则、解析覆盖率栅格化与缓存、`TextRun` 组装）；新增「文字与字体（f_font）」章节：`TextEngine` 入口、`TextStyle` 与 `fp` 换算、`ParagraphLayout` 驱动尺寸、断行与禁则、回退与缺失字形、字体限制（仅 `glyf`、无 CFF/OTF/TTC/WOFF、无复杂整形/Bidi/竖排、`name` 表不解析）、性能预算与诊断、文本快照验收方法；更新职责边界与后续接入说明。
+- `SKILL.md`：阶段 4 fountain 路线与资源清单加入 `f_font` 文本度量/断行/组装；版本号同步 1.2.0。
+- RED 基线（改造前）：`references/fountain-gui.md` 中 `f_font` 仅列为"后续"占位，无任何 API、文本度量/断行/CJK 禁则、缺失字形或验收指导；GREEN：新增章节后 `f_font` 在里程碑表、职责边界、能力速查与验收路径均有落点，`quick_validate.py` 与 `release_engine.py` 校验通过。
+
 ## v1.1.0（2027-01-01）
 
 ### 适配 fountain（仓颉）GUI 与 f_gfx 渲染内核

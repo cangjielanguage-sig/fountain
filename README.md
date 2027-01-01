@@ -16,7 +16,7 @@
 | 服务通信 | `f_rpc`、`f_mq` / `fmq`、`f_jsonrpc`、`f_mcp`、`f_a2a`、`f_httpclient`、`f_redis` |
 | 存储与数据 | `f_store`（LSM-Tree）、`f_io`、`f_cache`、`f_pool` / `f_dbpool` / `f_dbd` / `fdbm`、`f_hydra`（向量存储）、`f_bloom`、`f_data`（对象复制与JSON和数据检查） |
 | 文档与格式 | `f_xml`、`f_toml`、`f_svg`、`f_qwensvg`、`f_qrcode`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
-| 图形与界面 | `f_gfx`（渲染内核：2D/3D 光栅、液态玻璃、PNG） |
+| 图形与界面 | `f_gfx`（渲染内核：2D/3D 光栅、液态玻璃、PNG）、`f_font`（字体解析、整形、断行、字形栅格化） |
 | 基础能力 | `f_base`、`f_collection`、`f_concurrent`、`f_util`、`f_log`、`f_config`、`f_jit`、`f_rule`、`f_llm` |
 
 ### 30 秒上手
@@ -570,6 +570,12 @@ x86_64 / aarch64 机器码后端执行，并以 `JitFunction.call<T>` 与宿主�
 图形界面库的渲染内核：几何与路径、2D/3D 图元与网格、写时复制的绘制场景、纯仓颉 CPU 光栅器（脏区增量与内容缓存）、液态玻璃原语（CPU 磨砂子集与降级契约）、3D 管线与 PNG 编解码。纯仓颉实现，不写 C/C++，当前只依赖标准库。
 
 **详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_gfx/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_gfx/README.md)
+
+### `fountain::f_font`
+
+字体与文本内核：从内存字节解析 TrueType（`glyf`、`cmap` 4/12、`hmtx`、`kern`）、字体注册与回退链、基础水平整形（`TextShaper` 可替换）、贪心断行与简化 CJK 禁则、解析覆盖率字形栅格化与字节上限缓存，并组装为 `f_gfx` 的 `TextRun` / `TextGlyph`。纯仓颉，只依赖标准库与 `f_gfx`，不读文件系统。
+
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_font/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_font/README.md)
 
 ### `fountain::f_tui`
 
