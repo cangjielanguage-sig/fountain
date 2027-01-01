@@ -1,6 +1,6 @@
 # f_gui_showcase
 
-跨平台（Linux / Windows / wasm）的 `f_ui` 控件总览界面定义：`ShowcaseModel` + `buildShowcase(model, widthVp, heightVp)`。
+跨平台（Linux / Windows / HarmonyOS PC / wasm）的 `f_ui` 控件总览界面定义：`ShowcaseModel` + `buildShowcase(model, widthVp, heightVp)`。
 
 - 覆盖控件：`Text`、`Button`、`TextField`、`TextArea`、`Checkbox`、`Switch`、`Slider`、`Image`、`Canvas`、`Tabs`、`Accordion`、`BladeView`、`Tree`、`List`、`TableView`、`ProgressBar`、`Radio`、`ScrollView` 风格布局、`Dialog`、`Menu`、`Tooltip`、`Stack`、`Row`/`Column`。
 
