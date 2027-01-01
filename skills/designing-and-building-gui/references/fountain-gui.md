@@ -142,3 +142,14 @@
 - 每边圆角：`Modifier.borderRadiusEach(topLeft, topRight, bottomRight, bottomLeft)`、`ResolvedStyle.radius*Px`；背景/渐变/玻璃回退/描边/阴影/背景图裁剪/`clip()` 使用四角路径并按 CSS 规则 clamp；统一 `borderRadius`/状态/半径过渡仍同时写四角。
 - `Animated` 包装：`Animated(target, builder, spec, key)` 以 `TransitionSpec`/`EasingKind` 与 UI 时钟插值并逐帧重建子控件；首帧取目标值，目标变化从当前显示值续接，`reduceMotion`/零时长直达终值，收敛停帧并计入 `isAnimating()`/`UiStats.animationsStarted/Completed`。
 - 验收：`f_ui` 94/94；像素/坐标/时钟/计数断言覆盖上述六项，并保持既有 82 用例回归通过。剩余限制：浮层仍树序、每边圆角不参与 radius 过渡、`Animated` 仅标量插值、自动滚动无惯性、文本仅水平 LTR 逐码点整形。
+
+
+### 完整性扩展（add-gui-completeness）
+
+- 输入：TextField/TextArea 视口滚动（`UiApp.inputScrollOf(path)`，绘制裁剪+光标自动可见）；密码选区按星号布局映射并绘制高亮。
+- 浮层：`Tooltip(target, message, delayMs, key)` 目标包装 + `tooltipOpacityOf(path)` 淡入；`Modifier.zIndex` 稳定排序浮层，多 Dialog/Menu/Tooltip 同开，Esc/模态取最高 z。
+- 拖拽：拖拽自动滚动支持上下左右边缘，按住线性加速（上限 4x）与 0.82 指数惯性；`ScrollController.offsetX/scrollToX`、`UiApp.scrollOffsetX(path)`。
+- 样式：`borderRadiusEachPercent`/`borderRadiusElliptical`（CSS 半径 clamp）与四角逐角过渡；`StyleSheet.parse` + `modifierFor(tag,id,classes,flags)`（选择器/伪类/`--var`/`!important`/常用属性）；`LayoutDirection.Rtl` 镜像 Row/Column/Stack 与文本对齐。
+- 动画：`AnimatedColor`/`AnimatedTransform`/`AnimatedSize`、`Animated(..., spring: Some(SpringSpec))`、`ui-animated-frame-16ms` 基准；`@Widget` 宏（`fountain::f_ui.macros`）。
+- 文本/平台：`Modifier.verticalText()` + `WritingMode.Vertical`；GSUB 连字、简化 Bidi；`PlatformAccessibility` 接口与 `ViewSession` 语义同步（各平台驱动内存实现）；`GpuCommandEncoder` 批次编码。
+- 边界：无 `@media`/`calc()` 等完整 CSS；Bidi/竖排/GSUB 为简化子集；GPU 编码仅保守四边形批次，CPU 仍为唯一光栅后端；无障碍为内存记录接口未接原生 API；HarmonyOS 仍缺 sysroot 未编译。

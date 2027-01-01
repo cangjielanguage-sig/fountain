@@ -16,7 +16,7 @@
 | 服务通信 | `f_rpc`、`f_mq` / `fmq`、`f_jsonrpc`、`f_mcp`、`f_a2a`、`f_httpclient`、`f_redis` |
 | 存储与数据 | `f_store`（LSM-Tree）、`f_io`、`f_cache`、`f_pool` / `f_dbpool` / `f_dbd` / `fdbm`、`f_hydra`（向量存储）、`f_bloom`、`f_data`（对象复制与JSON和数据检查） |
 | 文档与格式 | `f_xml`、`f_toml`、`f_svg`、`f_qwensvg`、`f_qrcode`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
-| 图形与界面 | `f_gfx`（渲染内核：2D/3D 光栅、液态玻璃、PNG）、`f_font`（字体解析、整形、断行、字形栅格化）、`f_ui`（声明式 UI 内核：响应式、布局、主题样式与每边圆角/CSS 级装饰、输入/导航/集合/浮层/拖拽控件、动画运行时与 `Animated`、字形文本选区、IME 与剪贴板服务）、`f_view_core`（平台无关宿主核心：事件归一化、视图会话与按需呈现）、`f_view`（原生七端平台驱动：X11/Win32/Android/HarmonyOS/AppKit/UIKit/WatchKit）、`f_view_wasm`（wasm 平台驱动：WasmHost 宿主、Canvas 上屏与 DOM 事件桥） |
+| 图形与界面 | `f_gfx`（渲染内核：2D/3D 光栅、液态玻璃、PNG）、`f_font`（字体解析、整形、断行、字形栅格化）、`f_ui`（声明式 UI 内核：响应式、RTL 布局、CSS 样式表解析、主题样式与每边圆角/百分比椭圆圆角/CSS 级装饰、输入视口滚动/字形文本选区、导航/集合/浮层栈/拖拽自动滚动、`Animated` 多类型与弹簧、`@Widget` 宏、IME 与剪贴板服务）、`f_view_core`（平台无关宿主核心：事件归一化、视图会话与按需呈现）、`f_view`（原生七端平台驱动：X11/Win32/Android/HarmonyOS/AppKit/UIKit/WatchKit）、`f_view_wasm`（wasm 平台驱动：WasmHost 宿主、Canvas 上屏与 DOM 事件桥） |
 | 基础能力 | `f_base`、`f_collection`、`f_concurrent`、`f_util`、`f_log`、`f_config`、`f_jit`、`f_rule`、`f_llm` |
 
 ### 30 秒上手

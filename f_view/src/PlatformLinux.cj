@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_view
 
 @When[os == "Linux" && env == "gnu"]
+import fountain::f_ui.runtime.SemanticsNode
 import std.collection.ArrayList
 
 @When[os == "Linux" && env == "gnu"]
@@ -420,7 +421,8 @@ func createNativePlatformDriver(options: NativeOptions): PlatformDriver {
 }
 
 @When[os == "Linux" && env == "gnu"]
-public class NativePlatformDriver <: PlatformDriver & PlatformClipboard {
+public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformAccessibility {
+    let accessibilityMem = AccessibilityMemory()
     let options: NativeOptions
     let display: CPointer<Byte>
     let windowId: UIntNative
@@ -549,6 +551,18 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard {
             unsafe { XCloseDisplay(dpy) }
             true
         }
+    }
+
+    public func updateSemantics(nodes: Array<SemanticsNode>): Unit {
+        this.accessibilityMem.updateSemantics(nodes)
+    }
+
+    public func announce(text: String): Unit {
+        this.accessibilityMem.announce(text)
+    }
+
+    public func accessibilityMemory(): AccessibilityMemory {
+        this.accessibilityMem
     }
 
     public func describe(): PlatformInfo {

@@ -24,7 +24,7 @@ import fountain::f_ui.theme.Theme
 import fountain::f_ui.events.{PointerEvent, PointerKind, ImeEvent, ImeKind, WheelEvent}
 import fountain::f_ui.services.{ClipboardService, ImeService}
 import fountain::f_ui.widgets.Widget
-import fountain::f_ui.runtime.{UiApp, UiOptions, FrameResult}
+import fountain::f_ui.runtime.{UiApp, UiOptions, FrameResult, SemanticsNode}
 import fountain::f_view_core.events.*
 import fountain::f_view_core.platform.*
 
@@ -117,6 +117,8 @@ public class ViewSession {
     let options: SessionOptions
     let clipboard: Option<PlatformClipboard>
     let ime: Option<PlatformIme>
+    let accessibility: Option<PlatformAccessibility>
+    var lastSemanticsSig: String = ""
     let queue: InputQueue
     var metrics: WindowMetrics
     var bitmapOpt: Option<Bitmap> = None
@@ -139,8 +141,10 @@ public class ViewSession {
         let hVp = Float64(this.metrics.heightPx) / this.metrics.dpr
         let clipProbe: Option<PlatformClipboard> = this.driver as PlatformClipboard
         let imeProbe: Option<PlatformIme> = this.driver as PlatformIme
+        let a11yProbe: Option<PlatformAccessibility> = this.driver as PlatformAccessibility
         this.clipboard = clipProbe
         this.ime = imeProbe
+        this.accessibility = a11yProbe
         let clipSvc: Option<ClipboardService> = match (clipProbe) {
             case Some(c) => Some(c)
             case None => None
@@ -173,6 +177,48 @@ public class ViewSession {
 
     public func imeService(): Option<PlatformIme> {
         this.ime
+    }
+
+    public func accessibilityService(): Option<PlatformAccessibility> {
+        this.accessibility
+    }
+
+    /** 无障碍播报入口（无服务时安全忽略）。 */
+    public func announce(text: String): Unit {
+        match (this.accessibility) {
+            case Some(a) => a.announce(text)
+            case None => ()
+        }
+    }
+
+    public func syncAccessibility(): Unit {
+        match (this.accessibility) {
+            case Some(a) =>
+                let nodes = this.uiApp.semantics()
+                let sb = StringBuilder()
+                for (n in nodes) {
+                    sb.append(n.id)
+                    sb.append("|")
+                    sb.append(n.role)
+                    sb.append("|")
+                    sb.append(n.label)
+                    sb.append("|")
+                    sb.append(n.value)
+                    sb.append("|")
+                    sb.append("${n.enabled}")
+                    sb.append("|")
+                    sb.append("${n.focused}")
+                    sb.append("|")
+                    sb.append("${n.bounds.x},${n.bounds.y},${n.bounds.width},${n.bounds.height}")
+                    sb.append(";")
+                }
+                let sig = sb.toString()
+                if (sig != this.lastSemanticsSig) {
+                    this.lastSemanticsSig = sig
+                    a.updateSemantics(nodes)
+                }
+            case None => ()
+        }
     }
 
     public func stats(): SessionStats {
@@ -319,6 +365,9 @@ public class ViewSession {
         }
         let paintsBefore = this.uiApp.stats().paints
         let frameRes = this.uiApp.frame()
+        if (frameRes.toString() != "NoWork") {
+            this.syncAccessibility()
+        }
         let paintChanged = this.uiApp.stats().paints > paintsBefore
         let first = this.generation == 0 || this.bitmapOpt.isNone()
         let needPresent = first || paintChanged || metricsChanged || forceRedraw

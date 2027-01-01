@@ -152,6 +152,7 @@ class TtfFontBuilder {
     var capHeight: Int64 = 700
     var longLoca: Bool = true
     var hMetricsCount: Int64 = -1
+    var gsubTable: Array<Byte> = Array<Byte>()
 
     init() {}
 
@@ -253,6 +254,10 @@ class TtfFontBuilder {
         if (this.includeOs2) {
             tables.add("OS/2")
             tableData.add(encodeOs2(this.xHeight, this.capHeight))
+        }
+        if (this.gsubTable.size > 0) {
+            tables.add("GSUB")
+            tableData.add(this.gsubTable)
         }
         let numTables = tables.size
         let headerSize = 12 + numTables * 16

@@ -51,9 +51,12 @@ public class ParagraphLayout {
     public let lineHeightPx: Float64
     public let ascent: Float64
     public let descent: Float64
+    public let writingMode: WritingMode
+    public let baseRtl: Bool
 
     public init(lines: Array<TextLine>, width: Float64, height: Float64, overflow: Bool,
-        missingGlyphs: Int64, fontSizePx: Float64, lineHeightPx: Float64, ascent: Float64, descent: Float64) {
+        missingGlyphs: Int64, fontSizePx: Float64, lineHeightPx: Float64, ascent: Float64, descent: Float64,
+        writingMode!: WritingMode = WritingMode.Horizontal, baseRtl!: Bool = false) {
         this.lines = lines
         this.width = width
         this.height = height
@@ -63,6 +66,8 @@ public class ParagraphLayout {
         this.lineHeightPx = lineHeightPx
         this.ascent = ascent
         this.descent = descent
+        this.writingMode = writingMode
+        this.baseRtl = baseRtl
     }
 }
 
@@ -101,9 +106,24 @@ public class TextLayout {
         }
         let lineHeightPx = style.fontSizePx * style.lineHeight
         if (text.isEmpty()) {
-            return ParagraphLayout(Array<TextLine>(), 0.0, 0.0, false, 0, style.fontSizePx, lineHeightPx, 0.0, 0.0)
+            return ParagraphLayout(Array<TextLine>(), 0.0, 0.0, false, 0, style.fontSizePx, lineHeightPx, 0.0, 0.0,
+                writingMode: style.writingMode)
         }
         let segments = splitSegments(text)
+        var paraBaseRtl = false
+        var paraBaseSet = false
+        for (seg in segments) {
+            if (!paraBaseSet) {
+                let d = segmentBaseRtl(seg)
+                if (d.isSome()) {
+                    paraBaseRtl = d.getOrThrow()
+                    paraBaseSet = true
+                }
+            }
+        }
+        if (style.writingMode.toString() == "Vertical") {
+            return layoutVertical(this.shaper, segments, style, registry, lineHeightPx, paraBaseRtl)
+        }
         let allLines = ArrayList<TextLine>()
         var overflow = false
         var totalMissing = 0
@@ -123,7 +143,8 @@ public class TextLayout {
                 remapped.add(g.withCluster(seg.startCluster + g.cluster))
             }
             let absShaped = ShapedText(remapped.toArray(), shaped.width, shaped.ascent, shaped.descent, shaped.missingCount)
-            let produced = layoutSegment(seg, absShaped, limitGiven, limit, lineHeightPx, ascent, lineCounter)
+            let segRtl = match (segmentBaseRtl(seg)) { case Some(v) => v; case None => paraBaseRtl }
+            let produced = layoutSegment(seg, absShaped, limitGiven, limit, lineHeightPx, ascent, lineCounter, segRtl)
             for (line in produced.lines) {
                 allLines.add(line)
                 lineCounter += 1
@@ -137,7 +158,7 @@ public class TextLayout {
         }
         let height = Float64(allLines.size) * lineHeightPx
         ParagraphLayout(allLines.toArray(), maxW, height, overflow, totalMissing, style.fontSizePx, lineHeightPx,
-            ascent, descent)
+            ascent, descent, writingMode: style.writingMode, baseRtl: paraBaseRtl)
     }
 }
 
@@ -187,17 +208,19 @@ class LineBuildContext {
     let lineHeightPx: Float64
     let ascent: Float64
     let startLineIndex: Int64
+    let baseRtl: Bool
     var emitted = 0
     var overflow = false
 
     init(seg: TextSegment, glyphs: Array<ShapedGlyph>, widths: Array<Float64>, lineHeightPx: Float64,
-        ascent: Float64, startLineIndex: Int64) {
+        ascent: Float64, startLineIndex: Int64, baseRtl!: Bool = false) {
         this.seg = seg
         this.glyphs = glyphs
         this.widths = widths
         this.lineHeightPx = lineHeightPx
         this.ascent = ascent
         this.startLineIndex = startLineIndex
+        this.baseRtl = baseRtl
     }
 
     func emit(start: Int64, end: Int64, width: Float64, hard: Bool): TextLine {
@@ -212,13 +235,14 @@ class LineBuildContext {
         }
         let baselineY = Float64(this.startLineIndex + this.emitted) * this.lineHeightPx + this.ascent
         this.emitted += 1
-        TextLine(lineGlyphs.toArray(), this.seg.startCluster + start, this.seg.startCluster + end, width,
+        let ordered = reorderBidi(lineGlyphs.toArray(), this.baseRtl)
+        TextLine(ordered, this.seg.startCluster + start, this.seg.startCluster + end, width,
             baselineY, hard, missing)
     }
 }
 
 func layoutSegment(seg: TextSegment, shaped: ShapedText, limitGiven: Bool, limit: Float64,
-    lineHeightPx: Float64, ascent: Float64, startLineIndex: Int64): SegmentLines {
+    lineHeightPx: Float64, ascent: Float64, startLineIndex: Int64, baseRtl: Bool): SegmentLines {
     let m = seg.runes.size
     let widths = Array<Float64>(m, repeat: 0.0)
     for (g in shaped.glyphs) {
@@ -227,7 +251,7 @@ func layoutSegment(seg: TextSegment, shaped: ShapedText, limitGiven: Bool, limit
             widths[rel] += g.xAdvance
         }
     }
-    let ctx = LineBuildContext(seg, shaped.glyphs, widths, lineHeightPx, ascent, startLineIndex)
+    let ctx = LineBuildContext(seg, shaped.glyphs, widths, lineHeightPx, ascent, startLineIndex, baseRtl: baseRtl)
     if (m == 0) {
         return SegmentLines([ctx.emit(0, 0, 0.0, false)])
     }
@@ -377,4 +401,115 @@ func canBreakBetween(prev: Int64, next: Int64): Bool {
         return true
     }
     false
+}
+
+
+func isRtlCodePoint(cp: Int64): Bool {
+    (cp >= 0x590 && cp <= 0x5FF) || (cp >= 0x600 && cp <= 0x6FF) ||
+        (cp >= 0x700 && cp <= 0x74F) || (cp >= 0x750 && cp <= 0x77F) ||
+        (cp >= 0xFB1D && cp <= 0xFDFF) || (cp >= 0xFE70 && cp <= 0xFEFF) ||
+        (cp >= 0x10800 && cp <= 0x10FFF) || (cp >= 0x1E800 && cp <= 0x1EFFF)
+}
+
+func isNeutralCodePoint(cp: Int64): Bool {
+    cp == 32 || (cp >= 9 && cp <= 13) || (cp >= 33 && cp <= 47) || (cp >= 58 && cp <= 64) ||
+        (cp >= 91 && cp <= 96) || (cp >= 123 && cp <= 126) || cp == 0x00A0 ||
+        (cp >= 0x2000 && cp <= 0x206F) || (cp >= 0x3000 && cp <= 0x303F)
+}
+
+func segmentBaseRtl(seg: TextSegment): Option<Bool> {
+    for (r in seg.runes) {
+        let cp = Int64(UInt32(r))
+        if (isNeutralCodePoint(cp)) { continue }
+        return Some(isRtlCodePoint(cp))
+    }
+    None
+}
+
+/** 简化 Bidi：按 R/L 强字符分 run，RTL run 反转 glyph 顺序，RTL 基础段落反转 run 顺序。 */
+func reorderBidi(glyphs: Array<ShapedGlyph>, baseRtl: Bool): Array<ShapedGlyph> {
+    if (glyphs.size <= 1) { return glyphs }
+    let dirs = Array<Int64>(glyphs.size, repeat: 0)
+    var prev: Int64 = if (baseRtl) { -1 } else { 1 }
+    for (i in 0..glyphs.size) {
+        let cp = glyphs[i].codePoint
+        if (isNeutralCodePoint(cp)) {
+            dirs[i] = prev
+        } else if (isRtlCodePoint(cp)) {
+            dirs[i] = -1
+            prev = -1
+        } else {
+            dirs[i] = 1
+            prev = 1
+        }
+    }
+    let runs = ArrayList<(Int64, Int64, Int64)>()
+    var start: Int64 = 0
+    while (start < glyphs.size) {
+        let d = dirs[start]
+        var end = start + 1
+        while (end < glyphs.size && dirs[end] == d) { end += 1 }
+        runs.add((d, start, end))
+        start = end
+    }
+    let out = ArrayList<ShapedGlyph>()
+    if (baseRtl) {
+        var ri = runs.size - 1
+        while (ri >= 0) {
+            let r = runs[ri]
+            appendBidiRun(out, glyphs, r[0], r[1], r[2])
+            ri -= 1
+        }
+    } else {
+        for (r in runs) {
+            appendBidiRun(out, glyphs, r[0], r[1], r[2])
+        }
+    }
+    out.toArray()
+}
+
+func appendBidiRun(out: ArrayList<ShapedGlyph>, glyphs: Array<ShapedGlyph>, dir: Int64, start: Int64, end: Int64): Unit {
+    if (dir < 0) {
+        var i = end - 1
+        while (i >= start) {
+            out.add(glyphs[i])
+            i -= 1
+        }
+    } else {
+        for (i in start..end) {
+            out.add(glyphs[i])
+        }
+    }
+}
+
+func layoutVertical(shaper: TextShaper, segments: Array<TextSegment>, style: TextStyle, registry: FontRegistry,
+    lineHeightPx: Float64, baseRtl: Bool): ParagraphLayout {
+    let lines = ArrayList<TextLine>()
+    var maxCount: Int64 = 0
+    var totalMissing: Int64 = 0
+    var asc = 0.0
+    var desc = 0.0
+    var ascSet = false
+    for (seg in segments) {
+        let shaped = shaper.shape(seg.text, style, registry)
+        if (!ascSet) {
+            asc = shaped.ascent
+            desc = shaped.descent
+            ascSet = true
+        }
+        let remapped = ArrayList<ShapedGlyph>()
+        for (g in shaped.glyphs) {
+            remapped.add(g.withCluster(seg.startCluster + g.cluster))
+        }
+        let segRtl = match (segmentBaseRtl(seg)) { case Some(v) => v; case None => baseRtl }
+        let ordered = reorderBidi(remapped.toArray(), segRtl)
+        if (ordered.size > maxCount) { maxCount = ordered.size }
+        totalMissing += shaped.missingCount
+        lines.add(TextLine(ordered, seg.startCluster, seg.startCluster + seg.runes.size, lineHeightPx, 0.0,
+            false, shaped.missingCount))
+    }
+    let width = Float64(lines.size) * lineHeightPx
+    let height = Float64(maxCount) * style.fontSizePx
+    ParagraphLayout(lines.toArray(), width, height, false, totalMissing, style.fontSizePx, lineHeightPx, asc, desc,
+        writingMode: WritingMode.Vertical, baseRtl: baseRtl)
 }

@@ -15,12 +15,38 @@ limitations under the License.
 */
 package fountain::f_ui.widgets
 
-import fountain::f_ui.animation.{EasingKind, TransitionSpec}
+import fountain::f_gfx.geom.Color
+import fountain::f_ui.style.TransformSpec
+import fountain::f_ui.animation.*
 
-/** 声明式插值包装：target 变化时把当前显示值按 spec 缓动到新目标，并用插值调用 builder 重建子控件。 */
+/** 声明式插值包装：target 变化时把当前显示值按 spec 缓动（或按 spring 弹簧）到新目标，并用插值调用 builder 重建子控件。 */
 public func Animated(target: Float64, builder: (Float64) -> Widget,
     spec!: TransitionSpec = TransitionSpec(durationMs: 200, easing: EasingKind.EaseInOut),
-    key!: String = ""): Widget {
+    spring!: Option<SpringSpec> = None, key!: String = ""): Widget {
     Widget(WidgetKind.Animated, key: key, animatedTarget: target, animatedSpec: Some(spec),
-        animatedBuilder: Some(builder))
+        animatedBuilder: Some(builder), animatedMode: "float", animatedSpring: spring)
+}
+
+/** 颜色动画包装：逐通道 RGB(A) 插值。 */
+public func AnimatedColor(target: Color, builder: (Color) -> Widget,
+    spec!: TransitionSpec = TransitionSpec(durationMs: 200, easing: EasingKind.EaseInOut),
+    key!: String = ""): Widget {
+    Widget(WidgetKind.Animated, key: key, animatedSpec: Some(spec), animatedMode: "color",
+        animatedColorTarget: Some(target), animatedColorBuilder: Some(builder))
+}
+
+/** Transform 动画包装：逐分量插值 translate/scale/rotate。 */
+public func AnimatedTransform(target: TransformSpec, builder: (TransformSpec) -> Widget,
+    spec!: TransitionSpec = TransitionSpec(durationMs: 200, easing: EasingKind.EaseInOut),
+    key!: String = ""): Widget {
+    Widget(WidgetKind.Animated, key: key, animatedSpec: Some(spec), animatedMode: "transform",
+        animatedTransformTarget: Some(target), animatedTransformBuilder: Some(builder))
+}
+
+/** 尺寸动画包装：宽高双分量插值。 */
+public func AnimatedSize(targetW: Float64, targetH: Float64, builder: (Float64, Float64) -> Widget,
+    spec!: TransitionSpec = TransitionSpec(durationMs: 200, easing: EasingKind.EaseInOut),
+    key!: String = ""): Widget {
+    Widget(WidgetKind.Animated, key: key, animatedSpec: Some(spec), animatedMode: "size",
+        animatedSizeTargetW: targetW, animatedSizeTargetH: targetH, animatedSizeBuilder: Some(builder))
 }

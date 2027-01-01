@@ -21,6 +21,7 @@ import fountain::f_font.engine.TextEngine
 import fountain::f_gfx.geom.Rect
 import fountain::f_ui.layout.*
 import fountain::f_ui.services.*
+import fountain::f_ui.runtime.SemanticsNode
 import fountain::f_view_core.events.PlatformEvent
 
 public class PlatformInfo {
@@ -29,14 +30,17 @@ public class PlatformInfo {
     public let supportsClipboard: Bool
     public let supportsMultiWindow: Bool
     public let supportsTouch: Bool
+    public let supportsAccessibility: Bool
 
     public init(name!: String = "unknown", supportsIme!: Bool = false, supportsClipboard!: Bool = false,
-        supportsMultiWindow!: Bool = false, supportsTouch!: Bool = false) {
+        supportsMultiWindow!: Bool = false, supportsTouch!: Bool = false,
+        supportsAccessibility!: Bool = true) {
         this.name = name
         this.supportsIme = supportsIme
         this.supportsClipboard = supportsClipboard
         this.supportsMultiWindow = supportsMultiWindow
         this.supportsTouch = supportsTouch
+        this.supportsAccessibility = supportsAccessibility
     }
 }
 
@@ -128,6 +132,30 @@ public interface PlatformIme <: ImeService {
     func stopIme(): Unit
 }
 
+/** 平台无障碍服务：接收语义树快照与播报文本；无原生桥的平台以内存记录实现对齐。 */
+public interface PlatformAccessibility {
+    func updateSemantics(nodes: Array<SemanticsNode>): Unit
+    func announce(text: String): Unit
+}
+
+/** 各平台驱动共享的无障碍内存实现（语义快照计数与播报记录）。 */
+public class AccessibilityMemory {
+    public var lastNodes: Array<SemanticsNode> = Array<SemanticsNode>()
+    public var announcements: ArrayList<String> = ArrayList<String>()
+    public var updateCount: Int64 = 0
+
+    public init() {}
+
+    public func updateSemantics(nodes: Array<SemanticsNode>): Unit {
+        this.lastNodes = nodes
+        this.updateCount += 1
+    }
+
+    public func announce(text: String): Unit {
+        this.announcements.add(text)
+    }
+}
+
 /** 平台驱动切口：各平台（f_view 七端 / f_view_wasm）实现本接口。 */
 public interface PlatformDriver {
     func describe(): PlatformInfo
@@ -142,8 +170,9 @@ public interface PlatformDriver {
 }
 
 /** 测试用假平台驱动：可注入事件、编排度量、记录呈现与唤醒。 */
-public class FakePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme {
+public class FakePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme & PlatformAccessibility {
     let info: PlatformInfo
+    let accessibilityMem = AccessibilityMemory()
     var currentMetrics: WindowMetrics
     let textHook: Option<(TextEngine) -> Unit>
     let events = ArrayList<PlatformEvent>()
@@ -212,6 +241,26 @@ public class FakePlatformDriver <: PlatformDriver & PlatformClipboard & Platform
 
     public func isDisposed(): Bool {
         this.disposed
+    }
+
+    public func updateSemantics(nodes: Array<SemanticsNode>): Unit {
+        this.accessibilityMem.updateSemantics(nodes)
+    }
+
+    public func announce(text: String): Unit {
+        this.accessibilityMem.announce(text)
+    }
+
+    public func lastSemantics(): Array<SemanticsNode> {
+        this.accessibilityMem.lastNodes
+    }
+
+    public func announcements(): Array<String> {
+        this.accessibilityMem.announcements.toArray()
+    }
+
+    public func accessibilityUpdates(): Int64 {
+        this.accessibilityMem.updateCount
     }
 
     public func readBytes(): Option<Array<Byte>> {

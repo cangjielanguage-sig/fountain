@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_view
 
 @When[os == "Linux" && env == "ohos"]
+import fountain::f_ui.runtime.SemanticsNode
 import std.collection.ArrayList
 
 @When[os == "Linux" && env == "ohos"]
@@ -141,7 +142,8 @@ func createNativePlatformDriver(options: NativeOptions): PlatformDriver {
 }
 
 @When[os == "Linux" && env == "ohos"]
-public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme {
+public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme & PlatformAccessibility {
+    let accessibilityMem = AccessibilityMemory()
     let options: NativeOptions
     let bridge = HarmonyEventBridge()
     let origin: MonoTime = MonoTime.now()
@@ -212,6 +214,18 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         this.currentMetrics = WindowMetrics(widthPx: widthPx, heightPx: heightPx, dpr: this.currentMetrics.dpr,
             fontScale: this.currentMetrics.fontScale)
         this.bridge.onMetrics()
+    }
+
+    public func updateSemantics(nodes: Array<SemanticsNode>): Unit {
+        this.accessibilityMem.updateSemantics(nodes)
+    }
+
+    public func announce(text: String): Unit {
+        this.accessibilityMem.announce(text)
+    }
+
+    public func accessibilityMemory(): AccessibilityMemory {
+        this.accessibilityMem
     }
 
     public func describe(): PlatformInfo {

@@ -19,7 +19,7 @@ import std.collection.{ArrayList, HashMap}
 import std.math.*
 import std.time.*
 import fountain::f_gfx.base.Bitmap
-import fountain::f_gfx.geom.{Color, Point2, Rect, Transform2D}
+import fountain::f_gfx.geom.{Color, Path, Point2, Rect, Transform2D}
 import fountain::f_gfx.shapes.roundedRect
 import fountain::f_gfx.raster.Canvas as GfxCanvas
 import fountain::f_gfx.raster.{Brush, GradientStop, CpuRasterizer, DrawCommand, DrawScene, GlassQuality, GlassStyle, RenderStats, Shadow, TextRun}
@@ -150,6 +150,13 @@ public class UiApp {
     var dragConsumedClick: Bool = false
     var dragX: Float64 = 0.0
     var dragY: Float64 = 0.0
+    var dragAutoStartNs: Int64 = 0
+    var dragAutoNodeId: Option<Int64> = None
+    var dragAutoVelX: Float64 = 0.0
+    var dragAutoVelY: Float64 = 0.0
+    var inertiaNodeId: Option<Int64> = None
+    var inertiaVelX: Float64 = 0.0
+    var inertiaVelY: Float64 = 0.0
     let hoveredIds = ArrayList<Int64>()
     var disposed: Bool = false
     var diagnosticsEnabled: Bool
@@ -168,7 +175,7 @@ public class UiApp {
         this.env = UiEnv(dpr: options.dpr, fontScale: options.fontScale,
             viewportWidthVp: options.viewportWidthVp, viewportHeightVp: options.viewportHeightVp,
             safeArea: options.safeArea, reduceTransparency: options.reduceTransparency,
-            reduceMotion: options.reduceMotion)
+            reduceMotion: options.reduceMotion, direction: options.layoutDirection)
         this.limits = options.limits
         this.statsObj = UiStats()
         this.flag = RuntimeFlag()
@@ -240,7 +247,7 @@ public class UiApp {
         }
         this.env = UiEnv(dpr: dpr, fontScale: fontScale, viewportWidthVp: old.viewportWidthVp,
             viewportHeightVp: old.viewportHeightVp, safeArea: safeArea,
-            reduceTransparency: reduceTransparency, reduceMotion: reduceMotion)
+            reduceTransparency: reduceTransparency, reduceMotion: reduceMotion, direction: old.direction)
         match (this.rootOpt) {
             case Some(r) =>
                 this.invalidateEnvRec(r)
@@ -305,7 +312,11 @@ public class UiApp {
     public func isAnimating(): Bool {
         for ((_, n) in this.aliveNodes) {
             if (n.animations.size > 0) { return true }
-            if (n.kind.toString() == "Animated" && n.animActive) { return true }
+            let isAnimated = match (n.kind) {
+                case Animated => true
+                case _ => false
+            }
+            if (isAnimated && n.animActive) { return true }
         }
         false
     }
@@ -317,12 +328,17 @@ public class UiApp {
             this.needsPaint = true
         }
         if (node.animations.size > 0 || node.animOpacity.isSome() || node.animBackground.isSome() ||
-            node.animBorderColor.isSome() || node.animRadiusPx.isSome()) {
+            node.animBorderColor.isSome() || node.animRadiusPx.isSome() || node.animRadiusTl.isSome() ||
+            node.animRadiusTr.isSome() || node.animRadiusBr.isSome() || node.animRadiusBl.isSome()) {
             node.animations.clear()
             node.animOpacity = None
             node.animBackground = None
             node.animBorderColor = None
             node.animRadiusPx = None
+            node.animRadiusTl = None
+            node.animRadiusTr = None
+            node.animRadiusBr = None
+            node.animRadiusBl = None
             this.needsPaint = true
         }
     }
@@ -332,9 +348,34 @@ public class UiApp {
         let list = ArrayList<Node>()
         for ((_, n) in this.aliveNodes) {
             if (n.kind.toString() == "Animated") {
-                n.animCurrent = n.widget.animatedTarget
-                n.animTo = n.animCurrent
+                let m = n.widget.animatedMode
+                if (m == "color") {
+                    match (n.widget.animatedColorTarget) {
+                        case Some(c) => n.animColorCurrent = c; n.animColorFrom = c; n.animColorTo = c
+                        case None => ()
+                    }
+                } else if (m == "transform") {
+                    match (n.widget.animatedTransformTarget) {
+                        case Some(t) =>
+                            n.animTransformCurrent = t
+                            n.animTransformFrom = t
+                            n.animTransformTo = t
+                        case None => ()
+                    }
+                } else if (m == "size") {
+                    n.animSizeCurrentW = n.widget.animatedSizeTargetW
+                    n.animSizeCurrentH = n.widget.animatedSizeTargetH
+                    n.animSizeFromW = n.animSizeCurrentW
+                    n.animSizeFromH = n.animSizeCurrentH
+                    n.animSizeToW = n.animSizeCurrentW
+                    n.animSizeToH = n.animSizeCurrentH
+                } else {
+                    n.animCurrent = n.widget.animatedTarget
+                    n.animTo = n.animCurrent
+                    n.animFrom = n.animTo
+                }
                 n.animActive = false
+                n.animVelocity = 0.0
                 list.add(n)
             }
         }
@@ -439,11 +480,35 @@ public class UiApp {
                 }
             case _ => ()
         }
-        if (oldRes.radiusPx != newRes.radiusPx) {
-            node.animRadiusPx = Some(oldRes.radiusPx)
-            this.replaceTrack(node, AnimTrack("radius", fromF: oldRes.radiusPx, toF: newRes.radiusPx,
-                startNs: now, durationNs: durNs, easing: spec.easing))
-            started = true
+        let oldUniform = oldRes.radiusTopLeftPx == oldRes.radiusTopRightPx &&
+            oldRes.radiusTopLeftPx == oldRes.radiusBottomRightPx && oldRes.radiusTopLeftPx == oldRes.radiusBottomLeftPx
+        let newUniform = newRes.radiusTopLeftPx == newRes.radiusTopRightPx &&
+            newRes.radiusTopLeftPx == newRes.radiusBottomRightPx && newRes.radiusTopLeftPx == newRes.radiusBottomLeftPx
+        if (!oldRes.radiusPercent && !newRes.radiusPercent && oldUniform && newUniform) {
+            if (oldRes.radiusPx != newRes.radiusPx) {
+                node.animRadiusPx = Some(oldRes.radiusPx)
+                this.replaceTrack(node, AnimTrack("radius", fromF: oldRes.radiusPx, toF: newRes.radiusPx,
+                    startNs: now, durationNs: durNs, easing: spec.easing))
+                started = true
+            }
+        } else if (!oldRes.radiusPercent && !newRes.radiusPercent) {
+            let pairs = [(oldRes.radiusTopLeftPx, newRes.radiusTopLeftPx, "radiusTL"),
+                (oldRes.radiusTopRightPx, newRes.radiusTopRightPx, "radiusTR"),
+                (oldRes.radiusBottomRightPx, newRes.radiusBottomRightPx, "radiusBR"),
+                (oldRes.radiusBottomLeftPx, newRes.radiusBottomLeftPx, "radiusBL")]
+            for (p in pairs) {
+                if (p[0] != p[1]) {
+                    match (p[2]) {
+                        case "radiusTL" => node.animRadiusTl = Some(p[0])
+                        case "radiusTR" => node.animRadiusTr = Some(p[0])
+                        case "radiusBR" => node.animRadiusBr = Some(p[0])
+                        case _ => node.animRadiusBl = Some(p[0])
+                    }
+                    this.replaceTrack(node, AnimTrack(p[2], fromF: p[0], toF: p[1], startNs: now,
+                        durationNs: durNs, easing: spec.easing))
+                    started = true
+                }
+            }
         }
         if (started) {
             if (this.diagnosticsEnabled) { this.statsObj.animationsStarted += 1 }
@@ -457,26 +522,64 @@ public class UiApp {
         var changed = false
         let animNodes = ArrayList<Node>()
         for ((_, n) in this.aliveNodes) {
-            if (n.kind.toString() == "Animated" && n.animActive) {
-                if (this.env.reduceMotion || n.animDurNs <= 0) {
-                    n.animCurrent = n.animTo
-                    n.animActive = false
-                    if (this.diagnosticsEnabled) { this.statsObj.animationsCompleted += 1 }
-                    changed = true
-                    animNodes.add(n)
+            let isAnimated = match (n.kind) {
+                case Animated => true
+                case _ => false
+            }
+            if (isAnimated && n.animActive) {
+                changed = true
+                animNodes.add(n)
+                let mode = n.widget.animatedMode
+                var done = false
+                if (this.env.reduceMotion) {
+                    this.snapAnimatedNode(n)
+                    done = true
+                } else if (mode == "float" && n.animSpringStiffness > 0.0) {
+                    let dtNs = max(0, now - n.animLastTickNs)
+                    n.animLastTickNs = now
+                    let dt = min(0.05, Float64(dtNs) / 1_000_000_000.0)
+                    let steps = max(1, Int64(ceil(dt / 0.004)))
+                    let h = dt / Float64(steps)
+                    let k = n.animSpringStiffness
+                    let c = n.animSpringDamping
+                    for (_ in 0..steps) {
+                        let acc = -k * (n.animCurrent - n.animTo) - c * n.animVelocity
+                        n.animVelocity += acc * h
+                        n.animCurrent += n.animVelocity * h
+                    }
+                    if (abs(n.animCurrent - n.animTo) < 0.05 && abs(n.animVelocity) < 0.5) {
+                        n.animCurrent = n.animTo
+                        n.animVelocity = 0.0
+                        done = true
+                    }
+                } else if (n.animDurNs <= 0) {
+                    this.snapAnimatedNode(n)
+                    done = true
                 } else {
                     let elapsed = now - n.animStartNs
                     let raw = clamp01(Float64(elapsed) / Float64(n.animDurNs))
                     let eased = applyEasing(n.animEasing, raw)
-                    n.animCurrent = if (raw >= 1.0) { n.animTo } else { lerpFloat(n.animFrom, n.animTo, eased) }
-                    changed = true
-                    animNodes.add(n)
                     if (raw >= 1.0) {
-                        n.animActive = false
-                        if (this.diagnosticsEnabled) { this.statsObj.animationsCompleted += 1 }
+                        this.snapAnimatedNode(n)
+                        done = true
                     } else {
-                        anyActive = true
+                        if (mode == "color") {
+                            n.animColorCurrent = lerpColor(n.animColorFrom, n.animColorTo, eased)
+                        } else if (mode == "transform") {
+                            n.animTransformCurrent = lerpTransform(n.animTransformFrom, n.animTransformTo, eased)
+                        } else if (mode == "size") {
+                            n.animSizeCurrentW = lerpFloat(n.animSizeFromW, n.animSizeToW, eased)
+                            n.animSizeCurrentH = lerpFloat(n.animSizeFromH, n.animSizeToH, eased)
+                        } else {
+                            n.animCurrent = lerpFloat(n.animFrom, n.animTo, eased)
+                        }
                     }
+                }
+                if (done) {
+                    n.animActive = false
+                    if (this.diagnosticsEnabled) { this.statsObj.animationsCompleted += 1 }
+                } else {
+                    anyActive = true
                 }
             }
             if (n.animations.size == 0) { continue }
@@ -494,6 +597,10 @@ public class UiApp {
                     match (t.kind) {
                         case "opacity" => n.animOpacity = None
                         case "radius" => n.animRadiusPx = None
+                        case "radiusTL" => n.animRadiusTl = None
+                        case "radiusTR" => n.animRadiusTr = None
+                        case "radiusBR" => n.animRadiusBr = None
+                        case "radiusBL" => n.animRadiusBl = None
                         case "background" => n.animBackground = None
                         case "borderColor" => n.animBorderColor = None
                         case _ => ()
@@ -503,6 +610,10 @@ public class UiApp {
                     match (t.kind) {
                         case "opacity" => n.animOpacity = Some(lerpFloat(t.fromF, t.toF, eased))
                         case "radius" => n.animRadiusPx = Some(lerpFloat(t.fromF, t.toF, eased))
+                        case "radiusTL" => n.animRadiusTl = Some(lerpFloat(t.fromF, t.toF, eased))
+                        case "radiusTR" => n.animRadiusTr = Some(lerpFloat(t.fromF, t.toF, eased))
+                        case "radiusBR" => n.animRadiusBr = Some(lerpFloat(t.fromF, t.toF, eased))
+                        case "radiusBL" => n.animRadiusBl = Some(lerpFloat(t.fromF, t.toF, eased))
                         case "background" => n.animBackground = Some(lerpColor(t.fromColor, t.toColor, eased))
                         case "borderColor" => n.animBorderColor = Some(lerpColor(t.fromColor, t.toColor, eased))
                         case _ => ()
@@ -522,28 +633,104 @@ public class UiApp {
         anyActive
     }
 
-    /** 目标变化：从当前显示值按新 spec 启动插值（reduceMotion/零时长直接到终值）。 */
+    func snapAnimatedNode(node: Node): Unit {
+        let mode = node.widget.animatedMode
+        if (mode == "color") {
+            node.animColorCurrent = node.animColorTo
+        } else if (mode == "transform") {
+            node.animTransformCurrent = node.animTransformTo
+        } else if (mode == "size") {
+            node.animSizeCurrentW = node.animSizeToW
+            node.animSizeCurrentH = node.animSizeToH
+        } else {
+            node.animCurrent = node.animTo
+        }
+    }
+
+    /** 目标变化：按动画模式从当前显示值启动线性/弹簧插值（reduceMotion/零时长直接到终值）。 */
     func applyAnimatedTarget(node: Node, oldWidget: Widget, widget: Widget): Unit {
-        let oldTarget = oldWidget.animatedTarget
-        let newTarget = widget.animatedTarget
         let oldIsAnimated = oldWidget.kind.toString() == "Animated"
-        if (oldIsAnimated && oldTarget == newTarget) {
-            node.animTo = newTarget
-            return
+        let mode = widget.animatedMode
+        if (mode != node.animMode) {
+            node.animMode = mode
+            node.animActive = false
         }
         let spec = match (widget.animatedSpec) {
             case Some(sp) => sp
             case None => TransitionSpec()
         }
-        node.animTo = newTarget
-        if (this.env.reduceMotion || spec.durationMs <= 0) {
-            node.animCurrent = newTarget
-            node.animActive = false
-            node.animFrom = newTarget
-            return
+        var changed = false
+        if (mode == "color") {
+            let newC = match (widget.animatedColorTarget) { case Some(c) => c; case None => node.animColorCurrent }
+            let oldC = match (oldWidget.animatedColorTarget) { case Some(c) => c; case None => newC }
+            changed = !oldIsAnimated || !sameAnimColor(oldC, newC)
+            node.animColorTo = newC
+            if (!changed) { return }
+            if (this.env.reduceMotion || spec.durationMs <= 0) {
+                node.animColorCurrent = newC
+                node.animColorFrom = newC
+                node.animActive = false
+                return
+            }
+            node.animColorFrom = node.animColorCurrent
+        } else if (mode == "transform") {
+            let newT = match (widget.animatedTransformTarget) { case Some(t) => t; case None => node.animTransformCurrent }
+            let oldT = match (oldWidget.animatedTransformTarget) { case Some(t) => t; case None => newT }
+            changed = !oldIsAnimated || !sameTransform(oldT, newT)
+            node.animTransformTo = newT
+            if (!changed) { return }
+            if (this.env.reduceMotion || spec.durationMs <= 0) {
+                node.animTransformCurrent = newT
+                node.animTransformFrom = newT
+                node.animActive = false
+                return
+            }
+            node.animTransformFrom = node.animTransformCurrent
+        } else if (mode == "size") {
+            let nw = widget.animatedSizeTargetW
+            let nh = widget.animatedSizeTargetH
+            let ow = oldWidget.animatedSizeTargetW
+            let oh = oldWidget.animatedSizeTargetH
+            changed = !oldIsAnimated || ow != nw || oh != nh
+            node.animSizeToW = nw
+            node.animSizeToH = nh
+            if (!changed) { return }
+            if (this.env.reduceMotion || spec.durationMs <= 0) {
+                node.animSizeCurrentW = nw
+                node.animSizeCurrentH = nh
+                node.animSizeFromW = nw
+                node.animSizeFromH = nh
+                node.animActive = false
+                return
+            }
+            node.animSizeFromW = node.animSizeCurrentW
+            node.animSizeFromH = node.animSizeCurrentH
+        } else {
+            let newTarget = widget.animatedTarget
+            let oldTarget = oldWidget.animatedTarget
+            changed = !oldIsAnimated || oldTarget != newTarget
+            node.animTo = newTarget
+            if (!changed) { return }
+            match (widget.animatedSpring) {
+                case Some(sp) =>
+                    node.animSpringStiffness = sp.stiffness
+                    node.animSpringDamping = sp.damping
+                case None =>
+                    node.animSpringStiffness = 0.0
+                    node.animSpringDamping = 0.0
+            }
+            if (this.env.reduceMotion || (node.animSpringStiffness <= 0.0 && spec.durationMs <= 0)) {
+                node.animCurrent = newTarget
+                node.animActive = false
+                node.animFrom = newTarget
+                node.animVelocity = 0.0
+                return
+            }
+            node.animFrom = node.animCurrent
+            node.animVelocity = 0.0
         }
-        node.animFrom = node.animCurrent
         node.animStartNs = this.nowNs()
+        node.animLastTickNs = node.animStartNs
         node.animDurNs = spec.durationMs * 1_000_000
         node.animEasing = spec.easing
         node.animActive = true
@@ -593,12 +780,13 @@ public class UiApp {
         let animActive = this.tickAnimations()
         let tooltipPending = this.tickTooltips()
         let dragScrolled = this.tickDragAutoScroll()
+        let inertiaMoved = this.tickDragInertia()
         let initial = this.rootOpt.isNone()
         if (this.diagnosticsEnabled) {
             this.statsObj.frameIndex += 1
         }
         if (!initial && !this.flag.needsFrame && !this.rootNeedsLayout() && !this.needsPaint && !animActive &&
-            !tooltipPending && !dragScrolled) {
+            !tooltipPending && !dragScrolled && !inertiaMoved) {
             return if (didWork) { FrameResult.Updated } else { FrameResult.NoWork }
         }
         let buildStart = this.nowNs()
@@ -718,6 +906,23 @@ public class UiApp {
 
     func childWidgetsFor(node: Node, widget: Widget): Array<Widget> {
         if (widget.kind.toString() == "Animated") {
+            let mode = widget.animatedMode
+            if (mode == "color") {
+                match (widget.animatedColorBuilder) {
+                    case Some(builder) => return [builder(node.animColorCurrent)]
+                    case None => return Array<Widget>()
+                }
+            } else if (mode == "transform") {
+                match (widget.animatedTransformBuilder) {
+                    case Some(builder) => return [builder(node.animTransformCurrent)]
+                    case None => return Array<Widget>()
+                }
+            } else if (mode == "size") {
+                match (widget.animatedSizeBuilder) {
+                    case Some(builder) => return [builder(node.animSizeCurrentW, node.animSizeCurrentH)]
+                    case None => return Array<Widget>()
+                }
+            }
             match (widget.animatedBuilder) {
                 case Some(builder) => return [builder(node.animCurrent)]
                 case None => return Array<Widget>()
@@ -774,9 +979,30 @@ public class UiApp {
             this.statsObj.nodesCreated += 1
         }
         if (widget.kind.toString() == "Animated") {
-            node.animCurrent = widget.animatedTarget
-            node.animFrom = widget.animatedTarget
-            node.animTo = widget.animatedTarget
+            node.animMode = widget.animatedMode
+            let mode = widget.animatedMode
+            if (mode == "color") {
+                let c = match (widget.animatedColorTarget) { case Some(v) => v; case None => Color(0.0, 0.0, 0.0) }
+                node.animColorCurrent = c
+                node.animColorFrom = c
+                node.animColorTo = c
+            } else if (mode == "transform") {
+                let t = match (widget.animatedTransformTarget) { case Some(v) => v; case None => TransformSpec() }
+                node.animTransformCurrent = t
+                node.animTransformFrom = t
+                node.animTransformTo = t
+            } else if (mode == "size") {
+                node.animSizeCurrentW = widget.animatedSizeTargetW
+                node.animSizeCurrentH = widget.animatedSizeTargetH
+                node.animSizeFromW = node.animSizeCurrentW
+                node.animSizeFromH = node.animSizeCurrentH
+                node.animSizeToW = node.animSizeCurrentW
+                node.animSizeToH = node.animSizeCurrentH
+            } else {
+                node.animCurrent = widget.animatedTarget
+                node.animFrom = widget.animatedTarget
+                node.animTo = widget.animatedTarget
+            }
             node.animActive = false
         }
         let cws = this.childWidgetsFor(node, widget)
@@ -1048,6 +1274,10 @@ public class UiApp {
         node.animBackground = None
         node.animBorderColor = None
         node.animRadiusPx = None
+        node.animRadiusTl = None
+        node.animRadiusTr = None
+        node.animRadiusBr = None
+        node.animRadiusBl = None
         this.aliveNodes.remove(node.id)
         if (this.diagnosticsEnabled) {
             this.statsObj.nodesDisposed += 1
@@ -1102,6 +1332,26 @@ public class UiApp {
                 res.radiusTopRightPx = v
                 res.radiusBottomRightPx = v
                 res.radiusBottomLeftPx = v
+                res.radiusTopLeftYPx = v
+                res.radiusTopRightYPx = v
+                res.radiusBottomRightYPx = v
+                res.radiusBottomLeftYPx = v
+            case None => ()
+        }
+        match (node.animRadiusTl) {
+            case Some(v) => res.radiusTopLeftPx = v; res.radiusTopLeftYPx = v
+            case None => ()
+        }
+        match (node.animRadiusTr) {
+            case Some(v) => res.radiusTopRightPx = v; res.radiusTopRightYPx = v
+            case None => ()
+        }
+        match (node.animRadiusBr) {
+            case Some(v) => res.radiusBottomRightPx = v; res.radiusBottomRightYPx = v
+            case None => ()
+        }
+        match (node.animRadiusBl) {
+            case Some(v) => res.radiusBottomLeftPx = v; res.radiusBottomLeftYPx = v
             case None => ()
         }
         res
@@ -1120,37 +1370,53 @@ public class UiApp {
             .then(Transform2D.translate(ax + cx + dx, ay + cy + dy))
     }
 
-    func cornerRadiiOf(res: ResolvedStyle): (Float64, Float64, Float64, Float64) {
-        (res.radiusTopLeftPx, res.radiusTopRightPx, res.radiusBottomRightPx, res.radiusBottomLeftPx)
+    /** 解析四角半径为像素椭圆半径（百分比按 rect 宽高解析）。 */
+    func cornerRadiiOf(res: ResolvedStyle, w: Float64, h: Float64): Radii8 {
+        if (res.radiusPercent) {
+            let tl = res.radiusTopLeftPercent * w / 100.0
+            let tr = res.radiusTopRightPercent * w / 100.0
+            let br = res.radiusBottomRightPercent * w / 100.0
+            let bl = res.radiusBottomLeftPercent * w / 100.0
+            return Radii8(tl, res.radiusTopLeftPercent * h / 100.0, tr, res.radiusTopRightPercent * h / 100.0,
+                br, res.radiusBottomRightPercent * h / 100.0, bl, res.radiusBottomLeftPercent * h / 100.0)
+        }
+        Radii8(res.radiusTopLeftPx, res.radiusTopLeftYPx, res.radiusTopRightPx, res.radiusTopRightYPx,
+            res.radiusBottomRightPx, res.radiusBottomRightYPx, res.radiusBottomLeftPx, res.radiusBottomLeftYPx)
     }
 
-    func cornersAreZero(tl: Float64, tr: Float64, br: Float64, bl: Float64): Bool {
-        tl <= 0.0 && tr <= 0.0 && br <= 0.0 && bl <= 0.0
+    func radiiAreZero(r: Radii8): Bool {
+        r.isZero()
     }
 
-    func cornersAreUniform(tl: Float64, tr: Float64, br: Float64, bl: Float64): Bool {
-        abs(tl - tr) < 1e-9 && abs(tl - br) < 1e-9 && abs(tl - bl) < 1e-9
+    func radiiAreUniform(r: Radii8): Bool {
+        r.isUniform()
     }
 
-    /** 按四角半径填充：零圆角走 fillRect，统一圆角走 fillRoundedRect，否则走路径。 */
-    func fillShapeWithCorners(canvas: GfxCanvas, rect: Rect, tl: Float64, tr: Float64, br: Float64,
-        bl: Float64, brush: Brush): Unit {
-        if (this.cornersAreZero(tl, tr, br, bl)) {
-            canvas.fillRect(rect, brush)
-        } else if (this.cornersAreUniform(tl, tr, br, bl)) {
-            canvas.fillRoundedRect(rect, tl, brush)
+    func pathForRadii(rect: Rect, r: Radii8): Path {
+        if (r.isUniform()) {
+            roundedRect(rect.x, rect.y, rect.width, rect.height, r.tlX)
         } else {
-            canvas.fillPath(roundedRectPathEach(rect, tl, tr, br, bl), brush)
+            roundedRectPathEachEllipse(rect, r.tlX, r.tlY, r.trX, r.trY, r.brX, r.brY, r.blX, r.blY)
         }
     }
 
-    func strokeShapeWithCorners(canvas: GfxCanvas, rect: Rect, tl: Float64, tr: Float64, br: Float64,
-        bl: Float64, color: Color, width: Float64): Unit {
-        let path = if (this.cornersAreZero(tl, tr, br, bl) || this.cornersAreUniform(tl, tr, br, bl)) {
-            let rad = if (this.cornersAreZero(tl, tr, br, bl)) { 0.0 } else { tl }
-            roundedRect(rect.x, rect.y, rect.width, rect.height, rad)
+    /** 按四角/椭圆半径填充：零圆角 fillRect，统一圆角 fillRoundedRect，否则路径。 */
+    func fillShapeWithRadii(canvas: GfxCanvas, rect: Rect, r: Radii8, brush: Brush): Unit {
+        if (r.isZero()) {
+            canvas.fillRect(rect, brush)
+        } else if (r.isUniform()) {
+            canvas.fillRoundedRect(rect, r.tlX, brush)
         } else {
-            roundedRectPathEach(rect, tl, tr, br, bl)
+            canvas.fillPath(roundedRectPathEachEllipse(rect, r.tlX, r.tlY, r.trX, r.trY, r.brX, r.brY,
+                r.blX, r.blY), brush)
+        }
+    }
+
+    func strokeShapeWithRadii(canvas: GfxCanvas, rect: Rect, r: Radii8, color: Color, width: Float64): Unit {
+        let path = if (r.isZero() || r.isUniform()) {
+            roundedRect(rect.x, rect.y, rect.width, rect.height, if (r.isZero()) { 0.0 } else { r.tlX })
+        } else {
+            roundedRectPathEachEllipse(rect, r.tlX, r.tlY, r.trX, r.trY, r.brX, r.brY, r.blX, r.blY)
         }
         canvas.strokePath(path, Brush.solid(color), width: width)
     }
@@ -1210,7 +1476,7 @@ public class UiApp {
     // ---------------- Layout ----------------
 
     func textStyleFor(node: Node, res: ResolvedStyle): TextStyleToken {
-        match (node.widget.textToken) {
+        let base = match (node.widget.textToken) {
             case Some(t) => t
             case None =>
                 match (res.font) {
@@ -1218,6 +1484,11 @@ public class UiApp {
                     case None => node.theme.typography.body
                 }
         }
+        if (res.verticalText && !base.vertical) {
+            return TextStyleToken(base.family, base.fontSizeFp, weight: base.weight,
+                letterSpacing: base.letterSpacing, lineHeight: base.lineHeight, italic: base.italic, vertical: true)
+        }
+        base
     }
 
     func measureTextNode(node: Node, c: Constraints, padL: Float64, padR: Float64, padT: Float64,
@@ -1601,6 +1872,7 @@ public class UiApp {
         for (i in 0..n) {
             let fs = this.measureNode(node.children[i], childConstraints[i])
             let align = node.widget.alignItems.toString()
+            let rtl = this.env.direction.toString() == "Rtl"
             if (horizontal) {
                 childX[i] = cursor + mL[i]
                 let fh = fs.height
@@ -1610,6 +1882,9 @@ public class UiApp {
                     childY[i] = padT + contentCross - fh - mB[i]
                 } else {
                     childY[i] = padT + mT[i]
+                }
+                if (rtl) {
+                    childX[i] = padL + contentMain - (childX[i] - padL) - fs.width
                 }
                 cursor += finalMain[i] + mL[i] + mR[i] + gap + extraGap
             } else {
@@ -1621,6 +1896,9 @@ public class UiApp {
                     childX[i] = padL + contentCross - fw - mR[i]
                 } else {
                     childX[i] = padL + mL[i]
+                }
+                if (rtl) {
+                    childX[i] = padL + contentCross - (childX[i] - padL) - fw
                 }
                 cursor += finalMain[i] + mT[i] + mB[i] + gap + extraGap
             }
@@ -1688,7 +1966,9 @@ public class UiApp {
             case Animated => this.arrangeSingle(node, c)
             case ScrollView => this.arrangeScrollView(node, c)
             case Dialog => this.arrangeDialog(node, c)
-            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | List | TableView | Menu | Tooltip =>
+            case Tooltip =>
+                if (node.widget.child.isSome()) { this.arrangeSingle(node, c) } else { this.measureNode(node, c) }
+            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | List | TableView | Menu =>
                 this.measureNode(node, c)
         }
     }
@@ -1702,6 +1982,9 @@ public class UiApp {
             let cs = this.layoutNode(child, Constraints.loose(contentW, contentH))
             let align = node.widget.alignment.toString()
             child.box.x = pl + alignOffset(align, true, contentW, cs.width)
+            if (this.env.direction.toString() == "Rtl") {
+                child.box.x = pl + contentW - (child.box.x - pl) - cs.width
+            }
             child.box.y = pt + alignOffset(align, false, contentH, cs.height)
         }
         size
@@ -1853,6 +2136,20 @@ public class UiApp {
         }
         if (kind == "Tooltip") {
             let ctl = this.controlOf(node)
+            if (node.widget.child.isSome()) {
+                let st = node.theme.typography.body
+                let maxBubble = min(220.0 * dpr, if (c.maxWidth < 1e8) { max(1.0, c.maxWidth) } else { 220.0 * dpr })
+                let m = this.measurer.measure(node.widget.text, st, this.env, Some(maxBubble), true)
+                node.tooltipBubbleW = max(40.0 * dpr, min(maxBubble, m.width) + 16.0 * dpr)
+                node.tooltipBubbleH = max(24.0 * dpr, m.height + 10.0 * dpr)
+                if (node.children.size > 0) {
+                    let (pl, pr, pt, pb) = this.padPx(node)
+                    let cc = Constraints(0.0, max(0.0, c.maxWidth - pl - pr), 0.0, max(0.0, c.maxHeight - pt - pb))
+                    let cs = this.measureNode(node.children[0], cc)
+                    return Size2(c.constrainWidth(cs.width + pl + pr), c.constrainHeight(cs.height + pt + pb))
+                }
+                return Size2(0.0, 0.0)
+            }
             if (!ctl.isOpen && !ctl.hoverTrigger) { return Size2(0.0, 0.0) }
             if (spec.widthVp.isNone()) { w = min(220.0 * dpr, if (c.maxWidth < 1e8) { c.maxWidth } else { 220.0 * dpr }) }
             if (spec.heightVp.isNone()) { h = 28.0 * dpr }
@@ -1911,21 +2208,23 @@ public class UiApp {
         if (kind == "TextField" || kind == "TextArea") {
             let bg = match (res.background) { case Some(c) => c; case None => colors.surface }
             let bc = if (node.focused) { colors.primary } else { colors.border }
-            let (itl, itr, ibr, ibl) = this.cornerRadiiOf(res)
-            let useCorners = if (this.cornersAreZero(itl, itr, ibr, ibl)) {
-                (6.0 * dpr, 6.0 * dpr, 6.0 * dpr, 6.0 * dpr)
+            let resRadii = this.cornerRadiiOf(res, rect.width, rect.height)
+            let useRadii = if (this.radiiAreZero(resRadii)) {
+                let d = 6.0 * dpr
+                Radii8(d, d, d, d, d, d, d, d)
             } else {
-                (itl, itr, ibr, ibl)
+                resRadii
             }
-            this.fillShapeWithCorners(canvas, rect, useCorners[0], useCorners[1], useCorners[2],
-                useCorners[3], Brush.solid(bg))
-            this.strokeShapeWithCorners(canvas, rect, useCorners[0], useCorners[1], useCorners[2],
-                useCorners[3], bc, dpr)
+            this.fillShapeWithRadii(canvas, rect, useRadii, Brush.solid(bg))
+            this.strokeShapeWithRadii(canvas, rect, useRadii, bc, dpr)
             let raw = ctl.value
+            let rawCaret = TextEditOps.clampOffset(raw, node.editCaret)
+            let activePreedit = if (node.focused && !ctl.password) { node.editPreedit } else { "" }
+            this.ensureInputCaretVisible(node, raw, rawCaret, activePreedit)
             var display = raw
-            if (!ctl.password && node.focused && node.editPreedit != "") {
-                let c = TextEditOps.clampOffset(raw, node.editCaret)
-                display = raw[0..c] + node.editPreedit + raw[c..raw.size]
+            if (activePreedit != "") {
+                let c = rawCaret
+                display = raw[0..c] + activePreedit + raw[c..raw.size]
             }
             let shown = if (ctl.password) { this.starsOf(display) } else { display }
             let text = if (shown == "") { ctl.placeholder } else { shown }
@@ -1933,18 +2232,21 @@ public class UiApp {
             let pad = max(8.0 * dpr, res.paddingPx)
             let pw = max(0.0, rect.width - 2.0 * pad)
             let lines = this.buildInputLines(node, text, pw, pad)
+            canvas.pushClipRect(rect)
             for (line in lines) {
                 this.paintLabel(canvas, node, line.text, ax + line.x, ay + line.y, col, maxW: Some(pw))
             }
-            let c = TextEditOps.clampOffset(raw, node.editCaret)
-            let preSize = if (!ctl.password && node.focused && node.editPreedit != "") {
-                Int64(node.editPreedit.size)
-            } else { 0 }
-            if (node.focused && !ctl.readOnly && !ctl.password && node.editAnchor >= 0 &&
+            let c = rawCaret
+            let preSize = Int64(activePreedit.size)
+            if (node.focused && !ctl.readOnly && node.editAnchor >= 0 &&
                 node.editAnchor != node.editCaret) {
                 let (slo, shi) = TextEditOps.selectionRange(node.editAnchor, node.editCaret)
-                let dlo = if (preSize > 0 && slo > c) { slo + preSize } else { slo }
-                let dhi = if (preSize > 0 && shi > c) { shi + preSize } else { shi }
+                let dlo = if (ctl.password) { this.runeIndexAtByte(raw, slo) } else if (preSize > 0 && slo > c) {
+                    slo + preSize
+                } else { slo }
+                let dhi = if (ctl.password) { this.runeIndexAtByte(raw, shi) } else if (preSize > 0 && shi > c) {
+                    shi + preSize
+                } else { shi }
                 for (line in lines) {
                     let lo = if (dlo > line.byteStart) { dlo } else { line.byteStart }
                     let hi = if (dhi < line.byteEnd) { dhi } else { line.byteEnd }
@@ -1957,7 +2259,6 @@ public class UiApp {
                 }
             }
             if (node.focused && !ctl.readOnly) {
-                let rawCaret = TextEditOps.clampOffset(raw, node.editCaret)
                 let dispCaret = if (ctl.password) {
                     this.runeIndexAtByte(raw, rawCaret)
                 } else {
@@ -1973,6 +2274,7 @@ public class UiApp {
                 let caretX = line.x + min(pw, line.xAtRelByte(rel))
                 canvas.fillRect(Rect(ax + caretX, ay + line.y, dpr, line.height), Brush.solid(fg))
             }
+            canvas.popClip()
         } else if (kind == "Checkbox") {
             let box = 18.0 * dpr
             let br = Rect(ax + 4.0 * dpr, ay + (rect.height - box) / 2.0, box, box)
@@ -2052,7 +2354,8 @@ public class UiApp {
             }
         } else if (kind == "Dialog") {
             if (ctl.isOpen) {
-                canvas.fillRoundedRect(rect, 8.0 * dpr, Brush.solid(colors.surface))
+                let dbg = match (res.background) { case Some(c) => c; case None => colors.surface }
+                canvas.fillRoundedRect(rect, 8.0 * dpr, Brush.solid(dbg))
                 canvas.strokePath(roundedRect(ax, ay, rect.width, rect.height, 8.0 * dpr), Brush.solid(colors.border), width: dpr)
                 this.paintLabel(canvas, node, node.widget.text, ax + 12.0 * dpr, ay + 10.0 * dpr, fg,
                     maxW: Some(max(0.0, rect.width - 24.0 * dpr)))
@@ -2062,7 +2365,8 @@ public class UiApp {
         } else if (kind == "Menu") {
             if (ctl.isOpen) {
                 let rh = 28.0 * dpr
-                canvas.fillRoundedRect(rect, 6.0 * dpr, Brush.solid(colors.surface))
+                let mbg = match (res.background) { case Some(c) => c; case None => colors.surface }
+                canvas.fillRoundedRect(rect, 6.0 * dpr, Brush.solid(mbg))
                 for (i in 0..ctl.itemKeys.size) {
                     if (node.focused && i == node.menuActiveIndex) {
                         canvas.fillRect(Rect(ax + 2.0 * dpr, ay + Float64(i) * rh, rect.width - 4.0 * dpr, rh),
@@ -2073,11 +2377,7 @@ public class UiApp {
                 }
             }
         } else if (kind == "Tooltip") {
-            if (this.tooltipVisible(node)) {
-                canvas.fillRoundedRect(rect, 4.0 * dpr, Brush.solid(fg))
-                this.paintLabel(canvas, node, node.widget.text, ax + 8.0 * dpr, ay + 5.0 * dpr, colors.background,
-                    maxW: Some(max(0.0, rect.width - 16.0 * dpr)))
-            }
+            ()
         } else if (kind == "Image") {
             match (ctl.image) {
                 case Some(bmp) =>
@@ -2923,6 +3223,7 @@ public class UiApp {
             return false
         }
         let cid = this.draggingId.getOrThrow()
+        this.handoffDragAutoToInertia()
         this.draggingId = None
         this.dragCandidateId = None
         this.dragHoverId = None
@@ -2959,6 +3260,17 @@ public class UiApp {
         }
     }
 
+    func scrollOffsetXOf(node: Node): Float64 {
+        match (node.widget.control) {
+            case Some(ctl) =>
+                match (ctl.scrollController) {
+                    case Some(c) => c.offsetX()
+                    case None => node.scrollOffsetX
+                }
+            case None => node.scrollOffsetX
+        }
+    }
+
     /** 某可滚动节点的最大纵向偏移（px）。 */
     func maxScrollOffset(node: Node): Float64 {
         let dpr = this.env.dpr
@@ -2976,6 +3288,14 @@ public class UiApp {
             return if (rowsH > vh) { rowsH - vh } else { 0.0 }
         }
         if (rowsH > node.box.height) { rowsH - node.box.height } else { 0.0 }
+    }
+
+    /** ScrollView 最大横向偏移（px）；其它可滚动节点为 0。 */
+    func maxScrollOffsetX(node: Node): Float64 {
+        if (node.kind.toString() != "ScrollView") { return 0.0 }
+        let (pl, pr, pt, pb) = this.padPx(node)
+        let vw = max(0.0, node.box.width - pl - pr)
+        if (node.scrollContentWidth > vw) { node.scrollContentWidth - vw } else { 0.0 }
     }
 
     func setScrollOffset(node: Node, offset: Float64): Unit {
@@ -3004,7 +3324,50 @@ public class UiApp {
         if (this.diagnosticsEnabled) { this.statsObj.wheelScrolls += 1 }
     }
 
-    /** 拖拽自动滚动：指针位于最近可滚动容器上下边缘区内时按进入深度滚动一步（4~8vp）。 */
+    func setScrollOffsetX(node: Node, offset: Float64): Unit {
+        let ctl = this.controlOf(node)
+        let maxOff = this.maxScrollOffsetX(node)
+        var next = offset
+        if (next < 0.0) { next = 0.0 }
+        if (next > maxOff) { next = maxOff }
+        match (ctl.scrollController) {
+            case Some(ctrl) => ctrl.scrollToX(next)
+            case None => node.scrollOffsetX = next
+        }
+        node.layoutDirty = true
+        node.subtreeLayoutDirty = true
+        this.markLayoutDirty(node)
+        this.needsPaint = true
+    }
+
+    func scrollByX(node: Node, delta: Float64): Unit {
+        let cur = this.scrollOffsetXOf(node)
+        let next = cur + delta
+        let maxOff = this.maxScrollOffsetX(node)
+        let clamped = if (next < 0.0) { 0.0 } else if (next > maxOff) { maxOff } else { next }
+        if (clamped == cur) { return }
+        this.setScrollOffsetX(node, clamped)
+        if (this.diagnosticsEnabled) { this.statsObj.wheelScrolls += 1 }
+    }
+
+    func handoffDragAutoToInertia(): Bool {
+        match (this.dragAutoNodeId) {
+            case Some(nid) =>
+                if (this.aliveNodes.get(nid).isSome() &&
+                    (abs(this.dragAutoVelX) > 0.2 || abs(this.dragAutoVelY) > 0.2)) {
+                    this.inertiaNodeId = Some(nid)
+                    this.inertiaVelX = this.dragAutoVelX
+                    this.inertiaVelY = this.dragAutoVelY
+                }
+                this.dragAutoNodeId = None
+                this.dragAutoVelX = 0.0
+                this.dragAutoVelY = 0.0
+                true
+            case None => false
+        }
+    }
+
+    /** 拖拽自动滚动：上下/左右边缘区（28vp）按进入深度 4~8vp 起步，并随按住时间线性加速至 4 倍。 */
     func autoScrollAt(px: Float64, py: Float64): Bool {
         let root = match (this.rootOpt) {
             case Some(r) => r
@@ -3019,34 +3382,114 @@ public class UiApp {
             match (cur) {
                 case Some(n) =>
                     let k = n.kind.toString()
-                    if ((k == "ScrollView" || k == "List" || k == "TableView") && this.maxScrollOffset(n) > 0.5) {
+                    let maxY = this.maxScrollOffset(n)
+                    let maxX = this.maxScrollOffsetX(n)
+                    if ((k == "ScrollView" || k == "List" || k == "TableView") && (maxY > 0.5 || maxX > 0.5)) {
                         let b = this.absBoxFull(n)
                         if (px >= b.x && px <= b.x + b.width && py >= b.y && py <= b.y + b.height) {
                             let dpr = this.env.dpr
-                            let edge = min(28.0 * dpr, max(1.0, b.height / 2.0))
-                            let inTop = py < b.y + edge
-                            let inBottom = py > b.y + b.height - edge
-                            if (inTop || inBottom) {
-                                let depth = if (inTop) { b.y + edge - py } else { py - (b.y + b.height - edge) }
-                                let ratio = clamp01(depth / edge)
-                                let step = (4.0 + 4.0 * ratio) * dpr
-                                let before = this.scrollOffsetOf(n)
-                                this.scrollBy(n, if (inTop) { -step } else { step })
-                                return this.scrollOffsetOf(n) != before
+                            let vEdge = min(28.0 * dpr, max(1.0, b.height / 2.0))
+                            let hEdge = min(28.0 * dpr, max(1.0, b.width / 2.0))
+                            let inTop = py < b.y + vEdge
+                            let inBottom = py > b.y + b.height - vEdge
+                            let inLeft = maxX > 0.5 && px < b.x + hEdge
+                            let inRight = maxX > 0.5 && px > b.x + b.width - hEdge
+                            let anyEdge = (maxY > 0.5 && (inTop || inBottom)) || inLeft || inRight
+                            if (!anyEdge) {
+                                this.handoffDragAutoToInertia()
+                                return false
                             }
+                            let now = this.nowNs()
+                            if (this.dragAutoNodeId != Some(n.id)) {
+                                this.dragAutoNodeId = Some(n.id)
+                                this.dragAutoStartNs = now
+                                this.dragAutoVelX = 0.0
+                                this.dragAutoVelY = 0.0
+                                this.inertiaNodeId = None
+                                this.inertiaVelX = 0.0
+                                this.inertiaVelY = 0.0
+                            }
+                            let elapsedMs = Float64(now - this.dragAutoStartNs) / 1_000_000.0
+                            let factor = min(4.0, 1.0 + max(0.0, elapsedMs) / 150.0)
+                            var dx = 0.0
+                            var dy = 0.0
+                            if (maxY > 0.5) {
+                                if (inTop) {
+                                    let ratio = clamp01((b.y + vEdge - py) / vEdge)
+                                    dy = -(4.0 + 4.0 * ratio) * dpr * factor
+                                } else if (inBottom) {
+                                    let ratio = clamp01((py - (b.y + b.height - vEdge)) / vEdge)
+                                    dy = (4.0 + 4.0 * ratio) * dpr * factor
+                                }
+                            }
+                            if (maxX > 0.5) {
+                                if (inLeft) {
+                                    let ratio = clamp01((b.x + hEdge - px) / hEdge)
+                                    dx = -(4.0 + 4.0 * ratio) * dpr * factor
+                                } else if (inRight) {
+                                    let ratio = clamp01((px - (b.x + b.width - hEdge)) / hEdge)
+                                    dx = (4.0 + 4.0 * ratio) * dpr * factor
+                                }
+                            }
+                            let beforeY = this.scrollOffsetOf(n)
+                            let beforeX = this.scrollOffsetXOf(n)
+                            if (dy != 0.0) { this.scrollBy(n, dy) }
+                            if (dx != 0.0) { this.scrollByX(n, dx) }
+                            let appliedY = this.scrollOffsetOf(n) - beforeY
+                            let appliedX = this.scrollOffsetXOf(n) - beforeX
+                            this.dragAutoVelX = appliedX
+                            this.dragAutoVelY = appliedY
+                            return appliedY != 0.0 || appliedX != 0.0
                         }
+                        this.handoffDragAutoToInertia()
                         return false
                     }
                     cur = n.parent
                 case None => ()
             }
         }
+        this.handoffDragAutoToInertia()
         false
     }
 
     func tickDragAutoScroll(): Bool {
         if (this.draggingId.isNone()) { return false }
         this.autoScrollAt(this.dragX, this.dragY)
+    }
+
+    func tickDragInertia(): Bool {
+        if (this.inertiaNodeId.isNone()) { return false }
+        let nid = this.inertiaNodeId.getOrThrow()
+        let node = match (this.aliveNodes.get(nid)) {
+            case Some(n) => n
+            case None =>
+                this.inertiaNodeId = None
+                this.inertiaVelX = 0.0
+                this.inertiaVelY = 0.0
+                return false
+        }
+        let decay = 0.82
+        this.inertiaVelX *= decay
+        this.inertiaVelY *= decay
+        var moved = false
+        if (abs(this.inertiaVelX) >= 0.15) {
+            let before = this.scrollOffsetXOf(node)
+            this.scrollByX(node, this.inertiaVelX)
+            if (this.scrollOffsetXOf(node) != before) { moved = true }
+        } else {
+            this.inertiaVelX = 0.0
+        }
+        if (abs(this.inertiaVelY) >= 0.15) {
+            let before = this.scrollOffsetOf(node)
+            this.scrollBy(node, this.inertiaVelY)
+            if (this.scrollOffsetOf(node) != before) { moved = true }
+        } else {
+            this.inertiaVelY = 0.0
+        }
+        if (this.inertiaVelX == 0.0 && this.inertiaVelY == 0.0) {
+            this.inertiaNodeId = None
+        }
+        moved
     }
 
     func refreshDragHover(root: Node): Unit {
@@ -3124,8 +3567,13 @@ public class UiApp {
         idx
     }
 
-    /** 输入控件行盒：按 `\n` 分行，每行使用 TextMeasurer 的真实字形 advance 与行高；缺字体时回退 8vp/20vp。 */
+    /** 输入控件行盒（使用当前滚动偏移）：按 `\n` 分行，每行使用 TextMeasurer 真实字形 advance 与行高；缺字体回退 8vp/20vp。 */
     func buildInputLines(node: Node, text: String, availW: Float64, pad: Float64): Array<InputLineBox> {
+        this.buildInputLinesAt(node, text, availW, pad, node.inputScrollX, node.inputScrollY)
+    }
+
+    func buildInputLinesAt(node: Node, text: String, availW: Float64, pad: Float64, scrollX: Float64,
+        scrollY: Float64): Array<InputLineBox> {
         let dpr = this.env.dpr
         let st = node.theme.typography.body
         let out = ArrayList<InputLineBox>()
@@ -3173,7 +3621,8 @@ public class UiApp {
             for (i in 0..m) {
                 adv[i + 1] = adv[i] + widths[i]
             }
-            out.add(InputLineBox(lineStr, start, end, pad, pad + offset, adv[m], lineH, adv, starts))
+            out.add(InputLineBox(lineStr, start, end, pad - scrollX, pad + offset - scrollY, adv[m], lineH, adv,
+                starts))
             offset += lineH
             if (end >= text.size) { break }
             start = end + 1
@@ -3186,13 +3635,18 @@ public class UiApp {
         max(8.0 * this.env.dpr, res.paddingPx)
     }
 
-    /** 计算输入控件在给定显示文本与显示文本内光标偏移下的光标矩形（绝对像素）。 */
+    /** 计算输入控件在给定显示文本与显示文本内光标偏移下的光标矩形（绝对像素，含当前滚动偏移）。 */
     func inputCaretRectFor(node: Node, ctl: Control, displayText: String, displayCaret: Int64): Rect {
+        this.inputCaretRectForAt(node, ctl, displayText, displayCaret, node.inputScrollX, node.inputScrollY)
+    }
+
+    func inputCaretRectForAt(node: Node, ctl: Control, displayText: String, displayCaret: Int64,
+        scrollX: Float64, scrollY: Float64): Rect {
         let dpr = this.env.dpr
         let pad = this.inputPadFor(node)
         let b = this.absBoxFull(node)
         let pw = max(0.0, b.width - 2.0 * pad)
-        let lines = this.buildInputLines(node, displayText, pw, pad)
+        let lines = this.buildInputLinesAt(node, displayText, pw, pad, scrollX, scrollY)
         var li: Int64 = 0
         for (i in 0..lines.size) {
             if (displayCaret >= lines[i].byteStart) { li = i }
@@ -3221,6 +3675,64 @@ public class UiApp {
         }
         let disp = raw[0..rawCaret] + pre + raw[rawCaret..raw.size]
         this.inputCaretRectFor(node, ctl, disp, rawCaret + pre.size)
+    }
+
+    /** 让当前输入光标保持在视口内：调整 node.inputScrollX/Y（拖选/输入/点击后由绘制前调用）。 */
+    func ensureInputCaretVisible(node: Node, raw: String, rawCaretIn: Int64, preedit: String): Unit {
+        let ctl = this.controlOf(node)
+        let dpr = this.env.dpr
+        let res = this.resolvedStyleFor(node)
+        let pad = max(8.0 * dpr, res.paddingPx)
+        let b = this.absBoxFull(node)
+        let pw = max(0.0, b.width - 2.0 * pad)
+        let ph = max(0.0, b.height - 2.0 * pad)
+        let rawCaret = TextEditOps.clampOffset(raw, rawCaretIn)
+        var display = raw
+        if (!ctl.password && preedit != "") {
+            let c = TextEditOps.clampOffset(raw, node.editCaret)
+            display = raw[0..c] + preedit + raw[c..raw.size]
+        }
+        let shown = if (ctl.password) { this.starsOf(display) } else { display }
+        let dispCaret = if (ctl.password) {
+            this.runeIndexAtByte(raw, rawCaret)
+        } else {
+            rawCaret + (if (preedit != "") { Int64(preedit.size) } else { 0 })
+        }
+        let lines = this.buildInputLinesAt(node, shown, pw, pad, 0.0, 0.0)
+        if (lines.size == 0) { return }
+        var maxW = 0.0
+        var totalH = 0.0
+        for (l in lines) {
+            if (l.width > maxW) { maxW = l.width }
+            totalH = l.y - pad + l.height
+        }
+        let caret = this.inputCaretRectForAt(node, ctl, shown, dispCaret, 0.0, 0.0)
+        let xRel = caret.x - (b.x + pad)
+        let yRel = caret.y - (b.y + pad)
+        var sx = node.inputScrollX
+        var sy = node.inputScrollY
+        if (xRel < sx) { sx = xRel }
+        if (xRel - sx > pw - dpr) { sx = xRel - pw + dpr }
+        let maxX = max(0.0, maxW - pw)
+        if (sx > maxX) { sx = maxX }
+        if (sx < 0.0) { sx = 0.0 }
+        if (yRel < sy) { sy = yRel }
+        if (yRel + caret.height - sy > ph) { sy = yRel + caret.height - ph }
+        let maxY = max(0.0, totalH - ph)
+        if (sy > maxY) { sy = maxY }
+        if (sy < 0.0) { sy = 0.0 }
+        if (sx != node.inputScrollX || sy != node.inputScrollY) {
+            node.inputScrollX = sx
+            node.inputScrollY = sy
+            this.needsPaint = true
+        }
+    }
+
+    public func inputScrollOf(path: String): Option<(Float64, Float64)> {
+        match (this.findByPath(path)) {
+            case Some(n) => Some((n.inputScrollX, n.inputScrollY))
+            case None => None
+        }
     }
 
     /** 指定路径输入控件的当前光标矩形（绝对 px；测试/调试用）。 */
@@ -3360,12 +3872,16 @@ public class UiApp {
         let vh = max(0.0, size.height - pt - pb)
         if (node.children.size > 0) {
             let child = node.children[0]
-            let cs = this.layoutNode(child, Constraints(0.0, vw, 0.0, 1e9))
+            let cs = this.layoutNode(child, Constraints(0.0, 1e9, 0.0, 1e9))
             node.scrollContentHeight = cs.height
+            node.scrollContentWidth = cs.width
             let maxOff = if (cs.height > vh) { cs.height - vh } else { 0.0 }
             var off = this.scrollOffsetOf(node)
             if (off > maxOff) { off = maxOff }
-            child.box.x = pl
+            let maxOffX = if (cs.width > vw) { cs.width - vw } else { 0.0 }
+            var offX = this.scrollOffsetXOf(node)
+            if (offX > maxOffX) { offX = maxOffX }
+            child.box.x = pl - offX
             child.box.y = pt - off
         }
         size
@@ -3387,13 +3903,13 @@ public class UiApp {
                     stops.add(GradientStop(off, colors[i]))
                 }
                 let brush = Brush.linear(Point2(ax, ay), Point2(ax + w, ay), stops.toArray())
-                let (tl, tr, br, bl) = this.cornerRadiiOf(res)
-                this.fillShapeWithCorners(canvas, rect, tl, tr, br, bl, brush)
+                let radii = this.cornerRadiiOf(res, w, h)
+                this.fillShapeWithRadii(canvas, rect, radii, brush)
             case None =>
                 match (res.background) {
                     case Some(bg) =>
-                        let (tl, tr, br, bl) = this.cornerRadiiOf(res)
-                        this.fillShapeWithCorners(canvas, rect, tl, tr, br, bl, Brush.solid(bg))
+                        let radii = this.cornerRadiiOf(res, w, h)
+                        this.fillShapeWithRadii(canvas, rect, radii, Brush.solid(bg))
                     case None => ()
                 }
         }
@@ -3406,6 +3922,7 @@ public class UiApp {
         let h = node.box.height
         let rect = Rect(ax, ay, w, h)
         let res = this.resolvedStyleFor(node)
+        let radii = this.cornerRadiiOf(res, w, h)
         let dpr = this.env.dpr
         if (!ignoreTransform && w > 0.0 && h > 0.0) {
             match (res.transform) {
@@ -3429,16 +3946,13 @@ public class UiApp {
                     case Some(c) => c
                     case None => Color(0.0, 0.0, 0.0)
                 }
-                let (tl, tr, br, bl) = this.cornerRadiiOf(res)
-                if (this.cornersAreZero(tl, tr, br, bl)) {
-                    canvas.drawShadow(Shadow(sh.offsetX * dpr, sh.offsetY * dpr, sh.blurRadius * dpr, sh.color),
-                        rect: Some(rect), brush: Some(Brush.solid(fill)))
-                } else if (this.cornersAreUniform(tl, tr, br, bl)) {
+                if (this.radiiAreZero(radii) || this.radiiAreUniform(radii)) {
                     canvas.drawShadow(Shadow(sh.offsetX * dpr, sh.offsetY * dpr, sh.blurRadius * dpr, sh.color),
                         rect: Some(rect), brush: Some(Brush.solid(fill)))
                 } else {
                     canvas.drawShadow(Shadow(sh.offsetX * dpr, sh.offsetY * dpr, sh.blurRadius * dpr, sh.color),
-                        path: Some(roundedRectPathEach(rect, tl, tr, br, bl)), brush: Some(Brush.solid(fill)))
+                        path: Some(roundedRectPathEachEllipse(rect, radii.tlX, radii.tlY, radii.trX, radii.trY,
+                            radii.brX, radii.brY, radii.blX, radii.blY)), brush: Some(Brush.solid(fill)))
                 }
             case None => ()
         }
@@ -3449,15 +3963,13 @@ public class UiApp {
                 let off = g.quality.toString() == "Off"
                 if (this.env.reduceTransparency || g.opaqueFallback || off) {
                     let opaque = g.tint.withAlpha(1.0)
-                    let (gtl, gtr, gbr, gbl) = this.cornerRadiiOf(res)
-                    this.fillShapeWithCorners(canvas, rect, gtl, gtr, gbr, gbl, Brush.solid(opaque))
+                    this.fillShapeWithRadii(canvas, rect, radii, Brush.solid(opaque))
                     if (this.diagnosticsEnabled) { this.statsObj.glassFallbacks += 1 }
                     this.addDiagnostic(node.path, DiagnosticKind.GlassFallback, "", 0.0, 0.0, "玻璃退化为不透明回退")
                 } else {
-                    let (gtl, gtr, gbr, gbl) = this.cornerRadiiOf(res)
-                    if (!this.cornersAreUniform(gtl, gtr, gbr, gbl)) {
+                    if (!this.radiiAreUniform(radii)) {
                         let opaque = g.tint.withAlpha(1.0)
-                        this.fillShapeWithCorners(canvas, rect, gtl, gtr, gbr, gbl, Brush.solid(opaque))
+                        this.fillShapeWithRadii(canvas, rect, radii, Brush.solid(opaque))
                     } else {
                         let gs = GlassStyle(blurRadius: g.blurRadius * dpr, tint: g.tint, vibrancy: g.vibrancy,
                             refraction: g.refraction, highlight: g.highlight, quality: g.quality, opaqueFallback: false)
@@ -3477,17 +3989,15 @@ public class UiApp {
                     }
                     let radius = if (res.radialRadiusPx > 0.0) { res.radialRadiusPx } else { max(w, h) / 2.0 }
                     let brush = Brush.radial(Point2(ax + w / 2.0, ay + h / 2.0), radius, stops.toArray())
-                    let (rtl, rtr, rbr, rbl) = this.cornerRadiiOf(res)
-                    this.fillShapeWithCorners(canvas, rect, rtl, rtr, rbr, rbl, brush)
+                    this.fillShapeWithRadii(canvas, rect, radii, brush)
                 case None =>
                     this.paintBackgroundLinear(canvas, rect, res, ax, ay, w, h)
             }
         }
         match (res.backgroundImage) {
             case Some(img) =>
-                let (itl, itr, ibr, ibl) = this.cornerRadiiOf(res)
-                if (!this.cornersAreZero(itl, itr, ibr, ibl)) {
-                    canvas.pushClipPath(roundedRectPathEach(rect, itl, itr, ibr, ibl))
+                if (!this.radiiAreZero(radii)) {
+                    canvas.pushClipPath(this.pathForRadii(rect, radii))
                     canvas.drawImage(img, rect, srcRect: Some(Rect(0.0, 0.0, Float64(img.width), Float64(img.height))))
                     canvas.popClip()
                 } else {
@@ -3529,8 +4039,7 @@ public class UiApp {
             match (res.borderColor) {
                 case Some(bc) =>
                     if (res.borderWidthPx > 0.0) {
-                        let (btl, btr, bbr, bbl) = this.cornerRadiiOf(res)
-                        this.strokeShapeWithCorners(canvas, rect, btl, btr, bbr, bbl, bc, res.borderWidthPx)
+                        this.strokeShapeWithRadii(canvas, rect, radii, bc, res.borderWidthPx)
                     }
                 case None => ()
             }
@@ -3557,18 +4066,17 @@ public class UiApp {
         }
         // children
         let needClip = kname == "ScrollView" || res.clip
-        let (ctlRadTl, ctlRadTr, ctlRadBr, ctlRadBl) = this.cornerRadiiOf(res)
-        let roundedClip = res.clip && !this.cornersAreZero(ctlRadTl, ctlRadTr, ctlRadBr, ctlRadBl)
+        let roundedClip = res.clip && !this.radiiAreZero(radii)
         if (needClip) {
             if (roundedClip) {
-                canvas.pushClipPath(roundedRectPathEach(rect, ctlRadTl, ctlRadTr, ctlRadBr, ctlRadBl))
+                canvas.pushClipPath(this.pathForRadii(rect, radii))
             } else {
                 canvas.pushClipRect(rect)
             }
         }
         for (child in node.children) {
             let ck = child.kind.toString()
-            if (ck == "Dialog" || ck == "Menu" || ck == "Tooltip") {
+            if (ck == "Dialog" || ck == "Menu" || (ck == "Tooltip" && child.widget.child.isNone())) {
                 continue
             }
             this.paintNode(canvas, child, ax, ay)
@@ -3588,9 +4096,14 @@ public class UiApp {
                             }
                             var tx = ax + res.paddingLeftPx
                             let contentW = max(0.0, w - res.paddingLeftPx - res.paddingRightPx)
-                            if (res.textAlign.toString() == "Center") {
+                            var alignMode = res.textAlign.toString()
+                            if (this.env.direction.toString() == "Rtl") {
+                                if (alignMode == "Start") { alignMode = "End" }
+                                else if (alignMode == "End") { alignMode = "Start" }
+                            }
+                            if (alignMode == "Center") {
                                 tx += max(0.0, (contentW - tr.width) / 2.0)
-                            } else if (res.textAlign.toString() == "End") {
+                            } else if (alignMode == "End") {
                                 tx += max(0.0, contentW - tr.width)
                             }
                             let ty = ay + res.paddingTopPx
@@ -3633,6 +4146,18 @@ public class UiApp {
         if (k == "Dialog") { return base }
         let vw = this.env.viewportWidthVp * this.env.dpr
         let vh = this.env.viewportHeightVp * this.env.dpr
+        let dpr = this.env.dpr
+        if (k == "Tooltip" && node.widget.child.isSome()) {
+            let bw = node.tooltipBubbleW
+            let bh = node.tooltipBubbleH
+            let gap = 4.0 * dpr
+            var x = base.x
+            var y = base.y + base.height + gap
+            if (x + bw > vw) { x = max(0.0, vw - bw) }
+            if (y + bh > vh) { y = max(0.0, base.y - bh - gap) }
+            if (y < 0.0) { y = 0.0 }
+            return Rect(x, y, bw, bh)
+        }
         let ctl = this.controlOf(node)
         var ax = base.x
         var ay = base.y
@@ -3662,24 +4187,49 @@ public class UiApp {
         this.nowNs() >= node.tooltipRevealAtNs && node.tooltipRevealed
     }
 
+    /** Tooltip 淡入透明度：揭示后按主题快速动效在 durationMs 内由 0→1；reduceMotion 立即 1。 */
+    func tooltipOpacity(node: Node): Float64 {
+        if (!this.tooltipVisible(node)) { return 0.0 }
+        let durMs = if (this.env.reduceMotion) { 0 } else { node.theme.motion.fast.durationMs }
+        if (durMs <= 0) { return 1.0 }
+        let elapsed = this.nowNs() - node.tooltipRevealAtNs
+        clamp01(Float64(elapsed) / Float64(durMs * 1_000_000))
+    }
+
     func tickTooltips(): Bool {
         let now = this.nowNs()
         var pending = false
         for ((_, n) in this.aliveNodes) {
-            if (n.kind.toString() != "Tooltip") { continue }
+            let isTooltip = match (n.kind) {
+                case Tooltip => true
+                case _ => false
+            }
+            if (!isTooltip) { continue }
             let ctl = this.controlOf(n)
             if (!this.tooltipSourceActive(n, ctl) || n.tooltipHidden) {
                 if (n.tooltipRevealed) {
                     n.tooltipRevealed = false
                     this.needsPaint = true
                 }
+                n.tooltipFadeActive = false
                 continue
             }
             if (now < n.tooltipRevealAtNs) {
                 pending = true
-            } else if (!n.tooltipRevealed) {
-                n.tooltipRevealed = true
-                this.needsPaint = true
+            } else {
+                if (!n.tooltipRevealed) {
+                    n.tooltipRevealed = true
+                    this.needsPaint = true
+                }
+                let durMs = if (this.env.reduceMotion) { 0 } else { n.theme.motion.fast.durationMs }
+                if (durMs > 0 && now < n.tooltipRevealAtNs + durMs * 1_000_000) {
+                    n.tooltipFadeActive = true
+                    pending = true
+                    this.needsPaint = true
+                } else if (n.tooltipFadeActive) {
+                    n.tooltipFadeActive = false
+                    this.needsPaint = true
+                }
             }
         }
         pending
@@ -3693,6 +4243,7 @@ public class UiApp {
             if (this.tooltipSourceActive(n, ctl) && !n.tooltipHidden) {
                 n.tooltipHidden = true
                 n.tooltipRevealed = false
+                n.tooltipFadeActive = false
                 changed = true
             }
         }
@@ -3723,6 +4274,7 @@ public class UiApp {
                 n.tooltipHovered = false
                 n.tooltipHidden = false
                 n.tooltipRevealed = false
+                n.tooltipFadeActive = false
                 n.tooltipRevealAtNs = 0
                 changed = true
                 this.needsPaint = true
@@ -3735,6 +4287,13 @@ public class UiApp {
     public func tooltipShown(path: String): Option<Bool> {
         match (this.findByPath(path)) {
             case Some(n) => Some(this.tooltipVisible(n))
+            case None => None
+        }
+    }
+
+    public func tooltipOpacityOf(path: String): Option<Float64> {
+        match (this.findByPath(path)) {
+            case Some(n) => Some(this.tooltipOpacity(n))
             case None => None
         }
     }
@@ -3753,10 +4312,26 @@ public class UiApp {
         }
     }
 
-    /** 最上层打开的模态 Dialog（无则 None）。 */
+    func sortOverlays(list: ArrayList<Node>): Unit {
+        var i = 1
+        while (i < list.size) {
+            let cur = list[i]
+            let zc = this.resolvedStyleFor(cur).zIndex
+            var j = i - 1
+            while (j >= 0 && this.resolvedStyleFor(list[j]).zIndex > zc) {
+                list[j + 1] = list[j]
+                j -= 1
+            }
+            list[j + 1] = cur
+            i += 1
+        }
+    }
+
+    /** 最上层打开的模态 Dialog（按 zIndex 稳定排序后取最后一个，无则 None）。 */
     func findOpenModal(root: Node): Option<Node> {
         let list = ArrayList<Node>()
         this.collectOpenOverlays(root, list)
+        this.sortOverlays(list)
         var modal: Option<Node> = None
         for (n in list) {
             if (n.kind.toString() == "Dialog") { modal = Some(n) }
@@ -3764,11 +4339,24 @@ public class UiApp {
         modal
     }
 
-    /** 浮层绘制：先画模态遮罩，再自树序绘制打开的非根浮层节点。 */
+    func paintTooltipBubble(canvas: GfxCanvas, node: Node, ab: Rect): Unit {
+        let dpr = this.env.dpr
+        let colors = node.theme.colors
+        let alpha = this.tooltipOpacity(node)
+        if (alpha <= 0.001) { return }
+        canvas.pushLayer(opacity: alpha)
+        canvas.fillRoundedRect(ab, 4.0 * dpr, Brush.solid(colors.text))
+        this.paintLabel(canvas, node, node.widget.text, ab.x + 8.0 * dpr, ab.y + 5.0 * dpr, colors.background,
+            maxW: Some(max(0.0, ab.width - 16.0 * dpr)))
+        canvas.popLayer()
+    }
+
+    /** 浮层绘制：先画模态遮罩，再按 zIndex 稳定排序绘制打开的非根浮层节点。 */
     func paintOverlays(canvas: GfxCanvas, root: Node): Unit {
         let list = ArrayList<Node>()
         this.collectOpenOverlays(root, list)
         if (list.size == 0) { return }
+        this.sortOverlays(list)
         var hasModal = false
         for (n in list) {
             if (n.kind.toString() == "Dialog") { hasModal = true }
@@ -3780,7 +4368,12 @@ public class UiApp {
         }
         for (n in list) {
             if (n.path == "root") { continue }
-            if (n.kind.toString() == "Tooltip" && !this.tooltipVisible(n)) { continue }
+            if (n.kind.toString() == "Tooltip") {
+                if (!this.tooltipVisible(n)) { continue }
+                let ab = this.overlayRectOf(n)
+                this.paintTooltipBubble(canvas, n, ab)
+                continue
+            }
             let ab = this.overlayRectOf(n)
             this.paintNode(canvas, n, ab.x - n.box.x, ab.y - n.box.y)
         }
@@ -3871,6 +4464,7 @@ public class UiApp {
         if (ev.kind.toString() == "Down") {
             let overlays = ArrayList<Node>()
             this.collectOpenOverlays(root, overlays)
+            this.sortOverlays(overlays)
             for (o in overlays) {
                 if (o.kind.toString() == "Menu") {
                     let ob = this.overlayRectOf(o)
@@ -4444,6 +5038,14 @@ public class UiApp {
         }
     }
 
+    /** 指定路径 ScrollView 的当前横向偏移（px，测试/调试用）。 */
+    public func scrollOffsetX(path: String): Option<Float64> {
+        match (this.findByPath(path)) {
+            case Some(n) => Some(this.scrollOffsetXOf(n))
+            case None => None
+        }
+    }
+
     public func hitTest(px: Float64, py: Float64): Option<String> {
         match (this.rootOpt) {
             case Some(r) =>
@@ -4573,4 +5175,17 @@ func sameOpt(a: Option<Int64>, b: Option<Int64>): Bool {
         case (Some(x), Some(y)) => x == y
         case _ => false
     }
+}
+
+func sameTransform(a: TransformSpec, b: TransformSpec): Bool {
+    a.translateX == b.translateX && a.translateY == b.translateY && a.scale == b.scale &&
+        a.rotateDeg == b.rotateDeg
+}
+
+func lerpTransform(a: TransformSpec, b: TransformSpec, t: Float64): TransformSpec {
+    let k = clamp01(t)
+    TransformSpec(translateX: a.translateX + (b.translateX - a.translateX) * k,
+        translateY: a.translateY + (b.translateY - a.translateY) * k,
+        scale: a.scale + (b.scale - a.scale) * k,
+        rotateDeg: a.rotateDeg + (b.rotateDeg - a.rotateDeg) * k)
 }

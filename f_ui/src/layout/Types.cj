@@ -18,7 +18,7 @@ package fountain::f_ui.layout
 import std.collection.{ArrayList, HashMap}
 import std.math.*
 import fountain::f_font.engine.TextEngine
-import fountain::f_font.shape.TextStyle
+import fountain::f_font.shape.{TextStyle, WritingMode}
 import fountain::f_font.layout.ParagraphLayout
 import fountain::f_font.ttf.FontException
 import fountain::f_ui.theme.TextStyleToken
@@ -135,6 +135,19 @@ public class Insets {
     }
 }
 
+/** 布局方向：LTR 或 RTL 镜像。 */
+public enum LayoutDirection {
+    | Ltr
+    | Rtl
+
+    public func toString(): String {
+        match (this) {
+            case Ltr => "Ltr"
+            case Rtl => "Rtl"
+        }
+    }
+}
+
 /** 布局环境：DPI、字体缩放、视口、安全区与可访问性开关。 */
 var nextUiEnvId: Int64 = 1
 
@@ -147,10 +160,12 @@ public class UiEnv {
     public let safeArea: Insets
     public let reduceTransparency: Bool
     public let reduceMotion: Bool
+    public let direction: LayoutDirection
 
     public init(dpr!: Float64 = 1.0, fontScale!: Float64 = 1.0, viewportWidthVp!: Float64 = 1024.0,
         viewportHeightVp!: Float64 = 768.0, safeArea!: Insets = Insets(),
-        reduceTransparency!: Bool = false, reduceMotion!: Bool = false) {
+        reduceTransparency!: Bool = false, reduceMotion!: Bool = false,
+        direction!: LayoutDirection = LayoutDirection.Ltr) {
         if (dpr <= 0.0 || fontScale <= 0.0 || viewportWidthVp <= 0.0 || viewportHeightVp <= 0.0) {
             throw UiException(InvalidArgument, "dpr/fontScale/视口尺寸必须为正")
         }
@@ -163,6 +178,7 @@ public class UiEnv {
         this.safeArea = safeArea
         this.reduceTransparency = reduceTransparency
         this.reduceMotion = reduceMotion
+        this.direction = direction
     }
 
     public func vpToPx(vp: Float64): Float64 {
@@ -191,7 +207,8 @@ public class UiEnv {
 
     public func withViewport(widthVp: Float64, heightVp: Float64): UiEnv {
         UiEnv(dpr: this.dpr, fontScale: this.fontScale, viewportWidthVp: widthVp, viewportHeightVp: heightVp,
-            safeArea: this.safeArea, reduceTransparency: this.reduceTransparency, reduceMotion: this.reduceMotion)
+            safeArea: this.safeArea, reduceTransparency: this.reduceTransparency, reduceMotion: this.reduceMotion,
+            direction: this.direction)
     }
 }
 
@@ -336,8 +353,9 @@ public class TextMeasurer {
         wrap: Bool): TextMeasureResult {
         let fontPx = env.fpToPx(style.fontSizeFp)
         let spacingPx = env.fpToPx(style.letterSpacing)
+        let wm = if (style.vertical) { WritingMode.Vertical } else { WritingMode.Horizontal }
         let fontStyle = TextStyle(style.family, fontPx, weight: style.weight, letterSpacing: spacingPx,
-            lineHeight: style.lineHeight)
+            lineHeight: style.lineHeight, writingMode: wm)
         let fallbackHeight = fontPx * style.lineHeight
         try {
             let layout = if (wrap) {

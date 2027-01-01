@@ -201,4 +201,4 @@ cd f_gfx
 cjpm test
 ```
 
-49 test cases: `base` 7, `geom` 8, `shapes` 6, `raster` 10, `scene3d` 6, `png` 6, `bench` 4.
+50 test cases: `base` 7, `geom` 8, `shapes` 6, `raster` 11, `scene3d` 6, `png` 6, `bench` 4. Includes `GpuCommandEncoder` batch encoding (vertices/indices/texture refs/stats, recursive groups, empty scene) alongside CPU `CpuRasterizer`.

@@ -140,7 +140,7 @@ cd f_view_core
 cjpm test
 ```
 
-16 test cases (`fountain::f_view_core`): platform events/normalization/input queue 4, platform driver/fake platform 2, session/metrics sync/present throttling/keyboard smoke 6, benchmarks 4. Tests rely on `f_ui`'s missing-font fallback and need no external fonts or system windows.
+20 test cases (`fountain::f_view_core`): platform events/normalization/input queue, platform driver/fake platform, session/metrics sync/present throttling/keyboard smoke, clipboard/IME/accessibility services, benchmarks. Includes `PlatformAccessibility` (`updateSemantics`/`announce`), `PlatformInfo.supportsAccessibility`, `ViewSession` semantic sync on UI updates and no duplicate idle syncs.
 
 ## Non-goals and follow-ups
 

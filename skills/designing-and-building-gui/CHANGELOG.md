@@ -1,5 +1,14 @@
 # designing-and-building-gui 版本历史
 
+## v1.8.0（2027-01-01）
+
+### 完整性扩展：输入视口、浮层栈、拖拽惯性、圆角、多类型 Animated、复杂文本、CSS/RTL/宏/无障碍/GPU 编码
+
+- `references/fountain-gui.md`：新增「完整性扩展（add-gui-completeness）」章节：TextField/TextArea 视口滚动与密码选区、`Tooltip(target,...)` 包装 + 淡入 + `Modifier.zIndex` 多浮层栈、拖拽四边自动滚动/加速/惯性与 ScrollView 横向滚动、百分比/椭圆圆角与逐角过渡、`AnimatedColor/Transform/Size`+弹簧+`ui-animated-frame-16ms`、StyleSheet 解析器/RTL/`@Widget` 宏、f_font GSUB 连字/简化 Bidi/竖排、`PlatformAccessibility` 会话同步与各驱动对齐、`GpuCommandEncoder` 批编码；同时列明剩余边界（CSS 子集、简化 Bidi/竖排、CPU 渲染后端、内存无障碍实现、HarmonyOS 未编译）。
+- `SKILL.md`：版本号同步 1.8.0。
+- 验证：`f_ui` 106/106、`f_font` 27/27、`f_gfx` 50/50、`f_view_core` 20/20、`f_view` Linux 10/10/Windows 8/8、`f_view_wasm` 4/4、Android 构建与测试编译、wasm cjcj 构建；`quick_validate.py` 与 `release_engine.py` 通过。
+
+
 ## v1.7.0（2027-01-01）
 
 ### 收尾细化：变换命中、字形文本、Tooltip hover、自动滚动、每边圆角与 Animated

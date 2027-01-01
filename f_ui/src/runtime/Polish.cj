@@ -19,38 +19,84 @@ import std.math.*
 import std.collection.ArrayList
 import fountain::f_gfx.geom.{Path, Rect}
 
-/** 四角半径圆角矩形路径（按 CSS 规则：相邻半径和超过边长时整体等比缩放）。 */
-func roundedRectPathEach(rect: Rect, tlIn: Float64, trIn: Float64, brIn: Float64, blIn: Float64): Path {
+class Radii8 {
+    let tlX: Float64
+    let tlY: Float64
+    let trX: Float64
+    let trY: Float64
+    let brX: Float64
+    let brY: Float64
+    let blX: Float64
+    let blY: Float64
+
+    init(tlX: Float64, tlY: Float64, trX: Float64, trY: Float64, brX: Float64, brY: Float64,
+        blX: Float64, blY: Float64) {
+        this.tlX = if (tlX > 0.0) { tlX } else { 0.0 }
+        this.tlY = if (tlY > 0.0) { tlY } else { 0.0 }
+        this.trX = if (trX > 0.0) { trX } else { 0.0 }
+        this.trY = if (trY > 0.0) { trY } else { 0.0 }
+        this.brX = if (brX > 0.0) { brX } else { 0.0 }
+        this.brY = if (brY > 0.0) { brY } else { 0.0 }
+        this.blX = if (blX > 0.0) { blX } else { 0.0 }
+        this.blY = if (blY > 0.0) { blY } else { 0.0 }
+    }
+
+    func isZero(): Bool {
+        this.tlX <= 0.0 && this.tlY <= 0.0 && this.trX <= 0.0 && this.trY <= 0.0 &&
+            this.brX <= 0.0 && this.brY <= 0.0 && this.blX <= 0.0 && this.blY <= 0.0
+    }
+
+    func isUniform(): Bool {
+        this.tlX == this.tlY && this.trX == this.trY && this.brX == this.brY && this.blX == this.blY &&
+            this.tlX == this.trX && this.tlX == this.brX && this.tlX == this.blX
+    }
+}
+
+/** 四角椭圆圆角矩形路径（按 CSS 规则：相邻半径和超过边长时整体等比缩放）。 */
+func roundedRectPathEachEllipse(rect: Rect, tlXIn: Float64, tlYIn: Float64, trXIn: Float64, trYIn: Float64,
+    brXIn: Float64, brYIn: Float64, blXIn: Float64, blYIn: Float64): Path {
     let r = rect.normalized()
     let x = r.x
     let y = r.y
     let w = r.width
     let h = r.height
-    var tl = if (tlIn > 0.0) { tlIn } else { 0.0 }
-    var tr = if (trIn > 0.0) { trIn } else { 0.0 }
-    var br = if (brIn > 0.0) { brIn } else { 0.0 }
-    var bl = if (blIn > 0.0) { blIn } else { 0.0 }
+    var tlX = if (tlXIn > 0.0) { tlXIn } else { 0.0 }
+    var tlY = if (tlYIn > 0.0) { tlYIn } else { 0.0 }
+    var trX = if (trXIn > 0.0) { trXIn } else { 0.0 }
+    var trY = if (trYIn > 0.0) { trYIn } else { 0.0 }
+    var brX = if (brXIn > 0.0) { brXIn } else { 0.0 }
+    var brY = if (brYIn > 0.0) { brYIn } else { 0.0 }
+    var blX = if (blXIn > 0.0) { blXIn } else { 0.0 }
+    var blY = if (blYIn > 0.0) { blYIn } else { 0.0 }
     var factor = 1.0
-    if (tl + tr > w && tl + tr > 0.0) { factor = min(factor, w / (tl + tr)) }
-    if (bl + br > w && bl + br > 0.0) { factor = min(factor, w / (bl + br)) }
-    if (tl + bl > h && tl + bl > 0.0) { factor = min(factor, h / (tl + bl)) }
-    if (tr + br > h && tr + br > 0.0) { factor = min(factor, h / (tr + br)) }
-    tl *= factor
-    tr *= factor
-    br *= factor
-    bl *= factor
+    if (tlX + trX > w && tlX + trX > 0.0) { factor = min(factor, w / (tlX + trX)) }
+    if (blX + brX > w && blX + brX > 0.0) { factor = min(factor, w / (blX + brX)) }
+    if (tlY + blY > h && tlY + blY > 0.0) { factor = min(factor, h / (tlY + blY)) }
+    if (trY + brY > h && trY + brY > 0.0) { factor = min(factor, h / (trY + brY)) }
+    tlX *= factor
+    tlY *= factor
+    trX *= factor
+    trY *= factor
+    brX *= factor
+    brY *= factor
+    blX *= factor
+    blY *= factor
     let pi = Float64.getPI()
     let b = Path.builder()
-    b.moveTo(x + tl, y)
-    b.lineTo(x + w - tr, y)
-    if (tr > 0.0) { b.arcTo(x + w - tr, y + tr, tr, tr, -pi / 2.0, 0.0) }
-    b.lineTo(x + w, y + h - br)
-    if (br > 0.0) { b.arcTo(x + w - br, y + h - br, br, br, 0.0, pi / 2.0) }
-    b.lineTo(x + bl, y + h)
-    if (bl > 0.0) { b.arcTo(x + bl, y + h - bl, bl, bl, pi / 2.0, pi) }
-    b.lineTo(x, y + tl)
-    if (tl > 0.0) { b.arcTo(x + tl, y + tl, tl, tl, pi, 3.0 * pi / 2.0) }
+    b.moveTo(x + tlX, y)
+    b.lineTo(x + w - trX, y)
+    if (trX > 0.0 && trY > 0.0) { b.arcTo(x + w - trX, y + trY, trX, trY, -pi / 2.0, 0.0) }
+    b.lineTo(x + w, y + h - brY)
+    if (brX > 0.0 && brY > 0.0) { b.arcTo(x + w - brX, y + h - brY, brX, brY, 0.0, pi / 2.0) }
+    b.lineTo(x + blX, y + h)
+    if (blX > 0.0 && blY > 0.0) { b.arcTo(x + blX, y + h - blY, blX, blY, pi / 2.0, pi) }
+    b.lineTo(x, y + tlY)
+    if (tlX > 0.0 && tlY > 0.0) { b.arcTo(x + tlX, y + tlY, tlX, tlY, pi, 3.0 * pi / 2.0) }
     b.close().build()
+}
+
+func roundedRectPathEach(rect: Rect, tl: Float64, tr: Float64, br: Float64, bl: Float64): Path {
+    roundedRectPathEachEllipse(rect, tl, tl, tr, tr, br, br, bl, bl)
 }
 
 /** 输入控件单行字形盒：记录行字节范围、累计 advance（按 rune 边界）与行盒位置。 */

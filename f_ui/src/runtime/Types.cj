@@ -55,13 +55,14 @@ public class UiOptions {
     public var limits: UiLimits
     public var clipboard: Option<ClipboardService>
     public var ime: Option<ImeService>
+    public var layoutDirection: LayoutDirection
 
     public init(theme!: Theme = Theme.light(), dpr!: Float64 = 1.0, fontScale!: Float64 = 1.0,
         viewportWidthVp!: Float64 = 1024.0, viewportHeightVp!: Float64 = 768.0,
         safeArea!: Insets = Insets(), reduceTransparency!: Bool = false, reduceMotion!: Bool = false,
         diagnosticsEnabled!: Bool = true, textEngine!: Option<TextEngine> = None,
         limits!: UiLimits = UiLimits(), clipboard!: Option<ClipboardService> = None,
-        ime!: Option<ImeService> = None) {
+        ime!: Option<ImeService> = None, layoutDirection!: LayoutDirection = LayoutDirection.Ltr) {
         this.theme = theme
         this.dpr = dpr
         this.fontScale = fontScale
@@ -75,6 +76,7 @@ public class UiOptions {
         this.limits = limits
         this.clipboard = clipboard
         this.ime = ime
+        this.layoutDirection = layoutDirection
     }
 }
 
@@ -162,6 +164,7 @@ class Node {
     var tooltipHidden: Bool = false
     var tooltipRevealed: Bool = false
     var tooltipHovered: Bool = false
+    var tooltipFadeActive: Bool = false
     var animCurrent: Float64 = 0.0
     var animFrom: Float64 = 0.0
     var animTo: Float64 = 0.0
@@ -174,6 +177,41 @@ class Node {
     var animBackground: Option<Color> = None
     var animBorderColor: Option<Color> = None
     var animRadiusPx: Option<Float64> = None
+    var animRadiusTl: Option<Float64> = None
+    var animRadiusTr: Option<Float64> = None
+    var animRadiusBr: Option<Float64> = None
+    var animRadiusBl: Option<Float64> = None
+    var inputScrollX: Float64 = 0.0
+    var inputScrollY: Float64 = 0.0
+    var scrollOffsetX: Float64 = 0.0
+    var scrollContentWidth: Float64 = 0.0
+    var tooltipBubbleW: Float64 = 0.0
+    var tooltipBubbleH: Float64 = 0.0
+    var tooltipFadeStartNs: Int64 = 0
+    var dragAutoStartNs: Int64 = 0
+    var dragAutoNodeId: Option<Int64> = None
+    var dragAutoVelX: Float64 = 0.0
+    var dragAutoVelY: Float64 = 0.0
+    var inertiaNodeId: Option<Int64> = None
+    var inertiaVelX: Float64 = 0.0
+    var inertiaVelY: Float64 = 0.0
+    var animMode: String = "float"
+    var animColorFrom: Color = Color(0.0, 0.0, 0.0)
+    var animColorTo: Color = Color(0.0, 0.0, 0.0)
+    var animColorCurrent: Color = Color(0.0, 0.0, 0.0)
+    var animTransformFrom: TransformSpec = TransformSpec()
+    var animTransformTo: TransformSpec = TransformSpec()
+    var animTransformCurrent: TransformSpec = TransformSpec()
+    var animSizeFromW: Float64 = 0.0
+    var animSizeFromH: Float64 = 0.0
+    var animSizeToW: Float64 = 0.0
+    var animSizeToH: Float64 = 0.0
+    var animSizeCurrentW: Float64 = 0.0
+    var animSizeCurrentH: Float64 = 0.0
+    var animVelocity: Float64 = 0.0
+    var animSpringStiffness: Float64 = 0.0
+    var animSpringDamping: Float64 = 0.0
+    var animLastTickNs: Int64 = 0
 
     init(id: Int64, kind: WidgetKind, widget: Widget, key: String, theme: Theme) {
         this.id = id

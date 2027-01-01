@@ -8,6 +8,7 @@ import fountain::f_ui.style.Modifier
 
 public class ScrollController {
     private var value: Float64 = 0.0
+    private var valueX: Float64 = 0.0
 
     public init() {}
 
@@ -15,6 +16,12 @@ public class ScrollController {
 
     public func scrollTo(offset: Float64): Unit {
         this.value = if (offset < 0.0) { 0.0 } else { offset }
+    }
+
+    public func offsetX(): Float64 { this.valueX }
+
+    public func scrollToX(offset: Float64): Unit {
+        this.valueX = if (offset < 0.0) { 0.0 } else { offset }
     }
 }
 

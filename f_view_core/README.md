@@ -140,9 +140,16 @@ cd f_view_core
 cjpm test
 ```
 
-共 16 个用例（`fountain::f_view_core`）：平台事件/归一化/输入队列 4、平台驱动与假平台 2、会话/度量同步/呈现节流/键盘冒烟 6、基准 4。测试使用 `f_ui` 默认缺失字体回退，不依赖外部字体或系统窗口。
+共 20 个用例（`fountain::f_view_core`）：平台事件/归一化/输入队列 4、平台驱动与假平台 2、会话/度量同步/呈现节流/键盘冒烟等、服务与无障碍语义同步、基准 4。测试使用 `f_ui` 默认缺失字体回退，不依赖外部字体或系统窗口。
 
 ## 非目标与后续
 
 - 不做具体平台窗口/输入/上屏与 FFI、不读字体文件、不建线程（属 `f_view` / `f_view_wasm`）。
 - 不做文本编辑/IME、`f_view.sys` 系统能力、多窗口会话、滚动/动画、GPU 呈现；`PlatformInfo` 能力位与 `PresentFrame` 为这些能力预留扩展点。
+
+
+## 无障碍接口（add-gui-completeness）
+
+- `PlatformAccessibility`（`updateSemantics(nodes: Array<SemanticsNode>)` / `announce(text)`）；`PlatformInfo.supportsAccessibility` 默认 true。
+- `ViewSession` 探测驱动是否实现 `PlatformAccessibility`，提供 `accessibilityService()` 与 `announce(text)`；当 `UiApp.frame()` 返回非 `NoWork` 时比较语义签名，变化才调用 `updateSemantics`（空闲帧不重复发送）。
+- `AccessibilityMemory` 为各平台驱动提供统一内存记录（`lastNodes`/`announcements`/`updateCount`）；`FakePlatformDriver` 暴露 `lastSemantics()`/`announcements()`/`accessibilityUpdates()`；f_view 各端与 wasm 驱动均实现该接口并暴露 `accessibilityMemory()`。

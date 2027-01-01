@@ -324,6 +324,9 @@ public class TextRunBuilder {
     }
 
     public func build(layout: ParagraphLayout, originX: Float64, originY: Float64, color: Color): Array<TextRun> {
+        if (layout.writingMode.toString() == "Vertical") {
+            return this.buildVertical(layout, originX, originY, color)
+        }
         let sizeQ = quantizeSizePx(layout.fontSizePx)
         let effSize = Float64(sizeQ) / 4.0
         let runs = ArrayList<TextRun>()
@@ -358,6 +361,50 @@ public class TextRunBuilder {
                     case None => ()
                 }
                 penX += g.xAdvance
+            }
+            runs.add(TextRun(glyphs.toArray(), color: color))
+        }
+        runs.toArray()
+    }
+
+    func buildVertical(layout: ParagraphLayout, originX: Float64, originY: Float64, color: Color): Array<TextRun> {
+        let sizeQ = quantizeSizePx(layout.fontSizePx)
+        let effSize = Float64(sizeQ) / 4.0
+        let runs = ArrayList<TextRun>()
+        let colCount = layout.lines.size
+        for (ci in 0..layout.lines.size) {
+            let line = layout.lines[ci]
+            let glyphs = ArrayList<TextGlyph>()
+            let colX = originX + Float64(colCount - 1 - ci) * layout.lineHeightPx
+            var penY = 0.0
+            for (g in line.glyphs) {
+                match (this.registry.face(g.fontId)) {
+                    case Some(face) =>
+                        let scale = effSize / Float64(face.font.unitsPerEm())
+                        var bitmapOpt: Option<Bitmap> = None
+                        var bx = 0.0
+                        var by = 0.0
+                        if (!g.missing) {
+                            match (face.font.glyphOutline(g.glyphId)) {
+                                case Some(outline) =>
+                                    if (!outline.isEmpty()) {
+                                        bitmapOpt = this.rasterizeCached(face.id, face.font, g.glyphId, sizeQ)
+                                        match (outline.bounds) {
+                                            case Some(b) =>
+                                                bx = floor(b.x * scale)
+                                                by = floor(-(b.y + b.height) * scale)
+                                            case None => ()
+                                        }
+                                    }
+                                case None => ()
+                            }
+                        }
+                        let gx = round(colX + bx)
+                        let gy = round(originY + penY + layout.ascent) + by
+                        glyphs.add(TextGlyph(bitmap: bitmapOpt, x: gx, y: gy, advance: g.xAdvance))
+                    case None => ()
+                }
+                penY += layout.fontSizePx
             }
             runs.add(TextRun(glyphs.toArray(), color: color))
         }

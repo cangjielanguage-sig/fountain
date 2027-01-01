@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_view_wasm
 
+import fountain::f_ui.runtime.SemanticsNode
 import std.collection.ArrayList
 import fountain::f_font.engine.TextEngine
 import fountain::f_gfx.geom.Rect
@@ -52,7 +53,8 @@ public class WasmDriverOptions {
 }
 
 /** wasm 平台驱动：Canvas/宿主操作全部经 WasmHost，事件经 DOM 桥入队。 */
-public class WasmPlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme {
+public class WasmPlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme & PlatformAccessibility {
+    let accessibilityMem = AccessibilityMemory()
     let host: WasmHost
     let options: WasmDriverOptions
     let queue = ArrayList<PlatformEvent>()
@@ -70,6 +72,18 @@ public class WasmPlatformDriver <: PlatformDriver & PlatformClipboard & Platform
         this.options = options
         this.currentMetrics = WindowMetrics(widthPx: options.widthPx, heightPx: options.heightPx,
             dpr: options.dpr, fontScale: options.fontScale)
+    }
+
+    public func updateSemantics(nodes: Array<SemanticsNode>): Unit {
+        this.accessibilityMem.updateSemantics(nodes)
+    }
+
+    public func announce(text: String): Unit {
+        this.accessibilityMem.announce(text)
+    }
+
+    public func accessibilityMemory(): AccessibilityMemory {
+        this.accessibilityMem
     }
 
     public func describe(): PlatformInfo {

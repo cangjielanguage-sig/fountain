@@ -165,3 +165,9 @@ public func Tooltip(show: Bool, message: String, delayMs!: Int64 = 0, hover!: Bo
     Widget(WidgetKind.Tooltip, key: key, modifier: modifier, text: message,
         control: Some(Control(label: message, isOpen: show, delayMs: delayMs, hoverTrigger: hover)))
 }
+
+/** 目标包装 Tooltip：把目标的布局盒作为 hover 触发区，消息气泡由 overlay 通道锚定绘制。 */
+public func Tooltip(target: Widget, message: String, delayMs!: Int64 = 400, key!: String = ""): Widget {
+    Widget(WidgetKind.Tooltip, key: key, child: Some(target), text: message,
+        control: Some(Control(label: message, delayMs: delayMs, hoverTrigger: true)))
+}

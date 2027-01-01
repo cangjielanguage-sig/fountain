@@ -163,7 +163,7 @@ cd f_font
 cjpm test
 ```
 
-24 test cases (`fountain::f_font`): parse and error mapping, `cmap` 4/12 and subtable priority, metrics/`hmtx` tail reuse/`kern`/`OS/2`, simple and composite (offset/scale/2x2) outlines, limits, registry weight/slant selection, fallback chains and missing glyphs, shaping and kerning, style validation, break opportunities, CJK kinsoku, greedy wrap and hard breaks, explicit newlines and whitespace, geometry and determinism, replaceable shaper, coverage and holes, cache limits and eviction, run assembly, `f_gfx` integration rendering, engine stats and diagnostics toggle, benchmarks.
+27 test cases (`fountain::f_font`): parse and error mapping, `cmap` 4/12 and subtable priority, metrics/`hmtx` tail reuse/`kern`/`OS/2`, simple and composite outlines, limits, registry weight/slant selection, fallback chains and missing glyphs, shaping and kerning, style validation, break opportunities, CJK kinsoku, greedy wrap and hard breaks, explicit newlines and whitespace, geometry and determinism, replaceable shaper, coverage and holes, cache limits and eviction, run assembly, `f_gfx` integration rendering, engine stats and diagnostics toggle, benchmarks, GSUB type-4 ligatures, simplified Bidi visual reordering and vertical `WritingMode.Vertical` layout/glyph placement.
 
 Tests use an in-tree synthetic TrueType builder (`src/FontBuilder_test.cj`); no external font binaries and no network.
 

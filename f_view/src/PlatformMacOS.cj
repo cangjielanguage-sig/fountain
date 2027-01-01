@@ -16,6 +16,7 @@ limitations under the License.
 package fountain::f_view
 
 @When[os == "macOS"]
+import fountain::f_ui.runtime.SemanticsNode
 import std.collection.ArrayList
 
 @When[os == "macOS"]
@@ -139,7 +140,8 @@ func createNativePlatformDriver(options: NativeOptions): PlatformDriver {
 }
 
 @When[os == "macOS"]
-public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme {
+public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme & PlatformAccessibility {
+    let accessibilityMem = AccessibilityMemory()
     let options: NativeOptions
     let handle: CPointer<Byte>
     let origin: MonoTime = MonoTime.now()
@@ -180,6 +182,18 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
 
     public static func isAvailable(): Bool {
         unsafe { fv_macos_is_available() != 0 }
+    }
+
+    public func updateSemantics(nodes: Array<SemanticsNode>): Unit {
+        this.accessibilityMem.updateSemantics(nodes)
+    }
+
+    public func announce(text: String): Unit {
+        this.accessibilityMem.announce(text)
+    }
+
+    public func accessibilityMemory(): AccessibilityMemory {
+        this.accessibilityMem
     }
 
     public func describe(): PlatformInfo {

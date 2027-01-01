@@ -19,9 +19,9 @@ import std.collection.ArrayList
 import fountain::f_gfx.geom.{Color, Vp}
 import fountain::f_gfx.raster.Canvas
 import fountain::f_ui.layout.*
-import fountain::f_ui.style.Modifier
+import fountain::f_ui.style.{Modifier, TransformSpec}
 import fountain::f_ui.theme.{Theme, TextStyleToken}
-import fountain::f_ui.animation.TransitionSpec
+import fountain::f_ui.animation.*
 import fountain::f_ui.events.{PointerEvent, KeyEvent}
 
 public enum WidgetKind {
@@ -179,6 +179,15 @@ public class Widget {
     public let animatedTarget: Float64
     public let animatedSpec: Option<TransitionSpec>
     public let animatedBuilder: Option<(Float64) -> Widget>
+    public let animatedMode: String
+    public let animatedColorTarget: Option<Color>
+    public let animatedColorBuilder: Option<(Color) -> Widget>
+    public let animatedTransformTarget: Option<TransformSpec>
+    public let animatedTransformBuilder: Option<(TransformSpec) -> Widget>
+    public let animatedSizeTargetW: Float64
+    public let animatedSizeTargetH: Float64
+    public let animatedSizeBuilder: Option<(Float64, Float64) -> Widget>
+    public let animatedSpring: Option<SpringSpec>
 
     public init(kind: WidgetKind, key!: String = "", modifier!: Modifier = Modifier.empty(),
         text!: String = "", wrap!: Bool = true, textToken!: Option<TextStyleToken> = None,
@@ -191,7 +200,13 @@ public class Widget {
         onDraw!: Option<(DrawContext) -> Unit> = None, onPointer!: Option<(PointerEvent) -> Bool> = None,
         onKey!: Option<(KeyEvent) -> Bool> = None, control!: Option<Control> = None,
         animatedTarget!: Float64 = 0.0, animatedSpec!: Option<TransitionSpec> = None,
-        animatedBuilder!: Option<(Float64) -> Widget> = None) {
+        animatedBuilder!: Option<(Float64) -> Widget> = None, animatedMode!: String = "float",
+        animatedColorTarget!: Option<Color> = None, animatedColorBuilder!: Option<(Color) -> Widget> = None,
+        animatedTransformTarget!: Option<TransformSpec> = None,
+        animatedTransformBuilder!: Option<(TransformSpec) -> Widget> = None,
+        animatedSizeTargetW!: Float64 = 0.0, animatedSizeTargetH!: Float64 = 0.0,
+        animatedSizeBuilder!: Option<(Float64, Float64) -> Widget> = None,
+        animatedSpring!: Option<SpringSpec> = None) {
         this.kind = kind
         this.key = key
         this.modifier = modifier
@@ -220,6 +235,15 @@ public class Widget {
         this.animatedTarget = animatedTarget
         this.animatedSpec = animatedSpec
         this.animatedBuilder = animatedBuilder
+        this.animatedMode = animatedMode
+        this.animatedColorTarget = animatedColorTarget
+        this.animatedColorBuilder = animatedColorBuilder
+        this.animatedTransformTarget = animatedTransformTarget
+        this.animatedTransformBuilder = animatedTransformBuilder
+        this.animatedSizeTargetW = animatedSizeTargetW
+        this.animatedSizeTargetH = animatedSizeTargetH
+        this.animatedSizeBuilder = animatedSizeBuilder
+        this.animatedSpring = animatedSpring
     }
 
     public func copyWithKey(newKey: String): Widget {
@@ -230,7 +254,12 @@ public class Widget {
             child: this.child, children: this.children, theme: this.theme, onDraw: this.onDraw,
             onPointer: this.onPointer, onKey: this.onKey, control: this.control,
             animatedTarget: this.animatedTarget, animatedSpec: this.animatedSpec,
-            animatedBuilder: this.animatedBuilder)
+            animatedBuilder: this.animatedBuilder, animatedMode: this.animatedMode,
+            animatedColorTarget: this.animatedColorTarget, animatedColorBuilder: this.animatedColorBuilder,
+            animatedTransformTarget: this.animatedTransformTarget,
+            animatedTransformBuilder: this.animatedTransformBuilder,
+            animatedSizeTargetW: this.animatedSizeTargetW, animatedSizeTargetH: this.animatedSizeTargetH,
+            animatedSizeBuilder: this.animatedSizeBuilder, animatedSpring: this.animatedSpring)
     }
 }
 
@@ -339,6 +368,11 @@ public func Flex(weight: Int64, child: Widget): Widget {
         ratio: child.ratio, child: child.child, children: child.children, theme: child.theme,
         onDraw: child.onDraw, onPointer: child.onPointer, onKey: child.onKey, control: child.control,
         animatedTarget: child.animatedTarget, animatedSpec: child.animatedSpec,
-        animatedBuilder: child.animatedBuilder)
+        animatedBuilder: child.animatedBuilder, animatedMode: child.animatedMode,
+        animatedColorTarget: child.animatedColorTarget, animatedColorBuilder: child.animatedColorBuilder,
+        animatedTransformTarget: child.animatedTransformTarget,
+        animatedTransformBuilder: child.animatedTransformBuilder,
+        animatedSizeTargetW: child.animatedSizeTargetW, animatedSizeTargetH: child.animatedSizeTargetH,
+        animatedSizeBuilder: child.animatedSizeBuilder, animatedSpring: child.animatedSpring)
     w
 }

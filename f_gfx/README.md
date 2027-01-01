@@ -201,4 +201,10 @@ cd f_gfx
 cjpm test
 ```
 
-共 49 个用例：`base` 7、`geom` 8、`shapes` 6、`raster` 10、`scene3d` 6、`png` 6、`bench` 4。
+共 50 个用例：`base` 7、`geom` 8、`shapes` 6、`raster` 11、`scene3d` 6、`png` 6、`bench` 4。
+
+
+## GPU 批次编码（add-gui-completeness）
+
+- `GpuCommandEncoder.encode(scene)` 将 `DrawScene` 转为 `GpuEncodedScene`：按命令生成 `GpuDrawBatch(kind, vertices, indices, texture, bounds, opacity)`（每个可见几何为 4 顶点/6 索引四边形），并统计 rects/roundedRects/paths/images/texts/shadows/layers 与总顶点/索引数；`DrawEffectGroup`/`TransformGroup` 递归编码子命令并累计图层/包围盒，空场景返回 0 批。
+- CPU `CpuRasterizer` 继续实现 `Painter`，GPU 编码层为后续硬件后端提供统一上传输入（当前几何为保守包围盒近似）。

@@ -159,7 +159,7 @@ cd f_ui
 cjpm test
 ```
 
-共 94 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5、收尾细化（变换命中/字形文本/自动滚动/每边圆角/Animated）12；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
+共 106 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5、收尾细化 12、完整性扩展（输入滚动/浮层栈/直观拖拽/百分比椭圆圆角/Animated 多类型与弹簧/CSS/RTL/宏）12；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
 
 ## 与后续模块的衔接
 
@@ -223,9 +223,20 @@ cjpm test
 - 每边圆角：`Modifier.borderRadiusEach(topLeft, topRight, bottomRight, bottomLeft)` 与 `ResolvedStyle.radius*Px` 四角半径；背景、渐变、径向渐变、玻璃回退、描边、阴影、背景图裁剪与 `clip()` 使用四角路径，相邻半径和超过边长时按 CSS 规则等比缩放；`borderRadius(vp)`/角色/状态/半径过渡仍同时写四角。
 - `Animated` 包装：`Animated(target, builder, spec, key)` + `WidgetKind.Animated`，以 `TransitionSpec`/`EasingKind` 和 UI 时钟插值，目标变化从当前显示值续接，逐帧以插值重建子控件；首帧直接取目标值，`reduceMotion`/零时长直达终值，收敛后停帧并计入 `isAnimating()`/`UiStats.animationsStarted/Completed`。
 
+### 完整性扩展（add-gui-completeness）
+
+- 输入视口：TextField 横向滚动、TextArea 横纵滚动；绘制裁剪到内容区，光标由 `ensureInputCaretVisible` 自动保持在视口内；`UiApp.inputScrollOf(path)` 查询 (x,y)。密码模式选区按星号布局映射并绘制高亮。
+- Tooltip 目标包装与淡入：`Tooltip(target: Widget, message, delayMs, key)` 将目标布局盒作为 hover 触发区并由 overlay 锚定气泡；显示按 `theme.motion.fast` 淡入（`UiApp.tooltipOpacityOf(path)`，reduceMotion=1）；`Modifier.zIndex` 让浮层稳定排序并支持多个 Dialog/Menu/Tooltip 同开，Esc 关闭最高 zIndex 对话框。
+- 拖拽滚动增强：`ScrollView` 支持 `ScrollController.offsetX/scrollToX` 与 `UiApp.scrollOffsetX(path)`；拖拽自动滚动覆盖上下左右边缘，按住边缘线性加速至 4 倍，离开/释放后以 0.82 衰减惯性继续滚动。
+- 圆角扩展：`Modifier.borderRadiusEachPercent`（按宽高百分比椭圆解析）与 `Modifier.borderRadiusElliptical`（每角 x/y 半径），按 CSS 规则统一 clamp；`Modifier.transition` 对非统一四角半径逐角插值。
+- Animated 扩展：`AnimatedColor`、`AnimatedTransform`、`AnimatedSize` 与 `Animated(..., spring: Some(SpringSpec))`（半隐式欧拉 4ms 子步进）；新增 `ui-animated-frame-16ms` 基准。
+- CSS 与 RTL：`StyleSheet.parse(css)` 支持注释、规则集、逗号选择器、类型/类/ID/通配/后代与子组合器、`:hover/:focus/:active/:disabled`、`--var`/`var()`、`!important`，`modifierFor(tag,id,classes,flags)` 输出颜色/字体/边框/圆角/盒模型/尺寸/透明度/transform/z-index/transition 等 Modifier；`UiOptions.layoutDirection = LayoutDirection.Rtl` 镜像 Row 主轴、Column/Stack 水平对齐与文本 Start/End 对齐。
+- `@Widget` 宏：`fountain::f_ui.macros` 中 `@Widget` 为省略返回类型的函数注入 `: Widget` 与单表达式 `return`。
+- 竖排与复杂文本：`Modifier.verticalText()` 接入 `WritingMode.Vertical`（`f_font` 布局与 TextRunBuilder）；GSUB 连字/简化 Bidi 见 `f_font` README。
+
 ### 已知限制与后续工作
 
-- 浮层层级仍为树序（无 z-index/多浮层互斥栈）；Tooltip hover 触发区是 Tooltip 节点自身布局盒（默认 220×28vp 或由 Modifier 指定），不是对任意包装子控件的自动探测。
-- 每边圆角不参与 `Modifier.transition` 的半径动画（仅统一 `radiusPx` 过渡）；`Animated` 仅插值 `Float64` 并在每帧重建子控件（无颜色/Transform 插值，也无弹簧物理）。
-- 拖拽自动滚动为固定 4~8vp/步进（无速度惯性/加速曲线），仅在指针位于可滚动容器垂直边缘区时生效；文本布局仍仅支持 f_font 的逐码点整形、水平 LTR 与简单断行。
+- 浮层按 zIndex 稳定排序（无任意嵌套 z 上下文）；Tooltip 目标包装仅管理目标自身布局盒（内部子控件 hover 也经祖先路径触发）；CSS 解析为常用选择器/属性子集（未实现 `@media`/`calc()`/完整 CSS3 选择器/继承与级联层）。
+- 文本仍受 `f_font` 简化整形限制：GSUB 仅 lookupType 4 连字子集（不解析 script/feature 选择）、Bidi 为简化 L/UAX#9（强字符分 run，不含显式嵌入/隔离控制）、竖排仅水平字形的垂直堆叠（不旋转、不读 vmtx）；拖拽自动滚动为线性加速+指数惯性（无物理曲线），仅 ScrollView 支持横向滚动。
+- `Animated` 多类型只支持 `Float64`/`Color`/`TransformSpec`/双尺寸；弹簧仅支持标量模式，逐帧重建子控件。GPU 批次编码器产出保守包围盒四边形（非真实三角剖分/纹理图集），CPU 光栅器仍是唯一渲染后端；平台无障碍为统一内存语义记录/播报接口，未接各系统原生无障碍 API。
 - 平台服务验证边界见 `f_view`/`f_view_wasm` README：Linux 剪贴板为 X11 CLIPBOARD 选择协议；Windows 已实跑剪贴板与 IME 映射；wasm 仅原生测试 + cjcj 编译；Android 仅交叉编译与测试编译；Apple 仅代码与用例；HarmonyOS 未编过（缺 sysroot）。

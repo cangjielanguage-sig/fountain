@@ -163,7 +163,7 @@ cd f_font
 cjpm test
 ```
 
-共 24 个用例（`fountain::f_font`）：解析与错误映射、`cmap` 4/12 与双子表优先级、度量/`hmtx` 尾部复用/`kern`/`OS/2`、简单/复合（偏移/缩放/2×2）轮廓、安全上限、注册与字重/斜体选择、回退链与缺失字形、整形与字距、样式校验、断行机会、CJK 禁则、贪心与硬断、显式换行与空白、几何与确定性、可替换整形器、覆盖率与孔洞、缓存上限与淘汰、文本行组装、`f_gfx` 集成渲染、引擎统计与诊断开关、基准。
+共 27 个用例（`fountain::f_font`）：解析与错误映射、`cmap` 4/12 与双子表优先级、度量/`hmtx` 尾部复用/`kern`/`OS/2`、简单/复合（偏移/缩放/2×2）轮廓、安全上限、注册与字重/斜体选择、回退链与缺失字形、整形与字距、样式校验、断行机会、CJK 禁则、贪心与硬断、显式换行与空白、几何与确定性、可替换整形器、覆盖率与孔洞、缓存上限与淘汰、文本行组装、`f_gfx` 集成渲染、引擎统计与诊断开关、基准，以及 GSUB 连字、简化 Bidi 视觉重排与 `WritingMode.Vertical` 竖排布局/字形位置。
 
 测试使用内置合成 TrueType 构造器（`src/FontBuilder_test.cj`），不提交外部字体二进制、不依赖网络。
 
@@ -172,3 +172,11 @@ cjpm test
 - `f_ui`：用 `TextEngine` 度量/布局文本，布局结果直接驱动控件尺寸；字形位图复用缓存；需要 GPU 图集时按同一缓存键扩展。
 - `f_view` / `f_view_wasm`：负责读取字体字节并注入 `TextEngine.register`；wasm 下字体随包/按需加载。
 - 阶段 5.4：复杂文字整形与 Bidi 实现同一 `TextShaper` 接口；阶段 5.2：GPU 字形图集基于 `GlyphCache` 键扩展。
+
+
+## 复杂文本扩展（add-gui-completeness）
+
+- `TrueTypeFont` 解析可选 `GSUB` lookupType 4（format 1，coverage 1/2），提供 `ligatureGlyph(first, components)` 与 `ligatureMaxComponents()`；`BasicShaper` 做最长匹配合并连字 glyph（cluster 取首 rune、advance 取连字 glyph；不解析 script/feature 选择）。
+- `TextLayout` 输出简化 Bidi 视觉顺序：按 R/L 强字符分 run，RTL run 反转 glyph 顺序，RTL 基础段落反转 run 顺序；`ParagraphLayout.baseRtl` 记录基础方向。
+- `WritingMode.Vertical`：`TextStyle.writingMode`、`ParagraphLayout.writingMode`；每段为一列、字沿 y 堆叠、列从右向左，`TextRunBuilder.build` 输出纵向 glyph 坐标；`f_ui` 通过 `Modifier.verticalText()` 接入。
+- 限制：无完整 UAX#9 嵌入/隔离控制、无 GSUB script/feature 选择、竖排不旋转且不读 `vmtx`。

@@ -314,15 +314,19 @@ public class DragAutoScrollTest {
         app.frame()
         let off2 = app.scrollOffset("root/list").getOrThrow()
         @Assert(off2 > off1)
-        // 移到列表中部：停止自动滚动
+        // 移到列表中部：离开边缘后进入惯性衰减，最终停止
         app.dispatchPointer(PointerEvent(PointerKind.Move, 100.0, 55.0))
         app.frame()
         let mid = app.scrollOffset("root/list").getOrThrow()
+        for (_ in 0..80) {
+            app.advanceClockMs(16)
+            app.frame()
+        }
+        let settled = app.scrollOffset("root/list").getOrThrow()
+        @Assert(settled >= mid)
         app.advanceClockMs(16)
         app.frame()
-        app.advanceClockMs(16)
-        app.frame()
-        @Assert(app.scrollOffset("root/list").getOrThrow() == mid)
+        @Assert(app.scrollOffset("root/list").getOrThrow() == settled)
         app.dispatchPointer(PointerEvent(PointerKind.Up, 100.0, 55.0))
         app.frame()
     }

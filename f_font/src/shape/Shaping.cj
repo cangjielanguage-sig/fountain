@@ -19,6 +19,19 @@ import std.collection.ArrayList
 import fountain::f_font.ttf.*
 import fountain::f_font.font.*
 
+/** 书写模式：水平左到右或竖排（列从右向左）。 */
+public enum WritingMode {
+    | Horizontal
+    | Vertical
+
+    public func toString(): String {
+        match (this) {
+            case Horizontal => "Horizontal"
+            case Vertical => "Vertical"
+        }
+    }
+}
+
 /** 文本样式：`fontSizePx` 为像素字号；`lineHeight` 为行高倍数。 */
 public class TextStyle {
     public let family: String
@@ -28,9 +41,11 @@ public class TextStyle {
     public let slant: FontSlant
     public let letterSpacing: Float64
     public let lineHeight: Float64
+    public let writingMode: WritingMode
 
     public init(family: String, fontSizePx: Float64, weight!: Int64 = 400,
-        slant!: FontSlant = FontSlant.Upright, letterSpacing!: Float64 = 0.0, lineHeight!: Float64 = 1.2) {
+        slant!: FontSlant = FontSlant.Upright, letterSpacing!: Float64 = 0.0, lineHeight!: Float64 = 1.2,
+        writingMode!: WritingMode = WritingMode.Horizontal) {
         if (fontSizePx <= 0.0) {
             throw FontException(InvalidArgument, "字号必须为正：${fontSizePx}")
         }
@@ -49,6 +64,7 @@ public class TextStyle {
         this.slant = slant
         this.letterSpacing = letterSpacing
         this.lineHeight = lineHeight
+        this.writingMode = writingMode
     }
 }
 
@@ -149,11 +165,47 @@ public class BasicShaper <: TextShaper {
         let glyphs = ArrayList<ShapedGlyph>()
         var width = 0.0
         var missing = 0
-        for (i in 0..n) {
+        var i = 0
+        while (i < n) {
             let cp = Int64(UInt32(runes[i]))
-            glyphs.add(ShapedGlyph(chosen[i].id, gids[i], cp, Int64(i), advs[i], missing: missingFlags[i]))
-            width += advs[i]
-            if (missingFlags[i]) { missing += 1 }
+            var ligGlyph: Option<Int64> = None
+            var ligCount: Int64 = 1
+            let maxFollowing = min(n - i - 1, chosen[i].font.ligatureMaxComponents())
+            var tryCount = maxFollowing
+            while (tryCount >= 1) {
+                var ok = true
+                let comps = Array<Int64>(tryCount, repeat: 0)
+                for (j in 0..tryCount) {
+                    if (missingFlags[i + 1 + j] || chosen[i + 1 + j].id != chosen[i].id) {
+                        ok = false
+                        break
+                    }
+                    comps[j] = gids[i + 1 + j]
+                }
+                if (ok) {
+                    match (chosen[i].font.ligatureGlyph(gids[i], comps)) {
+                        case Some(lg) =>
+                            ligGlyph = Some(lg)
+                            ligCount = tryCount + 1
+                            break
+                        case None => ()
+                    }
+                }
+                tryCount -= 1
+            }
+            match (ligGlyph) {
+                case Some(lg) where !missingFlags[i] && ligCount > 1 =>
+                    let scale = style.fontSizePx / Float64(chosen[i].font.unitsPerEm())
+                    let adv = chosen[i].font.advanceWidth(lg) * scale + style.letterSpacing
+                    glyphs.add(ShapedGlyph(chosen[i].id, lg, cp, Int64(i), adv, missing: false))
+                    width += adv
+                    i += ligCount
+                case _ =>
+                    glyphs.add(ShapedGlyph(chosen[i].id, gids[i], cp, Int64(i), advs[i], missing: missingFlags[i]))
+                    width += advs[i]
+                    if (missingFlags[i]) { missing += 1 }
+                    i += 1
+            }
         }
         let metrics = chain[0].font.metrics()
         let primaryScale = style.fontSizePx / Float64(metrics.unitsPerEm)

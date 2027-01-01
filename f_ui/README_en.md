@@ -159,7 +159,7 @@ cd f_ui
 cjpm test
 ```
 
-94 test cases (`fountain::f_ui`): reactive 6, binding 4, layout 7, theme/style 15, input/navigation/overlay/drag controls 15, box model and text ellipsis 4, animation runtime 5, services/editing 4, runtime/events/focus/semantics/diagnostics 8, benchmarks/overview 2, final polish (transform hit-testing, glyph text metrics, drag auto-scroll, per-corner radii, Animated) 12. Tests use an in-tree minimal synthetic TrueType builder (`src/FontFixtures_test.cj`); no external font binaries.
+106 test cases (`fountain::f_ui`): reactive 6, binding 4, layout 7, theme/style 15, input/navigation/overlay/drag controls 15, box model and text ellipsis 4, animation runtime 5, services/editing 4, runtime/events/focus/semantics/diagnostics 8, benchmarks/overview 2, final polish 12, completeness (input viewport, overlay stack, drag inertia, percent/elliptical radii, multi-type Animated and spring, CSS/RTL/macro) 12. Tests use an in-tree minimal synthetic TrueType builder (`src/FontFixtures_test.cj`); no external font binaries.
 
 ## Downstream integration
 
@@ -184,4 +184,12 @@ cjpm test
 - Drag auto-scroll: while dragging with the pointer inside the top/bottom 28vp edge zone of the nearest `ScrollView`/`List`/`TableView`, scrolls 4..8vp per pointer move and per frame (linear with depth), lays out before hit-testing and stops on leave/release.
 - Per-corner border radius: `Modifier.borderRadiusEach(topLeft, topRight, bottomRight, bottomLeft)` and `ResolvedStyle.radius*Px`; backgrounds, gradients, glass fallback, strokes, shadows, background-image clipping and `clip()` use the four-corner path with CSS radius clamping.
 - `Animated` wrapper: `Animated(target, builder, spec, key)` with `WidgetKind.Animated` interpolates via `TransitionSpec`/`EasingKind` on the UI clock, retargets from the current value, rebuilds children per frame, jumps on initial/reduceMotion/zero-duration, and stops frame scheduling when settled.
-- Remaining limitations: tree-order overlay stacking (no z-index/multi-overlay stack); Tooltip hover uses the Tooltip node's own layout box as the trigger area (not an arbitrary wrapped target); per-corner radii are not animated by `transition`; `Animated` interpolates scalars only (no color/transform or spring physics); drag auto-scroll has a fixed step without inertia; text shaping remains horizontal LTR per-codepoint; platform verification boundaries are listed in `f_view`/`f_view_wasm` READMEs.
+## Completeness (add-gui-completeness)
+
+- Input viewport scrolling (TextField horizontal, TextArea both axes, caret kept visible, `inputScrollOf`), password selection highlight over star layout.
+- `Tooltip(target, message, delayMs, key)` wrapper + overlay fade (`tooltipOpacityOf`); `Modifier.zIndex` overlay stacking with multiple dialogs/menus/tooltips and topmost-z Esc/outside handling.
+- ScrollView horizontal offset (`ScrollController.offsetX`, `scrollOffsetX`); drag auto-scroll on all four edges with hold-time acceleration (up to 4x) and 0.82-decay inertia.
+- `borderRadiusEachPercent` / `borderRadiusElliptical` with CSS radius clamping; per-corner radius transitions.
+- `AnimatedColor`, `AnimatedTransform`, `AnimatedSize`, spring-mode `Animated(..., spring: Some(SpringSpec))` and `ui-animated-frame-16ms` benchmark.
+- `StyleSheet` parser (selectors/combinators/pseudo/variables/!important/common properties), `LayoutDirection.Rtl` mirroring, `@Widget` macro, vertical text (`Modifier.verticalText()`), and `f_font` GSUB ligature / simplified Bidi / WritingMode.Vertical (see `f_font` README).
+- Remaining limitations: overlay sorting has no arbitrary z-context; tooltip wrapper tracks the target layout box; CSS parser is a practical subset (no `@media`/`calc()`/full selector/inheritance); f_font ligatures cover GSUB lookup type 4, Bidi is simplified UAX#9 without embedding controls, vertical mode stacks glyphs without rotation/vmtx; GPU batch encoder emits conservative quads (no hardware GPU backend); platform accessibility is a uniform memory semantics/announce interface without native OS accessibility APIs; platform verification boundaries are listed in `f_view`/`f_view_wasm` READMEs.

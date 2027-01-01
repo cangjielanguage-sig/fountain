@@ -69,9 +69,10 @@ public class TextStyleToken {
     public let letterSpacing: Float64
     public let lineHeight: Float64
     public let italic: Bool
+    public let vertical: Bool
 
     public init(family: String, fontSizeFp: Float64, weight!: Int64 = 400, letterSpacing!: Float64 = 0.0,
-        lineHeight!: Float64 = 1.2, italic!: Bool = false) {
+        lineHeight!: Float64 = 1.2, italic!: Bool = false, vertical!: Bool = false) {
         this.id = nextTextStyleId
         nextTextStyleId += 1
         this.family = family
@@ -80,11 +81,12 @@ public class TextStyleToken {
         this.letterSpacing = letterSpacing
         this.lineHeight = lineHeight
         this.italic = italic
+        this.vertical = vertical
     }
 
     public func withFamily(family: String): TextStyleToken {
         TextStyleToken(family, this.fontSizeFp, weight: this.weight, letterSpacing: this.letterSpacing,
-            lineHeight: this.lineHeight, italic: this.italic)
+            lineHeight: this.lineHeight, italic: this.italic, vertical: this.vertical)
     }
 }
 

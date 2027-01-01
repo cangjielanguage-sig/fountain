@@ -75,18 +75,35 @@ public class CornerRadii {
     public let topRight: Float64
     public let bottomRight: Float64
     public let bottomLeft: Float64
+    public let percent: Bool
+    public let topLeftY: Float64
+    public let topRightY: Float64
+    public let bottomRightY: Float64
+    public let bottomLeftY: Float64
+    public let elliptical: Bool
 
     public init(topLeft!: Float64 = 0.0, topRight!: Float64 = 0.0, bottomRight!: Float64 = 0.0,
-        bottomLeft!: Float64 = 0.0) {
+        bottomLeft!: Float64 = 0.0, percent!: Bool = false, topLeftY!: Float64 = -1.0,
+        topRightY!: Float64 = -1.0, bottomRightY!: Float64 = -1.0, bottomLeftY!: Float64 = -1.0,
+        elliptical!: Bool = false) {
         this.topLeft = topLeft
         this.topRight = topRight
         this.bottomRight = bottomRight
         this.bottomLeft = bottomLeft
+        this.percent = percent
+        this.topLeftY = if (topLeftY < 0.0) { topLeft } else { topLeftY }
+        this.topRightY = if (topRightY < 0.0) { topRight } else { topRightY }
+        this.bottomRightY = if (bottomRightY < 0.0) { bottomRight } else { bottomRightY }
+        this.bottomLeftY = if (bottomLeftY < 0.0) { bottomLeft } else { bottomLeftY }
+        this.elliptical = elliptical
     }
 
     public operator func ==(other: CornerRadii): Bool {
         this.topLeft == other.topLeft && this.topRight == other.topRight &&
-            this.bottomRight == other.bottomRight && this.bottomLeft == other.bottomLeft
+            this.bottomRight == other.bottomRight && this.bottomLeft == other.bottomLeft &&
+            this.percent == other.percent && this.elliptical == other.elliptical &&
+            this.topLeftY == other.topLeftY && this.topRightY == other.topRightY &&
+            this.bottomRightY == other.bottomRightY && this.bottomLeftY == other.bottomLeftY
     }
 
     public operator func !=(other: CornerRadii): Bool {
@@ -94,7 +111,8 @@ public class CornerRadii {
     }
 
     public func toString(): String {
-        "CornerRadii(${this.topLeft},${this.topRight},${this.bottomRight},${this.bottomLeft})"
+        "CornerRadii(${this.topLeft},${this.topRight},${this.bottomRight},${this.bottomLeft}," +
+            "${this.topLeftY},${this.topRightY},${this.bottomRightY},${this.bottomLeftY},${this.percent},${this.elliptical})"
     }
 }
 
@@ -157,6 +175,8 @@ public enum ModifierOpKind {
     | Transition
     | RadialGradient
     | Transform
+    | ZIndex
+    | VerticalText
 
     public func toString(): String {
         match (this) {
@@ -186,6 +206,8 @@ public enum ModifierOpKind {
             case Transition => "Transition"
             case RadialGradient => "RadialGradient"
             case Transform => "Transform"
+            case ZIndex => "ZIndex"
+            case VerticalText => "VerticalText"
         }
     }
 }
@@ -353,6 +375,33 @@ public class Modifier {
             throw UiException(InvalidArgument, "渐变至少需要两个颜色")
         }
         this.appended(ModifierOp(ModifierOpKind.Gradient, ModifierPhase.Paint, gradientColors: colors))
+    }
+
+    /** 百分比圆角：按节点宽高百分比解析为椭圆半径（0~100）。 */
+    public func borderRadiusEachPercent(topLeft!: Float64 = 0.0, topRight!: Float64 = 0.0,
+        bottomRight!: Float64 = 0.0, bottomLeft!: Float64 = 0.0): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.BorderRadiusEach, ModifierPhase.Paint,
+            radii: Some(CornerRadii(topLeft: topLeft, topRight: topRight, bottomRight: bottomRight,
+                bottomLeft: bottomLeft, percent: true))))
+    }
+
+    /** 椭圆圆角：每角分别指定水平/垂直半径（vp）。 */
+    public func borderRadiusElliptical(topLeftX!: Vp = Vp(0.0), topLeftY!: Vp = Vp(0.0),
+        topRightX!: Vp = Vp(0.0), topRightY!: Vp = Vp(0.0), bottomRightX!: Vp = Vp(0.0),
+        bottomRightY!: Vp = Vp(0.0), bottomLeftX!: Vp = Vp(0.0), bottomLeftY!: Vp = Vp(0.0)): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.BorderRadiusEach, ModifierPhase.Paint,
+            radii: Some(CornerRadii(topLeft: topLeftX.value, topRight: topRightX.value,
+                bottomRight: bottomRightX.value, bottomLeft: bottomLeftX.value, elliptical: true,
+                topLeftY: topLeftY.value, topRightY: topRightY.value, bottomRightY: bottomRightY.value,
+                bottomLeftY: bottomLeftY.value))))
+    }
+
+    public func zIndex(value: Int64): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.ZIndex, ModifierPhase.Paint, vp1: Float64(value)))
+    }
+
+    public func verticalText(): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.VerticalText, ModifierPhase.Paint))
     }
 
     public func transform(translateX!: Float64 = 0.0, translateY!: Float64 = 0.0, scale!: Float64 = 1.0,
@@ -679,6 +728,17 @@ public class ResolvedStyle {
     public var radiusTopRightPx: Float64 = 0.0
     public var radiusBottomRightPx: Float64 = 0.0
     public var radiusBottomLeftPx: Float64 = 0.0
+    public var radiusTopLeftYPx: Float64 = 0.0
+    public var radiusTopRightYPx: Float64 = 0.0
+    public var radiusBottomRightYPx: Float64 = 0.0
+    public var radiusBottomLeftYPx: Float64 = 0.0
+    public var radiusPercent: Bool = false
+    public var radiusTopLeftPercent: Float64 = 0.0
+    public var radiusTopRightPercent: Float64 = 0.0
+    public var radiusBottomRightPercent: Float64 = 0.0
+    public var radiusBottomLeftPercent: Float64 = 0.0
+    public var zIndex: Int64 = 0
+    public var verticalText: Bool = false
     public var paddingPx: Float64 = 0.0
     public var paddingVp: Option<Float64> = None
     public var widthVp: Option<Float64> = None
@@ -806,10 +866,49 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
             case BorderRadiusEach =>
                 match (o.radii) {
                     case Some(c) =>
-                        setCornerRadii(r, c.topLeft * env.dpr, c.topRight * env.dpr,
-                            c.bottomRight * env.dpr, c.bottomLeft * env.dpr)
+                        if (c.percent) {
+                            r.radiusPercent = true
+                            r.radiusTopLeftPercent = c.topLeft
+                            r.radiusTopRightPercent = c.topRight
+                            r.radiusBottomRightPercent = c.bottomRight
+                            r.radiusBottomLeftPercent = c.bottomLeft
+                            r.radiusTopLeftPx = 0.0
+                            r.radiusTopRightPx = 0.0
+                            r.radiusBottomRightPx = 0.0
+                            r.radiusBottomLeftPx = 0.0
+                            r.radiusTopLeftYPx = 0.0
+                            r.radiusTopRightYPx = 0.0
+                            r.radiusBottomRightYPx = 0.0
+                            r.radiusBottomLeftYPx = 0.0
+                            r.radiusPx = 0.0
+                        } else if (c.elliptical) {
+                            r.radiusPercent = false
+                            r.radiusTopLeftPx = c.topLeft * env.dpr
+                            r.radiusTopRightPx = c.topRight * env.dpr
+                            r.radiusBottomRightPx = c.bottomRight * env.dpr
+                            r.radiusBottomLeftPx = c.bottomLeft * env.dpr
+                            r.radiusTopLeftYPx = c.topLeftY * env.dpr
+                            r.radiusTopRightYPx = c.topRightY * env.dpr
+                            r.radiusBottomRightYPx = c.bottomRightY * env.dpr
+                            r.radiusBottomLeftYPx = c.bottomLeftY * env.dpr
+                            var mx = r.radiusTopLeftPx
+                            if (r.radiusTopRightPx > mx) { mx = r.radiusTopRightPx }
+                            if (r.radiusBottomRightPx > mx) { mx = r.radiusBottomRightPx }
+                            if (r.radiusBottomLeftPx > mx) { mx = r.radiusBottomLeftPx }
+                            r.radiusPx = mx
+                        } else {
+                            r.radiusPercent = false
+                            r.radiusTopLeftYPx = c.topLeft * env.dpr
+                            r.radiusTopRightYPx = c.topRight * env.dpr
+                            r.radiusBottomRightYPx = c.bottomRight * env.dpr
+                            r.radiusBottomLeftYPx = c.bottomLeft * env.dpr
+                            setCornerRadii(r, c.topLeft * env.dpr, c.topRight * env.dpr,
+                                c.bottomRight * env.dpr, c.bottomLeft * env.dpr)
+                        }
                     case None => ()
                 }
+            case ZIndex => r.zIndex = Int64(o.vp1)
+            case VerticalText => r.verticalText = true
             case Width => r.widthVp = Some(o.vp1)
             case Height => r.heightVp = Some(o.vp1)
             case Size =>
@@ -871,6 +970,11 @@ func setUniformRadius(r: ResolvedStyle, v: Float64): Unit {
     r.radiusTopRightPx = v
     r.radiusBottomRightPx = v
     r.radiusBottomLeftPx = v
+    r.radiusTopLeftYPx = v
+    r.radiusTopRightYPx = v
+    r.radiusBottomRightYPx = v
+    r.radiusBottomLeftYPx = v
+    r.radiusPercent = false
 }
 
 func setCornerRadii(r: ResolvedStyle, tl: Float64, tr: Float64, br: Float64, bl: Float64): Unit {
@@ -878,6 +982,11 @@ func setCornerRadii(r: ResolvedStyle, tl: Float64, tr: Float64, br: Float64, bl:
     r.radiusTopRightPx = tr
     r.radiusBottomRightPx = br
     r.radiusBottomLeftPx = bl
+    r.radiusTopLeftYPx = tl
+    r.radiusTopRightYPx = tr
+    r.radiusBottomRightYPx = br
+    r.radiusBottomLeftYPx = bl
+    r.radiusPercent = false
     var mx = tl
     if (tr > mx) { mx = tr }
     if (br > mx) { mx = br }

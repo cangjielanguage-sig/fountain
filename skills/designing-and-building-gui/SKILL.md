@@ -179,4 +179,4 @@ fountain（仓颉 / `f_gfx`）项目没有浏览器：按 `references/fountain-g
 
 ---
 
-*Version 1.7.0 · 版本 1.7.0 · 变更记录见 `CHANGELOG.md` · 安装说明见 `INSTALL.md`*
+*Version 1.8.0 · 版本 1.8.0 · 变更记录见 `CHANGELOG.md` · 安装说明见 `INSTALL.md`*
