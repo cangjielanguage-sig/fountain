@@ -1,5 +1,14 @@
 # designing-and-building-gui 版本历史
 
+## v1.9.1（2027-01-01）
+
+### wasm 应用入口与浏览器运行时
+
+- `references/fountain-gui.md`：新增「wasm 应用入口（add-f-view-wasm-entry）」：`build_wasm.sh` 临时并入 `wasm_adapter`、`[target.wasm32-js] link-option="--import-undefined"`、`WasmEntry.cj` `@C` 导出 `fview_init/frame/pointer/wheel/resize/key/ime*/focus/close/shutdown`、`js/fview_wasm_runtime.js` WASI 垫片 + env 回调 + 胶水/Canvas 对接；无头 Chromium 自测新增 `browser_app`（WSL/Windows 均 14/14），总计 24/24 + 5/5 + 14/14。
+- `SKILL.md`：版本号同步 1.9.1。
+- 验证：WSL cjcj 构建成功、原生 `f_view_wasm` 5/5、浏览器自测 24/24 + 5/5 + 14/14；`quick_validate.py`/`release_engine.py` 通过。
+
+
 ## v1.9.0（2027-01-01）
 
 ### 原生补齐：CSS 引擎扩展、复杂文本、EGL/GLES3 与 WebGPU、平台无障碍原生桥

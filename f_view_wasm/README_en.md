@@ -6,7 +6,9 @@ WebAssembly platform driver (regular package `fountain::f_view_wasm`) implementi
 - `src/WasmDriver.cj`: `WasmPlatformDriver` (metrics/DPR, present bytes, wakeup, nowMs, prepareText, dispose; `onPointer/onWheel/onKey/onFocus/onClose`).
 - `src/WasmBridge.cj`: event codec, handler id table, coalescer for high-frequency pointermove/wheel/resize.
 - `js/f_view_wasm.js`: browser Canvas 2D + DOM event glue template (rAF coalescing, putImageData, pointer/key/wheel/resize/focus/close, font loading).
-- `wasm_adapter/WasmJsHost.cj`: cjcj `wasm32-js` adapter template (JS imports `fview_js_present/wakeup/now_ms/load_font` plus `fview_js_clip_write/read`).
+- `wasm_adapter/WasmJsHost.cj`: cjcj `wasm32-js` JS host implementation (`fview_js_present/wakeup/now_ms/load_font/clip_read/clip_write/a11y_update/a11y_announce`).
+- `wasm_adapter/WasmEntry.cj`: `@C` exports `fview_init/fview_frame/fview_pointer/fview_wheel/fview_resize/fview_key/fview_ime_preedit/fview_ime_commit/fview_ime_cancel/fview_focus/fview_close/fview_shutdown` with a built-in demo UI (click-switched swatch, counter button, TextField).
+- `build_wasm.sh`: stages `wasm_adapter/*.cj` into `src/` (stripping the self import) before `cjpm build --target wasm32-js` and cleans up afterwards; target link option `--import-undefined` turns host functions into wasm imports.
 - Accessibility: `WasmPlatformDriver` implements `PlatformAccessibility` (`supportsNativeAnnounce=true`); the semantics tree goes through `WasmHost.updateAccessibility(tree)` / `announceAccessibility(text)` to JS `createAccessibilityBridge()`, which maintains hidden ARIA nodes and an `aria-live` region.
 - GPU: `js/webgpu_backend.js` provides `createWebGpuBackend(canvas, shaderSource)`, consuming `f_gfx.WebGpuEncoder` WGSL and batches through a `navigator.gpu` pipeline/buffers/textures/scissor (browser runtime acceptance left to the user).
 - Services: `WasmPlatformDriver` implements `PlatformClipboard` (via `WasmHost.readClipboardBytes/writeClipboardBytes`; `MemoryWasmHost` in-memory clipboard, JS `createClipboardHost()` uses `navigator.clipboard` with in-memory fallback) and `PlatformIme` (records cursor rect, `onImePreedit/onImeCommit/onImeCancel` + `WasmEventCodec.ime*`; JS `attachImeInput()` hooks hidden-input `compositionupdate/compositionend`).
@@ -15,8 +17,8 @@ WebAssembly platform driver (regular package `fountain::f_view_wasm`) implementi
 
 - Native logic tests (WSL): `source /mnt/d/docs/work/cangjie/cangjie.sh && cd f_view_wasm && cjpm test` -> 5/5 passed.
 - cjcj 0.0.9 wasm build (WSL): `source /home/running/cjcj-0.0.9/wasm/cangjie/envsetup.sh`, `CANGJIE_STDX_STATIC_PATH=/home/running/cjcj-0.0.9/stdx-wasm/wasm32_js_cjnative/static/stdx`, `cjpm build --target wasm32-js` -> success; artifact `target/wasm32-js/release/f_view_wasm@fountain/f_view_wasm@fountain.wasm` (requires `[target.wasm32-js.bin-dependencies]` in `cjpm.toml`; `f_gfx` also gained that section to resolve `stdx.compress.zlib`).
-- Automated browser self-test (WSL Chromium 159 + SwiftShader Vulkan, and Windows Chrome 158 (`--enable-unsafe-webgpu`)): `bash js/selftest/run_selftest.sh` -> JS/WebGPU self-test **24/24**, wasm loader self-test **5/5** (see below).
-- Not verified: full application UI in a browser still needs `wasm_adapter` in the wasm build and exported `fview_*` entrypoints (the current `.wasm-js-exports` contains only `module dylib`); adapter export names follow the actual cjcj convention.
+- Automated browser self-test (WSL Chromium 159 + SwiftShader Vulkan, and Windows Chrome 158 (`--enable-unsafe-webgpu`)): `bash js/selftest/run_selftest.sh` -> JS/WebGPU **24/24**, wasm loader **5/5**, wasm application entry **14/14** (see below).
+- Full wasm application UI now runs automatically: init, first frame canvas pixels, click, ARIA semantics update, IME commit, key input, resize, glue pointer events and shutdown; text glyph rendering still needs font injection (the demo shows backgrounds/control colors without fonts); visible acceptance on target browsers remains for the user.
 - Compatibility observed: Node 18.19 fails loading the current `.wasm` with `WebAssembly.compile(): unknown section code #0x78` (old V8 lacks the tag/exception section emitted by cjcj); Chromium 159 and Windows Chrome 158 instantiate it normally (about 3.5 MB memory after init).
 
 
@@ -33,8 +35,8 @@ source /home/running/cjcj-0.0.9/wasm/cangjie/envsetup.sh
 export CANGJIE_STDX_STATIC_PATH=/home/running/cjcj-0.0.9/stdx-wasm/wasm32_js_cjnative/static/stdx
 export CANGJIE_STDX_PATH=$CANGJIE_STDX_STATIC_PATH
 export CANGJIE_STDX_DYNAMIC_PATH=$CANGJIE_STDX_STATIC_PATH
-cd f_view_wasm && cjpm build --target wasm32-js
-# artifact: target/wasm32-js/release/f_view_wasm@fountain/f_view_wasm@fountain.wasm (~2.2MB)
+cd f_view_wasm && bash build_wasm.sh
+# artifact: target/wasm32-js/release/f_view_wasm@fountain/f_view_wasm@fountain.wasm (~2.9MB, includes fview_* exports)
 ```
 
 ## Package layout and interfaces
@@ -43,7 +45,9 @@ cd f_view_wasm && cjpm build --target wasm32-js
 - `src/WasmDriver.cj`: `WasmPlatformDriver` implementing `PlatformDriver` + `PlatformClipboard` + `PlatformIme` (metrics/DPR, RGBA present, `prepareText`, `onPointer/onWheel/onKey/onFocus/onClose/onImePreedit/onImeCommit/onImeCancel`).
 - `src/WasmBridge.cj`: `WasmEventKind`/`WasmEventCodec` (pointer/wheel/key/focus/close/ime), `WasmHandlerRegistry`, `WasmEventCoalescer`.
 - `js/f_view_wasm.js`: `attachFViewWasm(canvas, wasmExports, handlerId)` (rAF coalescing, `putImageData`, pointer/key/wheel/resize/focus/close), `attachImeInput(container, emit)` (hidden input `composition*`/`input`), `createClipboardHost()` (`navigator.clipboard` + memory fallback), `loadFontBytes(url)`.
-- `wasm_adapter/WasmJsHost.cj`: cjcj `wasm32-js` JS import template (`fview_js_present/wakeup/now_ms/load_font/clip_read/clip_write/a11y_update/a11y_announce`; excluded from regular cjpm builds).
+- `wasm_adapter/WasmJsHost.cj`: cjcj `wasm32-js` JS import implementation (`fview_js_present/wakeup/now_ms/load_font/clip_read/clip_write/a11y_update/a11y_announce`).
+- `wasm_adapter/WasmEntry.cj`: `@C` exported application entrypoints; `build_wasm.sh` stages the adapter into `src/` before building `wasm32-js`.
+- `js/fview_wasm_runtime.js`: custom browser runtime `loadFViewWasm(urlOrBytes, { canvas, onPresent, ... })`: minimal WASI preview 1 shims + `env.fview_js_*` callbacks + Cangjie wasm runtime initialization + `fview_*` wrappers (strings passed via `malloc/free` UTF-8 buffers) + `attachFViewWasm` glue / Canvas 2D presentation.
 - `js/selftest/`: automated headless-browser self-test: `index.html` + `selftest.mjs` (JS glue, ARIA bridge, IME, clipboard fallback, rAF coalescing, WebGPU offscreen pixels); `wasm_loader.html` + `wasm_loader.mjs` (load and initialize the built wasm); `cdp_eval.py` (zero-dependency CDP poller); `run_selftest.sh` (local HTTP server + Chromium one-shot runner).
 - `js/webgpu_backend.js`: exports `WEBGPU_WGSL` (byte-identical to `f_gfx.WebGpuEncoder.shaderWgsl()`), canvas/offscreen dual pipelines sharing an explicit bind group layout, `renderToTexture(frame,w,h)` offscreen `rgba8unorm` rendering with un-premultiplied RGBA readback, and `render(frame,w,h)` Canvas presentation.
 
@@ -56,7 +60,7 @@ cd f_view_wasm && cjpm build --target wasm32-js
 
 1. Serve `f_view_wasm@fountain.wasm` and `f_view_wasm@fountain.mjs` (export names per the actual `.wasm-js-exports`) and attach the JS glue to a `<canvas>`.
 2. Verify Canvas presentation, pointer/keyboard/wheel input, IME composition (preedit does not touch the model, commit writes back), copy/paste.
-3. Browser execution was not run locally (only WSL native memory-host tests 5/5 and successful cjcj build); acceptance is recorded by the user.
+3. The browser entry now runs: `build_wasm.sh` produces a wasm with `fview_*` exports, and `loadFViewWasm` instantiates it and exposes `app.init/frame/pointer/key/imeCommit/resize/shutdown` (see `js/selftest/browser_app.html`); visible page/font rendering acceptance remains for the user.
 4. Accessibility: `createAccessibilityBridge(container)` updates hidden ARIA nodes and an `aria-live` announcement region; WebGPU: `createWebGpuBackend(canvas, shaderSource).render(frame, w, h)` consumes `WebGpuFrame`.
 
 ## Headless browser self-test (automatic, reproducible)
@@ -67,13 +71,14 @@ cd f_view_wasm && cjpm build --target wasm32-js
   bash js/selftest/run_selftest.sh
   ```
   The script serves `f_view_wasm` locally and drives Chromium over CDP with `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader`.
-- Coverage (WSL Chromium 159 + SwiftShader **24/24 + 5/5**; Windows Chrome 158 (`--enable-unsafe-webgpu`) **24/24 + 5/5** on the same pages):
+- Coverage (WSL Chromium 159 + SwiftShader **24/24 + 5/5 + 14/14**; Windows Chrome 158 (`--enable-unsafe-webgpu`) **24/24 + 5/5 + 14/14** on the same pages):
   - JS glue: pointer/wheel/key/focus/close events with rAF coalescing, DPR coordinate conversion, `present` into a 2D Canvas, close hook;
   - Accessibility bridge: hidden ARIA tree (role/aria-label/data-bounds), node add/remove, `aria-live` announcement;
   - IME: hidden input compositionstart/update/end and commit/cancel;
   - Clipboard: `createClipboardHost` in-memory fallback;
   - WebGPU: adapter/pipeline creation, validation error scope, solid red rect, 2x2 blue texture, scissor clipping, alpha 0.5 blend (un-premultiplied RGBA assertions), Canvas presentation path without validation errors;
-  - wasm: imports the built `.mjs` and initializes the `_start` runtime (3,538,944 B memory); exports currently cover loader APIs only, application `fview_*` entrypoints are not wired yet.
+  - wasm loader: the generated `.mjs` (with env stubs supplied) imports and initializes (3,538,944 B memory); its own exports still expose loader APIs only.
+  - wasm application entry: `browser_app.html` + `fview_wasm_runtime.js`: `fview_init`, first 200x160 frame, canvas background and red swatch, click -> green bar + ARIA `Count 1`, IME commit `你好`, key `a` -> `你好a`, resize 240x180, glue pointer event triggering a frame with `Count 2`, frame=0 after shutdown.
 - Windows Chrome run (optional):
   ```powershell
   # serve the f_view_wasm root first (e.g. python -m http.server 8782)
@@ -82,3 +87,28 @@ cd f_view_wasm && cjpm build --target wasm32-js
   python js/selftest/cdp_eval.py "http://127.0.0.1:8782/js/selftest/index.html" 30 "window.__SELFTEST__ ? JSON.stringify(window.__SELFTEST__) : null"
   ```
 - Failure signals: missing `navigator.gpu` (unsupported browser/context); null `adapter` (no GPU/driver, enable WebGPU or SwiftShader flags); non-null WebGPU validation error; wasm `unknown section code` on old runtimes such as Node 18 (use Chromium or a newer Node).
+
+## Browser application entry (add-f-view-wasm-entry)
+
+- Build (WSL cjcj 0.0.9):
+  ```bash
+  source /home/running/cjcj-0.0.9/wasm/cangjie/envsetup.sh
+  export CANGJIE_STDX_STATIC_PATH=/home/running/cjcj-0.0.9/stdx-wasm/wasm32_js_cjnative/static/stdx
+  export CANGJIE_STDX_PATH=$CANGJIE_STDX_STATIC_PATH
+  export CANGJIE_STDX_DYNAMIC_PATH=$CANGJIE_STDX_STATIC_PATH
+  cd f_view_wasm && bash build_wasm.sh
+  ```
+  `build_wasm.sh` temporarily stages `wasm_adapter/*.cj` into `src/`; `[target.wasm32-js] link-option="--import-undefined"` links `foreign func fview_js_*` as `env` imports, and the artifact exports the raw `fview_*` wasm functions. Staged files are cleaned up afterwards so native `cjpm test` is unaffected.
+- Browser usage:
+  ```js
+  import { loadFViewWasm } from "./js/fview_wasm_runtime.js";
+  const canvas = document.querySelector("#view");
+  const app = await loadFViewWasm("./f_view_wasm@fountain.wasm", { canvas });
+  app.init(400, 300, window.devicePixelRatio || 1);
+  app.frame(); // renders and presents into the 2D canvas
+  // direct calls: app.pointer(1, x, y, 0); app.key(true, "a"); app.imeCommit("你好");
+  // app.resize(480, 320, dpr); app.shutdown();
+  ```
+  `loadFViewWasm` provides minimal WASI preview 1 shims and `env` host callbacks, runs the Cangjie wasm runtime initialization, and wraps `fview_*` with plain numeric arguments (strings are copied into wasm memory via `malloc/free`). With `canvas`, it creates the `attachFViewWasm` glue: `present` writes pixels via `putImageData`, and DOM pointer/wheel/keyboard/focus events call the wasm entrypoints. The `fview_init` demo UI contains a click-switched red/green swatch, a `Count N` button and a TextField; Chinese text rendering needs font injection (not wired yet).
+- Exports: `fview_init(width,height,dpr)->1`, `fview_frame(id)->1`, `fview_pointer(id,kind,x,y,button)`, `fview_wheel(id,x,y,dx,dy)`, `fview_resize(id,w,h,dpr)`, `fview_key(id,down,keyPtr,keyLen,shift,ctrl,alt,meta)`, `fview_ime_preedit/commit/cancel`, `fview_focus`, `fview_close`, `fview_shutdown(id)`; wasm imports are `env.fview_js_present/wakeup/now_ms/clip_write/a11y_update/a11y_announce`.
+- Self-test: `browser_app.html` asserts 14 items automatically in headless Chromium (WSL SwiftShader and Windows Chrome both pass); see `run_selftest.sh` output.

@@ -27,5 +27,8 @@
 [profile.build]
   incremental = true
 
+[target.wasm32-js]
+  link-option = "--import-undefined"
+
 [target.wasm32-js.bin-dependencies]
   path-option = ["${CANGJIE_STDX_STATIC_PATH}"]

@@ -160,3 +160,10 @@
 - 复杂文本（`f_font`）：GSUB Script/Feature/Lookup 解析与 `liga/rlig/calt/dlig/ccmp/clig` 过滤、type1 单替换 + type4 连字；UAX#9 显式嵌入/覆盖/隔离栈、隐式级别与 L2 重排；`vhea/vmtx` 纵向度量与竖排非 CJK 字形 90° 旋转。
 - GPU：`f_gfx` 生成真实三角批次（圆角扇/路径耳切/描边四边）并带裁剪与透明度；`GpuBatchRasterizer` 为批次光栅后端；`EglGlesRenderer` 在 Linux/Android 经 `dlopen` 绑定 EGL + OpenGL ES 3，离屏 FBO 渲染并回读，WSL Mesa 与 CPU 像素一致；`SessionOptions.preferGpu` 可启用，其它平台回退 CPU 并标记 `degraded`；`WebGpuEncoder` 输出 WGSL + 交错顶点/uint32 索引，`f_view_wasm/js/webgpu_backend.js` 绑定 `navigator.gpu`（浏览器运行待验收）。
 - 无障碍原生桥：`PlatformAccessibility.supportsNativeAnnounce()`；wasm 经 `WasmHost.updateAccessibility/announceAccessibility` + JS `createAccessibilityBridge()`（隐藏 ARIA 树/aria-live）；Windows `NotifyWinEvent`；Linux X11 `_FOUNTAIN_A11Y_TREE`/`_FOUNTAIN_A11Y_ANNOUNCE`；Apple 垫片 NSAccessibility/UIAccessibility（仅代码）；Android/Harmony 内存对齐。验证口径与边界见 `f_ui/doc/verify-add-gui-native-completion.md`。
+
+### wasm 应用入口（add-f-view-wasm-entry）
+
+- 构建：`f_view_wasm/build_wasm.sh` 临时把 `wasm_adapter/*.cj` 并入 `src/`（去同包 import）后执行 `cjpm build --target wasm32-js` 并清理；`[target.wasm32-js] link-option="--import-undefined"` 把 `foreign func fview_js_*` 变为 `env` wasm imports；原生 `cjpm test` 不受影响。
+- 导出：`WasmEntry.cj` 的 `@C` 入口 `fview_init/fview_frame/fview_pointer/fview_wheel/fview_resize/fview_key/fview_ime_preedit/fview_ime_commit/fview_ime_cancel/fview_focus/fview_close/fview_shutdown`，整数 Int32、浮点 Float64、字符串 `(CPointer<Byte>, Int32)`；内置演示界面（红/绿色块、`Count N` 按钮、TextField）。
+- 运行时：`js/fview_wasm_runtime.js` 的 `loadFViewWasm(urlOrBytes,{canvas})` 直接实例化 raw wasm，提供 WASI 预览 1 最小垫片与 `env` 回调、Cangjie wasm 运行时初始化序列、`malloc/free` UTF-8 字符串包装、`attachFViewWasm` 胶水与 Canvas 2D `putImageData`；自动自测 `js/selftest/browser_app.html` 14 项（init/首帧/画布像素/点击/ARIA/IME/键盘/resize/胶水事件/shutdown），WSL Chromium 与 Windows Chrome 均通过。
+- 边界：未注入字体时文本字形不绘制；`fview_js_load_font`/`clip_read` 返回空；生成的 `.mjs` loader 只暴露 loader API（应用走 runtime）。

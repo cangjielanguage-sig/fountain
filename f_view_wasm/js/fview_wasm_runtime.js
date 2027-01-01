@@ -1,0 +1,217 @@
+// f_view_wasm 浏览器运行时：直接实例化构建出的 wasm（WASI 预览 1 最小垫片 + env 宿主回调），
+// 把 @C 导出的 fview_* 包装为 JS 入口，并与 attachFViewWasm 胶水对接。
+// 用法：
+//   const app = await loadFViewWasm("./f_view_wasm@fountain.wasm", { canvas });
+//   app.init(400, 300, window.devicePixelRatio || 1);
+//   app.frame();
+import { attachFViewWasm } from "./f_view_wasm.js";
+
+const textDecoder = new TextDecoder("utf-8");
+const textEncoder = new TextEncoder();
+
+function wasiStubs(getMemory, state) {
+  const u32 = (view, ptr, val) => view.setUint32(Number(ptr), val >>> 0, true);
+  return {
+    environ_sizes_get(countPtr, sizePtr) {
+      const v = new DataView(getMemory().buffer);
+      u32(v, countPtr, 0);
+      u32(v, sizePtr, 0);
+      return 0;
+    },
+    environ_get() { return 0; },
+    clock_time_get(clockId, precision, outPtr) {
+      const v = new DataView(getMemory().buffer);
+      v.setBigUint64(Number(outPtr), BigInt(Date.now()) * 1000000n, true);
+      return 0;
+    },
+    fd_close() { return 0; },
+    fd_fdstat_get(fd, buf) {
+      const bytes = new Uint8Array(getMemory().buffer, Number(buf), 24);
+      bytes.fill(0);
+      bytes[0] = 2; // character device
+      return 0;
+    },
+    fd_read(fd, iovs, iovsLen, nReadPtr) {
+      const v = new DataView(getMemory().buffer);
+      u32(v, nReadPtr, 0);
+      return 0;
+    },
+    fd_seek(fd, offset, whence, newOffsetPtr) {
+      const v = new DataView(getMemory().buffer);
+      v.setBigUint64(Number(newOffsetPtr), 0n, true);
+      return 0;
+    },
+    fd_write(fd, iovs, iovsLen, nWrittenPtr) {
+      const mem = getMemory();
+      const v = new DataView(mem.buffer);
+      let total = 0;
+      let text = "";
+      for (let i = 0; i < iovsLen; i++) {
+        const base = Number(iovs) + i * 8;
+        const ptr = v.getUint32(base, true);
+        const len = v.getUint32(base + 4, true);
+        const chunk = new Uint8Array(mem.buffer, ptr, len);
+        text += textDecoder.decode(chunk);
+        total += len;
+      }
+      if (text.length > 0) {
+        if (fd === 2) console.error("[wasm stderr]", text.trimEnd());
+        else console.log("[wasm stdout]", text.trimEnd());
+        state.output.push(text);
+      }
+      u32(v, nWrittenPtr, total);
+      return 0;
+    },
+    proc_exit(code) {
+      state.exitCode = Number(code);
+      return 0;
+    },
+  };
+}
+
+export async function loadFViewWasm(input, options = {}) {
+  const state = {
+    frames: [],
+    lastFrame: null,
+    a11yTree: "",
+    a11yTrees: [],
+    announcements: [],
+    output: [],
+    clipboard: null,
+    exitCode: null,
+    glue: null,
+    onPresent: options.onPresent || null,
+    onA11yTree: options.onA11yTree || null,
+    onAnnounce: options.onAnnounce || null,
+    onWakeup: options.onWakeup || null,
+  };
+  let raw = null;
+  let memory = null;
+  const getMemory = () => memory;
+  const readString = (ptr, len) => {
+    const n = Number(len);
+    if (n <= 0) return "";
+    return textDecoder.decode(new Uint8Array(memory.buffer, Number(ptr), n));
+  };
+  const env = {
+    fview_js_present(ptr, widthPx, heightPx, generation) {
+      const width = Number(widthPx);
+      const height = Number(heightPx);
+      const rgba = new Uint8Array(memory.buffer, Number(ptr), width * height * 4).slice();
+      const frame = { widthPx: width, heightPx: height, generation: Number(generation), rgba };
+      state.frames.push(frame);
+      state.lastFrame = frame;
+      if (state.onPresent) state.onPresent(frame);
+      else if (state.glue) state.glue.present(width, height, rgba);
+    },
+    fview_js_wakeup() {
+      if (state.onWakeup) state.onWakeup();
+    },
+    fview_js_now_ms() {
+      const now = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+      return BigInt(Math.floor(now));
+    },
+    fview_js_load_font() { return 0; },
+    fview_js_clip_read() { return 0; },
+    fview_js_clip_write(ptr, len) {
+      const bytes = new Uint8Array(memory.buffer, Number(ptr), Number(len)).slice();
+      state.clipboard = bytes;
+      if (options.onClipboardWrite) options.onClipboardWrite(bytes);
+      return 1;
+    },
+    fview_js_a11y_update(ptr, len) {
+      const tree = readString(ptr, len);
+      state.a11yTree = tree;
+      state.a11yTrees.push(tree);
+      if (state.onA11yTree) state.onA11yTree(tree);
+    },
+    fview_js_a11y_announce(ptr, len) {
+      const text = readString(ptr, len);
+      state.announcements.push(text);
+      if (state.onAnnounce) state.onAnnounce(text);
+    },
+  };
+
+  const bytes = typeof input === "string" || input instanceof URL
+    ? new Uint8Array(await (await fetch(input)).arrayBuffer())
+    : input instanceof ArrayBuffer ? new Uint8Array(input) : input;
+  const module = await WebAssembly.compile(bytes);
+  const imports = {
+    wasi_snapshot_preview1: {},
+    env,
+  };
+  const wasi = wasiStubs(getMemory, state);
+  // 动态补全 WASI 导入，避免依赖固定清单。
+  for (const imp of WebAssembly.Module.imports(module)) {
+    if (imp.module === "wasi_snapshot_preview1" && !(imp.name in imports.wasi_snapshot_preview1)) {
+      imports.wasi_snapshot_preview1[imp.name] = wasi[imp.name] || (() => 0);
+    }
+  }
+  const instance = await WebAssembly.instantiate(module, imports);
+  raw = instance.exports;
+  memory = raw.memory;
+  // Cangjie wasm-js 运行时初始化序列（与 cjcj 生成 loader 一致）。
+  raw.__wasm_call_ctors();
+  raw.CJ_MRT_CjRuntimeInit();
+  raw.CJ_MRT_PreInitializePackage(0);
+
+  const HANDLER = 1;
+  function withCString(str, action) {
+    const bytes = textEncoder.encode(str || "");
+    const ptr = Number(raw.malloc(Math.max(1, bytes.length)));
+    if (bytes.length > 0) new Uint8Array(memory.buffer, ptr, bytes.length).set(bytes);
+    try {
+      return action(ptr, bytes.length);
+    } finally {
+      raw.free(ptr);
+    }
+  }
+
+  const wrappers = {
+    fview_frame: (id) => raw.fview_frame(id ?? HANDLER),
+    fview_pointer: (id, kind, x, y, button) => raw.fview_pointer(id ?? HANDLER, kind | 0, x, y, button ?? 0),
+    fview_wheel: (id, x, y, dx, dy) => raw.fview_wheel(id ?? HANDLER, x, y, dx, dy),
+    fview_resize: (id, w, h, dpr) => raw.fview_resize(id ?? HANDLER, w | 0, h | 0, dpr),
+    fview_key: (id, down, key, shift, ctrl, alt, meta) =>
+      withCString(key, (p, l) => raw.fview_key(id ?? HANDLER, down ? 1 : 0, p, l,
+        shift ? 1 : 0, ctrl ? 1 : 0, alt ? 1 : 0, meta ? 1 : 0)),
+    fview_focus: (id, focused) => raw.fview_focus(id ?? HANDLER, focused ? 1 : 0),
+    fview_close: (id) => raw.fview_close(id ?? HANDLER),
+  };
+
+  if (options.canvas) {
+    state.glue = attachFViewWasm(options.canvas, wrappers, HANDLER);
+  }
+
+  const api = {
+    raw,
+    memory: () => memory,
+    state,
+    glue: state.glue,
+    wrappers,
+    init(widthPx, heightPx, dpr = 1) {
+      const rc = raw.fview_init(widthPx | 0, heightPx | 0, dpr);
+      if (rc) state.handlerId = rc;
+      return rc;
+    },
+    frame() { return raw.fview_frame(state.handlerId || HANDLER); },
+    pointer(kind, x, y, button = 0) { return raw.fview_pointer(state.handlerId || HANDLER, kind, x, y, button); },
+    wheel(x, y, dx, dy) { return raw.fview_wheel(state.handlerId || HANDLER, x, y, dx, dy); },
+    resize(widthPx, heightPx, dpr = 1) { return raw.fview_resize(state.handlerId || HANDLER, widthPx, heightPx, dpr); },
+    key(down, key, mods = {}) {
+      return withCString(key, (p, l) => raw.fview_key(state.handlerId || HANDLER, down ? 1 : 0, p, l,
+        mods.shift ? 1 : 0, mods.ctrl ? 1 : 0, mods.alt ? 1 : 0, mods.meta ? 1 : 0));
+    },
+    imePreedit(text, caret = 0) {
+      return withCString(text, (p, l) => raw.fview_ime_preedit(state.handlerId || HANDLER, p, l, caret));
+    },
+    imeCommit(text) {
+      return withCString(text, (p, l) => raw.fview_ime_commit(state.handlerId || HANDLER, p, l));
+    },
+    imeCancel() { return raw.fview_ime_cancel(state.handlerId || HANDLER); },
+    focus(focused) { return raw.fview_focus(state.handlerId || HANDLER, focused ? 1 : 0); },
+    close() { return raw.fview_close(state.handlerId || HANDLER); },
+    shutdown() { return raw.fview_shutdown(state.handlerId || HANDLER); },
+  };
+  return api;
+}
