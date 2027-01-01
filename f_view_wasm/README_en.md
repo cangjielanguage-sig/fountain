@@ -17,7 +17,7 @@ WebAssembly platform driver (regular package `fountain::f_view_wasm`) implementi
 
 - Native logic tests (WSL): `source /mnt/d/docs/work/cangjie/cangjie.sh && cd f_view_wasm && cjpm test` -> 5/5 passed.
 - cjcj 0.0.9 wasm build (WSL): `source /home/running/cjcj-0.0.9/wasm/cangjie/envsetup.sh`, `CANGJIE_STDX_STATIC_PATH=/home/running/cjcj-0.0.9/stdx-wasm/wasm32_js_cjnative/static/stdx`, `cjpm build --target wasm32-js` -> success; artifact `target/wasm32-js/release/f_view_wasm@fountain/f_view_wasm@fountain.wasm` (requires `[target.wasm32-js.bin-dependencies]` in `cjpm.toml`; `f_gfx` also gained that section to resolve `stdx.compress.zlib`).
-- Automated browser self-test (WSL Chromium 159 + SwiftShader Vulkan, and Windows Chrome 158 (`--enable-unsafe-webgpu`)): `bash js/selftest/run_selftest.sh` -> JS/WebGPU **24/24**, wasm loader **5/5**, wasm application entry **14/14** (see below).
+- Automated browser self-test (WSL Chromium 159 + SwiftShader Vulkan, and Windows Chrome 158 (`--enable-unsafe-webgpu`)): `bash js/selftest/run_selftest.sh` -> JS/WebGPU **24/24**, wasm loader **5/5**, wasm application entry **17/17** (see below).
 - Full wasm application UI now runs automatically: init, first frame canvas pixels, click, ARIA semantics update, IME commit, key input, resize, glue pointer events and shutdown; text glyph rendering still needs font injection (the demo shows backgrounds/control colors without fonts); visible acceptance on target browsers remains for the user.
 - Compatibility observed: Node 18.19 fails loading the current `.wasm` with `WebAssembly.compile(): unknown section code #0x78` (old V8 lacks the tag/exception section emitted by cjcj); Chromium 159 and Windows Chrome 158 instantiate it normally (about 3.5 MB memory after init).
 
@@ -71,14 +71,14 @@ cd f_view_wasm && bash build_wasm.sh
   bash js/selftest/run_selftest.sh
   ```
   The script serves `f_view_wasm` locally and drives Chromium over CDP with `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader`.
-- Coverage (WSL Chromium 159 + SwiftShader **24/24 + 5/5 + 14/14**; Windows Chrome 158 (`--enable-unsafe-webgpu`) **24/24 + 5/5 + 14/14** on the same pages):
+- Coverage (WSL Chromium 159 + SwiftShader **24/24 + 5/5 + 17/17**; Windows Chrome 158 (`--enable-unsafe-webgpu`) **24/24 + 5/5 + 17/17** on the same pages):
   - JS glue: pointer/wheel/key/focus/close events with rAF coalescing, DPR coordinate conversion, `present` into a 2D Canvas, close hook;
   - Accessibility bridge: hidden ARIA tree (role/aria-label/data-bounds), node add/remove, `aria-live` announcement;
   - IME: hidden input compositionstart/update/end and commit/cancel;
   - Clipboard: `createClipboardHost` in-memory fallback;
   - WebGPU: adapter/pipeline creation, validation error scope, solid red rect, 2x2 blue texture, scissor clipping, alpha 0.5 blend (un-premultiplied RGBA assertions), Canvas presentation path without validation errors;
   - wasm loader: the generated `.mjs` (with env stubs supplied) imports and initializes (3,538,944 B memory); its own exports still expose loader APIs only.
-  - wasm application entry: `browser_app.html` + `fview_wasm_runtime.js`: `fview_init`, first 200x160 frame, canvas background and red swatch, click -> green bar + ARIA `Count 1`, IME commit `你好`, key `a` -> `你好a`, resize 240x180, glue pointer event triggering a frame with `Count 2`, frame=0 after shutdown.
+  - wasm application entry: `browser_app.html` + `fview_wasm_runtime.js`: `registerFont` returns 1 with `fontCount=1`, >10 glyph pixels in the button, `fview_init`, first 200x160 frame, canvas background and red swatch, click -> green bar + ARIA `Count 1`, IME commit `你好`, key `a` -> `你好a`, Ctrl+V pasting `AB` -> `你好aAB`, resize 240x180, glue pointer event triggering a frame with `Count 2`, frame=0 after shutdown.
 - Windows Chrome run (optional):
   ```powershell
   # serve the f_view_wasm root first (e.g. python -m http.server 8782)
@@ -109,6 +109,6 @@ cd f_view_wasm && bash build_wasm.sh
   // direct calls: app.pointer(1, x, y, 0); app.key(true, "a"); app.imeCommit("你好");
   // app.resize(480, 320, dpr); app.shutdown();
   ```
-  `loadFViewWasm` provides minimal WASI preview 1 shims and `env` host callbacks, runs the Cangjie wasm runtime initialization, and wraps `fview_*` with plain numeric arguments (strings are copied into wasm memory via `malloc/free`). With `canvas`, it creates the `attachFViewWasm` glue: `present` writes pixels via `putImageData`, and DOM pointer/wheel/keyboard/focus events call the wasm entrypoints. The `fview_init` demo UI contains a click-switched red/green swatch, a `Count N` button and a TextField; Chinese text rendering needs font injection (not wired yet).
-- Exports: `fview_init(width,height,dpr)->1`, `fview_frame(id)->1`, `fview_pointer(id,kind,x,y,button)`, `fview_wheel(id,x,y,dx,dy)`, `fview_resize(id,w,h,dpr)`, `fview_key(id,down,keyPtr,keyLen,shift,ctrl,alt,meta)`, `fview_ime_preedit/commit/cancel`, `fview_focus`, `fview_close`, `fview_shutdown(id)`; wasm imports are `env.fview_js_present/wakeup/now_ms/clip_write/a11y_update/a11y_announce`.
-- Self-test: `browser_app.html` asserts 14 items automatically in headless Chromium (WSL SwiftShader and Windows Chrome both pass); see `run_selftest.sh` output.
+  `loadFViewWasm` provides minimal WASI preview 1 shims and `env` host callbacks, runs the Cangjie wasm runtime initialization, and wraps `fview_*` with plain numeric arguments (strings are copied into wasm memory via `malloc/free`). With `canvas`, it creates the `attachFViewWasm` glue: `present` writes pixels via `putImageData`, and DOM pointer/wheel/keyboard/focus events call the wasm entrypoints. The `fview_init` demo UI contains a click-switched red/green swatch, a `Count N` button and a TextField; fonts are registered via `app.registerFont("Sans", ttfBytes)` (or `options.fonts`) before `fview_init`, and clipboard content is preset via `app.setClipboard(textOrBytes)` then read by Ctrl+V through `fview_js_clip_read`.
+- Exports: `fview_init(width,height,dpr)->1`, `fview_frame(id)->1`, `fview_register_font(familyPtr,familyLen,dataPtr,dataLen)->1`, `fview_font_count()`,  `fview_pointer(id,kind,x,y,button)`, `fview_wheel(id,x,y,dx,dy)`, `fview_resize(id,w,h,dpr)`, `fview_key(id,down,keyPtr,keyLen,shift,ctrl,alt,meta)`, `fview_ime_preedit/commit/cancel`, `fview_focus`, `fview_close`, `fview_shutdown(id)`; wasm imports are `env.fview_js_present/wakeup/now_ms/clip_read/clip_write/a11y_update/a11y_announce`.
+- Self-test: `browser_app.html` asserts 17 items automatically in headless Chromium (WSL SwiftShader and Windows Chrome both pass); see `run_selftest.sh` output.

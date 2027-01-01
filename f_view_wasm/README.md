@@ -17,7 +17,7 @@ wasm 端平台驱动（普通单包 `fountain::f_view_wasm`），实现 `f_view_
 
 - 原生逻辑测试（WSL）：`source /mnt/d/docs/work/cangjie/cangjie.sh && cd f_view_wasm && cjpm test` → 5/5 通过。
 - cjcj 0.0.9 wasm 编译（WSL）：`source /home/running/cjcj-0.0.9/wasm/cangjie/envsetup.sh`，`CANGJIE_STDX_STATIC_PATH=/home/running/cjcj-0.0.9/stdx-wasm/wasm32_js_cjnative/static/stdx`，`cjpm build --target wasm32-js` → 成功，产物 `target/wasm32-js/release/f_view_wasm@fountain/f_view_wasm@fountain.wasm`（需在 `cjpm.toml` 的 `[target.wasm32-js.bin-dependencies]` 配置 stdx 静态路径；`f_gfx` 也补充了该节以解析 `stdx.compress.zlib`）。
-- 自动浏览器自测（WSL Chromium 159 + SwiftShader Vulkan，以及 Windows Chrome 158（`--enable-unsafe-webgpu`））：`bash js/selftest/run_selftest.sh` → JS/WebGPU **24/24**、wasm loader **5/5**、wasm 应用入口 **14/14**（见下节）。
+- 自动浏览器自测（WSL Chromium 159 + SwiftShader Vulkan，以及 Windows Chrome 158（`--enable-unsafe-webgpu`））：`bash js/selftest/run_selftest.sh` → JS/WebGPU **24/24**、wasm loader **5/5**、wasm 应用入口 **17/17**（见下节）。
 - 已自动实跑完整 wasm 应用 UI：初始化、首帧 Canvas 像素、点击、ARIA 语义更新、IME 提交、键盘输入、resize、胶水指针事件与 shutdown；仍依赖外部字体渲染文字（演示界面缺字体时只显示背景/控件色块），真实设备/浏览器可见呈现由用户验收。
 - 兼容性实测：Node 18.19 加载当前 `.wasm` 报 `WebAssembly.compile(): unknown section code #0x78`（旧 V8 不支持 cjcj 产出的 tag/异常处理段），Chromium 159 / Windows Chrome 158 可正常实例化（初始化后内存约 3.5 MB）。
 
@@ -71,14 +71,14 @@ cd f_view_wasm && bash build_wasm.sh
   bash js/selftest/run_selftest.sh
   ```
   脚本在 `f_view_wasm` 根启动本地 HTTP 服务，用 CDP 启动带 `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader` 的 Chromium。
-- 覆盖（WSL Chromium 159 + SwiftShader，**24/24 + 5/5 + 14/14**；Windows Chrome 158（`--enable-unsafe-webgpu`）同一页面 **24/24 + 5/5 + 14/14**）：
+- 覆盖（WSL Chromium 159 + SwiftShader，**24/24 + 5/5 + 17/17**；Windows Chrome 158（`--enable-unsafe-webgpu`）同一页面 **24/24 + 5/5 + 17/17**）：
   - JS 胶水：pointer/wheel/key/focus/close 事件与 rAF 合并、pointer 坐标 DPR 换算、`present` 写入 2D Canvas、close 钩子；
   - 无障碍桥：`createAccessibilityBridge` 隐藏 ARIA 树（role/aria-label/data-bounds）、节点增删、`aria-live` 播报；
   - IME：隐藏 input 的 compositionstart/update/end 与提交/取消；
   - 剪贴板：`createClipboardHost` 内存回退；
   - WebGPU：适配器/管线创建、验证错误作用域、纯色矩形、2×2 蓝色纹理、scissor 裁剪、alpha 0.5 混合（反预乘 RGBA 断言）、Canvas 呈现代码路径无验证错误；
   - wasm loader：生成的 `.mjs`（补齐 env 桩后）加载并初始化（内存 3,538,944 B）；原 json 导出仍只暴露 loader API。
-  - wasm 应用入口：`browser_app.html` + `fview_wasm_runtime.js`：`fview_init`/首帧 200×160/Canvas 背景与红色块/点击变绿与 ARIA `Count 1`/IME 提交「你好」/键盘 `a` 得到「你好a」/resize 240×180/胶水 pointer 事件触发帧并 `Count 2`/shutdown 后 frame=0。
+  - wasm 应用入口：`browser_app.html` + `fview_wasm_runtime.js`：`registerFont` 返回 1 且 `fontCount=1`、按钮区域字形像素 >10、`fview_init`/首帧 200×160/Canvas 背景与红色块/点击变绿与 ARIA `Count 1`/IME 提交「你好」/键盘 `a` 得到「你好a」/Ctrl+V 粘贴「AB」得到「你好aAB」/resize 240×180/胶水 pointer 事件触发帧并 `Count 2`/shutdown 后 frame=0。
 - Windows Chrome 运行（可选）：
   ```powershell
   # 先在 f_view_wasm 根启动静态服务（如 python -m http.server 8782）
@@ -109,6 +109,6 @@ cd f_view_wasm && bash build_wasm.sh
   // 也可直接调用：app.pointer(1, x, y, 0); app.key(true, "a"); app.imeCommit("你好");
   // app.resize(480, 320, dpr); app.shutdown();
   ```
-  `loadFViewWasm` 内置 WASI 预览 1 最小垫片与 `env` 宿主回调，完成 Cangjie wasm 运行时初始化，并把 `fview_*` 包装成 JS 可调用的数字参数函数（字符串经 `malloc/free` 写入 UTF-8）。传入 `canvas` 时会创建 `attachFViewWasm` 胶水：`present` 自动 `putImageData` 上屏，DOM 指针/滚轮/键盘/焦点事件经胶水调用 wasm 入口。`fview_init` 的演示界面包含色块（点击按钮后在红/绿间切换）、按钮 `Count N` 与 TextField；中文文本需经字体注入（当前未接字体加载）。
-- 导出入口：`fview_init(width,height,dpr)->1`、`fview_frame(id)->1`、`fview_pointer(id,kind,x,y,button)`、`fview_wheel(id,x,y,dx,dy)`、`fview_resize(id,w,h,dpr)`、`fview_key(id,down,keyPtr,keyLen,shift,ctrl,alt,meta)`、`fview_ime_preedit/commit/cancel`、`fview_focus`、`fview_close`、`fview_shutdown(id)`；wasm imports 为 `env.fview_js_present/wakeup/now_ms/clip_write/a11y_update/a11y_announce`。
-- 自测：`browser_app.html` 在无头 Chromium 自动验证以上 14 项（WSL SwiftShader 与 Windows Chrome 均通过），见 `run_selftest.sh` 输出。
+  `loadFViewWasm` 内置 WASI 预览 1 最小垫片与 `env` 宿主回调，完成 Cangjie wasm 运行时初始化，并把 `fview_*` 包装成 JS 可调用的数字参数函数（字符串经 `malloc/free` 写入 UTF-8）。传入 `canvas` 时会创建 `attachFViewWasm` 胶水：`present` 自动 `putImageData` 上屏，DOM 指针/滚轮/键盘/焦点事件经胶水调用 wasm 入口。`fview_init` 的演示界面包含色块（点击按钮后在红/绿间切换）、按钮 `Count N` 与 TextField；字体通过 `app.registerFont("Sans", ttfBytes)`（或 `options.fonts`）在 `fview_init` 前注册，剪贴板通过 `app.setClipboard(textOrBytes)` 预置、Ctrl+V 经 `fview_js_clip_read` 读取。
+- 导出入口：`fview_init(width,height,dpr)->1`、`fview_frame(id)->1`、`fview_register_font(familyPtr,familyLen,dataPtr,dataLen)->1`、`fview_font_count()`、`fview_pointer(id,kind,x,y,button)`、`fview_wheel(id,x,y,dx,dy)`、`fview_resize(id,w,h,dpr)`、`fview_key(id,down,keyPtr,keyLen,shift,ctrl,alt,meta)`、`fview_ime_preedit/commit/cancel`、`fview_focus`、`fview_close`、`fview_shutdown(id)`；wasm imports 为 `env.fview_js_present/wakeup/now_ms/clip_read/clip_write/a11y_update/a11y_announce`。
+- 自测：`browser_app.html` 在无头 Chromium 自动验证以上 17 项（WSL SwiftShader 与 Windows Chrome 均通过），见 `run_selftest.sh` 输出。

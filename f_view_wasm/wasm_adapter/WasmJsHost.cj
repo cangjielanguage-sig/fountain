@@ -52,7 +52,20 @@ public class JsWasmHost <: WasmHost {
     }
 
     public func readClipboardBytes(): Option<Array<Byte>> {
-        None
+        unsafe {
+            let ptr = fview_js_clip_read()
+            if (ptr.isNull()) { return None }
+            var len: Int64 = 0
+            for (i in 0..4) {
+                len = len | (Int64(CPointer<Byte>(ptr + i).read()) << (i * 8))
+            }
+            if (len <= 0 || len > 16 * 1024 * 1024) { return None }
+            let out = Array<Byte>(len, repeat: 0)
+            for (i in 0..len) {
+                out[i] = CPointer<Byte>(ptr + 4 + i).read()
+            }
+            Some(out)
+        }
     }
 
     public func writeClipboardBytes(bytes: Array<Byte>): Bool {

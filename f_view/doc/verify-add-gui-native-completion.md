@@ -75,4 +75,4 @@
 - 实跑结果：WSL Chromium 159（SwiftShader Vulkan）**JS/WebGPU 24/24、wasm 加载 5/5**；Windows Chrome 158（真实 GPU）**24/24、5/5**。
 - WebGPU 调整：显式共享 bind group layout 使 canvas/offscreen 双管线兼容；新增 `WEBGPU_WGSL`（与 `WebGpuEncoder.shaderWgsl()` 逐字节一致）与 `renderToTexture` 离屏回读（反预乘 RGBA）；确认 headless 下 `drawImage(WebGPU canvas)` 读回为透明，故像素断言改走离屏纹理回读，Canvas 路径仅做验证错误检查。
 - wasm 兼容性：Node 18.19 编译当前 `.wasm` 报 `unknown section code #0x78`；Chromium 159/Windows Chrome 158 均正常加载并初始化（约 3.5 MB 内存）。
-- 已接线（add-f-view-wasm-entry）：`build_wasm.sh` 将 `wasm_adapter` 纳入构建并导出 `fview_*`，`fview_wasm_runtime.js` + `browser_app` 自测 14/14；剩余：真实字体渲染、可见 Canvas 截图、HarmonyOS sysroot 编译、Apple 目标机编译、Android 设备运行。
+- 已接线（add-f-view-wasm-entry）：`build_wasm.sh` 将 `wasm_adapter` 纳入构建并导出 `fview_*`，`fview_wasm_runtime.js` + `browser_app` 自测 17/17；`add-f-view-wasm-font-clipboard` 补齐字体注册与剪贴板读取；剩余：可见 Canvas 截图、HarmonyOS sysroot 编译、Apple 目标机编译、Android 设备运行。

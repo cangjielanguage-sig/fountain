@@ -16,17 +16,29 @@ limitations under the License.
 // wasm_adapter：浏览器应用入口（@C 导出 fview_*，由 js/fview_wasm_runtime.js 调用）。
 package fountain::f_view_wasm
 
+import std.collection.{ArrayList, HashMap}
 import fountain::f_ui.reactive.Signal
 import fountain::f_ui.style.Modifier
 import fountain::f_ui.widgets.{Button, Column, Row, TextField}
 import fountain::f_gfx.geom.{Color, Vp}
 import fountain::f_view_core.session.ViewSession
-import fountain::f_view_core.platform.{PlatformDriver, WindowMetrics}
+import fountain::f_view_core.platform.WindowMetrics
 
 var gEntrySession: Option<ViewSession> = None
 var gEntryDriver: Option<WasmPlatformDriver> = None
+var gEntryFonts: Option<HashMap<String, Array<Byte>>> = None
 var gEntryWidthVp: Float64 = 200.0
 var gEntryHeightVp: Float64 = 160.0
+
+func entryFontMap(): HashMap<String, Array<Byte>> {
+    match (gEntryFonts) {
+        case Some(m) => m
+        case None =>
+            let m = HashMap<String, Array<Byte>>()
+            gEntryFonts = Some(m)
+            m
+    }
+}
 
 func entryReadUtf8(ptr: CPointer<Byte>, len: Int32): String {
     if (len <= 0 || ptr.isNull()) { return "" }
@@ -76,7 +88,19 @@ public func fview_init(widthPx: Int32, heightPx: Int32, dpr: Float64): Int32 {
             ], modifier: Modifier.empty().size(Vp(gEntryWidthVp), Vp(gEntryHeightVp))
                 .padding(Vp(8.0)).background(Color(0.08, 0.08, 0.1)))
         }
-        let opts = WasmDriverOptions(widthPx: Int64(widthPx), heightPx: Int64(heightPx), dpr: dpr)
+        let fontList = ArrayList<WasmFont>()
+        match (gEntryFonts) {
+            case Some(m) =>
+                for (family in m.keys()) {
+                    match (m.get(family)) {
+                        case Some(bytes) => fontList.add(WasmFont(family: family, bytes: bytes.clone()))
+                        case None => ()
+                    }
+                }
+            case None => ()
+        }
+        let opts = WasmDriverOptions(widthPx: Int64(widthPx), heightPx: Int64(heightPx), dpr: dpr,
+            fonts: fontList.toArray())
         let driver = WasmPlatformDriver(JsWasmHost(), options: opts)
         let session = ViewSession(view, driver)
         gEntryDriver = Some(driver)
@@ -239,6 +263,34 @@ public func fview_close(handlerId: Int32): Int32 {
             } catch (e: Exception) {
                 0
             }
+        case None => 0
+    }
+}
+
+/** 注册字体字节（需在 fview_init 之前调用；family 为 UTF-8，data 为 TTF 字节）。返回 1 成功。 */
+@C
+public func fview_register_font(familyPtr: CPointer<Byte>, familyLen: Int32,
+    dataPtr: CPointer<Byte>, dataLen: Int32): Int32 {
+    try {
+        let family = entryReadUtf8(familyPtr, familyLen)
+        if (family.isEmpty() || dataLen <= 0 || dataPtr.isNull()) { return 0 }
+        let bytes = Array<Byte>(Int64(dataLen), repeat: 0)
+        let n = Int64(dataLen)
+        for (i in 0..n) {
+            bytes[i] = unsafe { CPointer<Byte>(dataPtr + i).read() }
+        }
+        entryFontMap().add(family, bytes)
+        1
+    } catch (e: Exception) {
+        0
+    }
+}
+
+/** 已注册字体数量（测试/诊断用）。 */
+@C
+public func fview_font_count(): Int32 {
+    match (gEntryFonts) {
+        case Some(m) => Int32(m.size)
         case None => 0
     }
 }

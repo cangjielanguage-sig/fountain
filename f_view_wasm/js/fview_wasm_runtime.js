@@ -9,6 +9,15 @@ import { attachFViewWasm } from "./f_view_wasm.js";
 const textDecoder = new TextDecoder("utf-8");
 const textEncoder = new TextEncoder();
 
+function toBytes(data) {
+  if (data == null) return null;
+  if (typeof data === "string") return textEncoder.encode(data);
+  if (data instanceof ArrayBuffer) return new Uint8Array(data.slice(0));
+  if (ArrayBuffer.isView(data)) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice();
+  if (Array.isArray(data)) return Uint8Array.from(data);
+  return null;
+}
+
 function wasiStubs(getMemory, state) {
   const u32 = (view, ptr, val) => view.setUint32(Number(ptr), val >>> 0, true);
   return {
@@ -77,7 +86,9 @@ export async function loadFViewWasm(input, options = {}) {
     a11yTrees: [],
     announcements: [],
     output: [],
-    clipboard: null,
+    clipboard: toBytes(options.clipboard),
+    hostBufferPtr: 0,
+    hostBufferCap: 0,
     exitCode: null,
     glue: null,
     onPresent: options.onPresent || null,
@@ -88,6 +99,18 @@ export async function loadFViewWasm(input, options = {}) {
   let raw = null;
   let memory = null;
   const getMemory = () => memory;
+  function writeHostBuffer(bytes) {
+    const need = 4 + bytes.length;
+    if (state.hostBufferCap < need) {
+      if (state.hostBufferPtr) raw.free(state.hostBufferPtr);
+      state.hostBufferPtr = Number(raw.malloc(need));
+      state.hostBufferCap = need;
+    }
+    const view = new DataView(memory.buffer);
+    view.setUint32(state.hostBufferPtr, bytes.length, true);
+    new Uint8Array(memory.buffer, state.hostBufferPtr + 4, bytes.length).set(bytes);
+    return state.hostBufferPtr;
+  }
   const readString = (ptr, len) => {
     const n = Number(len);
     if (n <= 0) return "";
@@ -112,7 +135,10 @@ export async function loadFViewWasm(input, options = {}) {
       return BigInt(Math.floor(now));
     },
     fview_js_load_font() { return 0; },
-    fview_js_clip_read() { return 0; },
+    fview_js_clip_read() {
+      if (!state.clipboard || state.clipboard.length === 0) return 0;
+      return writeHostBuffer(state.clipboard);
+    },
     fview_js_clip_write(ptr, len) {
       const bytes = new Uint8Array(memory.buffer, Number(ptr), Number(len)).slice();
       state.clipboard = bytes;
@@ -183,6 +209,26 @@ export async function loadFViewWasm(input, options = {}) {
     state.glue = attachFViewWasm(options.canvas, wrappers, HANDLER);
   }
 
+  function registerFont(family, data) {
+    const famBytes = textEncoder.encode(String(family || ""));
+    const dataBytes = toBytes(data);
+    if (famBytes.length === 0 || !dataBytes || dataBytes.length === 0) return 0;
+    let famPtr = 0;
+    let dataPtr = 0;
+    try {
+      famPtr = Number(raw.malloc(famBytes.length));
+      new Uint8Array(memory.buffer, famPtr, famBytes.length).set(famBytes);
+      dataPtr = Number(raw.malloc(dataBytes.length));
+      new Uint8Array(memory.buffer, dataPtr, dataBytes.length).set(dataBytes);
+      return raw.fview_register_font(famPtr, famBytes.length, dataPtr, dataBytes.length);
+    } catch (e) {
+      return 0;
+    } finally {
+      if (famPtr) raw.free(famPtr);
+      if (dataPtr) raw.free(dataPtr);
+    }
+  }
+
   const api = {
     raw,
     memory: () => memory,
@@ -211,7 +257,25 @@ export async function loadFViewWasm(input, options = {}) {
     imeCancel() { return raw.fview_ime_cancel(state.handlerId || HANDLER); },
     focus(focused) { return raw.fview_focus(state.handlerId || HANDLER, focused ? 1 : 0); },
     close() { return raw.fview_close(state.handlerId || HANDLER); },
-    shutdown() { return raw.fview_shutdown(state.handlerId || HANDLER); },
+    registerFont(family, data) { return registerFont(family, data); },
+    fontCount() { return raw.fview_font_count ? raw.fview_font_count() : 0; },
+    setClipboard(data) {
+      state.clipboard = data == null ? null : toBytes(data);
+      return true;
+    },
+    getClipboard() { return state.clipboard ? state.clipboard.slice() : null; },
+    shutdown() {
+      const rc = raw.fview_shutdown(state.handlerId || HANDLER);
+      if (state.hostBufferPtr) {
+        try { raw.free(state.hostBufferPtr); } catch (e) {}
+        state.hostBufferPtr = 0;
+        state.hostBufferCap = 0;
+      }
+      return rc;
+    },
   };
+  for (const font of options.fonts || []) {
+    if (font && font.family) registerFont(font.family, font.bytes);
+  }
   return api;
 }

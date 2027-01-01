@@ -167,3 +167,9 @@
 - 导出：`WasmEntry.cj` 的 `@C` 入口 `fview_init/fview_frame/fview_pointer/fview_wheel/fview_resize/fview_key/fview_ime_preedit/fview_ime_commit/fview_ime_cancel/fview_focus/fview_close/fview_shutdown`，整数 Int32、浮点 Float64、字符串 `(CPointer<Byte>, Int32)`；内置演示界面（红/绿色块、`Count N` 按钮、TextField）。
 - 运行时：`js/fview_wasm_runtime.js` 的 `loadFViewWasm(urlOrBytes,{canvas})` 直接实例化 raw wasm，提供 WASI 预览 1 最小垫片与 `env` 回调、Cangjie wasm 运行时初始化序列、`malloc/free` UTF-8 字符串包装、`attachFViewWasm` 胶水与 Canvas 2D `putImageData`；自动自测 `js/selftest/browser_app.html` 14 项（init/首帧/画布像素/点击/ARIA/IME/键盘/resize/胶水事件/shutdown），WSL Chromium 与 Windows Chrome 均通过。
 - 边界：未注入字体时文本字形不绘制；`fview_js_load_font`/`clip_read` 返回空；生成的 `.mjs` loader 只暴露 loader API（应用走 runtime）。
+
+### wasm 字体加载与剪贴板读取（add-f-view-wasm-font-clipboard）
+
+- 字体：`@C fview_register_font(familyPtr,familyLen,dataPtr,dataLen)` / `fview_font_count()`；`fview_init` 把全局字体表转 `WasmDriverOptions.fonts` 注入 `TextEngine`（须在 init 前注册）；JS `app.registerFont(family, bytes)`、`options.fonts`。
+- 剪贴板：`JsWasmHost.readClipboardBytes()` 解析 `fview_js_clip_read()` 返回的 `[u32 小端长度][字节]`；JS `fview_js_clip_read` 复用宿主缓冲、`setClipboard/getClipboard/options.clipboard`，Ctrl+V 粘贴生效；`shutdown` 释放缓冲。
+- 自测：`make_test_font.mjs` 合成 TTF（数字/Count/AB/中文你好）→ `browser_app` 17 项（字形像素 >10、Ctrl+V 得「你好aAB」），WSL Chromium 与 Windows Chrome 均 17/17；总 24/24 + 5/5 + 17/17。

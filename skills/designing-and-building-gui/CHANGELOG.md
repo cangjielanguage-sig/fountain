@@ -1,5 +1,14 @@
 # designing-and-building-gui 版本历史
 
+## v1.9.2（2027-01-01）
+
+### wasm 字体加载与剪贴板读取入口
+
+- `references/fountain-gui.md`：「wasm 应用入口」补充 `fview_register_font/fview_font_count`（`app.registerFont`/`options.fonts`，init 前注册）、`fview_js_clip_read` 长度前缀缓冲（`app.setClipboard/getClipboard`、Ctrl+V 粘贴）；`browser_app` 增至 17 项（字形像素与粘贴断言）。
+- `SKILL.md`：版本号同步 1.9.2。
+- 验证：WSL/Windows Chrome 自测 24/24 + 5/5 + 17/17；`quick_validate.py`/`release_engine.py` 通过。
+
+
 ## v1.9.1（2027-01-01）
 
 ### wasm 应用入口与浏览器运行时
