@@ -3,6 +3,7 @@
   "fountain::f_ui" = {path = "../f_ui"}
   "fountain::f_font" = {path = "../f_font"}
   "fountain::f_gfx" = {path = "../f_gfx"}
+  "fountain::f_gui_showcase" = {path = "../f_gui_showcase"}
 
 [package]
   cjc-version = "1.3.0"

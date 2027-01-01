@@ -23,10 +23,12 @@ import fountain::f_ui.widgets.{Button, Column, Row, ScrollView, TextField, Widge
 import fountain::f_gfx.geom.{Color, Vp}
 import fountain::f_view_core.session.ViewSession
 import fountain::f_view_core.platform.WindowMetrics
+import fountain::f_gui_showcase.{ShowcaseModel, buildShowcase}
 
 var gEntrySession: Option<ViewSession> = None
 var gEntryDriver: Option<WasmPlatformDriver> = None
 var gEntryFonts: Option<HashMap<String, Array<Byte>>> = None
+var gShowcaseMode: Bool = false
 var gEntryWidthVp: Float64 = 240.0
 var gEntryHeightVp: Float64 = 260.0
 
@@ -64,6 +66,13 @@ func entryShutdownInternal(): Unit {
     gEntryDriver = None
 }
 
+/** 切换为控件总览界面（须在 fview_init 前调用；默认保持内置演示界面）。 */
+@C
+public func fview_use_showcase(): Int32 {
+    gShowcaseMode = true
+    1
+}
+
 /** 初始化 wasm 应用：创建驱动/会话并注册内置演示界面；返回 handlerId（1 成功，0 失败）。 */
 @C
 public func fview_init(widthPx: Int32, heightPx: Int32, dpr: Float64): Int32 {
@@ -74,7 +83,11 @@ public func fview_init(widthPx: Int32, heightPx: Int32, dpr: Float64): Int32 {
         let text = Signal<String>("")
         gEntryWidthVp = Float64(widthPx) / dpr
         gEntryHeightVp = Float64(heightPx) / dpr
+        let showcase = ShowcaseModel()
         let view = { =>
+            if (gShowcaseMode) {
+                buildShowcase(showcase, gEntryWidthVp, gEntryHeightVp)
+            } else {
             let active = count.value % 2 == 1
             let swatch = if (active) { Color(0.1, 0.8, 0.2) } else { Color(0.85, 0.15, 0.15) }
             let rows = ArrayList<Widget>()
@@ -97,6 +110,7 @@ public func fview_init(widthPx: Int32, heightPx: Int32, dpr: Float64): Int32 {
                     modifier: Modifier.empty().size(Vp(224.0), Vp(80.0)).background(Color(0.15, 0.15, 0.2)))
             ], modifier: Modifier.empty().size(Vp(gEntryWidthVp), Vp(gEntryHeightVp))
                 .padding(Vp(8.0)).background(Color(0.08, 0.08, 0.1)))
+            }
         }
         let fontList = ArrayList<WasmFont>()
         match (gEntryFonts) {
