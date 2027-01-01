@@ -22,3 +22,7 @@
 - 新增 `f_ui/src/widgets/Navigation.cj`：`Image`/`ImageFit`（`None` 因与 `Option.None` 解析冲突改名 `NoFit`）、`Tabs`/`TabItem`、`Accordion`/`AccordionSection`、`BladeView`/`BladeItem`。
 - UiApp 接入：测量/绘制/焦点/语义/点击与方向键；Tabs 点击与左右键切换；Accordion 点击展开/折叠回调；BladeView 水平 BladeItem、点击打开/关闭、`autoCollapseCountThreshold` 超阈值自动折叠最早打开面板；Image 绘制（contain/cover/fill）。
 - `Navigation_test.cj` 覆盖 Tabs/Accordion/BladeView 阈值与 Image；`f_ui` 全量测试 46/46 通过。
+
+## 2027-01-01 继续（Tree 初版）
+
+- 新增 `TreeNode`/`Tree` 工厂与 `Control.itemParents`；UiApp 接入展平可见行、绘制、展开/折叠/选择点击与 `tree` 语义；`Navigation_test` 增加 `TreeTest`，`f_ui` 全量 47/47 通过。

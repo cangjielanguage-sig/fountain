@@ -34,6 +34,17 @@ import fountain::f_ui.events.*
 import fountain::f_ui.text.*
 import fountain::f_ui.animation.*
 
+class VisibleTreeRow {
+    let key: String
+    let title: String
+    let depth: Int64
+    VisibleTreeRow(key: String, title: String, depth: Int64) {
+        this.key = key
+        this.title = title
+        this.depth = depth
+    }
+}
+
 class RuntimeFlag {
     var needsFrame: Bool = true
 }
@@ -721,7 +732,7 @@ public class UiApp {
             case Listener => this.listenerMeasure(node, c)
             case Canvas => this.canvasMeasure(node, c, spec)
             case Fragment => this.stackMeasure(node, c)
-            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView =>
+            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree =>
                 this.controlMeasure(node, c, node.kind.toString())
         }
     }
@@ -1071,7 +1082,7 @@ public class UiApp {
             case Text => this.measureNode(node, c)
             case Button => this.measureNode(node, c)
             case Fragment => this.arrangeStack(node, c)
-            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView =>
+            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree =>
                 this.measureNode(node, c)
         }
     }
@@ -1212,6 +1223,15 @@ public class UiApp {
                 } else {
                     h = 180.0 * dpr
                 }
+            }
+        }
+        if (kind == "Tree") {
+            if (spec.widthVp.isNone()) { w = 260.0 * dpr }
+            if (spec.heightVp.isNone()) {
+                let ctl = this.controlOf(node)
+                let rows = this.treeRows(ctl)
+                let cnt = if (rows.size < 1) { 1 } else { rows.size }
+                h = Float64(cnt) * 26.0 * dpr
             }
         }
         if (kind == "Image" && spec.widthVp.isNone() && c.maxWidth < 1e8) { w = c.maxWidth }
@@ -1372,7 +1392,46 @@ public class UiApp {
                 }
                 bx += bladeW + gap
             }
+        } else if (kind == "Tree") {
+            let rows = this.treeRows(ctl)
+            let rh = 26.0 * dpr
+            var y = ay
+            for (row in rows) {
+                let selected = ctl.selectedKey == row.key
+                if (selected) {
+                    canvas.fillRect(Rect(ax, y, rect.width, rh), Brush.solid(colors.surfaceAlt))
+                }
+                let indent = Float64(row.depth) * 16.0 * dpr
+                let hasKids = this.treeHasChildren(ctl, row.key)
+                let mark = if (hasKids) { if (this.hasKey(ctl.expandedKeys, row.key)) { "v " } else { "> " } } else { "  " }
+                this.paintLabel(canvas, node, mark + row.title, ax + 6.0 * dpr + indent, y + 4.0 * dpr, colors.text,
+                    maxW: Some(max(0.0, rect.width - 12.0 * dpr - indent)))
+                y += rh
+            }
         }
+    }
+
+    func treeHasChildren(ctl: Control, key: String): Bool {
+        for (p in ctl.itemParents) { if (p == key) { return true } }
+        false
+    }
+
+    func collectTreeRows(ctl: Control, parent: String, depth: Int64, out: ArrayList<VisibleTreeRow>): Unit {
+        for (i in 0..ctl.itemKeys.size) {
+            let pk = if (i < ctl.itemParents.size) { ctl.itemParents[i] } else { "" }
+            if (pk == parent) {
+                out.add(VisibleTreeRow(ctl.itemKeys[i], ctl.itemTitles[i], depth))
+                if (this.hasKey(ctl.expandedKeys, ctl.itemKeys[i])) {
+                    this.collectTreeRows(ctl, ctl.itemKeys[i], depth + 1, out)
+                }
+            }
+        }
+    }
+
+    func treeRows(ctl: Control): Array<VisibleTreeRow> {
+        let out = ArrayList<VisibleTreeRow>()
+        this.collectTreeRows(ctl, "", 0, out)
+        out.toArray()
     }
 
     func hasKey(keys: Array<String>, key: String): Bool {
@@ -1485,6 +1544,21 @@ public class UiApp {
                                     y += hh
                                     if (this.hasKey(ctl.expandedKeys, ctl.itemKeys[i])) { y += 24.0 * this.env.dpr }
                                 }
+                            } else if (k == "Tree") {
+                                let b = this.absBoxRec(hit, 0.0, 0.0)
+                                let rows = this.treeRows(ctl)
+                                let rh = 26.0 * this.env.dpr
+                                let idx = Int64((py - b.y) / max(1.0, rh))
+                                if (idx >= 0 && idx < rows.size) {
+                                    let row = rows[idx]
+                                    let indent = Float64(row.depth) * 16.0 * this.env.dpr
+                                    if (px - b.x <= 6.0 * this.env.dpr + indent + 14.0 * this.env.dpr &&
+                                        this.treeHasChildren(ctl, row.key)) {
+                                        match (ctl.onToggleString) { case Some(cb) => cb(row.key); case None => () }
+                                    } else {
+                                        match (ctl.onSelectString) { case Some(cb) => cb(row.key); case None => () }
+                                    }
+                                }
                             } else if (k == "BladeView") {
                                 let b = this.absBoxRec(hit, 0.0, 0.0)
                                 let bladeW = 180.0 * this.env.dpr + 8.0 * this.env.dpr
@@ -1540,6 +1614,29 @@ public class UiApp {
             }
             if (ev.key == "ArrowRight" && idx + 1 < ctl.itemKeys.size) {
                 match (ctl.onSelectString) { case Some(cb) => cb(ctl.itemKeys[idx + 1]); case None => () }
+                return true
+            }
+            return false
+        }
+        if (kind == "Tree") {
+            let rows = this.treeRows(ctl)
+            var idx = -1
+            for (i in 0..rows.size) { if (rows[i].key == ctl.selectedKey) { idx = i } }
+            if (ev.key == "ArrowDown" && idx + 1 < rows.size) {
+                match (ctl.onSelectString) { case Some(cb) => cb(rows[idx + 1].key); case None => () }
+                return true
+            }
+            if (ev.key == "ArrowUp" && idx > 0) {
+                match (ctl.onSelectString) { case Some(cb) => cb(rows[idx - 1].key); case None => () }
+                return true
+            }
+            if (idx >= 0 && (ev.key == "ArrowRight" || ev.key == "ArrowLeft")) {
+                if (this.treeHasChildren(ctl, rows[idx].key)) {
+                    let open = this.hasKey(ctl.expandedKeys, rows[idx].key)
+                    if ((ev.key == "ArrowRight" && !open) || (ev.key == "ArrowLeft" && open)) {
+                        match (ctl.onToggleString) { case Some(cb) => cb(rows[idx].key); case None => () }
+                    }
+                }
                 return true
             }
             return false
@@ -1678,7 +1775,7 @@ public class UiApp {
         let kname = node.kind.toString()
         if (kname == "TextField" || kname == "TextArea" || kname == "Checkbox" || kname == "Switch" ||
             kname == "Slider" || kname == "Image" || kname == "Tabs" || kname == "Accordion" ||
-            kname == "BladeView") {
+            kname == "BladeView" || kname == "Tree") {
             this.paintInputControl(canvas, node, ax, ay, rect, res)
         }
         // custom canvas draw
@@ -2017,7 +2114,7 @@ public class UiApp {
                     case Some(target) =>
                         let tk = target.kind.toString()
                         if (tk == "TextField" || tk == "TextArea" || tk == "Checkbox" || tk == "Switch" ||
-                            tk == "Slider" || tk == "Tabs" || tk == "Accordion" || tk == "BladeView") {
+                            tk == "Slider" || tk == "Tabs" || tk == "Accordion" || tk == "BladeView" || tk == "Tree") {
                             if (this.handleControlKey(target, ev)) {
                                 this.needsPaint = true
                                 return
@@ -2060,7 +2157,8 @@ public class UiApp {
     func collectFocusables(node: Node, out: ArrayList<Node>): Unit {
         let fk = node.kind.toString()
         if ((fk == "Button" || fk == "TextField" || fk == "TextArea" || fk == "Checkbox" || fk == "Switch" ||
-            fk == "Slider" || fk == "Tabs" || fk == "Accordion" || fk == "BladeView") && node.widget.enabled) {
+            fk == "Slider" || fk == "Tabs" || fk == "Accordion" || fk == "BladeView" || fk == "Tree") &&
+            node.widget.enabled) {
             out.add(node)
         }
         for (c in node.children) {
@@ -2259,6 +2357,7 @@ public class UiApp {
             case Checkbox => "checkbox"
             case Switch => "switch"
             case Slider => "slider"
+            case Tree => "tree"
             case _ => "group"
         }
         var label = if (node.kind.toString() == "Text" || node.kind.toString() == "Button") { node.widget.text } else { "" }

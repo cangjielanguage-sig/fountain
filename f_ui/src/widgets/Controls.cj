@@ -41,6 +41,7 @@ public class Control {
     public let itemKeys: Array<String>
     public let itemTitles: Array<String>
     public let itemContents: Array<String>
+    public let itemParents: Array<String>
     public let selectedKey: String
     public let expandedKeys: Array<String>
     public let allowMultiple: Bool
@@ -57,6 +58,7 @@ public class Control {
         onChangeText!: Option<(String) -> Unit> = None, onSubmit!: Option<(String) -> Unit> = None,
         onChangeBool!: Option<(Bool) -> Unit> = None, onChangeFloat!: Option<(Float64) -> Unit> = None,
         itemKeys!: Array<String> = [], itemTitles!: Array<String> = [], itemContents!: Array<String> = [],
+        itemParents!: Array<String> = [],
         selectedKey!: String = "", expandedKeys!: Array<String> = [], allowMultiple!: Bool = true,
         autoCollapseCountThreshold!: Int64 = 0, image!: Option<Bitmap> = None, imageFit!: String = "contain",
         onSelectString!: Option<(String) -> Unit> = None, onToggleString!: Option<(String) -> Unit> = None,
@@ -80,6 +82,7 @@ public class Control {
         this.itemKeys = itemKeys
         this.itemTitles = itemTitles
         this.itemContents = itemContents
+        this.itemParents = itemParents
         this.selectedKey = selectedKey
         this.expandedKeys = expandedKeys
         this.allowMultiple = allowMultiple

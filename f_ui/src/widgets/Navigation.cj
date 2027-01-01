@@ -109,3 +109,29 @@ public func BladeView(items: Array<BladeItem>, openKeys!: Array<String> = [],
         control: Some(Control(itemKeys: keys, itemTitles: titles, itemContents: contents, expandedKeys: openKeys,
             autoCollapseCountThreshold: autoCollapseCountThreshold, onChangeKeys: onChangeKeys)))
 }
+
+public class TreeNode {
+    public let key: String
+    public let title: String
+    public let parentKey: String
+    public let content: String
+
+    public init(key: String, title: String, parentKey!: String = "", content!: String = "") {
+        this.key = key
+        this.title = title
+        this.parentKey = parentKey
+        this.content = content
+    }
+}
+
+public func Tree(nodes: Array<TreeNode>, expandedKeys!: Array<String> = [], selectedKey!: String = "",
+    onToggle!: Option<(String) -> Unit> = None, onSelect!: Option<(String) -> Unit> = None,
+    modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
+    let keys = nodes.map { it: TreeNode => it.key }
+    let titles = nodes.map { it: TreeNode => it.title }
+    let contents = nodes.map { it: TreeNode => it.content }
+    let parents = nodes.map { it: TreeNode => it.parentKey }
+    Widget(WidgetKind.Tree, key: key, modifier: modifier,
+        control: Some(Control(itemKeys: keys, itemTitles: titles, itemContents: contents, itemParents: parents,
+            expandedKeys: expandedKeys, selectedKey: selectedKey, onToggleString: onToggle, onSelectString: onSelect)))
+}

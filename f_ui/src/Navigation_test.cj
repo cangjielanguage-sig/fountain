@@ -127,3 +127,51 @@ public class NavigationTest {
         @Assert(out.width > 0 && out.height > 0)
     }
 }
+
+@Test
+public class TreeTest {
+    func opts(): UiOptions {
+        UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 600.0, viewportHeightVp: 400.0)
+    }
+
+    @TestCase
+    public func treeExpandCollapseAndSelect(): Unit {
+        let expanded = Signal<Array<String>>(["root", "r1"])
+        let selected = Signal<String>("")
+        let nodes = [TreeNode("root", "Root"), TreeNode("r1", "R1", parentKey: "root"),
+            TreeNode("r11", "R11", parentKey: "r1"), TreeNode("r2", "R2", parentKey: "root")]
+        let app = UiApp({ =>
+            Tree(nodes, expandedKeys: expanded.value, selectedKey: selected.value,
+                onToggle: { k: String =>
+                    var found = false
+                    for (x in expanded.value) { if (x == k) { found = true } }
+                    if (found) {
+                        let out = ArrayList<String>()
+                        for (x in expanded.value) { if (x != k) { out.add(x) } }
+                        expanded.value = out.toArray()
+                    } else {
+                        let out = ArrayList<String>()
+                        for (x in expanded.value) { out.add(x) }
+                        out.add(k)
+                        expanded.value = out.toArray()
+                    }
+                },
+                onSelect: { k: String => selected.value = k },
+                modifier: Modifier.empty().size(Vp(300.0), Vp(150.0)))
+        }, options: opts())
+        app.frame()
+        // 4 可见行（root,r1,r11,r2）；r1 行箭头区域点击折叠
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 10.0, 36.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 10.0, 36.0))
+        app.frame()
+        @Assert(expanded.value.size == 1 && expanded.value[0] == "root")
+        // 折叠后 3 行：root(0-26), r1(26-52), r2(52-78)，点击 r2 选择
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 150.0, 64.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 150.0, 64.0))
+        app.frame()
+        @Assert(selected.value == "r2")
+        var roles: Array<String> = []
+        for (s in app.semantics()) { if (s.role == "tree") { roles = [s.role] } }
+        @Assert(roles.size == 1)
+    }
+}
