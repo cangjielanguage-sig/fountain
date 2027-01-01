@@ -721,7 +721,7 @@ public class UiApp {
             case Listener => this.listenerMeasure(node, c)
             case Canvas => this.canvasMeasure(node, c, spec)
             case Fragment => this.stackMeasure(node, c)
-            case TextField | TextArea | Checkbox | Switch | Slider =>
+            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView =>
                 this.controlMeasure(node, c, node.kind.toString())
         }
     }
@@ -1071,7 +1071,8 @@ public class UiApp {
             case Text => this.measureNode(node, c)
             case Button => this.measureNode(node, c)
             case Fragment => this.arrangeStack(node, c)
-            case TextField | TextArea | Checkbox | Switch | Slider => this.measureNode(node, c)
+            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView =>
+                this.measureNode(node, c)
         }
     }
 
@@ -1195,9 +1196,26 @@ public class UiApp {
                 Float64(if (node.widget.flex < 1) { 3 } else { node.widget.flex }) * 22.0 * dpr
             } else if (kind == "Checkbox" || kind == "Switch") { 28.0 * dpr } else { 36.0 * dpr }
         }
-        if (kind == "Checkbox" || kind == "Switch" || kind == "Slider") {
-            if (spec.widthVp.isNone()) { w = 200.0 * dpr }
+        if (kind == "Checkbox" || kind == "Switch" || kind == "Slider" || kind == "Tabs") {
+            if (spec.widthVp.isNone()) { w = 240.0 * dpr }
         }
+        if (kind == "Accordion" || kind == "BladeView") {
+            let ctl = this.controlOf(node)
+            if (spec.heightVp.isNone()) {
+                if (kind == "Accordion") {
+                    var ch = 0.0
+                    for (i in 0..ctl.itemKeys.size) {
+                        ch += 28.0 * dpr
+                        if (this.hasKey(ctl.expandedKeys, ctl.itemKeys[i])) { ch += 24.0 * dpr }
+                    }
+                    h = ch
+                } else {
+                    h = 180.0 * dpr
+                }
+            }
+        }
+        if (kind == "Image" && spec.widthVp.isNone() && c.maxWidth < 1e8) { w = c.maxWidth }
+        if (kind == "Image" && spec.heightVp.isNone()) { h = min(c.maxHeight, w * 0.6) }
         Size2(c.constrainWidth(w), c.constrainHeight(h))
     }
 
@@ -1280,7 +1298,110 @@ public class UiApp {
             let thumbD = 14.0 * dpr
             canvas.fillRoundedRect(Rect(trackX + activeW - thumbD / 2.0, cy - thumbD / 2.0, thumbD, thumbD),
                 thumbD / 2.0, Brush.solid(colors.primary))
+        } else if (kind == "Image") {
+            match (ctl.image) {
+                case Some(bmp) =>
+                    let fit = ctl.imageFit
+                    if (fit == "fill" || fit == "cover") {
+                        canvas.drawImage(bmp, rect, srcRect: Some(Rect(0.0, 0.0, Float64(bmp.width), Float64(bmp.height))))
+                    } else {
+                        let bw = Float64(bmp.width)
+                        let bh = Float64(bmp.height)
+                        let scale = if (bw <= 0.0 || bh <= 0.0) { 1.0 } else { min(rect.width / bw, rect.height / bh) }
+                        let dw = bw * scale
+                        let dh = bh * scale
+                        let dx = ax + (rect.width - dw) / 2.0
+                        let dy = ay + (rect.height - dh) / 2.0
+                        canvas.drawImage(bmp, Rect(dx, dy, dw, dh), srcRect: Some(Rect(0.0, 0.0, bw, bh)))
+                    }
+                case None =>
+                    canvas.fillRect(rect, Brush.solid(colors.surfaceAlt))
+                    this.paintLabel(canvas, node, if (ctl.label != "") { ctl.label } else { "image" }, ax + 8.0 * dpr,
+                        ay + 8.0 * dpr, colors.textMuted)
+            }
+        } else if (kind == "Tabs") {
+            let n = ctl.itemKeys.size
+            let tabH = 30.0 * dpr
+            if (n > 0) {
+                let tw = rect.width / Float64(n)
+                for (i in 0..n) {
+                    let tx = ax + Float64(i) * tw
+                    let selected = ctl.selectedKey == ctl.itemKeys[i]
+                    if (selected) {
+                        canvas.fillRect(Rect(tx, ay + tabH - 2.0 * dpr, tw, 2.0 * dpr), Brush.solid(colors.primary))
+                    }
+                    this.paintLabel(canvas, node, ctl.itemTitles[i], tx + 6.0 * dpr, ay + 6.0 * dpr,
+                        if (selected) { colors.text } else { colors.textMuted }, maxW: Some(max(0.0, tw - 12.0 * dpr)))
+                }
+                let content = this.itemContent(ctl, ctl.selectedKey)
+                this.paintLabel(canvas, node, content, ax + 8.0 * dpr, ay + tabH + 6.0 * dpr, colors.text,
+                    maxW: Some(max(0.0, rect.width - 16.0 * dpr)))
+            }
+        } else if (kind == "Accordion") {
+            var y = ay
+            let hh = 28.0 * dpr
+            for (i in 0..ctl.itemKeys.size) {
+                let k = ctl.itemKeys[i]
+                let open = this.hasKey(ctl.expandedKeys, k)
+                canvas.fillRect(Rect(ax, y, rect.width, hh), Brush.solid(colors.surfaceAlt))
+                this.paintLabel(canvas, node, (if (open) { "- " } else { "+ " }) + ctl.itemTitles[i], ax + 8.0 * dpr,
+                    y + 4.0 * dpr, colors.text, maxW: Some(max(0.0, rect.width - 16.0 * dpr)))
+                y += hh
+                if (open) {
+                    this.paintLabel(canvas, node, ctl.itemContents[i], ax + 16.0 * dpr, y + 2.0 * dpr, colors.textMuted,
+                        maxW: Some(max(0.0, rect.width - 24.0 * dpr)))
+                    y += 24.0 * dpr
+                }
+            }
+        } else if (kind == "BladeView") {
+            let bladeW = 180.0 * dpr
+            let gap = 8.0 * dpr
+            let n = ctl.itemKeys.size
+            var bx = ax
+            for (i in 0..n) {
+                let k = ctl.itemKeys[i]
+                let open = this.hasKey(ctl.expandedKeys, k)
+                let br = Rect(bx, ay, bladeW, rect.height)
+                canvas.fillRoundedRect(br, 6.0 * dpr, Brush.solid(colors.surface))
+                canvas.fillRect(Rect(bx, ay, bladeW, 28.0 * dpr), Brush.solid(if (open) { colors.primary } else { colors.surfaceAlt }))
+                this.paintLabel(canvas, node, ctl.itemTitles[i], bx + 8.0 * dpr, ay + 4.0 * dpr,
+                    if (open) { colors.onPrimary } else { colors.text }, maxW: Some(max(0.0, bladeW - 16.0 * dpr)))
+                if (open) {
+                    this.paintLabel(canvas, node, ctl.itemContents[i], bx + 8.0 * dpr, ay + 36.0 * dpr, colors.text,
+                        maxW: Some(max(0.0, bladeW - 16.0 * dpr)))
+                }
+                bx += bladeW + gap
+            }
         }
+    }
+
+    func hasKey(keys: Array<String>, key: String): Bool {
+        for (k in keys) { if (k == key) { return true } }
+        false
+    }
+
+    func itemContent(ctl: Control, key: String): String {
+        for (i in 0..ctl.itemKeys.size) {
+            if (ctl.itemKeys[i] == key && i < ctl.itemContents.size) { return ctl.itemContents[i] }
+        }
+        ""
+    }
+
+    func buildOpenKeys(existing: Array<String>, clicked: String, threshold: Int64): Array<String> {
+        let out = ArrayList<String>()
+        var opened = false
+        for (k in existing) {
+            if (k == clicked) { opened = true }
+            else { out.add(k) }
+        }
+        if (!opened) { out.add(clicked) }
+        if (threshold > 0 && out.size > threshold) {
+            let drop = out.size - threshold
+            let kept = ArrayList<String>()
+            for (i in drop..out.size) { kept.add(out[i]) }
+            return kept.toArray()
+        }
+        return out.toArray()
     }
 
     func controlSetFloat(node: Node, ctl: Control, raw: Float64): Unit {
@@ -1317,7 +1438,8 @@ public class UiApp {
                 match (hitOpt) {
                     case Some(hit) =>
                         let k = hit.kind.toString()
-                        if (k == "TextField" || k == "TextArea" || k == "Checkbox" || k == "Switch" || k == "Slider") {
+                        if (k == "TextField" || k == "TextArea" || k == "Checkbox" || k == "Switch" ||
+                            k == "Slider" || k == "Tabs" || k == "Accordion" || k == "BladeView") {
                             if (hit.widget.enabled) { this.setFocusNode(Some(hit.id)) }
                         }
                         if (k == "Slider" && hit.widget.enabled) {
@@ -1339,6 +1461,41 @@ public class UiApp {
                                 match (ctl.onChangeBool) {
                                     case Some(cb) => cb(!ctl.checked)
                                     case None => ()
+                                }
+                            } else if (k == "Tabs" && ctl.itemKeys.size > 0) {
+                                let b = this.absBoxRec(hit, 0.0, 0.0)
+                                let idx = Int64((px - b.x) / max(1.0, b.width / Float64(ctl.itemKeys.size)))
+                                let safe = if (idx < 0) { 0 } else if (idx >= ctl.itemKeys.size) { ctl.itemKeys.size - 1 } else { idx }
+                                match (ctl.onSelectString) {
+                                    case Some(cb) => cb(ctl.itemKeys[safe])
+                                    case None => ()
+                                }
+                            } else if (k == "Accordion") {
+                                let b = this.absBoxRec(hit, 0.0, 0.0)
+                                var y = b.y
+                                let hh = 28.0 * this.env.dpr
+                                for (i in 0..ctl.itemKeys.size) {
+                                    if (py >= y && py < y + hh) {
+                                        match (ctl.onToggleString) {
+                                            case Some(cb) => cb(ctl.itemKeys[i])
+                                            case None => ()
+                                        }
+                                        break
+                                    }
+                                    y += hh
+                                    if (this.hasKey(ctl.expandedKeys, ctl.itemKeys[i])) { y += 24.0 * this.env.dpr }
+                                }
+                            } else if (k == "BladeView") {
+                                let b = this.absBoxRec(hit, 0.0, 0.0)
+                                let bladeW = 180.0 * this.env.dpr + 8.0 * this.env.dpr
+                                let idx = Int64((px - b.x) / max(1.0, bladeW))
+                                if (idx >= 0 && idx < ctl.itemKeys.size && py >= b.y && py < b.y + 28.0 * this.env.dpr) {
+                                    let next = this.buildOpenKeys(ctl.expandedKeys, ctl.itemKeys[idx],
+                                        ctl.autoCollapseCountThreshold)
+                                    match (ctl.onChangeKeys) {
+                                        case Some(cb) => cb(next)
+                                        case None => ()
+                                    }
                                 }
                             }
                         }
@@ -1372,6 +1529,19 @@ public class UiApp {
             if (ev.key == "ArrowRight" || ev.key == "ArrowUp") { this.controlSetFloat(node, ctl, ctl.valueFloat + inc); return true }
             if (ev.key == "Home") { this.controlSetFloat(node, ctl, ctl.minValue); return true }
             if (ev.key == "End") { this.controlSetFloat(node, ctl, ctl.maxValue); return true }
+            return false
+        }
+        if (kind == "Tabs" && ctl.itemKeys.size > 0) {
+            var idx = 0
+            for (i in 0..ctl.itemKeys.size) { if (ctl.itemKeys[i] == ctl.selectedKey) { idx = i } }
+            if (ev.key == "ArrowLeft" && idx > 0) {
+                match (ctl.onSelectString) { case Some(cb) => cb(ctl.itemKeys[idx - 1]); case None => () }
+                return true
+            }
+            if (ev.key == "ArrowRight" && idx + 1 < ctl.itemKeys.size) {
+                match (ctl.onSelectString) { case Some(cb) => cb(ctl.itemKeys[idx + 1]); case None => () }
+                return true
+            }
             return false
         }
         // TextField / TextArea
@@ -1506,7 +1676,9 @@ public class UiApp {
         }
         // input controls
         let kname = node.kind.toString()
-        if (kname == "TextField" || kname == "TextArea" || kname == "Checkbox" || kname == "Switch" || kname == "Slider") {
+        if (kname == "TextField" || kname == "TextArea" || kname == "Checkbox" || kname == "Switch" ||
+            kname == "Slider" || kname == "Image" || kname == "Tabs" || kname == "Accordion" ||
+            kname == "BladeView") {
             this.paintInputControl(canvas, node, ax, ay, rect, res)
         }
         // custom canvas draw
@@ -1845,7 +2017,7 @@ public class UiApp {
                     case Some(target) =>
                         let tk = target.kind.toString()
                         if (tk == "TextField" || tk == "TextArea" || tk == "Checkbox" || tk == "Switch" ||
-                            tk == "Slider") {
+                            tk == "Slider" || tk == "Tabs" || tk == "Accordion" || tk == "BladeView") {
                             if (this.handleControlKey(target, ev)) {
                                 this.needsPaint = true
                                 return
@@ -1888,7 +2060,7 @@ public class UiApp {
     func collectFocusables(node: Node, out: ArrayList<Node>): Unit {
         let fk = node.kind.toString()
         if ((fk == "Button" || fk == "TextField" || fk == "TextArea" || fk == "Checkbox" || fk == "Switch" ||
-            fk == "Slider") && node.widget.enabled) {
+            fk == "Slider" || fk == "Tabs" || fk == "Accordion" || fk == "BladeView") && node.widget.enabled) {
             out.add(node)
         }
         for (c in node.children) {

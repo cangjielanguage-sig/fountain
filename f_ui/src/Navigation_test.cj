@@ -1,0 +1,129 @@
+/*
+Copyright (c) 2027 WuJingrun（吴京润）
+Licensed under the Apache License, Version 2.0 (the "License");
+*/
+package fountain::f_ui
+
+import std.unittest.*
+import std.unittest.testmacro.*
+import std.collection.ArrayList
+import fountain::f_gfx.base.Rgba8
+import fountain::f_gfx.geom.Vp
+import fountain::f_gfx.base.Bitmap
+import fountain::f_ui.style.Modifier
+import fountain::f_ui.widgets.*
+import fountain::f_ui.layout.*
+import fountain::f_ui.theme.Theme
+import fountain::f_ui.runtime.*
+import fountain::f_ui.events.*
+import fountain::f_ui.reactive.Signal
+
+@Test
+public class NavigationTest {
+    func opts(): UiOptions {
+        UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 800.0, viewportHeightVp: 600.0)
+    }
+
+    @TestCase
+    public func tabsClickAndKeyboard(): Unit {
+        let selected = Signal<String>("t1")
+        let app = UiApp({ =>
+            Tabs([TabItem("t1", "One", content: "C1"), TabItem("t2", "Two", content: "C2"),
+                TabItem("t3", "Three", content: "C3")], selectedKey: selected.value,
+                onSelect: { k: String => selected.value = k },
+                modifier: Modifier.empty().size(Vp(300.0), Vp(100.0)))
+        }, options: opts())
+        app.frame()
+        let b = app.nodeBounds("root").getOrThrow()
+        // click t2 (x = 150)
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 150.0, 10.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 150.0, 10.0))
+        app.frame()
+        @Assert(selected.value == "t2")
+        // ArrowRight -> t3
+        app.dispatchKey(KeyEvent(KeyKind.Down, "ArrowRight"))
+        app.frame()
+        @Assert(selected.value == "t3")
+        // ArrowLeft -> t2
+        app.dispatchKey(KeyEvent(KeyKind.Down, "ArrowLeft"))
+        app.frame()
+        @Assert(selected.value == "t2")
+        @Assert(b.width == 300.0)
+    }
+
+    @TestCase
+    public func accordionToggle(): Unit {
+        let expanded = Signal<Array<String>>(["s1"])
+        let app = UiApp({ =>
+            Accordion([AccordionSection("s1", "S1", content: "A1"), AccordionSection("s2", "S2", content: "A2")],
+                expandedKeys: expanded.value, allowMultiple: true,
+                onToggle: { k: String =>
+                    var found = false
+                    for (x in expanded.value) { if (x == k) { found = true } }
+                    if (found) {
+                        let out = ArrayList<String>()
+                        for (x in expanded.value) { if (x != k) { out.add(x) } }
+                        expanded.value = out.toArray()
+                    } else {
+                        let out = ArrayList<String>()
+                        for (x in expanded.value) { out.add(x) }
+                        out.add(k)
+                        expanded.value = out.toArray()
+                    }
+                }, modifier: Modifier.empty().size(Vp(300.0), Vp(120.0)))
+        }, options: opts())
+        app.frame()
+        // s1 expanded => s2 header y = 28 + 24 + 10 = 62
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 10.0, 62.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 10.0, 62.0))
+        app.frame()
+        @Assert(expanded.value.size == 2)
+        // click s1 header again (y=10) collapse
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 10.0, 10.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 10.0, 10.0))
+        app.frame()
+        @Assert(expanded.value.size == 1 && expanded.value[0] == "s2")
+    }
+
+    @TestCase
+    public func bladeViewAutoCollapseThreshold(): Unit {
+        let open = Signal<Array<String>>([])
+        let app = UiApp({ =>
+            BladeView([BladeItem("b1", "B1", content: "C1"), BladeItem("b2", "B2", content: "C2"),
+                BladeItem("b3", "B3", content: "C3")], openKeys: open.value, autoCollapseCountThreshold: 2,
+                onChangeKeys: { keys: Array<String> => open.value = keys },
+                modifier: Modifier.empty().size(Vp(600.0), Vp(100.0)))
+        }, options: opts())
+        app.frame()
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 10.0, 10.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 10.0, 10.0))
+        app.frame()
+        @Assert(open.value.size == 1 && open.value[0] == "b1")
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 198.0, 10.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 198.0, 10.0))
+        app.frame()
+        @Assert(open.value.size == 2 && open.value[1] == "b2")
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 386.0, 10.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 386.0, 10.0))
+        app.frame()
+        @Assert(open.value.size == 2 && open.value[0] == "b2" && open.value[1] == "b3")
+        // 关闭 b2
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 198.0, 10.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 198.0, 10.0))
+        app.frame()
+        @Assert(open.value.size == 1 && open.value[0] == "b3")
+    }
+
+    @TestCase
+    public func imageFitRenders(): Unit {
+        let bmp = Bitmap(20, 10)
+        bmp.fill(Rgba8(255, 0, 0, alpha: 255))
+        let app = UiApp({ =>
+            Column([Image(bmp, fit: ImageFit.Contain, alt: "red", modifier: Modifier.empty().size(Vp(100.0), Vp(100.0))),
+                Image(Bitmap(1, 1), fit: ImageFit.Fill, modifier: Modifier.empty().size(Vp(40.0), Vp(40.0)))])
+        }, options: opts())
+        app.frame()
+        let out = app.renderToBitmap()
+        @Assert(out.width > 0 && out.height > 0)
+    }
+}

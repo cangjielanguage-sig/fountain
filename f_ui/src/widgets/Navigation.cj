@@ -1,0 +1,111 @@
+/*
+Copyright (c) 2027 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+package fountain::f_ui.widgets
+
+import fountain::f_gfx.base.Bitmap
+import fountain::f_ui.style.Modifier
+
+public enum ImageFit {
+    | Cover
+    | Contain
+    | Fill
+    | NoFit
+
+    public func toString(): String {
+        match (this) {
+            case Cover => "cover"
+            case Contain => "contain"
+            case Fill => "fill"
+            case NoFit => "none"
+        }
+    }
+}
+
+public func Image(bitmap: Bitmap, fit!: ImageFit = ImageFit.Contain, alt!: String = "",
+    modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
+    Widget(WidgetKind.Image, key: key, modifier: modifier,
+        control: Some(Control(image: Some(bitmap), imageFit: fit.toString(), label: alt)))
+}
+
+public class TabItem {
+    public let key: String
+    public let title: String
+    public let content: String
+
+    public init(key: String, title: String, content!: String = "") {
+        this.key = key
+        this.title = title
+        this.content = content
+    }
+}
+
+public func Tabs(items: Array<TabItem>, selectedKey!: String = "", onSelect!: Option<(String) -> Unit> = None,
+    modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
+    let keys = items.map { it: TabItem => it.key }
+    let titles = items.map { it: TabItem => it.title }
+    let contents = items.map { it: TabItem => it.content }
+    let sel = if (selectedKey == "" && keys.size > 0) { keys[0] } else { selectedKey }
+    Widget(WidgetKind.Tabs, key: key, modifier: modifier,
+        control: Some(Control(itemKeys: keys, itemTitles: titles, itemContents: contents, selectedKey: sel,
+            onSelectString: onSelect)))
+}
+
+public class AccordionSection {
+    public let key: String
+    public let title: String
+    public let content: String
+
+    public init(key: String, title: String, content!: String = "") {
+        this.key = key
+        this.title = title
+        this.content = content
+    }
+}
+
+public func Accordion(sections: Array<AccordionSection>, expandedKeys!: Array<String> = [],
+    allowMultiple!: Bool = true, onToggle!: Option<(String) -> Unit> = None,
+    modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
+    let keys = sections.map { it: AccordionSection => it.key }
+    let titles = sections.map { it: AccordionSection => it.title }
+    let contents = sections.map { it: AccordionSection => it.content }
+    Widget(WidgetKind.Accordion, key: key, modifier: modifier,
+        control: Some(Control(itemKeys: keys, itemTitles: titles, itemContents: contents, expandedKeys: expandedKeys,
+            allowMultiple: allowMultiple, onToggleString: onToggle)))
+}
+
+public class BladeItem {
+    public let key: String
+    public let title: String
+    public let content: String
+
+    public init(key: String, title: String, content!: String = "") {
+        this.key = key
+        this.title = title
+        this.content = content
+    }
+}
+
+/** 刀片视图：水平 BladeItem 面板，超过 autoCollapseCountThreshold 时自动折叠最早打开的面板。 */
+public func BladeView(items: Array<BladeItem>, openKeys!: Array<String> = [],
+    autoCollapseCountThreshold!: Int64 = 0, onChangeKeys!: Option<(Array<String>) -> Unit> = None,
+    modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
+    let keys = items.map { it: BladeItem => it.key }
+    let titles = items.map { it: BladeItem => it.title }
+    let contents = items.map { it: BladeItem => it.content }
+    Widget(WidgetKind.BladeView, key: key, modifier: modifier,
+        control: Some(Control(itemKeys: keys, itemTitles: titles, itemContents: contents, expandedKeys: openKeys,
+            autoCollapseCountThreshold: autoCollapseCountThreshold, onChangeKeys: onChangeKeys)))
+}

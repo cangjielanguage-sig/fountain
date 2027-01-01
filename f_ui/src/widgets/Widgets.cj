@@ -41,6 +41,10 @@ public enum WidgetKind {
     | Checkbox
     | Switch
     | Slider
+    | Image
+    | Tabs
+    | Accordion
+    | BladeView
 
     public func toString(): String {
         match (this) {
@@ -61,6 +65,10 @@ public enum WidgetKind {
             case Checkbox => "Checkbox"
             case Switch => "Switch"
             case Slider => "Slider"
+            case Image => "Image"
+            case Tabs => "Tabs"
+            case Accordion => "Accordion"
+            case BladeView => "BladeView"
         }
     }
 }

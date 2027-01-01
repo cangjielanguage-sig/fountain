@@ -15,6 +15,8 @@ limitations under the License.
 */
 package fountain::f_ui.widgets
 
+import std.collection.ArrayList
+import fountain::f_gfx.base.Bitmap
 import fountain::f_ui.layout.*
 import fountain::f_ui.style.Modifier
 
@@ -36,12 +38,29 @@ public class Control {
     public let onSubmit: Option<(String) -> Unit>
     public let onChangeBool: Option<(Bool) -> Unit>
     public let onChangeFloat: Option<(Float64) -> Unit>
+    public let itemKeys: Array<String>
+    public let itemTitles: Array<String>
+    public let itemContents: Array<String>
+    public let selectedKey: String
+    public let expandedKeys: Array<String>
+    public let allowMultiple: Bool
+    public let autoCollapseCountThreshold: Int64
+    public let image: Option<Bitmap>
+    public let imageFit: String
+    public let onSelectString: Option<(String) -> Unit>
+    public let onToggleString: Option<(String) -> Unit>
+    public let onChangeKeys: Option<(Array<String>) -> Unit>
 
     public init(multiline!: Bool = false, value!: String = "", checked!: Bool = false, valueFloat!: Float64 = 0.0,
         minValue!: Float64 = 0.0, maxValue!: Float64 = 1.0, step!: Float64 = 0.0, placeholder!: String = "",
         label!: String = "", readOnly!: Bool = false, maxLength!: Int64 = -1, password!: Bool = false,
         onChangeText!: Option<(String) -> Unit> = None, onSubmit!: Option<(String) -> Unit> = None,
-        onChangeBool!: Option<(Bool) -> Unit> = None, onChangeFloat!: Option<(Float64) -> Unit> = None) {
+        onChangeBool!: Option<(Bool) -> Unit> = None, onChangeFloat!: Option<(Float64) -> Unit> = None,
+        itemKeys!: Array<String> = [], itemTitles!: Array<String> = [], itemContents!: Array<String> = [],
+        selectedKey!: String = "", expandedKeys!: Array<String> = [], allowMultiple!: Bool = true,
+        autoCollapseCountThreshold!: Int64 = 0, image!: Option<Bitmap> = None, imageFit!: String = "contain",
+        onSelectString!: Option<(String) -> Unit> = None, onToggleString!: Option<(String) -> Unit> = None,
+        onChangeKeys!: Option<(Array<String>) -> Unit> = None) {
         this.multiline = multiline
         this.value = value
         this.checked = checked
@@ -58,6 +77,18 @@ public class Control {
         this.onSubmit = onSubmit
         this.onChangeBool = onChangeBool
         this.onChangeFloat = onChangeFloat
+        this.itemKeys = itemKeys
+        this.itemTitles = itemTitles
+        this.itemContents = itemContents
+        this.selectedKey = selectedKey
+        this.expandedKeys = expandedKeys
+        this.allowMultiple = allowMultiple
+        this.autoCollapseCountThreshold = autoCollapseCountThreshold
+        this.image = image
+        this.imageFit = imageFit
+        this.onSelectString = onSelectString
+        this.onToggleString = onToggleString
+        this.onChangeKeys = onChangeKeys
     }
 }
 

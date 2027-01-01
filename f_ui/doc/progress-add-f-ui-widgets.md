@@ -16,3 +16,9 @@
 ## 未开始
 
 - 任务 1.5、3.x、4.x、5.x、6.x 运行时、7.x、8.x 平台服务、9.x 基准/回归、10.x 文档技能与收尾。当前改动未提交。
+
+## 2027-01-01 继续（导航/图片初版）
+
+- 新增 `f_ui/src/widgets/Navigation.cj`：`Image`/`ImageFit`（`None` 因与 `Option.None` 解析冲突改名 `NoFit`）、`Tabs`/`TabItem`、`Accordion`/`AccordionSection`、`BladeView`/`BladeItem`。
+- UiApp 接入：测量/绘制/焦点/语义/点击与方向键；Tabs 点击与左右键切换；Accordion 点击展开/折叠回调；BladeView 水平 BladeItem、点击打开/关闭、`autoCollapseCountThreshold` 超阈值自动折叠最早打开面板；Image 绘制（contain/cover/fill）。
+- `Navigation_test.cj` 覆盖 Tabs/Accordion/BladeView 阈值与 Image；`f_ui` 全量测试 46/46 通过。
