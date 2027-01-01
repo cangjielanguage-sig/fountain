@@ -21,6 +21,7 @@ import fountain::f_gfx.raster.Canvas
 import fountain::f_ui.layout.*
 import fountain::f_ui.style.Modifier
 import fountain::f_ui.theme.{Theme, TextStyleToken}
+import fountain::f_ui.animation.TransitionSpec
 import fountain::f_ui.events.{PointerEvent, KeyEvent}
 
 public enum WidgetKind {
@@ -54,6 +55,7 @@ public enum WidgetKind {
     | Tooltip
     | Draggable
     | DropTarget
+    | Animated
 
     public func toString(): String {
         match (this) {
@@ -87,6 +89,7 @@ public enum WidgetKind {
             case Tooltip => "Tooltip"
             case Draggable => "Draggable"
             case DropTarget => "DropTarget"
+            case Animated => "Animated"
         }
     }
 }
@@ -173,6 +176,9 @@ public class Widget {
     public let onPointer: Option<(PointerEvent) -> Bool>
     public let onKey: Option<(KeyEvent) -> Bool>
     public let control: Option<Control>
+    public let animatedTarget: Float64
+    public let animatedSpec: Option<TransitionSpec>
+    public let animatedBuilder: Option<(Float64) -> Widget>
 
     public init(kind: WidgetKind, key!: String = "", modifier!: Modifier = Modifier.empty(),
         text!: String = "", wrap!: Bool = true, textToken!: Option<TextStyleToken> = None,
@@ -183,7 +189,9 @@ public class Widget {
         columns!: Int64 = 1, ratio!: Float64 = 1.0, child!: Option<Widget> = None,
         children!: Array<Widget> = Array<Widget>(), theme!: Option<Theme> = None,
         onDraw!: Option<(DrawContext) -> Unit> = None, onPointer!: Option<(PointerEvent) -> Bool> = None,
-        onKey!: Option<(KeyEvent) -> Bool> = None, control!: Option<Control> = None) {
+        onKey!: Option<(KeyEvent) -> Bool> = None, control!: Option<Control> = None,
+        animatedTarget!: Float64 = 0.0, animatedSpec!: Option<TransitionSpec> = None,
+        animatedBuilder!: Option<(Float64) -> Widget> = None) {
         this.kind = kind
         this.key = key
         this.modifier = modifier
@@ -209,6 +217,9 @@ public class Widget {
         this.onPointer = onPointer
         this.onKey = onKey
         this.control = control
+        this.animatedTarget = animatedTarget
+        this.animatedSpec = animatedSpec
+        this.animatedBuilder = animatedBuilder
     }
 
     public func copyWithKey(newKey: String): Widget {
@@ -217,7 +228,9 @@ public class Widget {
             enabled: this.enabled, flex: this.flex, gapVp: this.gapVp, paddingVp: this.paddingVp, justify: this.justify,
             alignItems: this.alignItems, alignment: this.alignment, columns: this.columns, ratio: this.ratio,
             child: this.child, children: this.children, theme: this.theme, onDraw: this.onDraw,
-            onPointer: this.onPointer, onKey: this.onKey, control: this.control)
+            onPointer: this.onPointer, onKey: this.onKey, control: this.control,
+            animatedTarget: this.animatedTarget, animatedSpec: this.animatedSpec,
+            animatedBuilder: this.animatedBuilder)
     }
 }
 
@@ -324,6 +337,8 @@ public func Flex(weight: Int64, child: Widget): Widget {
         enabled: child.enabled, flex: weight, gapVp: child.gapVp, paddingVp: child.paddingVp,
         justify: child.justify, alignItems: child.alignItems, alignment: child.alignment, columns: child.columns,
         ratio: child.ratio, child: child.child, children: child.children, theme: child.theme,
-        onDraw: child.onDraw, onPointer: child.onPointer, onKey: child.onKey, control: child.control)
+        onDraw: child.onDraw, onPointer: child.onPointer, onKey: child.onKey, control: child.control,
+        animatedTarget: child.animatedTarget, animatedSpec: child.animatedSpec,
+        animatedBuilder: child.animatedBuilder)
     w
 }

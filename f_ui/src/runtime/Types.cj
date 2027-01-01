@@ -27,6 +27,7 @@ import fountain::f_ui.theme.*
 import fountain::f_ui.style.*
 import fountain::f_ui.widgets.*
 import fountain::f_ui.services.*
+import fountain::f_ui.animation.*
 
 public enum FrameResult {
     | NoWork
@@ -160,6 +161,14 @@ class Node {
     var tooltipRevealAtNs: Int64 = 0
     var tooltipHidden: Bool = false
     var tooltipRevealed: Bool = false
+    var tooltipHovered: Bool = false
+    var animCurrent: Float64 = 0.0
+    var animFrom: Float64 = 0.0
+    var animTo: Float64 = 0.0
+    var animStartNs: Int64 = 0
+    var animDurNs: Int64 = 0
+    var animEasing: EasingKind = EasingKind.Linear
+    var animActive: Bool = false
     var animations: ArrayList<AnimTrack> = ArrayList<AnimTrack>()
     var animOpacity: Option<Float64> = None
     var animBackground: Option<Color> = None

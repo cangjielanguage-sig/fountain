@@ -1,5 +1,14 @@
 # designing-and-building-gui 版本历史
 
+## v1.7.0（2027-01-01）
+
+### 收尾细化：变换命中、字形文本、Tooltip hover、自动滚动、每边圆角与 Animated
+
+- `references/fountain-gui.md`：修正旧“命中仍用未变换几何/8vp 近似”描述，新增「收尾细化（add-f-ui-final-polish）」章节：逆矩阵命中、基于 `TextMeasurer` 的字形行盒/光标/选区与 `caretRectOf`、`Tooltip(hover=true)` 自动探测状态机、拖拽边缘 4~8vp/步自动滚动与事件前同步布局、`Modifier.borderRadiusEach` 四角路径与 CSS clamp、`Animated` 标量插值/续接/`reduceMotion`/停帧；列出剩余限制。
+- `SKILL.md`：版本号同步 1.7.0；控件清单补充 Tooltip hover 与滚动自动滚动。
+- 验证：`f_ui` 94/94、`f_gfx` 49/49、`f_font` 24/24、`f_view_core` 19/19、`f_view` Linux/Windows、`f_view_wasm` 4/4 及 Android/wasm 编译复验（见 `f_ui/doc/verify-add-f-ui-final-polish.md`）；`quick_validate.py` 与 `release_engine.py` 通过。
+
+
 ## v1.6.1（2027-01-01）
 
 ### 变换组、跨行文本与浮层细化

@@ -101,7 +101,7 @@
 
 ## 控件与运行能力（add-f-ui-widgets）
 
-- 控件（`f_ui`）：`TextField`/`TextArea`（掩码/只读/占位/maxLength/提交/Enter 换行/`charset`）、`Checkbox`、`Switch`、`Slider`、`Image`（Contain/Cover/Fill/NoFit）、`ScrollView`+`ScrollController`、`List`/`ListItem`、`TableView`、`Tabs`/`TabItem`、`Tree`/`TreeNode`、`Accordion`/`AccordionSection`、`BladeView`/`BladeItem`（`AutoCollapseCountThreshold`）、`Dialog`、`Menu`/`MenuItem`、`Tooltip`、`Draggable`/`DropTarget`（4vp 阈值、accepts 过滤、浮层预览、模态限制、Esc 取消）。
+- 控件（`f_ui`）：`TextField`/`TextArea`（掩码/只读/占位/maxLength/提交/Enter 换行/`charset`）、`Checkbox`、`Switch`、`Slider`、`Image`（Contain/Cover/Fill/NoFit）、`ScrollView`+`ScrollController`、`List`/`ListItem`、`TableView`、`Tabs`/`TabItem`、`Tree`/`TreeNode`、`Accordion`/`AccordionSection`、`BladeView`/`BladeItem`（`AutoCollapseCountThreshold`）、`Dialog`、`Menu`/`MenuItem`、`Tooltip`（受控 `show` 或 `hover=true` 自动探测）、`Draggable`/`DropTarget`（4vp 阈值、accepts 过滤、浮层预览、模态限制、Esc 取消、滚动容器边缘自动滚动）。
 - 样式：`ColorCodec.parse`（#RGB/#RRGGBB/#RRGGBBAA/命名色，非法抛 `UiException`）；`Modifier.foreground/background/border/borderSide/backgroundGradient/backgroundImage/borderRadius/paddingEach/padding(Insets)/marginEach/margin/font/textAlign/textOverflow/clip/transition`；`StateStyle` 支持 background/foreground/border/borderWidth/radius/opacity/shadow；`Theme.motion`/`withMotion`；覆盖顺序 主题→角色→状态→局部 Modifier→动画瞬时值。
 - 文本省略：`TextOverflow.Ellipsis` 单行探测（`wrap=false`）+ 逐 rune 回退到可行前缀 + "…" 后重测量；`Clip` 保持截断诊断；测试需注册测试字体，`UiApp.textResultOf(path)` 可检查。
 - 动画运行时：`Modifier.transition(durationMs, easing)`（或 `TransitionSpec`）驱动节点 opacity/background/borderColor/radius 过渡，中途改目标从当前插值继续；活动动画期间才继续出帧，settled 后空闲帧不重绘；`reduceMotion` 直接完成且动态开启立即结束；Dialog/Menu/Tooltip 打开默认按 `theme.motion.fast` 淡入；`UiApp.setClockMs/advanceClockMs/isAnimating/resolvedStyleOf` 用于确定性验收，`UiStats.animationsStarted/Completed`。
@@ -127,7 +127,18 @@
 
 ### 变换、跨行文本与浮层细化（add-f-gfx-transform）
 
-- 变换：`f_gfx.Canvas.transformGroup(rect, Transform2D, children, opacity)` 将子命令绘制到局部离屏位图后用逆变换双线性采样合成（奇异矩阵跳过、离屏字节计入 `offscreenPeakBytes`）；`Modifier.transform(translateX, translateY, scale, rotateDeg)` 以节点中心为支点组合 `T(-c)→S→R→T(c+d)`；命中与布局仍用未变换几何。
-- 文本：TextArea 行高 20vp/等宽 8vp 近似映射，`ArrowUp/Down` 行间移动、`Shift+Up/Down` 跨行扩选、`Home/End` 行首尾、逐行选区高亮；鼠标按下落在行尾时注意索引边界。
+- 变换：`f_gfx.Canvas.transformGroup(rect, Transform2D, children, opacity)` 将子命令绘制到局部离屏位图后用逆变换双线性采样合成（奇异矩阵跳过、离屏字节计入 `offscreenPeakBytes`）；`Modifier.transform(translateX, translateY, scale, rotateDeg)` 以节点中心为支点组合 `T(-c)→S→R→T(c+d)`；收尾细化后命中测试使用同一矩阵的逆变换（布局与 `nodeBounds` 仍为未变换几何）。
+- 文本：TextArea 支持跨行选区、`ArrowUp/Down` 行间移动、`Shift+Up/Down` 跨行扩选、`Home/End` 行首尾、逐行选区高亮；收尾细化后字体已登记时按真实字形 advance/行高映射，缺字体回退 8vp/20vp。
 - 浮层：`overlayRectOf` 统一 Menu/Tooltip 矩形——`Menu(anchorX, anchorY)` 右/下溢出向左/上翻转并夹在视口；`Tooltip(delayMs)` 按 UI 时钟延迟显示、任意指针 Down 立即隐藏；绘制/命中/外部点击共用该矩形。
-- 验收：`f_gfx` 49/49、`f_ui` 82/82；像素断言覆盖平移/缩放/旋转/组透明，语义与坐标断言覆盖跨行选区、菜单翻转、Tooltip 延迟/隐藏。
+- 验收：`f_gfx` 49/49、`f_ui` 82/82（该变更收尾时）；像素断言覆盖平移/缩放/旋转/组透明，语义与坐标断言覆盖跨行选区、菜单翻转、Tooltip 延迟/隐藏。
+
+
+### 收尾细化（add-f-ui-final-polish）
+
+- 变换后命中：`UiApp.hitTest`、指针派发、拖拽与 Tooltip hover 使用 `nodePaintTransform` 逆矩阵把指针映射回节点局部坐标；平移/缩放/旋转后的控件在视觉位置命中、原布局位置不命中。
+- 字形精确文本：TextField/TextArea 行盒、累计 advance、行高、光标/选区矩形、鼠标索引、上下行落点、`imeCursorRect` 共用 `TextMeasurer` 度量，`UiApp.caretRectOf(path)` 可验收；缺字体回退 8vp/20vp；密码模式按 rune 映射 `*`。
+- Tooltip hover：`Tooltip(show, message, delayMs, hover: Bool = false)` 悬停节点布局盒后按 `delayMs` 计时显示；移出立即取消/隐藏；按下隐藏且移出前不复现，移出再进入重新计时；触发区为 Tooltip 节点自身布局盒。
+- 拖拽自动滚动：指针位于最近 `ScrollView`/`List`/`TableView` 上下 28vp 边缘区时，每次移动与每帧滚动 4~8vp（按深度线性）；事件处理前同步布局使 DropTarget 命中基于最新滚动位置；离开/释放停止。
+- 每边圆角：`Modifier.borderRadiusEach(topLeft, topRight, bottomRight, bottomLeft)`、`ResolvedStyle.radius*Px`；背景/渐变/玻璃回退/描边/阴影/背景图裁剪/`clip()` 使用四角路径并按 CSS 规则 clamp；统一 `borderRadius`/状态/半径过渡仍同时写四角。
+- `Animated` 包装：`Animated(target, builder, spec, key)` 以 `TransitionSpec`/`EasingKind` 与 UI 时钟插值并逐帧重建子控件；首帧取目标值，目标变化从当前显示值续接，`reduceMotion`/零时长直达终值，收敛停帧并计入 `isAnimating()`/`UiStats.animationsStarted/Completed`。
+- 验收：`f_ui` 94/94；像素/坐标/时钟/计数断言覆盖上述六项，并保持既有 82 用例回归通过。剩余限制：浮层仍树序、每边圆角不参与 radius 过渡、`Animated` 仅标量插值、自动滚动无惯性、文本仅水平 LTR 逐码点整形。

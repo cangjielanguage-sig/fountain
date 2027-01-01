@@ -159,8 +159,9 @@ public func Menu(open: Bool, items: Array<MenuItem>, onSelect!: Option<(String) 
             onDismiss: onClose, anchorX: anchorX, anchorY: anchorY)))
 }
 
-public func Tooltip(show: Bool, message: String, delayMs!: Int64 = 0,
+/** Tooltip：受控 `show` 模式（按 delayMs 延迟显示）；`hover=true` 时还可在悬停触发区后自动探测显示。 */
+public func Tooltip(show: Bool, message: String, delayMs!: Int64 = 0, hover!: Bool = false,
     modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
     Widget(WidgetKind.Tooltip, key: key, modifier: modifier, text: message,
-        control: Some(Control(label: message, isOpen: show, delayMs: delayMs)))
+        control: Some(Control(label: message, isOpen: show, delayMs: delayMs, hoverTrigger: hover)))
 }

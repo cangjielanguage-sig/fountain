@@ -69,6 +69,35 @@ public class TransformSpec {
     }
 }
 
+/** 四角圆角半径（vp 单位，按左上/右上/右下/左下顺序）。 */
+public class CornerRadii {
+    public let topLeft: Float64
+    public let topRight: Float64
+    public let bottomRight: Float64
+    public let bottomLeft: Float64
+
+    public init(topLeft!: Float64 = 0.0, topRight!: Float64 = 0.0, bottomRight!: Float64 = 0.0,
+        bottomLeft!: Float64 = 0.0) {
+        this.topLeft = topLeft
+        this.topRight = topRight
+        this.bottomRight = bottomRight
+        this.bottomLeft = bottomLeft
+    }
+
+    public operator func ==(other: CornerRadii): Bool {
+        this.topLeft == other.topLeft && this.topRight == other.topRight &&
+            this.bottomRight == other.bottomRight && this.bottomLeft == other.bottomLeft
+    }
+
+    public operator func !=(other: CornerRadii): Bool {
+        !(this == other)
+    }
+
+    public func toString(): String {
+        "CornerRadii(${this.topLeft},${this.topRight},${this.bottomRight},${this.bottomLeft})"
+    }
+}
+
 /** 盒模型边：All 表示四边统一边框，其余为单边。 */
 public enum BoxSide {
     | All
@@ -106,6 +135,7 @@ public enum ModifierOpKind {
     | Background
     | Border
     | BorderRadius
+    | BorderRadiusEach
     | Width
     | Height
     | Size
@@ -134,6 +164,7 @@ public enum ModifierOpKind {
             case Background => "Background"
             case Border => "Border"
             case BorderRadius => "BorderRadius"
+            case BorderRadiusEach => "BorderRadiusEach"
             case Width => "Width"
             case Height => "Height"
             case Size => "Size"
@@ -179,6 +210,7 @@ public class ModifierOp {
     public let textOverflow: Option<TextOverflow>
     public let transition: Option<TransitionSpec>
     public let transform: Option<TransformSpec>
+    public let radii: Option<CornerRadii>
 
     public init(kind: ModifierOpKind, phase: ModifierPhase, vp1!: Float64 = 0.0, vp2!: Float64 = 0.0,
         color!: Option<Color> = None, align!: Option<Alignment> = None, text!: String = "",
@@ -186,7 +218,7 @@ public class ModifierOp {
         letterSpacing!: Float64 = 0.0, gradientColors!: Array<Color> = [], image!: Option<Bitmap> = None,
         textAlign!: Option<TextAlign> = None, insets!: Option<Insets> = None, side!: Option<BoxSide> = None,
         textOverflow!: Option<TextOverflow> = None, transition!: Option<TransitionSpec> = None,
-        transform!: Option<TransformSpec> = None) {
+        transform!: Option<TransformSpec> = None, radii!: Option<CornerRadii> = None) {
         this.kind = kind
         this.phase = phase
         this.vp1 = vp1
@@ -206,6 +238,7 @@ public class ModifierOp {
         this.textOverflow = textOverflow
         this.transition = transition
         this.transform = transform
+        this.radii = radii
     }
 }
 
@@ -285,6 +318,14 @@ public class Modifier {
 
     public func borderRadius(vp: Vp): Modifier {
         this.appended(ModifierOp(ModifierOpKind.BorderRadius, ModifierPhase.Paint, vp1: vp.value))
+    }
+
+    /** 每边圆角半径（vp）：左上/右上/右下/左下分别指定。 */
+    public func borderRadiusEach(topLeft!: Vp = Vp(0.0), topRight!: Vp = Vp(0.0),
+        bottomRight!: Vp = Vp(0.0), bottomLeft!: Vp = Vp(0.0)): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.BorderRadiusEach, ModifierPhase.Paint,
+            radii: Some(CornerRadii(topLeft: topLeft.value, topRight: topRight.value,
+                bottomRight: bottomRight.value, bottomLeft: bottomLeft.value))))
     }
 
     public func width(vp: Vp): Modifier {
@@ -455,6 +496,13 @@ func transformKey(t: Option<TransformSpec>): Option<String> {
     }
 }
 
+func radiiKey(r: Option<CornerRadii>): Option<String> {
+    match (r) {
+        case Some(v) => Some(v.toString())
+        case None => None
+    }
+}
+
 func sameOp(a: ModifierOp, b: ModifierOp): Bool {
     a.kind.toString() == b.kind.toString() && a.vp1 == b.vp1 && a.vp2 == b.vp2 &&
         sameColorOpt(a.color, b.color) && sameAlignOpt(a.align, b.align) && a.text == b.text &&
@@ -462,7 +510,8 @@ func sameOp(a: ModifierOp, b: ModifierOp): Bool {
         sameEnumOpt(sideKey(a.side), sideKey(b.side)) &&
         sameEnumOpt(overflowKey(a.textOverflow), overflowKey(b.textOverflow)) &&
         sameEnumOpt(transitionKey(a.transition), transitionKey(b.transition)) &&
-        sameEnumOpt(transformKey(a.transform), transformKey(b.transform))
+        sameEnumOpt(transformKey(a.transform), transformKey(b.transform)) &&
+        sameEnumOpt(radiiKey(a.radii), radiiKey(b.radii))
 }
 
 func layoutOpLists(mod: Modifier): Array<ModifierOp> {
@@ -626,6 +675,10 @@ public class ResolvedStyle {
     public var borderColor: Option<Color> = None
     public var borderWidthPx: Float64 = 0.0
     public var radiusPx: Float64 = 0.0
+    public var radiusTopLeftPx: Float64 = 0.0
+    public var radiusTopRightPx: Float64 = 0.0
+    public var radiusBottomRightPx: Float64 = 0.0
+    public var radiusBottomLeftPx: Float64 = 0.0
     public var paddingPx: Float64 = 0.0
     public var paddingVp: Option<Float64> = None
     public var widthVp: Option<Float64> = None
@@ -671,7 +724,7 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
     r.borderColor = role.borderColor
     var borderWidthVp = optionF(role.borderWidth, 0.0)
     r.borderWidthPx = borderWidthVp * env.dpr
-    r.radiusPx = optionF(role.radius, 0.0) * env.dpr
+    setUniformRadius(r, optionF(role.radius, 0.0) * env.dpr)
     r.paddingPx = optionF(role.padding, 0.0) * env.dpr
     r.paddingVp = role.padding
     let initialPad = optionF(role.padding, 0.0) * env.dpr
@@ -749,7 +802,14 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
                     case None => ()
                 }
             case Transition => r.transition = o.transition
-            case BorderRadius => r.radiusPx = o.vp1 * env.dpr
+            case BorderRadius => setUniformRadius(r, o.vp1 * env.dpr)
+            case BorderRadiusEach =>
+                match (o.radii) {
+                    case Some(c) =>
+                        setCornerRadii(r, c.topLeft * env.dpr, c.topRight * env.dpr,
+                            c.bottomRight * env.dpr, c.bottomLeft * env.dpr)
+                    case None => ()
+                }
             case Width => r.widthVp = Some(o.vp1)
             case Height => r.heightVp = Some(o.vp1)
             case Size =>
@@ -798,11 +858,31 @@ func applyState(r: ResolvedStyle, state: Option<StateStyle>, env: UiEnv): Unit {
                 case None => ()
             }
             match (s.borderWidth) { case Some(w) => r.borderWidthPx = w * env.dpr; case None => () }
-            match (s.radius) { case Some(v) => r.radiusPx = v * env.dpr; case None => () }
+            match (s.radius) { case Some(v) => setUniformRadius(r, v * env.dpr); case None => () }
             match (s.opacity) { case Some(v) => r.opacity = v; case None => () }
             match (s.shadow) { case Some(sh) => r.shadow = Some(sh); case None => () }
         case None => ()
     }
+}
+
+func setUniformRadius(r: ResolvedStyle, v: Float64): Unit {
+    r.radiusPx = v
+    r.radiusTopLeftPx = v
+    r.radiusTopRightPx = v
+    r.radiusBottomRightPx = v
+    r.radiusBottomLeftPx = v
+}
+
+func setCornerRadii(r: ResolvedStyle, tl: Float64, tr: Float64, br: Float64, bl: Float64): Unit {
+    r.radiusTopLeftPx = tl
+    r.radiusTopRightPx = tr
+    r.radiusBottomRightPx = br
+    r.radiusBottomLeftPx = bl
+    var mx = tl
+    if (tr > mx) { mx = tr }
+    if (br > mx) { mx = br }
+    if (bl > mx) { mx = bl }
+    r.radiusPx = mx
 }
 
 func optionF(opt: Option<Float64>, fallback: Float64): Float64 {

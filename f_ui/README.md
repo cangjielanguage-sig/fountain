@@ -159,7 +159,7 @@ cd f_ui
 cjpm test
 ```
 
-共 82 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
+共 94 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5、收尾细化（变换命中/字形文本/自动滚动/每边圆角/Animated）12；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
 
 ## 与后续模块的衔接
 
@@ -176,7 +176,7 @@ cjpm test
 - 展示：`Image`（`ImageFit.Contain/Cover/Fill/NoFit`、alt 语义）。
 - 滚动与集合：`ScrollView` + `ScrollController`（偏移、裁剪、PageUp/PageDown/Home/End）、`List`（`ListItem`）、`TableView`（表头/行列/选择）。
 - 导航：`Tabs`/`TabItem`、`Tree`/`TreeNode`（展开/折叠/选择/方向键）、`Accordion`/`AccordionSection`、`BladeView`/`BladeItem`（Windows Community Toolkit 语义：水平刀片排列、逐层打开、`AutoCollapseCountThreshold` 超阈值自动折叠最早打开的面板）。
-- 浮层：`Dialog`、`Menu`/`MenuItem`、`Tooltip`（当前为受控内联绘制 + 模态拖拽拦截，独立 overlay 根/焦点陷阱列入后续）。
+- 浮层：`Dialog`、`Menu`/`MenuItem`、`Tooltip`（受控 `show` 或 `hover=true` 自动探测，按 `delayMs` 延迟显示，已接入独立 overlay 通道、模态拦截与焦点陷阱）。
 - 拖拽：`Draggable`/`DropTarget`（阈值默认 4vp、`accepts` 过滤、`onDrop(DragEvent)`/`onDragEnd(placed)`、Esc 取消、浮层 preview 与模态限制）。
 
 ### 样式与主题扩展
@@ -202,22 +202,30 @@ cjpm test
 
 ### CSS 变换与文本/浮层细化（add-f-gfx-transform）
 
-- 变换：`Modifier.transform(translateX, translateY, scale, rotateDeg)`（scale<=0 抛 `UiException`），绘制时以节点中心为支点离屏合成（`f_gfx` `transformGroup`）；命中仍用未变换几何。
+- 变换：`Modifier.transform(translateX, translateY, scale, rotateDeg)`（scale<=0 抛 `UiException`），绘制时以节点中心为支点离屏合成（`f_gfx` `transformGroup`）；命中测试使用同一矩阵的逆变换映射指针（布局/`nodeBounds` 仍为未变换几何）。
 - 跨行文本：TextArea 跨行拖选与逐行选区高亮、`ArrowUp/Down` 行间移动、`Shift+Up/Down` 扩选、`Home/End` 到当前行首尾。
 - 浮层锚定与延迟：`Menu(anchorX, anchorY)` 锚定与右/下溢出翻转；`Tooltip(show, message, delayMs)` 延迟显示（UI 时钟）、指针按下立即隐藏、边缘避让，`UiApp.tooltipShown(path)` 可查询。
 
 ### 交互细化（add-f-ui-refinement）
 
-- 文本选区：TextField/TextArea 支持鼠标点击定位光标与按住拖动扩选（等宽 8vp 近似映射并落到 rune 边界）。
+- 文本选区：TextField/TextArea 支持鼠标点击定位光标与按住拖动扩选；字体已登记时按 `TextMeasurer`/`ParagraphLayout` 真实字形 advance 与行高映射，缺字体回退 8vp/rune 与 20vp 行高。
 - 滚动：`WheelEvent`/`UiApp.dispatchWheel`（`ViewSession` 转发平台滚轮），沿祖先滚动 `ScrollView`/`List`/`TableView`；无控制器 ScrollView 也支持键盘与滚轮；滚动条轨道/滑块绘制；`ui-list-10k-scroll-frame` 基准（6ms 预算）通过。
 - 浮层基础设施：Dialog/Menu/Tooltip 独立 overlay 绘制通道；打开 Dialog 绘制全视口遮罩、拦截背景指针、焦点陷阱仅限对话框内容、关闭归还焦点；`Dialog(content: Some(widget))` 支持内容子控件；Menu 方向键高亮 + Enter 选择 + Esc/外部点击关闭；Esc 关闭最上层模态对话框。
 - 径向渐变：`Modifier.radialGradient(colors, radius)`（`Brush.radial`）。
 - 控件状态变化默认 opacity 微过渡（0.86→1，`theme.motion.fast`，`reduceMotion` 跳过）。
 
+### 收尾细化（add-f-ui-final-polish）
+
+- 变换命中：`UiApp.hitTest`、指针点击/拖拽、Tooltip hover 与控件指针派发统一按 `nodePaintTransform` 的逆矩阵把指针映射回局部坐标；平移/缩放/旋转后的控件在视觉位置命中、原布局位置不命中（`nodeBounds`/布局仍为未变换几何）。
+- 字形精确文本：TextField/TextArea 的行盒、累计 advance、行高、光标与选区矩形、鼠标索引、上下行移动落点、`imeCursorRect` 与 `UiApp.caretRectOf(path)` 共用 `TextMeasurer` 度量；缺字体时保持 8vp/20vp 回退；密码模式按 rune 映射为 `*` 并保留换行偏移。
+- Tooltip hover：`Tooltip(show, message, delayMs, hover: Bool = false)` 在 `hover=true` 时悬停触发区（节点布局盒）开始按 `delayMs` 计时，移出立即取消并隐藏，按下立即隐藏且移出前不复现，移出再进入重新计时；受控 `show` 行为保持不变。
+- 拖拽自动滚动：拖拽中指针位于最近 `ScrollView`/`List`/`TableView` 上下边缘 28vp 内时，每次指针移动与每帧推进滚动 4~8vp（按进入深度线性）；事件处理前同步布局，DropTarget 命中基于最新滚动位置；离开边缘/容器或释放后停止。
+- 每边圆角：`Modifier.borderRadiusEach(topLeft, topRight, bottomRight, bottomLeft)` 与 `ResolvedStyle.radius*Px` 四角半径；背景、渐变、径向渐变、玻璃回退、描边、阴影、背景图裁剪与 `clip()` 使用四角路径，相邻半径和超过边长时按 CSS 规则等比缩放；`borderRadius(vp)`/角色/状态/半径过渡仍同时写四角。
+- `Animated` 包装：`Animated(target, builder, spec, key)` + `WidgetKind.Animated`，以 `TransitionSpec`/`EasingKind` 和 UI 时钟插值，目标变化从当前显示值续接，逐帧以插值重建子控件；首帧直接取目标值，`reduceMotion`/零时长直达终值，收敛后停帧并计入 `isAnimating()`/`UiStats.animationsStarted/Completed`。
+
 ### 已知限制与后续工作
 
-- 跨行选区与 TextArea 多行光标几何未实现；点选按等宽 8vp 近似。
-- 浮层层级为树序，Menu 锚定翻转与 Tooltip hover 延迟未做。
-- 拖拽与 ScrollView/List 自动滚动协同未完成。
-- 变换后的命中测试仍使用未变换几何；每边边框圆角与 `Animated` 包装未做；Tooltip 触发为受控 `show` + `delayMs`（未做 hover 自动探测）；拖拽与 ScrollView/List 自动滚动协同未完成。
-- 平台服务验证边界见 `f_view`/`f_view_wasm` README：Linux 剪贴板为进程内缓存；Windows 已实跑剪贴板与 IME 映射；wasm 仅原生测试 + cjcj 编译；Apple 仅代码与用例；HarmonyOS 未编过。
+- 浮层层级仍为树序（无 z-index/多浮层互斥栈）；Tooltip hover 触发区是 Tooltip 节点自身布局盒（默认 220×28vp 或由 Modifier 指定），不是对任意包装子控件的自动探测。
+- 每边圆角不参与 `Modifier.transition` 的半径动画（仅统一 `radiusPx` 过渡）；`Animated` 仅插值 `Float64` 并在每帧重建子控件（无颜色/Transform 插值，也无弹簧物理）。
+- 拖拽自动滚动为固定 4~8vp/步进（无速度惯性/加速曲线），仅在指针位于可滚动容器垂直边缘区时生效；文本布局仍仅支持 f_font 的逐码点整形、水平 LTR 与简单断行。
+- 平台服务验证边界见 `f_view`/`f_view_wasm` README：Linux 剪贴板为 X11 CLIPBOARD 选择协议；Windows 已实跑剪贴板与 IME 映射；wasm 仅原生测试 + cjcj 编译；Android 仅交叉编译与测试编译；Apple 仅代码与用例；HarmonyOS 未编过（缺 sysroot）。
