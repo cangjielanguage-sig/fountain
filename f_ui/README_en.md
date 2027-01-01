@@ -125,7 +125,7 @@ let sems = app.semantics()
 
 ### Queries and rendering
 
-`UiApp` methods: `frame()`, `requestFrame()`, `dispatchPointer` / `dispatchKey`, `setViewport(widthVp, heightVp)`, `setTheme(theme)`, `breakpoint()`, `paintScene(): DrawScene`, `renderToBitmap(): Bitmap`, `render(bitmap): RenderStats`, `hitTest(px, py): Option<String>`, `nodeBounds(path): Option<Rect>`, `focusId(): Option<String>`, `requestFocus(path): Bool`, `semantics()`, `stats(): UiStats`, `textEngine()`, `dispose()`.
+`UiApp` methods: `frame()`, `requestFrame()`, `dispatchPointer` / `dispatchKey`, `setViewport(widthVp, heightVp)`, `setTheme(theme)`, `environment(): UiEnv`, `setEnvironment(dpr!, fontScale!, safeArea!, reduceTransparency!, reduceMotion!)` (runtime environment update preserving node identity/focus/semantics ids; no extra work when unchanged; invalid values throw `InvalidArgument`), `breakpoint()`, `paintScene(): DrawScene`, `renderToBitmap(): Bitmap`, `render(bitmap): RenderStats`, `hitTest(px, py): Option<String>`, `nodeBounds(path): Option<Rect>`, `focusId(): Option<String>`, `requestFocus(path): Bool`, `semantics()`, `stats(): UiStats`, `textEngine()`, `dispose()`.
 
 `UiOptions`: `theme`, `dpr`, `fontScale`, `viewportWidthVp` / `viewportHeightVp`, `safeArea`, `reduceTransparency`, `reduceMotion`, `diagnosticsEnabled`, `textEngine`, `limits`.
 

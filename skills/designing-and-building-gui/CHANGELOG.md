@@ -1,5 +1,13 @@
 # designing-and-building-gui 版本历史
 
+## v1.4.0（2027-01-01）
+
+### 适配 f_view_core 平台无关宿主核心
+
+- `references/fountain-gui.md`：里程碑表新增「平台宿主核心 `f_view_core`（已实现）」；新增「平台宿主接入（f_view_core）」章节：`PlatformDriver` 契约与线程/主线程/位图所有权约束、`PlatformEvent` 与指针 DPR/键名归一化、`InputQueue` 合并与容量、`ViewSession` 帧流程与按需呈现/度量同步/`UiApp.setEnvironment`、`FakePlatformDriver` 无窗口事件回放与 `SessionStats` 验收、后续 `f_view` 七端/source-set/薄层与 `f_view_wasm` 驱动职责、`f_view.sys` 能力扩展点、性能预算与「真实窗口未验证」的交付口径；后续接入点补充 `f_view_core` 状态。
+- `SKILL.md`：阶段 4 fountain 路线与资源清单加入 `f_view_core` 的 `ViewSession`/`FakePlatformDriver` 宿主循环验证；版本号同步 1.4.0。
+- RED 基线（改造前）：技能中无 `f_view_core` 任何内容，无法指导平台驱动切口、事件归一化/队列、会话帧循环、度量同步与假平台验收；GREEN：新增章节后 `f_view_core` 在里程碑表、能力速查、平台宿主接入与验收/限制均有落点，`quick_validate.py` 与 `release_engine.py` 校验通过。
+
 ## v1.3.0（2027-01-01）
 
 ### 适配 f_ui 声明式 UI 内核

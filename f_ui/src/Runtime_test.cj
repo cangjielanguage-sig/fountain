@@ -408,6 +408,65 @@ public class RuntimeTest {
     }
 
     @TestCase
+    public func environmentUpdate(): Unit {
+        let app = UiApp({ =>
+            Column([
+                Button("A", modifier: Modifier.empty().width(Vp(80.0)).height(Vp(40.0))),
+                Text("A", modifier: Modifier.empty().width(Vp(80.0)))
+            ], modifier: Modifier.empty().glass())
+        }, options: UiOptions(viewportWidthVp: 300.0, viewportHeightVp: 200.0,
+            textEngine: Some(newUiEngine())))
+        app.frame()
+        requestFocusApp(app, "root/Button[0]")
+        app.frame()
+        let b0 = app.nodeBounds("root/Button[0]").getOrThrow()
+        let t0 = app.nodeBounds("root/Text[1]").getOrThrow()
+        @Assert(app.focusId() == Some("root/Button[0]"))
+        @Assert(app.environment().dpr == 1.0)
+
+        // DPR 与字体缩放更新：几何/文字随环境变化，身份与焦点保持
+        app.setEnvironment(dpr: 2.0, fontScale: 1.5, safeArea: Insets(), reduceTransparency: false,
+            reduceMotion: false)
+        @Assert(app.environment().dpr == 2.0 && app.environment().fontScale == 1.5)
+        app.frame()
+        let b1 = app.nodeBounds("root/Button[0]").getOrThrow()
+        let t1 = app.nodeBounds("root/Text[1]").getOrThrow()
+        @Assert(nearVal(b0.width, 80.0) && nearVal(b1.width, 160.0) && nearVal(b1.height, 80.0))
+        @Assert(t1.height > t0.height)
+        @Assert(app.focusId() == Some("root/Button[0]"))
+        @Assert(semanticsOf(app, "button", "A").getOrThrow().id == "root/Button[0]")
+
+        // 等值更新无额外工作
+        let beforeLayouts = app.stats().layouts
+        let beforePaints = app.stats().paints
+        app.setEnvironment(dpr: 2.0, fontScale: 1.5, safeArea: Insets(), reduceTransparency: false,
+            reduceMotion: false)
+        @Assert(app.frame().toString() == "NoWork")
+        @Assert(app.stats().layouts == beforeLayouts && app.stats().paints == beforePaints)
+
+        // 安全区改变根内容区域
+        app.setEnvironment(dpr: 1.0, fontScale: 1.0, safeArea: Insets(top: 30.0, bottom: 10.0),
+            reduceTransparency: false, reduceMotion: false)
+        app.frame()
+        let rootBox = app.nodeBounds("root").getOrThrow()
+        @Assert(nearVal(rootBox.y, 30.0))
+        @Assert(rootBox.height <= 160.0 + 1e-6)
+
+        // 减少透明效果 → 玻璃回退
+        app.setEnvironment(dpr: 1.0, fontScale: 1.0, safeArea: Insets(), reduceTransparency: true,
+            reduceMotion: false)
+        app.frame()
+        @Assert(app.stats().glassFallbacks >= 1)
+
+        // 非法值拒绝且环境不变
+        expectUiError({ => app.setEnvironment(dpr: 0.0, fontScale: 1.0, safeArea: Insets(),
+            reduceTransparency: false, reduceMotion: false) }, "InvalidArgument")
+        expectUiError({ => app.setEnvironment(dpr: 1.0, fontScale: -1.0, safeArea: Insets(),
+            reduceTransparency: false, reduceMotion: false) }, "InvalidArgument")
+        @Assert(app.environment().dpr == 1.0 && app.environment().reduceTransparency)
+    }
+
+    @TestCase
     public func semanticsDeterminismAndDiagnosticsToggle(): Unit {
         let app = UiApp({ =>
             Column([

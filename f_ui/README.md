@@ -125,7 +125,7 @@ let sems = app.semantics()
 
 ### 查询与渲染
 
-`UiApp` 公开方法：`frame()`、`requestFrame()`、`dispatchPointer` / `dispatchKey`、`setViewport(widthVp, heightVp)`、`setTheme(theme)`、`breakpoint()`、`paintScene(): DrawScene`、`renderToBitmap(): Bitmap`、`render(bitmap): RenderStats`、`hitTest(px, py): Option<String>`、`nodeBounds(path): Option<Rect>`、`focusId(): Option<String>`、`requestFocus(path): Bool`、`semantics()`、`stats(): UiStats`、`textEngine()`、`dispose()`。
+`UiApp` 公开方法：`frame()`、`requestFrame()`、`dispatchPointer` / `dispatchKey`、`setViewport(widthVp, heightVp)`、`setTheme(theme)`、`environment(): UiEnv`、`setEnvironment(dpr!, fontScale!, safeArea!, reduceTransparency!, reduceMotion!)`（运行期更新环境，保持节点身份/焦点/语义 id，等值无额外工作；非法值抛 `InvalidArgument`）、`breakpoint()`、`paintScene(): DrawScene`、`renderToBitmap(): Bitmap`、`render(bitmap): RenderStats`、`hitTest(px, py): Option<String>`、`nodeBounds(path): Option<Rect>`、`focusId(): Option<String>`、`requestFocus(path): Bool`、`semantics()`、`stats(): UiStats`、`textEngine()`、`dispose()`。
 
 `UiOptions`：`theme`、`dpr`、`fontScale`、`viewportWidthVp` / `viewportHeightVp`、`safeArea`、`reduceTransparency`、`reduceMotion`、`diagnosticsEnabled`、`textEngine`、`limits`。
 

@@ -141,6 +141,49 @@ public class UiApp {
         this.needsPaint = true
     }
 
+    public func environment(): UiEnv {
+        this.env
+    }
+
+    func invalidateEnvRec(node: Node): Unit {
+        node.measureValid = false
+        node.layoutDirty = true
+        node.subtreeLayoutDirty = true
+        node.cachedTextRuns = None
+        node.cachedRunsColor = None
+        for (c in node.children) {
+            this.invalidateEnvRec(c)
+        }
+    }
+
+    public func setEnvironment(dpr!: Float64, fontScale!: Float64, safeArea!: Insets,
+        reduceTransparency!: Bool, reduceMotion!: Bool): Unit {
+        if (dpr <= 0.0 || fontScale <= 0.0) {
+            throw UiException(InvalidArgument, "dpr/fontScale 必须为正")
+        }
+        if (safeArea.top < 0.0 || safeArea.right < 0.0 || safeArea.bottom < 0.0 || safeArea.left < 0.0) {
+            throw UiException(InvalidArgument, "安全区 inset 不能为负")
+        }
+        let old = this.env
+        let same = old.dpr == dpr && old.fontScale == fontScale &&
+            old.safeArea.top == safeArea.top && old.safeArea.right == safeArea.right &&
+            old.safeArea.bottom == safeArea.bottom && old.safeArea.left == safeArea.left &&
+            old.reduceTransparency == reduceTransparency && old.reduceMotion == reduceMotion
+        if (same) {
+            return
+        }
+        this.env = UiEnv(dpr: dpr, fontScale: fontScale, viewportWidthVp: old.viewportWidthVp,
+            viewportHeightVp: old.viewportHeightVp, safeArea: safeArea,
+            reduceTransparency: reduceTransparency, reduceMotion: reduceMotion)
+        match (this.rootOpt) {
+            case Some(r) =>
+                this.invalidateEnvRec(r)
+                this.markLayoutDirty(r)
+            case None => ()
+        }
+        this.needsPaint = true
+    }
+
     public func setTheme(theme: Theme): Unit {
         this.options.theme = theme
         this.flag.needsFrame = true
@@ -613,6 +656,7 @@ public class UiApp {
         let maxWOpt: Option<Float64> = if (maxW >= 1e8) { None } else { Some(availW) }
         let m = this.measurer.measure(node.widget.text, style, this.env, maxWOpt, node.widget.wrap)
         node.textResult = Some(m)
+        node.cachedTextRuns = None
         if (m.missingFont) {
             this.addDiagnostic(node.path, DiagnosticKind.MissingFont, "horizontal", 0.0, 0.0, "字体族未登记，文本使用占位高度")
         }

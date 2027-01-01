@@ -1,6 +1,6 @@
-# fountain 图形界面参考（f_gfx / f_font / f_ui 及后续模块）
+# fountain 图形界面参考（f_gfx / f_font / f_ui / f_view_core 及后续模块）
 
-适用：界面用 fountain 框架（仓颉）实现，而不是 Web / HTML。绘制内核是 `f_gfx`，字体与文本内核是 `f_font`，声明式 UI 内核是 `f_ui`，界面层与平台层按里程碑分阶段落地；本文件说明当前能依赖什么、不能依赖什么，以及如何做设计与验证。
+适用：界面用 fountain 框架（仓颉）实现，而不是 Web / HTML。绘制内核是 `f_gfx`，字体与文本内核是 `f_font`，声明式 UI 内核是 `f_ui`，平台无关宿主核心是 `f_view_core`，界面层与平台层按里程碑分阶段落地；本文件说明当前能依赖什么、不能依赖什么，以及如何做设计与验证。
 
 ## 定位与里程碑
 
@@ -9,6 +9,7 @@
 | 渲染内核 | `f_gfx` | 已实现 | 几何/路径、2D/3D 图元与网格、`Canvas` + `DrawScene`、CPU 光栅器、液态玻璃原语、PNG |
 | 字体与文本 | `f_font` | 已实现 | TrueType 解析（`glyf`、`cmap` 4/12、`hmtx`、`kern`）、注册与回退链、基础整形（`TextShaper` 可替换）、贪心断行与简化 CJK 禁则、解析覆盖率字形栅格化与字节上限缓存、组装 `TextRun` / `TextGlyph` |
 | UI 内核 | `f_ui` | 已实现（阶段 2 内核） | 响应式 `Signal`/`Computed`/`Effect`、绑定、约束与 Flex/Stack/Grid 布局、主题 token 与 Modifier 样式、声明式控件与保留式协调、事件/焦点/命中、语义树与 `UiStats`；平台适配、文本编辑、浮层与动画在后续阶段 |
+| 平台宿主核心 | `f_view_core` | 已实现（平台无关） | `PlatformDriver` 切口（度量/事件轮询/文本准备/呈现/唤醒/时钟）、平台事件归一化与指针移动合并队列、`ViewSession` 帧循环与按需呈现节流、`FakePlatformDriver` 测试替身；各大平台驱动实现在后续变更 |
 | 视图与平台 | `f_view` / `f_view_core` / `f_view_wasm` | 后续 | 声明式视图树、身份/布局/事件、各平台宿主（iOS/macOS/watchOS/Android/鸿蒙/Linux/Windows/wasm） |
 
 `f_ui` 已提供声明式控件、布局与事件内核（尚未含平台窗口 `f_view`、文本编辑/IME、浮层与动画）；设计产出仍按本技能 0–3 阶段完成（需求卡、设计系统 token、结构评审、交接规范），再把 token 映射到 `f_ui` 的 `Theme`/`Modifier` 与 `f_gfx` 绘参数、用 `f_font` 做文本度量/断行，即可通过 `UiApp` 的 headless 布局/语义/像素证据完成验收。
@@ -77,9 +78,22 @@
 4. 性能：`CpuRasterizer` 返回的 `RenderStats` 检查 `degraded` / `glassDegraded` / 阶段耗时；用 `bench` 包的 `runBench` 方式在 `-O2` 下单线程测中位数与 P95，并对照预算表。
 5. 证据写进交付摘要（PNG 路径、命令、实测数值、已知降级），没有实测就明确说明，不得写"已完成"。
 
+## 平台宿主接入（f_view_core）
+
+- 定位：`f_view_core` 是原生平台（`f_view` 七端）与 wasm（`f_view_wasm`）共用的平台无关宿主核心；**具体窗口/输入/FFI 不在本模块**，平台层只实现 `PlatformDriver`。
+- 驱动契约：`describe()`（平台名与能力位）、`initialMetrics()`/`metrics()`（`WindowMetrics`：物理宽高、dpr、fontScale、安全区、减少透明/动态效果，非法值抛 `InvalidArgument`）、`prepareText(engine)`（平台读字体字节并注册到 `f_font` 引擎，核心不读文件）、`pollEvents(timeoutMs)`（有界等待，不得永久阻塞）、`present(PresentFrame)`（完整位图，不得跨帧持有位图引用）、`wakeup()`、`nowMs()`（单调毫秒）、`dispose()`（幂等）。驱动、会话与 `UiApp` 都在 UI 主线程调用；后台/JS 线程只投递事件到自己的队列并 `wakeup`，核心不持锁。
+- 事件归一化：平台只产 `PlatformEvent`（物理像素指针坐标、按钮、滚轮增量、键名/文本/修饰键、焦点/度量/重绘/关闭等控制事件）；`normalizePointer(event, dpr)` 换算为逻辑 vp，`normalizeKey` 把 `Space` 规范化为 `" "`、其余键名（Tab/Enter/Escape/Backspace/Arrow*）原样；`InputQueue` 保序、连续 `Move` 合并为最新位置、容量满优先丢弃最旧 `Move` 并统计合并/丢弃计数。
+- 会话：`ViewSession(view, driver, options!)` 构造时 `prepareText` → 读初始度量 → 以 `widthPx/dpr`、`heightPx/dpr` 为逻辑视口创建 `UiApp`（透传主题/诊断/上限/文本引擎）。`frame(timeoutMs)` 执行「poll→归一化入队→控制事件→派发→`app.frame()`→仅首次/尺寸变化/度量变化/强制重绘/绘制计数增加时 `clear` 位图、渲染、`present`」；空闲帧返回 `Idle` 且不渲染不呈现；`CloseRequested`/`stop()` 关闭后不再访问驱动；`run(maxIterations!, timeoutMs!)` 负责循环与退出原因，`requestFrame()` 请求更新、`wake()` 仅唤醒驱动。
+- 度量同步：收到 `MetricsChanged` 重新读 `metrics()`：dpr/fontScale/安全区/无障碍变化调 `UiApp.setEnvironment(...)`，逻辑视口变化调 `setViewport(...)`，物理尺寸变化重建位图；度量未变不做额外工作。`setEnvironment` 保持节点身份/焦点/语义 id，等值更新无工作。
+- 无窗口验收：用 `FakePlatformDriver` 注入 `PlatformEvent`、编排 `WindowMetrics`、记录 `presented()`/`lastPresented()`/`wakeupCount()`/`wasTextPrepared()`；配合 `session.app().semantics()`/`nodeBounds()`/`stats()` 做事件回放、度量变化、呈现节流与 `SessionStats` 断言（正常帧满足 `frames == presentedFrames + skippedFrames`）。测试可不注册字体，依赖 `f_ui` 缺失字体占位回退。
+- 平台薄层职责（后续）：`f_view` 用 `common`/`specific` + cjpm source-sets 组织七端，`present` 按平台格式拷贝/上屏（XShm、StretchDIBits、CGImage、ANativeWindow、OHNativeWindow、watchOS 薄桥），平台垫片优先 `foreign func` + `@C struct`，仅必要处保留 C/ObjC/Swift/JS 薄层；`f_view_wasm` 以 cjcj 编译，JS 胶水做 DOM 事件→`PlatformEvent`（按 rAF 合并）、Canvas `putImageData` 与随包字体注入；`f_view.sys` 剪贴板/文件对话框/显示器/通知/拖放/多窗口能力在后续变更经能力位与独立接口扩展。
+- 性能预算（`-O2` 单线程 headless）：10,000 个指针移动事件归一化+合并 ≤2 ms（实测约 0.5 ms）；1,000 次空闲帧 ≤3 ms 且零呈现零重建（实测约 0.24 ms）；400×300 约 50 控件点击交互帧与悬停绘制帧各 ≤8 ms（实测约 0.6 ms）。
+- 验收提示：无真实窗口时用 `FakePlatformDriver` + `ViewSession` 作为「平台冒烟替身」，交付说明中区分「会话/事件/呈现逻辑已验证」与「真实窗口交互未验证（属 `f_view` 端）」。
+
 ## 后续模块接入点
 
 - `f_font`（已实现）：`TextEngine` 产出布局与 `TextRun` / `TextGlyph`；`f_ui` 用其 `ParagraphLayout` 驱动测量，`f_view` / `f_view_wasm` 负责注入字体字节。
-- `f_ui`（阶段 2 内核已实现）：设计系统 token 映射到 `Theme`/`Modifier` 与 `f_gfx` 绘参数；可访问性回退映射到 `glassSurface` 的 `quality` / `opaqueFallback`；平台事件与上屏由 `f_view` / `f_view_wasm` 注入 `UiApp`。文本编辑、浮层/动画、滚动与虚拟化、完整 CSS/RTL 与 `@Widget` 宏在后续阶段。
+- `f_ui`（阶段 2 内核已实现）：设计系统 token 映射到 `Theme`/`Modifier` 与 `f_gfx` 绘参数；可访问性回退映射到 `glassSurface` 的 `quality` / `opaqueFallback`；平台事件与上屏经 `f_view_core` 的 `ViewSession`/`PlatformDriver` 注入 `UiApp`。文本编辑、浮层/动画、滚动与虚拟化、完整 CSS/RTL 与 `@Widget` 宏在后续阶段。
+- `f_view_core`（已实现）：`PlatformDriver` 切口、事件归一化/队列与 `ViewSession` 帧循环已就绪；下一步在 `f_view`（Linux X11 先行）与 `f_view_wasm` 中实现驱动与平台薄层，并用 `FakePlatformDriver` 做平台无关回归。
 - `f_view` / `f_view_core` / `f_view_wasm`：视图树经布局产出 `Canvas` 指令再交给 `Painter`；增量更新走 `DrawScene.replaceCommand` 与 `renderDirty`。
 - 阶段 5.2：GPU `Painter` 实现完整液态玻璃折射/动态高光，补齐 GPU 基准后再更新本文件。

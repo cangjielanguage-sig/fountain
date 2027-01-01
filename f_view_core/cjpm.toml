@@ -1,0 +1,65 @@
+[dependencies]
+  "fountain::f_ui" = {path = "../f_ui"}
+  "fountain::f_font" = {path = "../f_font"}
+  "fountain::f_gfx" = {path = "../f_gfx"}
+
+[package]
+
+  cjc-version = "1.3.0"
+  name = "f_view_core"
+  organization = "fountain"
+  description = "平台无关视图核心：平台驱动切口、事件归一化与队列、视图会话帧循环与按需呈现"
+  version = "1.3.2036"
+  target-dir = ""
+  src-dir = ""
+  output-type = "dynamic"
+  compile-option = "--dy-std -O2"
+  override-compile-option = "--dy-std -O2"
+  link-option = ""
+  package-configuration = {}
+  category = ["UI", "Graphics"]
+  license = ["Apache-2.0"]
+  include = ["src"]
+  exclude = ["cjpm.toml.bak", "cjpm.lock", "target"]
+  authors = ["吴京润"]
+  repository = "https://gitcode.com/Cangjie-TPC/fountain/tree/master/f_view_core"
+
+[target]
+[target.x86_64-unknown-linux-gnu]
+  compile-option = "--dy-std -ldl -O2"
+  override-compile-option = "--dy-std -ldl -O2"
+[target.x86_64-unknown-linux-gnu.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+[target.aarch64-unknown-linux-gnu]
+  compile-option = "--dy-std -ldl -O2"
+  override-compile-option = "--dy-std -ldl -O2"
+[target.aarch64-unknown-linux-gnu.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+[target.x86_64-w64-mingw32]
+  compile-option = "--dy-std -lcrypt32 -O2"
+  override-compile-option = "--dy-std -lcrypt32 -O2"
+[target.x86_64-w64-mingw32.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+[target.x86_64-apple-darwin]
+  compile-option = "--dy-std -O2"
+  override-compile-option = "--dy-std -O2"
+[target.x86_64-apple-darwin.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+[target.aarch64-apple-darwin]
+  compile-option = "--dy-std -O2"
+  override-compile-option = "--dy-std -O2"
+[target.aarch64-apple-darwin.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+[target.aarch64-linux-ohos]
+  compile-option = "--dy-std -ldl -O2"
+  override-compile-option = "--dy-std -ldl -O2"
+[target.aarch64-linux-ohos.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+[target.x86_64-linux-ohos]
+  compile-option = "--dy-std -ldl -O2"
+  override-compile-option = "--dy-std -ldl -O2"
+[target.x86_64-linux-ohos.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_DYNAMIC_PATH}"]
+
+[profile.build]
+  incremental = true
