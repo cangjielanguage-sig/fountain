@@ -110,3 +110,16 @@
 - 平台矩阵：Linux（缓存剪贴板、不支持 IME，WSL 实跑 e2e）；Windows（真实剪贴板 + `WM_IME_*`/imm32，`-limm32`，本机实跑）；Android（缓存+IME 记录，nightly SDK/NDK 编译通过，设备未运行）；HarmonyOS（代码+用例，未编译）；wasm（宿主剪贴板 + IME 编解码 + JS composition 模板，原生测试 4/4、cjcj 编译通过，浏览器未跑）；macOS/iOS（NSPasteboard/UIPasteboard 薄桥 + 用例，目标机编译）；watchOS（`supportsClipboard/Ime=false`）。
 - 验收与预算：`f_ui` 72/72、`f_view_core` 19/19、`f_view` Linux 9/9 与 Windows 8/8、`f_view_wasm` 4/4、`f_font` 24/24、`f_gfx` 47/47；`ui-transition-frame-16ms`（8ms 预算）与 `ui-style-color-toggle`（4ms 预算）通过，settled 后空闲帧 `paints` 不变；颜色切换不增加 `layouts`。交付说明必须区分「已实跑」「仅编译/测试编译」「仅代码+用例」。
 - 本期限制：无鼠标点选/拖选与跨行选区；浮层为内联受控绘制（无 overlay 根/焦点陷阱）；无滚动条/滚轮接入/触控拖动/大规模虚拟化；无 CSS 变换、径向渐变、`Animated` 包装；Accordion/BladeView/Tabs/List/Table 默认内部过渡未做。
+
+
+## 平台层与真机验收（f_view / f_view_wasm）
+
+- 定位：`f_view`（普通单包 `fountain::f_view`，原生七端）与 `f_view_wasm`（独立普通包）实现 `f_view_core` 的 `PlatformDriver`，窗口/输入/呈现/字体注入/服务落在平台层；`f_view_core` 保持无平台 IO。
+- 平台区分：仓颉条件编译 `@When[...]`（Linux `os=="Linux" && env=="gnu"`、Windows `os=="Windows"`、Android `Linux && android`、Harmony `Linux && ohos`、macOS `os=="macOS"`、iOS `os=="iOS" && fview_watchos=="0"`、watchOS `fview_watchos=="1"`；`src/cfg.toml` 默认 `fview_watchos="0"`，watchOS 用 `--cfg "fview_watchos = 1"`）。cjpm 实验性 source-sets 带 `organization` 时存在 common cjo 路径与自定义 feature 命名缺陷（最小复现 `study/cjpm-source-set-org-repro`），因此采用普通单包 + `@When`。
+- 薄层边界：优先 `foreign func`/`@C struct`；仅 macOS/iOS/watchOS 保留 Objective-C/Swift 极薄垫片（`shim/*.m`、`WatchHost.swift`），只做窗口/位图/事件/剪贴板桥接，不放布局或事件归一化逻辑。
+- 工具链：cjcj 0.0.9（WSL `/home/running/cjcj-0.0.9/{android,ohos,wasm,stdx-wasm}`；Windows `D:\docs\work\cangjie\cjcj-0.0.9\{windows-x64\cangjie,stdx-windows-x64}`，需 UCRT `libwinpthread-1.dll`；既有 Windows SDK 缺 `libgdi32.a`）。Android/OHOS 另需官方 nightly SDK/STDX（`1.3.0-alpha.20270101001009`）与 Android NDK r27d。
+- 验证矩阵口径：Linux 与 Windows 必须实机 `cjpm test`（含真实窗口冒烟、基准与平台服务）；Android 在 WSL 用 nightly SDK/STDX/NDK 完成 `cjpm build` 与 `cjpm test --no-run`；wasm 原生内存宿主 `cjpm test` + cjcj `wasm32-js` 编译，浏览器验收由用户执行；Apple 仅代码+测试用例（目标机编译）；HarmonyOS 已写代码/用例，编译需 OHOS sysroot（当前 `ld.lld` 缺 `crtn.o`/`libc`，不得声称通过）。
+- 平台服务：`PlatformClipboard`/`PlatformIme` 可选接口，`ViewSession` 通过 `driver as PlatformClipboard/PlatformIme` 探测注入 `UiOptions`，`PlatformInfo` 同步能力位。Linux 实现 X11 CLIPBOARD 选择协议（`CLIPBOARD`/`UTF8_STRING`/`TARGETS`、SelectionRequest 应答、ConvertSelection/Notify 读取、SelectionClear 失效）且 `supportsIme=false`；Windows 使用 `FountainClipboard` 自定义格式与 `WM_IME_*` + imm32（`-limm32`）；wasm 经 `WasmHost` 剪贴板与 `WasmEventCodec.ime*`；Android/Harmony 进程内缓存与 IME 记录；macOS/iOS 经垫片 NSPasteboard/UIPasteboard；watchOS 能力位 false。
+- 性能预算（`-O2`）：Windows/Linux `present` 400×300 ≤3ms、`pollEvents(0)`×1000 ≤10ms、端到端点击帧 ≤16ms；平台层只做拷贝/路径与事件泵。
+- 交互与模态验收（`f_ui` 细化）：鼠标点击/拖选文本、`WheelEvent` 滚动与滚动条、10k List 滚动帧（6ms 预算）；Dialog 打开时全视口遮罩、背景指针拦截、Tab 焦点陷阱、关闭归还焦点、Esc 关闭；Menu 上下键高亮/Enter 选择/外部点击关闭；断言用语义边界/`resolvedStyleOf`/像素与状态计数，不依赖易碎坐标。
+- 交付说明必须逐平台写清「已实跑」「仅交叉编译/测试编译」「仅代码+测试」以及未验证项（HarmonyOS 编译、Android/wasm/Apple 运行时、浏览器 CSP/字体）。

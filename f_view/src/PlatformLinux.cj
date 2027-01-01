@@ -22,7 +22,7 @@ import std.collection.ArrayList
 import std.fs.*
 
 @When[os == "Linux" && env == "gnu"]
-import std.sync.Mutex
+import std.sync.*
 
 @When[os == "Linux" && env == "gnu"]
 import std.time.MonoTime
@@ -140,6 +140,53 @@ const LINUX_MASK_MOD1: Int64 = 8
 @When[os == "Linux" && env == "gnu"]
 const LINUX_POLLIN: Int16 = 1
 
+// X11 选择协议事件与偏移（与 WSL gcc offsetof/sizeof 结果一致）
+@When[os == "Linux" && env == "gnu"]
+const LINUX_EV_SELECTION_CLEAR: Int32 = 29
+
+@When[os == "Linux" && env == "gnu"]
+const LINUX_EV_SELECTION_REQUEST: Int32 = 30
+
+@When[os == "Linux" && env == "gnu"]
+const LINUX_EV_SELECTION_NOTIFY: Int32 = 31
+
+@When[os == "Linux" && env == "gnu"]
+const LINUX_SELREQ_REQUESTOR: Int64 = 40
+
+@When[os == "Linux" && env == "gnu"]
+const LINUX_SELREQ_SELECTION: Int64 = 48
+
+@When[os == "Linux" && env == "gnu"]
+const LINUX_SELREQ_TARGET: Int64 = 56
+
+@When[os == "Linux" && env == "gnu"]
+const LINUX_SELREQ_PROPERTY: Int64 = 64
+
+@When[os == "Linux" && env == "gnu"]
+const LINUX_SELREQ_TIME: Int64 = 72
+
+@When[os == "Linux" && env == "gnu"]
+const LINUX_SELNOTIFY_PROPERTY: Int64 = 56
+
+@When[os == "Linux" && env == "gnu"]
+const LINUX_SELCLEAR_SELECTION: Int64 = 40
+
+@When[os == "Linux" && env == "gnu"]
+const LINUX_EVENT_FULL_SIZE: Int64 = 192
+
+@When[os == "Linux" && env == "gnu"]
+func linuxInternAtom(dpy: CPointer<Byte>, name: String): UIntNative {
+    let bytes = Array<Byte>(name.size + 1, repeat: 0)
+    let src = name.toArray()
+    for (i in 0..src.size) { bytes[i] = src[i] }
+    unsafe {
+        let h = acquireArrayRawData<Byte>(bytes)
+        let a = XInternAtom(dpy, h.pointer, 0)
+        releaseArrayRawData(h)
+        a
+    }
+}
+
 @When[os == "Linux" && env == "gnu"]
 @C
 struct LinuxPollFd {
@@ -224,6 +271,33 @@ foreign func XGetWindowAttributes(dpy: CPointer<Byte>, win: UIntNative, attrs: C
 
 @When[os == "Linux" && env == "gnu"]
 foreign func XConnectionNumber(dpy: CPointer<Byte>): Int32
+
+@When[os == "Linux" && env == "gnu"]
+foreign func XSetSelectionOwner(dpy: CPointer<Byte>, selection: UIntNative, owner: UIntNative, time: UIntNative): Int32
+
+@When[os == "Linux" && env == "gnu"]
+foreign func XConvertSelection(dpy: CPointer<Byte>, selection: UIntNative, target: UIntNative, property: UIntNative,
+    requestor: UIntNative, time: UIntNative): Int32
+
+@When[os == "Linux" && env == "gnu"]
+foreign func XChangeProperty(dpy: CPointer<Byte>, window: UIntNative, property: UIntNative, propType: UIntNative,
+    format: Int32, mode: Int32, data: CPointer<Byte>, nelements: Int32): Int32
+
+@When[os == "Linux" && env == "gnu"]
+foreign func XGetWindowProperty(dpy: CPointer<Byte>, window: UIntNative, property: UIntNative,
+    longOffset: IntNative, longLength: IntNative, delete: Int32, reqType: UIntNative,
+    actualType: CPointer<UIntNative>, actualFormat: CPointer<Int32>, nitems: CPointer<UIntNative>,
+    bytesAfter: CPointer<UIntNative>, propOut: CPointer<CPointer<Byte>>): Int32
+
+@When[os == "Linux" && env == "gnu"]
+foreign func XDeleteProperty(dpy: CPointer<Byte>, window: UIntNative, property: UIntNative): Int32
+
+@When[os == "Linux" && env == "gnu"]
+foreign func XFree(data: CPointer<Byte>): Int32
+
+@When[os == "Linux" && env == "gnu"]
+foreign func XSendEvent(dpy: CPointer<Byte>, window: UIntNative, propagate: Int32, eventMask: IntNative,
+    ev: CPointer<Byte>): Int32
 
 @When[os == "Linux" && env == "gnu"]
 foreign func pipe(fds: CPointer<Int32>): Int32
@@ -359,6 +433,10 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard {
     let wakeReadFd: Int32
     let wakeWriteFd: Int32
     let connectionFd: Int32
+    let clipboardAtom: UIntNative
+    let utf8Atom: UIntNative
+    let targetsAtom: UIntNative
+    let selPropAtom: UIntNative
     let origin: MonoTime = MonoTime.now()
     let lock: Mutex = Mutex()
     let queued = ArrayList<PlatformEvent>()
@@ -369,6 +447,9 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard {
     var imageHeight: Int64 = 0
     var disposed: Bool = false
     var clipboardBytes: Option<Array<Byte>> = None
+    var ownsClipboard: Bool = false
+    var selDone: Bool = false
+    var selResult: Option<Array<Byte>> = None
 
     public init(options: NativeOptions) {
         this.options = options
@@ -438,6 +519,14 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard {
             fcntl(wakeWrite, 4, flWrite | 2048)
         }
         let connFd = unsafe { XConnectionNumber(dpy) }
+        let clipAtom = linuxInternAtom(dpy, "CLIPBOARD")
+        let utf8Atom = linuxInternAtom(dpy, "UTF8_STRING")
+        let targetsAtom = linuxInternAtom(dpy, "TARGETS")
+        let selPropAtom = linuxInternAtom(dpy, "FOUNTAIN_SELECTION")
+        this.clipboardAtom = clipAtom
+        this.utf8Atom = utf8Atom
+        this.targetsAtom = targetsAtom
+        this.selPropAtom = selPropAtom
         this.display = dpy
         this.windowId = win
         this.gc = gc
@@ -466,18 +555,151 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard {
         PlatformInfo(name: "linux", supportsClipboard: true)
     }
 
-    /** 进程内剪贴板缓存（跨应用 X11 CLIPBOARD 选择协议未实现，见 README 限制说明）。 */
+    // ---- X11 CLIPBOARD 选择协议：UTF8_STRING/TARGETS，SelectionRequest/Notify/Clear ----
+
     public func readBytes(): Option<Array<Byte>> {
-        match (this.clipboardBytes) {
-            case Some(b) => Some(b.clone())
-            case None => None
+        if (this.disposed) { return None }
+        this.drainXEvents()
+        if (this.ownsClipboard) {
+            match (this.clipboardBytes) {
+                case Some(b) => return Some(b.clone())
+                case None => ()
+            }
         }
+        this.selDone = false
+        this.selResult = None
+        unsafe {
+            XConvertSelection(this.display, this.clipboardAtom, this.utf8Atom, this.selPropAtom, this.windowId, 0)
+            XFlush(this.display)
+        }
+        let deadline = this.nowMs() + 300
+        while (!this.selDone && this.nowMs() < deadline) {
+            this.drainXEvents()
+            if (this.selDone) { break }
+            var p1 = LinuxPollFd()
+            p1.fd = this.connectionFd
+            p1.events = LINUX_POLLIN
+            let pfds = [p1]
+            unsafe {
+                let h = acquireArrayRawData<LinuxPollFd>(pfds)
+                let _ = poll(h.pointer, 1, 5)
+                releaseArrayRawData(h)
+            }
+        }
+        this.drainXEvents()
+        if (this.selDone) {
+            let res = this.selResult
+            this.selDone = false
+            this.selResult = None
+            return res
+        }
+        None
     }
 
     public func writeBytes(bytes: Array<Byte>): Bool {
         if (this.disposed) { return false }
         this.clipboardBytes = Some(bytes.clone())
+        this.ownsClipboard = true
+        unsafe {
+            XSetSelectionOwner(this.display, this.clipboardAtom, this.windowId, 0)
+            XFlush(this.display)
+        }
         true
+    }
+
+    func respondSelectionRequest(): Unit {
+        let requestor = UIntNative(linuxReadU64(this.eventBuf, LINUX_SELREQ_REQUESTOR))
+        let selection = UIntNative(linuxReadU64(this.eventBuf, LINUX_SELREQ_SELECTION))
+        let target = UIntNative(linuxReadU64(this.eventBuf, LINUX_SELREQ_TARGET))
+        var property = UIntNative(linuxReadU64(this.eventBuf, LINUX_SELREQ_PROPERTY))
+        let time = UIntNative(linuxReadU64(this.eventBuf, LINUX_SELREQ_TIME))
+        if (property == UIntNative(0)) { property = target }
+        var served = false
+        if (selection == this.clipboardAtom) {
+            if (target == this.targetsAtom) {
+                let data = LibC.malloc<Byte>(count: 8)
+                if (!data.isNull()) {
+                    unsafe { for (i in 0..8) { data.write(i, 0) } }
+                    unsafe { CPointer<UInt64>(data).write(UInt64(this.utf8Atom)) }
+                    unsafe {
+                        let _ = XChangeProperty(this.display, requestor, property, this.targetsAtom, 32, 0, data, 1)
+                        XFree(data)
+                    }
+                    served = true
+                }
+            } else if (target == this.utf8Atom || UInt64(target) == 31u64) {
+                match (this.clipboardBytes) {
+                    case Some(b) =>
+                        unsafe {
+                            let h = acquireArrayRawData<Byte>(b)
+                            let _ = XChangeProperty(this.display, requestor, property, this.utf8Atom, 8, 0,
+                                h.pointer, Int32(b.size))
+                            releaseArrayRawData(h)
+                        }
+                        served = true
+                    case None => ()
+                }
+            }
+        }
+        if (!served) { property = UIntNative(0) }
+        this.sendSelectionNotify(requestor, selection, target, property, time)
+    }
+
+    func sendSelectionNotify(requestor: UIntNative, selection: UIntNative, target: UIntNative,
+        property: UIntNative, time: UIntNative): Unit {
+        let ev = LibC.malloc<Byte>(count: LINUX_EVENT_FULL_SIZE)
+        if (ev.isNull()) { return }
+        unsafe { for (i in 0..LINUX_EVENT_FULL_SIZE) { ev.write(i, 0) } }
+        linuxWriteI32(ev, 0, LINUX_EV_SELECTION_NOTIFY)
+        linuxWriteI32(ev, 16, 1)
+        unsafe {
+            CPointer<CPointer<Byte>>(ev + 24).write(this.display)
+            CPointer<UInt64>(ev + 32).write(UInt64(requestor))
+            CPointer<UInt64>(ev + 40).write(UInt64(selection))
+            CPointer<UInt64>(ev + 48).write(UInt64(target))
+            CPointer<UInt64>(ev + 56).write(UInt64(property))
+            CPointer<UInt64>(ev + 64).write(UInt64(time))
+            let _ = XSendEvent(this.display, requestor, 0, 0, ev)
+            XFlush(this.display)
+            LibC.free<Byte>(ev)
+        }
+    }
+
+    func readSelectionProperty(property: UIntNative): Option<Array<Byte>> {
+        let tBuf = LibC.malloc<UIntNative>(count: 1)
+        let fBuf = LibC.malloc<Int32>(count: 1)
+        let nBuf = LibC.malloc<UIntNative>(count: 1)
+        let bBuf = LibC.malloc<UIntNative>(count: 1)
+        let pBuf = LibC.malloc<CPointer<Byte>>(count: 1)
+        if (tBuf.isNull() || fBuf.isNull() || nBuf.isNull() || bBuf.isNull() || pBuf.isNull()) {
+            return None
+        }
+        let rc = unsafe {
+            XGetWindowProperty(this.display, this.windowId, property, 0, IntNative(262144), 1, 0,
+                tBuf, fBuf, nBuf, bBuf, pBuf)
+        }
+        var result: Option<Array<Byte>> = None
+        if (rc == 0) {
+            let format = unsafe { CPointer<Int32>(fBuf).read() }
+            let nitems = unsafe { CPointer<UIntNative>(nBuf).read() }
+            let data = unsafe { CPointer<CPointer<Byte>>(pBuf).read() }
+            if (!data.isNull() && format == 8 && nitems > 0) {
+                let n = Int64(nitems)
+                let out = Array<Byte>(n, repeat: 0u8)
+                for (i in 0..n) { out[i] = unsafe { data.read(i) } }
+                result = Some(out)
+            }
+            if (!data.isNull()) { unsafe { XFree(data) } }
+        }
+        unsafe {
+            let _ = XDeleteProperty(this.display, this.windowId, property)
+            LibC.free<UIntNative>(tBuf)
+            LibC.free<Int32>(fBuf)
+            LibC.free<UIntNative>(nBuf)
+            LibC.free<UIntNative>(bBuf)
+            LibC.free<CPointer<Byte>>(pBuf)
+        }
+        result
     }
 
     public func initialMetrics(): WindowMetrics {
@@ -626,6 +848,22 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard {
             }
         } else if (evType == LINUX_EV_DESTROY) {
             this.pushQueue(PlatformEvent.closeRequested())
+        } else if (evType == LINUX_EV_SELECTION_CLEAR) {
+            let sel = UIntNative(linuxReadU64(this.eventBuf, LINUX_SELCLEAR_SELECTION))
+            if (sel == this.clipboardAtom) {
+                this.ownsClipboard = false
+                this.clipboardBytes = None
+            }
+        } else if (evType == LINUX_EV_SELECTION_REQUEST) {
+            this.respondSelectionRequest()
+        } else if (evType == LINUX_EV_SELECTION_NOTIFY) {
+            this.selDone = true
+            let property = UIntNative(linuxReadU64(this.eventBuf, LINUX_SELNOTIFY_PROPERTY))
+            if (property == UIntNative(0)) {
+                this.selResult = None
+            } else {
+                this.selResult = this.readSelectionProperty(property)
+            }
         }
     }
 

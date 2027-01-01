@@ -137,6 +137,9 @@ public class UiApp {
     var sceneOpt: Option<DrawScene> = None
     let pendingPointers = ArrayList<PointerEvent>()
     let pendingKeys = ArrayList<KeyEvent>()
+    let pendingWheels = ArrayList<WheelEvent>()
+    var textDragNodeId: Option<Int64> = None
+    var modalPrevFocus: Option<Int64> = None
     var focusedNodeId: Option<Int64> = None
     var pressedNodeId: Option<Int64> = None
     var dragCandidateId: Option<Int64> = None
@@ -269,6 +272,10 @@ public class UiApp {
         this.pendingIme.add(event)
     }
 
+    public func dispatchWheel(event: WheelEvent): Unit {
+        this.pendingWheels.add(event)
+    }
+
     func nowNs(): Int64 {
         match (this.clockNsOverride) {
             case Some(v) => v
@@ -322,6 +329,48 @@ public class UiApp {
         }
         keep.add(track)
         node.animations = keep
+    }
+
+    func restoreModalFocus(): Unit {
+        match (this.modalPrevFocus) {
+            case Some(pid) =>
+                this.modalPrevFocus = None
+                match (this.rootOpt) {
+                    case Some(r) =>
+                        if (this.findOpenModal(r).isNone()) {
+                            match (this.aliveNodes.get(pid)) {
+                                case Some(n) => this.setFocusNode(Some(n.id))
+                                case None => ()
+                            }
+                        }
+                    case None => ()
+                }
+            case None => ()
+        }
+    }
+
+    func controlStateChanged(a: Control, b: Control): Bool {
+        if (a.selectedKey != b.selectedKey || a.checked != b.checked || a.isOpen != b.isOpen ||
+            a.valueFloat != b.valueFloat) {
+            return true
+        }
+        if (a.expandedKeys.size != b.expandedKeys.size) { return true }
+        for (i in 0..a.expandedKeys.size) {
+            if (a.expandedKeys[i] != b.expandedKeys[i]) { return true }
+        }
+        false
+    }
+
+    /** 控件状态（选中/展开/值）变化时的默认微过渡：opacity 从 0.86 回到 1（theme.motion.fast）。 */
+    func startControlFlash(node: Node): Unit {
+        if (this.env.reduceMotion) { return }
+        let spec = node.theme.motion.fast
+        if (spec.durationMs <= 0) { return }
+        node.animOpacity = Some(0.86)
+        this.replaceTrack(node, AnimTrack("opacity", fromF: 0.86, toF: 1.0, startNs: this.nowNs(),
+            durationNs: spec.durationMs * 1_000_000, easing: spec.easing))
+        if (this.diagnosticsEnabled) { this.statsObj.animationsStarted += 1 }
+        this.needsPaint = true
     }
 
     func startControlFade(node: Node): Unit {
@@ -452,7 +501,8 @@ public class UiApp {
 
     func runFrame(): FrameResult {
         var didWork = false
-        if (this.pendingPointers.size > 0 || this.pendingKeys.size > 0 || this.pendingIme.size > 0) {
+        if (this.pendingPointers.size > 0 || this.pendingKeys.size > 0 || this.pendingIme.size > 0 ||
+            this.pendingWheels.size > 0) {
             this.processEvents()
             didWork = true
         }
@@ -520,6 +570,7 @@ public class UiApp {
             }
             let canvas = GfxCanvas()
             this.paintNode(canvas, root, 0.0, 0.0)
+            this.paintOverlays(canvas, root)
             this.paintDragPreview(canvas, root)
             this.sceneOpt = Some(canvas.build())
             this.needsPaint = false
@@ -643,6 +694,14 @@ public class UiApp {
         sameLayoutModifier(a.modifier, b.modifier)
     }
 
+    func sameStrArrays(a: Array<String>, b: Array<String>): Bool {
+        if (a.size != b.size) { return false }
+        for (i in 0..a.size) {
+            if (a[i] != b[i]) { return false }
+        }
+        true
+    }
+
     func paintFieldsSame(a: Widget, b: Widget): Bool {
         if (a.enabled != b.enabled) { return false }
         match ((a.control, b.control)) {
@@ -729,6 +788,18 @@ public class UiApp {
                 paintChanged = true
             }
         }
+        if (!layoutChanged) {
+            match ((oldWidget.control, widget.control)) {
+                case (Some(a), Some(b)) =>
+                    if (a.isOpen != b.isOpen || !this.sameStrArrays(a.expandedKeys, b.expandedKeys) ||
+                        !this.sameStrArrays(a.itemKeys, b.itemKeys) ||
+                        a.checked != b.checked || a.valueFloat != b.valueFloat) {
+                        layoutChanged = true
+                        paintChanged = true
+                    }
+                case _ => ()
+            }
+        }
         // 回调变化不改变几何/绘制
         node.theme = theme
         node.widget = widget
@@ -744,10 +815,18 @@ public class UiApp {
                     let kname = widget.kind.toString()
                     if (kname == "Dialog" || kname == "Menu" || kname == "Tooltip") {
                         if (!oc.isOpen && nc.isOpen) {
+                            if (kname == "Dialog" && this.modalPrevFocus.isNone()) {
+                                this.modalPrevFocus = this.focusedNodeId
+                            }
                             this.startControlFade(node)
                         } else if (oc.isOpen && !nc.isOpen) {
                             this.clearNodeAnimations(node)
+                            if (kname == "Dialog") {
+                                this.restoreModalFocus()
+                            }
                         }
+                    } else if (this.controlStateChanged(oc, nc)) {
+                        this.startControlFlash(node)
                     }
                 case _ => ()
             }
@@ -877,6 +956,7 @@ public class UiApp {
             case Some(c) =>
                 res.background = Some(c)
                 res.gradient = None
+                res.radialGradient = None
             case None => ()
         }
         match (node.animBorderColor) { case Some(c) => res.borderColor = Some(c); case None => () }
@@ -1416,7 +1496,9 @@ public class UiApp {
             case Button => this.measureNode(node, c)
             case Fragment => this.arrangeStack(node, c)
             case Draggable | DropTarget => this.arrangeListener(node, c)
-            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView | List | TableView | Dialog | Menu | Tooltip =>
+            case ScrollView => this.arrangeScrollView(node, c)
+            case Dialog => this.arrangeDialog(node, c)
+            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | List | TableView | Menu | Tooltip =>
                 this.measureNode(node, c)
         }
     }
@@ -1595,6 +1677,28 @@ public class UiApp {
         Size2(c.constrainWidth(w), c.constrainHeight(h))
     }
 
+    /** 滚动条：仅当内容超出视口时绘制轨道与滑块。 */
+    func paintScrollbar(canvas: GfxCanvas, node: Node, ax: Float64, ay: Float64, rect: Rect): Unit {
+        let k = node.kind.toString()
+        if (k != "ScrollView" && k != "List" && k != "TableView") { return }
+        let dpr = this.env.dpr
+        let maxOff = this.maxScrollOffset(node)
+        if (maxOff <= 0.5) { return }
+        let off = this.scrollOffsetOf(node)
+        let colors = node.theme.colors
+        let barW = 4.0 * dpr
+        let trackX = ax + rect.width - barW - 2.0 * dpr
+        let trackY = ay + 2.0 * dpr
+        let trackH = max(0.0, rect.height - 4.0 * dpr)
+        if (trackH <= 0.0) { return }
+        canvas.fillRoundedRect(Rect(trackX, trackY, barW, trackH), barW / 2.0, Brush.solid(colors.border.withAlpha(0.35)))
+        let contentH = maxOff + trackH
+        let thumbH = max(12.0 * dpr, trackH * (trackH / contentH))
+        let span = max(1.0, trackH - thumbH)
+        let thumbY = trackY + clamp01(off / maxOff) * span
+        canvas.fillRoundedRect(Rect(trackX, thumbY, barW, thumbH), barW / 2.0, Brush.solid(colors.textMuted))
+    }
+
     func paintLabel(canvas: GfxCanvas, node: Node, text: String, tx: Float64, ty: Float64, color: Color,
         maxW!: Option<Float64> = None): Unit {
         if (text == "") { return }
@@ -1743,6 +1847,10 @@ public class UiApp {
                 let rh = 28.0 * dpr
                 canvas.fillRoundedRect(rect, 6.0 * dpr, Brush.solid(colors.surface))
                 for (i in 0..ctl.itemKeys.size) {
+                    if (node.focused && i == node.menuActiveIndex) {
+                        canvas.fillRect(Rect(ax + 2.0 * dpr, ay + Float64(i) * rh, rect.width - 4.0 * dpr, rh),
+                            Brush.solid(colors.surfaceAlt))
+                    }
                     this.paintLabel(canvas, node, ctl.itemTitles[i], ax + 10.0 * dpr, ay + Float64(i) * rh + 5.0 * dpr,
                         fg, maxW: Some(max(0.0, rect.width - 20.0 * dpr)))
                 }
@@ -1917,6 +2025,23 @@ public class UiApp {
         let hitOpt = this.hitTestNode(root, 0.0, 0.0, px, py)
         match (ev.kind) {
             case Move =>
+                match (this.textDragNodeId) {
+                    case Some(tid) =>
+                        match (this.aliveNodes.get(tid)) {
+                            case Some(tn) =>
+                                let k = tn.kind.toString()
+                                if (k == "TextField" || k == "TextArea") {
+                                    let ctl = this.controlOf(tn)
+                                    let idx = this.textIndexAt(tn, ctl.value, px, py)
+                                    tn.editCaret = idx
+                                    this.needsPaint = true
+                                    this.notifyImeCursor(tn)
+                                }
+                                return
+                            case None => ()
+                        }
+                    case None => ()
+                }
                 match (hitOpt) {
                     case Some(hit) =>
                         if (hit.kind.toString() == "Slider" && hit.sliderDragging) {
@@ -1935,6 +2060,17 @@ public class UiApp {
                         if (k == "TextField" || k == "TextArea" || k == "Checkbox" || k == "Switch" ||
                             k == "Slider" || k == "Tabs" || k == "Accordion" || k == "BladeView") {
                             if (hit.widget.enabled) { this.setFocusNode(Some(hit.id)) }
+                        }
+                        if ((k == "TextField" || k == "TextArea") && hit.widget.enabled) {
+                            let ctl = this.controlOf(hit)
+                            let idx = this.textIndexAt(hit, ctl.value, px, py)
+                            hit.editInitialized = true
+                            hit.editCaret = idx
+                            hit.editAnchor = idx
+                            hit.editPreedit = ""
+                            this.textDragNodeId = Some(hit.id)
+                            this.needsPaint = true
+                            this.notifyImeCursor(hit)
                         }
                         if (k == "Slider" && hit.widget.enabled) {
                             hit.sliderDragging = true
@@ -2029,6 +2165,7 @@ public class UiApp {
                         if (k == "Slider") { hit.sliderDragging = false }
                     case None => ()
                 }
+                this.textDragNodeId = None
             case _ => ()
         }
     }
@@ -2094,8 +2231,32 @@ public class UiApp {
             }
             return false
         }
-        if (kind == "Dialog" || kind == "Menu") {
-            if (ev.key == "Escape" || ev.key == "Enter") {
+        if (kind == "Menu") {
+            let n = ctl.itemKeys.size
+            if (ev.key == "ArrowDown" || ev.key == "ArrowUp") {
+                if (n > 0) {
+                    let cur = node.menuActiveIndex
+                    let next = if (ev.key == "ArrowDown") { (cur + 1) % n } else { (cur - 1 + n) % n }
+                    node.menuActiveIndex = next
+                    this.needsPaint = true
+                }
+                return true
+            }
+            if (ev.key == "Enter") {
+                if (n > 0 && node.menuActiveIndex >= 0 && node.menuActiveIndex < n) {
+                    match (ctl.onSelectString) { case Some(cb) => cb(ctl.itemKeys[node.menuActiveIndex]); case None => () }
+                }
+                match (ctl.onDismiss) { case Some(cb) => cb(); case None => () }
+                return true
+            }
+            if (ev.key == "Escape") {
+                match (ctl.onDismiss) { case Some(cb) => cb(); case None => () }
+                return true
+            }
+            return false
+        }
+        if (kind == "Dialog") {
+            if (ev.key == "Escape") {
                 match (ctl.onDismiss) { case Some(cb) => cb(); case None => () }
                 return true
             }
@@ -2566,27 +2727,128 @@ public class UiApp {
             case Some(ctl) =>
                 match (ctl.scrollController) {
                     case Some(c) => c.offset()
-                    case None => 0.0
+                    case None => node.scrollOffset
                 }
-            case None => 0.0
+            case None => node.scrollOffset
         }
     }
 
-    func scrollBy(node: Node, delta: Float64): Unit {
+    /** 某可滚动节点的最大纵向偏移（px）。 */
+    func maxScrollOffset(node: Node): Float64 {
+        let dpr = this.env.dpr
+        let kind = node.kind.toString()
+        let (pl, pr, pt, pb) = this.padPx(node)
+        if (kind == "ScrollView") {
+            let vh = max(0.0, node.box.height - pt - pb)
+            return if (node.scrollContentHeight > vh) { node.scrollContentHeight - vh } else { 0.0 }
+        }
         let ctl = this.controlOf(node)
+        let rowH = 28.0 * dpr
+        let rowsH = Float64(ctl.itemKeys.size) * rowH
+        if (kind == "TableView") {
+            let vh = max(0.0, node.box.height - rowH)
+            return if (rowsH > vh) { rowsH - vh } else { 0.0 }
+        }
+        if (rowsH > node.box.height) { rowsH - node.box.height } else { 0.0 }
+    }
+
+    func setScrollOffset(node: Node, offset: Float64): Unit {
+        let ctl = this.controlOf(node)
+        let maxOff = this.maxScrollOffset(node)
+        var next = offset
+        if (next < 0.0) { next = 0.0 }
+        if (next > maxOff) { next = maxOff }
         match (ctl.scrollController) {
-            case Some(ctrl) =>
-                let maxOff = if (node.scrollContentHeight > node.box.height) { node.scrollContentHeight - node.box.height } else { 0.0 }
-                var next = ctrl.offset() + delta
-                if (next < 0.0) { next = 0.0 }
-                if (next > maxOff) { next = maxOff }
-                ctrl.scrollTo(next)
-                node.layoutDirty = true
-                node.subtreeLayoutDirty = true
-                this.markLayoutDirty(node)
-                this.needsPaint = true
+            case Some(ctrl) => ctrl.scrollTo(next)
+            case None => node.scrollOffset = next
+        }
+        node.layoutDirty = true
+        node.subtreeLayoutDirty = true
+        this.markLayoutDirty(node)
+        this.needsPaint = true
+    }
+
+    func scrollBy(node: Node, delta: Float64): Unit {
+        let cur = this.scrollOffsetOf(node)
+        let next = cur + delta
+        let maxOff = this.maxScrollOffset(node)
+        let clamped = if (next < 0.0) { 0.0 } else if (next > maxOff) { maxOff } else { next }
+        if (clamped == cur) { return }
+        this.setScrollOffset(node, clamped)
+        if (this.diagnosticsEnabled) { this.statsObj.wheelScrolls += 1 }
+    }
+
+    /** 滚轮：命中点向上寻找可滚动祖先（ScrollView/List/TableView）并滚动。 */
+    /** 指针 x（vp）近似映射为 UTF-8 字节索引并落到 rune 边界（等宽 8vp/dpr 假设，与光标/选区绘制一致）。 */
+    func textIndexAt(node: Node, text: String, px: Float64, py: Float64): Int64 {
+        if (text == "") { return 0 }
+        let dpr = this.env.dpr
+        let b = this.absBoxFull(node)
+        let (pl, pr, pt, pb) = this.padPx(node)
+        let pad = max(8.0 * dpr, pl)
+        let raw = Int64(floor((px - b.x - pad) / max(1.0, 8.0 * dpr)))
+        var idx = if (raw < 0) { 0 } else if (raw > text.size) { text.size } else { raw }
+        while (idx > 0 && (Int64(text[idx]) & 0xC0) == 0x80) {
+            idx -= 1
+        }
+        idx
+    }
+
+    func absBoxFull(node: Node): Rect {
+        var x = 0.0
+        var y = 0.0
+        var cur: Option<Node> = Some(node)
+        while (cur.isSome()) {
+            match (cur) {
+                case Some(n) =>
+                    x += n.box.x
+                    y += n.box.y
+                    cur = n.parent
+                case None => ()
+            }
+        }
+        Rect(x, y, node.box.width, node.box.height)
+    }
+
+    func handleWheel(ev: WheelEvent): Unit {
+        if (ev.deltaY == 0.0) { return }
+        match (this.rootOpt) {
+            case Some(root) =>
+                match (this.hitTestNode(root, 0.0, 0.0, ev.x, ev.y)) {
+                    case Some(hit) =>
+                        var cur: Option<Node> = Some(hit)
+                        while (cur.isSome()) {
+                            match (cur) {
+                                case Some(n) =>
+                                    let k = n.kind.toString()
+                                    if (k == "ScrollView" || k == "List" || k == "TableView") {
+                                        this.scrollBy(n, ev.deltaY * 40.0 * this.env.dpr)
+                                        return
+                                    }
+                                    cur = n.parent
+                                case None => ()
+                            }
+                        }
+                    case None => ()
+                }
             case None => ()
         }
+    }
+
+    func arrangeDialog(node: Node, c: Constraints): Size2 {
+        let size = this.controlMeasure(node, c, "Dialog")
+        if (node.children.size > 0) {
+            let dpr = this.env.dpr
+            let padX = 12.0 * dpr
+            let top = 34.0 * dpr
+            let bottom = 12.0 * dpr
+            let cw = max(0.0, size.width - 2.0 * padX)
+            let ch = max(0.0, size.height - top - bottom)
+            let cs = this.layoutNode(node.children[0], Constraints(0.0, cw, 0.0, ch))
+            node.children[0].box.x = padX
+            node.children[0].box.y = top
+        }
+        size
     }
 
     func arrangeScrollView(node: Node, c: Constraints): Size2 {
@@ -2611,6 +2873,34 @@ public class UiApp {
 
     func absPos(node: Node, parentAbsX: Float64, parentAbsY: Float64): (Float64, Float64) {
         (parentAbsX + node.box.x, parentAbsY + node.box.y)
+    }
+
+    func paintBackgroundLinear(canvas: GfxCanvas, rect: Rect, res: ResolvedStyle, ax: Float64, ay: Float64,
+        w: Float64, h: Float64): Unit {
+        match (res.gradient) {
+            case Some(colors) =>
+                let stops = ArrayList<GradientStop>()
+                for (i in 0..colors.size) {
+                    let off = if (colors.size <= 1) { 0.0 } else { Float64(i) / Float64(colors.size - 1) }
+                    stops.add(GradientStop(off, colors[i]))
+                }
+                let brush = Brush.linear(Point2(ax, ay), Point2(ax + w, ay), stops.toArray())
+                if (res.radiusPx > 0.0) {
+                    canvas.fillRoundedRect(rect, res.radiusPx, brush)
+                } else {
+                    canvas.fillRect(rect, brush)
+                }
+            case None =>
+                match (res.background) {
+                    case Some(bg) =>
+                        if (res.radiusPx > 0.0) {
+                            canvas.fillRoundedRect(rect, res.radiusPx, Brush.solid(bg))
+                        } else {
+                            canvas.fillRect(rect, Brush.solid(bg))
+                        }
+                    case None => ()
+                }
+        }
     }
 
     func paintNode(canvas: GfxCanvas, node: Node, parentAbsX: Float64, parentAbsY: Float64): Unit {
@@ -2658,29 +2948,22 @@ public class UiApp {
             case None => ()
         }
         if (!drewBackground) {
-            match (res.gradient) {
+            match (res.radialGradient) {
                 case Some(colors) =>
                     let stops = ArrayList<GradientStop>()
                     for (i in 0..colors.size) {
                         let off = if (colors.size <= 1) { 0.0 } else { Float64(i) / Float64(colors.size - 1) }
                         stops.add(GradientStop(off, colors[i]))
                     }
-                    let brush = Brush.linear(Point2(ax, ay), Point2(ax + w, ay), stops.toArray())
+                    let radius = if (res.radialRadiusPx > 0.0) { res.radialRadiusPx } else { max(w, h) / 2.0 }
+                    let brush = Brush.radial(Point2(ax + w / 2.0, ay + h / 2.0), radius, stops.toArray())
                     if (res.radiusPx > 0.0) {
                         canvas.fillRoundedRect(rect, res.radiusPx, brush)
                     } else {
                         canvas.fillRect(rect, brush)
                     }
                 case None =>
-                    match (res.background) {
-                        case Some(bg) =>
-                            if (res.radiusPx > 0.0) {
-                                canvas.fillRoundedRect(rect, res.radiusPx, Brush.solid(bg))
-                            } else {
-                                canvas.fillRect(rect, Brush.solid(bg))
-                            }
-                        case None => ()
-                    }
+                    this.paintBackgroundLinear(canvas, rect, res, ax, ay, w, h)
             }
         }
         match (res.backgroundImage) {
@@ -2735,6 +3018,7 @@ public class UiApp {
             kname == "BladeView" || kname == "Tree" || kname == "ScrollView" || kname == "List" ||
             kname == "TableView" || kname == "Dialog" || kname == "Menu" || kname == "Tooltip") {
             this.paintInputControl(canvas, node, ax, ay, rect, res)
+            this.paintScrollbar(canvas, node, ax, ay, rect)
         }
         // custom canvas draw
         if (kname == "Canvas") {
@@ -2753,6 +3037,10 @@ public class UiApp {
             canvas.pushClipRect(rect)
         }
         for (child in node.children) {
+            let ck = child.kind.toString()
+            if (ck == "Dialog" || ck == "Menu" || ck == "Tooltip") {
+                continue
+            }
             this.paintNode(canvas, child, ax, ay)
         }
         if (needClip) {
@@ -2808,6 +3096,51 @@ public class UiApp {
         }
     }
 
+    /** 收集打开的浮层节点（树序）：Dialog/Menu/Tooltip。 */
+    func collectOpenOverlays(node: Node, out: ArrayList<Node>): Unit {
+        let k = node.kind.toString()
+        if (k == "Dialog" || k == "Menu" || k == "Tooltip") {
+            if (this.controlOf(node).isOpen) {
+                out.add(node)
+            }
+        }
+        for (c in node.children) {
+            this.collectOpenOverlays(c, out)
+        }
+    }
+
+    /** 最上层打开的模态 Dialog（无则 None）。 */
+    func findOpenModal(root: Node): Option<Node> {
+        let list = ArrayList<Node>()
+        this.collectOpenOverlays(root, list)
+        var modal: Option<Node> = None
+        for (n in list) {
+            if (n.kind.toString() == "Dialog") { modal = Some(n) }
+        }
+        modal
+    }
+
+    /** 浮层绘制：先画模态遮罩，再自树序绘制打开的非根浮层节点。 */
+    func paintOverlays(canvas: GfxCanvas, root: Node): Unit {
+        let list = ArrayList<Node>()
+        this.collectOpenOverlays(root, list)
+        if (list.size == 0) { return }
+        var hasModal = false
+        for (n in list) {
+            if (n.kind.toString() == "Dialog") { hasModal = true }
+        }
+        if (hasModal) {
+            let w = this.env.viewportWidthVp * this.env.dpr
+            let h = this.env.viewportHeightVp * this.env.dpr
+            canvas.fillRect(Rect(0.0, 0.0, w, h), Brush.solid(Color(0.0, 0.0, 0.0, alpha: 0.35)))
+        }
+        for (n in list) {
+            if (n.path == "root") { continue }
+            let ab = this.absBoxFull(n)
+            this.paintNode(canvas, n, ab.x - n.box.x, ab.y - n.box.y)
+        }
+    }
+
     public func paintScene(): DrawScene {
         match (this.sceneOpt) {
             case Some(s) => if (!this.needsPaint) { return s } else { () }
@@ -2817,6 +3150,7 @@ public class UiApp {
             case Some(root) =>
                 let canvas = GfxCanvas()
                 this.paintNode(canvas, root, 0.0, 0.0)
+                this.paintOverlays(canvas, root)
                 this.paintDragPreview(canvas, root)
                 let s = canvas.build()
                 this.sceneOpt = Some(s)
@@ -2851,6 +3185,11 @@ public class UiApp {
         for (ev in ptrs) {
             this.handlePointer(ev)
         }
+        let wheels = this.pendingWheels.toArray()
+        this.pendingWheels.clear()
+        for (ev in wheels) {
+            this.handleWheel(ev)
+        }
         let imes = this.pendingIme.toArray()
         this.pendingIme.clear()
         for (ev in imes) {
@@ -2870,6 +3209,29 @@ public class UiApp {
             case Some(r) => r
             case None => return
         }
+        match (this.findOpenModal(root)) {
+            case Some(dialog) =>
+                let db = this.absBoxFull(dialog)
+                let inside = px >= db.x && px <= db.x + db.width && py >= db.y && py <= db.y + db.height
+                if (!inside) {
+                    // 模态遮罩拦截背景指针；Esc/Tab 仍走键盘路径
+                    return
+                }
+            case None => ()
+        }
+        if (ev.kind.toString() == "Down") {
+            let overlays = ArrayList<Node>()
+            this.collectOpenOverlays(root, overlays)
+            for (o in overlays) {
+                if (o.kind.toString() == "Menu") {
+                    let ob = this.absBoxFull(o)
+                    let inside = px >= ob.x && px <= ob.x + ob.width && py >= ob.y && py <= ob.y + ob.height
+                    if (!inside) {
+                        match (this.controlOf(o).onDismiss) { case Some(cb) => cb(); case None => () }
+                    }
+                }
+            }
+        }
         match (ev.kind) {
             case Move | Enter =>
                 this.updateHover(root, px, py)
@@ -2877,6 +3239,7 @@ public class UiApp {
                     this.needsPaint = true
                     return
                 }
+                this.dispatchControlPointer(ev, root, px, py)
                 this.dispatchPointerHandlers(ev, root, px, py, allowClick: false, pressedId: None)
             case Leave =>
                 this.clearHover()
@@ -3092,6 +3455,20 @@ public class UiApp {
     }
 
     func handleKey(ev: KeyEvent): Unit {
+        if (ev.kind.toString() == "Down" && ev.key == "Escape") {
+            var closed = false
+            match (this.rootOpt) {
+                case Some(r) =>
+                    match (this.findOpenModal(r)) {
+                        case Some(dialog) =>
+                            match (this.controlOf(dialog).onDismiss) { case Some(cb) => cb(); case None => () }
+                            closed = true
+                        case None => ()
+                    }
+                case None => ()
+            }
+            if (closed) { return }
+        }
         if (ev.kind.toString() == "Down" && ev.key == "Escape" && this.draggingId.isSome()) {
             match (this.draggingId) {
                 case Some(cid) =>
@@ -3165,7 +3542,7 @@ public class UiApp {
         let fk = node.kind.toString()
         if ((fk == "Button" || fk == "TextField" || fk == "TextArea" || fk == "Checkbox" || fk == "Switch" ||
             fk == "Slider" || fk == "Tabs" || fk == "Accordion" || fk == "BladeView" || fk == "Tree" ||
-            fk == "ScrollView" || fk == "List" || fk == "TableView" || fk == "Dialog" || fk == "Menu") &&
+            fk == "ScrollView" || fk == "List" || fk == "TableView" || fk == "Menu") &&
             node.widget.enabled) {
             out.add(node)
         }
@@ -3177,7 +3554,11 @@ public class UiApp {
     func focusables(): Array<Node> {
         let out = ArrayList<Node>()
         match (this.rootOpt) {
-            case Some(r) => this.collectFocusables(r, out)
+            case Some(r) =>
+                match (this.findOpenModal(r)) {
+                    case Some(dialog) => this.collectFocusables(dialog, out)
+                    case None => this.collectFocusables(r, out)
+                }
             case None => ()
         }
         out.toArray()
@@ -3359,6 +3740,14 @@ public class UiApp {
     public func textResultOf(path: String): Option<TextMeasureResult> {
         match (this.findByPath(path)) {
             case Some(n) => n.textResult
+            case None => None
+        }
+    }
+
+    /** 指定路径可滚动节点的当前纵向偏移（px，测试/调试用）。 */
+    public func scrollOffset(path: String): Option<Float64> {
+        match (this.findByPath(path)) {
+            case Some(n) => Some(this.scrollOffsetOf(n))
             case None => None
         }
     }

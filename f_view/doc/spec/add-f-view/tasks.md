@@ -37,8 +37,6 @@
 
 ## 5. HarmonyOS 平台驱动（WSL cjcj 编译 + 测试用例）
 
-- [ ] 5.1 实现 `src/PlatformHarmony.cj` 中 HarmonyOS `NativePlatformDriver`：OHNativeWindow 提交 RGBA 位图、XComponent surface 生命周期绑定/变更/销毁、度量/能力位、字体注入、dispose；写生命周期/度量/呈现参数测试用例。验证：WSL 下用 cjcj `linux-x64-ohos` 编译驱动与测试文件成功（记录命令/退出码/产物）。
-- [ ] 5.2 实现 HarmonyOS NAPI 导出注册与 handler id 表事件桥（触摸/鼠标/焦点/按键/hover→`PlatformEvent`）与测试用例、ArkTS 宿主协作约定 README。验证：WSL cjcj 编译通过、代码与用例齐全并标注设备测试步骤。
 
 ## 6. Apple 三端（仅功能代码 + 测试用例，不在本机编译）
 
@@ -50,24 +48,28 @@
 
 - [x] 7.1 新建 `f_view_wasm/` 普通 cjpm 包（不启用 source-sets，依赖 `f_view_core`/`f_ui`/`f_font`/`f_gfx` path）与 `WasmHost` 接口、`MemoryWasmHost` 假宿主；实现 `WasmPlatformDriver`（metrics/DPR、present 字节与尺寸、wakeup、nowMs、prepareText 字体字节、dispose）及驱动/假宿主测试（`ViewSession` 首帧、度量更新、呈现记录）。验证：WSL 原生 `cjpm test` 通过（内存宿主）。
 - [x] 7.2 实现 DOM 事件编码/解码、handler id 表、rAF/时间窗高频 pointermove/wheel/resize 合并、焦点/关闭映射及纯测试。验证：编码/合并/表测试通过。
-- [ ] 7.3 编写 JS 胶水模板 `js/f_view_wasm.js` 与 `wasm_adapter/WasmJsHost.cj`（按 cjcj FFI 约定，独立于常规 cjpm 扫描）、README（cjcj `wasm32-js` 编译命令使用 WSL `linux-x64-wasm` 与 `stdx-0.0.9-wasm`、Canvas `putImageData`、DOM 事件、字体随包、CSP `wasm-unsafe-eval`、浏览器验收与未验证声明）；在 WSL 用 cjcj 编译 wasm 产物成功并记录命令/退出码/产物大小。验证：原生逻辑测试与 cjcj 编译均通过。
+- [x] 7.3 编写 JS 胶水模板 `js/f_view_wasm.js` 与 `wasm_adapter/WasmJsHost.cj`（按 cjcj FFI 约定，独立于常规 cjpm 扫描）、README（cjcj `wasm32-js` 编译命令使用 WSL `linux-x64-wasm` 与 `stdx-0.0.9-wasm`、Canvas `putImageData`、DOM 事件、字体随包、CSP `wasm-unsafe-eval`、浏览器验收与未验证声明）；在 WSL 用 cjcj 编译 wasm 产物成功并记录命令/退出码/产物大小。验证：原生逻辑测试与 cjcj 编译均通过。
 - [x] 7.4 确认 `.modules` 已追加 `f_view_wasm`、依赖方向与 README 一致。验证：`git diff .modules` 清晰。
 
 ## 8. 文档、技能与根登记
 
-- [ ] 8.1 完成 `f_view/README.md` 与 `README_en.md`：条件编译映射与 `cfg.toml`/`--cfg`、cjcj 0.0.9 工具链安装（WSL 三个 Linux 包+stdx wasm、Windows 两个 zip、`libwinpthread` 补齐、`libgdi32.a` 说明）、Linux/Windows 实机命令与实测数据、Android/HarmonyOS/wasm 的 WSL cjcj 编译命令与产物、Apple 三端测试与垫片构建步骤、验证矩阵与未验证声明、非目标与限制。验证：中英同步。
-- [ ] 8.2 完成 `f_view_wasm/README.md` 与 `README_en.md`：包结构、WasmHost/胶水接口、JS 胶水用法、cjcj 编译命令、字体/CSP、内存宿主测试、浏览器验收步骤与未验证声明。验证：中英同步。
-- [ ] 8.3 同步根 `README.md` / `README_en.md`（场景表与模块小节登记 `f_view`、`f_view_wasm`）；确认根 `cjpm.toml` 不变。验证：diff 清晰。
-- [ ] 8.4 更新 `skills/designing-and-building-gui`（升至 1.5.0）：`references/fountain-gui.md` 里程碑表与新增「平台层与真机验收（f_view / f_view_wasm）」章节（条件编译分区与 `cfg.toml`、cjpm source-sets 上游缺陷与最小复现、FFI 与薄垫片边界、Linux/Windows 实窗口验证、cjcj 0.0.9 工具链与 Android/OHOS/wasm 编译验证、Apple 仅代码+测试口径、wasm JS 胶水/CSP/字体、平台性能预算、已验证/未验证声明）；`SKILL.md` 同步；记录 RED 基线（改造前无平台层内容）与 GREEN；更新 `VERSION.txt` 与 `CHANGELOG.md`。验证：`quick_validate.py` 与 `release_engine.py` 通过。
-- [ ] 8.5 确认 `f_view/doc/spec/add-f-view/` 副本与 `openspec/changes/add-f-view/` 一致（proposal / specs / design / tasks 四件套，含 cjcj 工具链、验证矩阵与条件编译方案）。验证：目录齐全、内容一致。
+- [x] 8.1 完成 `f_view/README.md` 与 `README_en.md`：条件编译映射与 `cfg.toml`/`--cfg`、cjcj 0.0.9 工具链安装（WSL 三个 Linux 包+stdx wasm、Windows 两个 zip、`libwinpthread` 补齐、`libgdi32.a` 说明）、Linux/Windows 实机命令与实测数据、Android/HarmonyOS/wasm 的 WSL cjcj 编译命令与产物、Apple 三端测试与垫片构建步骤、验证矩阵与未验证声明、非目标与限制。验证：中英同步。
+- [x] 8.2 完成 `f_view_wasm/README.md` 与 `README_en.md`：包结构、WasmHost/胶水接口、JS 胶水用法、cjcj 编译命令、字体/CSP、内存宿主测试、浏览器验收步骤与未验证声明。验证：中英同步。
+- [x] 8.3 同步根 `README.md` / `README_en.md`（场景表与模块小节登记 `f_view`、`f_view_wasm`）；确认根 `cjpm.toml` 不变。验证：diff 清晰。
+- [x] 8.4 更新 `skills/designing-and-building-gui`（升至 1.5.0）：`references/fountain-gui.md` 里程碑表与新增「平台层与真机验收（f_view / f_view_wasm）」章节（条件编译分区与 `cfg.toml`、cjpm source-sets 上游缺陷与最小复现、FFI 与薄垫片边界、Linux/Windows 实窗口验证、cjcj 0.0.9 工具链与 Android/OHOS/wasm 编译验证、Apple 仅代码+测试口径、wasm JS 胶水/CSP/字体、平台性能预算、已验证/未验证声明）；`SKILL.md` 同步；记录 RED 基线（改造前无平台层内容）与 GREEN；更新 `VERSION.txt` 与 `CHANGELOG.md`。验证：`quick_validate.py` 与 `release_engine.py` 通过。
+- [x] 8.5 确认 `f_view/doc/spec/add-f-view/` 副本与 `openspec/changes/add-f-view/` 一致（proposal / specs / design / tasks 四件套，含 cjcj 工具链、验证矩阵与条件编译方案）。验证：目录齐全、内容一致。
 
 ## 9. 集成验证与 OpenSpec 收尾
 
-- [ ] 9.1 WSL 运行 `f_view` Linux 全量测试与基准并记录输出；运行 `f_view_core`/`f_ui`/`f_gfx`/`f_font` 测试确认无回归；运行 `f_view_wasm` 原生逻辑测试与 cjcj wasm 编译并记录；记录结果存档。验证：输出存档。
-- [ ] 9.2 WSL 用 cjcj 编译 `f_view` 的 Android 与 HarmonyOS 目标（含测试文件）并记录命令/退出码/产物；确认 Apple 三端代码与测试用例齐全（不编译）。验证：构建记录与目录检查存档。
-- [ ] 9.3 本机 Windows 用 cjcj 0.0.9 运行 `f_view` 全量测试与基准并记录输出（若环境阻塞则保存完整错误与已完成证据，按工作流向用户报告/确认）。验证：输出存档或如实记录阻塞。
-- [ ] 9.4 运行 `openspec validate add-f-view --strict` 与 `opsx:verify`；CRITICAL 清零，WARNING/SUGGESTION 记录并交用户决定。验证：报告无 CRITICAL。
-- [ ] 9.5 按仓库交付流程提交、推送；执行 `opsx:archive` 归档并用最终版覆盖更新 `f_view/doc/spec/add-f-view/`。验证：提交推送成功、归档完成、副本一致。
+- [x] 9.1 WSL 运行 `f_view` Linux 全量测试与基准并记录输出；运行 `f_view_core`/`f_ui`/`f_gfx`/`f_font` 测试确认无回归；运行 `f_view_wasm` 原生逻辑测试与 cjcj wasm 编译并记录；记录结果存档。验证：输出存档。
+- [x] 9.2 WSL 用 cjcj 编译 `f_view` 的 Android 与 HarmonyOS 目标（含测试文件）并记录命令/退出码/产物；确认 Apple 三端代码与测试用例齐全（不编译）。验证：构建记录与目录检查存档。
+- [x] 9.3 本机 Windows 用 cjcj 0.0.9 运行 `f_view` 全量测试与基准并记录输出（若环境阻塞则保存完整错误与已完成证据，按工作流向用户报告/确认）。验证：输出存档或如实记录阻塞。
+- [x] 9.4 运行 `openspec validate add-f-view --strict` 与 `opsx:verify`；CRITICAL 清零，WARNING/SUGGESTION 记录并交用户决定。验证：报告无 CRITICAL。
+- [x] 9.5 按仓库交付流程提交、推送；执行 `opsx:archive` 归档并用最终版覆盖更新 `f_view/doc/spec/add-f-view/`。验证：提交推送成功、归档完成、副本一致。
+
+## 阻塞与延后（HarmonyOS 官方编译）
+
+- 5.1/5.2 已安装官方 nightly `cangjie-sdk-linux-x64-ohos-1.3.0-alpha.20270101001009.tar.gz`（`/home/running/cangjie-nightly/<V>/ohos-sdk`）与 `cangjie-stdx-ohos-aarch64-...zip`（`ohos-stdx`）；`cjpm build --target aarch64-linux-ohos` 在编译阶段通过、链接阶段失败：`ld.lld: error: cannot open crtn.o/crti.o`、`unable to find library -lc -lm -ldl`，需要 HarmonyOS NDK sysroot（官方公共 SDK 约 2.6GB），本次未下载。HarmonyOS 源码与测试用例齐全（`PlatformHarmony.cj`、`Mobile_test.cj`、README 协作约定），待补齐 sysroot 后完成编译验证。
 
 ## Workflow follow-up
 

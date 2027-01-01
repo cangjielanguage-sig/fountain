@@ -16,7 +16,7 @@
 | 服务通信 | `f_rpc`、`f_mq` / `fmq`、`f_jsonrpc`、`f_mcp`、`f_a2a`、`f_httpclient`、`f_redis` |
 | 存储与数据 | `f_store`（LSM-Tree）、`f_io`、`f_cache`、`f_pool` / `f_dbpool` / `f_dbd` / `fdbm`、`f_hydra`（向量存储）、`f_bloom`、`f_data`（对象复制与JSON和数据检查） |
 | 文档与格式 | `f_xml`、`f_toml`、`f_svg`、`f_qwensvg`、`f_qrcode`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
-| 图形与界面 | `f_gfx`（渲染内核：2D/3D 光栅、液态玻璃、PNG）、`f_font`（字体解析、整形、断行、字形栅格化）、`f_ui`（声明式 UI 内核：响应式、布局、主题样式与 CSS 级装饰、输入/导航/集合/浮层/拖拽控件、动画运行时、IME 与剪贴板服务）、`f_view_core`（平台无关宿主核心：事件归一化、视图会话与按需呈现） |
+| 图形与界面 | `f_gfx`（渲染内核：2D/3D 光栅、液态玻璃、PNG）、`f_font`（字体解析、整形、断行、字形栅格化）、`f_ui`（声明式 UI 内核：响应式、布局、主题样式与 CSS 级装饰、输入/导航/集合/浮层/拖拽控件、动画运行时、IME 与剪贴板服务）、`f_view_core`（平台无关宿主核心：事件归一化、视图会话与按需呈现）、`f_view`（原生七端平台驱动：X11/Win32/Android/HarmonyOS/AppKit/UIKit/WatchKit）、`f_view_wasm`（wasm 平台驱动：WasmHost 宿主、Canvas 上屏与 DOM 事件桥） |
 | 基础能力 | `f_base`、`f_collection`、`f_concurrent`、`f_util`、`f_log`、`f_config`、`f_jit`、`f_rule`、`f_llm` |
 
 ### 30 秒上手
@@ -594,6 +594,18 @@ x86_64 / aarch64 机器码后端执行，并以 `JitFunction.call<T>` 与宿主�
 平台无关视图核心：`PlatformDriver` 切口（度量、事件轮询、文本准备、呈现、唤醒、时钟）、平台事件归一化与指针移动合并队列、`ViewSession` 帧循环（事件→`UiApp`→按需渲染→呈现节流）与 `FakePlatformDriver` 测试替身。原生 `f_view` 与 `f_view_wasm` 实现同一驱动契约；不读文件、不依赖线程，保持 wasm 可编译子集。
 
 **详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_view_core/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_view_core/README.md)
+
+### `fountain::f_view`
+
+平台层：原生七端（Linux X11、Windows Win32、Android、HarmonyOS、macOS、iOS、watchOS）的 `PlatformDriver` 实现，把 `f_view_core` 的驱动契约落到真实窗口/表面与事件源；支持平台剪贴板与 IME 可选服务（Linux X11 CLIPBOARD 选择协议缓存与双向读取、Windows 剪贴板与 `WM_IME_*`、Android/HarmonyOS 桥接缓存、Apple 垫片 NSPasteboard/UIPasteboard、watchOS 降级）。平台区分使用条件编译 `@When[...]`（普通单包 `fountain::f_view`）。
+
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_view/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_view/README.md)
+
+### `fountain::f_view_wasm`
+
+wasm 端独立模块：`WasmPlatformDriver` 实现 `f_view_core` 驱动契约与剪贴板/IME 服务，宿主能力经 `WasmHost` 注入（`MemoryWasmHost` 测试替身 / JS 胶水 Canvas `putImageData`、DOM 事件、IME composition）；`WasmEventCodec`/`WasmEventCoalescer`/`WasmHandlerRegistry` 负责事件桥。
+
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_view_wasm/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_view_wasm/README.md)
 
 ### `fountain::f_tui`
 

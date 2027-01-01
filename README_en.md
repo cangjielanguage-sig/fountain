@@ -16,7 +16,7 @@ Pick modules by scenario:
 | Service communication | `f_rpc`, `f_mq` / `fmq`, `f_jsonrpc`, `f_mcp`, `f_a2a`, `f_httpclient`, `f_redis` |
 | Storage & data | `f_store` (LSM-Tree), `f_io`, `f_cache`, `f_pool` / `f_dbpool` / `f_dbd` / `fdbm`, `f_hydra` (vector store), `f_bloom` |
 | Documents & formats | `f_xml`, `f_toml`, `f_svg`, `f_qwensvg`, `f_qrcode`, `f_chart`, `f_excel`, `f_zip`, `f_email` |
-| Graphics & UI | `f_gfx` (rendering kernel: 2D/3D raster, Liquid Glass, PNG), `f_font` (font parsing, shaping, line breaking, glyph rasterization), `f_ui` (declarative UI kernel: reactive, layout, theme/style, events/focus), `f_view_core` (platform-independent host core: event normalization, view session, present throttling) |
+| Graphics & UI | `f_gfx` (rendering kernel: 2D/3D raster, Liquid Glass, PNG), `f_font` (font parsing, shaping, line breaking, glyph rasterization), `f_ui` (declarative UI kernel: reactive, layout, theme/style, events/focus), `f_view_core` (platform-independent host core), `f_view` (native platform drivers: X11/Win32/Android/HarmonyOS/AppKit/UIKit/WatchKit), `f_view_wasm` (wasm driver: WasmHost, Canvas presentation, DOM event bridge) |
 | Foundations | `f_base`, `f_collection`, `f_concurrent`, `f_util`, `f_log`, `f_config`, `f_jit`, `f_rule`, `f_llm` |
 
 ### Quick start in 30 seconds
@@ -548,6 +548,18 @@ Declarative UI kernel: fine-grained reactivity (`Signal` / `Computed` / `Effect`
 Platform-independent view core: `PlatformDriver` seam (metrics, event polling, text preparation, present, wakeup, clock), platform event normalization and pointer-move coalescing queue, `ViewSession` frame loop (events -> `UiApp` -> on-demand render -> throttled present) and `FakePlatformDriver` test double. Native `f_view` and `f_view_wasm` implement the same driver contract; no filesystem access, no threading assumption, wasm-compilable std subset.
 
 **See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_view_core/README_en.md>
+
+### `fountain::f_view`
+
+Platform layer: `PlatformDriver` implementations for seven native targets (Linux X11, Windows Win32, Android, HarmonyOS, macOS, iOS, watchOS) binding the `f_view_core` contract to real windows/surfaces and event sources, with optional clipboard and IME services (Linux X11 CLIPBOARD selection protocol, Windows clipboard + `WM_IME_*`, Android/HarmonyOS bridge caches, Apple NSPasteboard/UIPasteboard shims, watchOS capability downgrade). Platform selection uses conditional compilation `@When[...]` (regular single package `fountain::f_view`).
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_view/README_en.md>
+
+### `fountain::f_view_wasm`
+
+wasm target as a standalone module: `WasmPlatformDriver` implements the `f_view_core` driver contract plus clipboard/IME services; host capabilities are injected via `WasmHost` (`MemoryWasmHost` test double / JS glue Canvas `putImageData`, DOM events, IME composition); `WasmEventCodec`/`WasmEventCoalescer`/`WasmHandlerRegistry` provide the event bridge.
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_view_wasm/README_en.md>
 
 ### `fountain::f_tui`
 Unix terminal backend: POSIX `termios` raw mode, terminal size, key decoding, ANSI differential

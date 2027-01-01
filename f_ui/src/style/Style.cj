@@ -93,6 +93,7 @@ public enum ModifierOpKind {
     | BorderSide
     | TextOverflow
     | Transition
+    | RadialGradient
 
     public func toString(): String {
         match (this) {
@@ -119,6 +120,7 @@ public enum ModifierOpKind {
             case BorderSide => "BorderSide"
             case TextOverflow => "TextOverflow"
             case Transition => "Transition"
+            case RadialGradient => "RadialGradient"
         }
     }
 }
@@ -273,6 +275,14 @@ public class Modifier {
             throw UiException(InvalidArgument, "渐变至少需要两个颜色")
         }
         this.appended(ModifierOp(ModifierOpKind.Gradient, ModifierPhase.Paint, gradientColors: colors))
+    }
+
+    public func radialGradient(colors: Array<Color>, radius!: Vp = Vp(0.0)): Modifier {
+        if (colors.size < 2) {
+            throw UiException(InvalidArgument, "径向渐变至少需要两个颜色")
+        }
+        this.appended(ModifierOp(ModifierOpKind.RadialGradient, ModifierPhase.Paint, vp1: radius.value,
+            gradientColors: colors))
     }
 
     public func backgroundImage(image: Bitmap): Modifier {
@@ -574,6 +584,8 @@ public class ResolvedStyle {
     public var glass: Option<GlassTokens> = None
     public var font: Option<TextStyleToken> = None
     public var gradient: Option<Array<Color>> = None
+    public var radialGradient: Option<Array<Color>> = None
+    public var radialRadiusPx: Float64 = 0.0
     public var backgroundImage: Option<Bitmap> = None
     public var clip: Bool = false
     public var textAlign: TextAlign = TextAlign.Start
@@ -645,6 +657,7 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
             case Background =>
                 r.background = o.color
                 r.gradient = None
+                r.radialGradient = None
             case Border =>
                 r.borderColor = o.color
                 borderWidthVp = o.vp1
@@ -694,7 +707,13 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
             case Glass => r.glass = Some(theme.glass)
             case Id => r.id = Some(o.text)
             case Foreground => r.foreground = o.color
-            case Gradient => r.gradient = Some(o.gradientColors)
+            case Gradient =>
+                r.gradient = Some(o.gradientColors)
+                r.radialGradient = None
+            case RadialGradient =>
+                r.radialGradient = Some(o.gradientColors)
+                r.gradient = None
+                r.radialRadiusPx = o.vp1
             case BackgroundImage => r.backgroundImage = o.image
             case Clip => r.clip = true
             case TextAlign =>

@@ -159,7 +159,7 @@ cd f_ui
 cjpm test
 ```
 
-共 72 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
+共 78 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
 
 ## 与后续模块的衔接
 
@@ -200,10 +200,18 @@ cjpm test
 - 服务接口：`f_ui.services.ClipboardService`/`ImeService` 经 `UiOptions.clipboard/ime` 注入（`f_view_core`/`f_view`/`f_view_wasm` 探测平台驱动并提供）。无剪贴板服务时复制/粘贴安全失败并累计 `UiStats.clipboardUnavailable` + 诊断。
 - IME：`ImeEvent(Preedit/Commit/Cancel)` 经 `UiApp.dispatchIme` 或平台 `PlatformEvent.imePreedit/imeCommit/imeCancel` 进入；预编辑仅显示不写模型，提交写回并触发 `onChange`，取消清空；焦点进入/离开编辑控件时调用 `ImeService.startIme/stopIme`，光标移动/输入时调用 `updateImeCursor`。
 
+### 交互细化（add-f-ui-refinement）
+
+- 文本选区：TextField/TextArea 支持鼠标点击定位光标与按住拖动扩选（等宽 8vp 近似映射并落到 rune 边界）。
+- 滚动：`WheelEvent`/`UiApp.dispatchWheel`（`ViewSession` 转发平台滚轮），沿祖先滚动 `ScrollView`/`List`/`TableView`；无控制器 ScrollView 也支持键盘与滚轮；滚动条轨道/滑块绘制；`ui-list-10k-scroll-frame` 基准（6ms 预算）通过。
+- 浮层基础设施：Dialog/Menu/Tooltip 独立 overlay 绘制通道；打开 Dialog 绘制全视口遮罩、拦截背景指针、焦点陷阱仅限对话框内容、关闭归还焦点；`Dialog(content: Some(widget))` 支持内容子控件；Menu 方向键高亮 + Enter 选择 + Esc/外部点击关闭；Esc 关闭最上层模态对话框。
+- 径向渐变：`Modifier.radialGradient(colors, radius)`（`Brush.radial`）。
+- 控件状态变化默认 opacity 微过渡（0.86→1，`theme.motion.fast`，`reduceMotion` 跳过）。
+
 ### 已知限制与后续工作
 
-- 鼠标点选/拖选文本、跨行选区、TextArea 多行光标几何未实现。
-- 浮层为内联受控绘制（无独立 overlay 根/z 序/焦点陷阱）；Menu 锚定翻转、Tooltip 延迟未做。
-- 滚动条绘制与滚轮滚动接入、ListView 十万级虚拟化、拖拽与 ScrollView/List 协同未完成。
-- 变换（translate/scale/rotate）、径向渐变、每边边框圆角、`Animated` 包装未实现；Accordion/BladeView/Tabs/List/Table 默认内部过渡未做（可用 `Modifier.transition`）。
+- 跨行选区与 TextArea 多行光标几何未实现；点选按等宽 8vp 近似。
+- 浮层层级为树序，Menu 锚定翻转与 Tooltip hover 延迟未做。
+- 拖拽与 ScrollView/List 自动滚动协同未完成。
+- 变换（translate/scale/rotate）需 `f_gfx` 仿射变换命令支持，暂未实现；每边边框圆角与 `Animated` 包装未做。
 - 平台服务验证边界见 `f_view`/`f_view_wasm` README：Linux 剪贴板为进程内缓存；Windows 已实跑剪贴板与 IME 映射；wasm 仅原生测试 + cjcj 编译；Apple 仅代码与用例；HarmonyOS 未编过。

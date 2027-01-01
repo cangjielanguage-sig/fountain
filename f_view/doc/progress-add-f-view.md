@@ -24,3 +24,11 @@
 - Android：`cjpm build --target aarch64-linux-android` 退出码 0；`cjpm test --target aarch64-linux-android --no-run` 退出码 0（驱动与测试用例编译通过，设备运行由用户执行）。任务 4.1/4.2 完成。
 - Apple 三端：`PlatformMacOS.cj`、`PlatformIOS.cj`、`PlatformWatchOS.cj` 与 `shim/MacosAppKit.m`、`shim/IosUIKit.m`、`shim/WatchHost.swift`、`Apple_test.cj` 已补齐；任务 6.1–6.3 完成（仅代码+测试，目标机编译验证）。
 - HarmonyOS 目标仍待安装官方 OHOS SDK/STDX 后编译验证（任务 5.1/5.2 未勾选）。
+
+
+## 2027-01-01 收尾（OHOS SDK 尝试 / X11 CLIPBOARD / 文档技能）
+
+- 安装官方 nightly OHOS SDK `cangjie-sdk-linux-x64-ohos-1.3.0-alpha.20270101001009` 与 `cangjie-stdx-ohos-aarch64` 到 `/home/running/cangjie-nightly/<V>/`；`cjpm build --target aarch64-linux-ohos` 在链接阶段因缺 OHOS sysroot（`crtn.o`/`crti.o`/`-lc -lm -ldl`）失败，阻塞记录写入任务与 README。
+- Linux X11 实现 CLIPBOARD 选择协议（属主、SelectionRequest/TARGETS/UTF8_STRING、ConvertSelection/SelectionNotify、SelectionClear），双驱动跨窗口往返测试通过；Linux 10/10。
+- 平台服务测试：Windows 8/8（剪贴板/IME/映射）；wasm 4/4；Android 编译与 `--no-run` 测试编译通过。
+- README、根 README、技能 `designing-and-building-gui` 1.6.0、`doc/verify-add-f-view.md` 完成；`add-f-view` 归档。

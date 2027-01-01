@@ -79,7 +79,7 @@ public class OverviewAndServicesBenchTest {
                     onSelect: { k: String => sel.value = k }, modifier: Modifier.empty().size(Vp(160.0), Vp(60.0))),
                 TableView(["H1", "H2"], [["a", "b"], ["c", "d"]], ["r1", "r2"], selectedKey: sel.value,
                     onSelect: { k: String => sel.value = k }, modifier: Modifier.empty().size(Vp(160.0), Vp(70.0))),
-                Dialog(true, "Title", message: "Msg", modifier: Modifier.empty().size(Vp(160.0), Vp(60.0))),
+                Dialog(false, "Title", message: "Msg", modifier: Modifier.empty().size(Vp(160.0), Vp(60.0))),
                 Menu(true, [MenuItem("m1", "One"), MenuItem("m2", "Two")],
                     modifier: Modifier.empty().size(Vp(120.0), Vp(56.0))),
                 Tooltip(true, "Tip", modifier: Modifier.empty().size(Vp(100.0), Vp(24.0))),

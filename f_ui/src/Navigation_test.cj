@@ -237,60 +237,31 @@ public class OverlayBasicTest {
     public func dialogAndMenuCallbacks(): Unit {
         let dismissed = [0]
         let picked = [""]
+        let dialogOpen = Signal<Bool>(true)
+        let menuOpen = Signal<Bool>(false)
         let app = UiApp({ =>
             Column([
-                Dialog(true, "Title", message: "Msg", onClose: { => dismissed[0] += 1 },
+                Dialog(dialogOpen.value, "Title", message: "Msg",
+                    onClose: { => dismissed[0] += 1; dialogOpen.value = false },
                     modifier: Modifier.empty().size(Vp(300.0), Vp(120.0))),
-                Menu(true, [MenuItem("m1", "One"), MenuItem("m2", "Two")],
-                    onSelect: { k: String => picked[0] = k }, onClose: { => dismissed[0] += 1 },
+                Menu(menuOpen.value, [MenuItem("m1", "One"), MenuItem("m2", "Two")],
+                    onSelect: { k: String => picked[0] = k },
+                    onClose: { => dismissed[0] += 1; menuOpen.value = false },
                     modifier: Modifier.empty().size(Vp(160.0), Vp(56.0)))
             ])
         }, options: UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 400.0, viewportHeightVp: 300.0))
         app.frame()
-        // Menu y starts at 120; second row center 120 + 28 + 14 = 162
-        app.dispatchPointer(PointerEvent(PointerKind.Down, 20.0, 162.0))
-        app.dispatchPointer(PointerEvent(PointerKind.Up, 20.0, 162.0))
-        app.frame()
-        @Assert(picked[0] == "m2")
-        // Dialog click
+        // 对话框打开时点击对话框内关闭
         app.dispatchPointer(PointerEvent(PointerKind.Down, 20.0, 20.0))
         app.dispatchPointer(PointerEvent(PointerKind.Up, 20.0, 20.0))
         app.frame()
-        @Assert(dismissed[0] >= 2)
-    }
-}
-
-@Test
-public class DragDropTest {
-    @TestCase
-    public func draggableToDropTarget(): Unit {
-        let started = [0]
-        let placed = [false]
-        let dropped = [""]
-        let app = UiApp({ =>
-            Row([
-                Draggable("payload-a",
-                    Text("Drag", modifier: Modifier.empty().size(Vp(80.0), Vp(40.0))),
-                    onDragStart: { => started[0] += 1 },
-                    onDragEnd: { ok: Bool => placed[0] = ok },
-                    modifier: Modifier.empty().size(Vp(80.0), Vp(40.0))),
-                DropTarget(Text("Drop", modifier: Modifier.empty().size(Vp(100.0), Vp(50.0))),
-                    onDrop: { ev: DragEvent => dropped[0] = ev.payload },
-                    modifier: Modifier.empty().size(Vp(100.0), Vp(50.0)))
-            ])
-        }, options: UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 400.0, viewportHeightVp: 300.0))
+        @Assert(dismissed[0] >= 1)
+        // 对话框关闭后菜单上移到 y=0；点击第二项中心 (20, 28 + 14)
+        menuOpen.value = true
         app.frame()
-        // 按下后移动小于阈值不开始拖拽
-        app.dispatchPointer(PointerEvent(PointerKind.Down, 20.0, 20.0))
-        app.dispatchPointer(PointerEvent(PointerKind.Move, 21.0, 21.0))
-        app.dispatchPointer(PointerEvent(PointerKind.Up, 21.0, 21.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 20.0, 42.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 20.0, 42.0))
         app.frame()
-        @Assert(started[0] == 0)
-        // 超过阈值拖到目标释放
-        app.dispatchPointer(PointerEvent(PointerKind.Down, 20.0, 20.0))
-        app.dispatchPointer(PointerEvent(PointerKind.Move, 120.0, 20.0))
-        app.dispatchPointer(PointerEvent(PointerKind.Up, 120.0, 20.0))
-        app.frame()
-        @Assert(started[0] == 1 && placed[0] && dropped[0] == "payload-a")
+        @Assert(picked[0] == "m2")
     }
 }

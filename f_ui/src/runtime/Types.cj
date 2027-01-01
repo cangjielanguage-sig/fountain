@@ -119,6 +119,7 @@ public class UiStats {
     public var clipboardOps: Int64 = 0
     public var clipboardUnavailable: Int64 = 0
     public var imeEvents: Int64 = 0
+    public var wheelScrolls: Int64 = 0
 
     public init() {}
 }
@@ -154,6 +155,8 @@ class Node {
     var editInitialized: Bool = false
     var sliderDragging: Bool = false
     var scrollContentHeight: Float64 = 0.0
+    var scrollOffset: Float64 = 0.0
+    var menuActiveIndex: Int64 = 0
     var animations: ArrayList<AnimTrack> = ArrayList<AnimTrack>()
     var animOpacity: Option<Float64> = None
     var animBackground: Option<Color> = None

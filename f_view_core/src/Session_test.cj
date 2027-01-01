@@ -112,7 +112,7 @@ public class SessionTest {
         driver.push(PlatformEvent.wheel(cx, cy, deltaY: 1.0))
         let rWheel = session.frame()
         @Assert(rWheel.toString() == "Idle")
-        @Assert(session.stats().wheelEventsIgnored == 1)
+        @Assert(session.stats().wheelEventsDispatched == 1)
         @Assert(driver.presentCount() == 1)
         @Assert(session.stats().skippedFrames == 1)
 

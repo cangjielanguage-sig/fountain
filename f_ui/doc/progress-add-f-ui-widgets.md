@@ -89,3 +89,12 @@
 - 平台：Linux 剪贴板缓存 + e2e；Windows 剪贴板 + WM_IME_* + imm32，e2e 通过；wasm 宿主剪贴板/IME + cjcj `wasm32-js` 编译通过；Android/Harmony 服务缓存与 IME 记录（Android nightly 编译/测试编译通过）；Apple 垫片剪贴板桥 + 测试用例（目标机编译）；watchOS 能力位 false。
 - 基准/总览：`OverviewAndServicesBenchTest`（全控件总览 + `ui-transition-frame-16ms` 8ms 预算 + `ui-style-color-toggle` 4ms 预算 + 空闲零重绘断言）通过。
 - 回归：WSL `f_ui` 72、`f_view_core` 19、`f_view` 9、`f_view_wasm` 4、`f_font` 24、`f_gfx` 47 全通过；Windows `f_view` 8/8；Android build + test --no-run 成功；wasm cjcj 编译成功。
+
+
+## 2027-01-01 续（add-f-ui-refinement）
+
+- 鼠标选区：TextField/TextArea 点击定位 + 拖动选区；`handlePointer` Move 调用 `dispatchControlPointer`。
+- 滚轮/滚动条：`WheelEvent`/`dispatchWheel`、Session 转发、`arrangeScrollView` 接入布局、无控制器滚动、滚动条绘制、`ui-list-10k-scroll-frame` 基准。
+- 浮层：overlay 绘制通道、Dialog 模态遮罩/背景拦截/焦点陷阱/焦点归还/`content` 子控件、Menu 键盘与外部点击关闭、Esc 关闭模态；既有 2 个测试按模态语义调整。
+- 样式/动画：`Modifier.radialGradient`；控件状态变化触发重排与默认 opacity 微过渡（reduceMotion 跳过）。
+- 测试：`f_ui` 78/78。文档见 `doc/verify-add-f-ui-refinement.md`、规格副本 `doc/spec/add-f-ui-refinement/`。

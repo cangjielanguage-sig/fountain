@@ -137,8 +137,9 @@ public func Tree(nodes: Array<TreeNode>, expandedKeys!: Array<String> = [], sele
 }
 
 public func Dialog(open: Bool, title: String, message!: String = "",
-    onClose!: Option<() -> Unit> = None, modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
-    Widget(WidgetKind.Dialog, key: key, modifier: modifier, text: title,
+    onClose!: Option<() -> Unit> = None, content!: Option<Widget> = None,
+    modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
+    Widget(WidgetKind.Dialog, key: key, modifier: modifier, text: title, child: content,
         control: Some(Control(label: title, placeholder: message, isOpen: open, onDismiss: onClose)))
 }
 

@@ -21,7 +21,7 @@ import fountain::f_gfx.raster.CpuRasterizer
 import fountain::f_font.engine.TextEngine
 import fountain::f_ui.layout.{Insets, UiLimits}
 import fountain::f_ui.theme.Theme
-import fountain::f_ui.events.{PointerEvent, PointerKind, ImeEvent, ImeKind}
+import fountain::f_ui.events.{PointerEvent, PointerKind, ImeEvent, ImeKind, WheelEvent}
 import fountain::f_ui.services.{ClipboardService, ImeService}
 import fountain::f_ui.widgets.Widget
 import fountain::f_ui.runtime.{UiApp, UiOptions, FrameResult}
@@ -99,6 +99,7 @@ public class SessionStats {
     public var coalescedInputs: Int64 = 0
     public var droppedInputs: Int64 = 0
     public var wheelEventsIgnored: Int64 = 0
+    public var wheelEventsDispatched: Int64 = 0
     public var generation: Int64 = 0
     public var lastWidthPx: Int64 = 0
     public var lastHeightPx: Int64 = 0
@@ -262,7 +263,10 @@ public class ViewSession {
                     } else {
                         this.queue.pushPointer(PointerEvent(PointerKind.Leave, 0.0, 0.0))
                     }
-                case Wheel => this.statsObj.wheelEventsIgnored += 1
+                case Wheel =>
+                    this.uiApp.dispatchWheel(WheelEvent(ev.xPx / this.metrics.dpr, ev.yPx / this.metrics.dpr,
+                        deltaX: ev.deltaX, deltaY: ev.deltaY))
+                    this.statsObj.wheelEventsDispatched += 1
                 case ImePreedit => this.queue.pushIme(ImeEvent(ImeKind.Preedit, ev.text, caret: ev.caret))
                 case ImeCommit => this.queue.pushIme(ImeEvent(ImeKind.Commit, ev.text))
                 case ImeCancel => this.queue.pushIme(ImeEvent(ImeKind.Cancel, ""))

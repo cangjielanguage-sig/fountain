@@ -252,3 +252,30 @@ public class LinuxServicesTest {
         driver.dispose()
     }
 }
+
+@When[os == "Linux" && env == "gnu"]
+@Test
+public class LinuxClipboardProtocolTest {
+    @TestCase
+    public func linuxX11ClipboardCrossDriver(): Unit {
+        if (!NativePlatformDriver.isAvailable()) {
+            println("SKIP linuxX11ClipboardCrossDriver: DISPLAY 不可用")
+            return
+        }
+        let a = NativePlatformDriver(NativeOptions(title: "f_view-clip-a", widthPx: 200, heightPx: 120))
+        let b = NativePlatformDriver(NativeOptions(title: "f_view-clip-b", widthPx: 200, heightPx: 120))
+        @Assert(ClipboardText.writeText(a, "跨应用 X11 剪贴板"))
+        // A 在后台线程处理 SelectionRequest 事件
+        let pump = spawn {
+            for (_ in 0..200) {
+                a.pollEvents(5)
+            }
+        }
+        let got = ClipboardText.readText(b)
+        pump.get()
+        @Assert(got.isSome())
+        @Assert(got.getOrThrow() == "跨应用 X11 剪贴板")
+        a.dispose()
+        b.dispose()
+    }
+}

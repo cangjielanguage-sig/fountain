@@ -106,3 +106,18 @@ public class ImeEvent {
         this.caret = caret
     }
 }
+
+/** 滚轮事件：坐标为逻辑 vp，delta 以行/格为单位（正值向下/向右）。 */
+public class WheelEvent {
+    public let x: Float64
+    public let y: Float64
+    public let deltaX: Float64
+    public let deltaY: Float64
+
+    public init(x: Float64, y: Float64, deltaX!: Float64 = 0.0, deltaY!: Float64 = 0.0) {
+        this.x = x
+        this.y = y
+        this.deltaX = deltaX
+        this.deltaY = deltaY
+    }
+}

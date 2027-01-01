@@ -37,10 +37,10 @@
 
 ## 当前状态
 
-- Linux（X11）与 Windows（Win32）：已实现并通过实机测试与性能基准（WSL 8/8、Windows 6/6，见 `doc/progress-add-f-view.md`）。
+- Linux（X11）与 Windows（Win32）：已实现并通过实机测试与性能基准（WSL 10/10、Windows 8/8，见 `doc/progress-add-f-view.md`）。
 - wasm（`f_view_wasm`）：原生测试 3/3 通过，WSL cjcj `wasm32-js` 编译成功。
 - Android：已用官方 nightly SDK `1.3.0-alpha.20270101001009` + STDX `android-aarch64` + NDK r27d 完成 `cjpm build --target aarch64-linux-android` 与 `cjpm test --target aarch64-linux-android --no-run`（均退出码 0，详见 `doc/toolchain-nightly-android.md`）；设备运行待用户执行。
-- HarmonyOS：功能代码与测试已写；仍受工具链限制未完成编译（缺 OHOS 官方 SDK/STDX/sysroot）。
+- HarmonyOS：已安装官方 nightly SDK/STDX（`/home/running/cangjie-nightly/1.3.0-alpha.20270101001009/{ohos-sdk,ohos-stdx}`）；`cjpm build --target aarch64-linux-ohos` 编译阶段通过、链接阶段因缺 HarmonyOS NDK sysroot（`crtn.o`/`crti.o`/`libc`/`libm`）失败，源码与测试用例齐全待补 sysroot。
 - Apple 三端：macOS/iOS/watchOS 驱动、`shim/MacosAppKit.m`、`shim/IosUIKit.m`、`shim/WatchHost.swift` 与 `Apple_test.cj` 已补齐（仅代码+测试，目标机编译验证）。
 - 进度与阻塞：`doc/progress-add-f-view.md`。
 
@@ -51,7 +51,7 @@
 
 | 平台 | 剪贴板 | IME | 实测范围 |
 | --- | --- | --- | --- |
-| Linux X11 | 进程内字节缓存（`supportsClipboard=true`；跨应用 X11 CLIPBOARD 选择协议未实现） | 未实现（`supportsIme=false`，字符经键事件 `text`） | WSL 真实窗口：剪贴板缓存 + TextField 复制/粘贴 e2e |
+| Linux X11 | X11 CLIPBOARD 选择协议（`CLIPBOARD`/`UTF8_STRING`/`TARGETS`、SelectionRequest 应答、ConvertSelection/Notify 读取、SelectionClear 失效；属主内存快速路径） | 未实现（`supportsIme=false`，字符经键事件 `text`） | WSL 真实窗口：双驱动跨窗口剪贴板往返 + TextField e2e |
 | Windows Win32 | `FountainClipboard` 自定义格式（`OpenClipboard`/`GlobalAlloc`/`SetClipboardData`/`GetClipboardData`） | `WM_IME_STARTCOMPOSITION`/`WM_IME_COMPOSITION`/`WM_IME_ENDCOMPOSITION`/`WM_IME_CHAR` + imm32 `ImmGetCompositionStringW`（链接 `-limm32`） | 本机 cjcj 0.0.9：真实剪贴板往返、TextField e2e、IME 能力与映射 |
 | Android | 进程内缓存 + `PlatformIme` 光标记录（能力位 true；宿主可经 JNI 桥扩展） | 同左 | WSL nightly SDK/NDK：`cjpm build` 与 `cjpm test --no-run` 通过；设备运行待用户 |
 | HarmonyOS | 进程内缓存 + `PlatformIme` 光标记录（能力位 true；宿主可经 NAPI 桥扩展） | 同左 | 代码与测试已写；缺官方 OHOS SDK/STDX 未编译 |
@@ -59,3 +59,30 @@
 | watchOS | 不实现服务，`supportsClipboard=false` | 未实现，`supportsIme=false` | 仅代码与测试用例 |
 
 测试数：Linux 9/9、Windows 8/8（含服务用例）。
+
+
+## 构建与测试命令
+
+- Linux（WSL Ubuntu-24.04）：
+  ```bash
+  source /mnt/d/docs/work/cangjie/cangjie.sh
+  export CJPM_CONFIG=/mnt/d/docs/work/cangjie/repository
+  cd f_view && cjpm test          # 10/10（DISPLAY=:0 真实窗口 + X11 剪贴板协议）
+  ```
+- Windows（本机，cjcj 0.0.9；`CANGJIE_HOME`/`PATH` 指向 `D:\docs\work\cangjie\cjcj-0.0.9\windows-x64\cangjie`，`CANGJIE_STDX_*` 指向 `stdx-windows-x64`）：
+  ```powershell
+  cd f_view; cjpm test            # 8/8（含真实剪贴板往返、WM_IME 能力与映射）
+  ```
+- Android（WSL 官方 nightly SDK/STDX + NDK r27d，环境见 `doc/toolchain-nightly-android.md`）：
+  ```bash
+  cjpm build --target aarch64-linux-android
+  cjpm test --target aarch64-linux-android --no-run
+  ```
+- HarmonyOS（WSL 官方 nightly OHOS SDK/STDX）：`cjpm build --target aarch64-linux-ohos`；当前在链接阶段失败（缺 sysroot，见上）。
+- wasm（`f_view_wasm`，WSL cjcj 0.0.9）：`source /home/running/cjcj-0.0.9/wasm/cangjie/envsetup.sh`，`CANGJIE_STDX_STATIC_PATH=/home/running/cjcj-0.0.9/stdx-wasm/wasm32_js_cjnative/static/stdx`，`cd f_view_wasm && cjpm build --target wasm32-js`，产物 `target/wasm32-js/release/f_view_wasm@fountain/f_view_wasm@fountain.wasm`。
+- Apple（macOS/iOS/watchOS）：`shim/*.m`/`WatchHost.swift` 与 `Platform{MacOS,IOS,WatchOS}.cj` 需在目标机 Xcode 工具链构建接入；watchOS 使用 `--cfg "fview_watchos = 1"`。本机仅纯映射与垫片剪贴板测试代码，未编译。
+
+## 限制
+
+- Linux 无 XIM 输入法；X11 剪贴板只处理 UTF8_STRING/TARGETS，非 UTF-8 文本由应用经 `charset4cj` 自行转码。
+- HarmonyOS 编译待 sysroot；Android/wasm/Apple 运行时验收由用户在目标机/浏览器执行。

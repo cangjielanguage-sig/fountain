@@ -1,5 +1,14 @@
 # designing-and-building-gui 版本历史
 
+## v1.6.0（2027-01-01）
+
+### 适配平台层 f_view / f_view_wasm 与交互细化
+
+- `references/fountain-gui.md`：新增「平台层与真机验收（f_view / f_view_wasm）」章节：条件编译 `@When[...]` 映射与 `cfg.toml`/`--cfg`（watchOS）、cjpm source-sets 带 `organization` 的上游缺陷与最小复现、FFI 与薄垫片边界（X11/Win32/ANativeWindow/OHNativeWindow/AppKit/UIKit/WatchKit）、cjcj 0.0.9 工具链（WSL 三 Linux 包 + stdx wasm、Windows 两 zip + UCRT `libwinpthread` 与 `libgdi32.a`）、Linux/Windows 实窗口实测（10/10、8/8 含 X11 跨应用 CLIPBOARD 协议与 Win32 剪贴板/WM_IME）、Android nightly SDK/NDK 编译与 `--no-run` 测试编译、wasm 原生测试 4/4 与 cjcj `wasm32-js` 编译、HarmonyOS 缺 sysroot 阻塞记录、Apple 仅代码+测试口径、平台性能预算、已验证/未验证声明；补充交互细化（鼠标选区、滚轮/滚动条/10k List 基准、overlay 模态遮罩/焦点陷阱/归还、Menu 键盘与外部点击、径向渐变、控件微过渡、X11 CLIPBOARD 选择协议）。
+- `SKILL.md`：资源清单补充平台层与模态验收；版本号同步 1.6.0。
+- 验证：`quick_validate.py` 与 `release_engine.py` 通过；平台与交互细化测试（`f_ui` 78/78、`f_view_core` 19/19、`f_view` Linux 10/10 与 Windows 8/8、`f_view_wasm` 4/4）与交叉编译记录见 `f_ui/doc/verify-add-f-ui-refinement.md`、`f_view/doc/verify-add-f-view.md`。
+
+
 ## v1.5.0（2027-01-01）
 
 ### 适配 f_ui 控件与运行能力（add-f-ui-widgets）

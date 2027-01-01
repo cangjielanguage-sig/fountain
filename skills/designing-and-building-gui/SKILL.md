@@ -170,7 +170,7 @@ fountain（仓颉 / `f_gfx`）项目没有浏览器：按 `references/fountain-g
 - `references/ux-copy.md` — CTA、错误、空态、确认弹窗、工具提示、加载与引导文案
 - `references/verification.md` — 浏览器实测：工具选择、视口矩阵、交互与证据留存
 - `references/data-display.md` — 图表选型、仪表盘布局与数据可访问性
-- `references/fountain-gui.md` — fountain 仓颉 GUI：`f_gfx` / `f_font` / `f_ui` / `f_view_core` / `f_view` / `f_view_wasm` 能力、性能/原生约束、声明式控件与布局/主题样式/事件焦点/语义树、控件清单与运行能力（输入/导航/集合/浮层/拖拽、CSS 级样式与每边盒模型、动画运行时与确定性时钟、IME/剪贴板服务与字符集）、断点与安全区验收矩阵、平台宿主接入（`PlatformDriver`/`ViewSession`/假平台、线程与薄层职责）、液态玻璃磨砂子集与回退、文本度量/断行/CJK 禁则/缺失字形、headless 像素与基准验证、后续 `f_view` 接入
+- `references/fountain-gui.md` — fountain 仓颉 GUI：`f_gfx` / `f_font` / `f_ui` / `f_view_core` / `f_view` / `f_view_wasm` 能力、性能/原生约束、声明式控件与布局/主题样式/事件焦点/语义树、控件清单与运行能力（输入/导航/集合/浮层/拖拽、CSS 级样式与每边盒模型、动画运行时与确定性时钟、IME/剪贴板服务与字符集）、断点与安全区验收矩阵、平台宿主接入（`PlatformDriver`/`ViewSession`/假平台、线程与薄层职责）、平台层 `f_view` 七端与 `f_view_wasm`（条件编译、cjcj 0.0.9、实机/交叉编译/仅代码边界、服务与模态验收）、液态玻璃磨砂子集与回退、文本度量/断行/CJK 禁则/缺失字形、headless 像素与基准验证、后续 `f_view` 接入
 - `assets/design-system.template.md` — 复制为 `<项目>/design-system/MASTER.md`
 - `assets/handoff-spec.template.md` — 交接规范模板
 - `assets/critique.template.md` — 设计评审报告模板
@@ -179,4 +179,4 @@ fountain（仓颉 / `f_gfx`）项目没有浏览器：按 `references/fountain-g
 
 ---
 
-*Version 1.5.0 · 版本 1.5.0 · 变更记录见 `CHANGELOG.md` · 安装说明见 `INSTALL.md`*
+*Version 1.6.0 · 版本 1.6.0 · 变更记录见 `CHANGELOG.md` · 安装说明见 `INSTALL.md`*

@@ -37,7 +37,7 @@ Development order: Linux → Windows → Android → HarmonyOS → macOS → iOS
 
 ## Status
 
-- Linux (X11) and Windows (Win32): implemented, real-window tests and benchmarks pass (WSL 8/8, Windows 6/6; see `doc/progress-add-f-view.md`).
+- Linux (X11) and Windows (Win32): implemented, real-window tests and benchmarks pass (WSL 10/10, Windows 8/8; see `doc/progress-add-f-view.md`).
 - wasm (`f_view_wasm`): native tests 3/3 pass; cjcj `wasm32-js` build succeeds on WSL.
 - Android: compiled with official nightly SDK `1.3.0-alpha.20270101001009` + STDX `android-aarch64` + NDK r27d: `cjpm build --target aarch64-linux-android` and `cjpm test --target aarch64-linux-android --no-run` both exit 0 (see `doc/toolchain-nightly-android.md`); device run is left to the user.
 - HarmonyOS: source and tests written; compilation still blocked by missing official OHOS SDK/STDX/sysroot.
@@ -51,11 +51,26 @@ Drivers implement `PlatformClipboard` (`readBytes`/`writeBytes`) and `PlatformIm
 
 | Platform | Clipboard | IME | Verified scope |
 | --- | --- | --- | --- |
-| Linux X11 | In-process byte cache (`supportsClipboard=true`; cross-app X11 CLIPBOARD selection protocol not implemented) | Not implemented (`supportsIme=false`, characters via KeyEvent `text`) | WSL real window: cache roundtrip + TextField copy/paste e2e |
+| Linux X11 | X11 CLIPBOARD selection protocol (`CLIPBOARD`/`UTF8_STRING`/`TARGETS`, SelectionRequest response, ConvertSelection/Notify read, SelectionClear invalidation, in-process fast path) | Not implemented (`supportsIme=false`, characters via KeyEvent `text`) | WSL real window: two-driver cross-window clipboard roundtrip + TextField e2e |
 | Windows Win32 | `FountainClipboard` custom format via `OpenClipboard`/`GlobalAlloc`/`SetClipboardData`/`GetClipboardData` | `WM_IME_*` + imm32 `ImmGetCompositionStringW` (links `-limm32`) | Local cjcj 0.0.9: real clipboard roundtrip, TextField e2e, IME capability/mapping |
 | Android | In-process cache + `PlatformIme` cursor record (`supportsClipboard/Ime=true`; host can extend via JNI bridge) | same | WSL nightly SDK/NDK: `cjpm build` and `cjpm test --no-run` pass; device run left to user |
 | HarmonyOS | In-process cache + `PlatformIme` cursor record (host NAPI bridge extension point) | same | Source + tests written; not compiled (missing official OHOS SDK/STDX) |
 | macOS / iOS | Thin shim `fv_macos_clipboard_*`/`fv_ios_clipboard_*` over NSPasteboard/UIPasteboard (custom type) | `PlatformIme` records cursor rect | Source + tests only (build on target machines) |
 | watchOS | Services not implemented, `supportsClipboard=false` | `supportsIme=false` | Source + tests only |
 
-Test counts: Linux 9/9, Windows 8/8 (including service cases).
+Test counts: Linux 10/10, Windows 8/8 (including service cases).
+
+
+## Build and test commands
+
+- Linux (WSL Ubuntu-24.04): `source /mnt/d/docs/work/cangjie/cangjie.sh && export CJPM_CONFIG=/mnt/d/docs/work/cangjie/repository && cd f_view && cjpm test` -> 10/10 (real window on `DISPLAY=:0` + X11 clipboard protocol).
+- Windows (host, cjcj 0.0.9 with `CANGJIE_HOME`/`PATH` pointing to `D:\docs\work\cangjie\cjcj-0.0.9\windows-x64\cangjie` and `CANGJIE_STDX_*` to `stdx-windows-x64`): `cd f_view; cjpm test` -> 8/8.
+- Android (WSL nightly SDK/STDX + NDK r27d, see `doc/toolchain-nightly-android.md`): `cjpm build --target aarch64-linux-android` and `cjpm test --target aarch64-linux-android --no-run`.
+- HarmonyOS (WSL nightly OHOS SDK/STDX): `cjpm build --target aarch64-linux-ohos` compiles but fails at link (missing OHOS sysroot `crtn.o`/libc).
+- wasm (`f_view_wasm`, WSL cjcj 0.0.9): `source /home/running/cjcj-0.0.9/wasm/cangjie/envsetup.sh`, `CANGJIE_STDX_STATIC_PATH=/home/running/cjcj-0.0.9/stdx-wasm/wasm32_js_cjnative/static/stdx`, `cd f_view_wasm && cjpm build --target wasm32-js` -> `target/wasm32-js/release/f_view_wasm@fountain/f_view_wasm@fountain.wasm`.
+- Apple (macOS/iOS/watchOS): shims `shim/*.m`/`WatchHost.swift` and `Platform{MacOS,IOS,WatchOS}.cj` are source + tests only (build on target machines; watchOS uses `--cfg "fview_watchos = 1"`).
+
+## Limitations
+
+- Linux has no XIM IME; X11 clipboard handles UTF8_STRING/TARGETS only (non-UTF-8 text is transcoded by the app via `charset4cj`).
+- HarmonyOS compilation awaits an OHOS sysroot; Android/wasm/Apple runtime acceptance is left to the user on target devices/browsers.
