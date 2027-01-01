@@ -29,6 +29,10 @@ import fountain::f_view_core.events.PlatformEvent
 import std.unittest.*
 @When[os == "Linux" && env == "ohos"]
 import std.unittest.testmacro.*
+@When[os == "Linux" && env == "ohos"]
+import fountain::f_gfx.base.Bitmap
+@When[os == "Linux" && env == "ohos"]
+import fountain::f_view_core.platform.PresentFrame
 
 
 
@@ -93,6 +97,28 @@ public class HarmonyTest {
         @Assert(evs2.size == 2 && evs2[0].kind.toString() == "PointerDown" && evs2[1].key == "Enter")
         driver.dispose()
         driver.dispose()
+    }
+
+    @TestCase
+    public func harmonyPresentRecordsFrame(): Unit {
+        let driver = NativePlatformDriver(NativeOptions(widthPx: 64, heightPx: 48))
+        @Assert(driver.lastPresentedFrame().isNone())
+        @Assert(driver.presentedFrameCount() == 0)
+        let bmp = Bitmap(64, 48)
+        driver.present(PresentFrame(bmp, 1, 64, 48))
+        @Assert(driver.presentedFrameCount() == 1)
+        match (driver.lastPresentedFrame()) {
+            case Some(f) =>
+                @Assert(f.generation == 1 && f.widthPx == 64 && f.heightPx == 48 && f.bitmap.width == 64)
+            case None => @Assert(false)
+        }
+        driver.dispose()
+        driver.present(PresentFrame(bmp, 2, 64, 48))
+        @Assert(driver.presentedFrameCount() == 1)
+        match (driver.lastPresentedFrame()) {
+            case Some(f) => @Assert(f.generation == 1)
+            case None => @Assert(false)
+        }
     }
 }
 
