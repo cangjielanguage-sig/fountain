@@ -56,3 +56,8 @@
 - `Style.cj`：`ModifierOpKind` 增加 `Foreground`/`Font`；`Modifier.foreground(color)`、`Modifier.font(family,size,weight,italic,lineHeight,letterSpacing)`；`ModifierOp` 增加字体字段；`resolveStyle` 覆盖顺序改为主题→角色→状态→局部 Modifier（局部背景/前景/字体覆盖状态，修复状态边框宽度保留）；新增 `ColorCodec.parse`（#RGB/#RRGGBB/#RRGGBBAA/命名色，非法抛 `UiException`）。
 - 新增 `StyleColorFontTest` 覆盖十六进制/命名色解析、foreground/font 解析；更新旧样式优先级测试；`f_ui` 全量 52/52 通过。
 - 未完成：任意颜色在各控件/布局实际绘制路径的全面接入（输入控件仍部分使用主题色）、CSS 级表现（渐变/变换/裁剪/文本省略/状态样式扩展等 11.3/11.4/11.5）。
+
+## 2027-01-01 继续（渐变背景）
+
+- `Modifier.backgroundGradient(colors)` 多色横向线性渐变（少于 2 色抛错）；`ResolvedStyle.gradient`，局部纯色 background 清除渐变；UiApp 以 Brush.linear/GradientStop 绘制；`GradientStyleTest` 通过，f_ui 全量 53/53 通过。
+- 输入控件绘制路径接入 `res.foreground` 局部前景色覆盖。

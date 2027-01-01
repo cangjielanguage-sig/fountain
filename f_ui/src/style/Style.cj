@@ -49,6 +49,7 @@ public enum ModifierOpKind {
     | Id
     | Foreground
     | Font
+    | Gradient
 
     public func toString(): String {
         match (this) {
@@ -65,6 +66,7 @@ public enum ModifierOpKind {
             case Id => "Id"
             case Foreground => "Foreground"
             case Font => "Font"
+            case Gradient => "Gradient"
         }
     }
 }
@@ -81,11 +83,12 @@ public class ModifierOp {
     public let fontItalic: Bool
     public let lineHeight: Float64
     public let letterSpacing: Float64
+    public let gradientColors: Array<Color>
 
     public init(kind: ModifierOpKind, phase: ModifierPhase, vp1!: Float64 = 0.0, vp2!: Float64 = 0.0,
         color!: Option<Color> = None, align!: Option<Alignment> = None, text!: String = "",
         fontWeight!: Int64 = 0, fontItalic!: Bool = false, lineHeight!: Float64 = 0.0,
-        letterSpacing!: Float64 = 0.0) {
+        letterSpacing!: Float64 = 0.0, gradientColors!: Array<Color> = []) {
         this.kind = kind
         this.phase = phase
         this.vp1 = vp1
@@ -97,6 +100,7 @@ public class ModifierOp {
         this.fontItalic = fontItalic
         this.lineHeight = lineHeight
         this.letterSpacing = letterSpacing
+        this.gradientColors = gradientColors
     }
 }
 
@@ -159,6 +163,13 @@ public class Modifier {
 
     public func opacity(value: Float64): Modifier {
         this.appended(ModifierOp(ModifierOpKind.Opacity, ModifierPhase.Paint, vp1: value))
+    }
+
+    public func backgroundGradient(colors: Array<Color>): Modifier {
+        if (colors.size < 2) {
+            throw UiException(InvalidArgument, "渐变至少需要两个颜色")
+        }
+        this.appended(ModifierOp(ModifierOpKind.Gradient, ModifierPhase.Paint, gradientColors: colors))
     }
 
     public func foreground(color: Color): Modifier {
@@ -346,6 +357,7 @@ public class ResolvedStyle {
     public var shadow: Option<ShadowSpec> = None
     public var glass: Option<GlassTokens> = None
     public var font: Option<TextStyleToken> = None
+    public var gradient: Option<Array<Color>> = None
     public var id: Option<String> = None
 
     public init() {}
@@ -377,7 +389,9 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
             case Padding =>
                 r.paddingVp = Some(o.vp1)
                 r.paddingPx = o.vp1 * env.dpr
-            case Background => r.background = o.color
+            case Background =>
+                r.background = o.color
+                r.gradient = None
             case Border =>
                 r.borderColor = o.color
                 borderWidthVp = o.vp1
@@ -393,6 +407,7 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
             case Glass => r.glass = Some(theme.glass)
             case Id => r.id = Some(o.text)
             case Foreground => r.foreground = o.color
+            case Gradient => r.gradient = Some(o.gradientColors)
             case Font =>
                 let base = match (r.font) { case Some(f) => f; case None => theme.typography.body }
                 let fam = if (o.text != "") { o.text } else { base.family }

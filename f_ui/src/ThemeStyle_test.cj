@@ -251,3 +251,26 @@ public class StyleColorFontTest {
             f.letterSpacing == 1.5)
     }
 }
+
+@Test
+public class GradientStyleTest {
+    @TestCase
+    public func backgroundGradientResolveAndRender(): Unit {
+        let m = Modifier.empty().backgroundGradient([Color(1.0, 0.0, 0.0), Color(0.0, 0.0, 1.0)])
+        let r = resolveStyle(RoleStyle(), m, InteractionFlags(), Theme.light(), UiEnv(dpr: 1.0))
+        @Assert(r.gradient.isSome() && r.gradient.getOrThrow().size == 2)
+        // 局部纯色 background 覆盖渐变
+        let r2 = resolveStyle(RoleStyle(), m.background(Color(0.0, 1.0, 0.0)), InteractionFlags(), Theme.light(), UiEnv(dpr: 1.0))
+        @Assert(r2.gradient.isNone() && r2.background.isSome())
+        var bad = false
+        try { Modifier.empty().backgroundGradient([Color.RED]) } catch (e: UiException) { bad = true }
+        @Assert(bad)
+        let app = UiApp({ => Column([], modifier: Modifier.empty().backgroundGradient(
+            [Color(1.0, 0.0, 0.0), Color(0.0, 0.0, 1.0)]).size(Vp(40.0), Vp(20.0))) },
+            options: UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 40.0, viewportHeightVp: 20.0))
+        let bmp = app.renderToBitmap()
+        let left = bmp.pixel(1, 10)
+        let right = bmp.pixel(38, 10)
+        @Assert(left.red > right.red && right.blue > left.blue)
+    }
+}

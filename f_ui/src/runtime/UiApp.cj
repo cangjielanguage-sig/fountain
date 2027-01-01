@@ -19,10 +19,10 @@ import std.collection.{ArrayList, HashMap}
 import std.math.*
 import std.time.*
 import fountain::f_gfx.base.Bitmap
-import fountain::f_gfx.geom.{Color, Rect}
+import fountain::f_gfx.geom.{Color, Point2, Rect}
 import fountain::f_gfx.shapes.roundedRect
 import fountain::f_gfx.raster.Canvas as GfxCanvas
-import fountain::f_gfx.raster.{Brush, CpuRasterizer, DrawCommand, DrawScene, GlassQuality, GlassStyle, RenderStats, Shadow, TextRun}
+import fountain::f_gfx.raster.{Brush, GradientStop, CpuRasterizer, DrawCommand, DrawScene, GlassQuality, GlassStyle, RenderStats, Shadow, TextRun}
 import fountain::f_font.engine.TextEngine
 import fountain::f_font.glyph.{TextRunBuilder, GlyphRasterizer}
 import fountain::f_ui.reactive.*
@@ -1294,6 +1294,7 @@ public class UiApp {
         let ctl = this.controlOf(node)
         let dpr = this.env.dpr
         let colors = node.theme.colors
+        let fg = match (res.foreground) { case Some(c) => c; case None => colors.text }
         let kind = node.kind.toString()
         if (kind == "TextField" || kind == "TextArea") {
             let bg = match (res.background) { case Some(c) => c; case None => colors.surface }
@@ -1308,7 +1309,7 @@ public class UiApp {
                 sb.toString()
             } else { raw }
             let text = if (shown == "") { ctl.placeholder } else { shown }
-            let col = if (shown == "") { colors.textMuted } else { colors.text }
+            let col = if (shown == "") { colors.textMuted } else { fg }
             let pad = max(8.0 * dpr, res.paddingPx)
             let lines = if (kind == "TextArea" && ctl.value != "") { ctl.value.split("\n") } else { [text] }
             var ly = ay + pad
@@ -1318,7 +1319,7 @@ public class UiApp {
             }
             if (node.focused && !ctl.readOnly) {
                 let caretX = ax + pad + min(rect.width - 2.0 * pad, Float64(node.editCaret) * 8.0 * dpr)
-                canvas.fillRect(Rect(caretX, ay + pad, dpr, 18.0 * dpr), Brush.solid(colors.text))
+                canvas.fillRect(Rect(caretX, ay + pad, dpr, 18.0 * dpr), Brush.solid(fg))
             }
         } else if (kind == "Checkbox") {
             let box = 18.0 * dpr
@@ -1330,7 +1331,7 @@ public class UiApp {
                     Brush.solid(colors.onPrimary), width: 2.0 * dpr)
             }
             this.paintLabel(canvas, node, ctl.label, ax + box + 10.0 * dpr, ay + (rect.height - 18.0 * dpr) / 2.0,
-                colors.text, maxW: Some(max(0.0, rect.width - box - 12.0 * dpr)))
+                fg, maxW: Some(max(0.0, rect.width - box - 12.0 * dpr)))
         } else if (kind == "Switch") {
             let trackW = 36.0 * dpr
             let trackH = 20.0 * dpr
@@ -1341,7 +1342,7 @@ public class UiApp {
             canvas.fillRoundedRect(Rect(thumbX, tr.y + 2.0 * dpr, thumbD, thumbD), thumbD / 2.0,
                 Brush.solid(if (ctl.checked) { colors.onPrimary } else { colors.textMuted }))
             this.paintLabel(canvas, node, ctl.label, ax + trackW + 12.0 * dpr, ay + (rect.height - 18.0 * dpr) / 2.0,
-                colors.text, maxW: Some(max(0.0, rect.width - trackW - 14.0 * dpr)))
+                fg, maxW: Some(max(0.0, rect.width - trackW - 14.0 * dpr)))
         } else if (kind == "Slider") {
             let trackX = ax + 10.0 * dpr
             let trackW = max(1.0, rect.width - 20.0 * dpr)
@@ -1370,7 +1371,7 @@ public class UiApp {
                 let cw = rect.width / Float64(cols)
                 for (c in 0..ctl.itemTitles.size) {
                     this.paintLabel(canvas, node, ctl.itemTitles[c], ax + Float64(c) * cw + 6.0 * dpr,
-                        ay + 4.0 * dpr, colors.text, maxW: Some(max(0.0, cw - 12.0 * dpr)))
+                        ay + 4.0 * dpr, fg, maxW: Some(max(0.0, cw - 12.0 * dpr)))
                 }
                 bodyTop = ay + rowH
             }
@@ -1387,12 +1388,12 @@ public class UiApp {
                         for (c in 0..row.size) {
                             if (c < cols) {
                                 this.paintLabel(canvas, node, row[c], ax + Float64(c) * cw + 6.0 * dpr, y + 4.0 * dpr,
-                                    colors.text, maxW: Some(max(0.0, cw - 12.0 * dpr)))
+                                    fg, maxW: Some(max(0.0, cw - 12.0 * dpr)))
                             }
                         }
                     } else {
                         this.paintLabel(canvas, node, ctl.itemTitles[shown], ax + 8.0 * dpr, y + 4.0 * dpr,
-                            colors.text, maxW: Some(max(0.0, rect.width - 16.0 * dpr)))
+                            fg, maxW: Some(max(0.0, rect.width - 16.0 * dpr)))
                     }
                 }
                 shown += 1
@@ -1401,7 +1402,7 @@ public class UiApp {
             if (ctl.isOpen) {
                 canvas.fillRoundedRect(rect, 8.0 * dpr, Brush.solid(colors.surface))
                 canvas.strokePath(roundedRect(ax, ay, rect.width, rect.height, 8.0 * dpr), Brush.solid(colors.border), width: dpr)
-                this.paintLabel(canvas, node, node.widget.text, ax + 12.0 * dpr, ay + 10.0 * dpr, colors.text,
+                this.paintLabel(canvas, node, node.widget.text, ax + 12.0 * dpr, ay + 10.0 * dpr, fg,
                     maxW: Some(max(0.0, rect.width - 24.0 * dpr)))
                 this.paintLabel(canvas, node, ctl.placeholder, ax + 12.0 * dpr, ay + 38.0 * dpr, colors.textMuted,
                     maxW: Some(max(0.0, rect.width - 24.0 * dpr)))
@@ -1412,12 +1413,12 @@ public class UiApp {
                 canvas.fillRoundedRect(rect, 6.0 * dpr, Brush.solid(colors.surface))
                 for (i in 0..ctl.itemKeys.size) {
                     this.paintLabel(canvas, node, ctl.itemTitles[i], ax + 10.0 * dpr, ay + Float64(i) * rh + 5.0 * dpr,
-                        colors.text, maxW: Some(max(0.0, rect.width - 20.0 * dpr)))
+                        fg, maxW: Some(max(0.0, rect.width - 20.0 * dpr)))
                 }
             }
         } else if (kind == "Tooltip") {
             if (ctl.isOpen) {
-                canvas.fillRoundedRect(rect, 4.0 * dpr, Brush.solid(colors.text))
+                canvas.fillRoundedRect(rect, 4.0 * dpr, Brush.solid(fg))
                 this.paintLabel(canvas, node, node.widget.text, ax + 8.0 * dpr, ay + 5.0 * dpr, colors.background,
                     maxW: Some(max(0.0, rect.width - 16.0 * dpr)))
             }
@@ -1454,10 +1455,10 @@ public class UiApp {
                         canvas.fillRect(Rect(tx, ay + tabH - 2.0 * dpr, tw, 2.0 * dpr), Brush.solid(colors.primary))
                     }
                     this.paintLabel(canvas, node, ctl.itemTitles[i], tx + 6.0 * dpr, ay + 6.0 * dpr,
-                        if (selected) { colors.text } else { colors.textMuted }, maxW: Some(max(0.0, tw - 12.0 * dpr)))
+                        if (selected) { fg } else { colors.textMuted }, maxW: Some(max(0.0, tw - 12.0 * dpr)))
                 }
                 let content = this.itemContent(ctl, ctl.selectedKey)
-                this.paintLabel(canvas, node, content, ax + 8.0 * dpr, ay + tabH + 6.0 * dpr, colors.text,
+                this.paintLabel(canvas, node, content, ax + 8.0 * dpr, ay + tabH + 6.0 * dpr, fg,
                     maxW: Some(max(0.0, rect.width - 16.0 * dpr)))
             }
         } else if (kind == "Accordion") {
@@ -1468,7 +1469,7 @@ public class UiApp {
                 let open = this.hasKey(ctl.expandedKeys, k)
                 canvas.fillRect(Rect(ax, y, rect.width, hh), Brush.solid(colors.surfaceAlt))
                 this.paintLabel(canvas, node, (if (open) { "- " } else { "+ " }) + ctl.itemTitles[i], ax + 8.0 * dpr,
-                    y + 4.0 * dpr, colors.text, maxW: Some(max(0.0, rect.width - 16.0 * dpr)))
+                    y + 4.0 * dpr, fg, maxW: Some(max(0.0, rect.width - 16.0 * dpr)))
                 y += hh
                 if (open) {
                     this.paintLabel(canvas, node, ctl.itemContents[i], ax + 16.0 * dpr, y + 2.0 * dpr, colors.textMuted,
@@ -1488,9 +1489,9 @@ public class UiApp {
                 canvas.fillRoundedRect(br, 6.0 * dpr, Brush.solid(colors.surface))
                 canvas.fillRect(Rect(bx, ay, bladeW, 28.0 * dpr), Brush.solid(if (open) { colors.primary } else { colors.surfaceAlt }))
                 this.paintLabel(canvas, node, ctl.itemTitles[i], bx + 8.0 * dpr, ay + 4.0 * dpr,
-                    if (open) { colors.onPrimary } else { colors.text }, maxW: Some(max(0.0, bladeW - 16.0 * dpr)))
+                    if (open) { colors.onPrimary } else { fg }, maxW: Some(max(0.0, bladeW - 16.0 * dpr)))
                 if (open) {
-                    this.paintLabel(canvas, node, ctl.itemContents[i], bx + 8.0 * dpr, ay + 36.0 * dpr, colors.text,
+                    this.paintLabel(canvas, node, ctl.itemContents[i], bx + 8.0 * dpr, ay + 36.0 * dpr, fg,
                         maxW: Some(max(0.0, bladeW - 16.0 * dpr)))
                 }
                 bx += bladeW + gap
@@ -1507,7 +1508,7 @@ public class UiApp {
                 let indent = Float64(row.depth) * 16.0 * dpr
                 let hasKids = this.treeHasChildren(ctl, row.key)
                 let mark = if (hasKids) { if (this.hasKey(ctl.expandedKeys, row.key)) { "v " } else { "> " } } else { "  " }
-                this.paintLabel(canvas, node, mark + row.title, ax + 6.0 * dpr + indent, y + 4.0 * dpr, colors.text,
+                this.paintLabel(canvas, node, mark + row.title, ax + 6.0 * dpr + indent, y + 4.0 * dpr, fg,
                     maxW: Some(max(0.0, rect.width - 12.0 * dpr - indent)))
                 y += rh
             }
@@ -2121,14 +2122,29 @@ public class UiApp {
             case None => ()
         }
         if (!drewBackground) {
-            match (res.background) {
-                case Some(bg) =>
-                    if (res.radiusPx > 0.0) {
-                        canvas.fillRoundedRect(rect, res.radiusPx, Brush.solid(bg))
-                    } else {
-                        canvas.fillRect(rect, Brush.solid(bg))
+            match (res.gradient) {
+                case Some(colors) =>
+                    let stops = ArrayList<GradientStop>()
+                    for (i in 0..colors.size) {
+                        let off = if (colors.size <= 1) { 0.0 } else { Float64(i) / Float64(colors.size - 1) }
+                        stops.add(GradientStop(off, colors[i]))
                     }
-                case None => ()
+                    let brush = Brush.linear(Point2(ax, ay), Point2(ax + w, ay), stops.toArray())
+                    if (res.radiusPx > 0.0) {
+                        canvas.fillRoundedRect(rect, res.radiusPx, brush)
+                    } else {
+                        canvas.fillRect(rect, brush)
+                    }
+                case None =>
+                    match (res.background) {
+                        case Some(bg) =>
+                            if (res.radiusPx > 0.0) {
+                                canvas.fillRoundedRect(rect, res.radiusPx, Brush.solid(bg))
+                            } else {
+                                canvas.fillRect(rect, Brush.solid(bg))
+                            }
+                        case None => ()
+                    }
             }
         }
         // border
