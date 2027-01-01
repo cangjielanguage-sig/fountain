@@ -155,3 +155,191 @@ public class ComplexTextTest {
         @Assert(runs[0].glyphs[1].y > runs[0].glyphs[0].y)
     }
 }
+
+func writeTag(w: ByteWriter, tag: String): Unit {
+    let b = tag.toArray()
+    for (i in 0..4) {
+        w.u8(if (i < b.size) { Int64(b[i]) } else { 0 })
+    }
+}
+
+func encodeSingleSubstLookup(fromGlyph: Int64, toGlyph: Int64): Array<Byte> {
+    let w = ByteWriter()
+    w.u16(1)
+    w.u16(0)
+    w.u16(1)
+    w.u16(8)
+    w.u16(1)
+    w.u16(6)
+    w.i16(toGlyph - fromGlyph)
+    w.u16(1)
+    w.u16(1)
+    w.u16(fromGlyph)
+    w.toArray()
+}
+
+func encodeLigatureLookup(firstGlyph: Int64, component: Int64, ligGlyph: Int64): Array<Byte> {
+    let w = ByteWriter()
+    w.u16(4)
+    w.u16(0)
+    w.u16(1)
+    w.u16(8)
+    w.u16(1)
+    w.u16(18)
+    w.u16(1)
+    w.u16(8)
+    w.u16(1)
+    w.u16(4)
+    w.u16(ligGlyph)
+    w.u16(2)
+    w.u16(component)
+    w.u16(1)
+    w.u16(1)
+    w.u16(firstGlyph)
+    w.toArray()
+}
+
+func encodeGsubWithFeatures(): Array<Byte> {
+    let l0 = encodeSingleSubstLookup(1, 5)
+    let l1 = encodeSingleSubstLookup(4, 6)
+    let l2 = encodeLigatureLookup(1, 2, 3)
+    let lookupCount = 3
+    let lookupListSize = 2 + lookupCount * 2 + l0.size + l1.size + l2.size
+    let scriptListOff = 10
+    let scriptListSize = 20
+    let featureListOff = scriptListOff + scriptListSize
+    let featureListSize = 2 + 2 * 6 + 6 + 8
+    let lookupListOff = featureListOff + featureListSize
+    let w = ByteWriter()
+    w.u32(0x00010000)
+    w.u16(scriptListOff)
+    w.u16(featureListOff)
+    w.u16(lookupListOff)
+    w.u16(1)
+    writeTag(w, "latn")
+    w.u16(8)
+    w.u16(4)
+    w.u16(0)
+    w.u16(0)
+    w.u16(0xFFFF)
+    w.u16(1)
+    w.u16(1)
+    w.u16(2)
+    writeTag(w, "salt")
+    w.u16(14)
+    writeTag(w, "liga")
+    w.u16(20)
+    w.u16(0)
+    w.u16(1)
+    w.u16(0)
+    w.u16(0)
+    w.u16(2)
+    w.u16(1)
+    w.u16(2)
+    w.u16(lookupCount)
+    w.u16(8)
+    w.u16(8 + l0.size)
+    w.u16(8 + l0.size + l1.size)
+    w.bytes(l0)
+    w.bytes(l1)
+    w.bytes(l2)
+    let out = w.toArray()
+    if (out.size != lookupListOff + lookupListSize) {
+        throw FontException(InvalidArgument, "GSUB 测试表长度不一致：${out.size} vs ${lookupListOff + lookupListSize}")
+    }
+    out
+}
+
+func makeFeatureGsubFont(): Array<Byte> {
+    let b = TtfFontBuilder()
+    b.addGlyph(TtfGlyph.blank())
+    b.addGlyph(TtfGlyph.single(squareContour(0.0, 0.0, 400.0, 700.0)))
+    b.addGlyph(TtfGlyph.single(squareContour(0.0, 0.0, 300.0, 700.0)))
+    b.addGlyph(TtfGlyph.single(squareContour(0.0, 0.0, 700.0, 700.0)))
+    b.addGlyph(TtfGlyph.single(squareContour(0.0, 0.0, 400.0, 700.0)))
+    b.addGlyph(TtfGlyph.single(squareContour(0.0, 0.0, 500.0, 700.0)))
+    b.addGlyph(TtfGlyph.single(squareContour(0.0, 0.0, 250.0, 700.0)))
+    b.advance(0, 600).advance(1, 400).advance(2, 300).advance(3, 700)
+    b.advance(4, 400).advance(5, 500).advance(6, 250)
+    b.map(0x66, 1).map(0x69, 2).map(0x64, 4)
+    b.gsubTable = encodeGsubWithFeatures()
+    b.build()
+}
+
+func makeBidiLatinFont(): Array<Byte> {
+    let b = TtfFontBuilder()
+    b.addGlyph(TtfGlyph.blank())
+    b.addGlyph(TtfGlyph.single(squareContour(0.0, 0.0, 400.0, 700.0)))
+    b.addGlyph(TtfGlyph.single(squareContour(0.0, 0.0, 400.0, 700.0)))
+    b.addGlyph(TtfGlyph.single(squareContour(0.0, 0.0, 600.0, 700.0)))
+    b.addGlyph(TtfGlyph.single(squareContour(0.0, 0.0, 600.0, 700.0)))
+    b.advance(0, 600).advance(1, 500).advance(2, 500).advance(3, 600).advance(4, 600)
+    b.map(0x41, 1).map(0x42, 2).map(0x5D0, 3).map(0x5D1, 4)
+    b.build()
+}
+
+func makeVerticalMetricsFont(): Array<Byte> {
+    let b = TtfFontBuilder()
+    b.addGlyph(TtfGlyph.blank())
+    b.addGlyph(TtfGlyph.single(squareContour(0.0, 0.0, 400.0, 700.0)))
+    b.addGlyph(TtfGlyph.single(squareContour(0.0, 0.0, 400.0, 700.0)))
+    b.advance(0, 500).advance(1, 500).advance(2, 500)
+    b.verticalAdvance(0, 500).verticalAdvance(1, 300).verticalAdvance(2, 1600)
+    b.map(0x41, 1)
+    b.map(0x4E2D, 2)
+    b.build()
+}
+
+@Test
+public class ComplexTextAdvancedTest {
+    @TestCase
+    public func gsubFeatureFilteringAndSingleSubstitution(): Unit {
+        let engine = TextEngine()
+        engine.register(makeFeatureGsubFont(), "Feat")
+        let style = TextStyle("Feat", 100.0)
+        let fi = engine.shape("fi", style)
+        @Assert(fi.glyphs.size == 1 && fi.glyphs[0].glyphId == 3 && close(fi.glyphs[0].xAdvance, 70.0))
+        let f = engine.shape("f", style)
+        @Assert(f.glyphs.size == 1 && f.glyphs[0].glyphId == 1 && close(f.glyphs[0].xAdvance, 40.0))
+        let d = engine.shape("d", style)
+        @Assert(d.glyphs.size == 1 && d.glyphs[0].glyphId == 6 && close(d.glyphs[0].xAdvance, 25.0))
+    }
+
+    @TestCase
+    public func bidiExplicitEmbeddingAndOverride(): Unit {
+        let engine = TextEngine()
+        engine.register(makeBidiLatinFont(), "BidiLat")
+        let style = TextStyle("BidiLat", 100.0)
+        let rle = Rune(0x202B).toString()
+        let pdf = Rune(0x202C).toString()
+        let rlo = Rune(0x202E).toString()
+        let lay = engine.layout("A" + rle + "Aאב" + pdf + "B", style)
+        let g = lay.lines[0].glyphs
+        @Assert(g.size == 5)
+        @Assert(g[0].codePoint == 0x41 && g[1].codePoint == 0x5D1 && g[2].codePoint == 0x5D0 &&
+            g[3].codePoint == 0x41 && g[4].codePoint == 0x42)
+        @Assert(g[0].cluster == 0 && g[1].cluster == 4 && g[2].cluster == 3 && g[3].cluster == 2 &&
+            g[4].cluster == 6)
+        let lay2 = engine.layout("A" + rlo + "AB" + pdf + "B", style)
+        let g2 = lay2.lines[0].glyphs
+        @Assert(g2.size == 4)
+        @Assert(g2[0].codePoint == 0x41 && g2[1].codePoint == 0x42 && g2[2].codePoint == 0x41 &&
+            g2[3].codePoint == 0x42)
+        @Assert(g2[0].cluster == 0 && g2[1].cluster == 3 && g2[2].cluster == 2 && g2[3].cluster == 5)
+    }
+
+    @TestCase
+    public func verticalVmtxMetricsAndGlyphRotation(): Unit {
+        let engine = TextEngine()
+        engine.register(makeVerticalMetricsFont(), "Vert")
+        let lay = engine.layout("A中", TextStyle("Vert", 20.0, writingMode: WritingMode.Vertical))
+        @Assert(close(lay.width, 24.0) && close(lay.height, 38.0))
+        let lay2 = engine.layout("A\n中", TextStyle("Vert", 20.0, lineHeight: 1.0, writingMode: WritingMode.Vertical))
+        @Assert(close(lay2.height, 32.0))
+        let runs = engine.buildRuns(lay2, 0.0, 0.0, Color.BLACK)
+        @Assert(runs.size == 2)
+        let latin = runs[0].glyphs[0].bitmap.getOrThrow()
+        let cjk = runs[1].glyphs[0].bitmap.getOrThrow()
+        @Assert(latin.width > latin.height && cjk.height > cjk.width)
+    }
+}

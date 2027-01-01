@@ -153,3 +153,10 @@
 - 动画：`AnimatedColor`/`AnimatedTransform`/`AnimatedSize`、`Animated(..., spring: Some(SpringSpec))`、`ui-animated-frame-16ms` 基准；`@Widget` 宏（`fountain::f_ui.macros`）。
 - 文本/平台：`Modifier.verticalText()` + `WritingMode.Vertical`；GSUB 连字、简化 Bidi；`PlatformAccessibility` 接口与 `ViewSession` 语义同步（各平台驱动内存实现）；`GpuCommandEncoder` 批次编码。
 - 边界：无 `@media`/`calc()` 等完整 CSS；Bidi/竖排/GSUB 为简化子集；GPU 编码仅保守四边形批次，CPU 仍为唯一光栅后端；无障碍为内存记录接口未接原生 API；HarmonyOS 仍缺 sysroot 未编译。
+
+### 原生补齐（add-gui-native-completion）
+
+- CSS：`StyleSheet` 支持 `@media`（width/height/orientation/prefers-color-scheme/prefers-reduced-motion）、`@supports`、`@layer`、`calc()/min()/max()/clamp()`、属性选择器与 `+`/`~`、`:not/:nth-child/:is/:where`、`rgb()/rgba()/hsl()`、继承（color/font）、`parseColor` 与 `modifierFor(..., media, parent)`；已修复数学函数逗号切分、HSL 色相扇区 clamp 与选择器列表顶层逗号切分（`f_ui`）。
+- 复杂文本（`f_font`）：GSUB Script/Feature/Lookup 解析与 `liga/rlig/calt/dlig/ccmp/clig` 过滤、type1 单替换 + type4 连字；UAX#9 显式嵌入/覆盖/隔离栈、隐式级别与 L2 重排；`vhea/vmtx` 纵向度量与竖排非 CJK 字形 90° 旋转。
+- GPU：`f_gfx` 生成真实三角批次（圆角扇/路径耳切/描边四边）并带裁剪与透明度；`GpuBatchRasterizer` 为批次光栅后端；`EglGlesRenderer` 在 Linux/Android 经 `dlopen` 绑定 EGL + OpenGL ES 3，离屏 FBO 渲染并回读，WSL Mesa 与 CPU 像素一致；`SessionOptions.preferGpu` 可启用，其它平台回退 CPU 并标记 `degraded`；`WebGpuEncoder` 输出 WGSL + 交错顶点/uint32 索引，`f_view_wasm/js/webgpu_backend.js` 绑定 `navigator.gpu`（浏览器运行待验收）。
+- 无障碍原生桥：`PlatformAccessibility.supportsNativeAnnounce()`；wasm 经 `WasmHost.updateAccessibility/announceAccessibility` + JS `createAccessibilityBridge()`（隐藏 ARIA 树/aria-live）；Windows `NotifyWinEvent`；Linux X11 `_FOUNTAIN_A11Y_TREE`/`_FOUNTAIN_A11Y_ANNOUNCE`；Apple 垫片 NSAccessibility/UIAccessibility（仅代码）；Android/Harmony 内存对齐。验证口径与边界见 `f_ui/doc/verify-add-gui-native-completion.md`。

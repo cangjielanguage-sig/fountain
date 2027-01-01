@@ -96,3 +96,81 @@ public class GpuPainterTest {
         @Assert(enc2.stats.layers == 1 && enc2.stats.rects == 1 && enc2.batches.size == 1)
     }
 }
+
+@Test
+public class EglGlesBackendTest {
+    @TestCase
+    public func eglHardwareRenderMatchesCpu(): Unit {
+        if (!EglGlesRenderer.isAvailable()) {
+            println("SKIP eglHardwareRenderMatchesCpu: libEGL/libGLESv2 不可用")
+            return
+        }
+        let renderer = EglGlesRenderer()
+        let canvas = Canvas()
+        canvas.fillRect(Rect(0.0, 0.0, 20.0, 10.0), Brush.solid(Color(1.0, 0.0, 0.0)))
+        let blue = Bitmap(2, 2)
+        blue.fill(Rgba8(0, 0, 255, alpha: 255))
+        canvas.drawImage(blue, Rect(5.0, 5.0, 10.0, 10.0))
+        let scene = canvas.build()
+        let cpu = Bitmap(40, 30)
+        let gpu = Bitmap(40, 30)
+        let _ = CpuRasterizer().render(scene, cpu)
+        let stats = renderer.render(scene, gpu)
+        if (stats.degraded) {
+            throw GfxException(Unsupported, "EGL 降级：" + renderer.failureText())
+        }
+        @Assert(!stats.degraded && stats.pixelsDrawn > 0)
+        @Assert(renderer.backendName() == "opengl-es-3")
+        @Assert(renderer.versionString().size > 0)
+        // 纯色与图片区域像素与 CPU 光栅器一致
+        let c1 = cpu.pixel(10, 4)
+        let g1 = gpu.pixel(10, 4)
+        @Assert(g1.red > 250u8 && g1.green < 5u8 && g1.blue < 5u8 && g1.alpha == 255u8)
+        @Assert(c1.red == g1.red && c1.green == g1.green && c1.blue == g1.blue && c1.alpha == g1.alpha)
+        let c2 = cpu.pixel(10, 10)
+        let g2 = gpu.pixel(10, 10)
+        @Assert(g2.blue > 250u8 && g2.red < 5u8)
+        @Assert(c2.red == g2.red && c2.green == g2.green && c2.blue == g2.blue && c2.alpha == g2.alpha)
+        // 透明区域保持透明
+        @Assert(gpu.pixel(35, 25).alpha == 0u8)
+        // 裁剪批次在 FBO 上生效
+        let clipCanvas = Canvas()
+        clipCanvas.pushClipRect(Rect(0.0, 0.0, 10.0, 10.0))
+        clipCanvas.fillRect(Rect(0.0, 0.0, 40.0, 40.0), Brush.solid(Color(0.0, 1.0, 0.0)))
+        clipCanvas.popClip()
+        let clipScene = clipCanvas.build()
+        let clipOut = Bitmap(40, 40)
+        let clipStats = renderer.render(clipScene, clipOut)
+        @Assert(!clipStats.degraded)
+        @Assert(clipOut.pixel(5, 5).green > 250u8 && clipOut.pixel(20, 20).alpha == 0u8)
+        // 连续两次渲染（资源可重复创建/释放）
+        let repeatOut = Bitmap(40, 30)
+        let stats2 = renderer.render(scene, repeatOut)
+        @Assert(!stats2.degraded && repeatOut.pixel(10, 4).red > 250u8)
+        renderer.close()
+    }
+
+    @TestCase
+    public func webGpuEncoderProducesWgslAndBuffers(): Unit {
+        let canvas = Canvas()
+        canvas.fillRect(Rect(2.0, 3.0, 10.0, 5.0), Brush.solid(Color(1.0, 0.5, 0.0, alpha: 0.5)))
+        let small = Bitmap(1, 1)
+        small.fill(Rgba8(10, 20, 30, alpha: 255))
+        canvas.drawImage(small, Rect(0.0, 0.0, 4.0, 4.0))
+        let frame = WebGpuEncoder().encode(canvas.build())
+        @Assert(frame.shaderSource.contains("@vertex") && frame.shaderSource.contains("@fragment"))
+        @Assert(frame.shaderSource.contains("@group(0) @binding(0) var<uniform> u: Uniforms"))
+        @Assert(frame.draws.size == 2)
+        let d0 = frame.draws[0]
+        @Assert(d0.vertexCount() == 4 && d0.indices.size == 6)
+        @Assert(d0.vertices.size == 32 && d0.indices[0] == 0u32)
+        @Assert(d0.vertices[0] == Float32(2.0) && d0.vertices[1] == Float32(3.0))
+        @Assert(d0.vertices[4] == Float32(1.0) && d0.vertices[7] == Float32(0.5))
+        @Assert(d0.texture.isNone())
+        let d1 = frame.draws[1]
+        @Assert(d1.texture.isSome() && d1.vertexCount() == 4)
+        @Assert(frame.stats.totalVertices >= 8)
+        let empty = WebGpuEncoder().encode(DrawScene(Array<DrawCommand>()))
+        @Assert(empty.draws.size == 0 && empty.bounds.isNone())
+    }
+}

@@ -140,7 +140,7 @@ cd f_view_core
 cjpm test
 ```
 
-20 test cases (`fountain::f_view_core`): platform events/normalization/input queue, platform driver/fake platform, session/metrics sync/present throttling/keyboard smoke, clipboard/IME/accessibility services, benchmarks. Includes `PlatformAccessibility` (`updateSemantics`/`announce`), `PlatformInfo.supportsAccessibility`, `ViewSession` semantic sync on UI updates and no duplicate idle syncs.
+21 test cases (`fountain::f_view_core`): platform events/normalization/input queue, platform driver/fake platform, session/metrics sync/present throttling/keyboard smoke, clipboard/IME/accessibility services, GPU session (`SessionOptions(preferGpu: true)` presenting through `EglGlesRenderer`), benchmarks. Includes `PlatformAccessibility` (`updateSemantics`/`announce`/`supportsNativeAnnounce`), `PlatformInfo.supportsAccessibility`, `AccessibilityMemory` native counters, `ViewSession` semantic sync on UI updates with no duplicate idle syncs, and `SessionOptions.preferGpu` selecting the EGL/GLES3 backend (CPU fallback on other targets) with GL context cleanup on `dispose()`.
 
 ## Non-goals and follow-ups
 

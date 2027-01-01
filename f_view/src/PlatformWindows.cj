@@ -295,6 +295,9 @@ foreign func GlobalSize(mem: CPointer<Byte>): UIntNative
 foreign func GlobalFree(mem: CPointer<Byte>): CPointer<Byte>
 
 @When[os == "Windows"]
+foreign func NotifyWinEvent(event: UInt32, hwnd: CPointer<Byte>, idObject: Int32, idChild: Int32): Unit
+
+@When[os == "Windows"]
 foreign func ImmGetContext(hwnd: CPointer<Byte>): CPointer<Byte>
 
 @When[os == "Windows"]
@@ -486,6 +489,7 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     var painted: Int64 = 0
     var imeRect: Option<Rect> = None
     var imeStarts: Int64 = 0
+    var nativeNotifyCount: Int64 = 0
 
     public init(options: NativeOptions) {
         this.options = options
@@ -545,10 +549,24 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
 
     public func updateSemantics(nodes: Array<SemanticsNode>): Unit {
         this.accessibilityMem.updateSemantics(nodes)
+        this.accessibilityMem.recordNativeUpdate()
+        this.nativeNotifyCount += 1
+        unsafe { NotifyWinEvent(0x8004u32, this.hwnd, -4, 0) }
     }
 
     public func announce(text: String): Unit {
         this.accessibilityMem.announce(text)
+        this.accessibilityMem.recordNativeAnnounce()
+        this.nativeNotifyCount += 1
+        unsafe { NotifyWinEvent(0x800Cu32, this.hwnd, -4, 0) }
+    }
+
+    public func supportsNativeAnnounce(): Bool {
+        true
+    }
+
+    public func nativeNotifyCountValue(): Int64 {
+        this.nativeNotifyCount
     }
 
     public func accessibilityMemory(): AccessibilityMemory {

@@ -93,6 +93,13 @@ foreign func fv_macos_clipboard_read(outLen: CPointer<Int32>): CPointer<Byte>
 foreign func fv_macos_clipboard_free(ptr: CPointer<Byte>): Unit
 
 @When[os == "macOS"]
+foreign func fv_macos_a11y_update(handle: CPointer<Byte>, tree: CPointer<Byte>): Unit
+
+@When[os == "macOS"]
+foreign func fv_macos_a11y_announce(handle: CPointer<Byte>, text: CPointer<Byte>): Unit
+
+
+@When[os == "macOS"]
 public func macKeyName(keyCode: Int64): String {
     match (keyCode) {
         case 36 => "Enter"
@@ -151,6 +158,7 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     var imeRect: Option<Rect> = None
     var imeStarts: Int64 = 0
     var imeStops: Int64 = 0
+    var nativeNotifyCount: Int64 = 0
 
     public init(options: NativeOptions) {
         this.options = options
@@ -186,10 +194,49 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
 
     public func updateSemantics(nodes: Array<SemanticsNode>): Unit {
         this.accessibilityMem.updateSemantics(nodes)
+        this.accessibilityMem.recordNativeUpdate()
+        let sb = StringBuilder()
+        for (n in nodes) {
+            sb.append(n.id)
+            sb.append("|")
+            sb.append(n.role)
+            sb.append("|")
+            sb.append(n.label)
+            sb.append("|")
+            sb.append(n.value)
+            sb.append("\n")
+        }
+        let bytes = Array<Byte>(sb.toString().size + 1, repeat: 0)
+        let src = sb.toString().toArray()
+        for (i in 0..src.size) { bytes[i] = src[i] }
+        unsafe {
+            let h = acquireArrayRawData<Byte>(bytes)
+            fv_macos_a11y_update(this.handle, h.pointer)
+            releaseArrayRawData(h)
+        }
+        this.nativeNotifyCount += 1
     }
 
     public func announce(text: String): Unit {
         this.accessibilityMem.announce(text)
+        this.accessibilityMem.recordNativeAnnounce()
+        let bytes = Array<Byte>(text.size + 1, repeat: 0)
+        let src = text.toArray()
+        for (i in 0..src.size) { bytes[i] = src[i] }
+        unsafe {
+            let h = acquireArrayRawData<Byte>(bytes)
+            fv_macos_a11y_announce(this.handle, h.pointer)
+            releaseArrayRawData(h)
+        }
+        this.nativeNotifyCount += 1
+    }
+
+    public func supportsNativeAnnounce(): Bool {
+        true
+    }
+
+    public func nativeNotifyCountValue(): Int64 {
+        this.nativeNotifyCount
     }
 
     public func accessibilityMemory(): AccessibilityMemory {

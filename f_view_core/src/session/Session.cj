@@ -17,7 +17,7 @@ package fountain::f_view_core.session
 
 import std.collection.ArrayList
 import fountain::f_gfx.base.Bitmap
-import fountain::f_gfx.raster.CpuRasterizer
+import fountain::f_gfx.raster.{CpuRasterizer, EglGlesRenderer, Painter}
 import fountain::f_font.engine.TextEngine
 import fountain::f_ui.layout.{Insets, UiLimits}
 import fountain::f_ui.theme.Theme
@@ -77,16 +77,19 @@ public class SessionOptions {
     public var eventQueueCapacity: Int64
     public var fontFamily: Option<String>
     public var maxEventsPerFrame: Int64
+    /** 为 true 时优先使用 EGL/OpenGL ES 硬件后端（OpenGL ES 3），不可用或无上下文时自动回退 CPU 并标记降级。 */
+    public var preferGpu: Bool
 
     public init(theme!: Theme = Theme.light(), diagnosticsEnabled!: Bool = true,
         limits!: UiLimits = UiLimits(), eventQueueCapacity!: Int64 = 1024,
-        fontFamily!: Option<String> = None, maxEventsPerFrame!: Int64 = 256) {
+        fontFamily!: Option<String> = None, maxEventsPerFrame!: Int64 = 256, preferGpu!: Bool = false) {
         this.theme = theme
         this.diagnosticsEnabled = diagnosticsEnabled
         this.limits = limits
         this.eventQueueCapacity = eventQueueCapacity
         this.fontFamily = fontFamily
         this.maxEventsPerFrame = maxEventsPerFrame
+        this.preferGpu = preferGpu
     }
 }
 
@@ -115,6 +118,7 @@ public class ViewSession {
     let uiApp: UiApp
     let engine: TextEngine
     let options: SessionOptions
+    let painter: Painter
     let clipboard: Option<PlatformClipboard>
     let ime: Option<PlatformIme>
     let accessibility: Option<PlatformAccessibility>
@@ -159,6 +163,8 @@ public class ViewSession {
             diagnosticsEnabled: options.diagnosticsEnabled, textEngine: Some(this.engine), limits: options.limits,
             clipboard: clipSvc, ime: imeSvc)
         this.uiApp = UiApp(view, options: uiOptions)
+        let p: Painter = if (options.preferGpu) { EglGlesRenderer() } else { CpuRasterizer() }
+        this.painter = p
         this.queue = InputQueue(capacity: options.eventQueueCapacity)
     }
 
@@ -376,7 +382,7 @@ public class ViewSession {
             let bmp = this.ensureBitmap()
             bmp.clear()
             let scene = this.uiApp.paintScene()
-            let _ = CpuRasterizer().render(scene, bmp)
+            let _ = this.painter.render(scene, bmp)
             this.generation += 1
             this.statsObj.generation = this.generation
             this.statsObj.lastWidthPx = this.metrics.widthPx
@@ -450,6 +456,10 @@ public class ViewSession {
         this.closed = true
         this.statsObj.closed = true
         this.uiApp.dispose()
+        match (this.painter as EglGlesRenderer) {
+            case Some(g) => g.close()
+            case None => ()
+        }
         this.bitmapOpt = None
         this.driver.dispose()
     }

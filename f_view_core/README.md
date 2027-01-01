@@ -140,7 +140,7 @@ cd f_view_core
 cjpm test
 ```
 
-共 20 个用例（`fountain::f_view_core`）：平台事件/归一化/输入队列 4、平台驱动与假平台 2、会话/度量同步/呈现节流/键盘冒烟等、服务与无障碍语义同步、基准 4。测试使用 `f_ui` 默认缺失字体回退，不依赖外部字体或系统窗口。
+共 21 个用例（`fountain::f_view_core`）：平台事件/归一化/输入队列 4、平台驱动与假平台 2、会话/度量同步/呈现节流/键盘冒烟等、服务与无障碍语义同步、GPU 会话（`SessionOptions(preferGpu: true)` 经 `EglGlesRenderer` 呈现）1、基准 4。测试使用 `f_ui` 默认缺失字体回退，不依赖外部字体或系统窗口。
 
 ## 非目标与后续
 
@@ -150,6 +150,7 @@ cjpm test
 
 ## 无障碍接口（add-gui-completeness）
 
-- `PlatformAccessibility`（`updateSemantics(nodes: Array<SemanticsNode>)` / `announce(text)`）；`PlatformInfo.supportsAccessibility` 默认 true。
+- `PlatformAccessibility`（`updateSemantics(nodes)` / `announce(text)` / `supportsNativeAnnounce()`）；`PlatformInfo.supportsAccessibility` 默认 true。
 - `ViewSession` 探测驱动是否实现 `PlatformAccessibility`，提供 `accessibilityService()` 与 `announce(text)`；当 `UiApp.frame()` 返回非 `NoWork` 时比较语义签名，变化才调用 `updateSemantics`（空闲帧不重复发送）。
-- `AccessibilityMemory` 为各平台驱动提供统一内存记录（`lastNodes`/`announcements`/`updateCount`）；`FakePlatformDriver` 暴露 `lastSemantics()`/`announcements()`/`accessibilityUpdates()`；f_view 各端与 wasm 驱动均实现该接口并暴露 `accessibilityMemory()`。
+- `AccessibilityMemory` 为各平台驱动提供统一内存记录（`lastNodes`/`announcements`/`updateCount`/`nativeUpdateCount`/`nativeAnnounceCount`）；`FakePlatformDriver` 暴露 `lastSemantics()`/`announcements()`/`accessibilityUpdates()` 且 `supportsNativeAnnounce=false`；各原生/wasm 驱动在内存记录外接入本机通知（Windows `NotifyWinEvent`、Linux X11 属性、Apple 垫片、wasm DOM ARIA）并暴露 `supportsNativeAnnounce()` / `nativeNotifyCountValue()`。
+- 渲染后端：`SessionOptions.preferGpu` 为 true 时使用 `EglGlesRenderer`（Linux/Android 真实 EGL+GLES3，其它平台自动回退 CPU 并标记 `degraded`），默认仍为 `CpuRasterizer`；`dispose()` 关闭 GL 上下文。

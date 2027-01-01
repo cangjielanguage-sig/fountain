@@ -123,3 +123,14 @@ public func fv_watch_is_available() -> Int32 {
     return 0
     #endif
 }
+
+// 无障碍桥：watchOS 以内存记录对齐（由 Cangjie 侧维持语义快照，系统播报由宿主扩展）。
+@_cdecl("fv_watch_a11y_update")
+public func fv_watch_a11y_update(_ handle: UnsafeMutableRawPointer?, _ tree: UnsafePointer<CChar>?) {
+    _ = handle; _ = tree
+}
+
+@_cdecl("fv_watch_a11y_announce")
+public func fv_watch_a11y_announce(_ handle: UnsafeMutableRawPointer?, _ text: UnsafePointer<CChar>?) {
+    _ = handle; _ = text
+}

@@ -136,6 +136,8 @@ public interface PlatformIme <: ImeService {
 public interface PlatformAccessibility {
     func updateSemantics(nodes: Array<SemanticsNode>): Unit
     func announce(text: String): Unit
+    /** 该驱动是否已接入本机原生无障碍通知（false 时仅内存记录对齐）。 */
+    func supportsNativeAnnounce(): Bool
 }
 
 /** 各平台驱动共享的无障碍内存实现（语义快照计数与播报记录）。 */
@@ -143,6 +145,8 @@ public class AccessibilityMemory {
     public var lastNodes: Array<SemanticsNode> = Array<SemanticsNode>()
     public var announcements: ArrayList<String> = ArrayList<String>()
     public var updateCount: Int64 = 0
+    public var nativeAnnounceCount: Int64 = 0
+    public var nativeUpdateCount: Int64 = 0
 
     public init() {}
 
@@ -153,6 +157,14 @@ public class AccessibilityMemory {
 
     public func announce(text: String): Unit {
         this.announcements.add(text)
+    }
+
+    public func recordNativeUpdate(): Unit {
+        this.nativeUpdateCount += 1
+    }
+
+    public func recordNativeAnnounce(): Unit {
+        this.nativeAnnounceCount += 1
     }
 }
 
@@ -249,6 +261,10 @@ public class FakePlatformDriver <: PlatformDriver & PlatformClipboard & Platform
 
     public func announce(text: String): Unit {
         this.accessibilityMem.announce(text)
+    }
+
+    public func supportsNativeAnnounce(): Bool {
+        false
     }
 
     public func lastSemantics(): Array<SemanticsNode> {

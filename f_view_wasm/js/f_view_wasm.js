@@ -164,3 +164,66 @@ export function createClipboardHost() {
     },
   };
 }
+
+// 无障碍宿主桥：语义树写入隐藏 ARIA 容器，播报写入 aria-live 区域。
+// 与 Cangjie 侧 WasmHost.updateAccessibility/announceAccessibility 对应；
+// 浏览器导入函数可分别调用 bridge.update(treeText) 与 bridge.announce(text)。
+export function createAccessibilityBridge(container) {
+  const root = document.createElement("div");
+  root.setAttribute("role", "application");
+  root.style.position = "absolute";
+  root.style.width = "1px";
+  root.style.height = "1px";
+  root.style.overflow = "hidden";
+  root.style.clip = "rect(0 0 0 0)";
+  container.appendChild(root);
+  const live = document.createElement("div");
+  live.setAttribute("aria-live", "polite");
+  live.setAttribute("aria-atomic", "true");
+  live.style.position = "absolute";
+  live.style.width = "1px";
+  live.style.height = "1px";
+  live.style.overflow = "hidden";
+  live.style.clip = "rect(0 0 0 0)";
+  container.appendChild(live);
+  const known = new Map();
+  let treeText = "";
+  let lastAnnouncement = "";
+  function update(tree) {
+    treeText = tree || "";
+    const seen = new Set();
+    for (const line of treeText.split("\n")) {
+      if (!line) continue;
+      const [id, role, label, value, enabled, focused, coords] = line.split("|");
+      if (!id) continue;
+      seen.add(id);
+      let el = known.get(id);
+      if (!el) {
+        el = document.createElement("div");
+        known.set(id, el);
+        root.appendChild(el);
+      }
+      const ariaRole = role === "button" ? "button" : role === "text" ? "textbox" : role;
+      el.setAttribute("role", ariaRole);
+      el.setAttribute("aria-label", label || "");
+      if (value) el.setAttribute("aria-valuetext", value);
+      el.setAttribute("aria-disabled", enabled === "0" ? "true" : "false");
+      el.setAttribute("aria-focused", focused === "1" ? "true" : "false");
+      if (coords) el.setAttribute("data-bounds", coords);
+    }
+    for (const [id, el] of known) {
+      if (!seen.has(id)) { el.remove(); known.delete(id); }
+    }
+  }
+  function announce(text) {
+    lastAnnouncement = text || "";
+    live.textContent = lastAnnouncement;
+  }
+  return {
+    update,
+    announce,
+    tree() { return treeText; },
+    lastAnnouncement() { return lastAnnouncement; },
+    liveRegion() { return live; },
+  };
+}

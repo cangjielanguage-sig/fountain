@@ -9,7 +9,7 @@
 ## 范围与边界
 
 - **本期实现**：`Signal` / `Readable` / `Computed` / `Effect` / `Scope`、`batch` / `untracked` / `modify`、绑定与投影、`Constraints` / `UiEnv`（dpr / fontScale / 安全区 / 断点）、`Row` / `Column`（Flex）、`Stack`、`Grid`、`Spacer`、`AspectRatio`、主题 token 与 `ThemeScope`、`Modifier` 链与状态叠加、`glass` 玻璃材质、控件 `Text` / `Button` / `Canvas` / `ThemeScope` / `Listener`、`Keyed` / `ForEach`、保留式协调与键复用、build/layout/paint 脏帧、事件捕获→目标→冒泡、命中、焦点环与 Tab/Enter、语义树导出、`UiStats` / `UiLimits` / 诊断、headless `renderToBitmap`。
-- **本期不做**：平台窗口/事件循环/IME/文本编辑与选区/剪贴板（`f_view` 与阶段 4）、浮层 `Overlay` / `Modal`、动画与过渡、滚动视口与虚拟化列表、完整 CSS 样式表解析与 RTL、`@Widget` 宏与尾随 lambda 语法糖、平台无障碍桥接（只导出语义树）、命令式 UI 事务 / ref / query、不透明外部子树、GPU `Painter`（阶段 5.2）。
+- **首期之外的后续已补齐**：平台窗口/事件循环/IME/文本编辑与选区/剪贴板（`f_view`/`f_view_wasm`）、浮层与多浮层 zIndex、动画/过渡/Animated 多类型与弹簧、滚动视口与虚拟化列表、CSS 样式表解析与 RTL、`@Widget` 宏、GPU 批次编码/EGL+GLES3 硬件后端/WebGPU 编码、平台无障碍原生桥（CSS 仍为常用子集，Bidi/GSUB/竖排仍非完整规范，详见下方限制）。
 
 ## 依赖与安装
 
@@ -159,7 +159,7 @@ cd f_ui
 cjpm test
 ```
 
-共 106 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5、收尾细化 12、完整性扩展（输入滚动/浮层栈/直观拖拽/百分比椭圆圆角/Animated 多类型与弹簧/CSS/RTL/宏）12；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
+共 109 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5、收尾细化 12、完整性扩展（输入滚动/浮层栈/直观拖拽/百分比椭圆圆角/Animated 多类型与弹簧/CSS/RTL/宏）12、高级 CSS（@media/@supports/@layer/calc/选择器列表/HSL/继承）3；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
 
 ## 与后续模块的衔接
 
@@ -232,11 +232,12 @@ cjpm test
 - Animated 扩展：`AnimatedColor`、`AnimatedTransform`、`AnimatedSize` 与 `Animated(..., spring: Some(SpringSpec))`（半隐式欧拉 4ms 子步进）；新增 `ui-animated-frame-16ms` 基准。
 - CSS 与 RTL：`StyleSheet.parse(css)` 支持注释、规则集、逗号选择器、类型/类/ID/通配/后代与子组合器、`:hover/:focus/:active/:disabled`、`--var`/`var()`、`!important`，`modifierFor(tag,id,classes,flags)` 输出颜色/字体/边框/圆角/盒模型/尺寸/透明度/transform/z-index/transition 等 Modifier；`UiOptions.layoutDirection = LayoutDirection.Rtl` 镜像 Row 主轴、Column/Stack 水平对齐与文本 Start/End 对齐。
 - `@Widget` 宏：`fountain::f_ui.macros` 中 `@Widget` 为省略返回类型的函数注入 `: Widget` 与单表达式 `return`。
-- 竖排与复杂文本：`Modifier.verticalText()` 接入 `WritingMode.Vertical`（`f_font` 布局与 TextRunBuilder）；GSUB 连字/简化 Bidi 见 `f_font` README。
+- 竖排与复杂文本：`Modifier.verticalText()` 接入 `WritingMode.Vertical`（`f_font` 布局、`vhea/vmtx` 纵向度量与 TextRunBuilder 非 CJK 字形旋转）；GSUB 特性过滤/type1 单替换/type4 连字、UAX#9 显式嵌入与覆盖见 `f_font` README。
+- 高级 CSS：`@media`（width/height/orientation/prefers-color-scheme/prefers-reduced-motion）、`@supports`、`@layer` 层叠层、`calc()/min()/max()/clamp()`、属性选择器（含 `~= ^= $=`）、相邻/通用兄弟组合器（`+`/`~`）、`:not/:nth-child/:is/:where`、`rgb()/rgba()/hsl()`、`linear-gradient()`、`color`/`font` 继承、`StyleSheet.parseColor()` 与 `modifierFor(..., media: CssMedia, parent: Option<ResolvedStyle>)`；解析器修正了数学函数逗号切分、HSL 色相扇区 clamp 与 `:is()/逗号选择器` 顶层切分。
 
 ### 已知限制与后续工作
 
-- 浮层按 zIndex 稳定排序（无任意嵌套 z 上下文）；Tooltip 目标包装仅管理目标自身布局盒（内部子控件 hover 也经祖先路径触发）；CSS 解析为常用选择器/属性子集（未实现 `@media`/`calc()`/完整 CSS3 选择器/继承与级联层）。
-- 文本仍受 `f_font` 简化整形限制：GSUB 仅 lookupType 4 连字子集（不解析 script/feature 选择）、Bidi 为简化 L/UAX#9（强字符分 run，不含显式嵌入/隔离控制）、竖排仅水平字形的垂直堆叠（不旋转、不读 vmtx）；拖拽自动滚动为线性加速+指数惯性（无物理曲线），仅 ScrollView 支持横向滚动。
-- `Animated` 多类型只支持 `Float64`/`Color`/`TransformSpec`/双尺寸；弹簧仅支持标量模式，逐帧重建子控件。GPU 批次编码器产出保守包围盒四边形（非真实三角剖分/纹理图集），CPU 光栅器仍是唯一渲染后端；平台无障碍为统一内存语义记录/播报接口，未接各系统原生无障碍 API。
+- 浮层按 zIndex 稳定排序（无任意嵌套 z 上下文）；Tooltip 目标包装仅管理目标自身布局盒（内部子控件 hover 也经祖先路径触发）；CSS 解析覆盖上述常用子集，尚不含 `@keyframes`、`@font-face`、`:has()`、完整 CSS3 单位/布局与命令式样式注入。
+- 文本仍受 `f_font` 整形范围限制：GSUB 支持 FeatureList 特性标签过滤与 lookupType 1/4（不解析 ScriptList 语言系统选择、不支持 GPOS 定位）；Bidi 覆盖显式嵌入/覆盖/隔离栈、隐式级别与 L2 重排，不含完整 UAX#9 的中性/括号配对与弱类型边界规则；竖排读取 `vhea/vmtx` 并对非 CJK 字形旋转，不含竖排标点替代（`vert`）与横排标点转向；拖拽自动滚动为线性加速+指数惯性，仅 ScrollView 支持横向滚动。
+- `Animated` 多类型只支持 `Float64`/`Color`/`TransformSpec`/双尺寸；弹簧仅支持标量模式，逐帧重建子控件。GPU 已提供真实三角剖分编码、`GpuBatchRasterizer` 与 Linux/Android 的 EGL+OpenGL ES 3 硬件后端（`EglGlesRenderer`，WSL Mesa 实测）；非 Linux 目标回退 CPU 批次渲染并标记 `degraded`。平台无障碍原生桥已接 wasm DOM ARIA、Windows `NotifyWinEvent`、Linux X11 属性与 Apple 垫片（NSAccessibility/UIAccessibility，仅代码）；Android/Harmony 仍为内存对齐。
 - 平台服务验证边界见 `f_view`/`f_view_wasm` README：Linux 剪贴板为 X11 CLIPBOARD 选择协议；Windows 已实跑剪贴板与 IME 映射；wasm 仅原生测试 + cjcj 编译；Android 仅交叉编译与测试编译；Apple 仅代码与用例；HarmonyOS 未编过（缺 sysroot）。

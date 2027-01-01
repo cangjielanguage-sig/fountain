@@ -439,6 +439,8 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     let utf8Atom: UIntNative
     let targetsAtom: UIntNative
     let selPropAtom: UIntNative
+    let a11yTreeAtom: UIntNative
+    let a11yAnnounceAtom: UIntNative
     let origin: MonoTime = MonoTime.now()
     let lock: Mutex = Mutex()
     let queued = ArrayList<PlatformEvent>()
@@ -452,6 +454,7 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     var ownsClipboard: Bool = false
     var selDone: Bool = false
     var selResult: Option<Array<Byte>> = None
+    var nativeNotifyCount: Int64 = 0
 
     public init(options: NativeOptions) {
         this.options = options
@@ -529,6 +532,8 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         this.utf8Atom = utf8Atom
         this.targetsAtom = targetsAtom
         this.selPropAtom = selPropAtom
+        this.a11yTreeAtom = linuxInternAtom(dpy, "_FOUNTAIN_A11Y_TREE")
+        this.a11yAnnounceAtom = linuxInternAtom(dpy, "_FOUNTAIN_A11Y_ANNOUNCE")
         this.display = dpy
         this.windowId = win
         this.gc = gc
@@ -553,12 +558,90 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         }
     }
 
+    func setX11TextProperty(atom: UIntNative, text: String): Unit {
+        if (this.disposed) { return }
+        let bytes = text.toArray()
+        unsafe {
+            let h = acquireArrayRawData<Byte>(bytes)
+            if (bytes.size == 0) {
+                let empty = Array<Byte>(1, repeat: 0)
+                let eh = acquireArrayRawData<Byte>(empty)
+                XChangeProperty(this.display, this.windowId, atom, this.utf8Atom, 8, 0, eh.pointer, 0)
+                releaseArrayRawData(eh)
+            } else {
+                XChangeProperty(this.display, this.windowId, atom, this.utf8Atom, 8, 0, h.pointer, Int32(bytes.size))
+            }
+            releaseArrayRawData(h)
+            XFlush(this.display)
+        }
+        this.nativeNotifyCount += 1
+    }
+
     public func updateSemantics(nodes: Array<SemanticsNode>): Unit {
         this.accessibilityMem.updateSemantics(nodes)
+        this.accessibilityMem.recordNativeUpdate()
+        let sb = StringBuilder()
+        for (n in nodes) {
+            sb.append(n.id)
+            sb.append("|")
+            sb.append(n.role)
+            sb.append("|")
+            sb.append(n.label)
+            sb.append("|")
+            sb.append(n.value)
+            sb.append("|")
+            sb.append(if (n.enabled) { "1" } else { "0" })
+            sb.append("|")
+            sb.append(if (n.focused) { "1" } else { "0" })
+            sb.append("|")
+            sb.append("${n.bounds.x},${n.bounds.y},${n.bounds.width},${n.bounds.height}")
+            sb.append("\n")
+        }
+        this.setX11TextProperty(this.a11yTreeAtom, sb.toString())
     }
 
     public func announce(text: String): Unit {
         this.accessibilityMem.announce(text)
+        this.accessibilityMem.recordNativeAnnounce()
+        this.setX11TextProperty(this.a11yAnnounceAtom, text)
+    }
+
+    public func supportsNativeAnnounce(): Bool {
+        true
+    }
+
+    public func nativeNotifyCountValue(): Int64 {
+        this.nativeNotifyCount
+    }
+
+    public func readA11yProperty(atomName: String): String {
+        let atom = linuxInternAtom(this.display, atomName)
+        let actualType = LibC.malloc<UIntNative>(count: 1)
+        let actualFormat = LibC.malloc<Int32>(count: 1)
+        let nitems = LibC.malloc<UIntNative>(count: 1)
+        let bytesAfter = LibC.malloc<UIntNative>(count: 1)
+        let propOut = LibC.malloc<CPointer<Byte>>(count: 1)
+        var result = ""
+        unsafe {
+            let rc = XGetWindowProperty(this.display, this.windowId, atom, 0, IntNative(262144), 0, 0,
+                actualType, actualFormat, nitems, bytesAfter, propOut)
+            if (rc == 0 && nitems.read() > 0 && !propOut.read().isNull()) {
+                let data = propOut.read()
+                let n = Int64(nitems.read())
+                let out = Array<Byte>(n, repeat: 0)
+                for (i in 0..n) {
+                    out[i] = CPointer<Byte>(data + i).read()
+                }
+                result = String.fromUtf8(out)
+                let _ = XFree(data)
+            }
+            LibC.free<UIntNative>(actualType)
+            LibC.free<Int32>(actualFormat)
+            LibC.free<UIntNative>(nitems)
+            LibC.free<UIntNative>(bytesAfter)
+            LibC.free<CPointer<Byte>>(propOut)
+        }
+        result
     }
 
     public func accessibilityMemory(): AccessibilityMemory {

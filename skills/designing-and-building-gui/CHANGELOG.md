@@ -1,5 +1,14 @@
 # designing-and-building-gui 版本历史
 
+## v1.9.0（2027-01-01）
+
+### 原生补齐：CSS 引擎扩展、复杂文本、EGL/GLES3 与 WebGPU、平台无障碍原生桥
+
+- `references/fountain-gui.md`：新增「原生补齐（add-gui-native-completion）」章节：CSS `@media/@supports/@layer/calc/选择器列表/HSL/继承` 与三处解析器修复；f_font GSUB FeatureList/type1+type4、UAX#9 显式嵌入/覆盖 Bidi、`vhea/vmtx` 与竖排旋转；f_gfx 真实三角化批次、`GpuBatchRasterizer`、`EglGlesRenderer`（EGL+GLES3，WSL Mesa 实测）与 `WebGpuEncoder`/WebGPU JS 绑定；平台无障碍原生桥（wasm DOM ARIA、Windows `NotifyWinEvent`、Linux X11 属性、Apple 垫片）；`SessionOptions.preferGpu`；测试增至 f_ui 109、f_font 30、f_gfx 52、f_view_core 21、f_view Linux 11/Windows 9、f_view_wasm 5。保留边界：CSS 非全集、Bidi/GSUB 非完整规范、无 Vulkan/Metal/D3D、Linux 为 X11 属性而非 AT-SPI、Apple 仅代码、HarmonyOS 缺 sysroot。
+- `SKILL.md`：版本号同步 1.9.0。
+- 验证：WSL 本机 `f_ui` 109/109、`f_font` 30/30、`f_gfx` 52/52、`f_view_core` 21/21、`f_view` Linux 11/11；Windows 9/9；`f_view_wasm` 5/5；Android 构建与测试编译通过、wasm cjcj 构建成功；`quick_validate.py`/`release_engine.py` 通过。
+
+
 ## v1.8.0（2027-01-01）
 
 ### 完整性扩展：输入视口、浮层栈、拖拽惯性、圆角、多类型 Animated、复杂文本、CSS/RTL/宏/无障碍/GPU 编码

@@ -76,10 +76,35 @@ public class WasmPlatformDriver <: PlatformDriver & PlatformClipboard & Platform
 
     public func updateSemantics(nodes: Array<SemanticsNode>): Unit {
         this.accessibilityMem.updateSemantics(nodes)
+        this.accessibilityMem.recordNativeUpdate()
+        let sb = StringBuilder()
+        for (n in nodes) {
+            sb.append(n.id)
+            sb.append("|")
+            sb.append(n.role)
+            sb.append("|")
+            sb.append(n.label)
+            sb.append("|")
+            sb.append(n.value)
+            sb.append("|")
+            sb.append(if (n.enabled) { "1" } else { "0" })
+            sb.append("|")
+            sb.append(if (n.focused) { "1" } else { "0" })
+            sb.append("|")
+            sb.append("${n.bounds.x},${n.bounds.y},${n.bounds.width},${n.bounds.height}")
+            sb.append("\n")
+        }
+        this.host.updateAccessibility(sb.toString())
     }
 
     public func announce(text: String): Unit {
         this.accessibilityMem.announce(text)
+        this.accessibilityMem.recordNativeAnnounce()
+        this.host.announceAccessibility(text)
+    }
+
+    public func supportsNativeAnnounce(): Bool {
+        true
     }
 
     public func accessibilityMemory(): AccessibilityMemory {

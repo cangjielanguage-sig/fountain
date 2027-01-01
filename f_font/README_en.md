@@ -11,7 +11,7 @@ Pure Cangjie, no C/C++; depends only on the Cangjie standard library and `f_gfx`
 - **Performance first**: tables are parsed lazily, outlines and bitmaps are cached under byte limits; rasterization uses analytic coverage anti-aliasing; all benchmarks assert budgets under `-O2`, single-threaded, headless.
 - **Cangjie native**: no C/C++ bindings, no platform branches; the platform layer injects font bytes (`std.fs` is not used by this module).
 - **Supported in this phase**: TrueType `glyf` simple/composite glyphs, `cmap` formats 4 and 12, `hmtx`, `hhea`/`head`/`maxp`, optional `kern` (format 0), optional `OS/2`; per-codepoint mapping, same-font `kern` adjustments, `letterSpacing`, `lineHeight`; Latin/CJK greedy line breaking with simplified kinsoku; analytic-coverage glyph rasterization (non-zero winding, 1/4 px size quantization); `f_gfx` text-run assembly.
-- **Not supported**: CFF/CFF2/OTF, `.ttc`, WOFF/WOFF2, variable fonts, hinting, bitmap/color glyphs; complex script shaping (Arabic/Indic), GSUB/GPOS ligatures and positioning, bidi, vertical writing, combining-mark normalization; alignment, ellipsis truncation, inline rich text (`f_ui`); automatic family-name parsing from the `name` table (callers supply metadata); font discovery and system font scanning (`f_view` / application).
+- **Not supported**: CFF/CFF2/OTF, `.ttc`, WOFF/WOFF2, variable fonts, hinting, bitmap/color glyphs; full complex script shaping (Arabic/Indic), GPOS positioning, full UAX#9 bidi, vertical punctuation alternates, combining-mark normalization; alignment, ellipsis truncation, inline rich text (`f_ui`); automatic family-name parsing from the `name` table (callers supply metadata); font discovery and system font scanning (`f_view` / application). A GSUB type-1/type-4 feature subset, explicit-embedding bidi and `vhea/vmtx` vertical layout are supported; see the complex-text section for limits.
 
 ## Dependency and installation
 
@@ -163,7 +163,7 @@ cd f_font
 cjpm test
 ```
 
-27 test cases (`fountain::f_font`): parse and error mapping, `cmap` 4/12 and subtable priority, metrics/`hmtx` tail reuse/`kern`/`OS/2`, simple and composite outlines, limits, registry weight/slant selection, fallback chains and missing glyphs, shaping and kerning, style validation, break opportunities, CJK kinsoku, greedy wrap and hard breaks, explicit newlines and whitespace, geometry and determinism, replaceable shaper, coverage and holes, cache limits and eviction, run assembly, `f_gfx` integration rendering, engine stats and diagnostics toggle, benchmarks, GSUB type-4 ligatures, simplified Bidi visual reordering and vertical `WritingMode.Vertical` layout/glyph placement.
+30 test cases (`fountain::f_font`): parse and error mapping, `cmap` 4/12 and subtable priority, metrics/`hmtx` tail reuse/`kern`/`OS/2`, simple and composite outlines, limits, registry weight/slant selection, fallback chains and missing glyphs, shaping and kerning, style validation, break opportunities, CJK kinsoku, greedy wrap and hard breaks, explicit newlines and whitespace, geometry and determinism, replaceable shaper, coverage and holes, cache limits and eviction, run assembly, `f_gfx` integration rendering, engine stats and diagnostics toggle, benchmarks, GSUB feature filtering and type-1 single substitution, UAX#9 explicit-embedding/override Bidi, and `vhea/vmtx` vertical metrics with glyph rotation.
 
 Tests use an in-tree synthetic TrueType builder (`src/FontBuilder_test.cj`); no external font binaries and no network.
 

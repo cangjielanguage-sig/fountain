@@ -24,6 +24,8 @@ foreign func fview_js_now_ms(): Int64
 foreign func fview_js_load_font(familyPtr: CPointer<Byte>, familyLen: Int64): CPointer<Byte>
 foreign func fview_js_clip_read(): CPointer<Byte>
 foreign func fview_js_clip_write(ptr: CPointer<Byte>, len: Int64): Int32
+foreign func fview_js_a11y_update(ptr: CPointer<Byte>, len: Int64): Unit
+foreign func fview_js_a11y_announce(ptr: CPointer<Byte>, len: Int64): Unit
 
 /** 浏览器 JS 宿主：把 WasmHost 能力桥接到 JS 导入函数。 */
 public class JsWasmHost <: WasmHost {
@@ -59,6 +61,24 @@ public class JsWasmHost <: WasmHost {
             let ok = fview_js_clip_write(h.pointer, Int64(bytes.size)) != 0
             releaseArrayRawData(h)
             ok
+        }
+    }
+
+    public func updateAccessibility(tree: String): Unit {
+        let bytes = tree.toArray()
+        unsafe {
+            let h = acquireArrayRawData<Byte>(bytes)
+            fview_js_a11y_update(h.pointer, Int64(bytes.size))
+            releaseArrayRawData(h)
+        }
+    }
+
+    public func announceAccessibility(text: String): Unit {
+        let bytes = text.toArray()
+        unsafe {
+            let h = acquireArrayRawData<Byte>(bytes)
+            fview_js_a11y_announce(h.pointer, Int64(bytes.size))
+            releaseArrayRawData(h)
         }
     }
 }

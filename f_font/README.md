@@ -11,7 +11,7 @@
 - **性能第一优先**：解析按需、字形轮廓/位图均有缓存与字节上限；栅格化用解析覆盖率抗锯齿；所有基准在 `-O2` 单线程 headless 下断言预算。
 - **仓颉原生**：无 C/C++ 绑定、无平台分支；字体文件读取由平台端注入字节（`std.fs` 不进入本模块）。
 - **本期支持**：TrueType `glyf` 简单/复合字形、`cmap` 格式 4 与 12、`hmtx`、`hhea`/`head`/`maxp`、可选 `kern`（格式 0）、可选 `OS/2`；逐码点映射、同字体 `kern` 字距、`letterSpacing`、`lineHeight`；拉丁/CJK 贪心断行与简化禁则；字形覆盖率栅格化（非零环绕、1/4 像素尺寸量化）；`f_gfx` 文本行组装。
-- **明确不做**：CFF/CFF2/OTF、`.ttc`、WOFF/WOFF2、变量字体、hinting、位图/彩色字形；复杂文字整形（阿拉伯/印度等）、GSUB/GPOS 连字与定位、Bidi、竖排、组合字符归一化；对齐、省略号截断、行内富文本（属 `f_ui`）；`name` 表族名自动解析（由调用方登记元数据）；字体发现与系统字体扫描（属 `f_view` / 应用）。
+- **明确不做**：CFF/CFF2/OTF、`.ttc`、WOFF/WOFF2、变量字体、hinting、位图/彩色字形；完整复杂文字整形（阿拉伯/印度等）、GPOS 定位、完整 UAX#9 Bidi、竖排标点替代与组合字符归一化；对齐、省略号截断、行内富文本（属 `f_ui`）；`name` 表族名自动解析（由调用方登记元数据）；字体发现与系统字体扫描（属 `f_view` / 应用）。GSUB type1/type4 特性子集、显式嵌入 Bidi 与 `vhea/vmtx` 竖排已支持，边界见下方「复杂文字与竖排」。
 
 ## 依赖与安装
 
@@ -163,7 +163,7 @@ cd f_font
 cjpm test
 ```
 
-共 27 个用例（`fountain::f_font`）：解析与错误映射、`cmap` 4/12 与双子表优先级、度量/`hmtx` 尾部复用/`kern`/`OS/2`、简单/复合（偏移/缩放/2×2）轮廓、安全上限、注册与字重/斜体选择、回退链与缺失字形、整形与字距、样式校验、断行机会、CJK 禁则、贪心与硬断、显式换行与空白、几何与确定性、可替换整形器、覆盖率与孔洞、缓存上限与淘汰、文本行组装、`f_gfx` 集成渲染、引擎统计与诊断开关、基准，以及 GSUB 连字、简化 Bidi 视觉重排与 `WritingMode.Vertical` 竖排布局/字形位置。
+共 30 个用例（`fountain::f_font`）：解析与错误映射、`cmap` 4/12 与双子表优先级、度量/`hmtx` 尾部复用/`kern`/`OS/2`、简单/复合（偏移/缩放/2×2）轮廓、安全上限、注册与字重/斜体选择、回退链与缺失字形、整形与字距、样式校验、断行机会、CJK 禁则、贪心与硬断、显式换行与空白、几何与确定性、可替换整形器、覆盖率与孔洞、缓存上限与淘汰、文本行组装、`f_gfx` 集成渲染、引擎统计与诊断开关、基准、GSUB 特性过滤与 type1 单替换、UAX#9 显式嵌入/覆盖 Bidi、`vhea/vmtx` 纵向度量与竖排字形旋转。
 
 测试使用内置合成 TrueType 构造器（`src/FontBuilder_test.cj`），不提交外部字体二进制、不依赖网络。
 
@@ -176,7 +176,7 @@ cjpm test
 
 ## 复杂文本扩展（add-gui-completeness）
 
-- `TrueTypeFont` 解析可选 `GSUB` lookupType 4（format 1，coverage 1/2），提供 `ligatureGlyph(first, components)` 与 `ligatureMaxComponents()`；`BasicShaper` 做最长匹配合并连字 glyph（cluster 取首 rune、advance 取连字 glyph；不解析 script/feature 选择）。
-- `TextLayout` 输出简化 Bidi 视觉顺序：按 R/L 强字符分 run，RTL run 反转 glyph 顺序，RTL 基础段落反转 run 顺序；`ParagraphLayout.baseRtl` 记录基础方向。
-- `WritingMode.Vertical`：`TextStyle.writingMode`、`ParagraphLayout.writingMode`；每段为一列、字沿 y 堆叠、列从右向左，`TextRunBuilder.build` 输出纵向 glyph 坐标；`f_ui` 通过 `Modifier.verticalText()` 接入。
-- 限制：无完整 UAX#9 嵌入/隔离控制、无 GSUB script/feature 选择、竖排不旋转且不读 `vmtx`。
+- `TrueTypeFont` 解析可选 `GSUB` ScriptList/FeatureList/LookupList：只启用 `liga/rlig/calt/dlig/ccmp/clig` 等特性引用的 lookup，支持 lookupType 1（format 1 单替换）与 type 4（format 1 连字，coverage 1/2）；提供 `singleSubstitution(glyphId)`、`ligatureGlyph(first, components)` 与 `ligatureMaxComponents()`；`BasicShaper` 先做单替换再做最长匹配连字（cluster 取首 rune、advance 取连字 glyph）。
+- `TextLayout` 按 UAX#9 核心规则处理显式嵌入/覆盖（LRE/RLE/LRO/RLO 与 PDF/LRI/RLI/FSI/PDI 栈）、L/R/EN/中性方向、隐式级别 I1/I2 与 L2 按级别反转；`ParagraphLayout.baseRtl` 记录基础方向；不含完整括号配对与全部弱类型规则。
+- `WritingMode.Vertical`：`TextStyle.writingMode`、`ParagraphLayout.writingMode`；每段为一列、按 `vhea/vmtx` 纵向 advance 沿 y 堆叠（无表回退字号）、列从右向左；`TextRunBuilder.build` 对非 CJK 字形旋转 90° 后输出纵向 glyph 坐标；`f_ui` 通过 `Modifier.verticalText()` 接入。
+- 限制：GSUB 不解析 ScriptList 语言系统选择、不支持 GPOS；Bidi 不含完整 UAX#9 括号/弱类型边界；竖排不含 `vert` 标点替代。

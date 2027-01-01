@@ -194,3 +194,23 @@ uint8_t* fv_macos_clipboard_read(int* outLen) {
 }
 
 void fv_macos_clipboard_free(void* ptr) { if (ptr) free(ptr); }
+
+// 无障碍原生桥：把语义树摘要设置到视图并投递 NSAccessibility 通知；播报使用系统公告通知。
+void fv_macos_a11y_update(void* handle, const char* tree) {
+    if (!handle) return;
+    FViewMacHost* host = (__bridge FViewMacHost*)handle;
+    NSString* summary = [NSString stringWithUTF8String:(tree ? tree : "")];
+    host.view.accessibilityLabel = summary;
+    NSAccessibilityPostNotification(host.view, NSAccessibilityValueChangedNotification);
+}
+
+void fv_macos_a11y_announce(void* handle, const char* text) {
+    if (!handle) return;
+    FViewMacHost* host = (__bridge FViewMacHost*)handle;
+    NSString* msg = [NSString stringWithUTF8String:(text ? text : "")];
+    NSDictionary* info = @{
+        NSAccessibilityAnnouncementKey: msg,
+        NSAccessibilityPriorityKey: @(NSAccessibilityPriorityHigh)
+    };
+    NSAccessibilityPostNotificationWithUserInfo(host.view, NSAccessibilityAnnouncementRequestedNotification, info);
+}

@@ -17,7 +17,7 @@ package fountain::f_view_wasm
 
 import std.unittest.*
 import std.unittest.testmacro.*
-import fountain::f_gfx.geom.Vp
+import fountain::f_gfx.geom.{Rect, Vp}
 import fountain::f_font.engine.TextEngine
 import fountain::f_ui.layout.*
 import fountain::f_ui.style.Modifier
@@ -25,6 +25,7 @@ import fountain::f_ui.widgets.*
 import fountain::f_ui.reactive.Signal
 import fountain::f_view_core.events.*
 import fountain::f_view_core.platform.*
+import fountain::f_ui.runtime.SemanticsNode
 import fountain::f_view_core.session.*
 
 @Test
@@ -176,5 +177,25 @@ public class WasmServicesTest {
         @Assert(value.value == "你好")
         session.dispose()
         @Assert(driver.imeStopCount() == 1)
+    }
+}
+
+@Test
+public class WasmAccessibilityTest {
+    @TestCase
+    public func wasmDomAriaBridge(): Unit {
+        let host = MemoryWasmHost()
+        let driver = WasmPlatformDriver(host, options: WasmDriverOptions(widthPx: 300, heightPx: 120))
+        let info = driver.describe()
+        @Assert(info.supportsAccessibility && driver.supportsNativeAnnounce())
+        let node = SemanticsNode("n1", "button", "Run", "", true, false,
+            Rect(1.0, 2.0, 30.0, 12.0))
+        driver.updateSemantics([node])
+        @Assert(host.accessibilityUpdateCount() == 1)
+        let tree = host.accessibilityTree()
+        @Assert(tree.contains("n1|button|Run|") && tree.contains("1.000000,2.000000,30.000000,12.000000"))
+        driver.announce("已点击")
+        @Assert(host.accessibilityAnnouncements().size == 1 && host.accessibilityAnnouncements()[0] == "已点击")
+        @Assert(driver.accessibilityMemory().nativeAnnounceCount == 1)
     }
 }

@@ -177,3 +177,17 @@ uint8_t* fv_ios_clipboard_read(int* outLen) {
 }
 
 void fv_ios_clipboard_free(void* ptr) { if (ptr) free(ptr); }
+
+// 无障碍原生桥：设置视图无障碍标签并投递 UIAccessibility 版面/播报通知。
+void fv_ios_a11y_update(void* handle, const char* tree) {
+    if (!handle) return;
+    FViewIosHost* host = (__bridge FViewIosHost*)handle;
+    host.view.accessibilityLabel = [NSString stringWithUTF8String:(tree ? tree : "")];
+    UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, nil);
+}
+
+void fv_ios_a11y_announce(void* handle, const char* text) {
+    if (!handle) return;
+    NSString* msg = [NSString stringWithUTF8String:(text ? text : "")];
+    UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, msg);
+}

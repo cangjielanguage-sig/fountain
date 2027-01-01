@@ -201,10 +201,11 @@ cd f_gfx
 cjpm test
 ```
 
-共 50 个用例：`base` 7、`geom` 8、`shapes` 6、`raster` 11、`scene3d` 6、`png` 6、`bench` 4。
+共 52 个用例：`base` 7、`geom` 8、`shapes` 6、`raster` 11、`scene3d` 6、`png` 6、`bench` 4、GPU（WebGPU 编码与 EGL/GLES 硬件后端）2。
 
 
 ## GPU 批次编码（add-gui-completeness）
 
-- `GpuCommandEncoder.encode(scene)` 将 `DrawScene` 转为 `GpuEncodedScene`：按命令生成 `GpuDrawBatch(kind, vertices, indices, texture, bounds, opacity)`（每个可见几何为 4 顶点/6 索引四边形），并统计 rects/roundedRects/paths/images/texts/shadows/layers 与总顶点/索引数；`DrawEffectGroup`/`TransformGroup` 递归编码子命令并累计图层/包围盒，空场景返回 0 批。
-- CPU `CpuRasterizer` 继续实现 `Painter`，GPU 编码层为后续硬件后端提供统一上传输入（当前几何为保守包围盒近似）。
+- `GpuCommandEncoder.encode(scene)` 将 `DrawScene` 转为 `GpuEncodedScene`：矩形/圆角（16 段扇形）/填充路径（耳切三角化）/描边（逐段四边形）/图片/文本四边形生成真实三角批次，携带裁剪与透明度，递归处理 `DrawEffectGroup`/`TransformGroup`，空场景返回 0 批。
+- 后端：`CpuRasterizer` 为默认 CPU 后端；`GpuBatchRasterizer` 消费三角批次（裁剪/纹理/透明度）；`EglGlesRenderer`（Linux/Android，可经 `SessionOptions.preferGpu` 启用）用 `dlopen` 绑定 `libEGL` + `libGLESv2`，创建离屏 EGL 上下文与 FBO、编译 GLSL ES 300 着色器、上传 VBO/EBO/纹理、绘制并回读 RGBA（WSL Mesa 实测与 CPU 像素一致）；其它平台保留同名 API 并回退 CPU 批次渲染且标记 `degraded`；无 Vulkan/Metal/D3D 原生后端。
+- WebGPU：`WebGpuEncoder.encode(scene)` 输出 `WebGpuFrame`（WGSL 顶点/片元着色器 + 每批次 `WebGpuUpload`：交错 Float32 顶点/uint32 索引/纹理/裁剪/包围盒），配合 `f_view_wasm/js/webgpu_backend.js` 绑定浏览器 `navigator.gpu` 管线（未在浏览器实测）。

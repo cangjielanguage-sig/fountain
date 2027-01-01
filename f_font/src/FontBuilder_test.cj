@@ -153,6 +153,7 @@ class TtfFontBuilder {
     var longLoca: Bool = true
     var hMetricsCount: Int64 = -1
     var gsubTable: Array<Byte> = Array<Byte>()
+    let verticalAdvances = ArrayList<Int64>()
 
     init() {}
 
@@ -166,6 +167,14 @@ class TtfFontBuilder {
             this.advances.add(500)
         }
         this.advances[glyphId] = width
+        this
+    }
+
+    func verticalAdvance(glyphId: Int64, height: Int64): TtfFontBuilder {
+        while (this.verticalAdvances.size <= glyphId) {
+            this.verticalAdvances.add(500)
+        }
+        this.verticalAdvances[glyphId] = height
         this
     }
 
@@ -258,6 +267,33 @@ class TtfFontBuilder {
         if (this.gsubTable.size > 0) {
             tables.add("GSUB")
             tableData.add(this.gsubTable)
+        }
+        if (this.verticalAdvances.size > 0) {
+            let vh = ByteWriter()
+            vh.u32(0x00010000)
+            vh.i16(this.ascender)
+            vh.i16(this.descender)
+            vh.i16(this.lineGap)
+            vh.u16(1200)
+            vh.i16(0)
+            vh.i16(0)
+            vh.i16(0)
+            vh.i16(1)
+            vh.i16(0)
+            vh.i16(0)
+            vh.zeros(8)
+            vh.i16(0)
+            vh.u16(numGlyphs)
+            let vm = ByteWriter()
+            for (g in 0..numGlyphs) {
+                let adv = if (g < this.verticalAdvances.size) { this.verticalAdvances[g] } else { 500 }
+                vm.u16(adv)
+                vm.i16(0)
+            }
+            tables.add("vhea")
+            tableData.add(vh.toArray())
+            tables.add("vmtx")
+            tableData.add(vm.toArray())
         }
         let numTables = tables.size
         let headerSize = 12 + numTables * 16

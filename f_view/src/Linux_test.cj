@@ -31,13 +31,16 @@ import fountain::f_gfx.base.Bitmap
 import fountain::f_view_core.platform.*
 
 @When[os == "Linux" && env == "gnu"]
+import fountain::f_ui.runtime.SemanticsNode
+
+@When[os == "Linux" && env == "gnu"]
 import fountain::f_view_core.events.*
 
 @When[os == "Linux" && env == "gnu"]
 import fountain::f_font.engine.TextEngine
 
 @When[os == "Linux" && env == "gnu"]
-import fountain::f_gfx.geom.Vp
+import fountain::f_gfx.geom.{Rect, Vp}
 
 @When[os == "Linux" && env == "gnu"]
 import fountain::f_ui.style.Modifier
@@ -277,5 +280,30 @@ public class LinuxClipboardProtocolTest {
         @Assert(got.getOrThrow() == "跨应用 X11 剪贴板")
         a.dispose()
         b.dispose()
+    }
+}
+
+@When[os == "Linux" && env == "gnu"]
+@Test
+public class LinuxAccessibilityTest {
+    @TestCase
+    public func linuxX11AccessibilityProperties(): Unit {
+        if (!NativePlatformDriver.isAvailable()) {
+            println("SKIP linuxX11AccessibilityProperties: DISPLAY 不可用")
+            return
+        }
+        let driver = NativePlatformDriver(NativeOptions(title: "f_view-linux-a11y", widthPx: 240, heightPx: 120))
+        @Assert(driver.describe().supportsAccessibility && driver.supportsNativeAnnounce())
+        let node = SemanticsNode("n1", "button", "确认", "", true, false,
+            Rect(4.0, 6.0, 40.0, 20.0))
+        driver.updateSemantics([node])
+        @Assert(driver.nativeNotifyCountValue() == 1)
+        let tree = driver.readA11yProperty("_FOUNTAIN_A11Y_TREE")
+        @Assert(tree.contains("n1|button|确认|") && tree.contains("4.000000,6.000000,40.000000,20.000000"))
+        driver.announce("已确认")
+        @Assert(driver.nativeNotifyCountValue() == 2)
+        @Assert(driver.readA11yProperty("_FOUNTAIN_A11Y_ANNOUNCE") == "已确认")
+        @Assert(driver.accessibilityMemory().nativeAnnounceCount == 1)
+        driver.dispose()
     }
 }

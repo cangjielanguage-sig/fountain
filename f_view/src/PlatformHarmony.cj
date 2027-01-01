@@ -224,6 +224,10 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         this.accessibilityMem.announce(text)
     }
 
+    public func supportsNativeAnnounce(): Bool {
+        false
+    }
+
     public func accessibilityMemory(): AccessibilityMemory {
         this.accessibilityMem
     }

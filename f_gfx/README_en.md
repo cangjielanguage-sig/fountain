@@ -182,7 +182,7 @@ cjpm test --filter "GfxBenchTest" --show-all-output
 
 - No window system, input events, focus or layout (`f_view` and platform modules).
 - No font loading/rasterization or text shaping (`f_font`).
-- No SVG parsing (`f_svg`) and no GPU backend (phase 5.2).
+- No SVG parsing (`f_svg`). The GPU path covers OpenGL ES 3 via EGL on Linux/Android and WebGPU/WGSL encoding for wasm; Windows/macOS/iOS/watchOS still use the CPU fallback and there is no native Vulkan/Metal/D3D backend.
 - No 3D OIT, shadow maps or ray tracing; translucency uses sorted approximation.
 - CPU glass has no refraction or dynamic highlight, only the interface and degradation contract.
 
@@ -201,4 +201,4 @@ cd f_gfx
 cjpm test
 ```
 
-50 test cases: `base` 7, `geom` 8, `shapes` 6, `raster` 11, `scene3d` 6, `png` 6, `bench` 4. Includes `GpuCommandEncoder` batch encoding (vertices/indices/texture refs/stats, recursive groups, empty scene) alongside CPU `CpuRasterizer`.
+52 test cases: `base` 7, `geom` 8, `shapes` 6, `raster` 11, `scene3d` 6, `png` 6, `bench` 4, GPU (WebGPU encoding and EGL/GLES hardware backend) 2. Includes `GpuCommandEncoder` true triangulation (fan/ear-clipping/stroke quads) with clipping/opacity and recursion, `GpuBatchRasterizer`, `EglGlesRenderer` real EGL + OpenGL ES 3 rendering (WSL Mesa verified against CPU), and `WebGpuEncoder` WGSL/buffer output.

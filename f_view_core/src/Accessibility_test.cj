@@ -34,6 +34,7 @@ public class AccessibilityCoreTest {
             Column([Button(label.value, modifier: Modifier.empty().size(Vp(80.0), Vp(30.0)))])
         }, driver)
         @Assert(driver.describe().supportsAccessibility)
+        @Assert(!driver.supportsNativeAnnounce())
         @Assert(session.accessibilityService().isSome())
         session.frame()
         let updates1 = driver.accessibilityUpdates()

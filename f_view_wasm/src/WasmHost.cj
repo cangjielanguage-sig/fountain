@@ -40,6 +40,10 @@ public interface WasmHost {
     func loadFont(family: String): Option<Array<Byte>>
     func readClipboardBytes(): Option<Array<Byte>>
     func writeClipboardBytes(bytes: Array<Byte>): Bool
+    /** 把语义树（每行 id|role|label|value|enabled|focused|x,y,w,h）同步为宿主 ARIA 树。 */
+    func updateAccessibility(tree: String): Unit
+    /** 通过宿主 aria-live 区播报。 */
+    func announceAccessibility(text: String): Unit
 }
 
 /** 内存宿主替身：记录呈现帧/唤醒/字体，可控时钟。 */
@@ -49,6 +53,9 @@ public class MemoryWasmHost <: WasmHost {
     var clipBytes: Option<Array<Byte>> = None
     var wakes: Int64 = 0
     var clock: Int64 = 0
+    var a11yTree: String = ""
+    var a11yAnnouncements: ArrayList<String> = ArrayList<String>()
+    var a11yUpdates: Int64 = 0
 
     public init() {}
 
@@ -86,6 +93,27 @@ public class MemoryWasmHost <: WasmHost {
 
     public func clipboardData(): Option<Array<Byte>> {
         this.readClipboardBytes()
+    }
+
+    public func updateAccessibility(tree: String): Unit {
+        this.a11yTree = tree
+        this.a11yUpdates += 1
+    }
+
+    public func announceAccessibility(text: String): Unit {
+        this.a11yAnnouncements.add(text)
+    }
+
+    public func accessibilityTree(): String {
+        this.a11yTree
+    }
+
+    public func accessibilityAnnouncements(): Array<String> {
+        this.a11yAnnouncements.toArray()
+    }
+
+    public func accessibilityUpdateCount(): Int64 {
+        this.a11yUpdates
     }
 
     public func setNow(ms: Int64): Unit {

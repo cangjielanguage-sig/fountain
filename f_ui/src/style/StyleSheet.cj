@@ -153,6 +153,11 @@ public class StyleSheet {
 
     public func ruleCount(): Int64 { this.rules.size }
 
+    /** 解析单个 CSS 颜色值（供样式表外复用与测试）。 */
+    public static func parseColor(text: String): Color {
+        cssColorValue(text)
+    }
+
     public func variable(name: String): Option<String> { this.variables.get(name) }
 
     public func modifierFor(tag: String, id: String, classes: String,
@@ -323,7 +328,7 @@ func parseRules(css: String, start: Int64, end: Int64, media: String, layer: Str
         if (selectorText == "" || selectorText.startsWith('@')) { continue }
         let body = if (bodyEnd > bodyStart) { css[bodyStart..bodyEnd] } else { "" }
         let decls = parseCssDeclarations(body)
-        for (rawSel in selectorText.split(',')) {
+        for (rawSel in cssSplitTopLevelCommas(selectorText)) {
             let sel = rawSel.trimAscii()
             if (sel == "") { continue }
             if (sel == ":root" || sel == "html") {
@@ -340,6 +345,27 @@ func parseRules(css: String, start: Int64, end: Int64, media: String, layer: Str
         }
         orderRef[0] += 1
     }
+}
+
+
+func cssSplitTopLevelCommas(text: String): Array<String> {
+    let out = ArrayList<String>()
+    var paren: Int64 = 0
+    var bracket: Int64 = 0
+    var start: Int64 = 0
+    for (i in 0..text.size) {
+        let v = Int64(text[i])
+        if (v == 40) { paren += 1 }
+        else if (v == 41 && paren > 0) { paren -= 1 }
+        else if (v == 91) { bracket += 1 }
+        else if (v == 93 && bracket > 0) { bracket -= 1 }
+        else if (v == 44 && paren == 0 && bracket == 0) {
+            out.add(text[start..i])
+            start = i + 1
+        }
+    }
+    out.add(text[start..text.size])
+    out.toArray()
 }
 
 func parseCssDeclarations(body: String): Array<CssDecl> {
@@ -776,15 +802,15 @@ func cssMathTokens(s: String): Array<String> {
         let c = s[i]
         let v = Int64(c)
         if (isCssSpace(c)) { i += 1; continue }
-        if (v == 43 || v == 45 || v == 42 || v == 47 || v == 40 || v == 41) {
-            out.add("$c")
+        if (v == 43 || v == 45 || v == 42 || v == 47 || v == 40 || v == 41 || v == 44) {
+            out.add(String.fromUtf8([UInt8(v)]))
             i += 1
             continue
         }
         let st = i
         while (i < n) {
             let cv = Int64(s[i])
-            if (isCssSpace(s[i]) || cv == 43 || cv == 45 || cv == 42 || cv == 47 || cv == 40 || cv == 41) { break }
+            if (isCssSpace(s[i]) || cv == 43 || cv == 45 || cv == 42 || cv == 47 || cv == 40 || cv == 41 || cv == 44) { break }
             i += 1
         }
         out.add(s[st..i])
@@ -897,7 +923,8 @@ func cssColorValue(text: String): Color {
             let s = cssUnitValue(parts[1].trimAscii()) / 100.0
             let l = cssUnitValue(parts[2].trimAscii()) / 100.0
             let a = if (parts.size >= 4) { cssUnitValue(parts[3].trimAscii()) } else { 1.0 }
-            let rr = clamp01(h * 6.0)
+            let hue = h - floor(h)
+            let rr = hue * 6.0
             let c = (1.0 - abs(2.0 * l - 1.0)) * s
             let mod2 = rr - floor(rr / 2.0) * 2.0
             let x = c * (1.0 - abs(mod2 - 1.0))

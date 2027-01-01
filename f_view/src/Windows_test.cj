@@ -34,7 +34,7 @@ import fountain::f_font.engine.TextEngine
 import fountain::f_gfx.base.Bitmap
 
 @When[os == "Windows"]
-import fountain::f_gfx.geom.Vp
+import fountain::f_gfx.geom.{Rect, Vp}
 
 @When[os == "Windows"]
 import fountain::f_ui.style.Modifier
@@ -47,6 +47,9 @@ import fountain::f_view_core.events.*
 
 @When[os == "Windows"]
 import fountain::f_view_core.platform.*
+
+@When[os == "Windows"]
+import fountain::f_ui.runtime.SemanticsNode
 
 @When[os == "Windows"]
 import fountain::f_view_core.session.*
@@ -246,6 +249,30 @@ public class WindowsServicesTest {
         session.frame()
         @Assert(ClipboardText.readText(driver).getOrThrow() == "你好clip")
         session.dispose()
+        driver.dispose()
+    }
+}
+
+@When[os == "Windows"]
+@Test
+public class WindowsAccessibilityTest {
+    @TestCase
+    public func win32NotifyWinEventBridge(): Unit {
+        if (!NativePlatformDriver.isAvailable()) {
+            println("SKIP win32NotifyWinEventBridge")
+            return
+        }
+        let driver = NativePlatformDriver(NativeOptions(title: "f_view-win-a11y", widthPx: 240, heightPx: 120))
+        @Assert(driver.describe().supportsAccessibility && driver.supportsNativeAnnounce())
+        let node = SemanticsNode("n1", "button", "OK", "", true, false,
+            Rect(2.0, 3.0, 40.0, 20.0))
+        driver.updateSemantics([node])
+        @Assert(driver.nativeNotifyCountValue() == 1)
+        @Assert(driver.accessibilityMemory().nativeUpdateCount == 1)
+        driver.announce("done")
+        @Assert(driver.nativeNotifyCountValue() == 2)
+        @Assert(driver.accessibilityMemory().nativeAnnounceCount == 1)
+        @Assert(driver.accessibilityMemory().announcements[0] == "done")
         driver.dispose()
     }
 }
