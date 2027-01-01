@@ -26,6 +26,14 @@
 - 完整无障碍桥接（仅语义节点与焦点/键盘可达性）。
 - 原生系统菜单/托盘/多窗口。
 
+## 样式与主题扩展（HTML+CSS+JS 级表现力）
+
+- 任意颜色：`Modifier.foreground(Color)` / `Modifier.background(Color)` / `Modifier.border(width, Color)` / `Modifier.shadow(...)` 对所有控件和布局生效；新增 `Color.parse("#RRGGBB"|"#RRGGBBAA")` 与命名色表；`ResolvedStyle` 增加前景/背景/边框/阴影/字体/渐变/变换/裁剪字段；局部指定优先于状态样式与主题。
+- 任意字体：`Modifier.font(family, sizeFp, weight, italic, lineHeight, letterSpacing)` 生成/覆盖 `TextStyleToken`；影响测量、断行、绘制；未指定回退主题排版；缺失族按现有回退链并记 `MissingFont` 诊断。
+- CSS 级表现：扩展 `Modifier` 与方法：`margin`、`padding` 每边、`backgroundGradient(linear/radial)`、`borderEach`、`transform(translate/scale/rotate)`、`clip`、`overflow`、`textAlign`、`textOverflow`、`backgroundImage`、`stroke`、`boxShadow`、状态样式（hover/press/focus/disabled）；`Theme` 增加颜色方案/自定义 token/`MotionTokens`；`Canvas` 保留完整 2D 编程能力。
+- 覆盖顺序：主题 token → 角色 → 状态 → 局部 Modifier → 动画瞬时值（唯一）。
+- 性能：局部颜色/字体变化只重绘相关节点（paintSignature/layoutSignature 纳入关键字段），字体变化才重测文本；基准验证不回归。
+
 ## 字符集（charset4cj）
 
 - 依赖：`f_ui/cjpm.toml` 的 `[dependencies]` 增加 `charset4cj = "1.0.5"`（中心仓，仓库 `Cangjie-TPC/charset4cj`，最新标签 `v1.0.5`；本地参考源 `/d/docs/work/cangjie/projects/charset4cj`）。接入前先跑最小用例确认与 cjc 1.3.0 在 Linux/Windows/Android/wasm 目标兼容。

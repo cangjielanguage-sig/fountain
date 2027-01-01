@@ -20,6 +20,7 @@
   - IME：`PlatformEvent` 新增 `ImePreedit(text, cursorLen)`、`ImeCommit(text)`、`ImeCancel`；预编辑文本不进入绑定值，提交才写回；编辑控件上报光标矩形供候选窗定位。
   - 剪贴板：`f_view_core` 新增可选平台服务接口 `PlatformClipboard`（读/写文本、能力位）与 `PlatformIme`（启动/停止/设置光标矩形）；驱动可选实现；`f_ui` 编辑控件经服务访问系统剪贴板；无服务时使用进程内回退或安全忽略并计数。
   - 平台实现：Linux X11（CLIPBOARD 选择读写；XIM 可选/基础）、Windows（`OpenClipboard`/`GetClipboardData`/`SetClipboardData`、`WM_IME_STARTCOMPOSITION/COMPOSITION/ENDCOMPOSITION`）、macOS/iOS（NSPasteboard/UIPasteboard 薄垫片）、watchOS（无剪贴板降级）、Android/HarmonyOS（宿主桥占位 + 能力位）、wasm（隐藏输入/textarea composition 事件、JS Clipboard API 或胶水回退）。
+- **样式与主题扩展（`f_ui`）**：任意控件与布局可局部指定前景色/字体颜色/背景色/边框色等颜色，支持十六进制/命名色解析；支持任意字体族/字号/字重/斜体/行高/字距；扩展 CSS 级表现（渐变、阴影、变换、裁剪、状态样式、背景图、盒模型、主题变量、过渡）；覆盖顺序统一为主题→角色→状态→局部 Modifier→动画瞬时值；保留 Canvas 可编程绘制。
 - **动画与过渡（`f_ui` + `f_view_core`）**：`Easing`（Linear/EaseIn/EaseOut/EaseInOut/CubicBezier）、`SpringSpec`、`TransitionSpec`、`Modifier.transition(...)`、`Animated` 包装；节点状态变化（opacity/background/border/glass/尺寸/位移）按时间插值；`reduceMotion` 禁用或缩短过渡；按需帧调度，动画结束后停止重绘；确定性测试时钟。
 - **拖拽（`f_ui`）**：`Draggable(payload, child, onDragStart/onDragEnd)`、`DropTarget(onDrop, accepts, child)`、`DragEvent`（phase、payload、坐标、目标）；超过阈值开始拖拽、指针捕获、命中目标高亮、释放丢弃/接受；不依赖系统跨窗拖放。
 - **性能与回归**：List/Table/Tree 只物化可见区与缓冲行；滚动/动画帧预算；`f_view_core`/`f_ui`/`f_view`/`f_view_wasm` 既有测试不回归。
@@ -29,6 +30,7 @@
 
 ### New Capabilities
 
+- `f-ui/style`: 任意颜色/字体覆盖、CSS 级样式能力与主题覆盖优先级
 - `f-ui/widgets`: 输入/媒体/集合/导航/浮层控件的声明式 API、状态与交互契约（含 Tabs/Tree/Accordion/BladeView）
 - `f-ui/text-input`: 文本编辑、选区、IME 预编辑/提交与剪贴板交互契约
 - `f-ui/animation`: 缓动/弹簧、过渡规格、帧调度、reduceMotion 与按需重绘

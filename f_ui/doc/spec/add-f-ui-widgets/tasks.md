@@ -82,6 +82,14 @@
 - [ ] 10.3 同步 `f_ui/doc/spec/add-f-ui-widgets/` 副本；`openspec validate add-f-ui-widgets --strict` 通过。
 - [ ] 10.4 按仓库交付流程提交、推送；执行 `opsx:verify` 写 `f_ui/doc/verify-add-f-ui-widgets.md`，再 `openspec archive add-f-ui-widgets --yes --json` 并用最终版覆盖规格副本。
 
+## 11. 样式与主题扩展（任意颜色/字体、CSS 级表现力）
+
+- [ ] 11.1 `Color.parse`（#RGB/#RRGGBB/#RRGGBBAA、命名色）与 `Modifier.foreground/background/border/shadow` 任意颜色覆盖；写解析与各控件绘制测试。
+- [ ] 11.2 `Modifier.font(family,sizeFp,weight,italic,lineHeight,letterSpacing)` 任意字体样式覆盖，影响测量/断行/绘制与 MissingFont 诊断；写测试。
+- [ ] 11.3 CSS 级能力：每边 margin/padding/border、渐变背景、背景图、变换（平移/缩放/旋转）、裁剪/溢出、textAlign/省略、状态样式；写渲染/布局测试。
+- [ ] 11.4 `Theme` 扩展颜色/字体/间距/圆角/阴影/动效 token 与覆盖优先级测试（主题→角色→状态→局部→过渡）。
+- [ ] 11.5 样式性能基准（颜色/状态切换不触发重建/重排，标签缓存与 paintSignature 正确）；记录结果。
+
 ## Workflow follow-up
 
 - 用户评审 proposal/design/specs/tasks 并确认（尤其 `BladeView` 口径与文本范围单位）后才进入 apply。

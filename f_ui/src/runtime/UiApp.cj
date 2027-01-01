@@ -109,6 +109,8 @@ public class UiApp {
     var dragStartY: Float64 = 0.0
     var dragHoverId: Option<Int64> = None
     var dragConsumedClick: Bool = false
+    var dragX: Float64 = 0.0
+    var dragY: Float64 = 0.0
     let hoveredIds = ArrayList<Int64>()
     var disposed: Bool = false
     var diagnosticsEnabled: Bool
@@ -315,6 +317,7 @@ public class UiApp {
             }
             let canvas = GfxCanvas()
             this.paintNode(canvas, root, 0.0, 0.0)
+            this.paintDragPreview(canvas, root)
             this.sceneOpt = Some(canvas.build())
             this.needsPaint = false
             if (this.diagnosticsEnabled) {
@@ -1877,8 +1880,36 @@ public class UiApp {
         return None
     }
 
+    func hasOpenModal(node: Node): Bool {
+        if (node.kind.toString() == "Dialog" && this.controlOf(node).isOpen) { return true }
+        for (c in node.children) { if (this.hasOpenModal(c)) { return true } }
+        false
+    }
+
+    func paintDragPreview(canvas: GfxCanvas, root: Node): Unit {
+        match (this.draggingId) {
+            case Some(cid) =>
+                match (this.aliveNodes.get(cid)) {
+                    case Some(d) =>
+                        let ctl = this.controlOf(d)
+                        let pw = max(60.0 * this.env.dpr, min(180.0 * this.env.dpr,
+                            Float64(ctl.payload.size * 9) * this.env.dpr + 16.0 * this.env.dpr))
+                        let ph = 26.0 * this.env.dpr
+                        let r = Rect(this.dragX + 8.0 * this.env.dpr, this.dragY + 8.0 * this.env.dpr, pw, ph)
+                        canvas.pushLayer(opacity: 0.85)
+                        canvas.fillRoundedRect(r, 6.0 * this.env.dpr, Brush.solid(root.theme.colors.primary))
+                        this.paintLabel(canvas, root, ctl.payload, r.x + 8.0 * this.env.dpr, r.y + 4.0 * this.env.dpr,
+                            root.theme.colors.onPrimary, maxW: Some(max(0.0, pw - 16.0 * this.env.dpr)))
+                        canvas.popLayer()
+                    case None => ()
+                }
+            case None => ()
+        }
+    }
+
     func beginDragCandidate(root: Node, px: Float64, py: Float64): Unit {
         this.dragCandidateId = None
+        if (this.hasOpenModal(root)) { return }
         match (this.hitTestNode(root, 0.0, 0.0, px, py)) {
             case Some(hit) =>
                 match (this.dragNodeInPath(hit, "Draggable")) {
@@ -1898,6 +1929,7 @@ public class UiApp {
     }
 
     func dropTargetAt(root: Node, px: Float64, py: Float64, payload: String): Option<Node> {
+        if (this.hasOpenModal(root)) { return None }
         match (this.hitTestNode(root, 0.0, 0.0, px, py)) {
             case Some(hit) =>
                 match (this.dragNodeInPath(hit, "DropTarget")) {
@@ -1920,6 +1952,8 @@ public class UiApp {
                 case Some(cid) =>
                     match (this.aliveNodes.get(cid)) {
                         case Some(d) =>
+                            this.dragX = px
+                            this.dragY = py
                             let ctl = this.controlOf(d)
                             let dx = px - this.dragStartX
                             let dy = py - this.dragStartY
@@ -1936,6 +1970,8 @@ public class UiApp {
             }
         }
         if (this.draggingId.isSome()) {
+            this.dragX = px
+            this.dragY = py
             match (this.draggingId) {
                 case Some(cid) =>
                     match (this.aliveNodes.get(cid)) {
@@ -2186,6 +2222,7 @@ public class UiApp {
             case Some(root) =>
                 let canvas = GfxCanvas()
                 this.paintNode(canvas, root, 0.0, 0.0)
+                this.paintDragPreview(canvas, root)
                 let s = canvas.build()
                 this.sceneOpt = Some(s)
                 this.needsPaint = false

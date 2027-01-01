@@ -44,3 +44,8 @@
 - 新增 `DragEvent`/`Draggable`/`DropTarget`（`widgets/DragDrop.cj`）与 `Control` 拖拽字段（payload、阈值 4vp、onDragStart/onDragEnd/accepts/onDrop）。
 - UiApp 接入：Down 记录候选、Move 超阈值开始拖拽（清除按压抑制点击）、经过可接受 DropTarget 悬停高亮、Up 放置并回调（onDrop 收到 DragEvent、onDragEnd(placed)）、Esc 取消；`Draggable`/`DropTarget` 单子布局与语义。
 - `DragDropTest` 覆盖阈值内不拖拽与超阈值放置；`f_ui` 全量 51/51 通过。未完成：拖拽浮层预览、模态层穿透限制、ScrollView/List 协同与拖拽基准。
+
+## 2027-01-01 拖拽预览与模态限制
+
+- UiApp 增加拖拽浮层预览（paintDragPreview，半透明圆角 payload 标签，不参与布局）与模态限制（存在打开的 Dialog 时禁止拖拽候选与 DropTarget 命中）；f_ui 全量 51/51 通过。
+- OpenSpec 新增 `f-ui/style` 规格（任意颜色/字体、CSS 级表现力、覆盖优先级）与任务 11.1–11.5。
