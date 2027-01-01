@@ -16,7 +16,7 @@ Pick modules by scenario:
 | Service communication | `f_rpc`, `f_mq` / `fmq`, `f_jsonrpc`, `f_mcp`, `f_a2a`, `f_httpclient`, `f_redis` |
 | Storage & data | `f_store` (LSM-Tree), `f_io`, `f_cache`, `f_pool` / `f_dbpool` / `f_dbd` / `fdbm`, `f_hydra` (vector store), `f_bloom` |
 | Documents & formats | `f_xml`, `f_toml`, `f_svg`, `f_qwensvg`, `f_qrcode`, `f_chart`, `f_excel`, `f_zip`, `f_email` |
-| Graphics & UI | `f_gfx` (rendering kernel: 2D/3D raster, Liquid Glass, PNG), `f_font` (font parsing, shaping, line breaking, glyph rasterization) |
+| Graphics & UI | `f_gfx` (rendering kernel: 2D/3D raster, Liquid Glass, PNG), `f_font` (font parsing, shaping, line breaking, glyph rasterization), `f_ui` (declarative UI kernel: reactive, layout, theme/style, events/focus) |
 | Foundations | `f_base`, `f_collection`, `f_concurrent`, `f_util`, `f_log`, `f_config`, `f_jit`, `f_rule`, `f_llm` |
 
 ### Quick start in 30 seconds
@@ -530,6 +530,18 @@ Rendering kernel of the GUI library: geometry and paths, 2D/3D primitives and me
 Font and text kernel: parses TrueType (`glyf`, `cmap` 4/12, `hmtx`, `kern`) from in-memory bytes, font registry with fallback chains, basic horizontal shaping (replaceable `TextShaper`), greedy line breaking with simplified CJK kinsoku, analytic-coverage glyph rasterization with a byte-bounded cache, and assembly into `f_gfx` `TextRun` / `TextGlyph`. Pure Cangjie, depends only on the standard library and `f_gfx`, no filesystem access.
 
 **See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_font/README_en.md>
+
+### `fountain::f_font`
+
+Font and text kernel: parses TrueType (`glyf`, `cmap` 4/12, `hmtx`, `kern`) from in-memory bytes, font registry with fallback chains, basic horizontal shaping (replaceable `TextShaper`), greedy line breaking with simplified CJK kinsoku, analytic-coverage glyph rasterization with a byte-bounded cache, and assembly into `f_gfx` `TextRun` / `TextGlyph`. Pure Cangjie, depends only on the standard library and `f_gfx`, no filesystem access.
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_font/README_en.md>
+
+### `fountain::f_ui`
+
+Declarative UI kernel: fine-grained reactivity (`Signal` / `Computed` / `Effect` / `Scope`), bindings, constraints and Flex/Stack/Grid layout, theme tokens and Modifier styling, immutable widget descriptions with a retained reconciler, event dispatch/hit testing/focus, semantics export and `UiStats` diagnostics; `UiApp` renders `f_gfx` draw scenes and bitmaps headlessly. Depends on `f_gfx` and `f_font`, with no platform I/O.
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_ui/README_en.md>
 
 ### `fountain::f_tui`
 Unix terminal backend: POSIX `termios` raw mode, terminal size, key decoding, ANSI differential

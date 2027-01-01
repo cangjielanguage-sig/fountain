@@ -1,0 +1,390 @@
+/*
+Copyright (c) 2027 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+package fountain::f_ui.style
+
+import std.collection.ArrayList
+import fountain::f_gfx.geom.{Color, Vp}
+import fountain::f_ui.layout.{Alignment, UiEnv}
+import fountain::f_ui.theme.*
+
+public enum ModifierPhase {
+    | Layout
+    | Paint
+    | Event
+
+    public func toString(): String {
+        match (this) {
+            case Layout => "Layout"
+            case Paint => "Paint"
+            case Event => "Event"
+        }
+    }
+}
+
+public enum ModifierOpKind {
+    | Padding
+    | Background
+    | Border
+    | BorderRadius
+    | Width
+    | Height
+    | Size
+    | Align
+    | Opacity
+    | Glass
+    | Id
+
+    public func toString(): String {
+        match (this) {
+            case Padding => "Padding"
+            case Background => "Background"
+            case Border => "Border"
+            case BorderRadius => "BorderRadius"
+            case Width => "Width"
+            case Height => "Height"
+            case Size => "Size"
+            case Align => "Align"
+            case Opacity => "Opacity"
+            case Glass => "Glass"
+            case Id => "Id"
+        }
+    }
+}
+
+public class ModifierOp {
+    public let kind: ModifierOpKind
+    public let phase: ModifierPhase
+    public let vp1: Float64
+    public let vp2: Float64
+    public let color: Option<Color>
+    public let align: Option<Alignment>
+    public let text: String
+
+    public init(kind: ModifierOpKind, phase: ModifierPhase, vp1!: Float64 = 0.0, vp2!: Float64 = 0.0,
+        color!: Option<Color> = None, align!: Option<Alignment> = None, text!: String = "") {
+        this.kind = kind
+        this.phase = phase
+        this.vp1 = vp1
+        this.vp2 = vp2
+        this.color = color
+        this.align = align
+        this.text = text
+    }
+}
+
+/** 不可变修饰器链：按添加顺序生效，后写覆盖前写；每个操作带影响阶段。 */
+public class Modifier {
+    let ops: ArrayList<ModifierOp>
+
+    public init(ops: ArrayList<ModifierOp>) {
+        this.ops = ops
+    }
+
+    public init() {
+        this.ops = ArrayList<ModifierOp>()
+    }
+
+    public static func empty(): Modifier {
+        Modifier()
+    }
+
+    func appended(op: ModifierOp): Modifier {
+        let next = ArrayList<ModifierOp>()
+        for (o in this.ops) {
+            next.add(o)
+        }
+        next.add(op)
+        Modifier(next)
+    }
+
+    public func padding(vp: Vp): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Padding, ModifierPhase.Layout, vp1: vp.value))
+    }
+
+    public func background(color: Color): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Background, ModifierPhase.Paint, color: Some(color)))
+    }
+
+    public func border(width: Vp, color: Color): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Border, ModifierPhase.Paint, vp1: width.value, color: Some(color)))
+    }
+
+    public func borderRadius(vp: Vp): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.BorderRadius, ModifierPhase.Paint, vp1: vp.value))
+    }
+
+    public func width(vp: Vp): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Width, ModifierPhase.Layout, vp1: vp.value))
+    }
+
+    public func height(vp: Vp): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Height, ModifierPhase.Layout, vp1: vp.value))
+    }
+
+    public func size(width: Vp, height: Vp): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Size, ModifierPhase.Layout, vp1: width.value, vp2: height.value))
+    }
+
+    public func align(alignment: Alignment): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Align, ModifierPhase.Layout, align: Some(alignment)))
+    }
+
+    public func opacity(value: Float64): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Opacity, ModifierPhase.Paint, vp1: value))
+    }
+
+    public func glass(): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Glass, ModifierPhase.Paint))
+    }
+
+    public func id(name: String): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Id, ModifierPhase.Event, text: name))
+    }
+
+    public func then(other: Modifier): Modifier {
+        let next = ArrayList<ModifierOp>()
+        for (o in this.ops) {
+            next.add(o)
+        }
+        for (o in other.ops) {
+            next.add(o)
+        }
+        Modifier(next)
+    }
+
+    public func requiresLayout(): Bool {
+        for (o in this.ops) {
+            if (o.phase.toString() == "Layout") {
+                return true
+            }
+        }
+        false
+    }
+
+    public func opsSnapshot(): Array<ModifierOp> {
+        this.ops.toArray()
+    }
+
+    public func idName(): Option<String> {
+        var found: Option<String> = None
+        for (o in this.ops) {
+            if (o.kind.toString() == "Id") {
+                found = Some(o.text)
+            }
+        }
+        found
+    }
+}
+
+func sameColorOpt(a: Option<Color>, b: Option<Color>): Bool {
+    match ((a, b)) {
+        case (None, None) => true
+        case (Some(x), Some(y)) => x.red == y.red && x.green == y.green && x.blue == y.blue && x.alpha == y.alpha
+        case _ => false
+    }
+}
+
+func sameAlignOpt(a: Option<Alignment>, b: Option<Alignment>): Bool {
+    match ((a, b)) {
+        case (None, None) => true
+        case (Some(x), Some(y)) => x.toString() == y.toString()
+        case _ => false
+    }
+}
+
+func sameOp(a: ModifierOp, b: ModifierOp): Bool {
+    a.kind.toString() == b.kind.toString() && a.vp1 == b.vp1 && a.vp2 == b.vp2 &&
+        sameColorOpt(a.color, b.color) && sameAlignOpt(a.align, b.align) && a.text == b.text
+}
+
+func layoutOpLists(mod: Modifier): Array<ModifierOp> {
+    let out = ArrayList<ModifierOp>()
+    for (o in mod.opsSnapshot()) {
+        if (o.phase.toString() == "Layout") {
+            out.add(o)
+        }
+    }
+    out.toArray()
+}
+
+func paintOpLists(mod: Modifier): Array<ModifierOp> {
+    let out = ArrayList<ModifierOp>()
+    for (o in mod.opsSnapshot()) {
+        if (o.phase.toString() == "Paint") {
+            out.add(o)
+        }
+    }
+    out.toArray()
+}
+
+public func sameLayoutModifier(a: Modifier, b: Modifier): Bool {
+    let la = layoutOpLists(a)
+    let lb = layoutOpLists(b)
+    if (la.size != lb.size) { return false }
+    for (i in 0..la.size) {
+        if (!sameOp(la[i], lb[i])) { return false }
+    }
+    true
+}
+
+public func samePaintModifier(a: Modifier, b: Modifier): Bool {
+    let la = paintOpLists(a)
+    let lb = paintOpLists(b)
+    if (la.size != lb.size) { return false }
+    for (i in 0..la.size) {
+        if (!sameOp(la[i], lb[i])) { return false }
+    }
+    true
+}
+
+public class InteractionFlags {
+    public var hovered: Bool = false
+    public var pressed: Bool = false
+    public var focused: Bool = false
+    public var disabled: Bool = false
+
+    public init(hovered!: Bool = false, pressed!: Bool = false, focused!: Bool = false,
+        disabled!: Bool = false) {
+        this.hovered = hovered
+        this.pressed = pressed
+        this.focused = focused
+        this.disabled = disabled
+    }
+
+    public func equalsFlags(other: InteractionFlags): Bool {
+        this.hovered == other.hovered && this.pressed == other.pressed &&
+            this.focused == other.focused && this.disabled == other.disabled
+    }
+}
+
+public class ModifierLayout {
+    public let paddingVp: Option<Float64>
+    public let widthVp: Option<Float64>
+    public let heightVp: Option<Float64>
+    public let align: Option<Alignment>
+
+    public init(paddingVp: Option<Float64>, widthVp: Option<Float64>, heightVp: Option<Float64>,
+        align: Option<Alignment>) {
+        this.paddingVp = paddingVp
+        this.widthVp = widthVp
+        this.heightVp = heightVp
+        this.align = align
+    }
+}
+
+public func modifierLayout(modifier: Modifier): ModifierLayout {
+    var paddingVp: Option<Float64> = None
+    var widthVp: Option<Float64> = None
+    var heightVp: Option<Float64> = None
+    var align: Option<Alignment> = None
+    for (o in modifier.opsSnapshot()) {
+        match (o.kind) {
+            case Padding => paddingVp = Some(o.vp1)
+            case Width => widthVp = Some(o.vp1)
+            case Height => heightVp = Some(o.vp1)
+            case Size =>
+                widthVp = Some(o.vp1)
+                heightVp = Some(o.vp2)
+            case Align => align = o.align
+            case _ => ()
+        }
+    }
+    ModifierLayout(paddingVp, widthVp, heightVp, align)
+}
+
+/** 解析后的最终样式（像素值用于绘制，布局约束保留 vp 值）。 */
+public class ResolvedStyle {
+    public var background: Option<Color> = None
+    public var foreground: Option<Color> = None
+    public var borderColor: Option<Color> = None
+    public var borderWidthPx: Float64 = 0.0
+    public var radiusPx: Float64 = 0.0
+    public var paddingPx: Float64 = 0.0
+    public var paddingVp: Option<Float64> = None
+    public var widthVp: Option<Float64> = None
+    public var heightVp: Option<Float64> = None
+    public var align: Option<Alignment> = None
+    public var opacity: Float64 = 1.0
+    public var shadow: Option<ShadowSpec> = None
+    public var glass: Option<GlassTokens> = None
+    public var font: Option<TextStyleToken> = None
+    public var id: Option<String> = None
+
+    public init() {}
+}
+
+/** 样式解析：角色基础 → 局部 Modifier → 交互状态（hover → press → focus → disabled，后者优先）。 */
+public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: InteractionFlags, theme: Theme,
+    env: UiEnv): ResolvedStyle {
+    let r = ResolvedStyle()
+    r.background = role.background
+    r.foreground = role.foreground
+    r.borderColor = role.borderColor
+    var borderWidthVp = optionF(role.borderWidth, 0.0)
+    r.radiusPx = optionF(role.radius, 0.0) * env.dpr
+    r.paddingPx = optionF(role.padding, 0.0) * env.dpr
+    r.paddingVp = role.padding
+    r.font = role.font
+    r.shadow = role.shadow
+    r.glass = role.glass
+    // 局部修饰器（后写覆盖前写）
+    for (o in modifier.opsSnapshot()) {
+        match (o.kind) {
+            case Padding =>
+                r.paddingVp = Some(o.vp1)
+                r.paddingPx = o.vp1 * env.dpr
+            case Background => r.background = o.color
+            case Border =>
+                r.borderColor = o.color
+                borderWidthVp = o.vp1
+            case BorderRadius => r.radiusPx = o.vp1 * env.dpr
+            case Width => r.widthVp = Some(o.vp1)
+            case Height => r.heightVp = Some(o.vp1)
+            case Size =>
+                r.widthVp = Some(o.vp1)
+                r.heightVp = Some(o.vp2)
+            case Align => r.align = o.align
+            case Opacity => r.opacity = o.vp1
+            case Glass => r.glass = Some(theme.glass)
+            case Id => r.id = Some(o.text)
+        }
+    }
+    r.borderWidthPx = borderWidthVp * env.dpr
+    // 状态叠加（顺序即优先级）
+    if (flags.hovered) { applyState(r, role.hover, env) }
+    if (flags.pressed) { applyState(r, role.press, env) }
+    if (flags.focused) { applyState(r, role.focus, env) }
+    if (flags.disabled) { applyState(r, role.disabled, env) }
+    r
+}
+
+func applyState(r: ResolvedStyle, state: Option<StateStyle>, env: UiEnv): Unit {
+    match (state) {
+        case Some(s) =>
+            match (s.background) { case Some(c) => r.background = Some(c); case None => () }
+            match (s.foreground) { case Some(c) => r.foreground = Some(c); case None => () }
+            match (s.borderColor) { case Some(c) => r.borderColor = Some(c); case None => () }
+            match (s.borderWidth) { case Some(w) => r.borderWidthPx = w * env.dpr; case None => () }
+        case None => ()
+    }
+}
+
+func optionF(opt: Option<Float64>, fallback: Float64): Float64 {
+    match (opt) {
+        case Some(v) => v
+        case None => fallback
+    }
+}

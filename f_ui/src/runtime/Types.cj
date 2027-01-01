@@ -1,0 +1,161 @@
+/*
+Copyright (c) 2027 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+package fountain::f_ui.runtime
+
+import std.collection.ArrayList
+import fountain::f_font.engine.TextEngine
+import fountain::f_font.layout.ParagraphLayout
+import fountain::f_font.glyph.TextRunBuilder
+import fountain::f_gfx.base.{Bitmap, Rgba8}
+import fountain::f_gfx.geom.{Color, Rect}
+import fountain::f_gfx.raster.{DrawScene, TextRun}
+import fountain::f_ui.layout.*
+import fountain::f_ui.theme.*
+import fountain::f_ui.style.*
+import fountain::f_ui.widgets.*
+
+public enum FrameResult {
+    | NoWork
+    | Updated
+
+    public func toString(): String {
+        match (this) {
+            case NoWork => "NoWork"
+            case Updated => "Updated"
+        }
+    }
+}
+
+public class UiOptions {
+    public var theme: Theme
+    public var dpr: Float64
+    public var fontScale: Float64
+    public var viewportWidthVp: Float64
+    public var viewportHeightVp: Float64
+    public var safeArea: Insets
+    public var reduceTransparency: Bool
+    public var reduceMotion: Bool
+    public var diagnosticsEnabled: Bool
+    public var textEngine: Option<TextEngine>
+    public var limits: UiLimits
+
+    public init(theme!: Theme = Theme.light(), dpr!: Float64 = 1.0, fontScale!: Float64 = 1.0,
+        viewportWidthVp!: Float64 = 1024.0, viewportHeightVp!: Float64 = 768.0,
+        safeArea!: Insets = Insets(), reduceTransparency!: Bool = false, reduceMotion!: Bool = false,
+        diagnosticsEnabled!: Bool = true, textEngine!: Option<TextEngine> = None,
+        limits!: UiLimits = UiLimits()) {
+        this.theme = theme
+        this.dpr = dpr
+        this.fontScale = fontScale
+        this.viewportWidthVp = viewportWidthVp
+        this.viewportHeightVp = viewportHeightVp
+        this.safeArea = safeArea
+        this.reduceTransparency = reduceTransparency
+        this.reduceMotion = reduceMotion
+        this.diagnosticsEnabled = diagnosticsEnabled
+        this.textEngine = textEngine
+        this.limits = limits
+    }
+}
+
+public class SemanticsNode {
+    public let id: String
+    public let role: String
+    public let label: String
+    public let value: String
+    public let enabled: Bool
+    public let focused: Bool
+    public let bounds: Rect
+
+    public init(id: String, role: String, label: String, value: String, enabled: Bool, focused: Bool,
+        bounds: Rect) {
+        this.id = id
+        this.role = role
+        this.label = label
+        this.value = value
+        this.enabled = enabled
+        this.focused = focused
+        this.bounds = bounds
+    }
+}
+
+public class UiStats {
+    public var frameIndex: Int64 = 0
+    public var rebuilds: Int64 = 0
+    public var layouts: Int64 = 0
+    public var paints: Int64 = 0
+    public var nodesCreated: Int64 = 0
+    public var nodesReused: Int64 = 0
+    public var nodesDisposed: Int64 = 0
+    public var activeSubscriptions: Int64 = 0
+    public var textMeasureCount: Int64 = 0
+    public var glassFallbacks: Int64 = 0
+    public var diagnostics: ArrayList<LayoutDiagnostic> = ArrayList<LayoutDiagnostic>()
+    public var frameNs: Int64 = 0
+    public var buildNs: Int64 = 0
+    public var layoutNs: Int64 = 0
+    public var paintNs: Int64 = 0
+
+    public init() {}
+}
+
+class Node {
+    let id: Int64
+    var path: String = ""
+    var kind: WidgetKind
+    var widget: Widget
+    var key: String
+    var theme: Theme
+    var parent: Option<Node> = None
+    var children: Array<Node> = Array<Node>()
+    var box: LayoutBox = LayoutBox()
+    var cachedConstraints: Option<Constraints> = None
+    var layoutDirty: Bool = true
+    var subtreeLayoutDirty: Bool = true
+    var hovered: Bool = false
+    var pressed: Bool = false
+    var focused: Bool = false
+    var measureValid: Bool = false
+    var measureConstraints: Option<Constraints> = None
+    var measureSize: Size2 = Size2(0.0, 0.0)
+    var textResult: Option<TextMeasureResult> = None
+    var cachedTextRuns: Option<Array<TextRun>> = None
+    var cachedRunsX: Float64 = 0.0
+    var cachedRunsY: Float64 = 0.0
+    var cachedRunsColor: Option<Color> = None
+    var alive: Bool = true
+
+    init(id: Int64, kind: WidgetKind, widget: Widget, key: String, theme: Theme) {
+        this.id = id
+        this.kind = kind
+        this.widget = widget
+        this.key = key
+        this.theme = theme
+    }
+
+    func radiusPxForPaint(): Float64 {
+        0.0
+    }
+}
+
+class Size2 {
+    let width: Float64
+    let height: Float64
+    init(width: Float64, height: Float64) {
+        this.width = width
+        this.height = height
+    }
+}

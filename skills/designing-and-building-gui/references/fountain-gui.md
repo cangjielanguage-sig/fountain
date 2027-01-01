@@ -1,6 +1,6 @@
-# fountain 图形界面参考（f_gfx / f_font 及后续模块）
+# fountain 图形界面参考（f_gfx / f_font / f_ui 及后续模块）
 
-适用：界面用 fountain 框架（仓颉）实现，而不是 Web / HTML。绘制内核是 `f_gfx`，字体与文本内核是 `f_font`，界面层与平台层按里程碑分阶段落地；本文件说明当前能依赖什么、不能依赖什么，以及如何做设计与验证。
+适用：界面用 fountain 框架（仓颉）实现，而不是 Web / HTML。绘制内核是 `f_gfx`，字体与文本内核是 `f_font`，声明式 UI 内核是 `f_ui`，界面层与平台层按里程碑分阶段落地；本文件说明当前能依赖什么、不能依赖什么，以及如何做设计与验证。
 
 ## 定位与里程碑
 
@@ -8,16 +8,16 @@
 | --- | --- | --- | --- |
 | 渲染内核 | `f_gfx` | 已实现 | 几何/路径、2D/3D 图元与网格、`Canvas` + `DrawScene`、CPU 光栅器、液态玻璃原语、PNG |
 | 字体与文本 | `f_font` | 已实现 | TrueType 解析（`glyf`、`cmap` 4/12、`hmtx`、`kern`）、注册与回退链、基础整形（`TextShaper` 可替换）、贪心断行与简化 CJK 禁则、解析覆盖率字形栅格化与字节上限缓存、组装 `TextRun` / `TextGlyph` |
-| 主题与组件 | `f_ui` | 后续 | 设计 token、控件、`glassSurface` 主题声明、可读性/减弱透明回退 |
+| UI 内核 | `f_ui` | 已实现（阶段 2 内核） | 响应式 `Signal`/`Computed`/`Effect`、绑定、约束与 Flex/Stack/Grid 布局、主题 token 与 Modifier 样式、声明式控件与保留式协调、事件/焦点/命中、语义树与 `UiStats`；平台适配、文本编辑、浮层与动画在后续阶段 |
 | 视图与平台 | `f_view` / `f_view_core` / `f_view_wasm` | 后续 | 声明式视图树、身份/布局/事件、各平台宿主（iOS/macOS/watchOS/Android/鸿蒙/Linux/Windows/wasm） |
 
-在 `f_ui` / `f_view` 落地前，设计产出仍按本技能 0–3 阶段完成（需求卡、设计系统 token、结构评审、交接规范），把 token 映射为 `Color` / `Rect` / `GlassStyle` 等 `f_gfx` 参数、用 `f_font` 做文本度量/断行并组装文本行，即可直接驱动渲染与像素验收。
+`f_ui` 已提供声明式控件、布局与事件内核（尚未含平台窗口 `f_view`、文本编辑/IME、浮层与动画）；设计产出仍按本技能 0–3 阶段完成（需求卡、设计系统 token、结构评审、交接规范），再把 token 映射到 `f_ui` 的 `Theme`/`Modifier` 与 `f_gfx` 绘参数、用 `f_font` 做文本度量/断行，即可通过 `UiApp` 的 headless 布局/语义/像素证据完成验收。
 
 ## 硬约束
 
 - **性能第一优先**：热路径无逐像素对象分配；模糊用整数可分离盒式滤波；增量用 `renderDirty`；缓存有字节上限；基准在 `-O2` 单线程 headless 下断言预算（1024² 典型场景 ≤50 ms、hover 脏区 ≤2 ms、文本滚动 ≤16 ms、256² 磨砂玻璃 ≤8 ms、4k 三角 512² 3D ≤30 ms）。
 - **仓颉原生、尽量不用 C/C++**：`f_gfx` 无 C/C++ 代码、无平台薄垫片，只依赖标准库。
-- **职责边界**：`f_gfx` 不管窗口、事件循环、字体与布局；字体解析/整形/断行归 `f_font`；窗口、布局与控件归 `f_ui` / `f_view`。不要向 `f_gfx` 索要"打开窗口"或"字体解析"，向 `f_font` 索要"打开窗口"或"布局控件"。
+- **职责边界**：`f_gfx` 不管窗口、事件循环、字体与布局；字体解析/整形/断行归 `f_font`；声明式控件、布局、主题、事件焦点与协调归 `f_ui`；平台窗口、IME 与上屏归 `f_view` / `f_view_wasm`。不要向 `f_gfx` 索要"打开窗口"或"字体解析"，向 `f_font` 索要"布局控件"，向 `f_ui` 索要"平台窗口"。
 
 ## `f_gfx` 能力速查（设计到 API 的映射）
 
@@ -44,6 +44,20 @@
 - 性能与诊断：32px 复杂字形栅格 ≤0.5 ms、1000 字 CJK 整形+800px 断行 ≤8 ms、1000 次缓存查找 ≤1 ms（`-O2` 单线程 headless）；`engine.stats` 给出解析/整形/布局/栅格耗时、缓存命中/字节、缺失字形数，关闭 `diagnosticsEnabled` 时不更新统计。
 - 验收：文本快照用确定性几何断言（行数、每行范围 `startCluster/endCluster`、宽度、基线）加固定合成字体的像素断言；跨平台不比较原生字体渲染像素，只断言覆盖率/存在性与尺寸容差。
 
+## 声明式界面与布局（f_ui）
+
+- 入口：`UiApp(view: () -> Widget, options!: UiOptions)`；视图是普通仓颉函数返回不可变 `Widget`（`Column`/`Row`/`Stack`/`Grid`/`Text`/`Button`/`Spacer`/`AspectRatio`/`ThemeScope`/`Canvas`/`Listener`/`ForEach`/`Keyed`），条件用语言 `if`/`match`。本期没有 `@Widget` 尾随 lambda 语法糖；尺寸用 `Vp(…)` 构造（`.vp` 扩展按 `f_gfx` 导入规则使用）。
+- 状态与帧：`Signal<T>`/`Computed<T>`/`Effect`/`Scope`；`batch` 合并通知；`UiApp.frame()` 按「事件 → flush 副作用 → 重建/对账 → 布局 → 绘制」执行，无工作返回 `NoWork`；视图读过的信号自动追踪，分支切换/节点删除自动退订。
+- 布局：约束驱动（`Constraints`）、`Row`/`Column` 支持 gap/padding/justify/align 与 `Flex(weight, child)`、`Spacer()` 默认 flex 1；`Stack` 九宫格对齐；`Grid(columns, gap)` 等宽列；断点 `compact < 600vp` / `medium < 840vp` / `expanded`；安全区 `Insets` 由选项提供；`dpr`/`fontScale` 影响 vp/fp 像素换算。
+- 自适应验收矩阵：宽度 320 / 768 / 1024 / 1440 vp × DPR 1.0 / 1.5 / 2.0 × 字号 100% / 150% / 200%（`fontScale`）；每个组合断言 `semantics()` / `nodeBounds(path)` 的几何无溢出、断点正确、文本按 `f_font` 规则换行、命中与绘制共用同一几何。
+- 主题与样式：`Theme.light()`/`dark()` 提供语义色、字阶、间距、圆角、阴影与角色样式；`ThemeScope` 局部覆盖、`ThemeController` 切换亮暗（信号驱动重建）；`Modifier` 链按顺序生效并带 layout/paint/event 阶段标记，纯绘制修饰不触发布局；样式优先级为主题 token → 角色样式 → 局部 Modifier → 状态叠加（hover → press → focus → disabled，后者优先）。设计 token 须映射到主题/Modifier，不散落像素魔法值。
+- 玻璃：`Modifier.glass()` 使用主题 `glassSurface`；`reduceTransparency = true`、`opaqueFallback` 或 `quality = Off` 时退化为不透明并在诊断中记录 `GlassFallback`；前景文本位于玻璃之后保持清晰。
+- 交互态零重建：hover / press / focus 只增加 `paints`，不增加 `rebuilds`/`layouts`/`textMeasureCount`；设计验收需确认悬停/焦点帧不重排、不重测文本。
+- 事件与焦点：`dispatchPointer(PointerEvent(...))`、`dispatchKey(KeyEvent(...))` 在下一帧处理；派发顺序捕获→目标→冒泡，处理器返回 `true` 消费；按钮在按下/抬起同一按钮时点击并消费（父级冒泡不再收到），禁用按钮不响应；`Tab`/`Shift+Tab` 循环焦点并跳过禁用，`Enter`/空格激活焦点按钮；重建保持焦点，删除焦点节点时转移或清空。
+- 语义与诊断：`semantics()` 导出角色/标签/状态/包围盒（与布局/命中/绘制同一几何）；`UiStats` 给出 rebuilds/layouts/paints、节点创建/销毁、订阅数、文本测量次数、玻璃回退、诊断列表与阶段耗时；`diagnosticsEnabled = false` 时统计不更新且输出一致；`UiLimits` 限制节点数、树深、副作用重入与文本缓存条目。
+- 性能预算（`-O2` 单线程 headless）：约 1000 节点增量更新 ≤4 ms、悬停绘制帧 ≤2 ms、约 1000 节点冷挂载 ≤20 ms（实测约 2 / 0.6 / 11 ms）；设计交互预算按此对齐，不得以功能为由接受无证据回归。
+- 本期限制（交接规范须写明）：无 `TextField`/IME/选区/剪贴板（阶段 4）；无浮层/Modal、动画与过渡、滚动视口/虚拟化列表；无完整 CSS 样式表解析、RTL 与 `@Widget` 宏；无平台无障碍桥接（仅导出语义树）；自定义 `Canvas` 为只读绘制（禁止在回调中注册订阅或写状态）。
+
 ## 液态玻璃（Liquid Glass）设计约定
 
 - 原语：`GlassStyle(blurRadius, tint, vibrancy, refraction, highlight, quality, opaqueFallback)` + `canvas.drawGlass(rect, radius, style)`；参数越界抛 `GfxException(InvalidArgument)`。
@@ -66,6 +80,6 @@
 ## 后续模块接入点
 
 - `f_font`（已实现）：`TextEngine` 产出布局与 `TextRun` / `TextGlyph`；`f_ui` 用其 `ParagraphLayout` 驱动测量，`f_view` / `f_view_wasm` 负责注入字体字节。
-- `f_ui`：设计系统 token（配色、圆角、间距、阴影、玻璃主题）直接映射到 `Brush` / `Shadow` / `GlassStyle`；可访问性回退映射到 `quality` / `opaqueFallback`。
+- `f_ui`（阶段 2 内核已实现）：设计系统 token 映射到 `Theme`/`Modifier` 与 `f_gfx` 绘参数；可访问性回退映射到 `glassSurface` 的 `quality` / `opaqueFallback`；平台事件与上屏由 `f_view` / `f_view_wasm` 注入 `UiApp`。文本编辑、浮层/动画、滚动与虚拟化、完整 CSS/RTL 与 `@Widget` 宏在后续阶段。
 - `f_view` / `f_view_core` / `f_view_wasm`：视图树经布局产出 `Canvas` 指令再交给 `Painter`；增量更新走 `DrawScene.replaceCommand` 与 `renderDirty`。
 - 阶段 5.2：GPU `Painter` 实现完整液态玻璃折射/动态高光，补齐 GPU 基准后再更新本文件。

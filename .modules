@@ -70,6 +70,7 @@ f_probe
 f_tui
 f_gfx
 f_font
+f_ui
 fprobe
 .
 

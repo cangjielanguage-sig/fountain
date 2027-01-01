@@ -16,7 +16,7 @@
 | 服务通信 | `f_rpc`、`f_mq` / `fmq`、`f_jsonrpc`、`f_mcp`、`f_a2a`、`f_httpclient`、`f_redis` |
 | 存储与数据 | `f_store`（LSM-Tree）、`f_io`、`f_cache`、`f_pool` / `f_dbpool` / `f_dbd` / `fdbm`、`f_hydra`（向量存储）、`f_bloom`、`f_data`（对象复制与JSON和数据检查） |
 | 文档与格式 | `f_xml`、`f_toml`、`f_svg`、`f_qwensvg`、`f_qrcode`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
-| 图形与界面 | `f_gfx`（渲染内核：2D/3D 光栅、液态玻璃、PNG）、`f_font`（字体解析、整形、断行、字形栅格化） |
+| 图形与界面 | `f_gfx`（渲染内核：2D/3D 光栅、液态玻璃、PNG）、`f_font`（字体解析、整形、断行、字形栅格化）、`f_ui`（声明式 UI 内核：响应式、布局、主题样式、事件焦点） |
 | 基础能力 | `f_base`、`f_collection`、`f_concurrent`、`f_util`、`f_log`、`f_config`、`f_jit`、`f_rule`、`f_llm` |
 
 ### 30 秒上手
@@ -576,6 +576,18 @@ x86_64 / aarch64 机器码后端执行，并以 `JitFunction.call<T>` 与宿主�
 字体与文本内核：从内存字节解析 TrueType（`glyf`、`cmap` 4/12、`hmtx`、`kern`）、字体注册与回退链、基础水平整形（`TextShaper` 可替换）、贪心断行与简化 CJK 禁则、解析覆盖率字形栅格化与字节上限缓存，并组装为 `f_gfx` 的 `TextRun` / `TextGlyph`。纯仓颉，只依赖标准库与 `f_gfx`，不读文件系统。
 
 **详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_font/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_font/README.md)
+
+### `fountain::f_font`
+
+字体与文本内核：从内存字节解析 TrueType（`glyf`、`cmap` 4/12、`hmtx`、`kern`）、字体注册与回退链、基础水平整形（`TextShaper` 可替换）、贪心断行与简化 CJK 禁则、解析覆盖率字形栅格化与字节上限缓存，并组装为 `f_gfx` 的 `TextRun` / `TextGlyph`。纯仓颉，只依赖标准库与 `f_gfx`，不读文件系统。
+
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_font/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_font/README.md)
+
+### `fountain::f_ui`
+
+声明式 UI 内核：细粒度响应式（`Signal` / `Computed` / `Effect` / `Scope`）、绑定、约束与 Flex/Stack/Grid 布局、主题 token 与 Modifier 样式、不可变控件描述与保留式协调器、事件派发/命中/焦点、语义树与 `UiStats` 诊断；`UiApp` headless 输出 `f_gfx` 绘制场景与位图。依赖 `f_gfx` 与 `f_font`，不读写平台接口。
+
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_ui/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_ui/README.md)
 
 ### `fountain::f_tui`
 

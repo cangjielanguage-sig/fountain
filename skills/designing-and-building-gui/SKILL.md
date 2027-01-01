@@ -80,7 +80,7 @@ description: Use when 用户要设计、开发、评审或改造图形界面（�
 | Figma JSON 导出 | 有 `parse_figma` / `generate_component` 工具时先解析再生成骨架，再手工对齐到项目组件；没有工具时按规范人工映射，不伪造工具调用 |
 | 截图 / 设计稿图片 | 有 `analyze_screenshot` 时先分析布局再生成骨架并人工核对；没有就提取布局、层级与颜色，用设计 token 重建 |
 | 无设计稿 | 必须先完成阶段 1–3 的设计系统与结构，再编码；不允许边写边想风格 |
-| fountain（仓颉）项目 | 先读 `references/fountain-gui.md`；用 `Canvas` / `DrawScene` / `CpuRasterizer` 表达界面，用 `f_font` 的 `TextEngine` 度量/断行/组装文本行，token 映射到 `Color` / `Brush` / `Shadow` / `GlassStyle`，玻璃按 CPU 磨砂子集承诺并提供 `Off` / `opaqueFallback` 回退 |
+| fountain（仓颉）项目 | 先读 `references/fountain-gui.md`；用 `Canvas` / `DrawScene` / `CpuRasterizer` 表达界面，用 `f_font` 的 `TextEngine` 度量/断行/组装文本行，用 `f_ui` 的 `UiApp` + `Widget` 组织界面与布局（`Theme`/`Modifier`/`Signal`，断点与安全区、事件/焦点、语义树验收），token 映射到主题与 `f_gfx` 参数，玻璃按 CPU 磨砂子集承诺并提供 `Off` / `opaqueFallback` 回退 |
 
 实现硬性要求：
 
@@ -170,7 +170,7 @@ fountain（仓颉 / `f_gfx`）项目没有浏览器：按 `references/fountain-g
 - `references/ux-copy.md` — CTA、错误、空态、确认弹窗、工具提示、加载与引导文案
 - `references/verification.md` — 浏览器实测：工具选择、视口矩阵、交互与证据留存
 - `references/data-display.md` — 图表选型、仪表盘布局与数据可访问性
-- `references/fountain-gui.md` — fountain 仓颉 GUI：`f_gfx` 与 `f_font` 能力、性能/原生约束、液态玻璃磨砂子集与回退、文本度量/断行/CJK 禁则/缺失字形、headless 像素与基准验证、后续 `f_ui` / `f_view` 接入
+- `references/fountain-gui.md` — fountain 仓颉 GUI：`f_gfx` / `f_font` / `f_ui` 能力、性能/原生约束、声明式控件与布局/主题样式/事件焦点/语义树、断点与安全区验收矩阵、液态玻璃磨砂子集与回退、文本度量/断行/CJK 禁则/缺失字形、headless 像素与基准验证、后续 `f_view` 接入
 - `assets/design-system.template.md` — 复制为 `<项目>/design-system/MASTER.md`
 - `assets/handoff-spec.template.md` — 交接规范模板
 - `assets/critique.template.md` — 设计评审报告模板
@@ -179,4 +179,4 @@ fountain（仓颉 / `f_gfx`）项目没有浏览器：按 `references/fountain-g
 
 ---
 
-*Version 1.2.0 · 版本 1.2.0 · 变更记录见 `CHANGELOG.md` · 安装说明见 `INSTALL.md`*
+*Version 1.3.0 · 版本 1.3.0 · 变更记录见 `CHANGELOG.md` · 安装说明见 `INSTALL.md`*

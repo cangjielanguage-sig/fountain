@@ -1,0 +1,79 @@
+/*
+Copyright (c) 2027 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+package fountain::f_ui.events
+
+public enum PointerKind {
+    | Move
+    | Enter
+    | Leave
+    | Down
+    | Up
+
+    public func toString(): String {
+        match (this) {
+            case Move => "Move"
+            case Enter => "Enter"
+            case Leave => "Leave"
+            case Down => "Down"
+            case Up => "Up"
+        }
+    }
+}
+
+public class PointerEvent {
+    public let kind: PointerKind
+    public let x: Float64
+    public let y: Float64
+    public let button: Int64
+
+    public init(kind: PointerKind, x: Float64, y: Float64, button!: Int64 = 0) {
+        this.kind = kind
+        this.x = x
+        this.y = y
+        this.button = button
+    }
+}
+
+public enum KeyKind {
+    | Down
+    | Up
+
+    public func toString(): String {
+        match (this) {
+            case Down => "Down"
+            case Up => "Up"
+        }
+    }
+}
+
+public class KeyEvent {
+    public let kind: KeyKind
+    public let key: String
+    public let shift: Bool
+    public let ctrl: Bool
+    public let alt: Bool
+    public let meta: Bool
+
+    public init(kind: KeyKind, key: String, shift!: Bool = false, ctrl!: Bool = false, alt!: Bool = false,
+        meta!: Bool = false) {
+        this.kind = kind
+        this.key = key
+        this.shift = shift
+        this.ctrl = ctrl
+        this.alt = alt
+        this.meta = meta
+    }
+}

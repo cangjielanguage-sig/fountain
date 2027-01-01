@@ -1,5 +1,13 @@
 # designing-and-building-gui 版本历史
 
+## v1.3.0（2027-01-01）
+
+### 适配 f_ui 声明式 UI 内核
+
+- `references/fountain-gui.md`：里程碑表把 `f_ui` 标为「已实现（阶段 2 内核）」并列出响应式/绑定/布局/主题样式/协调/事件焦点/语义树/诊断；新增「声明式界面与布局（f_ui）」章节：视图函数与控件集（含本期没有 `@Widget` 宏与 `Vp(...)` 构造说明）、状态与帧生命周期、约束与 Flex/Stack/Grid、断点与安全区、自适应验收矩阵（320/768/1024/1440 × DPR × 字号）、主题与 Modifier/状态优先级、玻璃映射与 `reduceTransparency` 回退、交互态零重建验收、事件派发与焦点/键盘、语义树与 `UiStats` 诊断、性能预算（增量/悬停/冷挂载）以及本期限制（无文本编辑/IME、浮层/动画、滚动/虚拟化、CSS/RTL、平台无障碍桥接）。
+- `SKILL.md`：阶段 4 fountain 路线与资源清单加入 `f_ui` 的 `UiApp`/`Widget`/`Theme`/`Modifier`/信号与语义树验收；版本号同步 1.3.0。
+- RED 基线（改造前）：`references/fountain-gui.md` 仅将 `f_ui` 列为"后续"占位并只在接入点一句话提及，没有任何声明式控件、布局/断点、主题/Modifier、事件焦点、语义树或性能/验收指导；GREEN：新增章节后 `f_ui` 在里程碑表、职责边界、能力速查、验收矩阵与后续接入均有落点，`quick_validate.py` 与 `release_engine.py` 校验通过。
+
 ## v1.2.0（2027-01-01）
 
 ### 适配 f_font 字体与文本内核

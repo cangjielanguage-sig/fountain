@@ -1,0 +1,168 @@
+# f_ui
+
+The **declarative UI kernel** of the GUI library: fine-grained reactivity, bindings, layout, theme and styling, immutable widget descriptions with a retained reconciler, event/focus/hit testing, semantics export and diagnostics. `UiApp` paints the retained tree into an `f_gfx` `DrawScene` and can render headlessly to bitmaps without any window or platform code.
+
+Depends only on `f_gfx` (drawing/geometry) and `f_font` (text measurement/glyphs), pure Cangjie; no `f_base` / `f_svg`, no filesystem access, no threading assumptions.
+
+> Overall design: [`docs/图形界面库设计.md`](../docs/图形界面库设计.md) §3, §6, §7; module spec: [`doc/spec/add-f-ui/`](doc/spec/add-f-ui/).
+
+## Scope and boundaries
+
+- **Implemented**: `Signal` / `Readable` / `Computed` / `Effect` / `Scope`, `batch` / `untracked` / `modify`, bindings and projections, `Constraints` / `UiEnv` (dpr / fontScale / safe area / breakpoints), `Row` / `Column` (Flex), `Stack`, `Grid`, `Spacer`, `AspectRatio`, theme tokens and `ThemeScope`, `Modifier` chains and state overlays, `glass` material, widgets `Text` / `Button` / `Canvas` / `ThemeScope` / `Listener`, `Keyed` / `ForEach`, retained reconciliation with key reuse, build/layout/paint dirty frames, capture→target→bubble event dispatch, hit testing, focus ring with Tab/Enter, semantics export, `UiStats` / `UiLimits` / diagnostics, headless `renderToBitmap`.
+- **Not in this phase**: platform windows/event loops/IME/text editing/selection/clipboard (`f_view`, phase 4), `Overlay` / `Modal` overlays, animations/transitions, scroll views and virtualized lists, full CSS stylesheet parsing and RTL, the `@Widget` macro and trailing-lambda syntax sugar, platform accessibility bridging (semantics tree only), imperative UI transactions/ref/query, opaque external subtrees, GPU `Painter` (phase 5.2).
+
+## Dependency and installation
+
+```toml
+[dependencies]
+  "fountain::f_gfx" = { path = "../fountain/f_gfx" }
+  "fountain::f_font" = { path = "../fountain/f_font" }
+```
+
+Version `1.3.2036`, `cjc-version = "1.3.0"`, `output-type = "dynamic"`, compile flags `--dy-std -O2`; registered in the repository `.modules` file.
+
+## Subpackages and API summary
+
+| Subpackage | Responsibility | Main entry points |
+| --- | --- | --- |
+| `fountain::f_ui.reactive` | Fine-grained reactivity | `Readable<T>` (`get()`), `Signal<T>` (`value` read/write, `version`, `modify`, `observerCount`), `Computed<T>`, `Effect`, `Scope` (`effect` / `computed` / `child` / `dispose`), `batch`, `untracked`, `flushEffects`, `neverEqualSignal`, `EqualityPolicy`, `ReactiveException` |
+| `fountain::f_ui.binding` | Bindings and projections | `Binding<T>` (`get` / `set` / `lastError` / `pendingValue` / `commit` / `cancel` / `withValidator` / `map`), `bindingOf(signal, mode!, writeBack!)`, `projectBinding(...)`, `BindingMode`, `BindingWriteBack`, `BindingResult` |
+| `fountain::f_ui.layout` | Constraints, environment, text measurement, errors/limits | `Constraints`, `UiEnv`, `Insets`, `Alignment`, `Breakpoint`, `LayoutBox`, `TextMeasurer`, `TextMeasureResult`, `UiException` / `UiErrorKind`, `UiLimits` |
+| `fountain::f_ui.theme` | Theme tokens and roles, diagnostics | `Theme` (`light` / `dark` / `withFontFamily` / `withGlass` / `withExtra` / `customToken`), `ThemeController`, `TextStyleToken`, `ThemeColors`, `TypographyTokens`, `SpacingTokens`, `RadiusTokens`, `ShadowSpec` / `ShadowTokens`, `GlassTokens`, `RoleStyle` / `RoleStyles`, `StateStyle`, `DiagnosticKind`, `LayoutDiagnostic` |
+| `fountain::f_ui.style` | Modifiers and style resolution | `Modifier` (`padding` / `background` / `border` / `borderRadius` / `width` / `height` / `size` / `align` / `opacity` / `glass` / `id` / `then`), `ModifierPhase`, `InteractionFlags`, `ResolvedStyle`, `resolveStyle`, `modifierLayout` |
+| `fountain::f_ui.widgets` | Immutable widgets and builders | `Widget` / `WidgetKind`, `Text`, `Button`, `Row`, `Column`, `Stack`, `Grid`, `Spacer`, `AspectRatio`, `ThemeScope`, `Canvas`, `Listener`, `Keyed`, `ForEach`, `Flex`, `Justify`, `CrossAlign`, `DrawContext` |
+| `fountain::f_ui.events` | Input events | `PointerEvent` / `PointerKind`, `KeyEvent` / `KeyKind` |
+| `fountain::f_ui.runtime` | Reconciliation, layout, painting, events and queries | `UiApp`, `UiOptions`, `FrameResult`, `SemanticsNode`, `UiStats` |
+
+The root package `fountain::f_ui` re-exports all subpackages. Units `Vp` / `Px` come from `f_gfx.geom`; size parameters are built with `Vp(8.0)` (the `.vp` extension follows `f_gfx` import rules).
+
+## Quick start
+
+```cangjie
+import fountain::f_gfx.geom.*
+import fountain::f_font.engine.TextEngine
+import fountain::f_ui.*
+
+let engine = TextEngine()
+engine.register(fontBytes, "Sans")
+let count = Signal<Int64>(0)
+
+let app = UiApp({ =>
+    Column([
+        Text("计数：" + count.value.toString()),
+        Button("+1", onClick: { => count.value = count.value + 1 },
+            modifier: Modifier.empty().size(Vp(120.0), Vp(40.0))),
+        Row([
+            Text("A"),
+            Spacer(),
+            Text("B")
+        ], gap: Vp(8.0))
+    ], gap: Vp(8.0), padding: Vp(16.0))
+}, options: UiOptions(
+    theme: Theme.light().withFontFamily("Sans"),
+    viewportWidthVp: 400.0,
+    viewportHeightVp: 300.0,
+    textEngine: Some(engine)
+))
+
+let bitmap = app.renderToBitmap()          // first frame + paint
+app.dispatchPointer(PointerEvent(PointerKind.Move, 70.0, 70.0))
+app.frame()                               // hover: paint-only, no rebuild/relayout
+let stats = app.stats()
+let sems = app.semantics()
+```
+
+## Reactive kernel (`reactive`)
+
+- `Signal<T>` (`T <: Equatable<T>`): `value` read/write; default equality uses `==` (equal writes do not bump version or notify); custom `compare!` or `EqualityPolicy.Never` supported; `modify(fn)` mutates in place and force-notifies (throwing callbacks do not notify); `Readable<T>` exposes `get()` only.
+- `Computed<T>`: lazy + cached; upstream changes mark dirty and propagate; recomputes on read after clearing old dependencies, avoiding glitches; dynamic/branching dependencies release cleanly.
+- `Effect`: runs only when dirty during `flushEffects()` at frame start; coalesced per batch; writing its own dependency re-runs once after the current pass (`maxReentry` default 100, exceeding throws `ReactiveException`).
+- `batch(fn)`: notifications deduplicated and delivered at the outermost exit, even when the callback throws. `untracked(fn)`: reads create no dependency.
+- `Scope`: manages `effect` / `computed` / `child`, disposes in reverse order, idempotent.
+
+## Bindings (`binding`)
+
+- `bindingOf(signal, mode!: OneWay|TwoWay|OneShot, writeBack!: Immediate|OnCommit, compare!)`: defaults to `OneWay`; writes only in `TwoWay`; equal values are not written; `set` returns `BindingResult{ok, status, error}`.
+- Validation: `withValidator(predicate, message)`; failures or throwing validators keep the source unchanged and record `lastError()`, cleared on the next success.
+- Projection: `projectBinding(rootSignal, getField, setField, mode!)`; multiple projected writes in one batch coalesce; the root model implements `Equatable`.
+- Write-back timing: under `OnCommit`, `set` stages a candidate (`pendingValue()`), `commit()` validates and writes, `cancel()` drops it.
+- `map<U>(toView, fromView)` converts types; conversion failures return invalid without overwriting the source.
+
+## Layout (`layout` and runtime layout)
+
+- `Constraints(minWidth, maxWidth, minHeight, maxHeight)`: `loose` / `tight` / `unbounded`; invalid (negative or min > max) throws `UiException(InvalidArgument)`.
+- `UiEnv`: `dpr`, `fontScale`, viewport, safe area `Insets`, `reduceTransparency`, `reduceMotion`; `vpToPx(v) = v*dpr`, `fpToPx(fp) = fp*fontScale*dpr`; `breakpointVp()`: `compact < 600vp`, `medium < 840vp`, otherwise `expanded`.
+- Containers: `Row` / `Column` (`gap`, `padding`, `justify`, `align`, `Flex(weight, child)`, `Spacer()` with default flex 1); `Stack` (nine-grid `Alignment`); `Grid(columns, gap)` with equal column widths and row height = tallest child; `AspectRatio(ratio, child)`.
+- Text measurement: `TextMeasurer(engine, maxEntries!)` measures via `f_font` `TextEngine.layout` with caching (identical content/style/constraints do not re-measure); unregistered families fall back to zero width with `fontSize × lineHeight` placeholder height and a `MissingFont` diagnostic; `Text(wrap: false)` wider than available truncates and records `TextTruncated`.
+- Two-level cache: node layout cache keyed by constraints; unchanged subtrees are not re-laid out; text measurement has its own cache.
+- Overflow: children exceeding the main axis record `Overflow` diagnostics (node path, axis, desired/available). Exceeding `UiLimits.maxNodes` or `maxTreeDepth` throws `UiException(LimitExceeded)`.
+
+## Theme and styling (`theme` / `style`)
+
+- `Theme.light()` / `Theme.dark()` ship complete default tokens (semantic colors, typography scales, spacing, radii, shadows, `glassSurface`, and `text` / `label` / `button` / `surface` role styles); default text/background and button pairs pass AA contrast (>= 4.5:1); `withFontFamily` / `withGlass` / `withExtra` return new themes.
+- `ThemeScope(theme, child)` overrides locally; `ThemeController` holds a `Signal<Theme>` for light/dark switching with rebuild; missing custom tokens fall back via `customToken(key, diagnostics!, nodePath!)` and record `MissingToken`.
+- `Modifier`: immutable chain, later writes override earlier ones, `then` concatenates in order; each op is tagged by phase (Layout / Paint / Event), paint-only modifiers never trigger layout; `modifierLayout(modifier)` extracts `padding` / `width` / `height` / `align`.
+- Style priority: tokens -> role style -> local `Modifier` -> state overlays (order hover -> press -> focus -> disabled, later wins). `resolveStyle(role, modifier, flags, theme, env)` produces `ResolvedStyle`.
+- Glass: `Modifier.glass()` reads `GlassTokens` from the theme and draws an `f_gfx` glass command; `UiOptions.reduceTransparency = true`, `opaqueFallback` or `quality = Off` switches to an opaque fallback, increments `glassFallbacks` and records `GlassFallback`; text is drawn after glass and never blurred.
+
+## Widgets and runtime (`widgets` / `events` / `runtime`)
+
+### Widgets and reconciliation
+
+- The view is a plain function `() -> Widget` returning immutable `Widget` values; conditionals use language `if` / `match`; lists use `ForEach(items, key, builder)` (wrapping items with `Keyed`). `Listener` hosts parent pointer/key handlers; `Canvas(onDraw: (DrawContext) -> Unit, modifier!)` provides read-only custom drawing (`DrawContext{canvas, x, y, width, height, theme, env}`).
+- Paths: root is `root`; a child is `root/<key>` (when keyed) or `root/<Kind>[index]` (unkeyed); stable across rebuilds and used by `nodeBounds(path)`, `requestFocus(path)`, `hitTest`, semantics ids and diagnostics.
+- Reconciliation: nodes with the same key (or same position + same kind when unkeyed) reuse identity and focus; key/type changes rebuild and dispose; field and phase-aware Modifier comparison decides layout vs paint changes; only changed nodes count in `UiStats.rebuilds`.
+- Frame `UiApp.frame()`: process events -> `flushEffects()` -> when needed evaluate `view()` (collecting dependencies then subscribing) and reconcile -> lay out only dirty layout trees -> rebuild `DrawScene` only when painting is needed. Frames with no work return `FrameResult.NoWork` without rebuild/layout/paint.
+- Subscriptions: signals read by `view()` are tracked by `UiApp` and re-collected next frame; branch switches, node removal or `dispose()` unsubscribe automatically (`Signal.observerCount()` verifies).
+
+### Events, hit testing and focus
+
+- Events: `app.dispatchPointer(PointerEvent(kind, xVp, yVp))`, `app.dispatchKey(KeyEvent(kind, key, shift!, ctrl!, alt!, meta!))`; processed at the start of the next frame. `PointerKind.Move/Enter/Leave/Down/Up`; key names such as `"Tab"`, `"Enter"`, `" "`.
+- Hit testing: reverse paint order over layout geometry picks the deepest node; `app.hitTest(px, py)`; outside boxes miss.
+- Dispatch: capture (root -> parent) -> target -> bubble (parent -> root); `onPointer` / `onKey` returning `true` consumes and stops; `Button` fires `onClick` on release over the same pressed button and consumes the event (no parent bubble); disabled `Button` never clicks but events may still bubble. Pointer `Move` updates the hover chain, `Down`/`Up` maintain press, state changes only mark paint dirty.
+- Focus: `Tab` cycles focusable `Button`s skipping disabled ones, `Shift+Tab` reverses; `Enter` / space activates the focused button; `onFocus` / `onBlur` callbacks; rebuilds keep focus on the same node; removing the focused node moves focus to the next focusable node (or clears it); key events bubble from the focused node to the root.
+- Semantics: `app.semantics()` exports `SemanticsNode{id, role, label, value, enabled, focused, bounds}`; roles are `text` / `button` / `canvas` / `group`; `bounds` share the exact layout geometry used by hit testing and painting.
+
+### Queries and rendering
+
+`UiApp` methods: `frame()`, `requestFrame()`, `dispatchPointer` / `dispatchKey`, `setViewport(widthVp, heightVp)`, `setTheme(theme)`, `breakpoint()`, `paintScene(): DrawScene`, `renderToBitmap(): Bitmap`, `render(bitmap): RenderStats`, `hitTest(px, py): Option<String>`, `nodeBounds(path): Option<Rect>`, `focusId(): Option<String>`, `requestFocus(path): Bool`, `semantics()`, `stats(): UiStats`, `textEngine()`, `dispose()`.
+
+`UiOptions`: `theme`, `dpr`, `fontScale`, `viewportWidthVp` / `viewportHeightVp`, `safeArea`, `reduceTransparency`, `reduceMotion`, `diagnosticsEnabled`, `textEngine`, `limits`.
+
+`UiStats`: `frameIndex`, `rebuilds`, `layouts`, `paints`, `nodesCreated`, `nodesReused`, `nodesDisposed`, `activeSubscriptions`, `textMeasureCount`, `glassFallbacks`, `diagnostics: ArrayList<LayoutDiagnostic>`, `frameNs` / `buildNs` / `layoutNs` / `paintNs`. With `diagnosticsEnabled = false` statistics are not updated and outputs are unchanged.
+
+`UiLimits`: `maxNodes = 10000`, `maxTreeDepth = 64`, `maxEffectReentry = 100`, `maxTextCacheEntries = 4096`.
+
+## Performance budgets and measurements
+
+Environment: WSL Ubuntu-24.04, `cjc 1.3.0-alpha`, `-O2`, single-threaded headless, fixed synthetic font and a ~1100-node UI tree (100 rows x 10 children + root); `runUiBench` uses 1 warmup and 5 samples, reporting the median; `cjpm.toml` fixes `-O2`.
+
+| Benchmark | Scenario | Budget | Measured median | Measured P95 |
+| --- | --- | --- | --- | --- |
+| `ui-incremental-1000` | change one text signal -> one frame (view evaluation + reconcile + affected layout + draw scene) | <= 4 ms | 1.71 ms | 2.56 ms |
+| `ui-hover-paint-1000` | pointer hover toggle -> interaction paint frame (no rebuild/layout/text re-measure) | <= 2 ms | 0.42 ms | 0.55 ms |
+| `ui-cold-mount-1000` | first build + reconcile + layout + text measure + draw scene for ~1100 nodes | <= 20 ms | 11.52 ms | 12.16 ms |
+
+How to run:
+
+```bash
+source /path/to/cangjie.sh
+cd f_ui
+cjpm test --filter "UiBenchTest" --show-all-output
+```
+
+## Tests
+
+```bash
+source /path/to/cangjie.sh
+cd f_ui
+cjpm test
+```
+
+34 test cases (`fountain::f_ui`): reactive 6, binding 4, layout 7, theme/style 6, runtime/events/focus/semantics/diagnostics 7, benchmarks 4. Tests use an in-tree minimal synthetic TrueType builder (`src/FontFixtures_test.cj`); no external font binaries.
+
+## Downstream integration
+
+- `f_view_core` / `f_view` / `f_view_wasm`: translate platform events into `PointerEvent` / `KeyEvent` for `UiApp.dispatchPointer/dispatchKey`, call `frame()` as needed and present `paintScene()` or `renderToBitmap()`; font bytes are read by the platform and injected into `TextEngine`.
+- Phase 4: text editing/IME/selection, `Overlay` / `Modal`, animations/transitions, scroll/virtualized lists and the `@Widget` macro syntax sugar extend this module's widget and frame model.
+- Phase 5: accessibility bridging builds on `semantics()`; full CSS stylesheets/RTL, imperative UI transactions and GPU `Painter` are separate changes.

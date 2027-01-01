@@ -1,0 +1,1834 @@
+/*
+Copyright (c) 2027 WuJingrun（吴京润）
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+package fountain::f_ui.runtime
+
+import std.collection.{ArrayList, HashMap}
+import std.math.*
+import std.time.*
+import fountain::f_gfx.base.Bitmap
+import fountain::f_gfx.geom.{Color, Rect}
+import fountain::f_gfx.shapes.roundedRect
+import fountain::f_gfx.raster.Canvas as GfxCanvas
+import fountain::f_gfx.raster.{Brush, CpuRasterizer, DrawCommand, DrawScene, GlassQuality, GlassStyle, RenderStats, Shadow, TextRun}
+import fountain::f_font.engine.TextEngine
+import fountain::f_font.glyph.{TextRunBuilder, GlyphRasterizer}
+import fountain::f_ui.reactive.*
+import fountain::f_ui.layout.*
+import fountain::f_ui.theme.*
+import fountain::f_ui.style.*
+import fountain::f_ui.widgets.*
+import fountain::f_ui.events.*
+
+class RuntimeFlag {
+    var needsFrame: Bool = true
+}
+
+class FrameWatcher <: Observer {
+    let id: Int64
+    let flag: RuntimeFlag
+
+    init(flag: RuntimeFlag) {
+        this.id = allocateObserverId()
+        this.flag = flag
+    }
+
+    public func observerId(): Int64 {
+        this.id
+    }
+
+    public func markDirty(): Unit {
+        this.flag.needsFrame = true
+    }
+}
+
+class FlexInfo {
+    let size: Size2
+    let childConstraints: Array<Constraints>
+    let childX: Array<Float64>
+    let childY: Array<Float64>
+
+    init(size: Size2, childConstraints: Array<Constraints>, childX: Array<Float64>, childY: Array<Float64>) {
+        this.size = size
+        this.childConstraints = childConstraints
+        this.childX = childX
+        this.childY = childY
+    }
+}
+
+public class UiApp {
+    public let view: () -> Widget
+    public let options: UiOptions
+    public let engine: TextEngine
+    let measurer: TextMeasurer
+    let runBuilder: TextRunBuilder
+    public var env: UiEnv
+    let limits: UiLimits
+    let statsObj: UiStats
+    let flag: RuntimeFlag
+    let watcher: FrameWatcher
+    let origin: MonoTime
+    var dependencies: Array<Dependency> = Array<Dependency>()
+    var rootOpt: Option<Node> = None
+    let aliveNodes = HashMap<Int64, Node>()
+    var nextNodeId: Int64 = 1
+    var needsPaint: Bool = true
+    var sceneOpt: Option<DrawScene> = None
+    let pendingPointers = ArrayList<PointerEvent>()
+    let pendingKeys = ArrayList<KeyEvent>()
+    var focusedNodeId: Option<Int64> = None
+    var pressedNodeId: Option<Int64> = None
+    let hoveredIds = ArrayList<Int64>()
+    var disposed: Bool = false
+    var diagnosticsEnabled: Bool
+
+    public init(view: () -> Widget, options!: UiOptions = UiOptions()) {
+        this.view = view
+        this.options = options
+        this.engine = match (options.textEngine) {
+            case Some(e) => e
+            case None => TextEngine()
+        }
+        this.env = UiEnv(dpr: options.dpr, fontScale: options.fontScale,
+            viewportWidthVp: options.viewportWidthVp, viewportHeightVp: options.viewportHeightVp,
+            safeArea: options.safeArea, reduceTransparency: options.reduceTransparency,
+            reduceMotion: options.reduceMotion)
+        this.limits = options.limits
+        this.statsObj = UiStats()
+        this.flag = RuntimeFlag()
+        this.watcher = FrameWatcher(this.flag)
+        this.origin = MonoTime.now()
+        this.measurer = TextMeasurer(this.engine, maxEntries: options.limits.maxTextCacheEntries)
+        this.runBuilder = TextRunBuilder(this.engine.registry, cache: this.engine.cache,
+            rasterizer: GlyphRasterizer(limits: this.engine.limits))
+        this.diagnosticsEnabled = options.diagnosticsEnabled
+    }
+
+    public func textEngine(): TextEngine {
+        this.engine
+    }
+
+    public func stats(): UiStats {
+        this.statsObj
+    }
+
+    public func breakpoint(): Breakpoint {
+        this.env.breakpointVp()
+    }
+
+    public func requestFrame(): Unit {
+        this.flag.needsFrame = true
+    }
+
+    public func setViewport(widthVp: Float64, heightVp: Float64): Unit {
+        this.env = this.env.withViewport(widthVp, heightVp)
+        match (this.rootOpt) {
+            case Some(r) => this.markLayoutDirty(r)
+            case None => ()
+        }
+        this.needsPaint = true
+    }
+
+    public func setTheme(theme: Theme): Unit {
+        this.options.theme = theme
+        this.flag.needsFrame = true
+    }
+
+    public func dispatchPointer(event: PointerEvent): Unit {
+        this.pendingPointers.add(event)
+    }
+
+    public func dispatchKey(event: KeyEvent): Unit {
+        this.pendingKeys.add(event)
+    }
+
+    func nowNs(): Int64 {
+        (MonoTime.now() - this.origin).toNanoseconds()
+    }
+
+    func incLayout(): Unit {
+        if (this.diagnosticsEnabled) { this.statsObj.layouts += 1 }
+    }
+
+    func incRebuild(): Unit {
+        if (this.diagnosticsEnabled) { this.statsObj.rebuilds += 1 }
+    }
+
+    func addDiagnostic(path: String, kind: DiagnosticKind, axis: String, desired: Float64, available: Float64,
+        message: String): Unit {
+        if (this.diagnosticsEnabled) {
+            this.statsObj.diagnostics.add(LayoutDiagnostic(path, kind, axis, desired, available, message))
+        }
+    }
+
+    // ---------------- Frame ----------------
+
+    public func frame(): FrameResult {
+        let t0 = this.nowNs()
+        let result = this.runFrame()
+        if (this.diagnosticsEnabled) {
+            this.statsObj.frameNs += this.nowNs() - t0
+        }
+        result
+    }
+
+    func runFrame(): FrameResult {
+        var didWork = false
+        if (this.pendingPointers.size > 0 || this.pendingKeys.size > 0) {
+            this.processEvents()
+            didWork = true
+        }
+        flushEffects()
+        let initial = this.rootOpt.isNone()
+        if (this.diagnosticsEnabled) {
+            this.statsObj.frameIndex += 1
+        }
+        if (!initial && !this.flag.needsFrame && !this.rootNeedsLayout() && !this.needsPaint) {
+            return if (didWork) { FrameResult.Updated } else { FrameResult.NoWork }
+        }
+        let buildStart = this.nowNs()
+        if (initial || this.flag.needsFrame) {
+            let deps = this.dependencies
+            for (d in deps) {
+                d.removeObserver(this.watcher)
+            }
+            let (newDeps, newWidget) = collectDependencies(this.view)
+            this.dependencies = newDeps
+            for (d in newDeps) {
+                d.addObserver(this.watcher)
+            }
+            if (this.diagnosticsEnabled) {
+                this.statsObj.activeSubscriptions = newDeps.size
+                this.statsObj.diagnostics.clear()
+            }
+            this.flag.needsFrame = false
+            if (this.diagnosticsEnabled) {
+                // clear handled in updateTree? keep diagnostics per frame
+            }
+            let oldFocusIdx = this.currentFocusIndex()
+            this.updateTree(newWidget)
+            this.ensureFocusValid(oldFocusIdx)
+            didWork = true
+        }
+        if (this.diagnosticsEnabled) {
+            this.statsObj.buildNs += this.nowNs() - buildStart
+        }
+        // layout
+        if (this.rootNeedsLayout()) {
+            let layoutStart = this.nowNs()
+            let missBefore = this.measurer.cacheMisses()
+            let root = match (this.rootOpt) {
+                case Some(r) => r
+                case None => throw UiException(InvalidTree, "根节点缺失")
+            }
+            let c = Constraints.loose(this.env.contentWidthPx(), this.env.contentHeightPx())
+            this.layoutNode(root, c)
+            let (ox, oy) = this.env.contentOriginPx()
+            root.box.x = ox
+            root.box.y = oy
+            if (this.diagnosticsEnabled) {
+                this.statsObj.layoutNs += this.nowNs() - layoutStart
+                this.statsObj.textMeasureCount += this.measurer.cacheMisses() - missBefore
+            }
+            didWork = true
+        }
+        // paint
+        if (this.needsPaint) {
+            let paintStart = this.nowNs()
+            let root = match (this.rootOpt) {
+                case Some(r) => r
+                case None => return FrameResult.NoWork
+            }
+            let canvas = GfxCanvas()
+            this.paintNode(canvas, root, 0.0, 0.0)
+            this.sceneOpt = Some(canvas.build())
+            this.needsPaint = false
+            if (this.diagnosticsEnabled) {
+                this.statsObj.paints += 1
+                this.statsObj.paintNs += this.nowNs() - paintStart
+            }
+            didWork = true
+        }
+        if (didWork) { FrameResult.Updated } else { FrameResult.NoWork }
+    }
+
+    func rootNeedsLayout(): Bool {
+        match (this.rootOpt) {
+            case Some(r) => r.layoutDirty || r.subtreeLayoutDirty
+            case None => false
+        }
+    }
+
+    // ---------------- Tree / reconcile ----------------
+
+    func effectiveTheme(widget: Widget, inherited: Theme): Theme {
+        if (widget.kind.toString() == "ThemeScope") {
+            match (widget.theme) {
+                case Some(t) => t
+                case None => inherited
+            }
+        } else {
+            inherited
+        }
+    }
+
+    func childWidgets(widget: Widget): Array<Widget> {
+        match (widget.child) {
+            case Some(c) => [c]
+            case None => flattenChildren(widget.children)
+        }
+    }
+
+    func assignPaths(node: Node, path: String): Unit {
+        node.path = path
+        let n = node.children.size
+        for (i in 0..n) {
+            let c = node.children[i]
+            let seg = if (c.key != "") { c.key } else { "${c.kind.toString()}[${i}]" }
+            this.assignPaths(c, path + "/" + seg)
+        }
+    }
+
+    func updateTree(newWidget: Widget): Unit {
+        let inheritedTheme = this.options.theme
+        match (this.rootOpt) {
+            case Some(oldRoot) =>
+                if (oldRoot.kind.toString() == newWidget.kind.toString()) {
+                    this.updateExisting(oldRoot, newWidget, inheritedTheme, 0)
+                } else {
+                    this.disposeNode(oldRoot)
+                    let nr = this.createNode(newWidget, None, inheritedTheme, 0)
+                    this.rootOpt = Some(nr)
+                }
+            case None =>
+                let nr = this.createNode(newWidget, None, inheritedTheme, 0)
+                this.rootOpt = Some(nr)
+        }
+        match (this.rootOpt) {
+            case Some(r) => this.assignPaths(r, "root")
+            case None => ()
+        }
+    }
+
+    func createNode(widget: Widget, parent: Option<Node>, inheritedTheme: Theme, depth: Int64): Node {
+        if (depth > this.limits.maxTreeDepth) {
+            throw UiException(LimitExceeded, "控件树深度超过上限：${this.limits.maxTreeDepth}")
+        }
+        if (this.aliveNodes.size >= this.limits.maxNodes) {
+            throw UiException(LimitExceeded, "控件树节点数超过上限：${this.limits.maxNodes}")
+        }
+        let theme = this.effectiveTheme(widget, inheritedTheme)
+        let id = this.nextNodeId
+        this.nextNodeId += 1
+        let node = Node(id, widget.kind, widget, widget.key, theme)
+        node.parent = parent
+        this.aliveNodes.add(id, node)
+        if (this.diagnosticsEnabled) {
+            this.statsObj.nodesCreated += 1
+        }
+        let cws = this.childWidgets(widget)
+        let kids = ArrayList<Node>()
+        for (cw in cws) {
+            kids.add(this.createNode(cw, Some(node), theme, depth + 1))
+        }
+        node.children = kids.toArray()
+        node.layoutDirty = true
+        node.subtreeLayoutDirty = true
+        this.needsPaint = true
+        node
+    }
+
+    func sameTextToken(a: Option<TextStyleToken>, b: Option<TextStyleToken>): Bool {
+        match ((a, b)) {
+            case (None, None) => true
+            case (Some(x), Some(y)) =>
+                x.family == y.family && x.fontSizeFp == y.fontSizeFp && x.weight == y.weight &&
+                    x.letterSpacing == y.letterSpacing && x.lineHeight == y.lineHeight
+            case _ => false
+        }
+    }
+
+    func layoutFieldsSame(a: Widget, b: Widget): Bool {
+        if (a.kind.toString() != b.kind.toString()) { return false }
+        if (a.key != b.key || a.text != b.text || a.wrap != b.wrap) { return false }
+        if (a.gapVp != b.gapVp || a.paddingVp != b.paddingVp || a.columns != b.columns || a.ratio != b.ratio) {
+            return false
+        }
+        if (a.justify.toString() != b.justify.toString() ||
+            a.alignItems.toString() != b.alignItems.toString() ||
+            a.alignment.toString() != b.alignment.toString()) {
+            return false
+        }
+        if (!this.sameTextToken(a.textToken, b.textToken)) { return false }
+        sameLayoutModifier(a.modifier, b.modifier)
+    }
+
+    func paintFieldsSame(a: Widget, b: Widget): Bool {
+        if (a.enabled != b.enabled) { return false }
+        samePaintModifier(a.modifier, b.modifier)
+    }
+
+    func layoutSignature(widget: Widget, themeId: Int64): String {
+        let spec = modifierLayout(widget.modifier)
+        let sb = StringBuilder()
+        sb.append(widget.kind.toString())
+        sb.append("|")
+        sb.append(widget.key)
+        sb.append("|")
+        sb.append(widget.text)
+        sb.append("|")
+        sb.append(widget.wrap)
+        sb.append("|")
+        match (widget.textToken) {
+            case Some(t) => sb.append("${t.family},${t.fontSizeFp},${t.weight},${t.letterSpacing},${t.lineHeight}")
+            case None => ()
+        }
+        sb.append("|${widget.gapVp}|${widget.paddingVp}|${widget.columns}|${widget.ratio}|${themeId}|")
+        match (spec.paddingVp) { case Some(v) => sb.append("p:${v};"); case None => () }
+        match (spec.widthVp) { case Some(v) => sb.append("w:${v};"); case None => () }
+        match (spec.heightVp) { case Some(v) => sb.append("h:${v};"); case None => () }
+        match (spec.align) { case Some(a) => sb.append("a:" + a.toString() + ";"); case None => () }
+        sb.append("|" + widget.justify.toString() + "|" + widget.alignItems.toString() + "|" + widget.alignment.toString())
+        sb.toString()
+    }
+
+    func paintSignature(widget: Widget): String {
+        let sb = StringBuilder()
+        sb.append("${widget.enabled}|")
+        for (o in widget.modifier.opsSnapshot()) {
+            match (o.kind) {
+                case Background => sb.append("b:${o.color};")
+                case Border => sb.append("br:${o.vp1}:${o.color};")
+                case BorderRadius => sb.append("r:${o.vp1};")
+                case Opacity => sb.append("o:${o.vp1};")
+                case Glass => sb.append("g;")
+                case Id => sb.append("i:${o.text};")
+                case _ => ()
+            }
+        }
+        sb.toString()
+    }
+
+    func updateExisting(node: Node, widget: Widget, inheritedTheme: Theme, depth: Int64): Unit {
+        if (depth > this.limits.maxTreeDepth) {
+            throw UiException(LimitExceeded, "控件树深度超过上限：${this.limits.maxTreeDepth}")
+        }
+        let oldWidget = node.widget
+        let theme = this.effectiveTheme(widget, inheritedTheme)
+        let themeChanged = node.theme.id != theme.id
+        var layoutChanged = themeChanged
+        var paintChanged = themeChanged
+        if (!layoutChanged) {
+            if (node.kind.toString() != widget.kind.toString()) {
+                layoutChanged = true
+                paintChanged = true
+            } else if (!this.layoutFieldsSame(oldWidget, widget)) {
+                layoutChanged = true
+                paintChanged = true
+            }
+        }
+        if (!paintChanged) {
+            if (!this.paintFieldsSame(oldWidget, widget)) {
+                paintChanged = true
+            }
+        }
+        // 回调变化不改变几何/绘制
+        node.theme = theme
+        node.widget = widget
+        node.key = widget.key
+        let oldChildren = node.children
+        let cws = this.childWidgets(widget)
+        let used = Array<Bool>(oldChildren.size, repeat: false)
+        let newKids = ArrayList<Node>()
+        var structural = false
+        for (i in 0..cws.size) {
+            let w = cws[i]
+            var cand: Option<Node> = None
+            var candIdx: Int64 = -1
+            if (w.key != "") {
+                var j = 0
+                while (j < oldChildren.size) {
+                    if (!used[j] && oldChildren[j].key == w.key && oldChildren[j].kind.toString() == w.kind.toString()) {
+                        cand = Some(oldChildren[j])
+                        candIdx = j
+                        break
+                    }
+                    j += 1
+                }
+            } else if (i < oldChildren.size) {
+                if (!used[i] && oldChildren[i].key == "" && oldChildren[i].kind.toString() == w.kind.toString()) {
+                    cand = Some(oldChildren[i])
+                    candIdx = i
+                }
+            }
+            match (cand) {
+                case Some(c) =>
+                    used[candIdx] = true
+                    this.updateExisting(c, w, theme, depth + 1)
+                    newKids.add(c)
+                case None =>
+                    let nc = this.createNode(w, Some(node), theme, depth + 1)
+                    newKids.add(nc)
+                    structural = true
+            }
+        }
+        for (j in 0..oldChildren.size) {
+            if (!used[j]) {
+                this.disposeNode(oldChildren[j])
+                structural = true
+            }
+        }
+        node.children = newKids.toArray()
+        if (structural) {
+            layoutChanged = true
+            paintChanged = true
+        }
+        if (layoutChanged) {
+            this.markLayoutDirty(node)
+            node.cachedTextRuns = None
+        }
+        if (layoutChanged || paintChanged) {
+            this.incRebuild()
+            this.needsPaint = true
+            if (paintChanged) {
+                node.cachedTextRuns = None
+            }
+        }
+    }
+
+    func disposeNode(node: Node): Unit {
+        if (!node.alive) {
+            return
+        }
+        node.alive = false
+        if (node.focused) {
+            match (node.widget.onBlur) {
+                case Some(cb) => cb()
+                case None => ()
+            }
+        }
+        if (this.pressedNodeId == Some(node.id)) {
+            this.pressedNodeId = None
+        }
+        for (c in node.children) {
+            this.disposeNode(c)
+        }
+        this.aliveNodes.remove(node.id)
+        if (this.diagnosticsEnabled) {
+            this.statsObj.nodesDisposed += 1
+        }
+    }
+
+    func markLayoutDirty(node: Node): Unit {
+        node.layoutDirty = true
+        node.subtreeLayoutDirty = true
+        var p = node.parent
+        var looping = true
+        while (looping) {
+            match (p) {
+                case Some(pn) =>
+                    pn.subtreeLayoutDirty = true
+                    p = pn.parent
+                case None => looping = false
+            }
+        }
+        this.needsPaint = true
+    }
+
+    // ---------------- style helpers ----------------
+
+    func resolvedStyleFor(node: Node): ResolvedStyle {
+        let flags = InteractionFlags(hovered: node.hovered, pressed: node.pressed, focused: node.focused,
+            disabled: node.kind.toString() == "Button" && !node.widget.enabled)
+        let role = match (node.kind) {
+            case Text => node.theme.roles.text
+            case Button => node.theme.roles.button
+            case _ => RoleStyle()
+        }
+        resolveStyle(role, node.widget.modifier, flags, node.theme, this.env)
+    }
+
+    func containerPaddingPx(node: Node): Float64 {
+        let spec = modifierLayout(node.widget.modifier)
+        let modPad = match (spec.paddingVp) {
+            case Some(v) => v
+            case None => 0.0
+        }
+        (node.widget.paddingVp + modPad) * this.env.dpr
+    }
+
+    func specFixedWidth(spec: ModifierLayout, c: Constraints): Option<Float64> {
+        if (c.minWidth == c.maxWidth && c.minWidth > 0.0) {
+            return Some(c.minWidth)
+        }
+        match (spec.widthVp) {
+            case Some(v) => Some(c.constrainWidth(v * this.env.dpr))
+            case None => None
+        }
+    }
+
+    func specFixedHeight(spec: ModifierLayout, c: Constraints): Option<Float64> {
+        if (c.minHeight == c.maxHeight && c.minHeight > 0.0) {
+            return Some(c.minHeight)
+        }
+        match (spec.heightVp) {
+            case Some(v) => Some(c.constrainHeight(v * this.env.dpr))
+            case None => None
+        }
+    }
+
+    // ---------------- Layout ----------------
+
+    func textStyleFor(node: Node, res: ResolvedStyle): TextStyleToken {
+        match (node.widget.textToken) {
+            case Some(t) => t
+            case None =>
+                match (res.font) {
+                    case Some(f) => f
+                    case None => node.theme.typography.body
+                }
+        }
+    }
+
+    func measureTextNode(node: Node, c: Constraints, pad: Float64, style: TextStyleToken): Size2 {
+        let spec = modifierLayout(node.widget.modifier)
+        let fixedW = this.specFixedWidth(spec, c)
+        let maxW = match (fixedW) {
+            case Some(fw) => fw
+            case None => if (c.maxWidth >= 1e8) { 1e9 } else { c.maxWidth }
+        }
+        let availW = max(0.0, maxW - 2.0 * pad)
+        let maxWOpt: Option<Float64> = if (maxW >= 1e8) { None } else { Some(availW) }
+        let m = this.measurer.measure(node.widget.text, style, this.env, maxWOpt, node.widget.wrap)
+        node.textResult = Some(m)
+        if (m.missingFont) {
+            this.addDiagnostic(node.path, DiagnosticKind.MissingFont, "horizontal", 0.0, 0.0, "字体族未登记，文本使用占位高度")
+        }
+        if (m.truncated) {
+            this.addDiagnostic(node.path, DiagnosticKind.TextTruncated, "horizontal", m.width, availW, "文本超出可用宽并已截断")
+        }
+        var w = m.width + 2.0 * pad
+        var h = m.height + 2.0 * pad
+        match (spec.widthVp) {
+            case Some(v) => w = v * this.env.dpr
+            case None => ()
+        }
+        match (spec.heightVp) {
+            case Some(v) => h = v * this.env.dpr
+            case None => ()
+        }
+        w = c.constrainWidth(w)
+        h = c.constrainHeight(h)
+        Size2(w, h)
+    }
+
+    func measureNode(node: Node, c: Constraints): Size2 {
+        if (!node.layoutDirty && !node.subtreeLayoutDirty && node.measureValid) {
+            match (node.measureConstraints) {
+                case Some(mc) =>
+                    if (mc.equals(c)) {
+                        return node.measureSize
+                    }
+                case None => ()
+            }
+        }
+        let size = this.computeMeasureNode(node, c)
+        node.measureValid = true
+        node.measureConstraints = Some(c)
+        node.measureSize = size
+        size
+    }
+
+    func computeMeasureNode(node: Node, c: Constraints): Size2 {
+        let spec = modifierLayout(node.widget.modifier)
+        match (node.kind) {
+            case Text =>
+                let res = this.resolvedStyleFor(node)
+                let st = this.textStyleFor(node, res)
+                this.measureTextNode(node, c, res.paddingPx, st)
+            case Button =>
+                let res = this.resolvedStyleFor(node)
+                let st = this.textStyleFor(node, res)
+                this.measureTextNode(node, c, res.paddingPx, st)
+            case Row => this.flexInfo(node, c, true).size
+            case Column => this.flexInfo(node, c, false).size
+            case Stack => this.stackMeasure(node, c)
+            case Grid => this.gridMeasure(node, c)
+            case Spacer =>
+                let w = c.constrainWidth(0.0)
+                let h = c.constrainHeight(0.0)
+                Size2(w, h)
+            case AspectRatio => this.aspectMeasure(node, c)
+            case ThemeScope => this.singleChildMeasure(node, c)
+            case Listener => this.listenerMeasure(node, c)
+            case Canvas => this.canvasMeasure(node, c, spec)
+            case Fragment => this.stackMeasure(node, c)
+        }
+    }
+
+    func singleChildMeasure(node: Node, c: Constraints): Size2 {
+        let spec = modifierLayout(node.widget.modifier)
+        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
+        let childOpt: Option<Widget> = match (node.widget.child) { case Some(ch) => Some(ch); case None => None }
+        match (childOpt) {
+            case Some(_) =>
+                let cc = Constraints(0.0, max(0.0, c.maxWidth - 2.0 * pad), 0.0, max(0.0, c.maxHeight - 2.0 * pad))
+                let cs = this.measureNode(node.children[0], cc)
+                let spec2 = modifierLayout(node.widget.modifier)
+                var w = cs.width + 2.0 * pad
+                var h = cs.height + 2.0 * pad
+                match (spec2.widthVp) { case Some(v) => w = v * this.env.dpr; case None => () }
+                match (spec2.heightVp) { case Some(v) => h = v * this.env.dpr; case None => () }
+                Size2(c.constrainWidth(w), c.constrainHeight(h))
+            case None => Size2(c.constrainWidth(0.0), c.constrainHeight(0.0))
+        }
+    }
+
+    func listenerMeasure(node: Node, c: Constraints): Size2 {
+        if (node.children.size == 0) {
+            return Size2(c.constrainWidth(0.0), c.constrainHeight(0.0))
+        }
+        let spec = modifierLayout(node.widget.modifier)
+        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
+        let cc = Constraints(0.0, max(0.0, c.maxWidth - 2.0 * pad), 0.0, max(0.0, c.maxHeight - 2.0 * pad))
+        let cs = this.measureNode(node.children[0], cc)
+        var w = cs.width + 2.0 * pad
+        var h = cs.height + 2.0 * pad
+        match (spec.widthVp) { case Some(v) => w = v * this.env.dpr; case None => () }
+        match (spec.heightVp) { case Some(v) => h = v * this.env.dpr; case None => () }
+        Size2(c.constrainWidth(w), c.constrainHeight(h))
+    }
+
+    func stackMeasure(node: Node, c: Constraints): Size2 {
+        let spec = modifierLayout(node.widget.modifier)
+        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
+        let maxW = max(0.0, c.maxWidth - 2.0 * pad)
+        let maxH = max(0.0, c.maxHeight - 2.0 * pad)
+        var mxW = 0.0
+        var mxH = 0.0
+        for (child in node.children) {
+            let cs = this.measureNode(child, Constraints.loose(maxW, maxH))
+            if (cs.width > mxW) { mxW = cs.width }
+            if (cs.height > mxH) { mxH = cs.height }
+        }
+        var w = mxW + 2.0 * pad
+        var h = mxH + 2.0 * pad
+        match (spec.widthVp) { case Some(v) => w = v * this.env.dpr; case None => () }
+        match (spec.heightVp) { case Some(v) => h = v * this.env.dpr; case None => () }
+        Size2(c.constrainWidth(w), c.constrainHeight(h))
+    }
+
+    func aspectMeasure(node: Node, c: Constraints): Size2 {
+        let spec = modifierLayout(node.widget.modifier)
+        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
+        let ratio = node.widget.ratio
+        let maxW = max(0.0, c.maxWidth - 2.0 * pad)
+        let maxH = max(0.0, c.maxHeight - 2.0 * pad)
+        var contentW = 0.0
+        var contentH = 0.0
+        match (spec.widthVp) {
+            case Some(v) =>
+                contentW = max(0.0, v * this.env.dpr - 2.0 * pad)
+                contentH = contentW / ratio
+            case None =>
+                if (isFiniteLimit(c.maxWidth)) {
+                    contentW = maxW
+                    contentH = contentW / ratio
+                    if (contentH > maxH) {
+                        contentH = maxH
+                        contentW = contentH * ratio
+                    }
+                } else {
+                    let cs = this.measureChildIfAny(node, Constraints.loose(maxW, maxH))
+                    contentH = max(cs.height, 1.0)
+                    contentW = contentH * ratio
+                }
+        }
+        match (spec.heightVp) {
+            case Some(v) =>
+                let fixedH = max(0.0, v * this.env.dpr - 2.0 * pad)
+                contentH = fixedH
+                contentW = fixedH * ratio
+            case None => ()
+        }
+        Size2(c.constrainWidth(contentW + 2.0 * pad), c.constrainHeight(contentH + 2.0 * pad))
+    }
+
+    func measureChildIfAny(node: Node, cc: Constraints): Size2 {
+        if (node.children.size > 0) {
+            return this.measureNode(node.children[0], cc)
+        }
+        Size2(0.0, 0.0)
+    }
+
+    func gridMeasure(node: Node, c: Constraints): Size2 {
+        let spec = modifierLayout(node.widget.modifier)
+        let pad = this.containerPaddingPx(node)
+        let gap = node.widget.gapVp * this.env.dpr
+        let cols = node.widget.columns
+        let fixedW = this.specFixedWidth(spec, c)
+        var outerW = match (fixedW) {
+            case Some(fw) => fw
+            case None => if (c.maxWidth < 1e8) { c.maxWidth } else { 0.0 }
+        }
+        if (outerW <= 0.0 && node.children.size > 0) {
+            let pref = this.measureNode(node.children[0], Constraints.loose(1e9, c.maxHeight))
+            outerW = c.constrainWidth(pref.width * Float64(cols) + gap * Float64(cols - 1) + 2.0 * pad)
+        }
+        outerW = c.constrainWidth(outerW)
+        let contentW = max(0.0, outerW - 2.0 * pad)
+        let colW = max(0.0, (contentW - gap * Float64(cols - 1)) / Float64(cols))
+        let n = node.children.size
+        let rows = if (n == 0) { 0 } else { (n + cols - 1) / cols }
+        let rowH = Array<Float64>(rows, repeat: 0.0)
+        for (i in 0..n) {
+            let r = i / cols
+            let cs = this.measureNode(node.children[i], Constraints.loose(colW, 1e9))
+            if (cs.height > rowH[r]) { rowH[r] = cs.height }
+        }
+        var totalH = 2.0 * pad
+        for (r in 0..rows) {
+            totalH += rowH[r]
+            if (r > 0) { totalH += gap }
+        }
+        let fixedH = this.specFixedHeight(spec, c)
+        var outerH = match (fixedH) {
+            case Some(fh) => fh
+            case None => totalH
+        }
+        Size2(outerW, c.constrainHeight(outerH))
+    }
+
+    func canvasMeasure(node: Node, c: Constraints, spec: ModifierLayout): Size2 {
+        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
+        var w = match (this.specFixedWidth(spec, c)) {
+            case Some(fw) => fw
+            case None => if (c.maxWidth < 1e8) { c.maxWidth } else { 0.0 }
+        }
+        var h = match (this.specFixedHeight(spec, c)) {
+            case Some(fh) => fh
+            case None => if (c.maxHeight < 1e8) { c.maxHeight } else { 0.0 }
+        }
+        Size2(c.constrainWidth(w), c.constrainHeight(h))
+    }
+
+    func flexInfo(node: Node, c: Constraints, horizontal: Bool): FlexInfo {
+        let spec = modifierLayout(node.widget.modifier)
+        let pad = this.containerPaddingPx(node)
+        let gap = node.widget.gapVp * this.env.dpr
+        let n = node.children.size
+        let fixedW = this.specFixedWidth(spec, c)
+        let fixedH = this.specFixedHeight(spec, c)
+        let pre = Array<Size2>(n, repeat: Size2(0.0, 0.0))
+        let maxAvailW = match (fixedW) { case Some(fw) => max(0.0, fw - 2.0 * pad); case None => max(0.0, c.maxWidth - 2.0 * pad) }
+        let maxAvailH = match (fixedH) { case Some(fh) => max(0.0, fh - 2.0 * pad); case None => max(0.0, c.maxHeight - 2.0 * pad) }
+        let capW = if (maxAvailW > 1e8) { 1e9 } else { maxAvailW }
+        let capH = if (maxAvailH > 1e8) { 1e9 } else { maxAvailH }
+        for (i in 0..n) {
+            pre[i] = this.measureNode(node.children[i], Constraints.loose(capW, capH))
+        }
+        var fixedMain = 0.0
+        var flexSum = 0
+        var maxCross = 0.0
+        for (i in 0..n) {
+            let f = node.children[i].widget.flex
+            if (f > 0) {
+                flexSum += f
+            } else if (horizontal) {
+                fixedMain += pre[i].width
+            } else {
+                fixedMain += pre[i].height
+            }
+            if (horizontal) {
+                if (pre[i].height > maxCross) { maxCross = pre[i].height }
+            } else {
+                if (pre[i].width > maxCross) { maxCross = pre[i].width }
+            }
+        }
+        let gapsTotal = if (n > 1) { gap * Float64(n - 1) } else { 0.0 }
+        var targetMain = 0.0
+        let mainMax = if (horizontal) { c.maxWidth } else { c.maxHeight }
+        let fixedMainAxis = if (horizontal) { fixedW } else { fixedH }
+        match (fixedMainAxis) {
+            case Some(fm) => targetMain = fm
+            case None =>
+                if (flexSum > 0 && mainMax < 1e8) {
+                    targetMain = mainMax
+                } else {
+                    let natural = fixedMain + gapsTotal + 2.0 * pad
+                    targetMain = if (horizontal) { c.constrainWidth(natural) } else { c.constrainHeight(natural) }
+                }
+        }
+        let contentMain = max(0.0, targetMain - 2.0 * pad)
+        let remaining = max(0.0, contentMain - fixedMain - gapsTotal)
+        if (fixedMain + gapsTotal > contentMain + 1e-6) {
+            this.addDiagnostic(node.path, DiagnosticKind.Overflow, if (horizontal) { "horizontal" } else { "vertical" },
+                fixedMain + gapsTotal, contentMain, "Flex 子项总尺寸超过可用空间")
+        }
+        // cross target
+        var targetCross = 0.0
+        let fixedCrossAxis = if (horizontal) { fixedH } else { fixedW }
+        let crossMax = if (horizontal) { c.maxHeight } else { c.maxWidth }
+        match (fixedCrossAxis) {
+            case Some(fc) => targetCross = fc
+            case None =>
+                let natural = maxCross + 2.0 * pad
+                targetCross = if (horizontal) { c.constrainHeight(natural) } else { c.constrainWidth(natural) }
+        }
+        let contentCross = max(0.0, targetCross - 2.0 * pad)
+        let childConstraints = Array<Constraints>(n, repeat: Constraints.loose(0.0, 0.0))
+        let childX = Array<Float64>(n, repeat: 0.0)
+        let childY = Array<Float64>(n, repeat: 0.0)
+        let finalMain = Array<Float64>(n, repeat: 0.0)
+        for (i in 0..n) {
+            let f = node.children[i].widget.flex
+            let share = if (f > 0 && flexSum > 0) { remaining * Float64(f) / Float64(flexSum) } else { 0.0 }
+            var mainSize = if (horizontal) { pre[i].width } else { pre[i].height }
+            if (f > 0) {
+                mainSize = share
+            }
+            if (horizontal) {
+                let cwMin = if (f > 0) { share } else { 0.0 }
+                let cwMax = if (f > 0) { share } else { capW }
+                let ch = contentCross
+                if (node.widget.alignItems.toString() == "Stretch") {
+                    childConstraints[i] = Constraints(cwMin, cwMax, ch, ch)
+                } else {
+                    childConstraints[i] = Constraints(cwMin, cwMax, 0.0, capH)
+                }
+            } else {
+                let chMin = if (f > 0) { share } else { 0.0 }
+                let chMax = if (f > 0) { share } else { capH }
+                let cw = contentCross
+                if (node.widget.alignItems.toString() == "Stretch") {
+                    childConstraints[i] = Constraints(cw, cw, chMin, chMax)
+                } else {
+                    childConstraints[i] = Constraints(0.0, capW, chMin, chMax)
+                }
+            }
+            let fs = this.measureNode(node.children[i], childConstraints[i])
+            finalMain[i] = if (horizontal) { fs.width } else { fs.height }
+        }
+        let usedMain = sumArr(finalMain) + gapsTotal
+        let leftover = max(0.0, contentMain - usedMain)
+        let justify = node.widget.justify.toString()
+        var startOffset = 0.0
+        var extraGap = 0.0
+        if (justify == "Center") {
+            startOffset = leftover / 2.0
+        } else if (justify == "End") {
+            startOffset = leftover
+        } else if (justify == "SpaceBetween" && n > 1) {
+            extraGap = leftover / Float64(n - 1)
+        } else if (justify == "SpaceAround" && n > 0) {
+            extraGap = leftover / Float64(n)
+            startOffset = extraGap / 2.0
+        }
+        var cursor = pad + startOffset
+        for (i in 0..n) {
+            let fs = this.measureNode(node.children[i], childConstraints[i])
+            let align = node.widget.alignItems.toString()
+            if (horizontal) {
+                childX[i] = cursor
+                let fh = fs.height
+                if (align == "Center") {
+                    childY[i] = pad + (contentCross - fh) / 2.0
+                } else if (align == "End") {
+                    childY[i] = pad + contentCross - fh
+                } else {
+                    childY[i] = pad
+                }
+                cursor += finalMain[i] + gap + extraGap
+            } else {
+                childY[i] = cursor
+                let fw = fs.width
+                if (align == "Center") {
+                    childX[i] = pad + (contentCross - fw) / 2.0
+                } else if (align == "End") {
+                    childX[i] = pad + contentCross - fw
+                } else {
+                    childX[i] = pad
+                }
+                cursor += finalMain[i] + gap + extraGap
+            }
+        }
+        let outW = if (horizontal) { targetMain } else { targetCross }
+        let outH = if (horizontal) { targetCross } else { targetMain }
+        FlexInfo(Size2(c.constrainWidth(outW), c.constrainHeight(outH)), childConstraints, childX, childY)
+    }
+
+    func layoutNode(node: Node, c: Constraints): Size2 {
+        if (!node.layoutDirty && !node.subtreeLayoutDirty) {
+            match (node.cachedConstraints) {
+                case Some(cc) =>
+                    if (cc.equals(c)) {
+                        return Size2(node.box.width, node.box.height)
+                    }
+                case None => ()
+            }
+        }
+        this.incLayout()
+        let size = this.computeAndArrange(node, c)
+        node.box.width = size.width
+        node.box.height = size.height
+        node.cachedConstraints = Some(c)
+        node.layoutDirty = false
+        node.subtreeLayoutDirty = false
+        node.measureValid = true
+        node.measureConstraints = Some(c)
+        node.measureSize = size
+        size
+    }
+
+    func computeAndArrange(node: Node, c: Constraints): Size2 {
+        let spec = modifierLayout(node.widget.modifier)
+        match (node.kind) {
+            case Row =>
+                let info = this.flexInfo(node, c, true)
+                for (i in 0..node.children.size) {
+                    let child = node.children[i]
+                    let cs = this.layoutNode(child, info.childConstraints[i])
+                    child.box.x = info.childX[i]
+                    child.box.y = info.childY[i]
+                }
+                info.size
+            case Column =>
+                let info = this.flexInfo(node, c, false)
+                for (i in 0..node.children.size) {
+                    let child = node.children[i]
+                    let cs = this.layoutNode(child, info.childConstraints[i])
+                    child.box.x = info.childX[i]
+                    child.box.y = info.childY[i]
+                }
+                info.size
+            case Stack => this.arrangeStack(node, c)
+            case Grid => this.arrangeGrid(node, c)
+            case AspectRatio => this.arrangeAspect(node, c)
+            case ThemeScope => this.arrangeSingle(node, c)
+            case Listener => this.arrangeListener(node, c)
+            case Canvas => this.measureNode(node, c)
+            case Spacer => this.measureNode(node, c)
+            case Text => this.measureNode(node, c)
+            case Button => this.measureNode(node, c)
+            case Fragment => this.arrangeStack(node, c)
+        }
+    }
+
+    func arrangeStack(node: Node, c: Constraints): Size2 {
+        let size = this.stackMeasure(node, c)
+        let spec = modifierLayout(node.widget.modifier)
+        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
+        let contentW = max(0.0, size.width - 2.0 * pad)
+        let contentH = max(0.0, size.height - 2.0 * pad)
+        for (child in node.children) {
+            let cs = this.layoutNode(child, Constraints.loose(contentW, contentH))
+            let align = node.widget.alignment.toString()
+            child.box.x = pad + alignOffset(align, true, contentW, cs.width)
+            child.box.y = pad + alignOffset(align, false, contentH, cs.height)
+        }
+        size
+    }
+
+    func arrangeGrid(node: Node, c: Constraints): Size2 {
+        let size = this.gridMeasure(node, c)
+        let pad = this.containerPaddingPx(node)
+        let gap = node.widget.gapVp * this.env.dpr
+        let cols = node.widget.columns
+        let contentW = max(0.0, size.width - 2.0 * pad)
+        let colW = max(0.0, (contentW - gap * Float64(cols - 1)) / Float64(cols))
+        let n = node.children.size
+        let rows = if (n == 0) { 0 } else { (n + cols - 1) / cols }
+        let rowH = Array<Float64>(rows, repeat: 0.0)
+        for (i in 0..n) {
+            let r = i / cols
+            let hs = this.measureNode(node.children[i], Constraints.loose(colW, 1e9))
+            if (hs.height > rowH[r]) { rowH[r] = hs.height }
+        }
+        let availH = max(0.0, size.height - 2.0 * pad)
+        var totalRowsH = 0.0
+        for (r in 0..rows) { totalRowsH += rowH[r] }
+        if (rows > 1) { totalRowsH += gap * Float64(rows - 1) }
+        let extra = if (totalRowsH < availH) { 0.0 } else { 0.0 }
+        var yCursor = pad
+        for (i in 0..n) {
+            let r = i / cols
+            let col = i % cols
+            if (col == 0 && r > 0) { yCursor += gap }
+            let child = node.children[i]
+            let cc = Constraints(colW, colW, rowH[r], rowH[r])
+            this.layoutNode(child, cc)
+            child.box.x = pad + Float64(col) * (colW + gap)
+            child.box.y = yCursor
+            if (col == cols - 1 || i == n - 1) {
+                yCursor += rowH[r]
+            }
+        }
+        size
+    }
+
+    func arrangeAspect(node: Node, c: Constraints): Size2 {
+        let size = this.aspectMeasure(node, c)
+        let spec = modifierLayout(node.widget.modifier)
+        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
+        let contentW = max(0.0, size.width - 2.0 * pad)
+        let contentH = max(0.0, size.height - 2.0 * pad)
+        if (node.children.size > 0) {
+            let child = node.children[0]
+            this.layoutNode(child, Constraints(contentW, contentW, contentH, contentH))
+            child.box.x = pad
+            child.box.y = pad
+        }
+        size
+    }
+
+    func arrangeSingle(node: Node, c: Constraints): Size2 {
+        let size = this.singleChildMeasure(node, c)
+        let spec = modifierLayout(node.widget.modifier)
+        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
+        let contentW = max(0.0, size.width - 2.0 * pad)
+        let contentH = max(0.0, size.height - 2.0 * pad)
+        if (node.children.size > 0) {
+            let child = node.children[0]
+            this.layoutNode(child, Constraints(0.0, contentW, 0.0, contentH))
+            child.box.x = pad
+            child.box.y = pad
+        }
+        size
+    }
+
+    func arrangeListener(node: Node, c: Constraints): Size2 {
+        let size = this.listenerMeasure(node, c)
+        let spec = modifierLayout(node.widget.modifier)
+        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
+        let contentW = max(0.0, size.width - 2.0 * pad)
+        let contentH = max(0.0, size.height - 2.0 * pad)
+        if (node.children.size > 0) {
+            let child = node.children[0]
+            this.layoutNode(child, Constraints(0.0, contentW, 0.0, contentH))
+            child.box.x = pad
+            child.box.y = pad
+        }
+        size
+    }
+
+    // ---------------- Paint ----------------
+
+    func absPos(node: Node, parentAbsX: Float64, parentAbsY: Float64): (Float64, Float64) {
+        (parentAbsX + node.box.x, parentAbsY + node.box.y)
+    }
+
+    func paintNode(canvas: GfxCanvas, node: Node, parentAbsX: Float64, parentAbsY: Float64): Unit {
+        let (ax, ay) = this.absPos(node, parentAbsX, parentAbsY)
+        let w = node.box.width
+        let h = node.box.height
+        let rect = Rect(ax, ay, w, h)
+        let res = this.resolvedStyleFor(node)
+        let dpr = this.env.dpr
+        let wantLayer = res.opacity < 0.999
+        if (wantLayer) {
+            canvas.pushLayer(opacity: res.opacity)
+        }
+        // shadow
+        match (res.shadow) {
+            case Some(sh) =>
+                let fill = match (res.background) {
+                    case Some(c) => c
+                    case None => Color(0.0, 0.0, 0.0)
+                }
+                canvas.drawShadow(Shadow(sh.offsetX * dpr, sh.offsetY * dpr, sh.blurRadius * dpr, sh.color),
+                    rect: Some(rect), brush: Some(Brush.solid(fill)))
+            case None => ()
+        }
+        // background or glass
+        var drewBackground = false
+        match (res.glass) {
+            case Some(g) =>
+                let off = g.quality.toString() == "Off"
+                if (this.env.reduceTransparency || g.opaqueFallback || off) {
+                    let opaque = g.tint.withAlpha(1.0)
+                    if (res.radiusPx > 0.0) {
+                        canvas.fillRoundedRect(rect, res.radiusPx, Brush.solid(opaque))
+                    } else {
+                        canvas.fillRect(rect, Brush.solid(opaque))
+                    }
+                    if (this.diagnosticsEnabled) { this.statsObj.glassFallbacks += 1 }
+                    this.addDiagnostic(node.path, DiagnosticKind.GlassFallback, "", 0.0, 0.0, "玻璃退化为不透明回退")
+                } else {
+                    let gs = GlassStyle(blurRadius: g.blurRadius * dpr, tint: g.tint, vibrancy: g.vibrancy,
+                        refraction: g.refraction, highlight: g.highlight, quality: g.quality, opaqueFallback: false)
+                    canvas.drawGlass(rect, res.radiusPx, gs)
+                }
+                drewBackground = true
+            case None => ()
+        }
+        if (!drewBackground) {
+            match (res.background) {
+                case Some(bg) =>
+                    if (res.radiusPx > 0.0) {
+                        canvas.fillRoundedRect(rect, res.radiusPx, Brush.solid(bg))
+                    } else {
+                        canvas.fillRect(rect, Brush.solid(bg))
+                    }
+                case None => ()
+            }
+        }
+        // border
+        match (res.borderColor) {
+            case Some(bc) =>
+                if (res.borderWidthPx > 0.0) {
+                    let path = roundedRect(ax, ay, w, h, res.radiusPx)
+                    canvas.strokePath(path, Brush.solid(bc), width: res.borderWidthPx)
+                }
+            case None => ()
+        }
+        // custom canvas draw
+        if (node.kind.toString() == "Canvas") {
+            match (node.widget.onDraw) {
+                case Some(cb) =>
+                    cb(DrawContext(canvas, ax, ay, w, h, node.theme, this.env))
+                case None => ()
+            }
+        }
+        // children
+        for (child in node.children) {
+            this.paintNode(canvas, child, ax, ay)
+        }
+        // text content
+        if (node.kind.toString() == "Text" || node.kind.toString() == "Button") {
+            match (node.textResult) {
+                case Some(tr) =>
+                    match (tr.layout) {
+                        case Some(pl) =>
+                            let color = match (res.foreground) {
+                                case Some(c) => c
+                                case None => node.theme.colors.text
+                            }
+                            let tx = ax + res.paddingPx
+                            let ty = ay + res.paddingPx
+                            let needRebuild = match (node.cachedTextRuns) {
+                                case None => true
+                                case Some(_) =>
+                                    node.cachedRunsX != tx || node.cachedRunsY != ty ||
+                                        match (node.cachedRunsColor) {
+                                            case Some(c) => !sameColor(c, color)
+                                            case None => true
+                                        }
+                            }
+                            if (needRebuild) {
+                                node.cachedTextRuns = Some(this.runBuilder.build(pl, tx, ty, color))
+                                node.cachedRunsX = tx
+                                node.cachedRunsY = ty
+                                node.cachedRunsColor = Some(color)
+                            }
+                            match (node.cachedTextRuns) {
+                                case Some(runs) =>
+                                    for (r in runs) {
+                                        canvas.drawText(r)
+                                    }
+                                case None => ()
+                            }
+                        case None => ()
+                    }
+                case None => ()
+            }
+        }
+        if (wantLayer) {
+            canvas.popLayer()
+        }
+    }
+
+    public func paintScene(): DrawScene {
+        match (this.sceneOpt) {
+            case Some(s) => if (!this.needsPaint) { return s } else { () }
+            case None => ()
+        }
+        match (this.rootOpt) {
+            case Some(root) =>
+                let canvas = GfxCanvas()
+                this.paintNode(canvas, root, 0.0, 0.0)
+                let s = canvas.build()
+                this.sceneOpt = Some(s)
+                this.needsPaint = false
+                s
+            case None => DrawScene(Array<DrawCommand>())
+        }
+    }
+
+    public func renderToBitmap(): Bitmap {
+        this.frame()
+        let wPx = Int64(round(this.env.viewportWidthVp * this.env.dpr))
+        let hPx = Int64(round(this.env.viewportHeightVp * this.env.dpr))
+        let w = if (wPx < 1) { 1 } else { wPx }
+        let h = if (hPx < 1) { 1 } else { hPx }
+        let bitmap = Bitmap(w, h)
+        let scene = this.paintScene()
+        let rs = CpuRasterizer().render(scene, bitmap)
+        bitmap
+    }
+
+    public func render(bitmap: Bitmap): RenderStats {
+        this.frame()
+        CpuRasterizer().render(this.paintScene(), bitmap)
+    }
+
+    // ---------------- Events ----------------
+
+    func processEvents(): Unit {
+        let ptrs = this.pendingPointers.toArray()
+        this.pendingPointers.clear()
+        for (ev in ptrs) {
+            this.handlePointer(ev)
+        }
+        let keys = this.pendingKeys.toArray()
+        this.pendingKeys.clear()
+        for (ev in keys) {
+            this.handleKey(ev)
+        }
+    }
+
+    func handlePointer(ev: PointerEvent): Unit {
+        let px = ev.x * this.env.dpr
+        let py = ev.y * this.env.dpr
+        let root = match (this.rootOpt) {
+            case Some(r) => r
+            case None => return
+        }
+        match (ev.kind) {
+            case Move | Enter =>
+                this.updateHover(root, px, py)
+                this.dispatchPointerHandlers(ev, root, px, py, allowClick: false, pressedId: None)
+            case Leave =>
+                this.clearHover()
+                this.dispatchPointerHandlers(ev, root, px, py, allowClick: false, pressedId: None)
+            case Down =>
+                this.updateHover(root, px, py)
+                let hit = this.hitTestNode(root, 0.0, 0.0, px, py)
+                match (hit) {
+                    case Some(target) =>
+                        let btn = this.enabledButtonInPath(target)
+                        match (btn) {
+                            case Some(b) =>
+                                this.pressedNodeId = Some(b.id)
+                                b.pressed = true
+                                this.needsPaint = true
+                            case None => ()
+                        }
+                    case None => ()
+                }
+                this.dispatchPointerHandlers(ev, root, px, py, allowClick: false, pressedId: None)
+            case Up =>
+                let hit = this.hitTestNode(root, 0.0, 0.0, px, py)
+                let pressedId = this.pressedNodeId
+                // clear press visual
+                match (pressedId) {
+                    case Some(pid) =>
+                        match (this.aliveNodes.get(pid)) {
+                            case Some(pn) =>
+                                if (pn.pressed) {
+                                    pn.pressed = false
+                                    this.needsPaint = true
+                                }
+                            case None => ()
+                        }
+                    case None => ()
+                }
+                this.pressedNodeId = None
+                if (hit.isSome()) {
+                    this.dispatchPointerHandlers(ev, root, px, py, allowClick: true, pressedId: pressedId)
+                }
+                this.pointerConsumed = false
+        }
+    }
+
+    var pointerConsumed: Bool = false
+
+    func updateHover(root: Node, px: Float64, py: Float64): Unit {
+        let path = ArrayList<Node>()
+        if (this.hitTestNode(root, 0.0, 0.0, px, py).isSome()) {
+            let hit = this.hitTestNode(root, 0.0, 0.0, px, py).getOrThrow()
+            this.pathOf(hit, path)
+        }
+        var changed = false
+        // clear nodes not in new path
+        for (old in this.hoveredIds.toArray()) {
+            var keep = false
+            for (n in path) {
+                if (n.id == old) { keep = true }
+            }
+            if (!keep) {
+                match (this.aliveNodes.get(old)) {
+                    case Some(on) =>
+                        if (on.hovered) {
+                            on.hovered = false
+                            changed = true
+                        }
+                    case None => ()
+                }
+            }
+        }
+        this.hoveredIds.clear()
+        for (n in path) {
+            this.hoveredIds.add(n.id)
+            if (!n.hovered) {
+                n.hovered = true
+                changed = true
+            }
+        }
+        if (changed) {
+            this.needsPaint = true
+        }
+    }
+
+    func clearHover(): Unit {
+        var changed = false
+        for (old in this.hoveredIds.toArray()) {
+            match (this.aliveNodes.get(old)) {
+                case Some(on) =>
+                    if (on.hovered) {
+                        on.hovered = false
+                        changed = true
+                    }
+                case None => ()
+            }
+        }
+        this.hoveredIds.clear()
+        if (changed) { this.needsPaint = true }
+    }
+
+    func pathOf(node: Node, out: ArrayList<Node>): Unit {
+        let chain = ArrayList<Node>()
+        var cur: Option<Node> = Some(node)
+        while (true) {
+            match (cur) {
+                case Some(n) =>
+                    chain.add(n)
+                    cur = n.parent
+                case None => break
+            }
+        }
+        var i = chain.size - 1
+        while (i >= 0) {
+            out.add(chain[i])
+            i -= 1
+        }
+    }
+
+    func hitTestNode(node: Node, pax: Float64, pay: Float64, px: Float64, py: Float64): Option<Node> {
+        let ax = pax + node.box.x
+        let ay = pay + node.box.y
+        let w = node.box.width
+        let h = node.box.height
+        if (px < ax || py < ay || px > ax + w || py > ay + h) {
+            return None
+        }
+        var i = node.children.size - 1
+        while (i >= 0) {
+            match (this.hitTestNode(node.children[i], ax, ay, px, py)) {
+                case Some(hit) => return Some(hit)
+                case None => ()
+            }
+            i -= 1
+        }
+        Some(node)
+    }
+
+    func enabledButtonInPath(node: Node): Option<Node> {
+        if (node.kind.toString() == "Button" && node.widget.enabled) {
+            return Some(node)
+        }
+        var cur = node.parent
+        while (true) {
+            match (cur) {
+                case Some(n) =>
+                    if (n.kind.toString() == "Button" && n.widget.enabled) {
+                        return Some(n)
+                    }
+                    cur = n.parent
+                case None => break
+            }
+        }
+        None
+    }
+
+    func dispatchPointerHandlers(ev: PointerEvent, root: Node, px: Float64, py: Float64,
+        allowClick!: Bool = false, pressedId!: Option<Int64> = None): Unit {
+        let hitOpt = this.hitTestNode(root, 0.0, 0.0, px, py)
+        if (hitOpt.isNone()) { return }
+        let target = hitOpt.getOrThrow()
+        let path = ArrayList<Node>()
+        this.pathOf(target, path)
+        this.pointerConsumed = false
+        var i = 0
+        while (i < path.size - 1) {
+            if (this.invokePointer(path[i], ev, false, allowClick, pressedId, target)) {
+                this.pointerConsumed = true
+                return
+            }
+            i += 1
+        }
+        if (this.invokePointer(target, ev, true, allowClick, pressedId, target)) {
+            this.pointerConsumed = true
+            return
+        }
+        var j = path.size - 2
+        while (j >= 0) {
+            if (this.invokePointer(path[j], ev, false, allowClick, pressedId, target)) {
+                this.pointerConsumed = true
+                return
+            }
+            j -= 1
+        }
+    }
+
+    func invokePointer(node: Node, ev: PointerEvent, isTarget: Bool, allowClick: Bool,
+        pressedId: Option<Int64>, target: Node): Bool {
+        match (node.widget.onPointer) {
+            case Some(handler) =>
+                if (handler(ev)) { return true }
+            case None => ()
+        }
+        if (allowClick && isTarget && node.kind.toString() == "Button" && node.widget.enabled) {
+            match (pressedId) {
+                case Some(pid) =>
+                    if (pid == node.id && target.id == node.id) {
+                        match (node.widget.onClick) {
+                            case Some(cb) => cb()
+                            case None => ()
+                        }
+                        return true
+                    }
+                case None => ()
+            }
+        }
+        false
+    }
+
+    func handleKey(ev: KeyEvent): Unit {
+        if (ev.kind.toString() == "Down" && ev.key == "Tab") {
+            this.cycleFocus(ev.shift)
+            return
+        }
+        let focusId = this.focusedNodeId
+        match (focusId) {
+            case Some(fid) =>
+                match (this.aliveNodes.get(fid)) {
+                    case Some(target) =>
+                        if (ev.kind.toString() == "Down" && (ev.key == "Enter" || ev.key == " ")) {
+                            if (target.kind.toString() == "Button" && target.widget.enabled) {
+                                match (target.widget.onClick) {
+                                    case Some(cb) => cb()
+                                    case None => ()
+                                }
+                                return
+                            }
+                        }
+                        // target then bubble
+                        var cur: Option<Node> = Some(target)
+                        var consumed = false
+                        while (consumed == false) {
+                            match (cur) {
+                                case Some(n) =>
+                                    match (n.widget.onKey) {
+                                        case Some(handler) =>
+                                            if (handler(ev)) {
+                                                consumed = true
+                                            }
+                                        case None => ()
+                                    }
+                                    if (!consumed) { cur = n.parent }
+                                case None => break
+                            }
+                        }
+                    case None => ()
+                }
+            case None => ()
+        }
+    }
+
+    // ---------------- Focus ----------------
+
+    func collectFocusables(node: Node, out: ArrayList<Node>): Unit {
+        if (node.kind.toString() == "Button" && node.widget.enabled) {
+            out.add(node)
+        }
+        for (c in node.children) {
+            this.collectFocusables(c, out)
+        }
+    }
+
+    func focusables(): Array<Node> {
+        let out = ArrayList<Node>()
+        match (this.rootOpt) {
+            case Some(r) => this.collectFocusables(r, out)
+            case None => ()
+        }
+        out.toArray()
+    }
+
+    func currentFocusIndex(): Int64 {
+        let list = this.focusables()
+        match (this.focusedNodeId) {
+            case Some(fid) =>
+                for (i in 0..list.size) {
+                    if (list[i].id == fid) { return i }
+                }
+                -1
+            case None => -1
+        }
+    }
+
+    func cycleFocus(backward: Bool): Unit {
+        let list = this.focusables()
+        if (list.size == 0) {
+            this.setFocusNode(None)
+            return
+        }
+        let idx = this.currentFocusIndex()
+        var next: Int64 = 0
+        if (idx < 0) {
+            next = if (backward) { list.size - 1 } else { 0 }
+        } else if (backward) {
+            next = if (idx == 0) { list.size - 1 } else { idx - 1 }
+        } else {
+            next = if (idx + 1 >= list.size) { 0 } else { idx + 1 }
+        }
+        this.setFocusNode(Some(list[next].id))
+    }
+
+    func setFocusNode(newId: Option<Int64>): Unit {
+        let old = this.focusedNodeId
+        if (sameOpt(old, newId)) {
+            return
+        }
+        match (old) {
+            case Some(oid) =>
+                match (this.aliveNodes.get(oid)) {
+                    case Some(on) =>
+                        if (on.focused) {
+                            on.focused = false
+                            this.needsPaint = true
+                        }
+                        if (on.alive) {
+                            match (on.widget.onBlur) {
+                                case Some(cb) => cb()
+                                case None => ()
+                            }
+                        }
+                    case None => ()
+                }
+            case None => ()
+        }
+        this.focusedNodeId = newId
+        match (newId) {
+            case Some(nid) =>
+                match (this.aliveNodes.get(nid)) {
+                    case Some(nn) =>
+                        nn.focused = true
+                        this.needsPaint = true
+                        match (nn.widget.onFocus) {
+                            case Some(cb) => cb()
+                            case None => ()
+                        }
+                    case None => ()
+                }
+            case None => ()
+        }
+    }
+
+    func ensureFocusValid(oldIndex: Int64): Unit {
+        match (this.focusedNodeId) {
+            case Some(fid) =>
+                if (this.aliveNodes.get(fid).isNone()) {
+                    let list = this.focusables()
+                    if (list.size == 0) {
+                        this.focusedNodeId = None
+                    } else {
+                        let idx = if (oldIndex < 0) { 0 } else if (oldIndex >= list.size) { list.size - 1 } else { oldIndex }
+                        this.setFocusNode(Some(list[idx].id))
+                    }
+                }
+            case None => ()
+        }
+    }
+
+    public func focusId(): Option<String> {
+        match (this.focusedNodeId) {
+            case Some(fid) =>
+                match (this.aliveNodes.get(fid)) {
+                    case Some(n) => Some(n.path)
+                    case None => None
+                }
+            case None => None
+        }
+    }
+
+    public func requestFocus(path: String): Bool {
+        let target = this.findByPath(path)
+        match (target) {
+            case Some(n) =>
+                if (n.kind.toString() == "Button" && n.widget.enabled) {
+                    this.setFocusNode(Some(n.id))
+                    true
+                } else {
+                    false
+                }
+            case None => false
+        }
+    }
+
+    // ---------------- Queries ----------------
+
+    func findByPathRec(node: Node, path: String): Option<Node> {
+        if (node.path == path) { return Some(node) }
+        for (c in node.children) {
+            match (this.findByPathRec(c, path)) {
+                case Some(found) => return Some(found)
+                case None => ()
+            }
+        }
+        None
+    }
+
+    func findByPath(path: String): Option<Node> {
+        match (this.rootOpt) {
+            case Some(r) => this.findByPathRec(r, path)
+            case None => None
+        }
+    }
+
+    func absBoxRec(node: Node, pax: Float64, pay: Float64): Rect {
+        let ax = pax + node.box.x
+        let ay = pay + node.box.y
+        Rect(ax, ay, node.box.width, node.box.height)
+    }
+
+    func nodeBoundsRec(node: Node, path: String, pax: Float64, pay: Float64): Option<Rect> {
+        let ax = pax + node.box.x
+        let ay = pay + node.box.y
+        if (node.path == path) {
+            return Some(Rect(ax, ay, node.box.width, node.box.height))
+        }
+        for (c in node.children) {
+            match (this.nodeBoundsRec(c, path, ax, ay)) {
+                case Some(r) => return Some(r)
+                case None => ()
+            }
+        }
+        None
+    }
+
+    public func nodeBounds(path: String): Option<Rect> {
+        match (this.rootOpt) {
+            case Some(r) => this.nodeBoundsRec(r, path, 0.0, 0.0)
+            case None => None
+        }
+    }
+
+    public func hitTest(px: Float64, py: Float64): Option<String> {
+        match (this.rootOpt) {
+            case Some(r) =>
+                match (this.hitTestNode(r, 0.0, 0.0, px, py)) {
+                    case Some(n) => Some(n.path)
+                    case None => None
+                }
+            case None => None
+        }
+    }
+
+    func collectSemantics(node: Node, pax: Float64, pay: Float64, out: ArrayList<SemanticsNode>): Unit {
+        let ax = pax + node.box.x
+        let ay = pay + node.box.y
+        let role = match (node.kind) {
+            case Text => "text"
+            case Button => "button"
+            case Canvas => "canvas"
+            case _ => "group"
+        }
+        let label = if (node.kind.toString() == "Text" || node.kind.toString() == "Button") { node.widget.text } else { "" }
+        let enabled = if (node.kind.toString() == "Button") { node.widget.enabled } else { true }
+        out.add(SemanticsNode(node.path, role, label, label, enabled, node.focused,
+            Rect(ax, ay, node.box.width, node.box.height)))
+        for (c in node.children) {
+            this.collectSemantics(c, ax, ay, out)
+        }
+    }
+
+    public func semantics(): Array<SemanticsNode> {
+        let out = ArrayList<SemanticsNode>()
+        match (this.rootOpt) {
+            case Some(r) => this.collectSemantics(r, 0.0, 0.0, out)
+            case None => ()
+        }
+        out.toArray()
+    }
+
+    public func dispose(): Unit {
+        if (this.disposed) { return }
+        this.disposed = true
+        for (d in this.dependencies) {
+            d.removeObserver(this.watcher)
+        }
+        this.dependencies = Array<Dependency>()
+        match (this.rootOpt) {
+            case Some(r) => this.disposeNode(r)
+            case None => ()
+        }
+        this.rootOpt = None
+        this.sceneOpt = None
+    }
+}
+
+func sumArr(arr: Array<Float64>): Float64 {
+    var s = 0.0
+    for (v in arr) { s += v }
+    s
+}
+
+func isFiniteLimit(v: Float64): Bool {
+    v < 1e8
+}
+
+func alignOffset(align: String, horizontal: Bool, container: Float64, child: Float64): Float64 {
+    let diff = max(0.0, container - child)
+    if (horizontal) {
+        if (align == "TopCenter" || align == "Center" || align == "BottomCenter") {
+            diff / 2.0
+        } else if (align == "TopEnd" || align == "CenterEnd" || align == "BottomEnd") {
+            diff
+        } else {
+            0.0
+        }
+    } else {
+        if (align == "CenterStart" || align == "Center" || align == "CenterEnd") {
+            diff / 2.0
+        } else if (align == "BottomStart" || align == "BottomCenter" || align == "BottomEnd") {
+            diff
+        } else {
+            0.0
+        }
+    }
+}
+
+func sameColor(a: Color, b: Color): Bool {
+    a.red == b.red && a.green == b.green && a.blue == b.blue && a.alpha == b.alpha
+}
+
+func sameOpt(a: Option<Int64>, b: Option<Int64>): Bool {
+    match ((a, b)) {
+        case (None, None) => true
+        case (Some(x), Some(y)) => x == y
+        case _ => false
+    }
+}
