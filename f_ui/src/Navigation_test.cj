@@ -175,3 +175,25 @@ public class TreeTest {
         @Assert(roles.size == 1)
     }
 }
+
+@Test
+public class ScrollViewTest {
+    @TestCase
+    public func scrollViewKeyboardAndController(): Unit {
+        let ctrl = ScrollController()
+        let rows = ArrayList<Widget>()
+        for (i in 0..10) { rows.add(Button("R${i}")) }
+        let app = UiApp({ =>
+            ScrollView(Column(rows.toArray()), controller: Some(ctrl),
+                modifier: Modifier.empty().size(Vp(200.0), Vp(80.0)))
+        }, options: UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 400.0, viewportHeightVp: 300.0))
+        app.frame()
+        ctrl.scrollTo(40.0)
+        app.frame()
+        @Assert(ctrl.offset() == 40.0)
+        @Assert(app.renderToBitmap().width > 0)
+        ctrl.scrollTo(0.0)
+        app.frame()
+        @Assert(ctrl.offset() == 0.0)
+    }
+}

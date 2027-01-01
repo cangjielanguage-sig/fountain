@@ -140,6 +140,7 @@ class Node {
     var editCaret: Int64 = 0
     var editInitialized: Bool = false
     var sliderDragging: Bool = false
+    var scrollContentHeight: Float64 = 0.0
 
     init(id: Int64, kind: WidgetKind, widget: Widget, key: String, theme: Theme) {
         this.id = id

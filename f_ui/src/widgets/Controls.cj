@@ -51,6 +51,7 @@ public class Control {
     public let onSelectString: Option<(String) -> Unit>
     public let onToggleString: Option<(String) -> Unit>
     public let onChangeKeys: Option<(Array<String>) -> Unit>
+    public let scrollController: Option<ScrollController>
 
     public init(multiline!: Bool = false, value!: String = "", checked!: Bool = false, valueFloat!: Float64 = 0.0,
         minValue!: Float64 = 0.0, maxValue!: Float64 = 1.0, step!: Float64 = 0.0, placeholder!: String = "",
@@ -62,7 +63,8 @@ public class Control {
         selectedKey!: String = "", expandedKeys!: Array<String> = [], allowMultiple!: Bool = true,
         autoCollapseCountThreshold!: Int64 = 0, image!: Option<Bitmap> = None, imageFit!: String = "contain",
         onSelectString!: Option<(String) -> Unit> = None, onToggleString!: Option<(String) -> Unit> = None,
-        onChangeKeys!: Option<(Array<String>) -> Unit> = None) {
+        onChangeKeys!: Option<(Array<String>) -> Unit> = None,
+        scrollController!: Option<ScrollController> = None) {
         this.multiline = multiline
         this.value = value
         this.checked = checked
@@ -92,6 +94,7 @@ public class Control {
         this.onSelectString = onSelectString
         this.onToggleString = onToggleString
         this.onChangeKeys = onChangeKeys
+        this.scrollController = scrollController
     }
 }
 

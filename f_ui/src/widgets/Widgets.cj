@@ -46,6 +46,7 @@ public enum WidgetKind {
     | Accordion
     | BladeView
     | Tree
+    | ScrollView
 
     public func toString(): String {
         match (this) {
@@ -71,6 +72,7 @@ public enum WidgetKind {
             case Accordion => "Accordion"
             case BladeView => "BladeView"
             case Tree => "Tree"
+            case ScrollView => "ScrollView"
         }
     }
 }

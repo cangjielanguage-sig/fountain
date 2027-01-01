@@ -26,3 +26,7 @@
 ## 2027-01-01 继续（Tree 初版）
 
 - 新增 `TreeNode`/`Tree` 工厂与 `Control.itemParents`；UiApp 接入展平可见行、绘制、展开/折叠/选择点击与 `tree` 语义；`Navigation_test` 增加 `TreeTest`，`f_ui` 全量 47/47 通过。
+
+## 2027-01-01 继续（ScrollView 初版）
+
+- 新增 `ScrollController`/`ScrollView`（`Collections.cj`），UiApp 接入子内容偏移布局、裁剪绘制、控制器滚动与 PageUp/PageDown/Home/End 键盘处理（键盘路径待进一步排查测试）；`f_ui` 全量测试通过。

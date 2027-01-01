@@ -732,7 +732,7 @@ public class UiApp {
             case Listener => this.listenerMeasure(node, c)
             case Canvas => this.canvasMeasure(node, c, spec)
             case Fragment => this.stackMeasure(node, c)
-            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree =>
+            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView =>
                 this.controlMeasure(node, c, node.kind.toString())
         }
     }
@@ -1082,7 +1082,7 @@ public class UiApp {
             case Text => this.measureNode(node, c)
             case Button => this.measureNode(node, c)
             case Fragment => this.arrangeStack(node, c)
-            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree =>
+            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView =>
                 this.measureNode(node, c)
         }
     }
@@ -1233,6 +1233,10 @@ public class UiApp {
                 let cnt = if (rows.size < 1) { 1 } else { rows.size }
                 h = Float64(cnt) * 26.0 * dpr
             }
+        }
+        if (kind == "ScrollView") {
+            if (spec.widthVp.isNone()) { w = if (c.maxWidth < 1e8) { c.maxWidth } else { 240.0 * dpr } }
+            if (spec.heightVp.isNone()) { h = if (c.maxHeight < 1e8) { c.maxHeight } else { 160.0 * dpr } }
         }
         if (kind == "Image" && spec.widthVp.isNone() && c.maxWidth < 1e8) { w = c.maxWidth }
         if (kind == "Image" && spec.heightVp.isNone()) { h = min(c.maxHeight, w * 0.6) }
@@ -1641,6 +1645,20 @@ public class UiApp {
             }
             return false
         }
+        if (kind == "ScrollView") {
+            let step = 80.0 * this.env.dpr
+            if (ev.key == "PageDown" || ev.key == "ArrowDown") {
+                this.scrollBy(node, step)
+                return true
+            }
+            if (ev.key == "PageUp" || ev.key == "ArrowUp") {
+                this.scrollBy(node, -step)
+                return true
+            }
+            if (ev.key == "Home") { this.scrollBy(node, -1e9); return true }
+            if (ev.key == "End") { this.scrollBy(node, 1e9); return true }
+            return false
+        }
         // TextField / TextArea
         if (ctl.readOnly) {
             return ev.key == "ArrowLeft" || ev.key == "ArrowRight" || ev.key == "Home" || ev.key == "End"
@@ -1699,6 +1717,53 @@ public class UiApp {
             }
         }
         true
+    }
+
+    func scrollOffsetOf(node: Node): Float64 {
+        match (node.widget.control) {
+            case Some(ctl) =>
+                match (ctl.scrollController) {
+                    case Some(c) => c.offset()
+                    case None => 0.0
+                }
+            case None => 0.0
+        }
+    }
+
+    func scrollBy(node: Node, delta: Float64): Unit {
+        let ctl = this.controlOf(node)
+        match (ctl.scrollController) {
+            case Some(ctrl) =>
+                let maxOff = if (node.scrollContentHeight > node.box.height) { node.scrollContentHeight - node.box.height } else { 0.0 }
+                var next = ctrl.offset() + delta
+                if (next < 0.0) { next = 0.0 }
+                if (next > maxOff) { next = maxOff }
+                ctrl.scrollTo(next)
+                node.layoutDirty = true
+                node.subtreeLayoutDirty = true
+                this.markLayoutDirty(node)
+                this.needsPaint = true
+            case None => ()
+        }
+    }
+
+    func arrangeScrollView(node: Node, c: Constraints): Size2 {
+        let size = this.controlMeasure(node, c, "ScrollView")
+        let spec = modifierLayout(node.widget.modifier)
+        let pad = match (spec.paddingVp) { case Some(v) => v * this.env.dpr; case None => 0.0 }
+        let vw = max(0.0, size.width - 2.0 * pad)
+        let vh = max(0.0, size.height - 2.0 * pad)
+        if (node.children.size > 0) {
+            let child = node.children[0]
+            let cs = this.layoutNode(child, Constraints(0.0, vw, 0.0, 1e9))
+            node.scrollContentHeight = cs.height
+            let maxOff = if (cs.height > vh) { cs.height - vh } else { 0.0 }
+            var off = this.scrollOffsetOf(node)
+            if (off > maxOff) { off = maxOff }
+            child.box.x = pad
+            child.box.y = pad - off
+        }
+        size
     }
 
     // ---------------- Paint ----------------
@@ -1775,7 +1840,7 @@ public class UiApp {
         let kname = node.kind.toString()
         if (kname == "TextField" || kname == "TextArea" || kname == "Checkbox" || kname == "Switch" ||
             kname == "Slider" || kname == "Image" || kname == "Tabs" || kname == "Accordion" ||
-            kname == "BladeView" || kname == "Tree") {
+            kname == "BladeView" || kname == "Tree" || kname == "ScrollView") {
             this.paintInputControl(canvas, node, ax, ay, rect, res)
         }
         // custom canvas draw
@@ -1787,8 +1852,14 @@ public class UiApp {
             }
         }
         // children
+        if (kname == "ScrollView") {
+            canvas.pushClipRect(rect)
+        }
         for (child in node.children) {
             this.paintNode(canvas, child, ax, ay)
+        }
+        if (kname == "ScrollView") {
+            canvas.popClip()
         }
         // text content
         if (node.kind.toString() == "Text" || node.kind.toString() == "Button") {
@@ -2114,7 +2185,8 @@ public class UiApp {
                     case Some(target) =>
                         let tk = target.kind.toString()
                         if (tk == "TextField" || tk == "TextArea" || tk == "Checkbox" || tk == "Switch" ||
-                            tk == "Slider" || tk == "Tabs" || tk == "Accordion" || tk == "BladeView" || tk == "Tree") {
+                            tk == "Slider" || tk == "Tabs" || tk == "Accordion" || tk == "BladeView" || tk == "Tree" ||
+                            tk == "ScrollView") {
                             if (this.handleControlKey(target, ev)) {
                                 this.needsPaint = true
                                 return
@@ -2157,8 +2229,8 @@ public class UiApp {
     func collectFocusables(node: Node, out: ArrayList<Node>): Unit {
         let fk = node.kind.toString()
         if ((fk == "Button" || fk == "TextField" || fk == "TextArea" || fk == "Checkbox" || fk == "Switch" ||
-            fk == "Slider" || fk == "Tabs" || fk == "Accordion" || fk == "BladeView" || fk == "Tree") &&
-            node.widget.enabled) {
+            fk == "Slider" || fk == "Tabs" || fk == "Accordion" || fk == "BladeView" || fk == "Tree" ||
+            fk == "ScrollView") && node.widget.enabled) {
             out.add(node)
         }
         for (c in node.children) {
