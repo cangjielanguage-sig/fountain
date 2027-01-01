@@ -15,7 +15,7 @@ wasm 端平台驱动（普通单包 `fountain::f_view_wasm`），实现 `f_view_
 
 - 原生逻辑测试（WSL）：`source /mnt/d/docs/work/cangjie/cangjie.sh && cd f_view_wasm && cjpm test` → 5/5 通过。
 - cjcj 0.0.9 wasm 编译（WSL）：`source /home/running/cjcj-0.0.9/wasm/cangjie/envsetup.sh`，`CANGJIE_STDX_STATIC_PATH=/home/running/cjcj-0.0.9/stdx-wasm/wasm32_js_cjnative/static/stdx`，`cjpm build --target wasm32-js` → 成功，产物 `target/wasm32-js/release/f_view_wasm@fountain/f_view_wasm@fountain.wasm`（需在 `cjpm.toml` 的 `[target.wasm32-js.bin-dependencies]` 配置 stdx 静态路径；`f_gfx` 也补充了该节以解析 `stdx.compress.zlib`）。
-- 自动浏览器自测（WSL Chromium 159 + SwiftShader Vulkan，以及 Windows Chrome 158 真实 GPU）：`bash js/selftest/run_selftest.sh` → JS/WebGPU 自测 **24/24**、wasm 加载自测 **5/5**（见下节）。
+- 自动浏览器自测（WSL Chromium 159 + SwiftShader Vulkan，以及 Windows Chrome 158（`--enable-unsafe-webgpu`））：`bash js/selftest/run_selftest.sh` → JS/WebGPU 自测 **24/24**、wasm 加载自测 **5/5**（见下节）。
 - 未验证：完整应用 UI 的浏览器运行仍需把 `wasm_adapter` 纳入 wasm 构建并导出 `fview_*` 入口（当前 `.wasm-js-exports` 只有 `module dylib`，无应用入口导出）；`wasm_adapter` 的导出名以 cjcj 实际导出约定为准。
 - 兼容性实测：Node 18.19 加载当前 `.wasm` 报 `WebAssembly.compile(): unknown section code #0x78`（旧 V8 不支持 cjcj 产出的 tag/异常处理段），Chromium 159 / Windows Chrome 158 可正常实例化（初始化后内存约 3.5 MB）。
 
@@ -56,7 +56,7 @@ cd f_view_wasm && cjpm build --target wasm32-js
 
 1. 在浏览器/静态服务器加载 `f_view_wasm@fountain.wasm` 与 `f_view_wasm@fountain.mjs`（导出名以实际 `.wasm-js-exports` 为准），调用 JS 胶水挂到 `<canvas>`。
 2. 验证 Canvas 上屏、点击/键盘/滚轮交互、IME 组合输入（预编辑不写模型、提交写回）、复制/粘贴。
-3. 自动自测已覆盖：JS 胶水事件/IME/剪贴板/ARIA 桥；WebGPU 适配器（SwiftShader 与 Windows 真实 GPU）纯色/纹理/scissor/alpha 像素断言与验证错误作用域；wasm 产物加载与初始化。完整应用 UI 的可见页面验收仍由用户后续执行并记录。
+3. 自动自测已覆盖：JS 胶水事件/IME/剪贴板/ARIA 桥；WebGPU 适配器（SwiftShader 与 Windows Chrome）纯色/纹理/scissor/alpha 像素断言与验证错误作用域；wasm 产物加载与初始化。完整应用 UI 的可见页面验收仍由用户后续执行并记录。
 4. 无障碍：`createAccessibilityBridge(container)` 更新隐藏 ARIA 节点与 `aria-live` 播报；WebGPU：`createWebGpuBackend(canvas).render(frame, w, h)` 消费 `WebGpuFrame`，`renderToTexture` 可做离屏像素验收。
 
 ## 无头浏览器自测（自动可复验）
@@ -67,14 +67,14 @@ cd f_view_wasm && cjpm build --target wasm32-js
   bash js/selftest/run_selftest.sh
   ```
   脚本在 `f_view_wasm` 根启动本地 HTTP 服务，用 CDP 启动带 `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader` 的 Chromium。
-- 覆盖（WSL Chromium 159 + SwiftShader，**24/24 + 5/5**；Windows Chrome 158 真实 GPU 同一页面 **24/24 + 5/5**）：
+- 覆盖（WSL Chromium 159 + SwiftShader，**24/24 + 5/5**；Windows Chrome 158（`--enable-unsafe-webgpu`） 同一页面 **24/24 + 5/5**）：
   - JS 胶水：pointer/wheel/key/focus/close 事件与 rAF 合并、pointer 坐标 DPR 换算、`present` 写入 2D Canvas、close 钩子；
   - 无障碍桥：`createAccessibilityBridge` 隐藏 ARIA 树（role/aria-label/data-bounds）、节点增删、`aria-live` 播报；
   - IME：隐藏 input 的 compositionstart/update/end 与提交/取消；
   - 剪贴板：`createClipboardHost` 内存回退；
   - WebGPU：适配器/管线创建、验证错误作用域、纯色矩形、2×2 蓝色纹理、scissor 裁剪、alpha 0.5 混合（反预乘 RGBA 断言）、Canvas 呈现代码路径无验证错误；
   - wasm：加载构建产物 `.mjs`、实例化 `_start` 运行时（内存 3,538,944 B）；当前导出仅 loader API，应用 `fview_*` 入口尚未接线。
-- Windows 真实 GPU 运行（可选）：
+- Windows Chrome 运行（可选）：
   ```powershell
   # 先在 f_view_wasm 根启动静态服务（如 python -m http.server 8782）
   $env:CDP_CHROME="C:\Program Files\Google\Chrome\Application\chrome.exe"

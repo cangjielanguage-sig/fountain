@@ -15,7 +15,7 @@ WebAssembly platform driver (regular package `fountain::f_view_wasm`) implementi
 
 - Native logic tests (WSL): `source /mnt/d/docs/work/cangjie/cangjie.sh && cd f_view_wasm && cjpm test` -> 5/5 passed.
 - cjcj 0.0.9 wasm build (WSL): `source /home/running/cjcj-0.0.9/wasm/cangjie/envsetup.sh`, `CANGJIE_STDX_STATIC_PATH=/home/running/cjcj-0.0.9/stdx-wasm/wasm32_js_cjnative/static/stdx`, `cjpm build --target wasm32-js` -> success; artifact `target/wasm32-js/release/f_view_wasm@fountain/f_view_wasm@fountain.wasm` (requires `[target.wasm32-js.bin-dependencies]` in `cjpm.toml`; `f_gfx` also gained that section to resolve `stdx.compress.zlib`).
-- Automated browser self-test (WSL Chromium 159 + SwiftShader Vulkan, and Windows Chrome 158 real GPU): `bash js/selftest/run_selftest.sh` -> JS/WebGPU self-test **24/24**, wasm loader self-test **5/5** (see below).
+- Automated browser self-test (WSL Chromium 159 + SwiftShader Vulkan, and Windows Chrome 158 (`--enable-unsafe-webgpu`)): `bash js/selftest/run_selftest.sh` -> JS/WebGPU self-test **24/24**, wasm loader self-test **5/5** (see below).
 - Not verified: full application UI in a browser still needs `wasm_adapter` in the wasm build and exported `fview_*` entrypoints (the current `.wasm-js-exports` contains only `module dylib`); adapter export names follow the actual cjcj convention.
 - Compatibility observed: Node 18.19 fails loading the current `.wasm` with `WebAssembly.compile(): unknown section code #0x78` (old V8 lacks the tag/exception section emitted by cjcj); Chromium 159 and Windows Chrome 158 instantiate it normally (about 3.5 MB memory after init).
 
@@ -67,14 +67,14 @@ cd f_view_wasm && cjpm build --target wasm32-js
   bash js/selftest/run_selftest.sh
   ```
   The script serves `f_view_wasm` locally and drives Chromium over CDP with `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader`.
-- Coverage (WSL Chromium 159 + SwiftShader **24/24 + 5/5**; Windows Chrome 158 real GPU **24/24 + 5/5** on the same pages):
+- Coverage (WSL Chromium 159 + SwiftShader **24/24 + 5/5**; Windows Chrome 158 (`--enable-unsafe-webgpu`) **24/24 + 5/5** on the same pages):
   - JS glue: pointer/wheel/key/focus/close events with rAF coalescing, DPR coordinate conversion, `present` into a 2D Canvas, close hook;
   - Accessibility bridge: hidden ARIA tree (role/aria-label/data-bounds), node add/remove, `aria-live` announcement;
   - IME: hidden input compositionstart/update/end and commit/cancel;
   - Clipboard: `createClipboardHost` in-memory fallback;
   - WebGPU: adapter/pipeline creation, validation error scope, solid red rect, 2x2 blue texture, scissor clipping, alpha 0.5 blend (un-premultiplied RGBA assertions), Canvas presentation path without validation errors;
   - wasm: imports the built `.mjs` and initializes the `_start` runtime (3,538,944 B memory); exports currently cover loader APIs only, application `fview_*` entrypoints are not wired yet.
-- Windows real-GPU run (optional):
+- Windows Chrome run (optional):
   ```powershell
   # serve the f_view_wasm root first (e.g. python -m http.server 8782)
   $env:CDP_CHROME="C:\Program Files\Google\Chrome\Application\chrome.exe"
