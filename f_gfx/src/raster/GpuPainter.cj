@@ -51,15 +51,18 @@ public class GpuDrawBatch {
     public let texture: Option<Bitmap>
     public let bounds: Rect
     public let opacity: Float64
+    public let clip: Option<Rect>
 
     public init(kind: String, vertices: Array<GpuVertex>, indices: Array<Int32>,
-        texture!: Option<Bitmap> = None, bounds!: Rect = Rect(0.0, 0.0, 0.0, 0.0), opacity!: Float64 = 1.0) {
+        texture!: Option<Bitmap> = None, bounds!: Rect = Rect(0.0, 0.0, 0.0, 0.0), opacity!: Float64 = 1.0,
+        clip!: Option<Rect> = None) {
         this.kind = kind
         this.vertices = vertices
         this.indices = indices
         this.texture = texture
         this.bounds = bounds
         this.opacity = opacity
+        this.clip = clip
     }
 }
 
@@ -91,14 +94,35 @@ public class GpuEncodedScene {
 
 /** 批次编码器：把 DrawScene 转成 GPU 可直接上传的顶点/索引批次（CPU 光栅器仍为当前渲染后端）。 */
 public class GpuCommandEncoder {
+    var currentClip: Option<Rect> = None
+    let clipStack = ArrayList<Option<Rect>>()
+
     public init() {}
 
     public func encode(scene: DrawScene): GpuEncodedScene {
         let batches = ArrayList<GpuDrawBatch>()
         let stats = GpuBatchStats()
         let boundsAcc = ArrayList<Rect>()
+        this.currentClip = None
+        this.clipStack.clear()
         for (cmd in scene.commands) {
-            this.encodeCommand(cmd, batches, stats, boundsAcc, 1.0)
+            match (cmd.kind) {
+                case PushClipRect =>
+                    this.clipStack.add(this.currentClip)
+                    let r = match (cmd.clipRect) { case Some(x) => Some(x); case None => cmd.rect }
+                    if (r.isSome()) { this.currentClip = r }
+                case PushClipPath =>
+                    this.clipStack.add(this.currentClip)
+                    match (cmd.clipPath) {
+                        case Some(p) => match (p.bounds()) { case Some(b) => this.currentClip = Some(b); case None => () }
+                        case None => ()
+                    }
+                case PopClip =>
+                    if (this.clipStack.size > 0) {
+                        this.currentClip = this.clipStack.remove(at: this.clipStack.size - 1)
+                    }
+                case _ => this.encodeCommand(cmd, batches, stats, boundsAcc, 1.0)
+            }
         }
         var totalBounds: Option<Rect> = None
         for (r in boundsAcc) {
@@ -121,16 +145,24 @@ public class GpuCommandEncoder {
                 }
             case FillRoundedRect =>
                 match (cmd.rect) {
-                    case Some(r) => this.addQuad("roundedRect", r, brushColor(cmd.brush), None, op, batches, stats, boundsAcc)
+                    case Some(r) =>
+                        if (cmd.radius > 0.0) {
+                            encodeRoundedRect(this, r, cmd.radius, brushColor(cmd.brush), op, batches, stats, boundsAcc)
+                        } else {
+                            this.addQuad("roundedRect", r, brushColor(cmd.brush), None, op, batches, stats, boundsAcc)
+                        }
                     case None => ()
                 }
-            case FillPath | StrokePath =>
+            case FillPath =>
                 match (cmd.path) {
                     case Some(p) =>
-                        match (p.bounds()) {
-                            case Some(b) => this.addQuad("path", b, brushColor(cmd.brush), None, op, batches, stats, boundsAcc)
-                            case None => ()
-                        }
+                        encodeFillPath(this, p, brushColor(cmd.brush), op, batches, stats, boundsAcc)
+                    case None => ()
+                }
+            case StrokePath =>
+                match (cmd.path) {
+                    case Some(p) =>
+                        encodeStrokePath(this, p, cmd.strokeWidth, brushColor(cmd.brush), op, batches, stats, boundsAcc)
                     case None => ()
                 }
             case DrawImage =>
@@ -211,10 +243,18 @@ public class GpuCommandEncoder {
             GpuVertex(r.x, r.y + r.height, u: 0.0, v: 1.0, color: color)
         ]
         let idx: Array<Int32> = [0, 1, 2, 2, 3, 0]
-        batches.add(GpuDrawBatch(kind, v, idx, texture: texture, bounds: r, opacity: opacity))
-        boundsAcc.add(r)
-        stats.totalVertices += 4
-        stats.totalIndices += 6
+        this.addBatch(kind, v, idx, texture, r, opacity, batches, stats, boundsAcc)
+    }
+
+    public func addBatch(kind: String, vertices: Array<GpuVertex>, indices: Array<Int32>, texture: Option<Bitmap>,
+        bounds: Rect, opacity: Float64, batches: ArrayList<GpuDrawBatch>, stats: GpuBatchStats,
+        boundsAcc: ArrayList<Rect>): Unit {
+        if (vertices.size == 0 || indices.size == 0) { return }
+        batches.add(GpuDrawBatch(kind, vertices, indices, texture: texture, bounds: bounds, opacity: opacity,
+            clip: this.currentClip))
+        boundsAcc.add(bounds)
+        stats.totalVertices += vertices.size
+        stats.totalIndices += indices.size
         match (kind) {
             case "rect" => stats.rects += 1
             case "roundedRect" => stats.roundedRects += 1

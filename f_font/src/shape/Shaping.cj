@@ -77,9 +77,10 @@ public class ShapedGlyph {
     public let xOffset: Float64
     public let yOffset: Float64
     public let missing: Bool
+    public let yAdvance: Float64
 
     public init(fontId: Int64, glyphId: Int64, codePoint: Int64, cluster: Int64, xAdvance: Float64,
-        xOffset!: Float64 = 0.0, yOffset!: Float64 = 0.0, missing!: Bool = false) {
+        xOffset!: Float64 = 0.0, yOffset!: Float64 = 0.0, missing!: Bool = false, yAdvance!: Float64 = 0.0) {
         this.fontId = fontId
         this.glyphId = glyphId
         this.codePoint = codePoint
@@ -88,11 +89,12 @@ public class ShapedGlyph {
         this.xOffset = xOffset
         this.yOffset = yOffset
         this.missing = missing
+        this.yAdvance = yAdvance
     }
 
     public func withCluster(cluster: Int64): ShapedGlyph {
         ShapedGlyph(this.fontId, this.glyphId, this.codePoint, cluster, this.xAdvance,
-            xOffset: this.xOffset, yOffset: this.yOffset, missing: this.missing)
+            xOffset: this.xOffset, yOffset: this.yOffset, missing: this.missing, yAdvance: this.yAdvance)
     }
 }
 
@@ -151,6 +153,13 @@ public class BasicShaper <: TextShaper {
                 missingFlags[i] = true
             }
         }
+        // GSUB type 1 单替换
+        for (i in 0..n) {
+            if (!missingFlags[i]) {
+                let subGid = chosen[i].font.singleSubstitution(gids[i])
+                gids[i] = subGid
+            }
+        }
         let advs = Array<Float64>(n, repeat: 0.0)
         for (i in 0..n) {
             let scale = style.fontSizePx / Float64(chosen[i].font.unitsPerEm())
@@ -197,11 +206,17 @@ public class BasicShaper <: TextShaper {
                 case Some(lg) where !missingFlags[i] && ligCount > 1 =>
                     let scale = style.fontSizePx / Float64(chosen[i].font.unitsPerEm())
                     let adv = chosen[i].font.advanceWidth(lg) * scale + style.letterSpacing
-                    glyphs.add(ShapedGlyph(chosen[i].id, lg, cp, Int64(i), adv, missing: false))
+                    let yadv = chosen[i].font.verticalAdvance(lg)
+                    let ypx = if (yadv > 0.0) { yadv * scale } else { style.fontSizePx }
+                    glyphs.add(ShapedGlyph(chosen[i].id, lg, cp, Int64(i), adv, missing: false, yAdvance: ypx))
                     width += adv
                     i += ligCount
                 case _ =>
-                    glyphs.add(ShapedGlyph(chosen[i].id, gids[i], cp, Int64(i), advs[i], missing: missingFlags[i]))
+                    let yadv = chosen[i].font.verticalAdvance(gids[i])
+                    let scaleY = style.fontSizePx / Float64(chosen[i].font.unitsPerEm())
+                    let ypx = if (yadv > 0.0) { yadv * scaleY } else { style.fontSizePx }
+                    glyphs.add(ShapedGlyph(chosen[i].id, gids[i], cp, Int64(i), advs[i],
+                        missing: missingFlags[i], yAdvance: ypx))
                     width += advs[i]
                     if (missingFlags[i]) { missing += 1 }
                     i += 1

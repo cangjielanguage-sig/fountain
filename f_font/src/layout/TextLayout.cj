@@ -404,14 +404,14 @@ func canBreakBetween(prev: Int64, next: Int64): Bool {
 }
 
 
-func isRtlCodePoint(cp: Int64): Bool {
+func isBidiRtl(cp: Int64): Bool {
     (cp >= 0x590 && cp <= 0x5FF) || (cp >= 0x600 && cp <= 0x6FF) ||
         (cp >= 0x700 && cp <= 0x74F) || (cp >= 0x750 && cp <= 0x77F) ||
         (cp >= 0xFB1D && cp <= 0xFDFF) || (cp >= 0xFE70 && cp <= 0xFEFF) ||
         (cp >= 0x10800 && cp <= 0x10FFF) || (cp >= 0x1E800 && cp <= 0x1EFFF)
 }
 
-func isNeutralCodePoint(cp: Int64): Bool {
+func isBidiNeutral(cp: Int64): Bool {
     cp == 32 || (cp >= 9 && cp <= 13) || (cp >= 33 && cp <= 47) || (cp >= 58 && cp <= 64) ||
         (cp >= 91 && cp <= 96) || (cp >= 123 && cp <= 126) || cp == 0x00A0 ||
         (cp >= 0x2000 && cp <= 0x206F) || (cp >= 0x3000 && cp <= 0x303F)
@@ -420,72 +420,128 @@ func isNeutralCodePoint(cp: Int64): Bool {
 func segmentBaseRtl(seg: TextSegment): Option<Bool> {
     for (r in seg.runes) {
         let cp = Int64(UInt32(r))
-        if (isNeutralCodePoint(cp)) { continue }
-        return Some(isRtlCodePoint(cp))
+        if (isBidiNeutral(cp)) { continue }
+        return Some(isBidiRtl(cp))
     }
     None
 }
 
-/** 简化 Bidi：按 R/L 强字符分 run，RTL run 反转 glyph 顺序，RTL 基础段落反转 run 顺序。 */
+/** UAX#9 核心规则风格：显式嵌入/覆盖、隐式级别与 L2 按级别反转。 */
 func reorderBidi(glyphs: Array<ShapedGlyph>, baseRtl: Bool): Array<ShapedGlyph> {
-    if (glyphs.size <= 1) { return glyphs }
-    let dirs = Array<Int64>(glyphs.size, repeat: 0)
-    var prev: Int64 = if (baseRtl) { -1 } else { 1 }
-    for (i in 0..glyphs.size) {
-        let cp = glyphs[i].codePoint
-        if (isNeutralCodePoint(cp)) {
-            dirs[i] = prev
-        } else if (isRtlCodePoint(cp)) {
-            dirs[i] = -1
-            prev = -1
+    if (glyphs.size == 0) { return glyphs }
+    let baseLevel: Int64 = if (baseRtl) { 1 } else { 0 }
+    let outGlyphs = ArrayList<ShapedGlyph>()
+    let levels = ArrayList<Int64>()
+    let dirs = ArrayList<Int64>() // 1=L, -1=R, 0=neutral, 2=EN/AN
+    // 显式嵌入栈（level, override: 0 none, 1 L, -1 R, 2 isolate?）
+    let stackLevel = ArrayList<Int64>()
+    let stackOverride = ArrayList<Int64>()
+    stackLevel.add(baseLevel)
+    stackOverride.add(0)
+    var lastStrong: Int64 = if (baseRtl) { -1 } else { 1 }
+    for (g in glyphs) {
+        let cp = g.codePoint
+        // 显式控制字符：LRE/RLE/LRO/RLO/PDF/LRI/RLI/FSI/PDI
+        if (cp == 0x202A || cp == 0x202D || cp == 0x2066 || cp == 0x2068) {
+            let cur = stackLevel[stackLevel.size - 1]
+            let nl = if (cur % 2 == 0) { cur + 2 } else { cur + 1 }
+            stackLevel.add(nl)
+            stackOverride.add(if (cp == 0x202D) { 1 } else { 0 })
+            continue
+        }
+        if (cp == 0x202B || cp == 0x202E || cp == 0x2067) {
+            let cur = stackLevel[stackLevel.size - 1]
+            let nl = if (cur % 2 == 0) { cur + 1 } else { cur + 2 }
+            stackLevel.add(nl)
+            stackOverride.add(if (cp == 0x202E) { -1 } else { 0 })
+            continue
+        }
+        if (cp == 0x202C || cp == 0x2069) {
+            if (stackLevel.size > 1) {
+                stackLevel.remove(at: stackLevel.size - 1)
+                stackOverride.remove(at: stackOverride.size - 1)
+            }
+            continue
+        }
+        let curLevel = stackLevel[stackLevel.size - 1]
+        let ov = stackOverride[stackOverride.size - 1]
+        var d: Int64
+        if (ov == 1) { d = 1 }
+        else if (ov == -1) { d = -1 }
+        else if (cp >= 0x30 && cp <= 0x39) { d = 2 }
+        else if (isBidiNeutral(cp)) { d = 0 }
+        else if (isBidiRtl(cp)) { d = -1 }
+        else { d = 1 }
+        if (d == 1 || d == -1) { lastStrong = d }
+        outGlyphs.add(g)
+        levels.add(curLevel)
+        dirs.add(d)
+    }
+    // 隐式级别 I1/I2
+    for (i in 0..outGlyphs.size) {
+        var lv = levels[i]
+        let d = dirs[i]
+        var eff = d
+        if (eff == 0) { eff = lastStrongFor(dirs.toArray(), i, baseLevel) }
+        if (eff == 2) {
+            lv = if (lv % 2 == 0) { lv + 2 } else { lv + 1 }
+        } else if (eff == -1) {
+            if (lv % 2 == 0) { lv += 1 }
         } else {
-            dirs[i] = 1
-            prev = 1
+            if (lv % 2 == 1) { lv += 1 }
         }
+        levels[i] = lv
     }
-    let runs = ArrayList<(Int64, Int64, Int64)>()
-    var start: Int64 = 0
-    while (start < glyphs.size) {
-        let d = dirs[start]
-        var end = start + 1
-        while (end < glyphs.size && dirs[end] == d) { end += 1 }
-        runs.add((d, start, end))
-        start = end
+    // L2 从最高级别到最低奇数级别反转连续 run
+    var maxLv: Int64 = 0
+    var minOdd: Int64 = 999
+    for (lv in levels) {
+        if (lv > maxLv) { maxLv = lv }
+        if (lv % 2 == 1 && lv < minOdd) { minOdd = lv }
     }
-    let out = ArrayList<ShapedGlyph>()
-    if (baseRtl) {
-        var ri = runs.size - 1
-        while (ri >= 0) {
-            let r = runs[ri]
-            appendBidiRun(out, glyphs, r[0], r[1], r[2])
-            ri -= 1
+    if (minOdd > maxLv) { minOdd = maxLv + 1 }
+    let arr = outGlyphs.toArray()
+    let lvArr = levels.toArray()
+    var lev = maxLv
+    while (lev >= minOdd) {
+        var i = 0
+        while (i < arr.size) {
+            if (lvArr[i] >= lev) {
+                var j = i
+                while (j < arr.size && lvArr[j] >= lev) { j += 1 }
+                var a = i
+                var b = j - 1
+                while (a < b) {
+                    let tg = arr[a]
+                    arr[a] = arr[b]
+                    arr[b] = tg
+                    let tl = lvArr[a]
+                    lvArr[a] = lvArr[b]
+                    lvArr[b] = tl
+                    a += 1
+                    b -= 1
+                }
+                i = j
+            } else { i += 1 }
         }
-    } else {
-        for (r in runs) {
-            appendBidiRun(out, glyphs, r[0], r[1], r[2])
-        }
+        lev -= 1
     }
-    out.toArray()
+    arr
 }
 
-func appendBidiRun(out: ArrayList<ShapedGlyph>, glyphs: Array<ShapedGlyph>, dir: Int64, start: Int64, end: Int64): Unit {
-    if (dir < 0) {
-        var i = end - 1
-        while (i >= start) {
-            out.add(glyphs[i])
-            i -= 1
-        }
-    } else {
-        for (i in start..end) {
-            out.add(glyphs[i])
-        }
+func lastStrongFor(dirs: Array<Int64>, idx: Int64, baseLevel: Int64): Int64 {
+    var i = idx - 1
+    while (i >= 0) {
+        if (dirs[i] == 1 || dirs[i] == -1) { return dirs[i] }
+        i -= 1
     }
+    if (baseLevel % 2 == 1) { -1 } else { 1 }
 }
 
 func layoutVertical(shaper: TextShaper, segments: Array<TextSegment>, style: TextStyle, registry: FontRegistry,
     lineHeightPx: Float64, baseRtl: Bool): ParagraphLayout {
     let lines = ArrayList<TextLine>()
-    var maxCount: Int64 = 0
+    var maxHeight: Float64 = 0.0
     var totalMissing: Int64 = 0
     var asc = 0.0
     var desc = 0.0
@@ -503,13 +559,16 @@ func layoutVertical(shaper: TextShaper, segments: Array<TextSegment>, style: Tex
         }
         let segRtl = match (segmentBaseRtl(seg)) { case Some(v) => v; case None => baseRtl }
         let ordered = reorderBidi(remapped.toArray(), segRtl)
-        if (ordered.size > maxCount) { maxCount = ordered.size }
+        var colH = 0.0
+        for (g in ordered) {
+            colH += if (g.yAdvance > 0.0) { g.yAdvance } else { style.fontSizePx }
+        }
+        if (colH > maxHeight) { maxHeight = colH }
         totalMissing += shaped.missingCount
         lines.add(TextLine(ordered, seg.startCluster, seg.startCluster + seg.runes.size, lineHeightPx, 0.0,
             false, shaped.missingCount))
     }
     let width = Float64(lines.size) * lineHeightPx
-    let height = Float64(maxCount) * style.fontSizePx
-    ParagraphLayout(lines.toArray(), width, height, false, totalMissing, style.fontSizePx, lineHeightPx, asc, desc,
+    ParagraphLayout(lines.toArray(), width, maxHeight, false, totalMissing, style.fontSizePx, lineHeightPx, asc, desc,
         writingMode: WritingMode.Vertical, baseRtl: baseRtl)
 }

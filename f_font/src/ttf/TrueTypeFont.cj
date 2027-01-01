@@ -144,6 +144,9 @@ public class TrueTypeFont {
     private let outlineCache: HashMap<Int64, Option<GlyphOutline>>
     private let gsubLigatures: HashMap<String, Int64>
     private let gsubMaxComponents: Int64
+    private let gsubSingles: HashMap<Int64, Int64>
+    private let vmtxOffset: Int64
+    private let numLongVerMetrics: Int64
 
     private init(
         full: FontReader,
@@ -165,7 +168,10 @@ public class TrueTypeFont {
         xHeightValue: Option<Float64>,
         capHeightValue: Option<Float64>,
         gsubLigatures: HashMap<String, Int64>,
-        gsubMaxComponents: Int64
+        gsubMaxComponents: Int64,
+        gsubSingles: HashMap<Int64, Int64>,
+        vmtxOffset: Int64,
+        numLongVerMetrics: Int64
     ) {
         this.full = full
         this.limits = limits
@@ -188,6 +194,9 @@ public class TrueTypeFont {
         this.outlineCache = HashMap<Int64, Option<GlyphOutline>>()
         this.gsubLigatures = gsubLigatures
         this.gsubMaxComponents = gsubMaxComponents
+        this.gsubSingles = gsubSingles
+        this.vmtxOffset = vmtxOffset
+        this.numLongVerMetrics = numLongVerMetrics
     }
 
     public static func parse(bytes: Array<Byte>, limits!: FontLimits = FONT_DEFAULT_LIMITS): TrueTypeFont {
@@ -468,22 +477,40 @@ public class TrueTypeFont {
 
         var gsubLigatures = HashMap<String, Int64>()
         var gsubMaxComponents: Int64 = 0
+        var gsubSingles = HashMap<Int64, Int64>()
         match (tables.get("GSUB")) {
             case Some(gsubRec) =>
                 try {
                     let parsed = parseGsubLigatures(full.sub(gsubRec.offset, gsubRec.length), limits)
                     gsubLigatures = parsed[0]
                     gsubMaxComponents = parsed[1]
+                    gsubSingles = parsed[2]
                 } catch (e: FontException) {
                     gsubLigatures = HashMap<String, Int64>()
                     gsubMaxComponents = 0
+                    gsubSingles = HashMap<Int64, Int64>()
                 }
             case None => ()
+        }
+        var vmtxOffset: Int64 = 0
+        var numLongVerMetrics: Int64 = 0
+        match ((tables.get("vhea"), tables.get("vmtx"))) {
+            case (Some(vh), Some(vm)) =>
+                if (vh.length >= 36 && vm.length >= 4) {
+                    let vhr = full.sub(vh.offset, vh.length)
+                    let n = vhr.u16(34)
+                    if (n > 0) {
+                        vmtxOffset = vm.offset
+                        numLongVerMetrics = n
+                    }
+                }
+            case _ => ()
         }
 
         TrueTypeFont(full, limits, tables, unitsPerEm, indexToLocFormat, numGlyphs, numberOfHMetrics,
             ascender, descender, lineGap, hmtxRec.offset, locaRec.offset, glyfRec.offset,
-            cmap4Opt, cmap12Opt, kernPairs, xHeightOpt, capHeightOpt, gsubLigatures, gsubMaxComponents)
+            cmap4Opt, cmap12Opt, kernPairs, xHeightOpt, capHeightOpt, gsubLigatures, gsubMaxComponents,
+            gsubSingles, vmtxOffset, numLongVerMetrics)
     }
 
     public func unitsPerEm(): Int64 {
@@ -560,6 +587,22 @@ public class TrueTypeFont {
     /** GSUB 连字最大后续组件数（0 表示无连字表）。 */
     public func ligatureMaxComponents(): Int64 {
         this.gsubMaxComponents
+    }
+
+    /** GSUB type 1 单替换（无映射返回原 glyph）。 */
+    public func singleSubstitution(glyphId: Int64): Int64 {
+        match (this.gsubSingles.get(glyphId)) {
+            case Some(v) => v
+            case None => glyphId
+        }
+    }
+
+    /** 纵向 advance（字体单位）；无 vhea/vmtx 或未初始化返回 0 由调用方回退字号。 */
+    public func verticalAdvance(glyphId: Int64): Float64 {
+        if (this.vmtxOffset <= 0 || this.numLongVerMetrics <= 0) { return 0.0 }
+        if (glyphId < 0 || glyphId >= this.numGlyphs) { return 0.0 }
+        let idx = if (glyphId < this.numLongVerMetrics) { glyphId } else { this.numLongVerMetrics - 1 }
+        Float64(this.full.u16(this.vmtxOffset + idx * 4))
     }
 
     /** 字距调整值（字体单位）；无表/无字对返回 0。 */
@@ -921,21 +964,57 @@ func gsubCoverageIndex(r: FontReader, covOff: Int64, glyphId: Int64): Option<Int
     None
 }
 
-func parseGsubLigatures(gsub: FontReader, limits: FontLimits): (HashMap<String, Int64>, Int64) {
+func parseGsubLigatures(gsub: FontReader, limits: FontLimits):
+    (HashMap<String, Int64>, Int64, HashMap<Int64, Int64>) {
     let ligs = HashMap<String, Int64>()
+    let singles = HashMap<Int64, Int64>()
     var maxComponents: Int64 = 0
-    if (gsub.length < 10) { return (ligs, maxComponents) }
+    if (gsub.length < 10) { return (ligs, maxComponents, singles) }
     let lookupListOff = gsub.u16(8)
-    if (lookupListOff <= 0 || lookupListOff + 2 > gsub.length) { return (ligs, maxComponents) }
+    if (lookupListOff <= 0 || lookupListOff + 2 > gsub.length) { return (ligs, maxComponents, singles) }
     let lookupCount = gsub.u16(lookupListOff)
-    if (lookupCount < 0 || lookupCount > 4096) { return (ligs, maxComponents) }
+    if (lookupCount < 0 || lookupCount > 4096) { return (ligs, maxComponents, singles) }
+    // FeatureList：仅启用 liga/rlig/calt/dlig/ccmp 等特性引用的 lookup
+    let enabledLookups = ArrayList<Int64>()
+    let featureListOff = gsub.u16(6)
+    var hasFeatureInfo = false
+    if (featureListOff > 0 && featureListOff + 2 <= gsub.length) {
+        let featureCount = gsub.u16(featureListOff)
+        if (featureCount > 0 && featureCount < 1024) {
+            let enabledTags = ["liga", "rlig", "calt", "dlig", "ccmp", "clig"]
+            for (fi in 0..featureCount) {
+                let rec = featureListOff + 2 + fi * 6
+                if (rec + 6 > gsub.length) { break }
+                let tag = String.fromUtf8(gsub.copyBytes(rec, 4))
+                let featOff = featureListOff + gsub.u16(rec + 4)
+                if (featOff + 4 > gsub.length) { continue }
+                var on = false
+                for (t in enabledTags) { if (t == tag) { on = true } }
+                if (!on) { continue }
+                hasFeatureInfo = true
+                let lc = gsub.u16(featOff + 2)
+                for (k in 0..lc) {
+                    let pos = featOff + 4 + k * 2
+                    if (pos + 2 > gsub.length) { break }
+                    enabledLookups.add(gsub.u16(pos))
+                }
+            }
+            // 若存在 FeatureList 但未声明任何启用特性，则禁用全部特性 lookup（回退空）
+            if (!hasFeatureInfo) { return (ligs, maxComponents, singles) }
+        }
+    }
     for (li in 0..lookupCount) {
+        if (hasFeatureInfo) {
+            var selected = false
+            for (x in enabledLookups) { if (x == li) { selected = true } }
+            if (!selected) { continue }
+        }
         let lo = lookupListOff + 2 + li * 2
         if (lo + 2 > gsub.length) { break }
         let lookupOff = lookupListOff + gsub.u16(lo)
         if (lookupOff < 0 || lookupOff + 6 > gsub.length) { continue }
         let lookupType = gsub.u16(lookupOff)
-        if (lookupType != 4) { continue }
+        if (lookupType != 1 && lookupType != 4) { continue }
         let subCount = gsub.u16(lookupOff + 4)
         if (subCount < 0 || subCount > 1024) { continue }
         for (si in 0..subCount) {
@@ -943,43 +1022,71 @@ func parseGsubLigatures(gsub: FontReader, limits: FontLimits): (HashMap<String, 
             if (so + 2 > gsub.length) { break }
             let subOff = lookupOff + gsub.u16(so)
             if (subOff < 0 || subOff + 6 > gsub.length) { continue }
-            if (gsub.u16(subOff) != 1) { continue }
-            let covOff = subOff + gsub.u16(subOff + 2)
-            let ligSetCount = gsub.u16(subOff + 4)
-            if (ligSetCount < 0 || ligSetCount > 65535 || subOff + 6 + ligSetCount * 2 > gsub.length) { continue }
-            for (ci in 0..ligSetCount) {
-                let glyphId = gsubCoverageGlyphId(gsub, covOff, ci)
-                if (glyphId.isNone()) { continue }
-                let firstGlyph = glyphId.getOrThrow()
-                let setOff = subOff + gsub.u16(subOff + 6 + ci * 2)
-                if (setOff < 0 || setOff + 2 > gsub.length) { continue }
-                let ligCount = gsub.u16(setOff)
-                if (ligCount < 0 || ligCount > 65535 || setOff + 2 + ligCount * 2 > gsub.length) { continue }
-                for (lj in 0..ligCount) {
-                    let ligOff = setOff + gsub.u16(setOff + 2 + lj * 2)
-                    if (ligOff < 0 || ligOff + 4 > gsub.length) { continue }
-                    let ligGlyph = gsub.u16(ligOff)
-                    let compCount = gsub.u16(ligOff + 2)
-                    if (compCount < 2 || compCount > 16 || ligOff + 4 + (compCount - 1) * 2 > gsub.length) { continue }
-                    let sb = StringBuilder()
-                    sb.append("${firstGlyph}")
-                    let comps = ArrayList<Int64>()
-                    for (k in 1..compCount) {
-                        let c = gsub.u16(ligOff + 4 + (k - 1) * 2)
-                        comps.add(c)
-                        sb.append(":")
-                        sb.append("${c}")
+            let fmt = gsub.u16(subOff)
+            if (lookupType == 1) {
+                if (fmt != 1) { continue }
+                let covOff = subOff + gsub.u16(subOff + 2)
+                let deltaGlyph = gsub.i16(subOff + 4)
+                let covFmt = gsub.u16(covOff)
+                var nCov: Int64 = 0
+                if (covFmt == 1) { nCov = gsub.u16(covOff + 2) }
+                else if (covFmt == 2) {
+                    let rc = gsub.u16(covOff + 2)
+                    for (ri in 0..rc) {
+                        if (covOff + 4 + ri * 6 + 6 > gsub.length) { break }
+                        let st = gsub.u16(covOff + 4 + ri * 6)
+                        let en = gsub.u16(covOff + 4 + ri * 6 + 2)
+                        for (g in st..(en + 1)) {
+                            if (singles.get(g).isNone()) { singles.add(g, g + deltaGlyph) }
+                        }
                     }
-                    let key = sb.toString()
-                    if (ligs.get(key).isNone()) {
-                        ligs.add(key, ligGlyph)
+                    continue
+                }
+                for (ci in 0..nCov) {
+                    match (gsubCoverageGlyphId(gsub, covOff, ci)) {
+                        case Some(g) =>
+                            if (singles.get(g).isNone()) { singles.add(g, g + deltaGlyph) }
+                        case None => ()
                     }
-                    if (compCount - 1 > maxComponents) { maxComponents = compCount - 1 }
+                }
+                continue
+            }
+            if (lookupType == 4) {
+                if (fmt != 1) { continue }
+                let covOff = subOff + gsub.u16(subOff + 2)
+                let ligSetCount = gsub.u16(subOff + 4)
+                if (ligSetCount < 0 || ligSetCount > 65535 || subOff + 6 + ligSetCount * 2 > gsub.length) { continue }
+                for (ci in 0..ligSetCount) {
+                    let glyphId = gsubCoverageGlyphId(gsub, covOff, ci)
+                    if (glyphId.isNone()) { continue }
+                    let firstGlyph = glyphId.getOrThrow()
+                    let setOff = subOff + gsub.u16(subOff + 6 + ci * 2)
+                    if (setOff < 0 || setOff + 2 > gsub.length) { continue }
+                    let ligCount = gsub.u16(setOff)
+                    if (ligCount < 0 || ligCount > 65535 || setOff + 2 + ligCount * 2 > gsub.length) { continue }
+                    for (lj in 0..ligCount) {
+                        let ligOff = setOff + gsub.u16(setOff + 2 + lj * 2)
+                        if (ligOff < 0 || ligOff + 4 > gsub.length) { continue }
+                        let ligGlyph = gsub.u16(ligOff)
+                        let compCount = gsub.u16(ligOff + 2)
+                        if (compCount < 2 || compCount > 16 || ligOff + 4 + (compCount - 1) * 2 > gsub.length) {
+                            continue
+                        }
+                        let sb = StringBuilder()
+                        sb.append("${firstGlyph}")
+                        for (k in 1..compCount) {
+                            sb.append(":")
+                            sb.append("${gsub.u16(ligOff + 4 + (k - 1) * 2)}")
+                        }
+                        let key = sb.toString()
+                        if (ligs.get(key).isNone()) { ligs.add(key, ligGlyph) }
+                        if (compCount - 1 > maxComponents) { maxComponents = compCount - 1 }
+                    }
                 }
             }
         }
     }
-    (ligs, maxComponents)
+    (ligs, maxComponents, singles)
 }
 
 func gsubCoverageGlyphId(r: FontReader, covOff: Int64, index: Int64): Option<Int64> {

@@ -378,6 +378,7 @@ public class TextRunBuilder {
             let colX = originX + Float64(colCount - 1 - ci) * layout.lineHeightPx
             var penY = 0.0
             for (g in line.glyphs) {
+                let adv = if (g.yAdvance > 0.0) { g.yAdvance } else { layout.fontSizePx }
                 match (this.registry.face(g.fontId)) {
                     case Some(face) =>
                         let scale = effSize / Float64(face.font.unitsPerEm())
@@ -388,23 +389,35 @@ public class TextRunBuilder {
                             match (face.font.glyphOutline(g.glyphId)) {
                                 case Some(outline) =>
                                     if (!outline.isEmpty()) {
-                                        bitmapOpt = this.rasterizeCached(face.id, face.font, g.glyphId, sizeQ)
-                                        match (outline.bounds) {
-                                            case Some(b) =>
-                                                bx = floor(b.x * scale)
-                                                by = floor(-(b.y + b.height) * scale)
-                                            case None => ()
+                                        let base = this.rasterizeCached(face.id, face.font, g.glyphId, sizeQ)
+                                        if (isVerticalRotateCp(g.codePoint)) {
+                                            match (base) {
+                                                case Some(bm) =>
+                                                    let rot = rotateBitmap90(bm)
+                                                    bitmapOpt = Some(rot)
+                                                    bx = floor((adv - Float64(rot.width)) / 2.0)
+                                                    by = floor((layout.lineHeightPx - Float64(rot.height)) / 2.0)
+                                                case None => ()
+                                            }
+                                        } else {
+                                            bitmapOpt = base
+                                            match (outline.bounds) {
+                                                case Some(b) =>
+                                                    bx = floor(b.x * scale)
+                                                    by = floor(-(b.y + b.height) * scale)
+                                                case None => ()
+                                            }
                                         }
                                     }
                                 case None => ()
                             }
                         }
-                        let gx = round(colX + bx)
+                        let gx = round(colX) + bx
                         let gy = round(originY + penY + layout.ascent) + by
                         glyphs.add(TextGlyph(bitmap: bitmapOpt, x: gx, y: gy, advance: g.xAdvance))
                     case None => ()
                 }
-                penY += layout.fontSizePx
+                penY += adv
             }
             runs.add(TextRun(glyphs.toArray(), color: color))
         }
@@ -432,3 +445,23 @@ func minF(a: Float64, b: Float64): Float64 { if (a < b) { a } else { b } }
 func maxF(a: Float64, b: Float64): Float64 { if (a > b) { a } else { b } }
 func absF(v: Float64): Float64 { if (v < 0.0) { -v } else { v } }
 func minInt(a: Int64, b: Int64): Int64 { if (a < b) { a } else { b } }
+
+func isVerticalRotateCp(cp: Int64): Bool {
+    let cjk = (cp >= 0x2E80 && cp <= 0x9FFF) || (cp >= 0x3000 && cp <= 0x30FF) ||
+        (cp >= 0x3100 && cp <= 0x312F) || (cp >= 0xAC00 && cp <= 0xD7AF) ||
+        (cp >= 0xFF00 && cp <= 0xFFEF) || (cp >= 0xF900 && cp <= 0xFAFF)
+    !cjk
+}
+
+func rotateBitmap90(src: Bitmap): Bitmap {
+    let outW = src.height
+    let outH = src.width
+    let dst = Bitmap(outW, outH)
+    for (y in 0..src.height) {
+        for (x in 0..src.width) {
+            // 顺时针 90°: (x,y) -> (height-1-y, x)
+            dst.setPixel(src.height - 1 - y, x, src.pixel(x, y))
+        }
+    }
+    dst
+}
