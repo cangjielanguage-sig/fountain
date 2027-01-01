@@ -68,6 +68,7 @@ f_qrcode
 f_qwensvg
 f_probe
 f_tui
+f_gfx
 fprobe
 .
 

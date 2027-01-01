@@ -16,6 +16,7 @@
 | 服务通信 | `f_rpc`、`f_mq` / `fmq`、`f_jsonrpc`、`f_mcp`、`f_a2a`、`f_httpclient`、`f_redis` |
 | 存储与数据 | `f_store`（LSM-Tree）、`f_io`、`f_cache`、`f_pool` / `f_dbpool` / `f_dbd` / `fdbm`、`f_hydra`（向量存储）、`f_bloom`、`f_data`（对象复制与JSON和数据检查） |
 | 文档与格式 | `f_xml`、`f_toml`、`f_svg`、`f_qwensvg`、`f_qrcode`、`f_chart`、`f_excel`、`f_zip`、`f_email` |
+| 图形与界面 | `f_gfx`（渲染内核：2D/3D 光栅、液态玻璃、PNG） |
 | 基础能力 | `f_base`、`f_collection`、`f_concurrent`、`f_util`、`f_log`、`f_config`、`f_jit`、`f_rule`、`f_llm` |
 
 ### 30 秒上手
@@ -563,6 +564,12 @@ x86_64 / aarch64 机器码后端执行，并以 `JitFunction.call<T>` 与宿主�
 稳定错误码。第三方扩展只需依赖本模块即可编译动态库，无需引入 RPC、邮件或 TUI 依赖。
 
 **详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_probe/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_probe/README.md)
+
+### `fountain::f_gfx`
+
+图形界面库的渲染内核：几何与路径、2D/3D 图元与网格、写时复制的绘制场景、纯仓颉 CPU 光栅器（脏区增量与内容缓存）、液态玻璃原语（CPU 磨砂子集与降级契约）、3D 管线与 PNG 编解码。纯仓颉实现，不写 C/C++，当前只依赖标准库。
+
+**详情请见：**[https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_gfx/README.md](https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_gfx/README.md)
 
 ### `fountain::f_tui`
 

@@ -16,6 +16,7 @@ Pick modules by scenario:
 | Service communication | `f_rpc`, `f_mq` / `fmq`, `f_jsonrpc`, `f_mcp`, `f_a2a`, `f_httpclient`, `f_redis` |
 | Storage & data | `f_store` (LSM-Tree), `f_io`, `f_cache`, `f_pool` / `f_dbpool` / `f_dbd` / `fdbm`, `f_hydra` (vector store), `f_bloom` |
 | Documents & formats | `f_xml`, `f_toml`, `f_svg`, `f_qwensvg`, `f_qrcode`, `f_chart`, `f_excel`, `f_zip`, `f_email` |
+| Graphics & UI | `f_gfx` (rendering kernel: 2D/3D raster, Liquid Glass, PNG) |
 | Foundations | `f_base`, `f_collection`, `f_concurrent`, `f_util`, `f_log`, `f_config`, `f_jit`, `f_rule`, `f_llm` |
 
 ### Quick start in 30 seconds
@@ -517,6 +518,12 @@ Extension contract for server monitoring: probe agents (`ProbeAgent`), alarm mes
 depends only on this module to build a dynamic library, without RPC, mail or TUI dependencies.
 
 **See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_probe/README_en.md>
+
+### `fountain::f_gfx`
+
+Rendering kernel of the GUI library: geometry and paths, 2D/3D primitives and meshes, copy-on-write draw scenes, a pure-Cangjie CPU rasterizer (dirty-rect incremental rendering and content cache), Liquid Glass primitives (CPU frosted subset and degradation contract), a 3D pipeline and PNG codec. Pure Cangjie, no C/C++, currently standard library only.
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_gfx/README_en.md>
 
 ### `fountain::f_tui`
 Unix terminal backend: POSIX `termios` raw mode, terminal size, key decoding, ANSI differential
