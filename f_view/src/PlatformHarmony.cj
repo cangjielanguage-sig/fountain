@@ -20,6 +20,9 @@ import fountain::f_ui.runtime.SemanticsNode
 import std.collection.ArrayList
 
 @When[os == "Linux" && env == "ohos"]
+import std.fs.*
+
+@When[os == "Linux" && env == "ohos"]
 import std.time.MonoTime
 
 @When[os == "Linux" && env == "ohos"]
@@ -154,6 +157,8 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     var imeRect: Option<Rect> = None
     var imeStarts: Int64 = 0
     var imeStops: Int64 = 0
+    var lastPresented: Option<PresentFrame> = None
+    var presentedFrames: Int64 = 0
 
     public init(options: NativeOptions) {
         this.options = options
@@ -245,6 +250,14 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     }
 
     public func prepareText(engine: TextEngine): Unit {
+        for (file in this.options.fontFiles) {
+            try {
+                let bytes = File.readFrom(file.path)
+                engine.register(bytes, file.family)
+            } catch (e: Exception) {
+                ()
+            }
+        }
         for (ef in this.options.embeddedFonts) {
             try {
                 engine.register(ef.bytes, ef.family)
@@ -267,10 +280,25 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     }
 
     public func present(frame: PresentFrame): Unit {
-        if (this.disposed || this.nativeWindow.isNull()) {
+        if (this.disposed) {
             return
         }
-        // 目标机通过 OH_NativeWindow 请求缓冲并复制 RGBA 位图；无窗口时安全忽略
+        this.lastPresented = Some(frame)
+        this.presentedFrames += 1
+        if (this.nativeWindow.isNull()) {
+            return
+        }
+        // 目标机通过 OH_NativeWindow 请求缓冲并复制 RGBA 位图；无窗口时仍记录最近帧以便截图/诊断
+    }
+
+    /** 最近一次由视图会话提交的帧（无头环境用于截图与诊断）；尚未提交过帧时为 None。 */
+    public func lastPresentedFrame(): Option<PresentFrame> {
+        this.lastPresented
+    }
+
+    /** 已提交的帧数（dispose 后不再递增）。 */
+    public func presentedFrameCount(): Int64 {
+        this.presentedFrames
     }
 
     public func wakeup(): Unit {}
