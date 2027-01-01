@@ -252,6 +252,8 @@ public class CpuRasterizer <: Painter {
                 if (s.enabled) { s.stats.compositeNs += this.timeEffectGroup(cmd, s) } else { this.effectGroup(cmd, s) }
             case DrawGlass =>
                 if (s.enabled) { s.stats.glassNs += this.timeGlass(cmd, s) } else { this.drawGlass(cmd, s) }
+            case TransformGroup =>
+                if (s.enabled) { s.stats.compositeNs += this.timeTransformGroup(cmd, s) } else { this.transformGroup(cmd, s) }
         }
     }
 
@@ -287,6 +289,90 @@ public class CpuRasterizer <: Painter {
         let t0 = s.nowNs()
         this.drawGlass(cmd, s)
         s.nowNs() - t0
+    }
+
+    func timeTransformGroup(cmd: DrawCommand, s: RenderSession): Int64 {
+        let t0 = s.nowNs()
+        this.transformGroup(cmd, s)
+        s.nowNs() - t0
+    }
+
+    /** 仿射变换组：子命令绘制到局部离屏位图，再以逆变换双线性采样合成到目标。 */
+    func transformGroup(cmd: DrawCommand, s: RenderSession): Unit {
+        let spec = match (cmd.groupTransform) {
+            case Some(g) => g
+            case None => return
+        }
+        let r = spec.rect.normalized()
+        let w = Int64(ceil(r.width))
+        let h = Int64(ceil(r.height))
+        if (w <= 0 || h <= 0) { return }
+        let bytes = w * h * 4
+        s.stats.offscreenPeakBytes = maxInt(s.stats.offscreenPeakBytes, bytes)
+        if (bytes > s.limits.maxOffscreenBytes) {
+            s.stats.markDegraded("transform_group_offscreen_limit")
+        }
+        let inv = match (spec.transform.inverse()) {
+            case Some(m) => m
+            case None => return
+        }
+        let temp = Bitmap(w, h)
+        let subDirty = Rect(0.0, 0.0, Float64(w), Float64(h))
+        let sub = RenderSession(temp, s.stats, s.limits, s.cache, s.glassCache, subDirty,
+            enabled: s.enabled, glassDepth: s.glassDepth + 1)
+        for (child in spec.children) {
+            this.drawCommand(child, sub)
+        }
+        let bb = spec.transform.apply(Rect(0.0, 0.0, Float64(w), Float64(h)))
+        let clip = s.clipBounds()
+        let cb = match (bb.intersect(clip)) {
+            case Some(x) => x
+            case None => return
+        }
+        let x0 = maxInt(0, Int64(floor(cb.x)))
+        let x1 = minInt(s.target.width, Int64(ceil(cb.x + cb.width)))
+        let y0 = maxInt(0, Int64(floor(cb.y)))
+        let y1 = minInt(s.target.height, Int64(ceil(cb.y + cb.height)))
+        for (y in y0..y1) {
+            for (x in x0..x1) {
+                let p = inv.apply(Point2(Float64(x) + 0.5, Float64(y) + 0.5))
+                let lx = p.x - r.x
+                let ly = p.y - r.y
+                if (lx < -0.5 || ly < -0.5 || lx > Float64(w) - 0.5 || ly > Float64(h) - 0.5) {
+                    continue
+                }
+                let fx = lx - 0.5
+                let fy = ly - 0.5
+                let ix = Int64(floor(fx))
+                let iy = Int64(floor(fy))
+                let tx = fx - Float64(ix)
+                let ty = fy - Float64(iy)
+                var sr = 0.0
+                var sg = 0.0
+                var sb = 0.0
+                var sa = 0.0
+                for (dy in 0..2) {
+                    for (dx in 0..2) {
+                        let px = ix + dx
+                        let py = iy + dy
+                        if (px >= 0 && py >= 0 && px < w && py < h) {
+                            let idx = (py * w + px) * 4
+                            let wx = if (dx == 0) { 1.0 - tx } else { tx }
+                            let wy = if (dy == 0) { 1.0 - ty } else { ty }
+                            let wgt = wx * wy
+                            let a = Float64(temp.pixels[idx + 3]) / 255.0
+                            sr += Float64(temp.pixels[idx]) / 255.0 * a * wgt
+                            sg += Float64(temp.pixels[idx + 1]) / 255.0 * a * wgt
+                            sb += Float64(temp.pixels[idx + 2]) / 255.0 * a * wgt
+                            sa += a * wgt
+                        }
+                    }
+                }
+                if (sa <= 0.0001) { continue }
+                let col = Color(sr / sa, sg / sa, sb / sa, alpha: sa * spec.opacity)
+                this.writePixel(s, x, y, col, 1.0)
+            }
+        }
     }
 
     func writePixel(s: RenderSession, x: Int64, y: Int64, color: Color, coverage: Float64): Unit {

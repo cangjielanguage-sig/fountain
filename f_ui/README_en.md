@@ -159,7 +159,7 @@ cd f_ui
 cjpm test
 ```
 
-78 test cases (`fountain::f_ui`): reactive 6, binding 4, layout 7, theme/style 15, input/navigation/overlay/drag controls 15, box model and text ellipsis 4, animation runtime 5, services/editing 4, runtime/events/focus/semantics/diagnostics 8, benchmarks/overview 2. Tests use an in-tree minimal synthetic TrueType builder (`src/FontFixtures_test.cj`); no external font binaries.
+82 test cases (`fountain::f_ui`): reactive 6, binding 4, layout 7, theme/style 15, input/navigation/overlay/drag controls 15, box model and text ellipsis 4, animation runtime 5, services/editing 4, runtime/events/focus/semantics/diagnostics 8, benchmarks/overview 2. Tests use an in-tree minimal synthetic TrueType builder (`src/FontFixtures_test.cj`); no external font binaries.
 
 ## Downstream integration
 

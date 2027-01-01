@@ -159,7 +159,7 @@ cd f_ui
 cjpm test
 ```
 
-共 78 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
+共 82 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
 
 ## 与后续模块的衔接
 
@@ -200,6 +200,12 @@ cjpm test
 - 服务接口：`f_ui.services.ClipboardService`/`ImeService` 经 `UiOptions.clipboard/ime` 注入（`f_view_core`/`f_view`/`f_view_wasm` 探测平台驱动并提供）。无剪贴板服务时复制/粘贴安全失败并累计 `UiStats.clipboardUnavailable` + 诊断。
 - IME：`ImeEvent(Preedit/Commit/Cancel)` 经 `UiApp.dispatchIme` 或平台 `PlatformEvent.imePreedit/imeCommit/imeCancel` 进入；预编辑仅显示不写模型，提交写回并触发 `onChange`，取消清空；焦点进入/离开编辑控件时调用 `ImeService.startIme/stopIme`，光标移动/输入时调用 `updateImeCursor`。
 
+### CSS 变换与文本/浮层细化（add-f-gfx-transform）
+
+- 变换：`Modifier.transform(translateX, translateY, scale, rotateDeg)`（scale<=0 抛 `UiException`），绘制时以节点中心为支点离屏合成（`f_gfx` `transformGroup`）；命中仍用未变换几何。
+- 跨行文本：TextArea 跨行拖选与逐行选区高亮、`ArrowUp/Down` 行间移动、`Shift+Up/Down` 扩选、`Home/End` 到当前行首尾。
+- 浮层锚定与延迟：`Menu(anchorX, anchorY)` 锚定与右/下溢出翻转；`Tooltip(show, message, delayMs)` 延迟显示（UI 时钟）、指针按下立即隐藏、边缘避让，`UiApp.tooltipShown(path)` 可查询。
+
 ### 交互细化（add-f-ui-refinement）
 
 - 文本选区：TextField/TextArea 支持鼠标点击定位光标与按住拖动扩选（等宽 8vp 近似映射并落到 rune 边界）。
@@ -213,5 +219,5 @@ cjpm test
 - 跨行选区与 TextArea 多行光标几何未实现；点选按等宽 8vp 近似。
 - 浮层层级为树序，Menu 锚定翻转与 Tooltip hover 延迟未做。
 - 拖拽与 ScrollView/List 自动滚动协同未完成。
-- 变换（translate/scale/rotate）需 `f_gfx` 仿射变换命令支持，暂未实现；每边边框圆角与 `Animated` 包装未做。
+- 变换后的命中测试仍使用未变换几何；每边边框圆角与 `Animated` 包装未做；Tooltip 触发为受控 `show` + `delayMs`（未做 hover 自动探测）；拖拽与 ScrollView/List 自动滚动协同未完成。
 - 平台服务验证边界见 `f_view`/`f_view_wasm` README：Linux 剪贴板为进程内缓存；Windows 已实跑剪贴板与 IME 映射；wasm 仅原生测试 + cjcj 编译；Apple 仅代码与用例；HarmonyOS 未编过。

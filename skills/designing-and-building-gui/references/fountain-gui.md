@@ -123,3 +123,11 @@
 - 性能预算（`-O2`）：Windows/Linux `present` 400×300 ≤3ms、`pollEvents(0)`×1000 ≤10ms、端到端点击帧 ≤16ms；平台层只做拷贝/路径与事件泵。
 - 交互与模态验收（`f_ui` 细化）：鼠标点击/拖选文本、`WheelEvent` 滚动与滚动条、10k List 滚动帧（6ms 预算）；Dialog 打开时全视口遮罩、背景指针拦截、Tab 焦点陷阱、关闭归还焦点、Esc 关闭；Menu 上下键高亮/Enter 选择/外部点击关闭；断言用语义边界/`resolvedStyleOf`/像素与状态计数，不依赖易碎坐标。
 - 交付说明必须逐平台写清「已实跑」「仅交叉编译/测试编译」「仅代码+测试」以及未验证项（HarmonyOS 编译、Android/wasm/Apple 运行时、浏览器 CSP/字体）。
+
+
+### 变换、跨行文本与浮层细化（add-f-gfx-transform）
+
+- 变换：`f_gfx.Canvas.transformGroup(rect, Transform2D, children, opacity)` 将子命令绘制到局部离屏位图后用逆变换双线性采样合成（奇异矩阵跳过、离屏字节计入 `offscreenPeakBytes`）；`Modifier.transform(translateX, translateY, scale, rotateDeg)` 以节点中心为支点组合 `T(-c)→S→R→T(c+d)`；命中与布局仍用未变换几何。
+- 文本：TextArea 行高 20vp/等宽 8vp 近似映射，`ArrowUp/Down` 行间移动、`Shift+Up/Down` 跨行扩选、`Home/End` 行首尾、逐行选区高亮；鼠标按下落在行尾时注意索引边界。
+- 浮层：`overlayRectOf` 统一 Menu/Tooltip 矩形——`Menu(anchorX, anchorY)` 右/下溢出向左/上翻转并夹在视口；`Tooltip(delayMs)` 按 UI 时钟延迟显示、任意指针 Down 立即隐藏；绘制/命中/外部点击共用该矩形。
+- 验收：`f_gfx` 49/49、`f_ui` 82/82；像素断言覆盖平移/缩放/旋转/组透明，语义与坐标断言覆盖跨行选区、菜单翻转、Tooltip 延迟/隐藏。

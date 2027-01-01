@@ -19,7 +19,7 @@ import std.collection.{ArrayList, HashMap}
 import std.math.*
 import std.time.*
 import fountain::f_gfx.base.Bitmap
-import fountain::f_gfx.geom.{Color, Point2, Rect}
+import fountain::f_gfx.geom.{Color, Point2, Rect, Transform2D}
 import fountain::f_gfx.shapes.roundedRect
 import fountain::f_gfx.raster.Canvas as GfxCanvas
 import fountain::f_gfx.raster.{Brush, GradientStop, CpuRasterizer, DrawCommand, DrawScene, GlassQuality, GlassStyle, RenderStats, Shadow, TextRun}
@@ -508,11 +508,13 @@ public class UiApp {
         }
         flushEffects()
         let animActive = this.tickAnimations()
+        let tooltipPending = this.tickTooltips()
         let initial = this.rootOpt.isNone()
         if (this.diagnosticsEnabled) {
             this.statsObj.frameIndex += 1
         }
-        if (!initial && !this.flag.needsFrame && !this.rootNeedsLayout() && !this.needsPaint && !animActive) {
+        if (!initial && !this.flag.needsFrame && !this.rootNeedsLayout() && !this.needsPaint && !animActive &&
+            !tooltipPending) {
             return if (didWork) { FrameResult.Updated } else { FrameResult.NoWork }
         }
         let buildStart = this.nowNs()
@@ -818,9 +820,19 @@ public class UiApp {
                             if (kname == "Dialog" && this.modalPrevFocus.isNone()) {
                                 this.modalPrevFocus = this.focusedNodeId
                             }
+                            if (kname == "Tooltip") {
+                                node.tooltipHidden = false
+                                node.tooltipRevealAtNs = this.nowNs() + nc.delayMs * 1_000_000
+                                node.tooltipRevealed = nc.delayMs <= 0
+                            }
                             this.startControlFade(node)
                         } else if (oc.isOpen && !nc.isOpen) {
                             this.clearNodeAnimations(node)
+                            if (kname == "Tooltip") {
+                                node.tooltipHidden = false
+                                node.tooltipRevealed = false
+                                node.tooltipRevealAtNs = 0
+                            }
                             if (kname == "Dialog") {
                                 this.restoreModalFocus()
                             }
@@ -1747,14 +1759,39 @@ public class UiApp {
             if (node.focused && !ctl.readOnly && !ctl.password && node.editAnchor >= 0 &&
                 node.editAnchor != node.editCaret) {
                 let (slo, shi) = TextEditOps.selectionRange(node.editAnchor, node.editCaret)
-                let sx = ax + pad + Float64(slo) * 8.0 * dpr
-                let sw = Float64(shi - slo) * 8.0 * dpr
-                canvas.fillRect(Rect(sx, ay + pad, sw, 18.0 * dpr), Brush.solid(colors.primary.withAlpha(0.25)))
+                if (kind == "TextArea") {
+                    let starts = this.textLineStarts(raw)
+                    for (li in 0..starts.size) {
+                        let ls = starts[li]
+                        let le = if (li + 1 < starts.size) { starts[li + 1] - 1 } else { raw.size }
+                        let lo = if (slo > ls) { slo } else { ls }
+                        let hi = if (shi < le) { shi } else { le }
+                        if (hi > lo) {
+                            let sx = ax + pad + Float64(lo - ls) * 8.0 * dpr
+                            let sw = Float64(hi - lo) * 8.0 * dpr
+                            let sy = ay + pad + Float64(li) * 20.0 * dpr
+                            canvas.fillRect(Rect(sx, sy, sw, 18.0 * dpr),
+                                Brush.solid(colors.primary.withAlpha(0.25)))
+                        }
+                    }
+                } else {
+                    let sx = ax + pad + Float64(slo) * 8.0 * dpr
+                    let sw = Float64(shi - slo) * 8.0 * dpr
+                    canvas.fillRect(Rect(sx, ay + pad, sw, 18.0 * dpr), Brush.solid(colors.primary.withAlpha(0.25)))
+                }
             }
             if (node.focused && !ctl.readOnly) {
                 let extra = if (node.editPreedit != "") { Int64(node.editPreedit.size) } else { 0 }
-                let caretX = ax + pad + min(rect.width - 2.0 * pad, Float64(node.editCaret + extra) * 8.0 * dpr)
-                canvas.fillRect(Rect(caretX, ay + pad, dpr, 18.0 * dpr), Brush.solid(fg))
+                if (kind == "TextArea") {
+                    let (li, ls, le) = this.textLineAt(raw, node.editCaret + extra)
+                    let colBytes = max(0, min(le - ls, node.editCaret + extra - ls))
+                    let caretX = ax + pad + min(rect.width - 2.0 * pad, Float64(colBytes) * 8.0 * dpr)
+                    let caretY = ay + pad + Float64(li) * 20.0 * dpr
+                    canvas.fillRect(Rect(caretX, caretY, dpr, 18.0 * dpr), Brush.solid(fg))
+                } else {
+                    let caretX = ax + pad + min(rect.width - 2.0 * pad, Float64(node.editCaret + extra) * 8.0 * dpr)
+                    canvas.fillRect(Rect(caretX, ay + pad, dpr, 18.0 * dpr), Brush.solid(fg))
+                }
             }
         } else if (kind == "Checkbox") {
             let box = 18.0 * dpr
@@ -2133,7 +2170,7 @@ public class UiApp {
                             } else if (k == "Dialog") {
                                 match (ctl.onDismiss) { case Some(cb) => cb(); case None => () }
                             } else if (k == "Menu") {
-                                let b = this.absBoxRec(hit, 0.0, 0.0)
+                                let b = this.overlayRectOf(hit)
                                 let idx = Int64((py - b.y) / max(1.0, 28.0 * this.env.dpr))
                                 if (idx >= 0 && idx < ctl.itemKeys.size) {
                                     match (ctl.onSelectString) { case Some(cb) => cb(ctl.itemKeys[idx]); case None => () }
@@ -2330,14 +2367,21 @@ public class UiApp {
             }
             return false
         }
-        if (ev.shift && (ev.key == "ArrowLeft" || ev.key == "ArrowRight" || ev.key == "Home" || ev.key == "End")) {
+        if (ev.shift && (ev.key == "ArrowLeft" || ev.key == "ArrowRight" || ev.key == "Home" ||
+            ev.key == "End" || (kind == "TextArea" && (ev.key == "ArrowUp" || ev.key == "ArrowDown")))) {
             var next = caret
             if (ev.key == "ArrowLeft") {
                 next = TextEditOps.prevRuneBoundary(text, caret)
             } else if (ev.key == "ArrowRight") {
                 next = TextEditOps.nextRuneBoundary(text, caret)
             } else if (ev.key == "Home") {
-                next = 0
+                next = this.textLineAt(text, caret)[1]
+            } else if (ev.key == "End") {
+                next = this.textLineAt(text, caret)[2]
+            } else if (ev.key == "ArrowUp") {
+                next = this.moveCaretVertical(text, caret, -1)
+            } else if (ev.key == "ArrowDown") {
+                next = this.moveCaretVertical(text, caret, 1)
             } else {
                 next = text.size
             }
@@ -2383,17 +2427,20 @@ public class UiApp {
                 let r = TextEditOps.deleteForward(text, caret)
                 nextText = r[0]; nextCaret = r[1]; changed = true
             }
+        } else if (kind == "TextArea" && (ev.key == "ArrowUp" || ev.key == "ArrowDown")) {
+            nextCaret = this.moveCaretVertical(text, caret, if (ev.key == "ArrowUp") { -1 } else { 1 })
+            node.editAnchor = -1
         } else if (ev.key == "ArrowLeft") {
-            nextCaret = TextEditOps.prevRuneBoundary(text, caret)
+            nextCaret = this.prevLineBoundary(text, caret, kind)
             node.editAnchor = -1
         } else if (ev.key == "ArrowRight") {
             nextCaret = TextEditOps.nextRuneBoundary(text, caret)
             node.editAnchor = -1
         } else if (ev.key == "Home") {
-            nextCaret = 0
+            nextCaret = if (kind == "TextArea") { this.textLineAt(text, caret)[1] } else { 0 }
             node.editAnchor = -1
         } else if (ev.key == "End") {
-            nextCaret = text.size
+            nextCaret = if (kind == "TextArea") { this.textLineAt(text, caret)[2] } else { text.size }
             node.editAnchor = -1
         } else if (ev.key == "Enter") {
             if (kind == "TextArea") {
@@ -2433,6 +2480,10 @@ public class UiApp {
         }
         this.notifyImeCursor(node)
         true
+    }
+
+    func prevLineBoundary(text: String, caret: Int64, kind: String): Int64 {
+        TextEditOps.prevRuneBoundary(text, caret)
     }
 
     func editableKind(node: Node): Bool {
@@ -2779,16 +2830,89 @@ public class UiApp {
     }
 
     /** 滚轮：命中点向上寻找可滚动祖先（ScrollView/List/TableView）并滚动。 */
-    /** 指针 x（vp）近似映射为 UTF-8 字节索引并落到 rune 边界（等宽 8vp/dpr 假设，与光标/选区绘制一致）。 */
+    /** 每行起始字节偏移（按 '\n' 划分，至少一行）。 */
+    func textLineStarts(text: String): Array<Int64> {
+        let out = ArrayList<Int64>()
+        out.add(0)
+        let bytes = text.toArray()
+        for (i in 0..bytes.size) {
+            if (Int64(bytes[i]) == 10) {
+                out.add(i + 1)
+            }
+        }
+        out.toArray()
+    }
+
+    /** 光标所在行信息：(行号, 行起始偏移, 行结束偏移不含换行)。 */
+    func textLineAt(text: String, offset: Int64): (Int64, Int64, Int64) {
+        let starts = this.textLineStarts(text)
+        let off = TextEditOps.clampOffset(text, offset)
+        var li: Int64 = 0
+        for (i in 0..starts.size) {
+            if (starts[i] <= off) { li = i }
+        }
+        let lineStart = starts[li]
+        let lineEnd = if (li + 1 < starts.size) { starts[li + 1] - 1 } else { text.size }
+        (li, lineStart, lineEnd)
+    }
+
+    /** TextArea 上/下移动光标：保持行内字节列（回退到 rune 边界），夹在首尾行。 */
+    func moveCaretVertical(text: String, caret: Int64, delta: Int64): Int64 {
+        let starts = this.textLineStarts(text)
+        let (li, lineStart, lineEnd) = this.textLineAt(text, caret)
+        var colBytes = TextEditOps.clampOffset(text, caret) - lineStart
+        if (colBytes > lineEnd - lineStart) { colBytes = lineEnd - lineStart }
+        // 保证列在 rune 边界
+        let lineSlice = if (lineEnd > lineStart) { text[lineStart..lineEnd] } else { "" }
+        var snapped = colBytes
+        let limit = lineSlice.size
+        if (snapped > limit) { snapped = limit }
+        while (snapped > 0 && snapped < limit && (Int64(lineSlice[snapped]) & 0xC0) == 0x80) {
+            snapped -= 1
+        }
+        if (snapped >= limit) { snapped = limit }
+        var target = li + delta
+        if (target < 0) { target = 0 }
+        if (target >= starts.size) { target = starts.size - 1 }
+        if (target == li) { return TextEditOps.clampOffset(text, caret) }
+        let tStart = starts[target]
+        let tEnd = if (target + 1 < starts.size) { starts[target + 1] - 1 } else { text.size }
+        var targetCol = snapped
+        if (targetCol > tEnd - tStart) { targetCol = tEnd - tStart }
+        var off = tStart + targetCol
+        while (off > tStart && off < text.size && (Int64(text[off]) & 0xC0) == 0x80) {
+            off -= 1
+        }
+        off
+    }
+
+    /** 指针（vp）近似映射为 UTF-8 字节索引并落到 rune 边界（等宽 8vp/行高 20vp 近似，与光标/选区绘制一致）。 */
     func textIndexAt(node: Node, text: String, px: Float64, py: Float64): Int64 {
         if (text == "") { return 0 }
         let dpr = this.env.dpr
         let b = this.absBoxFull(node)
         let (pl, pr, pt, pb) = this.padPx(node)
-        let pad = max(8.0 * dpr, pl)
+        let pad = max(8.0 * dpr, max(pl, pt))
+        if (node.kind.toString() == "TextArea") {
+            let starts = this.textLineStarts(text)
+            let lineH = 20.0 * dpr
+            var li = Int64(floor((py - b.y - pad) / max(1.0, lineH)))
+            if (li < 0) { li = 0 }
+            if (li >= starts.size) { li = starts.size - 1 }
+            let lineStart = starts[li]
+            let lineEnd = if (li + 1 < starts.size) { starts[li + 1] - 1 } else { text.size }
+            var col = Int64(floor((px - b.x - pad) / max(1.0, 8.0 * dpr)))
+            if (col < 0) { col = 0 }
+            if (col > lineEnd - lineStart) { col = lineEnd - lineStart }
+            var idx = lineStart + col
+            while (idx > lineStart && idx < text.size && (Int64(text[idx]) & 0xC0) == 0x80) {
+                idx -= 1
+            }
+            return idx
+        }
         let raw = Int64(floor((px - b.x - pad) / max(1.0, 8.0 * dpr)))
         var idx = if (raw < 0) { 0 } else if (raw > text.size) { text.size } else { raw }
-        while (idx > 0 && (Int64(text[idx]) & 0xC0) == 0x80) {
+        while (idx > 0 && idx < text.size && (Int64(text[idx]) & 0xC0) == 0x80) {
             idx -= 1
         }
         idx
@@ -2903,13 +3027,32 @@ public class UiApp {
         }
     }
 
-    func paintNode(canvas: GfxCanvas, node: Node, parentAbsX: Float64, parentAbsY: Float64): Unit {
+    func paintNode(canvas: GfxCanvas, node: Node, parentAbsX: Float64, parentAbsY: Float64,
+        ignoreTransform!: Bool = false): Unit {
         let (ax, ay) = this.absPos(node, parentAbsX, parentAbsY)
         let w = node.box.width
         let h = node.box.height
         let rect = Rect(ax, ay, w, h)
         let res = this.resolvedStyleFor(node)
         let dpr = this.env.dpr
+        if (!ignoreTransform && w > 0.0 && h > 0.0) {
+            match (res.transform) {
+                case Some(t) =>
+                    let child = GfxCanvas()
+                    this.paintNode(child, node, -node.box.x, -node.box.y, ignoreTransform: true)
+                    let cx = w / 2.0
+                    let cy = h / 2.0
+                    let dx = t.translateX * dpr
+                    let dy = t.translateY * dpr
+                    let rad = t.rotateDeg * Float64.getPI() / 180.0
+                    let m = Transform2D.translate(-cx, -cy).then(Transform2D.scale(t.scale, t.scale))
+                        .then(Transform2D.rotate(rad))
+                        .then(Transform2D.translate(ax + cx + dx, ay + cy + dy))
+                    let _ = canvas.transformGroup(Rect(0.0, 0.0, w, h), m, child.commandsSnapshot())
+                    return
+                case None => ()
+            }
+        }
         let wantLayer = res.opacity < 0.999
         if (wantLayer) {
             canvas.pushLayer(opacity: res.opacity)
@@ -3096,6 +3239,75 @@ public class UiApp {
         }
     }
 
+    /** 浮层节点在目标坐标系的矩形：Menu/Tooltip 支持锚点与视口边缘翻转/钳制，Dialog 使用布局矩形。 */
+    func overlayRectOf(node: Node): Rect {
+        let base = this.absBoxFull(node)
+        let k = node.kind.toString()
+        if (k == "Dialog") { return base }
+        let vw = this.env.viewportWidthVp * this.env.dpr
+        let vh = this.env.viewportHeightVp * this.env.dpr
+        let ctl = this.controlOf(node)
+        var ax = base.x
+        var ay = base.y
+        if (k == "Menu" && ctl.anchorX >= 0.0 && ctl.anchorY >= 0.0) {
+            ax = ctl.anchorX * this.env.dpr
+            ay = ctl.anchorY * this.env.dpr
+        }
+        var x = ax
+        var y = ay
+        if (x + base.width > vw) {
+            x = max(0.0, ax - base.width)
+        }
+        if (y + base.height > vh) {
+            y = max(0.0, ay - base.height)
+        }
+        Rect(x, y, base.width, base.height)
+    }
+
+    func tooltipVisible(node: Node): Bool {
+        if (node.kind.toString() != "Tooltip") { return false }
+        let ctl = this.controlOf(node)
+        if (!ctl.isOpen || node.tooltipHidden) { return false }
+        this.nowNs() >= node.tooltipRevealAtNs && node.tooltipRevealed
+    }
+
+    func tickTooltips(): Bool {
+        let now = this.nowNs()
+        var pending = false
+        for ((_, n) in this.aliveNodes) {
+            if (n.kind.toString() != "Tooltip") { continue }
+            let ctl = this.controlOf(n)
+            if (!ctl.isOpen || n.tooltipHidden) { continue }
+            if (now < n.tooltipRevealAtNs) {
+                pending = true
+            } else if (!n.tooltipRevealed) {
+                n.tooltipRevealed = true
+                this.needsPaint = true
+            }
+        }
+        pending
+    }
+
+    func dismissTooltipsOnPress(): Unit {
+        var changed = false
+        for ((_, n) in this.aliveNodes) {
+            if (n.kind.toString() == "Tooltip" && this.controlOf(n).isOpen && n.tooltipRevealed) {
+                n.tooltipHidden = true
+                n.tooltipRevealed = false
+                changed = true
+            }
+        }
+        if (changed) { this.needsPaint = true }
+    }
+
+    /** 指定路径 Tooltip 当前是否可见（测试/调试用）。 */
+    public func tooltipShown(path: String): Option<Bool> {
+        match (this.findByPath(path)) {
+            case Some(n) => Some(this.tooltipVisible(n))
+            case None => None
+        }
+    }
+
     /** 收集打开的浮层节点（树序）：Dialog/Menu/Tooltip。 */
     func collectOpenOverlays(node: Node, out: ArrayList<Node>): Unit {
         let k = node.kind.toString()
@@ -3136,7 +3348,8 @@ public class UiApp {
         }
         for (n in list) {
             if (n.path == "root") { continue }
-            let ab = this.absBoxFull(n)
+            if (n.kind.toString() == "Tooltip" && !this.tooltipVisible(n)) { continue }
+            let ab = this.overlayRectOf(n)
             this.paintNode(canvas, n, ab.x - n.box.x, ab.y - n.box.y)
         }
     }
@@ -3209,9 +3422,12 @@ public class UiApp {
             case Some(r) => r
             case None => return
         }
+        if (ev.kind.toString() == "Down") {
+            this.dismissTooltipsOnPress()
+        }
         match (this.findOpenModal(root)) {
             case Some(dialog) =>
-                let db = this.absBoxFull(dialog)
+                let db = this.overlayRectOf(dialog)
                 let inside = px >= db.x && px <= db.x + db.width && py >= db.y && py <= db.y + db.height
                 if (!inside) {
                     // 模态遮罩拦截背景指针；Esc/Tab 仍走键盘路径
@@ -3224,7 +3440,7 @@ public class UiApp {
             this.collectOpenOverlays(root, overlays)
             for (o in overlays) {
                 if (o.kind.toString() == "Menu") {
-                    let ob = this.absBoxFull(o)
+                    let ob = this.overlayRectOf(o)
                     let inside = px >= ob.x && px <= ob.x + ob.width && py >= ob.y && py <= ob.y + ob.height
                     if (!inside) {
                         match (this.controlOf(o).onDismiss) { case Some(cb) => cb(); case None => () }
@@ -3365,8 +3581,14 @@ public class UiApp {
     }
 
     func hitTestNode(node: Node, pax: Float64, pay: Float64, px: Float64, py: Float64): Option<Node> {
-        let ax = pax + node.box.x
-        let ay = pay + node.box.y
+        var ax = pax + node.box.x
+        var ay = pay + node.box.y
+        let nk = node.kind.toString()
+        if ((nk == "Menu" || nk == "Tooltip") && this.controlOf(node).isOpen) {
+            let or = this.overlayRectOf(node)
+            ax = or.x
+            ay = or.y
+        }
         let w = node.box.width
         let h = node.box.height
         if (px < ax || py < ay || px > ax + w || py > ay + h) {

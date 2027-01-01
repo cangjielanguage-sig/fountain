@@ -150,16 +150,17 @@ public class MenuItem {
 }
 
 public func Menu(open: Bool, items: Array<MenuItem>, onSelect!: Option<(String) -> Unit> = None,
-    onClose!: Option<() -> Unit> = None, modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
+    onClose!: Option<() -> Unit> = None, anchorX!: Float64 = -1.0, anchorY!: Float64 = -1.0,
+    modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
     let keys = items.map { it: MenuItem => it.key }
     let labels = items.map { it: MenuItem => it.label }
     Widget(WidgetKind.Menu, key: key, modifier: modifier,
         control: Some(Control(itemKeys: keys, itemTitles: labels, isOpen: open, onSelectString: onSelect,
-            onDismiss: onClose)))
+            onDismiss: onClose, anchorX: anchorX, anchorY: anchorY)))
 }
 
-public func Tooltip(show: Bool, message: String, modifier!: Modifier = Modifier.empty(),
-    key!: String = ""): Widget {
+public func Tooltip(show: Bool, message: String, delayMs!: Int64 = 0,
+    modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
     Widget(WidgetKind.Tooltip, key: key, modifier: modifier, text: message,
-        control: Some(Control(label: message, isOpen: show)))
+        control: Some(Control(label: message, isOpen: show, delayMs: delayMs)))
 }

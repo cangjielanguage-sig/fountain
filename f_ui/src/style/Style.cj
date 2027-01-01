@@ -37,6 +37,38 @@ public enum TextOverflow {
     public func toString(): String { match (this) { case Clip => "Clip"; case Ellipsis => "Ellipsis" } }
 }
 
+/** 2D 变换：平移（vp）、等比缩放（>0）与绕节点中心旋转（度）。 */
+public class TransformSpec {
+    public let translateX: Float64
+    public let translateY: Float64
+    public let scale: Float64
+    public let rotateDeg: Float64
+
+    public init(translateX!: Float64 = 0.0, translateY!: Float64 = 0.0, scale!: Float64 = 1.0,
+        rotateDeg!: Float64 = 0.0) {
+        if (scale <= 0.0) {
+            throw UiException(InvalidArgument, "transform scale 必须为正")
+        }
+        this.translateX = translateX
+        this.translateY = translateY
+        this.scale = scale
+        this.rotateDeg = rotateDeg
+    }
+
+    public operator func ==(other: TransformSpec): Bool {
+        this.translateX == other.translateX && this.translateY == other.translateY &&
+            this.scale == other.scale && this.rotateDeg == other.rotateDeg
+    }
+
+    public operator func !=(other: TransformSpec): Bool {
+        !(this == other)
+    }
+
+    public func toString(): String {
+        "Transform(${this.translateX},${this.translateY},${this.scale},${this.rotateDeg})"
+    }
+}
+
 /** 盒模型边：All 表示四边统一边框，其余为单边。 */
 public enum BoxSide {
     | All
@@ -94,6 +126,7 @@ public enum ModifierOpKind {
     | TextOverflow
     | Transition
     | RadialGradient
+    | Transform
 
     public func toString(): String {
         match (this) {
@@ -121,6 +154,7 @@ public enum ModifierOpKind {
             case TextOverflow => "TextOverflow"
             case Transition => "Transition"
             case RadialGradient => "RadialGradient"
+            case Transform => "Transform"
         }
     }
 }
@@ -144,13 +178,15 @@ public class ModifierOp {
     public let side: Option<BoxSide>
     public let textOverflow: Option<TextOverflow>
     public let transition: Option<TransitionSpec>
+    public let transform: Option<TransformSpec>
 
     public init(kind: ModifierOpKind, phase: ModifierPhase, vp1!: Float64 = 0.0, vp2!: Float64 = 0.0,
         color!: Option<Color> = None, align!: Option<Alignment> = None, text!: String = "",
         fontWeight!: Int64 = 0, fontItalic!: Bool = false, lineHeight!: Float64 = 0.0,
         letterSpacing!: Float64 = 0.0, gradientColors!: Array<Color> = [], image!: Option<Bitmap> = None,
         textAlign!: Option<TextAlign> = None, insets!: Option<Insets> = None, side!: Option<BoxSide> = None,
-        textOverflow!: Option<TextOverflow> = None, transition!: Option<TransitionSpec> = None) {
+        textOverflow!: Option<TextOverflow> = None, transition!: Option<TransitionSpec> = None,
+        transform!: Option<TransformSpec> = None) {
         this.kind = kind
         this.phase = phase
         this.vp1 = vp1
@@ -169,6 +205,7 @@ public class ModifierOp {
         this.side = side
         this.textOverflow = textOverflow
         this.transition = transition
+        this.transform = transform
     }
 }
 
@@ -275,6 +312,13 @@ public class Modifier {
             throw UiException(InvalidArgument, "渐变至少需要两个颜色")
         }
         this.appended(ModifierOp(ModifierOpKind.Gradient, ModifierPhase.Paint, gradientColors: colors))
+    }
+
+    public func transform(translateX!: Float64 = 0.0, translateY!: Float64 = 0.0, scale!: Float64 = 1.0,
+        rotateDeg!: Float64 = 0.0): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.Transform, ModifierPhase.Paint,
+            transform: Some(TransformSpec(translateX: translateX, translateY: translateY, scale: scale,
+                rotateDeg: rotateDeg))))
     }
 
     public func radialGradient(colors: Array<Color>, radius!: Vp = Vp(0.0)): Modifier {
@@ -404,13 +448,21 @@ func overflowKey(o: Option<TextOverflow>): Option<String> {
     }
 }
 
+func transformKey(t: Option<TransformSpec>): Option<String> {
+    match (t) {
+        case Some(v) => Some(v.toString())
+        case None => None
+    }
+}
+
 func sameOp(a: ModifierOp, b: ModifierOp): Bool {
     a.kind.toString() == b.kind.toString() && a.vp1 == b.vp1 && a.vp2 == b.vp2 &&
         sameColorOpt(a.color, b.color) && sameAlignOpt(a.align, b.align) && a.text == b.text &&
         sameInsetsOpt(a.insets, b.insets) &&
         sameEnumOpt(sideKey(a.side), sideKey(b.side)) &&
         sameEnumOpt(overflowKey(a.textOverflow), overflowKey(b.textOverflow)) &&
-        sameEnumOpt(transitionKey(a.transition), transitionKey(b.transition))
+        sameEnumOpt(transitionKey(a.transition), transitionKey(b.transition)) &&
+        sameEnumOpt(transformKey(a.transform), transformKey(b.transform))
 }
 
 func layoutOpLists(mod: Modifier): Array<ModifierOp> {
@@ -586,6 +638,7 @@ public class ResolvedStyle {
     public var gradient: Option<Array<Color>> = None
     public var radialGradient: Option<Array<Color>> = None
     public var radialRadiusPx: Float64 = 0.0
+    public var transform: Option<TransformSpec> = None
     public var backgroundImage: Option<Bitmap> = None
     public var clip: Bool = false
     public var textAlign: TextAlign = TextAlign.Start
@@ -714,6 +767,7 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
                 r.radialGradient = Some(o.gradientColors)
                 r.gradient = None
                 r.radialRadiusPx = o.vp1
+            case Transform => r.transform = o.transform
             case BackgroundImage => r.backgroundImage = o.image
             case Clip => r.clip = true
             case TextAlign =>

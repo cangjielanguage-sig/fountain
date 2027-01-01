@@ -1,5 +1,14 @@
 # designing-and-building-gui 版本历史
 
+## v1.6.1（2027-01-01）
+
+### 变换组、跨行文本与浮层细化
+
+- `references/fountain-gui.md`：补充 `f_gfx` 仿射变换组 `transformGroup`（离屏+逆变换双线性合成）、`Modifier.transform`（中心支点 translate/scale/rotate，命中仍用原几何）、TextArea 跨行选区/上下键行导航、Menu 锚定与溢出翻转、Tooltip 延迟显示与按下隐藏。
+- `SKILL.md`：版本号同步 1.6.1。
+- 验证：`f_gfx` 49/49、`f_ui` 82/82 及回归通过（见 `f_ui/doc/verify-add-f-gfx-transform.md`）。
+
+
 ## v1.6.0（2027-01-01）
 
 ### 适配平台层 f_view / f_view_wasm 与交互细化

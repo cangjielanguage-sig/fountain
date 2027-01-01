@@ -106,6 +106,7 @@ let bitmap = PngDecoder.decode(png, limits: GFX_DEFAULT_LIMITS)
 - **描边**：`LineCap`（`ButtCap` / `RoundCap` / `SquareCap`）与 `LineJoin`（`MiterJoin` / `RoundJoin` / `BevelJoin`）。
 - **裁剪与图层**：`pushClipRect` / `pushClipPath` / `popClip` 取交集，`pushLayer(opacity)` / `popLayer()` 离屏合成，嵌套受 `GfxLimits` 约束。
 - **效果组**：`effectGroup(rect, children, mode, mask, backdropBlur)` 支持 `BlendMode.Normal` / `Multiply`、线性 Alpha 遮罩、backdrop blur；离屏字节或嵌套深度超限时降级并在 `RenderStats` 标记。
+- **仿射变换组**：`transformGroup(rect, transform: Transform2D, children, opacity)` 将子命令按局部坐标绘制到离屏位图，再用逆变换双线性采样合成（平移/缩放/旋转/组透明；奇异矩阵安全跳过，离屏字节计入 `offscreenPeakBytes`）。
 - **文本**：`TextRun` 消费 `TextGlyph`（已光栅化的字形位图 + x/y/advance），缺失字形（`bitmap: None`）跳过并计数 `skippedGlyphs`；不依赖字体模块。
 - **图片与九宫格**：`drawImage(image, dstRect, srcRect, nineSlice)`，九宫格只拉伸中心与边，角不拉伸。
 - **像素格式**：`Bitmap` 为行优先 RGBA8、**非预乘**；混合为 `source-over`。
@@ -200,4 +201,4 @@ cd f_gfx
 cjpm test
 ```
 
-共 47 个用例：`base` 7、`geom` 8、`shapes` 6、`raster` 10、`scene3d` 6、`png` 6、`bench` 4。
+共 49 个用例：`base` 7、`geom` 8、`shapes` 6、`raster` 10、`scene3d` 6、`png` 6、`bench` 4。

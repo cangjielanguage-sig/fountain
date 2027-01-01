@@ -106,6 +106,7 @@ let bitmap = PngDecoder.decode(png, limits: GFX_DEFAULT_LIMITS)
 - **Strokes**: `LineCap` (`ButtCap` / `RoundCap` / `SquareCap`) and `LineJoin` (`MiterJoin` / `RoundJoin` / `BevelJoin`).
 - **Clipping and layers**: `pushClipRect` / `pushClipPath` / `popClip` intersect; `pushLayer(opacity)` / `popLayer()` composite offscreen; nesting is bounded by `GfxLimits`.
 - **Effect groups**: `effectGroup(rect, children, mode, mask, backdropBlur)` supports `BlendMode.Normal` / `Multiply`, linear alpha masks and backdrop blur; exceeding offscreen bytes or nesting depth degrades and flags `RenderStats`.
+- **Affine transform group**: `transformGroup(rect, transform: Transform2D, children, opacity)` renders children into an offscreen bitmap in local coordinates and composites via inverse-transform bilinear sampling (translate/scale/rotate/group opacity; singular matrices are skipped; offscreen bytes counted in `offscreenPeakBytes`).
 - **Text**: `TextRun` consumes pre-rasterized `TextGlyph` bitmaps (x/y/advance); missing glyphs (`bitmap: None`) are skipped and counted in `skippedGlyphs`; no font dependency.
 - **Images and nine-slice**: `drawImage(image, dstRect, srcRect, nineSlice)`; nine-slice stretches only edges and center, never corners.
 - **Pixel format**: `Bitmap` is row-major RGBA8, **non-premultiplied**; blending is `source-over`.
@@ -200,4 +201,4 @@ cd f_gfx
 cjpm test
 ```
 
-47 test cases: `base` 7, `geom` 8, `shapes` 6, `raster` 10, `scene3d` 6, `png` 6, `bench` 4.
+49 test cases: `base` 7, `geom` 8, `shapes` 6, `raster` 10, `scene3d` 6, `png` 6, `bench` 4.

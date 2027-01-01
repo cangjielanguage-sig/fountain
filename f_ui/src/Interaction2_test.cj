@@ -286,3 +286,179 @@ public class OverlayInfraTest {
         @Assert(dismissed[0] >= 1 && !open.value)
     }
 }
+
+@Test
+public class TransformStyleTest {
+    func opts(): UiOptions {
+        UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 80.0, viewportHeightVp: 80.0)
+    }
+
+    @TestCase
+    public func translateScaleRotateRender(): Unit {
+        // 平移：20x10 红块平移到 (15,10)
+        let appT = UiApp({ =>
+            Column([], modifier: Modifier.empty().size(Vp(20.0), Vp(10.0))
+                .background(Color(1.0, 0.0, 0.0)).transform(translateX: 15.0, translateY: 10.0))
+        }, options: opts())
+        let bmpT = appT.renderToBitmap()
+        let hitT = bmpT.pixel(25, 15)
+        @Assert(hitT.red > 200u8 && hitT.alpha > 200u8)
+        @Assert(bmpT.pixel(5, 5).alpha == 0u8)
+
+        // 缩放 2 倍：10x10 蓝块覆盖 (-5,-5)..(15,15)
+        let appS = UiApp({ =>
+            Column([], modifier: Modifier.empty().size(Vp(10.0), Vp(10.0))
+                .background(Color(0.0, 0.0, 1.0)).transform(scale: 2.0))
+        }, options: opts())
+        let bmpS = appS.renderToBitmap()
+        let hitS = bmpS.pixel(12, 12)
+        @Assert(hitS.blue > 200u8 && hitS.alpha > 200u8)
+        @Assert(bmpS.pixel(25, 25).alpha == 0u8)
+
+        // 旋转 90 度：40x10 绿块变为 x∈[15,25], y∈[-15,25] 竖条
+        let appR = UiApp({ =>
+            Column([], modifier: Modifier.empty().size(Vp(40.0), Vp(10.0))
+                .background(Color(0.0, 1.0, 0.0)).transform(rotateDeg: 90.0))
+        }, options: opts())
+        let bmpR = appR.renderToBitmap()
+        let hitR = bmpR.pixel(20, 20)
+        @Assert(hitR.green > 200u8 && hitR.alpha > 200u8)
+        @Assert(bmpR.pixel(5, 5).alpha == 0u8)
+
+        // 样式解析与非法缩放
+        let r = resolveStyle(RoleStyle(), Modifier.empty().transform(translateX: 1.0, scale: 1.5,
+            rotateDeg: 30.0), InteractionFlags(), Theme.light(), UiEnv(dpr: 2.0))
+        let tr = r.transform.getOrThrow()
+        @Assert(tr.translateX == 1.0 && tr.scale == 1.5 && tr.rotateDeg == 30.0)
+        var bad = false
+        try { Modifier.empty().transform(scale: 0.0) } catch (e: UiException) { bad = true }
+        @Assert(bad)
+    }
+}
+
+@Test
+public class TextAreaLineTest {
+    func opts(): UiOptions {
+        UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 200.0, viewportHeightVp: 120.0)
+    }
+
+    @TestCase
+    public func multilineSelectionAndVerticalNavigation(): Unit {
+        let value = Signal<String>("ab\ncd\nef")
+        let app = UiApp({ =>
+            Column([TextArea(value.value, onChange: { s: String => value.value = s },
+                modifier: Modifier.empty().size(Vp(120.0), Vp(80.0)))])
+        }, options: opts())
+        app.frame()
+        // 第 0 行第 1 列：x = 8 + 8 + 2 = 18, y = 8 + 10 = 18
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 18.0, 18.0))
+        // 拖到第 2 行第 1 列：y = 8 + 40 + 10 = 58
+        app.dispatchPointer(PointerEvent(PointerKind.Move, 18.0, 58.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 18.0, 58.0))
+        app.frame()
+        app.dispatchKey(KeyEvent(KeyKind.Down, "X", text: "X"))
+        app.frame()
+        @Assert(value.value == "aXf")
+
+        // 上下键与 Shift 扩选跨行
+        value.value = "ab\ncd\nef"
+        app.frame()
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 18.0, 58.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 18.0, 58.0))
+        app.frame()
+        app.dispatchKey(KeyEvent(KeyKind.Down, "ArrowUp"))
+        app.dispatchKey(KeyEvent(KeyKind.Down, "ArrowUp"))
+        app.frame()
+        app.dispatchKey(KeyEvent(KeyKind.Down, "ArrowDown"))
+        app.frame()
+        app.dispatchKey(KeyEvent(KeyKind.Down, "ArrowDown", shift: true))
+        app.frame()
+        app.dispatchKey(KeyEvent(KeyKind.Down, "Backspace"))
+        app.frame()
+        @Assert(value.value == "ab\ncf")
+        // 多行渲染冒烟（含跨行选区绘制）
+        value.value = "ab\ncd\nef"
+        app.frame()
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 10.0, 18.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Move, 30.0, 58.0))
+        app.frame()
+        @Assert(app.renderToBitmap().height == 120)
+    }
+}
+
+@Test
+public class OverlayAnchorTest {
+    func opts(): UiOptions {
+        UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 200.0, viewportHeightVp: 150.0)
+    }
+
+    @TestCase
+    public func menuAnchorFlippingInViewport(): Unit {
+        let picked = Signal<String>("")
+        let app = UiApp({ =>
+            Column([Menu(true, [MenuItem("m1", "One"), MenuItem("m2", "Two")],
+                onSelect: { k: String => picked.value = k }, anchorX: 180.0, anchorY: 130.0, key: "menu",
+                modifier: Modifier.empty().size(Vp(100.0), Vp(60.0)))],
+                modifier: Modifier.empty().size(Vp(200.0), Vp(150.0)))
+        }, options: opts())
+        app.frame()
+        // 右/下溢出：翻转后矩形 (80,70,100,60)；第二行中心 (100, 70+42=112)
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 100.0, 112.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 100.0, 112.0))
+        app.frame()
+        @Assert(picked.value == "m2")
+
+        // 不溢出时按锚点定位 (10,10)；第一行中心 (30,24)
+        let picked2 = Signal<String>("")
+        let app2 = UiApp({ =>
+            Column([Menu(true, [MenuItem("m1", "One"), MenuItem("m2", "Two")],
+                onSelect: { k: String => picked2.value = k }, anchorX: 10.0, anchorY: 10.0, key: "menu",
+                modifier: Modifier.empty().size(Vp(100.0), Vp(56.0)))],
+                modifier: Modifier.empty().size(Vp(200.0), Vp(150.0)))
+        }, options: opts())
+        app2.frame()
+        app2.dispatchPointer(PointerEvent(PointerKind.Down, 30.0, 24.0))
+        app2.dispatchPointer(PointerEvent(PointerKind.Up, 30.0, 24.0))
+        app2.frame()
+        @Assert(picked2.value == "m1")
+    }
+
+    @TestCase
+    public func tooltipHoverDelayEdgeAvoidanceAndPressHide(): Unit {
+        let show = Signal<Bool>(false)
+        let app = UiApp({ =>
+            Row([
+                Text("x", modifier: Modifier.empty().size(Vp(70.0), Vp(10.0))),
+                Tooltip(show.value, "Tip", delayMs: 200, key: "tip",
+                    modifier: Modifier.empty().size(Vp(80.0), Vp(24.0)))
+            ])
+        }, options: UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 100.0, viewportHeightVp: 40.0))
+        app.setClockMs(0)
+        app.frame()
+        show.value = true
+        app.frame()
+        @Assert(app.tooltipShown("root/tip") == Some(false))
+        app.advanceClockMs(100)
+        app.frame()
+        @Assert(app.tooltipShown("root/tip") == Some(false))
+        app.advanceClockMs(150)
+        app.frame()
+        @Assert(app.tooltipShown("root/tip") == Some(true))
+        // 右溢出翻转：内联 x=70、宽 80 > 100 → 翻到 x=0，像素 (5,5) 可见
+        let bmp = app.renderToBitmap()
+        @Assert(bmp.pixel(5, 5).alpha > 0u8)
+        // 指针按下立即隐藏
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 50.0, 30.0))
+        app.frame()
+        @Assert(app.tooltipShown("root/tip") == Some(false))
+        // 重新打开后重新计时
+        show.value = false
+        app.frame()
+        show.value = true
+        app.frame()
+        @Assert(app.tooltipShown("root/tip") == Some(false))
+        app.advanceClockMs(250)
+        app.frame()
+        @Assert(app.tooltipShown("root/tip") == Some(true))
+    }
+}

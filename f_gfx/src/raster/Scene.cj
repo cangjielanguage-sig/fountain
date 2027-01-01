@@ -237,6 +237,25 @@ public class EffectGroupSpec {
     }
 }
 
+/** 变换组：子命令在局部坐标系绘制到离屏位图，再按仿射变换双线性采样合成。 */
+public class TransformGroupSpec {
+    public let rect: Rect
+    public let transform: Transform2D
+    public let opacity: Float64
+    public let children: Array<DrawCommand>
+
+    public init(rect: Rect, transform: Transform2D, children!: Array<DrawCommand> = [],
+        opacity!: Float64 = 1.0) {
+        if (opacity < 0.0 || opacity > 1.0) {
+            throw GfxException(GfxErrorKind.InvalidArgument, "opacity 必须在 [0,1]")
+        }
+        this.rect = rect
+        this.transform = transform
+        this.children = children
+        this.opacity = opacity
+    }
+}
+
 public enum CommandKind {
     | FillPath
     | StrokePath
@@ -252,6 +271,7 @@ public enum CommandKind {
     | DrawShadow
     | DrawEffectGroup
     | DrawGlass
+    | TransformGroup
 }
 
 public class DrawCommand {
@@ -275,6 +295,7 @@ public class DrawCommand {
     public let glass: Option<GlassStyle>
     public let clipRect: Option<Rect>
     public let clipPath: Option<Path>
+    public let groupTransform: Option<TransformGroupSpec>
 
     public init(
         id: String,
@@ -296,7 +317,8 @@ public class DrawCommand {
         effect!: Option<EffectGroupSpec> = None,
         glass!: Option<GlassStyle> = None,
         clipRect!: Option<Rect> = None,
-        clipPath!: Option<Path> = None
+        clipPath!: Option<Path> = None,
+        groupTransform!: Option<TransformGroupSpec> = None
     ) {
         if (strokeWidth < 0.0) {
             throw GfxException(GfxErrorKind.InvalidArgument, "线宽不能为负")
@@ -321,6 +343,7 @@ public class DrawCommand {
         this.glass = glass
         this.clipRect = clipRect
         this.clipPath = clipPath
+        this.groupTransform = groupTransform
     }
 
     public func bounds(): Option<Rect> {
@@ -365,6 +388,11 @@ public class DrawCommand {
             case DrawEffectGroup =>
                 match (this.effect) {
                     case Some(e) => Some(e.rect)
+                    case None => None
+                }
+            case TransformGroup =>
+                match (this.groupTransform) {
+                    case Some(g) => Some(g.transform.apply(g.rect))
                     case None => None
                 }
             case DrawShadow =>
@@ -456,12 +484,13 @@ public class Canvas {
         image!: Option<Bitmap> = None, srcRect!: Option<Rect> = None, dstRect!: Option<Rect> = None,
         nineSlice!: Option<Float64> = None, textRun!: Option<TextRun> = None, shadow!: Option<Shadow> = None,
         effect!: Option<EffectGroupSpec> = None, glass!: Option<GlassStyle> = None,
-        clipRect!: Option<Rect> = None, clipPath!: Option<Path> = None): String {
+        clipRect!: Option<Rect> = None, clipPath!: Option<Path> = None,
+        groupTransform!: Option<TransformGroupSpec> = None): String {
         let id = this.nextId()
         this.commands.add(DrawCommand(id, kind, path: path, rect: rect, radius: radius, brush: brush,
             strokeWidth: strokeWidth, cap: cap, join: join, opacity: opacity, image: image, srcRect: srcRect,
             dstRect: dstRect, nineSlice: nineSlice, textRun: textRun, shadow: shadow, effect: effect,
-            glass: glass, clipRect: clipRect, clipPath: clipPath))
+            glass: glass, clipRect: clipRect, clipPath: clipPath, groupTransform: groupTransform))
         id
     }
 
@@ -530,6 +559,13 @@ public class Canvas {
     public func effectGroup(rect: Rect, children: Array<DrawCommand>, mode!: BlendMode = Normal, mask!: Option<LinearMask> = None, backdropBlur!: Float64 = 0.0): String {
         let spec = EffectGroupSpec(rect, mode: mode, mask: mask, backdropBlur: backdropBlur, children: children)
         this.addCommand(DrawEffectGroup, rect: Some(rect), effect: Some(spec))
+    }
+
+    /** 仿射变换组：children 在局部坐标（rect 内）绘制后按 transform 变换合成。 */
+    public func transformGroup(rect: Rect, transform: Transform2D, children: Array<DrawCommand>,
+        opacity!: Float64 = 1.0): String {
+        let spec = TransformGroupSpec(rect, transform, children: children, opacity: opacity)
+        this.addCommand(TransformGroup, rect: Some(rect), groupTransform: Some(spec))
     }
 
     public func drawGlass(rect: Rect, radius: Float64, style: GlassStyle): String {

@@ -157,6 +157,9 @@ class Node {
     var scrollContentHeight: Float64 = 0.0
     var scrollOffset: Float64 = 0.0
     var menuActiveIndex: Int64 = 0
+    var tooltipRevealAtNs: Int64 = 0
+    var tooltipHidden: Bool = false
+    var tooltipRevealed: Bool = false
     var animations: ArrayList<AnimTrack> = ArrayList<AnimTrack>()
     var animOpacity: Option<Float64> = None
     var animBackground: Option<Color> = None

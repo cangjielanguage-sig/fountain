@@ -64,6 +64,9 @@ public class Control {
     public let dropAccepts: Option<(String) -> Bool>
     public let onDrop: Option<(DragEvent) -> Unit>
     public let charset: Charset
+    public let anchorX: Float64
+    public let anchorY: Float64
+    public let delayMs: Int64
 
     public init(multiline!: Bool = false, value!: String = "", checked!: Bool = false, valueFloat!: Float64 = 0.0,
         minValue!: Float64 = 0.0, maxValue!: Float64 = 1.0, step!: Float64 = 0.0, placeholder!: String = "",
@@ -80,7 +83,8 @@ public class Control {
         isOpen!: Bool = false, onDismiss!: Option<() -> Unit> = None, payload!: String = "",
         dragThresholdVp!: Float64 = 4.0, onDragStart!: Option<() -> Unit> = None,
         onDragEnd!: Option<(Bool) -> Unit> = None, dropAccepts!: Option<(String) -> Bool> = None,
-        onDrop!: Option<(DragEvent) -> Unit> = None, charset!: Charset = Charsets.UTF8) {
+        onDrop!: Option<(DragEvent) -> Unit> = None, charset!: Charset = Charsets.UTF8,
+        anchorX!: Float64 = -1.0, anchorY!: Float64 = -1.0, delayMs!: Int64 = 0) {
         this.multiline = multiline
         this.value = value
         this.checked = checked
@@ -121,6 +125,9 @@ public class Control {
         this.dropAccepts = dropAccepts
         this.onDrop = onDrop
         this.charset = charset
+        this.anchorX = anchorX
+        this.anchorY = anchorY
+        this.delayMs = delayMs
     }
 }
 
