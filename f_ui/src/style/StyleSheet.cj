@@ -19,7 +19,127 @@ import std.collection.{ArrayList, HashMap}
 import std.math.*
 import std.convert.*
 import fountain::f_gfx.geom.{Color, Vp}
+import fountain::f_ui.animation.{EasingKind, applyEasing}
 import fountain::f_ui.layout.UiEnv
+
+/** CSS @keyframes 关键帧：percent 为 0..100。 */
+public class CssKeyframe {
+    public let percent: Float64
+    let decls: Array<CssDecl>
+
+    init(percent: Float64, decls: Array<CssDecl>) {
+        this.percent = percent
+        this.decls = decls
+    }
+}
+
+/** CSS @keyframes 定义（按百分比升序的帧列表）。 */
+public class CssKeyframes {
+    public let name: String
+    public let frames: Array<CssKeyframe>
+
+    init(name: String, frames: Array<CssKeyframe>) {
+        this.name = name
+        this.frames = frames
+    }
+}
+
+/** animation-direction 取值。 */
+public enum CssAnimationDirection {
+    | Normal
+    | Reverse
+    | Alternate
+    | AlternateReverse
+
+    public func toString(): String {
+        match (this) {
+            case Normal => "Normal"
+            case Reverse => "Reverse"
+            case Alternate => "Alternate"
+            case AlternateReverse => "AlternateReverse"
+        }
+    }
+}
+
+/** 元素解析出的 CSS animation 声明（shorthand 与 longhand 合并后）。 */
+public class CssAnimation {
+    public var name: String = ""
+    public var durationMs: Int64 = 0
+    public var delayMs: Int64 = 0
+    public var iterationCount: Int64 = 1
+    public var direction: CssAnimationDirection = CssAnimationDirection.Normal
+    public var easing: EasingKind = EasingKind.EaseInOut
+
+    public init(name!: String = "", durationMs!: Int64 = 0, delayMs!: Int64 = 0, iterationCount!: Int64 = 1,
+        direction!: CssAnimationDirection = CssAnimationDirection.Normal, easing!: EasingKind = EasingKind.EaseInOut) {
+        this.name = name
+        this.durationMs = durationMs
+        this.delayMs = delayMs
+        this.iterationCount = iterationCount
+        this.direction = direction
+        this.easing = easing
+    }
+
+    public func isInfinite(): Bool {
+        this.iterationCount < 0
+    }
+}
+
+/** @font-face 声明。 */
+public class CssFontFace {
+    public let family: String
+    public let src: String
+    public let format: String
+    public let weight: Int64
+    public let italic: Bool
+
+    init(family: String, src: String, format: String, weight: Int64, italic: Bool) {
+        this.family = family
+        this.src = src
+        this.format = format
+        this.weight = weight
+        this.italic = italic
+    }
+}
+
+/** ::before/::after 伪元素评估结果：content 文本与其余声明映射的 Modifier。 */
+public class CssPseudoElement {
+    public let content: String
+    public let modifier: Modifier
+
+    init(content: String, modifier: Modifier) {
+        this.content = content
+        this.modifier = modifier
+    }
+}
+
+/** 单位换算上下文：视口宽高、根字号、当前元素字号与百分比基准。 */
+class CssUnitContext {
+    let widthPx: Float64
+    let heightPx: Float64
+    let rootFontPx: Float64
+    let fontPx: Float64
+    let percentBasePx: Float64
+
+    init(widthPx!: Float64 = 1024.0, heightPx!: Float64 = 768.0, rootFontPx!: Float64 = 16.0,
+        fontPx!: Float64 = 16.0, percentBasePx!: Float64 = 0.0) {
+        this.widthPx = widthPx
+        this.heightPx = heightPx
+        this.rootFontPx = rootFontPx
+        this.fontPx = fontPx
+        this.percentBasePx = percentBasePx
+    }
+
+    func withPercent(base: Float64): CssUnitContext {
+        CssUnitContext(widthPx: this.widthPx, heightPx: this.heightPx, rootFontPx: this.rootFontPx,
+            fontPx: this.fontPx, percentBasePx: base)
+    }
+
+    func withFont(px: Float64): CssUnitContext {
+        CssUnitContext(widthPx: this.widthPx, heightPx: this.heightPx, rootFontPx: this.rootFontPx, fontPx: px,
+            percentBasePx: this.percentBasePx)
+    }
+}
 
 public class CssMedia {
     public let widthPx: Float64
@@ -97,16 +217,28 @@ class CssRule {
     let decls: Array<CssDecl>
     let media: String
     let layer: String
+    let pseudo: String
 
     init(selector: String, specificity: Int64, order: Int64, decls: Array<CssDecl>, media!: String = "",
-        layer!: String = "") {
+        layer!: String = "", pseudo!: String = "") {
         this.selector = selector
         this.specificity = specificity
         this.order = order
         this.decls = decls
         this.media = media
         this.layer = layer
+        this.pseudo = pseudo
     }
+}
+
+class CssParseState {
+    let rules = ArrayList<CssRule>()
+    let vars = HashMap<String, String>()
+    let layers = HashMap<String, Int64>()
+    let keyframes = HashMap<String, CssKeyframes>()
+    let fontFaces = ArrayList<CssFontFace>()
+    var order: Int64 = 0
+    var layerSeq: Int64 = 0
 }
 
 class CssApplied {
@@ -130,25 +262,33 @@ class CssApplied {
     }
 }
 
-/** CSS 引擎：@media/@supports/@layer、复杂选择器、变量、calc/min/max/clamp、颜色函数、继承与常用属性映射。 */
+/** CSS 引擎：@media/@supports/@layer/@keyframes/@font-face、复杂选择器、变量、calc/min/max/clamp、颜色函数、继承与常用属性映射。 */
 public class StyleSheet {
     let rules: ArrayList<CssRule>
     let variables: HashMap<String, String>
     let layerOrder: HashMap<String, Int64>
+    let keyframesMap: HashMap<String, CssKeyframes>
+    let fontFaceList: ArrayList<CssFontFace>
+    let rootFontPx: Float64
 
-    init(rules: ArrayList<CssRule>, variables: HashMap<String, String>, layerOrder: HashMap<String, Int64>) {
+    init(rules: ArrayList<CssRule>, variables: HashMap<String, String>, layerOrder: HashMap<String, Int64>,
+        keyframesMap!: HashMap<String, CssKeyframes> = HashMap<String, CssKeyframes>(),
+        fontFaceList!: ArrayList<CssFontFace> = ArrayList<CssFontFace>(), rootFontPx!: Float64 = 16.0) {
         this.rules = rules
         this.variables = variables
         this.layerOrder = layerOrder
+        this.keyframesMap = keyframesMap
+        this.fontFaceList = fontFaceList
+        this.rootFontPx = rootFontPx
     }
 
     public static func parse(css: String): StyleSheet {
         let cleaned = stripCssComments(css)
-        let rules = ArrayList<CssRule>()
-        let vars = HashMap<String, String>()
-        let layers = HashMap<String, Int64>()
-        parseRules(cleaned, 0, cleaned.size, "", "", rules, vars, layers, [0], [0])
-        StyleSheet(rules, vars, layers)
+        let st = CssParseState()
+        parseRules(cleaned, 0, cleaned.size, "", "", st)
+        let rootFont = deriveRootFontPx(st.rules)
+        StyleSheet(st.rules, st.vars, st.layers, keyframesMap: st.keyframes, fontFaceList: st.fontFaces,
+            rootFontPx: rootFont)
     }
 
     public func ruleCount(): Int64 { this.rules.size }
@@ -160,25 +300,30 @@ public class StyleSheet {
 
     public func variable(name: String): Option<String> { this.variables.get(name) }
 
-    public func modifierFor(tag: String, id: String, classes: String,
-        flags!: InteractionFlags = InteractionFlags(), media!: CssMedia = CssMedia(),
-        parent!: Option<ResolvedStyle> = None): Modifier {
-        let el = CssElement.fromClassList(tag, id, classes)
-        this.modifierForElement(el, flags: flags, media: media, parent: parent)
+    /** 查询 @keyframes 定义。 */
+    public func keyframes(name: String): Option<CssKeyframes> { this.keyframesMap.get(name) }
+
+    /** 所有 @font-face 声明。 */
+    public func fontFaces(): Array<CssFontFace> { this.fontFaceList.toArray() }
+
+    /** 按字体族返回首个 @font-face 声明。 */
+    public func fontFaceFor(family: String): Option<CssFontFace> {
+        for (ff in this.fontFaceList) {
+            if (ff.family == family) { return Some(ff) }
+        }
+        None
     }
 
-    public func modifierForElement(el: CssElement, flags!: InteractionFlags = InteractionFlags(),
-        media!: CssMedia = CssMedia(), parent!: Option<ResolvedStyle> = None): Modifier {
+    func collectApplied(el: CssElement, flags: InteractionFlags, media: CssMedia, pseudo: String): ArrayList<CssApplied> {
         let applied = ArrayList<CssApplied>()
         var seq: Int64 = 0
-        var anonIdx: Int64 = 0
         for (r in this.rules) {
+            if (r.pseudo != pseudo) { continue }
             if (!cssMediaMatches(r.media, media)) { continue }
             if (!cssSelectorMatchesElement(r.selector, el, flags)) { continue }
             var layerRank: Int64 = 1000000
             if (r.layer != "") {
-                let key = if (r.layer == "__anon__") { "__anon__${anonIdx}" } else { r.layer }
-                match (this.layerOrder.get(key)) { case Some(v) => layerRank = v; case None => () }
+                match (this.layerOrder.get(r.layer)) { case Some(v) => layerRank = v; case None => () }
             }
             for (d in r.decls) {
                 applied.add(CssApplied(d.property, resolveCssVars(d.value, this.variables, 0), d.important,
@@ -197,6 +342,28 @@ public class StyleSheet {
             applied[j + 1] = cur
             i += 1
         }
+        applied
+    }
+
+    func buildModifier(applied: ArrayList<CssApplied>, parent: Option<ResolvedStyle>, media: CssMedia): Modifier {
+        let baseCtx = CssUnitContext(widthPx: media.widthPx, heightPx: media.heightPx, rootFontPx: this.rootFontPx,
+            fontPx: 16.0, percentBasePx: media.widthPx)
+        var parentFontPx = 16.0
+        var parentColor: Option<Color> = None
+        match (parent) {
+            case Some(p) =>
+                match (p.font) { case Some(f) => parentFontPx = f.fontSizeFp; case None => () }
+                parentColor = p.foreground
+            case None => ()
+        }
+        let fontBaseCtx = baseCtx.withFont(parentFontPx).withPercent(parentFontPx)
+        var ownFontPx = parentFontPx
+        for (a in applied) {
+            if (a.property == "font-size" && a.value != "inherit" && a.value != "initial") {
+                ownFontPx = cssUnitValue(a.value, fontBaseCtx)
+            }
+        }
+        let elemCtx = baseCtx.withFont(ownFontPx)
         var mod = Modifier.empty()
         var ownColor = false
         var ownFont = false
@@ -204,7 +371,9 @@ public class StyleSheet {
             if (a.property == "color") { ownColor = true }
             if (a.property == "font-family" || a.property == "font-size" || a.property == "font-weight" ||
                 a.property == "font-style") { ownFont = true }
-            mod = applyCssDeclaration(mod, a.property, a.value)
+            if (a.property == "content") { continue }
+            let ctx = cssPropertyContext(a.property, elemCtx, media, ownFontPx, parentFontPx)
+            mod = applyCssDeclaration(mod, a.property, a.value, ctx)
         }
         match (parent) {
             case Some(p) =>
@@ -222,6 +391,131 @@ public class StyleSheet {
             case None => ()
         }
         mod
+    }
+
+    public func modifierFor(tag: String, id: String, classes: String,
+        flags!: InteractionFlags = InteractionFlags(), media!: CssMedia = CssMedia(),
+        parent!: Option<ResolvedStyle> = None): Modifier {
+        let el = CssElement.fromClassList(tag, id, classes)
+        this.modifierForElement(el, flags: flags, media: media, parent: parent)
+    }
+
+    public func modifierForElement(el: CssElement, flags!: InteractionFlags = InteractionFlags(),
+        media!: CssMedia = CssMedia(), parent!: Option<ResolvedStyle> = None): Modifier {
+        let applied = this.collectApplied(el, flags, media, "")
+        this.buildModifier(applied, parent, media)
+    }
+
+    /** 解析元素的 animation 长/简写声明；无 animation-name（或为 none）返回 None。 */
+    public func animationFor(tag: String, id: String, classes: String, flags!: InteractionFlags = InteractionFlags(),
+        media!: CssMedia = CssMedia()): Option<CssAnimation> {
+        let el = CssElement.fromClassList(tag, id, classes)
+        this.animationForElement(el, flags: flags, media: media)
+    }
+
+    public func animationForElement(el: CssElement, flags!: InteractionFlags = InteractionFlags(),
+        media!: CssMedia = CssMedia()): Option<CssAnimation> {
+        let applied = this.collectApplied(el, flags, media, "")
+        let anim = CssAnimation()
+        for (a in applied) {
+            if (a.property == "animation") {
+                applyAnimationShorthand(anim, a.value)
+            } else if (a.property == "animation-name") {
+                let nm = stripCssQuotes(a.value)
+                anim.name = if (nm == "none") { "" } else { nm }
+            } else if (a.property == "animation-duration") {
+                match (parseCssTimeMs(a.value)) { case Some(ms) => anim.durationMs = ms; case None => () }
+            } else if (a.property == "animation-delay") {
+                match (parseCssTimeMs(a.value)) { case Some(ms) => anim.delayMs = ms; case None => () }
+            } else if (a.property == "animation-iteration-count") {
+                if (a.value == "infinite") { anim.iterationCount = -1 } else {
+                    try { anim.iterationCount = Int64.parse(a.value) } catch (e: Exception) { () }
+                }
+            } else if (a.property == "animation-direction") {
+                anim.direction = parseAnimationDirection(a.value)
+            } else if (a.property == "animation-timing-function") {
+                anim.easing = parseCssEasing(a.value)
+            }
+        }
+        if (anim.name == "") { return None }
+        Some(anim)
+    }
+
+    /** 评估 ::before/::after 伪元素规则：content 文本 + 其余声明映射的 Modifier。 */
+    public func pseudoElement(tag: String, id: String, classes: String, which: String,
+        flags!: InteractionFlags = InteractionFlags(), media!: CssMedia = CssMedia()): Option<CssPseudoElement> {
+        let el = CssElement.fromClassList(tag, id, classes)
+        this.pseudoElementForElement(el, which, flags: flags, media: media)
+    }
+
+    public func pseudoElementForElement(el: CssElement, which: String, flags!: InteractionFlags = InteractionFlags(),
+        media!: CssMedia = CssMedia()): Option<CssPseudoElement> {
+        let w = if (which.startsWith("::")) { which[2..which.size] } else if (which.startsWith(":")) {
+            which[1..which.size]
+        } else { which }
+        let applied = this.collectApplied(el, flags, media, w)
+        if (applied.size == 0) { return None }
+        var content = ""
+        for (a in applied) {
+            if (a.property == "content") { content = stripCssQuotes(a.value) }
+        }
+        let mod = this.buildModifier(applied, None, media)
+        Some(CssPseudoElement(content, mod))
+    }
+
+    /** 按 0..1 进度采样 @keyframes；不存在返回 None。 */
+    public func sampleKeyframes(name: String, t: Float64,
+        media!: CssMedia = CssMedia()): Option<Modifier> {
+        let kf = match (this.keyframesMap.get(name)) {
+            case Some(k) => k
+            case None => return None
+        }
+        let frames = kf.frames
+        if (frames.size == 0) { return None }
+        let clamped = if (t < 0.0) { 0.0 } else if (t > 1.0) { 1.0 } else { t }
+        let p = clamped * 100.0
+        let ctx = CssUnitContext(widthPx: media.widthPx, heightPx: media.heightPx, rootFontPx: this.rootFontPx,
+            fontPx: 16.0, percentBasePx: media.widthPx)
+        let states = Array<KeyframeState>(frames.size, { i => parseKeyframeState(frames[i].decls, ctx) })
+        if (p <= frames[0].percent) { return Some(stateToModifier(states[0])) }
+        if (p >= frames[frames.size - 1].percent) { return Some(stateToModifier(states[frames.size - 1])) }
+        for (i in 0..(frames.size - 1)) {
+            let a = frames[i]
+            let b = frames[i + 1]
+            if (p >= a.percent && p <= b.percent) {
+                let span = b.percent - a.percent
+                let f = if (span <= 0.0) { 0.0 } else { (p - a.percent) / span }
+                return Some(stateToModifier(interpolateKeyframeStates(states[i], states[i + 1], f)))
+            }
+        }
+        Some(stateToModifier(states[states.size - 1]))
+    }
+
+    /** 采样 CSS animation（处理延迟、迭代、方向与缓动）。 */
+    public func sampleAnimation(anim: CssAnimation, timeMs: Float64,
+        media!: CssMedia = CssMedia()): Option<Modifier> {
+        let dur = Float64(anim.durationMs)
+        var t = 0.0
+        if (dur > 0.0) {
+            let local = timeMs - Float64(anim.delayMs)
+            if (local > 0.0) {
+                var iter = floor(local / dur)
+                var frac = (local / dur) - iter
+                if (anim.iterationCount > 0 && local >= dur * Float64(anim.iterationCount)) {
+                    iter = Float64(anim.iterationCount - 1)
+                    frac = 1.0
+                }
+                var p = frac
+                match (anim.direction) {
+                    case Normal => p = frac
+                    case Reverse => p = 1.0 - frac
+                    case Alternate => p = if (Int64(iter) % 2 == 1) { 1.0 - frac } else { frac }
+                    case AlternateReverse => p = if (Int64(iter) % 2 == 0) { 1.0 - frac } else { frac }
+                }
+                t = applyEasing(anim.easing, p)
+            }
+        }
+        this.sampleKeyframes(anim.name, t, media: media)
     }
 }
 
@@ -262,9 +556,7 @@ func stripCssComments(css: String): String {
     String.fromUtf8(outBuf.toArray())
 }
 
-func parseRules(css: String, start: Int64, end: Int64, media: String, layer: String, rules: ArrayList<CssRule>,
-    vars: HashMap<String, String>, layers: HashMap<String, Int64>, orderRef: Array<Int64>,
-    layerRef: Array<Int64>): Unit {
+func parseRules(css: String, start: Int64, end: Int64, media: String, layer: String, st: CssParseState): Unit {
     var i = start
     while (i < end) {
         while (i < end && isCssSpace(css[i])) { i += 1 }
@@ -278,9 +570,9 @@ func parseRules(css: String, start: Int64, end: Int64, media: String, layer: Str
                 let names = selectorText[6..selectorText.size].trimAscii()
                 for (nm in names.split(',')) {
                     let key = nm.trimAscii()
-                    if (key != "" && layers.get(key).isNone()) {
-                        layers.add(key, layerRef[0])
-                        layerRef[0] += 1
+                    if (key != "" && st.layers.get(key).isNone()) {
+                        st.layers.add(key, st.layerSeq)
+                        st.layerSeq += 1
                     }
                 }
             }
@@ -301,49 +593,278 @@ func parseRules(css: String, start: Int64, end: Int64, media: String, layer: Str
         if (selectorText.startsWith("@media")) {
             let cond = selectorText[6..selectorText.size].trimAscii()
             let combined = if (media == "") { cond } else { "(${media}) and (${cond})" }
-            parseRules(css, bodyStart, bodyEnd, combined, layer, rules, vars, layers, orderRef, layerRef)
+            parseRules(css, bodyStart, bodyEnd, combined, layer, st)
             continue
         }
         if (selectorText.startsWith("@supports")) {
             if (cssSupportsCondition(selectorText[9..selectorText.size].trimAscii())) {
-                parseRules(css, bodyStart, bodyEnd, media, layer, rules, vars, layers, orderRef, layerRef)
+                parseRules(css, bodyStart, bodyEnd, media, layer, st)
             }
             continue
         }
         if (selectorText.startsWith("@layer")) {
             var lname = selectorText[6..selectorText.size].trimAscii()
             if (lname == "") {
-                lname = "__anon__${layerRef[0]}"
-                if (layers.get(lname).isNone()) {
-                    layers.add(lname, layerRef[0])
-                    layerRef[0] += 1
+                lname = "__anon__${st.layerSeq}"
+                if (st.layers.get(lname).isNone()) {
+                    st.layers.add(lname, st.layerSeq)
+                    st.layerSeq += 1
                 }
-            } else if (layers.get(lname).isNone()) {
-                layers.add(lname, layerRef[0])
-                layerRef[0] += 1
+            } else if (st.layers.get(lname).isNone()) {
+                st.layers.add(lname, st.layerSeq)
+                st.layerSeq += 1
             }
-            parseRules(css, bodyStart, bodyEnd, media, lname, rules, vars, layers, orderRef, layerRef)
+            parseRules(css, bodyStart, bodyEnd, media, lname, st)
+            continue
+        }
+        if (selectorText.startsWith("@keyframes") || selectorText.startsWith("@-webkit-keyframes")) {
+            let prefixLen = if (selectorText.startsWith("@keyframes")) { 10 } else { 18 }
+            let kname = selectorText[prefixLen..selectorText.size].trimAscii()
+            let body = if (bodyEnd > bodyStart) { css[bodyStart..bodyEnd] } else { "" }
+            if (kname != "") { st.keyframes.add(kname, parseKeyframes(kname, body)) }
+            continue
+        }
+        if (selectorText.startsWith("@font-face")) {
+            let body = if (bodyEnd > bodyStart) { css[bodyStart..bodyEnd] } else { "" }
+            let ff = buildFontFace(parseCssDeclarations(body))
+            if (ff.family != "") { st.fontFaces.add(ff) }
             continue
         }
         if (selectorText == "" || selectorText.startsWith('@')) { continue }
         let body = if (bodyEnd > bodyStart) { css[bodyStart..bodyEnd] } else { "" }
         let decls = parseCssDeclarations(body)
         for (rawSel in cssSplitTopLevelCommas(selectorText)) {
-            let sel = rawSel.trimAscii()
-            if (sel == "") { continue }
-            if (sel == ":root" || sel == "html") {
+            let selTrim = rawSel.trimAscii()
+            if (selTrim == "") { continue }
+            var baseSel = selTrim
+            var pseudo = ""
+            let slen = selTrim.size
+            if (selTrim.endsWith("::before")) {
+                pseudo = "before"
+                baseSel = selTrim[0..(slen - 8)].trimAscii()
+            } else if (selTrim.endsWith("::after")) {
+                pseudo = "after"
+                baseSel = selTrim[0..(slen - 7)].trimAscii()
+            } else if (selTrim.endsWith(":before")) {
+                pseudo = "before"
+                baseSel = selTrim[0..(slen - 7)].trimAscii()
+            } else if (selTrim.endsWith(":after")) {
+                pseudo = "after"
+                baseSel = selTrim[0..(slen - 6)].trimAscii()
+            }
+            if (baseSel == "") { baseSel = "*" }
+            let spec = cssSpecificity(baseSel) + if (pseudo != "") { 1 } else { 0 }
+            if (pseudo == "" && (baseSel == ":root" || baseSel == "html")) {
                 for (d in decls) {
                     if (d.property.startsWith('--') && !d.important) {
-                        vars.add(d.property[2..d.property.size], d.value)
+                        st.vars.add(d.property[2..d.property.size], d.value)
                     } else {
-                        rules.add(CssRule(sel, cssSpecificity(sel), orderRef[0], [d], media: media, layer: layer))
+                        st.rules.add(CssRule(baseSel, spec, st.order, [d], media: media, layer: layer))
                     }
                 }
             } else {
-                rules.add(CssRule(sel, cssSpecificity(sel), orderRef[0], decls, media: media, layer: layer))
+                st.rules.add(CssRule(baseSel, spec, st.order, decls, media: media, layer: layer, pseudo: pseudo))
             }
         }
-        orderRef[0] += 1
+        st.order += 1
+    }
+}
+
+func stripCssQuotes(text: String): String {
+    var t = text.trimAscii()
+    if (t.size >= 2 && ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith('\'') && t.endsWith('\'')))) {
+        t = t[1..(t.size - 1)]
+    }
+    t
+}
+
+func parseKeyframes(name: String, body: String): CssKeyframes {
+    let frames = ArrayList<CssKeyframe>()
+    var i = 0
+    let n = body.size
+    while (i < n) {
+        while (i < n && (isCssSpace(body[i]) || Int64(body[i]) == 59)) { i += 1 }
+        if (i >= n) { break }
+        let selStart = i
+        while (i < n && Int64(body[i]) != 123) { i += 1 }
+        if (i >= n) { break }
+        let selText = body[selStart..i].trimAscii()
+        i += 1
+        let dStart = i
+        while (i < n && Int64(body[i]) != 125) { i += 1 }
+        let dEnd = i
+        if (i < n) { i += 1 }
+        let decls = parseCssDeclarations(body[dStart..dEnd])
+        for (part in selText.split(',')) {
+            let t = part.trimAscii()
+            var pct = -1.0
+            if (t == "from") { pct = 0.0 }
+            else if (t == "to") { pct = 100.0 }
+            else if (t.endsWith('%')) { pct = cssParseNumber(t[0..(t.size - 1)]) }
+            if (pct >= 0.0) { frames.add(CssKeyframe(pct, decls)) }
+        }
+    }
+    var k = 1
+    while (k < frames.size) {
+        let cur = frames[k]
+        var j = k - 1
+        while (j >= 0 && frames[j].percent > cur.percent) {
+            frames[j + 1] = frames[j]
+            j -= 1
+        }
+        frames[j + 1] = cur
+        k += 1
+    }
+    CssKeyframes(name, frames.toArray())
+}
+
+func parseCssUrl(value: String): String {
+    let u = match (value.indexOf("url(")) { case Some(v) => v; case None => -1 }
+    if (u < 0) { return "" }
+    let st = u + 4
+    let rest = value[st..value.size]
+    let close = match (rest.indexOf(')')) { case Some(v) => v; case None => -1 }
+    if (close < 0) { return "" }
+    stripCssQuotes(rest[0..close].trimAscii())
+}
+
+func parseCssFormat(value: String): String {
+    let f = match (value.indexOf("format(")) { case Some(v) => v; case None => -1 }
+    if (f < 0) { return "" }
+    let st = f + 7
+    let rest = value[st..value.size]
+    let close = match (rest.indexOf(')')) { case Some(v) => v; case None => -1 }
+    if (close < 0) { return "" }
+    stripCssQuotes(rest[0..close].trimAscii())
+}
+
+func buildFontFace(decls: Array<CssDecl>): CssFontFace {
+    var family = ""
+    var src = ""
+    var format = ""
+    var weight: Int64 = 400
+    var italic = false
+    for (d in decls) {
+        let p = d.property.trimAscii()
+        let v = d.value.trimAscii()
+        if (p == "font-family") {
+            family = stripCssQuotes(v)
+        } else if (p == "src") {
+            src = parseCssUrl(v)
+            format = parseCssFormat(v)
+        } else if (p == "font-weight") {
+            if (v == "bold") { weight = 700 } else if (v == "normal") { weight = 400 } else {
+                try { weight = Int64.parse(v) } catch (e: Exception) { weight = 400 }
+            }
+        } else if (p == "font-style") {
+            italic = v == "italic" || v == "oblique"
+        }
+    }
+    CssFontFace(family, src, format, weight, italic)
+}
+
+func deriveRootFontPx(rules: ArrayList<CssRule>): Float64 {
+    var root: Float64 = 16.0
+    for (r in rules) {
+        if (r.pseudo != "") { continue }
+        if (r.selector != ":root" && r.selector != "html") { continue }
+        for (d in r.decls) {
+            if (d.property == "font-size") {
+                let v = cssUnitValue(d.value, CssUnitContext())
+                if (v > 0.0) { root = v }
+            }
+        }
+    }
+    root
+}
+
+func parseCssTimeMs(text: String): Option<Int64> {
+    let t = text.trimAscii()
+    if (t.endsWith("ms")) {
+        return Some(Int64(cssParseNumber(t[0..(t.size - 2)])))
+    }
+    if (t.endsWith("s")) {
+        return Some(Int64(cssParseNumber(t[0..(t.size - 1)]) * 1000.0))
+    }
+    None
+}
+
+func parseCssEasing(text: String): EasingKind {
+    let t = text.trimAscii()
+    if (t == "linear") { return EasingKind.Linear }
+    if (t == "ease-in") { return EasingKind.EaseIn }
+    if (t == "ease-out") { return EasingKind.EaseOut }
+    if (t == "ease-in-out") { return EasingKind.EaseInOut }
+    if (t == "ease") { return EasingKind.EaseInOut }
+    if (t.startsWith("cubic-bezier(") && t.endsWith(")")) {
+        let parts = t[13..(t.size - 1)].split(',')
+        if (parts.size == 4) {
+            let a = cssParseNumber(parts[0])
+            let b = cssParseNumber(parts[1])
+            let c = cssParseNumber(parts[2])
+            let dd = cssParseNumber(parts[3])
+            if (a >= 0.0 && a <= 1.0 && c >= 0.0 && c <= 1.0) {
+                return EasingKind.CubicBezier(a, b, c, dd)
+            }
+        }
+    }
+    EasingKind.EaseInOut
+}
+
+func parseAnimationDirection(text: String): CssAnimationDirection {
+    let t = text.trimAscii()
+    if (t == "reverse") { return CssAnimationDirection.Reverse }
+    if (t == "alternate") { return CssAnimationDirection.Alternate }
+    if (t == "alternate-reverse") { return CssAnimationDirection.AlternateReverse }
+    CssAnimationDirection.Normal
+}
+
+func applyAnimationShorthand(anim: CssAnimation, value: String): Unit {
+    var timeSeen = false
+    for (tok in cssSplitTokens(value)) {
+        let t = tok.trimAscii()
+        if (t == "") { continue }
+        if (t.endsWith("ms") || t.endsWith("s")) {
+            match (parseCssTimeMs(t)) {
+                case Some(ms) =>
+                    if (!timeSeen) {
+                        anim.durationMs = ms
+                        timeSeen = true
+                    } else {
+                        anim.delayMs = ms
+                    }
+                case None => ()
+            }
+            continue
+        }
+        if (t == "infinite") { anim.iterationCount = -1; continue }
+        if (t == "linear" || t == "ease" || t == "ease-in" || t == "ease-out" || t == "ease-in-out" ||
+            t.startsWith("cubic-bezier(")) {
+            anim.easing = parseCssEasing(t)
+            continue
+        }
+        if (t == "normal" || t == "reverse" || t == "alternate" || t == "alternate-reverse") {
+            anim.direction = parseAnimationDirection(t)
+            continue
+        }
+        if (t == "none" || t == "forwards" || t == "backwards" || t == "both" || t == "running" || t == "paused") {
+            if (t == "none") { anim.name = "" }
+            continue
+        }
+        let num = cssParseNumber(t)
+        if (num > 0.0 && !t.startsWith('-') && !t.startsWith('.')) {
+            var allDigits = true
+            for (ch in t.toArray()) {
+                let v = Int64(ch)
+                if (v < 48 || v > 57) { allDigits = false }
+            }
+            if (allDigits) {
+                anim.iterationCount = Int64(num)
+                continue
+            }
+        }
+        // 其余视为 animation-name
+        if (anim.name == "") { anim.name = stripCssQuotes(t) }
     }
 }
 
@@ -484,12 +1005,13 @@ func cssMediaFeature(feature: String, media: CssMedia): Bool {
     if (colon < 0) { return true }
     let name = feature[0..colon].trimAscii()
     let val = feature[colon + 1..feature.size].trimAscii()
-    if (name == "min-width") { return media.widthPx >= cssUnitValue(val) }
-    if (name == "max-width") { return media.widthPx <= cssUnitValue(val) }
-    if (name == "width") { return abs(media.widthPx - cssUnitValue(val)) < 0.5 }
-    if (name == "min-height") { return media.heightPx >= cssUnitValue(val) }
-    if (name == "max-height") { return media.heightPx <= cssUnitValue(val) }
-    if (name == "height") { return abs(media.heightPx - cssUnitValue(val)) < 0.5 }
+    let mctx = CssUnitContext(widthPx: media.widthPx, heightPx: media.heightPx, rootFontPx: 16.0, fontPx: 16.0)
+    if (name == "min-width") { return media.widthPx >= cssUnitValue(val, mctx) }
+    if (name == "max-width") { return media.widthPx <= cssUnitValue(val, mctx) }
+    if (name == "width") { return abs(media.widthPx - cssUnitValue(val, mctx)) < 0.5 }
+    if (name == "min-height") { return media.heightPx >= cssUnitValue(val, mctx) }
+    if (name == "max-height") { return media.heightPx <= cssUnitValue(val, mctx) }
+    if (name == "height") { return abs(media.heightPx - cssUnitValue(val, mctx)) < 0.5 }
     if (name == "orientation") {
         return if (val == "landscape") { media.widthPx >= media.heightPx } else { media.widthPx < media.heightPx }
     }
@@ -601,7 +1123,7 @@ func cssCompoundSpecificity(compound: String): Int64 {
                     i += 1
                 }
                 let arg = compound[ast..(i - 1)].trimAscii()
-                if (pname == "not" || pname == "is") { spec += cssSpecificity(arg) }
+                if (pname == "not" || pname == "is" || pname == "has") { spec += cssSpecificity(arg) }
             }
         } else { i += 1 }
     }
@@ -667,7 +1189,8 @@ func cssCompoundMatchesElement(compound: String, el: CssElement, flags: Interact
             if (eq < 0) {
                 if (el.attrs.get(inner).isNone()) { return false }
             } else {
-                let op = if (eq > 0 && (Int64(inner[eq - 1]) == 126 || Int64(inner[eq - 1]) == 94 || Int64(inner[eq - 1]) == 36)) {
+                let op = if (eq > 0 && (Int64(inner[eq - 1]) == 126 || Int64(inner[eq - 1]) == 94 ||
+                    Int64(inner[eq - 1]) == 36 || Int64(inner[eq - 1]) == 42 || Int64(inner[eq - 1]) == 124)) {
                     inner[eq - 1..eq]
                 } else { "" }
                 let key = inner[0..(eq - op.size)].trimAscii()
@@ -682,6 +1205,10 @@ func cssCompoundMatchesElement(compound: String, el: CssElement, flags: Interact
                     if (!got.startsWith(val)) { return false }
                 } else if (op == "$") {
                     if (!got.endsWith(val)) { return false }
+                } else if (op == "*") {
+                    if (val == "" || got.indexOf(val).isNone()) { return false }
+                } else if (op == "|") {
+                    if (!(got == val || got.startsWith(val + "-"))) { return false }
                 } else if (got != val) { return false }
             }
         } else if (kv == 58) {
@@ -713,11 +1240,38 @@ func cssCompoundMatchesElement(compound: String, el: CssElement, flags: Interact
                 }
             } else if (pname == "nth-child") {
                 if (!cssNthMatch(arg, el.index + 1)) { return false }
+            } else if (pname == "nth-last-child") {
+                var fromEnd: Int64 = 1
+                match (el.parent) {
+                    case Some(p) => fromEnd = p.siblings.size - el.index
+                    case None => ()
+                }
+                if (!cssNthMatch(arg, fromEnd)) { return false }
+            } else if (pname == "empty") {
+                if (el.siblings.size != 0) { return false }
+            } else if (pname == "only-child") {
+                match (el.parent) {
+                    case Some(p) => if (p.siblings.size != 1) { return false }
+                    case None => return false
+                }
             } else if (pname == "not") {
                 if (cssCompoundMatchesElement(arg, el, flags)) { return false }
+            } else if (pname == "has") {
+                var directOnly = false
+                var inner = arg
+                if (inner.startsWith(">")) {
+                    directOnly = true
+                    inner = inner[1..inner.size].trimAscii()
+                }
+                var matched = false
+                for (child in el.siblings) {
+                    if (cssSelectorMatchesElement(inner, child, flags)) { matched = true; break }
+                    if (!directOnly && cssDescendantMatches(inner, child, flags)) { matched = true; break }
+                }
+                if (!matched) { return false }
             } else if (pname == "is" || pname == "where") {
                 var ok = false
-                for (sel in arg.split(',')) {
+                for (sel in cssSplitTopLevelCommas(arg)) {
                     if (cssSelectorMatchesElement(sel.trimAscii(), el, flags)) { ok = true }
                 }
                 if (!ok) { return false }
@@ -725,6 +1279,14 @@ func cssCompoundMatchesElement(compound: String, el: CssElement, flags: Interact
         } else { i += 1 }
     }
     true
+}
+
+func cssDescendantMatches(selector: String, el: CssElement, flags: InteractionFlags): Bool {
+    for (child in el.siblings) {
+        if (cssSelectorMatchesElement(selector, child, flags)) { return true }
+        if (cssDescendantMatches(selector, child, flags)) { return true }
+    }
+    false
 }
 
 func cssSelectorMatchesElement(selector: String, el: CssElement, flags: InteractionFlags): Bool {
@@ -818,44 +1380,44 @@ func cssMathTokens(s: String): Array<String> {
     out.toArray()
 }
 
-func cssParseSum(tokens: Array<String>, pos: Array<Int64>): Float64 {
-    var v = cssParseProduct(tokens, pos)
+func cssParseSum(tokens: Array<String>, pos: Array<Int64>, ctx: CssUnitContext): Float64 {
+    var v = cssParseProduct(tokens, pos, ctx)
     while (pos[0] < tokens.size && (tokens[pos[0]] == "+" || tokens[pos[0]] == "-")) {
         let op = tokens[pos[0]]
         pos[0] += 1
-        let rhs = cssParseProduct(tokens, pos)
+        let rhs = cssParseProduct(tokens, pos, ctx)
         if (op == "+") { v += rhs } else { v -= rhs }
     }
     v
 }
 
-func cssParseProduct(tokens: Array<String>, pos: Array<Int64>): Float64 {
-    var v = cssParseAtom(tokens, pos)
+func cssParseProduct(tokens: Array<String>, pos: Array<Int64>, ctx: CssUnitContext): Float64 {
+    var v = cssParseAtom(tokens, pos, ctx)
     while (pos[0] < tokens.size && (tokens[pos[0]] == "*" || tokens[pos[0]] == "/")) {
         let op = tokens[pos[0]]
         pos[0] += 1
-        let rhs = cssParseAtom(tokens, pos)
+        let rhs = cssParseAtom(tokens, pos, ctx)
         if (op == "*") { v *= rhs } else { v = if (rhs == 0.0) { 0.0 } else { v / rhs } }
     }
     v
 }
 
-func cssParseAtom(tokens: Array<String>, pos: Array<Int64>): Float64 {
+func cssParseAtom(tokens: Array<String>, pos: Array<Int64>, ctx: CssUnitContext): Float64 {
     if (pos[0] >= tokens.size) { return 0.0 }
     let t = tokens[pos[0]]
     pos[0] += 1
     if (t == "(") {
-        let v = cssParseSum(tokens, pos)
+        let v = cssParseSum(tokens, pos, ctx)
         if (pos[0] < tokens.size && tokens[pos[0]] == ")") { pos[0] += 1 }
         return v
     }
-    if (t == "-") { return -cssParseAtom(tokens, pos) }
-    if (t == "+") { return cssParseAtom(tokens, pos) }
+    if (t == "-") { return -cssParseAtom(tokens, pos, ctx) }
+    if (t == "+") { return cssParseAtom(tokens, pos, ctx) }
     if (pos[0] < tokens.size && tokens[pos[0]] == "(" && (t == "min" || t == "max" || t == "clamp" || t == "calc")) {
         pos[0] += 1
         let args = ArrayList<Float64>()
         while (pos[0] < tokens.size && tokens[pos[0]] != ")") {
-            args.add(cssParseSum(tokens, pos))
+            args.add(cssParseSum(tokens, pos, ctx))
             if (pos[0] < tokens.size && tokens[pos[0]] == ",") { pos[0] += 1 }
         }
         if (pos[0] < tokens.size) { pos[0] += 1 }
@@ -878,27 +1440,49 @@ func cssParseAtom(tokens: Array<String>, pos: Array<Int64>): Float64 {
         }
         return args[0]
     }
-    cssUnitPrimitive(t)
+    cssUnitPrimitive(t, ctx)
 }
 
-func cssUnitPrimitive(token: String): Float64 {
-    var s = token.trimAscii()
-    if (s.endsWith("px") || s.endsWith("vp")) { s = s[0..(s.size - 2)] }
-    else if (s.endsWith("rem")) { s = s[0..(s.size - 3)]; try { return Float64.parse(s) * 16.0 } catch (e: Exception) { return 0.0 } }
-    else if (s.endsWith("em")) { s = s[0..(s.size - 2)]; try { return Float64.parse(s) * 16.0 } catch (e: Exception) { return 0.0 } }
-    else if (s.endsWith("%")) { s = s[0..(s.size - 1)] }
-    try { return Float64.parse(s) } catch (e: Exception) { return 0.0 }
+func cssParseNumber(text: String): Float64 {
+    let t = text.trimAscii()
+    if (t == "") { return 0.0 }
+    try { return Float64.parse(t) } catch (e: Exception) { return 0.0 }
 }
 
-func cssUnitValue(text: String): Float64 {
+func cssUnitPrimitive(token: String, ctx: CssUnitContext): Float64 {
+    let s = token.trimAscii()
+    let n = s.size
+    if (n == 0) { return 0.0 }
+    if (s.endsWith("px") || s.endsWith("vp")) { return cssParseNumber(s[0..(n - 2)]) }
+    if (s.endsWith("vmin")) {
+        let m = if (ctx.widthPx < ctx.heightPx) { ctx.widthPx } else { ctx.heightPx }
+        return cssParseNumber(s[0..(n - 4)]) * m / 100.0
+    }
+    if (s.endsWith("vmax")) {
+        let m = if (ctx.widthPx > ctx.heightPx) { ctx.widthPx } else { ctx.heightPx }
+        return cssParseNumber(s[0..(n - 4)]) * m / 100.0
+    }
+    if (s.endsWith("rem")) { return cssParseNumber(s[0..(n - 3)]) * ctx.rootFontPx }
+    if (s.endsWith("em")) { return cssParseNumber(s[0..(n - 2)]) * ctx.fontPx }
+    if (s.endsWith("vw")) { return cssParseNumber(s[0..(n - 2)]) * ctx.widthPx / 100.0 }
+    if (s.endsWith("vh")) { return cssParseNumber(s[0..(n - 2)]) * ctx.heightPx / 100.0 }
+    if (s.endsWith("%")) { return cssParseNumber(s[0..(n - 1)]) * ctx.percentBasePx / 100.0 }
+    cssParseNumber(s)
+}
+
+func cssUnitValue(text: String, ctx: CssUnitContext): Float64 {
     let t = text.trimAscii()
     if ((t.startsWith("calc(") || t.startsWith("min(") || t.startsWith("max(") || t.startsWith("clamp(")) &&
         t.endsWith(")")) {
         let toks = cssMathTokens(t)
         let pos = [0]
-        return cssParseSum(toks, pos)
+        return cssParseSum(toks, pos, ctx)
     }
-    cssUnitPrimitive(t)
+    cssUnitPrimitive(t, ctx)
+}
+
+func colorCtx(): CssUnitContext {
+    CssUnitContext(widthPx: 100.0, heightPx: 100.0, rootFontPx: 16.0, fontPx: 16.0, percentBasePx: 100.0)
 }
 
 func cssColorValue(text: String): Color {
@@ -907,10 +1491,10 @@ func cssColorValue(text: String): Color {
         let start = if (t.startsWith("rgba(")) { 5 } else { 4 }
         let parts = t[start..(t.size - 1)].split(',')
         if (parts.size >= 3) {
-            let r = cssUnitValue(parts[0].trimAscii()) / 255.0
-            let g = cssUnitValue(parts[1].trimAscii()) / 255.0
-            let b = cssUnitValue(parts[2].trimAscii()) / 255.0
-            var a = if (parts.size >= 4) { cssUnitValue(parts[3].trimAscii()) } else { 1.0 }
+            let r = cssUnitValue(parts[0].trimAscii(), colorCtx()) / 255.0
+            let g = cssUnitValue(parts[1].trimAscii(), colorCtx()) / 255.0
+            let b = cssUnitValue(parts[2].trimAscii(), colorCtx()) / 255.0
+            var a = if (parts.size >= 4) { cssUnitValue(parts[3].trimAscii(), colorCtx()) } else { 1.0 }
             if (t.startsWith("rgba(") && parts[3].trimAscii().indexOf('%').isNone() && a > 1.0) { a = a / 255.0 }
             return Color(clamp01(r), clamp01(g), clamp01(b), alpha: clamp01(a))
         }
@@ -919,10 +1503,10 @@ func cssColorValue(text: String): Color {
         let start = if (t.startsWith("hsla(")) { 5 } else { 4 }
         let parts = t[start..(t.size - 1)].split(',')
         if (parts.size >= 3) {
-            let h = cssUnitValue(parts[0].trimAscii()) / 360.0
-            let s = cssUnitValue(parts[1].trimAscii()) / 100.0
-            let l = cssUnitValue(parts[2].trimAscii()) / 100.0
-            let a = if (parts.size >= 4) { cssUnitValue(parts[3].trimAscii()) } else { 1.0 }
+            let h = cssUnitValue(parts[0].trimAscii(), colorCtx()) / 360.0
+            let s = cssUnitValue(parts[1].trimAscii(), colorCtx()) / 100.0
+            let l = cssUnitValue(parts[2].trimAscii(), colorCtx()) / 100.0
+            let a = if (parts.size >= 4) { cssUnitValue(parts[3].trimAscii(), colorCtx()) } else { 1.0 }
             let hue = h - floor(h)
             let rr = hue * 6.0
             let c = (1.0 - abs(2.0 * l - 1.0)) * s
@@ -972,7 +1556,242 @@ func cssSplitTokens(text: String): Array<String> {
     out.toArray()
 }
 
-func applyCssDeclaration(mod: Modifier, rawProp: String, rawValue: String): Modifier {
+func cssIsLengthToken(t: String): Bool {
+    t.endsWith("px") || t.endsWith("vp") || t.endsWith("rem") || t.endsWith("em") || t.endsWith("vw") ||
+        t.endsWith("vh") || t.endsWith("vmin") || t.endsWith("vmax") || t.endsWith("%") ||
+        t.startsWith("calc(") || t.startsWith("min(") || t.startsWith("max(") || t.startsWith("clamp(")
+}
+
+class CssTransformParts {
+    var tx: Float64 = 0.0
+    var ty: Float64 = 0.0
+    var scale: Float64 = 1.0
+    var rot: Float64 = 0.0
+}
+
+func parseCssTransformParts(value: String, ctx: CssUnitContext): CssTransformParts {
+    let p = CssTransformParts()
+    let n = value.size
+    var i: Int64 = 0
+    while (i < n) {
+        while (i < n && (isCssSpace(value[i]) || Int64(value[i]) == 41)) { i += 1 }
+        if (i >= n) { break }
+        let start = i
+        while (i < n && Int64(value[i]) != 40) { i += 1 }
+        let fn = value[start..i].trimAscii()
+        if (i >= n) { break }
+        let argStart = i + 1
+        while (i < n && Int64(value[i]) != 41) { i += 1 }
+        let arg = value[argStart..i].trimAscii()
+        if (fn == "translateX") {
+            p.tx = cssUnitValue(arg, ctx)
+        } else if (fn == "translateY") {
+            p.ty = cssUnitValue(arg, ctx)
+        } else if (fn == "translate") {
+            let parts = arg.split(',')
+            if (parts.size >= 1) { p.tx = cssUnitValue(parts[0].trimAscii(), ctx) }
+            if (parts.size >= 2) { p.ty = cssUnitValue(parts[1].trimAscii(), ctx) }
+        } else if (fn == "scale") {
+            let s = cssUnitValue(arg, ctx)
+            if (s > 0.0) { p.scale = s }
+        } else if (fn == "rotate") {
+            if (arg.endsWith("deg")) { p.rot = cssParseNumber(arg[0..(arg.size - 3)]) }
+            else if (arg.endsWith("rad")) {
+                p.rot = cssParseNumber(arg[0..(arg.size - 3)]) * 180.0 / 3.141592653589793
+            }
+        }
+    }
+    p
+}
+
+class KeyframeState {
+    var hasOpacity = false
+    var opacity = 1.0
+    var hasBg = false
+    var bg = Color(0.0, 0.0, 0.0)
+    var hasFg = false
+    var fg = Color(0.0, 0.0, 0.0)
+    var hasBorderColor = false
+    var borderColor = Color(0.0, 0.0, 0.0)
+    var hasBorderWidth = false
+    var borderWidth = 1.0
+    var hasRadius = false
+    var radius: Array<Float64> = [0.0, 0.0, 0.0, 0.0]
+    var radiusPercent = false
+    var hasTransform = false
+    var tx = 0.0
+    var ty = 0.0
+    var scale = 1.0
+    var rot = 0.0
+    var hasWidth = false
+    var width = 0.0
+    var hasHeight = false
+    var height = 0.0
+}
+
+func parseKeyframeState(decls: Array<CssDecl>, ctx: CssUnitContext): KeyframeState {
+    let s = KeyframeState()
+    for (d in decls) {
+        let pn = d.property.trimAscii()
+        let v = d.value.trimAscii()
+        if (pn == "opacity") {
+            s.hasOpacity = true
+            s.opacity = cssUnitValue(v, ctx)
+        } else if (pn == "background" || pn == "background-color") {
+            s.hasBg = true
+            s.bg = cssColorValue(v)
+        } else if (pn == "color") {
+            s.hasFg = true
+            s.fg = cssColorValue(v)
+        } else if (pn == "border-color") {
+            s.hasBorderColor = true
+            s.borderColor = cssColorValue(v)
+        } else if (pn == "border") {
+            for (t in cssSplitTokens(v)) {
+                if (cssIsLengthToken(t)) {
+                    s.hasBorderWidth = true
+                    s.borderWidth = cssUnitValue(t, ctx)
+                } else if (t != "solid" && t != "dashed" && t != "none") {
+                    s.hasBorderColor = true
+                    s.borderColor = cssColorValue(t)
+                }
+            }
+        } else if (pn == "border-width") {
+            s.hasBorderWidth = true
+            s.borderWidth = cssUnitValue(v, ctx)
+        } else if (pn == "border-radius") {
+            let toks = cssSplitTokens(v)
+            let vals = ArrayList<Float64>()
+            var pct = false
+            for (t in toks) {
+                if (t.endsWith('%')) {
+                    pct = true
+                    vals.add(cssParseNumber(t[0..(t.size - 1)]))
+                } else {
+                    vals.add(cssUnitValue(t, ctx))
+                }
+            }
+            if (vals.size > 0) {
+                let tl = vals[0]
+                let tr = if (vals.size > 1) { vals[1] } else { tl }
+                let br = if (vals.size > 2) { vals[2] } else { tl }
+                let bl = if (vals.size > 3) { vals[3] } else { tr }
+                s.hasRadius = true
+                s.radius = [tl, tr, br, bl]
+                s.radiusPercent = pct
+            }
+        } else if (pn == "transform") {
+            let tp = parseCssTransformParts(v, ctx)
+            s.hasTransform = true
+            s.tx = tp.tx
+            s.ty = tp.ty
+            s.scale = tp.scale
+            s.rot = tp.rot
+        } else if (pn == "width") {
+            s.hasWidth = true
+            s.width = cssUnitValue(v, ctx)
+        } else if (pn == "height") {
+            s.hasHeight = true
+            s.height = cssUnitValue(v, ctx)
+        }
+    }
+    s
+}
+
+func lerpCssF(a: Float64, b: Float64, t: Float64): Float64 {
+    a + (b - a) * t
+}
+
+func lerpCssColor(a: Color, b: Color, t: Float64): Color {
+    Color(lerpCssF(a.red, b.red, t), lerpCssF(a.green, b.green, t), lerpCssF(a.blue, b.blue, t),
+        alpha: lerpCssF(a.alpha, b.alpha, t))
+}
+
+func interpolateKeyframeStates(a: KeyframeState, b: KeyframeState, t: Float64): KeyframeState {
+    let r = KeyframeState()
+    r.hasOpacity = a.hasOpacity || b.hasOpacity
+    if (a.hasOpacity && b.hasOpacity) { r.opacity = lerpCssF(a.opacity, b.opacity, t) }
+    else if (a.hasOpacity) { r.opacity = a.opacity } else if (b.hasOpacity) { r.opacity = b.opacity }
+    r.hasBg = a.hasBg || b.hasBg
+    if (a.hasBg && b.hasBg) { r.bg = lerpCssColor(a.bg, b.bg, t) }
+    else if (a.hasBg) { r.bg = a.bg } else if (b.hasBg) { r.bg = b.bg }
+    r.hasFg = a.hasFg || b.hasFg
+    if (a.hasFg && b.hasFg) { r.fg = lerpCssColor(a.fg, b.fg, t) }
+    else if (a.hasFg) { r.fg = a.fg } else if (b.hasFg) { r.fg = b.fg }
+    r.hasBorderColor = a.hasBorderColor || b.hasBorderColor
+    if (a.hasBorderColor && b.hasBorderColor) { r.borderColor = lerpCssColor(a.borderColor, b.borderColor, t) }
+    else if (a.hasBorderColor) { r.borderColor = a.borderColor } else if (b.hasBorderColor) {
+        r.borderColor = b.borderColor
+    }
+    r.hasBorderWidth = a.hasBorderWidth || b.hasBorderWidth
+    if (a.hasBorderWidth && b.hasBorderWidth) { r.borderWidth = lerpCssF(a.borderWidth, b.borderWidth, t) }
+    else if (a.hasBorderWidth) { r.borderWidth = a.borderWidth } else if (b.hasBorderWidth) {
+        r.borderWidth = b.borderWidth
+    }
+    r.hasRadius = a.hasRadius || b.hasRadius
+    if (a.hasRadius && b.hasRadius && a.radiusPercent == b.radiusPercent) {
+        r.radiusPercent = a.radiusPercent
+        r.radius = [lerpCssF(a.radius[0], b.radius[0], t), lerpCssF(a.radius[1], b.radius[1], t),
+            lerpCssF(a.radius[2], b.radius[2], t), lerpCssF(a.radius[3], b.radius[3], t)]
+    } else if (a.hasRadius && (!b.hasRadius || (a.radiusPercent && !b.radiusPercent))) {
+        r.radiusPercent = a.radiusPercent
+        r.radius = [a.radius[0], a.radius[1], a.radius[2], a.radius[3]]
+    } else if (b.hasRadius) {
+        r.radiusPercent = b.radiusPercent
+        r.radius = [b.radius[0], b.radius[1], b.radius[2], b.radius[3]]
+    }
+    r.hasTransform = a.hasTransform || b.hasTransform
+    if (a.hasTransform && b.hasTransform) {
+        r.tx = lerpCssF(a.tx, b.tx, t)
+        r.ty = lerpCssF(a.ty, b.ty, t)
+        r.scale = lerpCssF(a.scale, b.scale, t)
+        r.rot = lerpCssF(a.rot, b.rot, t)
+    } else if (a.hasTransform) {
+        r.tx = a.tx
+        r.ty = a.ty
+        r.scale = a.scale
+        r.rot = a.rot
+    } else if (b.hasTransform) {
+        r.tx = b.tx
+        r.ty = b.ty
+        r.scale = b.scale
+        r.rot = b.rot
+    }
+    r.hasWidth = a.hasWidth || b.hasWidth
+    if (a.hasWidth && b.hasWidth) { r.width = lerpCssF(a.width, b.width, t) } else if (a.hasWidth) {
+        r.width = a.width
+    } else if (b.hasWidth) { r.width = b.width }
+    r.hasHeight = a.hasHeight || b.hasHeight
+    if (a.hasHeight && b.hasHeight) { r.height = lerpCssF(a.height, b.height, t) } else if (a.hasHeight) {
+        r.height = a.height
+    } else if (b.hasHeight) { r.height = b.height }
+    r
+}
+
+func stateToModifier(s: KeyframeState): Modifier {
+    var mod = Modifier.empty()
+    if (s.hasOpacity) { mod = mod.opacity(s.opacity) }
+    if (s.hasBg) { mod = mod.background(s.bg) }
+    if (s.hasFg) { mod = mod.foreground(s.fg) }
+    if (s.hasBorderColor) { mod = mod.border(Vp(s.borderWidth), s.borderColor) }
+    if (s.hasRadius) {
+        if (s.radiusPercent) {
+            mod = mod.borderRadiusEachPercent(topLeft: s.radius[0], topRight: s.radius[1],
+                bottomRight: s.radius[2], bottomLeft: s.radius[3])
+        } else {
+            mod = mod.borderRadiusEach(topLeft: Vp(s.radius[0]), topRight: Vp(s.radius[1]),
+                bottomRight: Vp(s.radius[2]), bottomLeft: Vp(s.radius[3]))
+        }
+    }
+    if (s.hasTransform) {
+        mod = mod.transform(translateX: s.tx, translateY: s.ty, scale: s.scale, rotateDeg: s.rot)
+    }
+    if (s.hasWidth) { mod = mod.width(Vp(s.width)) }
+    if (s.hasHeight) { mod = mod.height(Vp(s.height)) }
+    mod
+}
+
+func applyCssDeclaration(mod: Modifier, rawProp: String, rawValue: String, ctx: CssUnitContext): Modifier {
     let propName = rawProp.trimAscii()
     let value = rawValue.trimAscii()
     if (value == "") { return mod }
@@ -987,14 +1806,13 @@ func applyCssDeclaration(mod: Modifier, rawProp: String, rawValue: String): Modi
         return mod.background(cssColorValue(value))
     }
     if (propName == "color") { return mod.foreground(cssColorValue(value)) }
-    if (propName == "opacity") { return mod.opacity(cssUnitValue(value)) }
+    if (propName == "opacity") { return mod.opacity(cssUnitValue(value, ctx)) }
     if (propName == "border") {
         let toks = cssSplitTokens(value)
         var width: Float64 = 1.0
         var col = Color(0.0, 0.0, 0.0)
         for (t in toks) {
-            if (t.endsWith("px") || t.endsWith("vp") || t.startsWith("calc(") || t.startsWith("min(") ||
-                t.startsWith("max(") || t.startsWith("clamp(")) { width = cssUnitValue(t) }
+            if (cssIsLengthToken(t)) { width = cssUnitValue(t, ctx) }
             else if (t != "solid" && t != "dashed" && t != "none") { col = cssColorValue(t) }
         }
         if (value == "none") { return mod }
@@ -1007,7 +1825,7 @@ func applyCssDeclaration(mod: Modifier, rawProp: String, rawValue: String): Modi
         var width: Float64 = 1.0
         var col = Color(0.0, 0.0, 0.0)
         for (t in toks) {
-            if (t.endsWith("px") || t.endsWith("vp") || t.startsWith("calc(")) { width = cssUnitValue(t) }
+            if (cssIsLengthToken(t)) { width = cssUnitValue(t, ctx) }
             else if (t != "solid" && t != "none") { col = cssColorValue(t) }
         }
         let side = if (propName.endsWith("-top")) { BoxSide.Top } else if (propName.endsWith("-right")) {
@@ -1019,16 +1837,20 @@ func applyCssDeclaration(mod: Modifier, rawProp: String, rawValue: String): Modi
         let toks = cssSplitTokens(value)
         if (toks.size == 1) {
             if (toks[0].endsWith('%')) {
-                let p = cssUnitValue(toks[0][0..(toks[0].size - 1)])
+                let p = cssParseNumber(toks[0][0..(toks[0].size - 1)])
                 return mod.borderRadiusEachPercent(topLeft: p, topRight: p, bottomRight: p, bottomLeft: p)
             }
-            return mod.borderRadius(Vp(cssUnitValue(toks[0])))
+            return mod.borderRadius(Vp(cssUnitValue(toks[0], ctx)))
         }
         let vals = ArrayList<Float64>()
         var pct = false
         for (t in toks) {
-            if (t.endsWith('%')) { pct = true; vals.add(cssUnitValue(t[0..(t.size - 1)])) }
-            else { vals.add(cssUnitValue(t)) }
+            if (t.endsWith('%')) {
+                pct = true
+                vals.add(cssParseNumber(t[0..(t.size - 1)]))
+            } else {
+                vals.add(cssUnitValue(t, ctx))
+            }
         }
         let tl = vals[0]
         let tr = if (vals.size > 1) { vals[1] } else { tl }
@@ -1039,7 +1861,7 @@ func applyCssDeclaration(mod: Modifier, rawProp: String, rawValue: String): Modi
     }
     if (propName == "padding" || propName == "margin") {
         let toks = cssSplitTokens(value)
-        let vals = Array<Float64>(toks.size, { i => cssUnitValue(toks[i]) })
+        let vals = Array<Float64>(toks.size, { i => cssUnitValue(toks[i], ctx) })
         let top = vals[0]
         let right = if (vals.size > 1) { vals[1] } else { top }
         let bottom = if (vals.size > 2) { vals[2] } else { top }
@@ -1049,9 +1871,9 @@ func applyCssDeclaration(mod: Modifier, rawProp: String, rawValue: String): Modi
         }
         return mod.marginEach(left: left, right: right, top: top, bottom: bottom)
     }
-    if (propName == "width") { return mod.width(Vp(cssUnitValue(value))) }
-    if (propName == "height") { return mod.height(Vp(cssUnitValue(value))) }
-    if (propName == "font-size") { return mod.font(size: cssUnitValue(value)) }
+    if (propName == "width") { return mod.width(Vp(cssUnitValue(value, ctx))) }
+    if (propName == "height") { return mod.height(Vp(cssUnitValue(value, ctx))) }
+    if (propName == "font-size") { return mod.font(size: cssUnitValue(value, ctx)) }
     if (propName == "font-weight") {
         let w = if (value == "bold") { 700 } else if (value == "normal") { 400 } else {
             try { Int64.parse(value) } catch (e: Exception) { 400 }
@@ -1080,36 +1902,37 @@ func applyCssDeclaration(mod: Modifier, rawProp: String, rawValue: String): Modi
         return mod.zIndex(z)
     }
     if (propName == "transform") {
-        var tx = 0.0
-        var ty = 0.0
-        var sc = 1.0
-        var rot = 0.0
-        let n = value.size
-        var i: Int64 = 0
-        while (i < n) {
-            while (i < n && (isCssSpace(value[i]) || Int64(value[i]) == 41)) { i += 1 }
-            if (i >= n) { break }
-            let start = i
-            while (i < n && Int64(value[i]) != 40) { i += 1 }
-            let fn = value[start..i].trimAscii()
-            if (i >= n) { break }
-            let argStart = i + 1
-            while (i < n && Int64(value[i]) != 41) { i += 1 }
-            let arg = value[argStart..i].trimAscii()
-            if (fn == "translateX") { tx = cssUnitValue(arg) }
-            else if (fn == "translateY") { ty = cssUnitValue(arg) }
-            else if (fn == "scale") { sc = cssUnitValue(arg) }
-            else if (fn == "rotate") {
-                if (arg.endsWith("deg")) { rot = cssUnitValue(arg[0..(arg.size - 3)]) }
+        let tp = parseCssTransformParts(value, ctx)
+        return mod.transform(translateX: tp.tx, translateY: tp.ty, scale: tp.scale, rotateDeg: tp.rot)
+    }
+    if (propName == "transition-duration") {
+        match (parseCssTimeMs(value)) {
+            case Some(ms) => return mod.transition(durationMs: ms)
+            case None => return mod
+        }
+    }
+    if (propName == "transition") {
+        for (tok in cssSplitTokens(value)) {
+            match (parseCssTimeMs(tok)) {
+                case Some(ms) => return mod.transition(durationMs: ms)
+                case None => ()
             }
         }
-        return mod.transform(translateX: tx, translateY: ty, scale: if (sc > 0.0) { sc } else { 1.0 }, rotateDeg: rot)
-    }
-    if (propName == "transition-duration" || propName == "transition") {
-        let ms = if (value.endsWith("ms")) { cssUnitValue(value[0..(value.size - 2)]) } else { cssUnitValue(value) * 1000.0 }
-        return mod.transition(durationMs: Int64(ms))
+        return mod
     }
     mod
+}
+
+func cssPropertyContext(propName: String, ctx: CssUnitContext, media: CssMedia, ownFontPx: Float64,
+    parentFontPx: Float64): CssUnitContext {
+    if (propName == "height") { return ctx.withPercent(media.heightPx) }
+    if (propName == "font-size") { return ctx.withFont(parentFontPx).withPercent(parentFontPx) }
+    if (propName == "width" || propName == "padding" || propName == "margin" || propName == "border-radius" ||
+        propName == "transform" || propName == "opacity" || propName == "border" ||
+        propName.startsWith("border-")) {
+        return ctx.withPercent(media.widthPx)
+    }
+    ctx
 }
 
 func clamp01(v: Float64): Float64 { if (v < 0.0) { 0.0 } else if (v > 1.0) { 1.0 } else { v } }

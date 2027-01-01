@@ -153,6 +153,7 @@ class TtfFontBuilder {
     var longLoca: Bool = true
     var hMetricsCount: Int64 = -1
     var gsubTable: Array<Byte> = Array<Byte>()
+    var gposTable: Array<Byte> = Array<Byte>()
     let verticalAdvances = ArrayList<Int64>()
 
     init() {}
@@ -267,6 +268,10 @@ class TtfFontBuilder {
         if (this.gsubTable.size > 0) {
             tables.add("GSUB")
             tableData.add(this.gsubTable)
+        }
+        if (this.gposTable.size > 0) {
+            tables.add("GPOS")
+            tableData.add(this.gposTable)
         }
         if (this.verticalAdvances.size > 0) {
             let vh = ByteWriter()

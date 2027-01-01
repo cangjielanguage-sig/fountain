@@ -8,7 +8,7 @@ PORT=${PORT:-8779}
 cd "$ROOT" || exit 1
 python3 -m http.server "$PORT" >/tmp/f_view_wasm_selftest_http.log 2>&1 &
 HTTP_PID=$!
-trap 'kill $HTTP_PID 2>/dev/null' EXIT
+trap 'kill ${HTTP_PID:-} ${CSP_PID:-} 2>/dev/null' EXIT
 sleep 1
 
 run_one() {
@@ -52,6 +52,20 @@ if [ -f "$WASM_DIR/f_view_wasm@fountain.wasm" ]; then
   head -n -1 /tmp/f_view_wasm_shotcheck.txt | sed 's/^/  screenshot: /'
   echo "screenshot verification: $([ "$SHOT_RC" -eq 0 ] && echo OK || echo FAILED)"
   [ "$SHOT_RC" -eq 0 ] || RC=1
+  # CSP/安全上下文检查：csp_server.py 对两页返回不同 CSP 响应头
+  CSP_PORT=$((PORT + 1))
+  python3 "$HERE/csp_server.py" "$CSP_PORT" "$ROOT" >/tmp/f_view_wasm_csp_http.log 2>&1 &
+  CSP_PID=$!
+  sleep 1
+  python3 "$HERE/cdp_eval.py" "http://127.0.0.1:$CSP_PORT/js/selftest/csp_blocked.html" 30 \
+    "window.__CSPTEST__ ? JSON.stringify(window.__CSPTEST__) : null" > /tmp/f_view_wasm_csp_blocked.json 2>/tmp/f_view_wasm_csp.err || RC=1
+  python3 "$HERE/cdp_eval.py" "http://127.0.0.1:$CSP_PORT/js/selftest/csp_ok.html" 30 \
+    "window.__CSPTEST__ ? JSON.stringify(window.__CSPTEST__) : null" > /tmp/f_view_wasm_csp_ok.json 2>>/tmp/f_view_wasm_csp.err || RC=1
+  python3 "$HERE/csp_verify.py" /tmp/f_view_wasm_csp_blocked.json /tmp/f_view_wasm_csp_ok.json > /tmp/f_view_wasm_csp_check.txt 2>&1
+  CSP_RC=$?
+  sed 's/^/  /' /tmp/f_view_wasm_csp_check.txt
+  [ "$CSP_RC" -eq 0 ] || RC=1
+  kill $CSP_PID 2>/dev/null
 else
   echo "wasm tests: SKIP (先运行 bash build_wasm.sh 生成 wasm 产物)"
 fi

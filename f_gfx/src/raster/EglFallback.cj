@@ -19,8 +19,8 @@ import std.math.*
 import fountain::f_gfx.base.*
 import fountain::f_gfx.geom.*
 
-/** 非 Linux 目标的 OpenGL ES 后端占位：保留统一 API，渲染回退到批次光栅器并标记降级。 */
-@When[os != "Linux"]
+/** 非 Linux/Windows 目标的 OpenGL ES 后端占位：保留统一 API，渲染回退到批次光栅器并标记降级。 */
+@When[os != "Linux" && os != "Windows"]
 public class EglGlesRenderer <: Painter {
     public init() {}
 

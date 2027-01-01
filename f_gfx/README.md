@@ -201,11 +201,19 @@ cd f_gfx
 cjpm test
 ```
 
-共 52 个用例：`base` 7、`geom` 8、`shapes` 6、`raster` 11、`scene3d` 6、`png` 6、`bench` 4、GPU（WebGPU 编码与 EGL/GLES 硬件后端）2。
+共 52 个用例：`base` 7、`geom` 8、`shapes` 6、`raster` 11、`scene3d` 6、`png` 6、`bench` 4、GPU（WebGPU 编码与 Linux EGL/Windows WGL 硬件后端）2。
 
 
 ## GPU 批次编码（add-gui-completeness）
 
 - `GpuCommandEncoder.encode(scene)` 将 `DrawScene` 转为 `GpuEncodedScene`：矩形/圆角（16 段扇形）/填充路径（耳切三角化）/描边（逐段四边形）/图片/文本四边形生成真实三角批次，携带裁剪与透明度，递归处理 `DrawEffectGroup`/`TransformGroup`，空场景返回 0 批。
-- 后端：`CpuRasterizer` 为默认 CPU 后端；`GpuBatchRasterizer` 消费三角批次（裁剪/纹理/透明度）；`EglGlesRenderer`（Linux/Android，可经 `SessionOptions.preferGpu` 启用）用 `dlopen` 绑定 `libEGL` + `libGLESv2`，创建离屏 EGL 上下文与 FBO、编译 GLSL ES 300 着色器、上传 VBO/EBO/纹理、绘制并回读 RGBA（WSL Mesa 实测与 CPU 像素一致）；其它平台保留同名 API 并回退 CPU 批次渲染且标记 `degraded`；无 Vulkan/Metal/D3D 原生后端。
+- 后端：`CpuRasterizer` 为默认 CPU 后端；`GpuBatchRasterizer` 消费三角批次（裁剪/纹理/透明度）；`EglGlesRenderer`（Linux/Android，可经 `SessionOptions.preferGpu` 启用）用 `dlopen` 绑定 `libEGL` + `libGLESv2`，创建离屏 EGL 上下文与 FBO、编译 GLSL ES 300 着色器、上传 VBO/EBO/纹理、绘制并回读 RGBA（WSL Mesa 实测与 CPU 像素一致）；Windows 上同一类为 WGL/OpenGL 实现（见下节）；其余目标保留同名 API 并回退 CPU 批次渲染且标记 `degraded`；无 Vulkan/Metal/D3D 原生后端。
 - WebGPU：`WebGpuEncoder.encode(scene)` 输出 `WebGpuFrame`（WGSL 顶点/片元着色器 + 每批次 `WebGpuUpload`：交错 Float32 顶点/uint32 索引/纹理/裁剪/包围盒），配合 `f_view_wasm/js/webgpu_backend.js` 绑定浏览器 `navigator.gpu` 管线（未在浏览器实测）。
+
+
+### Windows WGL/OpenGL 后端（add-gui-final-boundaries）
+
+- `EglGlesRenderer` 在 Windows（`@When[os == "Windows"]`）为原生 WGL/OpenGL 实现：动态加载 `kernel32.dll`/`user32.dll`/`gdi32.dll`/`opengl32.dll`，创建隐藏 `STATIC` 窗口、设置 `PIXELFORMATDESCRIPTOR` 并建立 WGL 兼容上下文；GL 2.0+ 函数经 `wglGetProcAddress`（回退 `GetProcAddress`）解析；编译 GLSL 1.30 着色器并用 `glBindAttribLocation` 绑定属性；离屏 RGBA8 纹理 + FBO 绘制，`glReadPixels` 回读、翻转并反预乘，裁剪仍用 scissor。
+- `backendName()` 在 Windows 返回 `"opengl-wgl"`（Linux 仍为 `"opengl-es-3"`）；`isAvailable()` 检查 `opengl32.dll`；无法创建窗口/上下文、驱动低于 OpenGL 3.0 或 FBO 不完整时回退 `GpuBatchRasterizer` 并 `markDegraded` 原因；`close()` 释放上下文、DC、窗口与 DLL。
+- 实测（Windows 本机 cjcj 0.0.9 + Intel Arc 显卡）：`f_gfx` 52/52 通过，其中 `EglGlesBackendTest.eglHardwareRenderMatchesCpu` 以 `opengl-wgl` 非降级渲染纯色、2×2 纹理、透明区域、scissor 裁剪与重复渲染并与 CPU 光栅像素一致。
+- 其余非 Linux/Windows 目标（Android/HarmonyOS/Apple/wasm）仍由占位实现回退 CPU 批次渲染并标记 `degraded`；无 Vulkan/Metal/D3D 原生后端。

@@ -173,3 +173,12 @@
 - 字体：`@C fview_register_font(familyPtr,familyLen,dataPtr,dataLen)` / `fview_font_count()`；`fview_init` 把全局字体表转 `WasmDriverOptions.fonts` 注入 `TextEngine`（须在 init 前注册）；JS `app.registerFont(family, bytes)`、`options.fonts`。
 - 剪贴板：`JsWasmHost.readClipboardBytes()` 解析 `fview_js_clip_read()` 返回的 `[u32 小端长度][字节]`；JS `fview_js_clip_read` 复用宿主缓冲、`setClipboard/getClipboard/options.clipboard`，Ctrl+V 粘贴生效；`shutdown` 释放缓冲。
 - 自测：`make_test_font.mjs` 合成 TTF（数字/Count/AB/中文你好）→ `browser_app` 17 项（字形像素 >10、Ctrl+V 得「你好aAB」），WSL Chromium 与 Windows Chrome 均 17/17；总 24/24 + 5/5 + 17/17。
+
+
+### 规格边界与平台后端（add-gui-final-boundaries）
+
+- CSS（`f_ui`）：`@keyframes`/`animation-*` 经 `StyleSheet.keyframes` 与 `sampleKeyframes`/`sampleAnimation` 采样为 `Modifier`（由应用时间驱动）；`:has()`（后代/`>`）、`:empty/:only-child/:nth-last-child()`、属性 `*=`/`|=`；`@font-face` 解析（`fontFaces()`）；`vw/vh/vmin/vmax/rem/em/%` 单位（`rem` 来自 `:root` 字号、`em` 来自元素计算字号）；`::before/::after` 经 `pseudoElement*` 返回 `CssPseudoElement`，不自动建节点。
+- 文本（`f_font`）：GSUB 支持 ScriptList/语言系统选择（`TextStyle.scriptTag/languageTag`）与竖排 `vert/vrt2`；GPOS 支持 `kern/vkrn` 成对调整（lookupType 2 format 1/2、type 9 扩展）并写入 `ShapedGlyph.xOffset/yOffset`；UAX#9 覆盖显式嵌入/隔离、W1–W7、N0 括号配对、N1–N2、I1–I2、L1/L2。设计 Arabic/Indic 连写或 GPOS mark 定位时仍需上层降级说明。
+- GPU（`f_gfx`）：Linux 用 EGL/GLES3，Windows 同 `EglGlesRenderer` 为 WGL/OpenGL（`backendName()=="opengl-wgl"`，隐藏窗口 + FBO + GLSL 130，路径 `@When[os=="Windows"]`）；其余目标返回 `degraded` 的 CPU 批次渲染。无 Vulkan/Metal/D3D。
+- 无障碍（`f_view` Linux）：`AtspiBridge` 经 libdbus-1 动态绑定导出 `org.a11y.atspi.Accessible`/`Component`/`Properties` 对象与 `Announcement` 信号，`pump()` 需在事件循环中定期调用（`NativePlatformDriver.pollEvents` 已接入）；无总线时仍保留 X11 属性桥。
+- wasm（`f_view_wasm`）：运行时 `cspHint`/`describeEnvironment`/`explainClipboardError` 给出 CSP（需要 `wasm-unsafe-eval`）、安全上下文与剪贴板失败的可读提示；`csp_blocked.html`/`csp_ok.html` 为自动检查页。

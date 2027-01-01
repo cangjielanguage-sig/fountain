@@ -1,5 +1,16 @@
 # designing-and-building-gui 版本历史
 
+## v1.10.0（2027-01-01）
+
+### 规格边界与平台后端：CSS 补齐、GPOS/UAX#9、Windows WGL、Linux AT-SPI、wasm CSP
+
+- `f_ui`：`@keyframes`/`animation-*` 解析与 `sampleKeyframes`/`sampleAnimation`、`:has()`、`@font-face`、`vw/vh/vmin/vmax/rem/em/%`、`::before/::after`、`:empty/:only-child/:nth-last-child()`、属性 `*=`/`|=`（109→115 用例）。
+- `f_font`：GSUB ScriptList 语言系统选择与竖排 `vert`、GPOS `kern`（type 2 format 1/2 与 type 9 扩展）、UAX#9 弱类型/NSM/括号配对/隔离（30→36 用例）。
+- `f_gfx`：Windows WGL/OpenGL 版 `EglGlesRenderer`（`opengl-wgl`），Windows cjcj 52/52（含硬件像素对照）。
+- `f_view`：Linux `AtspiBridge`（libdbus-1 动态绑定，Properties/Accessible/Component/Ping/Introspect/Announcement）与 `NativePlatformDriver` 接入（11→13 用例，`dbus-run-session`）。
+- `f_view_wasm`：`cspHint`/`describeEnvironment`/`explainClipboardError`、`csp_server.py`/`csp_blocked.html`/`csp_ok.html`/`csp_verify.py`；WSL/Windows 自测 24/24+5/5+36/36+截图 10/10+CSP 6/6。
+- 跨端回归：Android `cjpm build`/`cjpm test --no-run` 通过、wasm cjcj 构建通过；WSL f_ui 115、f_font 36、f_gfx 52、f_view_core 21、f_view 13、f_view_wasm 5。
+
 ## v1.9.3（2027-01-01）
 
 ### wasm 产品化：热字体/剪贴板双向/DOM IME/快照回归与基准

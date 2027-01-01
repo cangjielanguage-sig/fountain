@@ -37,7 +37,7 @@ Development order: Linux → Windows → Android → HarmonyOS → macOS → iOS
 
 ## Status
 
-- Linux (X11) and Windows (Win32): implemented, real-window tests and benchmarks pass (WSL 11/11, Windows 9/9; see `doc/progress-add-f-view.md` and `doc/verify-add-gui-native-completion.md`).
+- Linux (X11) and Windows (Win32): implemented, real-window tests and benchmarks pass (WSL 13/13, Windows 9/9; see `doc/progress-add-f-view.md` and `doc/verify-add-gui-native-completion.md`).
 - wasm (`f_view_wasm`): native tests 5/5 pass; cjcj `wasm32-js` build succeeds on WSL.
 - Android: compiled with official nightly SDK `1.3.0-alpha.20270101001009` + STDX `android-aarch64` + NDK r27d: `cjpm build --target aarch64-linux-android` and `cjpm test --target aarch64-linux-android --no-run` both exit 0 (see `doc/toolchain-nightly-android.md`); device run is left to the user.
 - HarmonyOS: source and tests written; compilation still blocked by missing official OHOS SDK/STDX/sysroot.
@@ -58,12 +58,12 @@ Drivers implement `PlatformClipboard` (`readBytes`/`writeBytes`) and `PlatformIm
 | macOS / iOS | Thin shim `fv_macos_clipboard_*`/`fv_ios_clipboard_*` over NSPasteboard/UIPasteboard (custom type) | `PlatformIme` records cursor rect | Source + tests only (build on target machines) |
 | watchOS | Services not implemented, `supportsClipboard=false` | `supportsIme=false` | Source + tests only |
 
-Test counts: Linux 11/11, Windows 9/9 (including service and accessibility cases).
+Test counts: Linux 13/13, Windows 9/9 (including service and accessibility cases; the Linux count includes 2 `AtspiBridgeTest` cases requiring `dbus-run-session` or a session bus).
 
 
 ## Build and test commands
 
-- Linux (WSL Ubuntu-24.04): `source /mnt/d/docs/work/cangjie/cangjie.sh && export CJPM_CONFIG=/mnt/d/docs/work/cangjie/repository && cd f_view && cjpm test` -> 11/11 (real window on `DISPLAY=:0` + X11 clipboard protocol + X11 accessibility properties).
+- Linux (WSL Ubuntu-24.04): `source /mnt/d/docs/work/cangjie/cangjie.sh && export CJPM_CONFIG=/mnt/d/docs/work/cangjie/repository && cd f_view && cjpm test` -> 13/13 (real window on `DISPLAY=:0` + X11 clipboard protocol + X11 accessibility properties + AT-SPI bridge; run under `dbus-run-session -- cjpm test`).
 - Windows (host, cjcj 0.0.9 with `CANGJIE_HOME`/`PATH` pointing to `D:\docs\work\cangjie\cjcj-0.0.9\windows-x64\cangjie` and `CANGJIE_STDX_*` to `stdx-windows-x64`): `cd f_view; cjpm test` -> 9/9 (including `NotifyWinEvent` accessibility).
 - Android (WSL nightly SDK/STDX + NDK r27d, see `doc/toolchain-nightly-android.md`): `cjpm build --target aarch64-linux-android` and `cjpm test --target aarch64-linux-android --no-run`.
 - HarmonyOS (WSL nightly OHOS SDK/STDX): `cjpm build --target aarch64-linux-ohos` compiles but fails at link (missing OHOS sysroot `crtn.o`/libc).
@@ -74,4 +74,13 @@ Test counts: Linux 11/11, Windows 9/9 (including service and accessibility cases
 
 - Linux has no XIM IME; X11 clipboard handles UTF8_STRING/TARGETS only (non-UTF-8 text is transcoded by the app via `charset4cj`).
 - HarmonyOS compilation awaits an OHOS sysroot; Android/wasm/Apple runtime acceptance is left to the user on target devices/browsers.
-- Accessibility bridge: Linux writes `_FOUNTAIN_A11Y_TREE` / `_FOUNTAIN_A11Y_ANNOUNCE` X11 properties (not a full AT-SPI registry); Windows calls `NotifyWinEvent` (`EVENT_OBJECT_REORDER` / `EVENT_OBJECT_NAMECHANGE`); Apple shims call NSAccessibility/UIAccessibility (not compiled on target machines); Android/Harmony stay memory-recorded; `supportsNativeAnnounce()` reports whether a native bridge is wired.
+- Accessibility bridge: Linux writes `_FOUNTAIN_A11Y_TREE` / `_FOUNTAIN_A11Y_ANNOUNCE` X11 properties and best-effort connects an AT-SPI D-Bus bridge exporting objects and announcement signals (see below); Windows calls `NotifyWinEvent` (`EVENT_OBJECT_REORDER` / `EVENT_OBJECT_NAMECHANGE`); Apple shims call NSAccessibility/UIAccessibility (not compiled on target machines); Android/Harmony stay memory-recorded; `supportsNativeAnnounce()` reports whether a native bridge is wired.
+
+
+### Linux AT-SPI D-Bus bridge (add-gui-final-boundaries)
+
+- `AtspiBridge` (Linux/gnu): dynamically binds `libdbus-1.so.3`; after connecting to the session bus it calls `org.a11y.Bus.GetAddress` to reach the accessibility bus and calls `dbus_bus_register` (falls back to the session bus when the service is absent or fails); sends `org.a11y.atspi.Socket.Embed` to `org.a11y.atspi.Registry` (failure is non-fatal; see `embeddedToRegistry()`/`usingAccessibilityBus()`).
+- Exports root object `/org/a11y/atspi/accessible/root` and node paths `/org/a11y/atspi/accessible/root/<index>`; `updateSemantics(nodes)` rebuilds the snapshot. `pump(timeoutMs)` pulls and dispatches calls via `dbus_connection_read_write` + `dbus_connection_pop_message` (no C callbacks): `org.freedesktop.DBus.Properties.Get/GetAll/Set` (Name/Description/ChildCount/Role/Interfaces/States), `org.a11y.atspi.Accessible` (GetChildAtIndex/GetChildren/GetName/GetParent/GetRole/GetRoleName/GetState/GetInterfaces/GetAttributes/GetChildCount/GetDescription), `org.a11y.atspi.Component.GetExtents`, `org.freedesktop.DBus.Peer.Ping` and `org.freedesktop.DBus.Introspectable.Introspect`.
+- `announce(text)` emits the `org.a11y.atspi.Event.Object` `Announcement` signal with the text payload when connected; `supportsNativeAnnounce()` remains true on Linux.
+- `NativePlatformDriver` best-effort creates and connects the bridge after X11 init: `updateSemantics` syncs nodes, `announce` forwards, `pollEvents` pumps non-blockingly (`pump(0)`), `dispose` closes it; on failure the X11 property bridge remains as fallback.
+- `AtspiBridgeTest` (WSL, `dbus-run-session -- cjpm test`) verifies the methods/properties over `gdbus` on the bridge's bus and captures the `Announcement` signal with `dbus-monitor`; Linux suite passes 13/13. Real desktop AT-SPI clients (orca/accerciser) still need end-to-end acceptance on a desktop session.

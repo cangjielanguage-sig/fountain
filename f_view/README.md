@@ -37,7 +37,7 @@
 
 ## 当前状态
 
-- Linux（X11）与 Windows（Win32）：已实现并通过实机测试与性能基准（WSL 11/11、Windows 9/9，见 `doc/progress-add-f-view.md` 与 `doc/verify-add-gui-native-completion.md`）。
+- Linux（X11）与 Windows（Win32）：已实现并通过实机测试与性能基准（WSL 13/13、Windows 9/9，见 `doc/progress-add-f-view.md` 与 `doc/verify-add-gui-native-completion.md`）。
 - wasm（`f_view_wasm`）：原生测试 5/5 通过，WSL cjcj `wasm32-js` 编译成功。
 - Android：已用官方 nightly SDK `1.3.0-alpha.20270101001009` + STDX `android-aarch64` + NDK r27d 完成 `cjpm build --target aarch64-linux-android` 与 `cjpm test --target aarch64-linux-android --no-run`（均退出码 0，详见 `doc/toolchain-nightly-android.md`）；设备运行待用户执行。
 - HarmonyOS：已安装官方 nightly SDK/STDX（`/home/running/cangjie-nightly/1.3.0-alpha.20270101001009/{ohos-sdk,ohos-stdx}`）；`cjpm build --target aarch64-linux-ohos` 编译阶段通过、链接阶段因缺 HarmonyOS NDK sysroot（`crtn.o`/`crti.o`/`libc`/`libm`）失败，源码与测试用例齐全待补 sysroot。
@@ -58,7 +58,7 @@
 | macOS / iOS | 经薄垫片 `fv_macos_clipboard_*`/`fv_ios_clipboard_*` 调用 NSPasteboard/UIPasteboard（自定义类型） | `PlatformIme` 记录光标矩形 | 仅代码与测试用例（目标机编译） |
 | watchOS | 不实现服务，`supportsClipboard=false` | 未实现，`supportsIme=false` | 仅代码与测试用例 |
 
-测试数：Linux 11/11、Windows 9/9（含服务与无障碍用例）。
+测试数：Linux 13/13、Windows 9/9（含服务与无障碍用例，Linux 含 `AtspiBridgeTest` 2 项，需 `dbus-run-session` 或可用会话总线）。
 
 
 ## 构建与测试命令
@@ -67,7 +67,7 @@
   ```bash
   source /mnt/d/docs/work/cangjie/cangjie.sh
   export CJPM_CONFIG=/mnt/d/docs/work/cangjie/repository
-  cd f_view && cjpm test          # 11/11（DISPLAY=:0 真实窗口 + X11 剪贴板协议 + X11 无障碍属性）
+  cd f_view && dbus-run-session -- cjpm test   # 13/13（DISPLAY=:0 真实窗口 + X11 剪贴板协议 + X11 无障碍属性 + AT-SPI 桥）
   ```
 - Windows（本机，cjcj 0.0.9；`CANGJIE_HOME`/`PATH` 指向 `D:\docs\work\cangjie\cjcj-0.0.9\windows-x64\cangjie`，`CANGJIE_STDX_*` 指向 `stdx-windows-x64`）：
   ```powershell
@@ -85,5 +85,14 @@
 ## 限制
 
 - Linux 无 XIM 输入法；X11 剪贴板只处理 UTF8_STRING/TARGETS，非 UTF-8 文本由应用经 `charset4cj` 自行转码。
-- 无障碍桥：Linux 写 `_FOUNTAIN_A11Y_TREE`/`_FOUNTAIN_A11Y_ANNOUNCE` X11 属性（不是完整 AT-SPI 注册）；Windows 调用 `NotifyWinEvent`（`EVENT_OBJECT_REORDER`/`EVENT_OBJECT_NAMECHANGE`）；Apple 垫片调用 NSAccessibility/UIAccessibility（未在目标机编译）；Android/Harmony 仍为内存记录；`supportsNativeAnnounce()` 标明是否接入本机通知。
+- 无障碍桥：Linux 写 `_FOUNTAIN_A11Y_TREE`/`_FOUNTAIN_A11Y_ANNOUNCE` X11 属性，并尽力连接 AT-SPI D-Bus 桥导出对象与播报信号（见下节）；Windows 调用 `NotifyWinEvent`（`EVENT_OBJECT_REORDER`/`EVENT_OBJECT_NAMECHANGE`）；Apple 垫片调用 NSAccessibility/UIAccessibility（未在目标机编译）；Android/Harmony 仍为内存记录；`supportsNativeAnnounce()` 标明是否接入本机通知。
 - HarmonyOS 编译待 sysroot；Android/wasm/Apple 运行时验收由用户在目标机/浏览器执行。
+
+
+### Linux AT-SPI D-Bus 桥（add-gui-final-boundaries）
+
+- `AtspiBridge`（Linux/gnu）：`libdbus-1.so.3` 动态绑定；连接会话总线后调用 `org.a11y.Bus.GetAddress` 获取无障碍总线并 `dbus_bus_register`（无该服务或失败时回退会话总线）；向 `org.a11y.atspi.Registry` 发送 `org.a11y.atspi.Socket.Embed`（失败不致命，`embeddedToRegistry()`/`usingAccessibilityBus()` 可查），成功时 `embedded` 为 true。
+- 导出根对象 `/org/a11y/atspi/accessible/root`，语义节点路径 `/org/a11y/atspi/accessible/root/<索引>`；`updateSemantics(nodes)` 重建节点快照。由 `pump(timeoutMs)` 经 `dbus_connection_read_write` + `dbus_connection_pop_message` 拉取并分发方法调用（无 C 回调）：`org.freedesktop.DBus.Properties.Get/GetAll/Set`（Name/Description/ChildCount/Role/Interfaces/States）、`org.a11y.atspi.Accessible`（GetChildAtIndex/GetChildren/GetName/GetParent/GetRole/GetRoleName/GetState/GetInterfaces/GetAttributes/GetChildCount/GetDescription）、`org.a11y.atspi.Component.GetExtents`（四边整数边界）、`org.freedesktop.DBus.Peer.Ping`、`org.freedesktop.DBus.Introspectable.Introspect`。
+- `announce(text)` 在已连接时发送 `org.a11y.atspi.Event.Object` 的 `Announcement` 信号（字符串负载）；`supportsNativeAnnounce()` 在 Linux 仍为 true。
+- `NativePlatformDriver` 在 X11 初始化后尽力创建并连接桥：`updateSemantics` 同步节点、`announce` 转发播报、`pollEvents` 每次以 `pump(0)` 非阻塞分发、`dispose` 关闭；失败时保持 X11 属性桥（`_FOUNTAIN_A11Y_TREE`/`_FOUNTAIN_A11Y_ANNOUNCE`）回退。
+- 测试 `AtspiBridgeTest`（WSL，`dbus-run-session -- cjpm test`）：用 `gdbus` 经桥的同一总线（`connectionAddress()` 为空用 `--session`，否则 `--address`）协议级验证上述方法与属性，`dbus-monitor` 捕获 `Announcement` 信号与文本；`f_view` Linux 13/13 通过。真实桌面 AT-SPI 客户端（orca/accerciser）联调仍由用户在带桌面会话的机器上验收。

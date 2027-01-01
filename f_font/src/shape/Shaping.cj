@@ -42,10 +42,12 @@ public class TextStyle {
     public let letterSpacing: Float64
     public let lineHeight: Float64
     public let writingMode: WritingMode
+    public let scriptTag: String
+    public let languageTag: String
 
     public init(family: String, fontSizePx: Float64, weight!: Int64 = 400,
         slant!: FontSlant = FontSlant.Upright, letterSpacing!: Float64 = 0.0, lineHeight!: Float64 = 1.2,
-        writingMode!: WritingMode = WritingMode.Horizontal) {
+        writingMode!: WritingMode = WritingMode.Horizontal, scriptTag!: String = "", languageTag!: String = "") {
         if (fontSizePx <= 0.0) {
             throw FontException(InvalidArgument, "字号必须为正：${fontSizePx}")
         }
@@ -65,6 +67,8 @@ public class TextStyle {
         this.letterSpacing = letterSpacing
         this.lineHeight = lineHeight
         this.writingMode = writingMode
+        this.scriptTag = scriptTag
+        this.languageTag = languageTag
     }
 }
 
@@ -129,6 +133,10 @@ public class BasicShaper <: TextShaper {
         if (chain.size == 0) {
             throw FontException(InvalidArgument, "未登记字体族：${style.family}")
         }
+        let vertical = match (style.writingMode) {
+            case Vertical => true
+            case Horizontal => false
+        }
         let runes = text.toRuneArray()
         let n = runes.size
         let chosen = Array<FontFace>(n, repeat: chain[0])
@@ -153,11 +161,12 @@ public class BasicShaper <: TextShaper {
                 missingFlags[i] = true
             }
         }
-        // GSUB type 1 单替换
+        let resolved = Array<ResolvedGsub>(chain.size, { k =>
+            chain[k].font.resolvedGsub(style.scriptTag, style.languageTag, vertical) })
+        // GSUB type 1 单替换（按所选脚本/语言系统/书写模式）
         for (i in 0..n) {
             if (!missingFlags[i]) {
-                let subGid = chosen[i].font.singleSubstitution(gids[i])
-                gids[i] = subGid
+                gids[i] = resolvedForFace(chosen[i], chain, resolved).singleSub(gids[i])
             }
         }
         let advs = Array<Float64>(n, repeat: 0.0)
@@ -165,10 +174,23 @@ public class BasicShaper <: TextShaper {
             let scale = style.fontSizePx / Float64(chosen[i].font.unitsPerEm())
             advs[i] = chosen[i].font.advanceWidth(gids[i]) * scale + style.letterSpacing
         }
+        let xOffs = Array<Float64>(n, repeat: 0.0)
+        let yOffs = Array<Float64>(n, repeat: 0.0)
+        // 成对定位：优先 GPOS kern/vkrn，无匹配回退 kern 表
         for (i in 1..n) {
-            if (chosen[i - 1].id == chosen[i].id) {
-                let scale = style.fontSizePx / Float64(chosen[i].font.unitsPerEm())
-                advs[i - 1] += chosen[i].font.kern(gids[i - 1], gids[i]) * scale
+            if (missingFlags[i - 1] || missingFlags[i] || chosen[i - 1].id != chosen[i].id) { continue }
+            let scale = style.fontSizePx / Float64(chosen[i].font.unitsPerEm())
+            match (chosen[i].font.gposAdjust(gids[i - 1], gids[i], script: style.scriptTag,
+                langSys: style.languageTag)) {
+                case Some(adj) =>
+                    xOffs[i - 1] += adj.xPlacement * scale
+                    yOffs[i - 1] += adj.yPlacement * scale
+                    advs[i - 1] += adj.xAdvance * scale
+                    xOffs[i] += adj.xPlacement2 * scale
+                    yOffs[i] += adj.yPlacement2 * scale
+                    advs[i] += adj.xAdvance2 * scale
+                case None =>
+                    advs[i - 1] += chosen[i].font.kern(gids[i - 1], gids[i]) * scale
             }
         }
         let glyphs = ArrayList<ShapedGlyph>()
@@ -179,7 +201,7 @@ public class BasicShaper <: TextShaper {
             let cp = Int64(UInt32(runes[i]))
             var ligGlyph: Option<Int64> = None
             var ligCount: Int64 = 1
-            let maxFollowing = min(n - i - 1, chosen[i].font.ligatureMaxComponents())
+            let maxFollowing = min(n - i - 1, resolvedForFace(chosen[i], chain, resolved).maxComponents)
             var tryCount = maxFollowing
             while (tryCount >= 1) {
                 var ok = true
@@ -192,7 +214,7 @@ public class BasicShaper <: TextShaper {
                     comps[j] = gids[i + 1 + j]
                 }
                 if (ok) {
-                    match (chosen[i].font.ligatureGlyph(gids[i], comps)) {
+                    match (resolvedForFace(chosen[i], chain, resolved).ligature(gids[i], comps)) {
                         case Some(lg) =>
                             ligGlyph = Some(lg)
                             ligCount = tryCount + 1
@@ -215,8 +237,8 @@ public class BasicShaper <: TextShaper {
                     let yadv = chosen[i].font.verticalAdvance(gids[i])
                     let scaleY = style.fontSizePx / Float64(chosen[i].font.unitsPerEm())
                     let ypx = if (yadv > 0.0) { yadv * scaleY } else { style.fontSizePx }
-                    glyphs.add(ShapedGlyph(chosen[i].id, gids[i], cp, Int64(i), advs[i],
-                        missing: missingFlags[i], yAdvance: ypx))
+                    glyphs.add(ShapedGlyph(chosen[i].id, gids[i], cp, Int64(i), advs[i], xOffset: xOffs[i],
+                        yOffset: yOffs[i], missing: missingFlags[i], yAdvance: ypx))
                     width += advs[i]
                     if (missingFlags[i]) { missing += 1 }
                     i += 1
@@ -226,4 +248,11 @@ public class BasicShaper <: TextShaper {
         let primaryScale = style.fontSizePx / Float64(metrics.unitsPerEm)
         ShapedText(glyphs.toArray(), width, metrics.ascent * primaryScale, metrics.descent * primaryScale, missing)
     }
+}
+
+func resolvedForFace(face: FontFace, chain: Array<FontFace>, resolved: Array<ResolvedGsub>): ResolvedGsub {
+    for (k in 0..chain.size) {
+        if (chain[k].id == face.id) { return resolved[k] }
+    }
+    resolved[0]
 }

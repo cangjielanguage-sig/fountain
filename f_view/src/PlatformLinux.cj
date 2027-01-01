@@ -455,6 +455,7 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     var selDone: Bool = false
     var selResult: Option<Array<Byte>> = None
     var nativeNotifyCount: Int64 = 0
+    var atspiBridge: Option<AtspiBridge> = None
 
     public init(options: NativeOptions) {
         this.options = options
@@ -546,6 +547,27 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         this.wakeWriteFd = wakeWrite
         this.connectionFd = connFd
         this.currentMetrics = WindowMetrics(widthPx: options.widthPx, heightPx: options.heightPx)
+        // 尽力连接 AT-SPI D-Bus 桥（无会话总线/无障碍总线时保持 X11 属性桥）
+        if (AtspiBridge.isSupported()) {
+            let bridge = AtspiBridge()
+            if (bridge.connect()) {
+                this.atspiBridge = Some(bridge)
+            } else {
+                bridge.close()
+            }
+        }
+    }
+
+    /** 返回已连接的 AT-SPI 桥（未连接为 None），用于诊断与协议级测试。 */
+    public func atspiBridgeHandle(): Option<AtspiBridge> {
+        this.atspiBridge
+    }
+
+    func pumpAtspi(timeoutMs: Int64): Unit {
+        match (this.atspiBridge) {
+            case Some(b) => if (b.isConnected()) { let _ = b.pump(timeoutMs) }
+            case None => ()
+        }
     }
 
     public static func isAvailable(): Bool {
@@ -580,6 +602,10 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     public func updateSemantics(nodes: Array<SemanticsNode>): Unit {
         this.accessibilityMem.updateSemantics(nodes)
         this.accessibilityMem.recordNativeUpdate()
+        match (this.atspiBridge) {
+            case Some(b) => b.updateSemantics(nodes)
+            case None => ()
+        }
         let sb = StringBuilder()
         for (n in nodes) {
             sb.append(n.id)
@@ -604,6 +630,10 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         this.accessibilityMem.announce(text)
         this.accessibilityMem.recordNativeAnnounce()
         this.setX11TextProperty(this.a11yAnnounceAtom, text)
+        match (this.atspiBridge) {
+            case Some(b) => b.announce(text)
+            case None => ()
+        }
     }
 
     public func supportsNativeAnnounce(): Bool {
@@ -829,6 +859,7 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         if (this.disposed) {
             return []
         }
+        this.pumpAtspi(0)
         this.drainXEvents()
         var out = this.drainQueue()
         if (out.size > 0 || timeoutMs <= 0) {
@@ -1073,6 +1104,12 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
             return
         }
         this.disposed = true
+        match (this.atspiBridge) {
+            case Some(b) =>
+                b.close()
+                this.atspiBridge = None
+            case None => ()
+        }
         if (!this.image.isNull()) {
             unsafe { XDestroyImage(this.image) }
             this.image = CPointer<Byte>()

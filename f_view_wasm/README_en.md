@@ -54,7 +54,7 @@ cd f_view_wasm && bash build_wasm.sh
 ## Fonts and CSP
 
 - Fonts are injected via `WasmDriverOptions.fonts` or `host.loadFont(family)`; CJK needs a bundled TTF (`f_font` supports `glyf` only).
-- The page must allow `wasm-unsafe-eval` (`script-src 'wasm-unsafe-eval'`); clipboard API requires user gestures/permissions and falls back to the in-memory cache.
+- The page must allow `wasm-unsafe-eval` (`script-src 'wasm-unsafe-eval'`); clipboard API requires user gestures/permissions and falls back to the in-memory cache. CSP blocks and clipboard denials surface readable hints (`cspHint`/`explainClipboardError`), with automated `csp_blocked.html`/`csp_ok.html` check pages.
 
 ## Browser acceptance steps and unverified scope
 
@@ -71,7 +71,7 @@ cd f_view_wasm && bash build_wasm.sh
   bash js/selftest/run_selftest.sh
   ```
   The script serves `f_view_wasm` locally and drives Chromium over CDP with `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader`.
-- Coverage (WSL Chromium 159 + SwiftShader **24/24 + 5/5 + 36/36** (plus 10 screenshot checks); Windows Chrome 158 (`--enable-unsafe-webgpu`) **24/24 + 5/5 + 17/17** on the same pages):
+- Coverage (WSL Chromium 159 + SwiftShader **24/24 + 5/5 + 36/36 + 10 screenshot checks + CSP 6/6**; Windows Chrome 158 (`--enable-unsafe-webgpu`) **24/24 + 5/5 + 36/36 + CSP 6/6**, screenshots 10/10 verified with WSL Pillow):
   - JS glue: pointer/wheel/key/focus/close events with rAF coalescing, DPR coordinate conversion, `present` into a 2D Canvas, close hook;
   - Accessibility bridge: hidden ARIA tree (role/aria-label/data-bounds), node add/remove, `aria-live` announcement;
   - IME: hidden input compositionstart/update/end and commit/cancel;
@@ -112,3 +112,10 @@ cd f_view_wasm && bash build_wasm.sh
   `loadFViewWasm` provides minimal WASI preview 1 shims and `env` host callbacks, runs the Cangjie wasm runtime initialization, and wraps `fview_*` with plain numeric arguments (strings are copied into wasm memory via `malloc/free`). With `canvas`, it creates the `attachFViewWasm` glue: `present` writes pixels via `putImageData`, and DOM pointer/wheel/keyboard/focus events call the wasm entrypoints. The `fview_init` demo UI contains a click-switched red/green swatch, a `Count N` button and a TextField; fonts are registered via `app.registerFont("Sans", ttfBytes)` (or `options.fonts`) before `fview_init`, and clipboard content is preset via `app.setClipboard(textOrBytes)` then read by Ctrl+V through `fview_js_clip_read`.
 - Exports: `fview_init(width,height,dpr)->1`, `fview_frame(id)->1`, `fview_register_font(familyPtr,familyLen,dataPtr,dataLen)->1`, `fview_font_count()`,  `fview_pointer(id,kind,x,y,button)`, `fview_wheel(id,x,y,dx,dy)`, `fview_resize(id,w,h,dpr)`, `fview_key(id,down,keyPtr,keyLen,shift,ctrl,alt,meta)`, `fview_ime_preedit/commit/cancel`, `fview_focus`, `fview_close`, `fview_shutdown(id)`; wasm imports are `env.fview_js_present/wakeup/now_ms/clip_read/clip_write/a11y_update/a11y_announce`.
 - Self-test: `browser_app.html` asserts 17 items automatically in headless Chromium (WSL SwiftShader and Windows Chrome both pass); see `run_selftest.sh` output.
+
+
+### CSP / secure-context checks and runtime hints (add-gui-final-boundaries)
+
+- `fview_wasm_runtime.js` adds `cspHint(error)`, `describeEnvironment()` (`secureContext`/`hasClipboard`/`crossOriginIsolated`/`hasFetch`/`origin`) and `explainClipboardError(message)`; `loadFViewWasm` wraps fetch/WebAssembly compile/instantiate errors into an `Error` carrying a `wasm-unsafe-eval` hint (`state.lastLoadError`, `cspBlocked` flag), and clipboard failures record a readable explanation (permission denied / insecure context / unavailable).
+- `js/selftest/csp_server.py` serves different CSP headers per path: `csp_blocked.html` omits `wasm-unsafe-eval` (expected to reject `WebAssembly.compile` and show the hint), `csp_ok.html` includes `'wasm-unsafe-eval'` (expected to load the wasm, register the font and render one frame with an environment summary); `csp_verify.py` checks 6 assertions from both pages' `__CSPTEST__`, wired into `run_selftest.sh`.
+- Verified on WSL Chromium 159+SwiftShader and Windows Chrome 158 (`--enable-unsafe-webgpu`): JS/WebGPU 24/24, wasm loader 5/5, wasm app 36/36, screenshots 10/10, CSP 6/6.

@@ -97,6 +97,16 @@ public class GpuPainterTest {
     }
 }
 
+@When[os == "Windows"]
+func expectedGpuBackendName(): String {
+    "opengl-wgl"
+}
+
+@When[os != "Windows"]
+func expectedGpuBackendName(): String {
+    "opengl-es-3"
+}
+
 @Test
 public class EglGlesBackendTest {
     @TestCase
@@ -120,7 +130,7 @@ public class EglGlesBackendTest {
             throw GfxException(Unsupported, "EGL 降级：" + renderer.failureText())
         }
         @Assert(!stats.degraded && stats.pixelsDrawn > 0)
-        @Assert(renderer.backendName() == "opengl-es-3")
+        @Assert(renderer.backendName() == expectedGpuBackendName())
         @Assert(renderer.versionString().size > 0)
         // 纯色与图片区域像素与 CPU 光栅器一致
         let c1 = cpu.pixel(10, 4)

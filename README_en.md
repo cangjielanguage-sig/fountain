@@ -16,7 +16,7 @@ Pick modules by scenario:
 | Service communication | `f_rpc`, `f_mq` / `fmq`, `f_jsonrpc`, `f_mcp`, `f_a2a`, `f_httpclient`, `f_redis` |
 | Storage & data | `f_store` (LSM-Tree), `f_io`, `f_cache`, `f_pool` / `f_dbpool` / `f_dbd` / `fdbm`, `f_hydra` (vector store), `f_bloom` |
 | Documents & formats | `f_xml`, `f_toml`, `f_svg`, `f_qwensvg`, `f_qrcode`, `f_chart`, `f_excel`, `f_zip`, `f_email` |
-| Graphics & UI | `f_gfx` (rendering kernel: 2D/3D raster, Liquid Glass, PNG), `f_font` (font parsing, shaping, line breaking, glyph rasterization), `f_ui` (declarative UI kernel: reactive, layout, theme/style with per-corner radii, glyph text selection, widgets, overlays/drag auto-scroll, `Animated` and animations, IME/clipboard services), `f_view_core` (platform-independent host core), `f_view` (native platform drivers: X11/Win32/Android/HarmonyOS/AppKit/UIKit/WatchKit), `f_view_wasm` (wasm driver: WasmHost, Canvas presentation, DOM event bridge) |
+| Graphics & UI | `f_gfx` (rendering kernel: 2D/3D raster, Liquid Glass, PNG), `f_font` (font parsing, shaping, line breaking, glyph rasterization), `f_ui` (declarative UI kernel: reactive, layout, theme/style with per-corner radii, glyph text selection, widgets, overlays/drag auto-scroll, `Animated` and animations, IME/clipboard services), `f_view_core` (platform-independent host core), `f_view` (native platform drivers: X11/Win32/Android/HarmonyOS/AppKit/UIKit/WatchKit, with a Linux AT-SPI D-Bus bridge and Windows `NotifyWinEvent`), `f_view_wasm` (wasm driver: WasmHost, Canvas presentation, DOM event bridge) |
 | Foundations | `f_base`, `f_collection`, `f_concurrent`, `f_util`, `f_log`, `f_config`, `f_jit`, `f_rule`, `f_llm` |
 
 ### Quick start in 30 seconds

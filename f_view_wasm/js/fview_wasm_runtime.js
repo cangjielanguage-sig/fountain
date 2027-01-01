@@ -9,6 +9,57 @@ import { attachFViewWasm } from "./f_view_wasm.js";
 const textDecoder = new TextDecoder("utf-8");
 const textEncoder = new TextEncoder();
 
+/** 将 wasm 编译/实例化/加载失败转换为可读提示（CSP 阻止 WebAssembly 时指出需要 wasm-unsafe-eval）。 */
+export function cspHint(error) {
+  const msg = String((error && error.message) || error || "");
+  if (/Content Security Policy|CSP|wasm-unsafe-eval|unsafe-eval|CompileError|WebAssembly|LinkError/i.test(msg)) {
+    return "WebAssembly 加载被阻止：页面 CSP 需要包含 'wasm-unsafe-eval'（或 'unsafe-eval'）并允许当前脚本/资源源。原始错误：" + msg;
+  }
+  return msg;
+}
+
+/** 当前浏览器安全环境摘要：安全上下文、剪贴板 API、跨源隔离与来源。 */
+export function describeEnvironment() {
+  let secure = false;
+  if (typeof globalThis !== "undefined" && typeof globalThis.isSecureContext === "boolean") {
+    secure = globalThis.isSecureContext;
+  }
+  let crossed = false;
+  if (typeof globalThis !== "undefined" && typeof globalThis.crossOriginIsolated === "boolean") {
+    crossed = globalThis.crossOriginIsolated;
+  }
+  let origin = "";
+  if (typeof location !== "undefined" && location.origin) origin = String(location.origin);
+  let hasNav = false;
+  let hasClip = false;
+  let hasFetch = false;
+  try {
+    hasNav = typeof navigator !== "undefined";
+    hasClip = !!(hasNav && navigator.clipboard);
+    hasFetch = typeof fetch === "function";
+  } catch (e) {}
+  return {
+    secureContext: secure,
+    hasClipboard: hasClip,
+    crossOriginIsolated: crossed,
+    hasFetch: hasFetch,
+    origin,
+  };
+}
+
+/** 剪贴板失败原因的可读解释（权限拒绝 / 非安全上下文 / 浏览器不支持）。 */
+export function explainClipboardError(message) {
+  const msg = String(message || "");
+  if (/not allowed|denied|permission|NotAllowedError/i.test(msg)) {
+    return "剪贴板权限被拒绝（需要用户授权且页面处于安全上下文）。原始错误：" + msg;
+  }
+  if (/secure|insecure|unavailable|undefined|not supported/i.test(msg)) {
+    return "剪贴板不可用：需要 HTTPS 或 localhost 安全上下文并支持 navigator.clipboard。原始错误：" + msg;
+  }
+  if (msg === "") return "剪贴板不可用：浏览器未提供 navigator.clipboard（需要 HTTPS/localhost 安全上下文）。";
+  return msg;
+}
+
 function toBytes(data) {
   if (data == null) return null;
   if (typeof data === "string") return textEncoder.encode(data);
@@ -91,6 +142,7 @@ export async function loadFViewWasm(input, options = {}) {
     hostBufferPtr: 0,
     hostBufferCap: 0,
     lastClipboardError: null,
+    lastLoadError: null,
     navigatorClipboardWrites: 0,
     exitCode: null,
     glue: null,
@@ -167,22 +219,34 @@ export async function loadFViewWasm(input, options = {}) {
     },
   };
 
-  const bytes = typeof input === "string" || input instanceof URL
-    ? new Uint8Array(await (await fetch(input)).arrayBuffer())
-    : input instanceof ArrayBuffer ? new Uint8Array(input) : input;
-  const module = await WebAssembly.compile(bytes);
-  const imports = {
-    wasi_snapshot_preview1: {},
-    env,
-  };
-  const wasi = wasiStubs(getMemory, state);
-  // 动态补全 WASI 导入，避免依赖固定清单。
-  for (const imp of WebAssembly.Module.imports(module)) {
-    if (imp.module === "wasi_snapshot_preview1" && !(imp.name in imports.wasi_snapshot_preview1)) {
-      imports.wasi_snapshot_preview1[imp.name] = wasi[imp.name] || (() => 0);
+  let bytes;
+  let module;
+  let instance;
+  try {
+    bytes = typeof input === "string" || input instanceof URL
+      ? new Uint8Array(await (await fetch(input)).arrayBuffer())
+      : input instanceof ArrayBuffer ? new Uint8Array(input) : input;
+    module = await WebAssembly.compile(bytes);
+    const imports = {
+      wasi_snapshot_preview1: {},
+      env,
+    };
+    const wasi = wasiStubs(getMemory, state);
+    // 动态补全 WASI 导入，避免依赖固定清单。
+    for (const imp of WebAssembly.Module.imports(module)) {
+      if (imp.module === "wasi_snapshot_preview1" && !(imp.name in imports.wasi_snapshot_preview1)) {
+        imports.wasi_snapshot_preview1[imp.name] = wasi[imp.name] || (() => 0);
+      }
     }
+    instance = await WebAssembly.instantiate(module, imports);
+  } catch (e) {
+    const hint = cspHint(e);
+    state.lastLoadError = hint;
+    const wrapped = new Error(hint);
+    wrapped.cause = e;
+    wrapped.cspBlocked = /wasm-unsafe-eval/.test(hint);
+    throw wrapped;
   }
-  const instance = await WebAssembly.instantiate(module, imports);
   raw = instance.exports;
   memory = raw.memory;
   // Cangjie wasm-js 运行时初始化序列（与 cjcj 生成 loader 一致）。
@@ -230,7 +294,7 @@ export async function loadFViewWasm(input, options = {}) {
   async function readClipboardFromNavigator() {
     const nav = getNavigatorClipboard();
     if (!nav || typeof nav.readText !== "function") {
-      state.lastClipboardError = "navigator.clipboard unavailable";
+      state.lastClipboardError = explainClipboardError("navigator.clipboard unavailable");
       return false;
     }
     try {
@@ -239,7 +303,7 @@ export async function loadFViewWasm(input, options = {}) {
       state.lastClipboardError = null;
       return true;
     } catch (e) {
-      state.lastClipboardError = String(e && e.message || e);
+      state.lastClipboardError = explainClipboardError(String(e && e.message || e));
       return false;
     }
   }
@@ -251,10 +315,10 @@ export async function loadFViewWasm(input, options = {}) {
     try {
       const pending = nav.writeText(textDecoder.decode(bytes));
       if (pending && typeof pending.catch === "function") {
-        pending.catch((e) => { state.lastClipboardError = String(e && e.message || e); });
+        pending.catch((e) => { state.lastClipboardError = explainClipboardError(String(e && e.message || e)); });
       }
     } catch (e) {
-      state.lastClipboardError = String(e && e.message || e);
+      state.lastClipboardError = explainClipboardError(String(e && e.message || e));
     }
   }
 

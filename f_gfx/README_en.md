@@ -182,7 +182,7 @@ cjpm test --filter "GfxBenchTest" --show-all-output
 
 - No window system, input events, focus or layout (`f_view` and platform modules).
 - No font loading/rasterization or text shaping (`f_font`).
-- No SVG parsing (`f_svg`). The GPU path covers OpenGL ES 3 via EGL on Linux/Android and WebGPU/WGSL encoding for wasm; Windows/macOS/iOS/watchOS still use the CPU fallback and there is no native Vulkan/Metal/D3D backend.
+- No SVG parsing (`f_svg`). The GPU path covers OpenGL ES 3 via EGL on Linux/Android and WebGPU/WGSL encoding for wasm; Windows uses a WGL/OpenGL implementation of the same class (see below); macOS/iOS/watchOS still use the CPU fallback, and there is no native Vulkan/Metal/D3D backend.
 - No 3D OIT, shadow maps or ray tracing; translucency uses sorted approximation.
 - CPU glass has no refraction or dynamic highlight, only the interface and degradation contract.
 
@@ -201,4 +201,12 @@ cd f_gfx
 cjpm test
 ```
 
-52 test cases: `base` 7, `geom` 8, `shapes` 6, `raster` 11, `scene3d` 6, `png` 6, `bench` 4, GPU (WebGPU encoding and EGL/GLES hardware backend) 2. Includes `GpuCommandEncoder` true triangulation (fan/ear-clipping/stroke quads) with clipping/opacity and recursion, `GpuBatchRasterizer`, `EglGlesRenderer` real EGL + OpenGL ES 3 rendering (WSL Mesa verified against CPU), and `WebGpuEncoder` WGSL/buffer output.
+52 test cases: `base` 7, `geom` 8, `shapes` 6, `raster` 11, `scene3d` 6, `png` 6, `bench` 4, GPU (WebGPU encoding and Linux EGL/Windows WGL hardware backend) 2. Includes `GpuCommandEncoder` true triangulation (fan/ear-clipping/stroke quads) with clipping/opacity and recursion, `GpuBatchRasterizer`, `EglGlesRenderer` real EGL + OpenGL ES 3 rendering (WSL Mesa verified against CPU), and `WebGpuEncoder` WGSL/buffer output.
+
+
+### Windows WGL/OpenGL backend (add-gui-final-boundaries)
+
+- `EglGlesRenderer` on Windows (`@When[os == "Windows"]`) is a native WGL/OpenGL implementation: it dynamically loads `kernel32.dll`/`user32.dll`/`gdi32.dll`/`opengl32.dll`, creates a hidden `STATIC` window, sets a `PIXELFORMATDESCRIPTOR` and a WGL compatibility context; GL 2.0+ entry points are resolved via `wglGetProcAddress` (falling back to `GetProcAddress`); GLSL 1.30 shaders are compiled with `glBindAttribLocation`; rendering uses an RGBA8 texture + FBO, `glReadPixels` readback with vertical flip and un-premultiplication, and scissor clipping.
+- `backendName()` returns `"opengl-wgl"` on Windows (still `"opengl-es-3"` on Linux); `isAvailable()` checks `opengl32.dll`; window/context failures, drivers below OpenGL 3.0 or incomplete FBOs fall back to `GpuBatchRasterizer` with `markDegraded`; `close()` releases context, DC, window and DLLs.
+- Verified on the Windows host with cjcj 0.0.9 and an Intel Arc GPU: `f_gfx` passes 52/52, with `EglGlesBackendTest.eglHardwareRenderMatchesCpu` rendering solid color, 2x2 texture, transparent pixels, scissor clipping and repeated frames through `opengl-wgl` without degradation and matching the CPU rasterizer.
+- Other non-Linux/Windows targets (Android/HarmonyOS/Apple/wasm) keep the placeholder fallback to CPU batch rendering with `degraded`; there is no native Vulkan/Metal/D3D backend.

@@ -159,7 +159,7 @@ cd f_ui
 cjpm test
 ```
 
-共 109 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5、收尾细化 12、完整性扩展（输入滚动/浮层栈/直观拖拽/百分比椭圆圆角/Animated 多类型与弹簧/CSS/RTL/宏）12、高级 CSS（@media/@supports/@layer/calc/选择器列表/HSL/继承）3；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
+共 115 个用例（`fountain::f_ui`）：响应式 6、绑定 4、布局 7、主题样式/颜色字体/渐变/背景图/文本对齐/状态样式/动效 token 15、输入与导航/浮层/拖拽控件 15、盒模型与文本省略 4、动画运行时 4、服务与编辑 4、运行时/事件/焦点/语义/诊断 8、性能基准/总览 5、收尾细化 12、完整性扩展（输入滚动/浮层栈/直观拖拽/百分比椭圆圆角/Animated 多类型与弹簧/CSS/RTL/宏）12、高级 CSS（@media/@supports/@layer/calc/选择器列表/HSL/继承）3、CSS 边界（@keyframes/动画采样/:has/@font-face/新单位/伪元素/扩展选择器）6；全部通过。测试内使用精简合成 TrueType 构造器（`src/FontFixtures_test.cj`），不提交外部字体二进制。
 
 ## 与后续模块的衔接
 
@@ -235,9 +235,18 @@ cjpm test
 - 竖排与复杂文本：`Modifier.verticalText()` 接入 `WritingMode.Vertical`（`f_font` 布局、`vhea/vmtx` 纵向度量与 TextRunBuilder 非 CJK 字形旋转）；GSUB 特性过滤/type1 单替换/type4 连字、UAX#9 显式嵌入与覆盖见 `f_font` README。
 - 高级 CSS：`@media`（width/height/orientation/prefers-color-scheme/prefers-reduced-motion）、`@supports`、`@layer` 层叠层、`calc()/min()/max()/clamp()`、属性选择器（含 `~= ^= $=`）、相邻/通用兄弟组合器（`+`/`~`）、`:not/:nth-child/:is/:where`、`rgb()/rgba()/hsl()`、`linear-gradient()`、`color`/`font` 继承、`StyleSheet.parseColor()` 与 `modifierFor(..., media: CssMedia, parent: Option<ResolvedStyle>)`；解析器修正了数学函数逗号切分、HSL 色相扇区 clamp 与 `:is()/逗号选择器` 顶层切分。
 
+
+### CSS 边界扩展（add-gui-final-boundaries）
+
+- `@keyframes`：解析 `from`/`to`/百分比帧为 `CssKeyframes`（`StyleSheet.keyframes(name)`）；`animation` 简写与 `animation-name/-duration/-delay/-timing-function/-iteration-count/-direction` 解析为 `CssAnimation`（`animationFor`/`animationForElement`，支持 `cubic-bezier` 与 `infinite`/`alternate` 等）；`sampleKeyframes(name, t, media)` 与 `sampleAnimation(anim, timeMs, media)` 按缓动/方向/迭代/延迟采样为 `Modifier`，可插值 opacity、color/background-color/border-color、transform、border-radius、width/height。
+- `@font-face`：解析 `font-family`/`src`（首个 `url()`）/`format()`/`font-weight`/`font-style` 为 `CssFontFace`（`fontFaces()`、`fontFaceFor(family)`）；字体字节加载仍由平台/运行时负责。
+- `:has(selector)`（后代与 `> ` 直接子元素，特异性计入参数）、`:empty`、`:only-child`、`:nth-last-child()`、属性 `*=`/`|=`、`:is/:where/:not` 逗号列表顶层切分。
+- 单位：`vw/vh/vmin/vmax` 依 `CssMedia` 视口宽高，`rem` 依 `:root`/`html` 的 `font-size`（默认 16），`em` 依元素自身计算字号（继承父级 `parent` 或 16），`%` 依属性基准（width/padding/margin/border-radius/transform 用视口宽、height 用视口高、font-size 用父级字号）；同样作用于 `calc()/min()/max()/clamp()` 内部。
+- 伪元素：`:name::before`/`::after` 规则不并入元素自身样式；`StyleSheet.pseudoElement(el, which)` / `pseudoElementForElement` 返回 `CssPseudoElement(content, modifier)`（`content` 去引号，其余声明映射为 Modifier）。
+
 ### 已知限制与后续工作
 
-- 浮层按 zIndex 稳定排序（无任意嵌套 z 上下文）；Tooltip 目标包装仅管理目标自身布局盒（内部子控件 hover 也经祖先路径触发）；CSS 解析覆盖上述常用子集，尚不含 `@keyframes`、`@font-face`、`:has()`、完整 CSS3 单位/布局与命令式样式注入。
-- 文本仍受 `f_font` 整形范围限制：GSUB 支持 FeatureList 特性标签过滤与 lookupType 1/4（不解析 ScriptList 语言系统选择、不支持 GPOS 定位）；Bidi 覆盖显式嵌入/覆盖/隔离栈、隐式级别与 L2 重排，不含完整 UAX#9 的中性/括号配对与弱类型边界规则；竖排读取 `vhea/vmtx` 并对非 CJK 字形旋转，不含竖排标点替代（`vert`）与横排标点转向；拖拽自动滚动为线性加速+指数惯性，仅 ScrollView 支持横向滚动。
+- 浮层按 zIndex 稳定排序（无任意嵌套 z 上下文）；Tooltip 目标包装仅管理目标自身布局盒（内部子控件 hover 也经祖先路径触发）；CSS 解析覆盖上述常用子集与 `@keyframes`/`animation-*`（采样由调用方按时间驱动）、`:has()`、`@font-face`（仅解析声明）、`vw/vh/vmin/vmax/rem/em/%`、`::before/::after`（返回 content 与 Modifier，不自动插入节点）、`:empty/:only-child/:nth-last-child()`、属性 `*=`/`|=`；不含完整 CSS3 布局、命令式样式注入与选择器 `:has` 复杂相对选择器。
+- 文本整形由 `f_font` 提供：GSUB 支持 ScriptList/语言系统选择（`TextStyle.scriptTag/languageTag`）与 lookupType 1/4、竖排 `vert/vrt2`；GPOS 支持 `kern/vkrn` 成对调整（lookupType 2 format 1/2 与 type 9 扩展）；UAX#9 覆盖显式嵌入/覆盖/隔离、W1–W7、N0 括号配对、N1–N2、I1–I2 与 L1/L2；仍不支持阿拉伯/印度连写、GPOS mark 定位与多行段落级 Bidi；竖排读取 `vhea/vmtx` 并旋转非 CJK 字形，`vert` 仅应用 GSUB 单替换；拖拽自动滚动为线性加速+指数惯性，仅 ScrollView 支持横向滚动。
 - `Animated` 多类型只支持 `Float64`/`Color`/`TransformSpec`/双尺寸；弹簧仅支持标量模式，逐帧重建子控件。GPU 已提供真实三角剖分编码、`GpuBatchRasterizer` 与 Linux/Android 的 EGL+OpenGL ES 3 硬件后端（`EglGlesRenderer`，WSL Mesa 实测）；非 Linux 目标回退 CPU 批次渲染并标记 `degraded`。平台无障碍原生桥已接 wasm DOM ARIA、Windows `NotifyWinEvent`、Linux X11 属性与 Apple 垫片（NSAccessibility/UIAccessibility，仅代码）；Android/Harmony 仍为内存对齐。
 - 平台服务验证边界见 `f_view`/`f_view_wasm` README：Linux 剪贴板为 X11 CLIPBOARD 选择协议；Windows 已实跑剪贴板与 IME 映射；wasm 仅原生测试 + cjcj 编译；Android 仅交叉编译与测试编译；Apple 仅代码与用例；HarmonyOS 未编过（缺 sysroot）。

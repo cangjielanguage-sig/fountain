@@ -54,7 +54,7 @@ cd f_view_wasm && bash build_wasm.sh
 ## 字体与 CSP
 
 - 字体随包通过 `WasmDriverOptions.fonts`（字节）或宿主 `host.loadFont(family)` 注入 `TextEngine`；浏览器端中文需随包提供 TTF（`f_font` 仅支持 `glyf`）。
-- 页面需允许 `wasm-unsafe-eval`（`script-src 'wasm-unsafe-eval'`）；剪贴板 API 需用户手势与权限，失败时退回内存缓存。
+- 页面需允许 `wasm-unsafe-eval`（`script-src 'wasm-unsafe-eval'`）；剪贴板 API 需用户手势与权限，失败时退回内存缓存。CSP 阻止或剪贴板被拒时运行时给出可读提示（`cspHint`/`explainClipboardError`），并有 `csp_blocked.html`/`csp_ok.html` 自动检查页。
 
 ## 浏览器验收步骤与未验证声明
 
@@ -71,7 +71,7 @@ cd f_view_wasm && bash build_wasm.sh
   bash js/selftest/run_selftest.sh
   ```
   脚本在 `f_view_wasm` 根启动本地 HTTP 服务，用 CDP 启动带 `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader` 的 Chromium。
-- 覆盖（WSL Chromium 159 + SwiftShader，**24/24 + 5/5 + 36/36**（另含 10 项截图断言）；Windows Chrome 158（`--enable-unsafe-webgpu`）同一页面 **24/24 + 5/5 + 17/17**）：
+- 覆盖（WSL Chromium 159 + SwiftShader，**24/24 + 5/5 + 36/36 + 10 项截图断言 + CSP 6/6**；Windows Chrome 158（`--enable-unsafe-webgpu`）同一页面 **24/24 + 5/5 + 36/36 + CSP 6/6**，截图 10/10 经 WSL Pillow 校验）：
   - JS 胶水：pointer/wheel/key/focus/close 事件与 rAF 合并、pointer 坐标 DPR 换算、`present` 写入 2D Canvas、close 钩子；
   - 无障碍桥：`createAccessibilityBridge` 隐藏 ARIA 树（role/aria-label/data-bounds）、节点增删、`aria-live` 播报；
   - IME：隐藏 input 的 compositionstart/update/end 与提交/取消；
@@ -112,3 +112,10 @@ cd f_view_wasm && bash build_wasm.sh
   `loadFViewWasm` 内置 WASI 预览 1 最小垫片与 `env` 宿主回调，完成 Cangjie wasm 运行时初始化，并把 `fview_*` 包装成 JS 可调用的数字参数函数（字符串经 `malloc/free` 写入 UTF-8）。传入 `canvas` 时会创建 `attachFViewWasm` 胶水：`present` 自动 `putImageData` 上屏，DOM 指针/滚轮/键盘/焦点事件经胶水调用 wasm 入口。`fview_init` 的演示界面包含色块（点击按钮后在红/绿间切换）、按钮 `Count N` 与 TextField；字体通过 `app.registerFont("Sans", ttfBytes)`（或 `options.fonts`）在 `fview_init` 前注册，剪贴板通过 `app.setClipboard(textOrBytes)` 预置、Ctrl+V 经 `fview_js_clip_read` 读取。
 - 导出入口：`fview_init(width,height,dpr)->1`、`fview_frame(id)->1`、`fview_register_font(familyPtr,familyLen,dataPtr,dataLen)->1`、`fview_font_count()`、`fview_pointer(id,kind,x,y,button)`、`fview_wheel(id,x,y,dx,dy)`、`fview_resize(id,w,h,dpr)`、`fview_key(id,down,keyPtr,keyLen,shift,ctrl,alt,meta)`、`fview_ime_preedit/commit/cancel`、`fview_focus`、`fview_close`、`fview_shutdown(id)`；wasm imports 为 `env.fview_js_present/wakeup/now_ms/clip_read/clip_write/a11y_update/a11y_announce`。
 - 自测：`browser_app.html` 自动验证 34 项（init 后字节/data URL 字体加载与重注册、DOM composition IME、navigator 剪贴板双向与拒绝回退、滚轮列表、RGBA 快照 SHA-256 回归、首帧/16 点击帧基准）；WSL 与 Windows Chrome 均通过。可见演示页：`demo/index.html`。
+
+
+### CSP / 安全上下文检查与运行时提示（add-gui-final-boundaries）
+
+- `fview_wasm_runtime.js` 新增 `cspHint(error)`、`describeEnvironment()`（`secureContext`/`hasClipboard`/`crossOriginIsolated`/`hasFetch`/`origin`）、`explainClipboardError(message)`；`loadFViewWasm` 捕获 fetch/WebAssembly 编译/实例化错误并抛出带 `wasm-unsafe-eval` 提示的 `Error`（记录 `state.lastLoadError`，`cspBlocked` 标记），剪贴板失败记录带中文解释（权限拒绝/非安全上下文/不可用）。
+- `js/selftest/csp_server.py` 按路径返回不同 CSP 响应头：`csp_blocked.html` 不含 `wasm-unsafe-eval`（预期 `WebAssembly.compile` 被拒绝且页面显示提示），`csp_ok.html` 含 `'wasm-unsafe-eval'`（预期加载 wasm、注册字体、渲染一帧并输出环境摘要）；`csp_verify.py` 校验两页 `__CSPTEST__` 的 6 项断言，`run_selftest.sh` 自动起服务并纳入汇总。
+- 实测：WSL Chromium 159+SwiftShader 与 Windows Chrome 158（`--enable-unsafe-webgpu`）均通过：JS/WebGPU 24/24、wasm loader 5/5、wasm 应用 36/36、截图 10/10、CSP 6/6。
