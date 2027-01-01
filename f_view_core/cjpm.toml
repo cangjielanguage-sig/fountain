@@ -63,3 +63,7 @@
 
 [profile.build]
   incremental = true
+
+[target.aarch64-linux-android]
+  compile-option = "--dy-std -O2 --sysroot=${CANGJIE_ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/sysroot -L${CANGJIE_ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/18/lib/linux -B${CANGJIE_ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+  override-compile-option = "--dy-std -O2 --sysroot=${CANGJIE_ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/sysroot -L${CANGJIE_ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/18/lib/linux -B${CANGJIE_ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin"

@@ -72,6 +72,8 @@ f_gfx
 f_font
 f_ui
 f_view_core
+f_view
+f_view_wasm
 fprobe
 .
 

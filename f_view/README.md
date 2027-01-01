@@ -1,0 +1,45 @@
+# f_view
+
+平台层：原生七端（Linux X11、Windows Win32、Android、HarmonyOS、macOS、iOS、watchOS）的 `PlatformDriver` 实现，把 `f_view_core` 的驱动契约落到真实窗口/表面与事件源。wasm 端为独立模块 `f_view_wasm`。
+
+## 组织方式
+
+本模块为普通单包（`fountain::f_view`，依赖 `f_view_core`/`f_ui`/`f_font`/`f_gfx`），不使用 cjpm 实验性多平台 `[[source-set]]`：实测当前 `cjpm` 在带 `organization` 的模块上存在公共源集 cjo 路径缺陷（见 `D:\docs\work\cangjie\study\cjpm-source-set-org-repro`），因此平台区分改用仓颉条件编译 `@When[...]`：
+
+- 平台文件位于 `src/Platform<平台>.cj`，每个声明对应条件：
+  - Linux：`os == "Linux" && env == "gnu"`
+  - Windows：`os == "Windows"`
+  - Android：`os == "Linux" && env == "android"`
+  - HarmonyOS：`os == "Linux" && env == "ohos"`
+  - macOS：`os == "macOS"`
+  - iOS：`os == "iOS" && fview_watchos == "0"`
+  - watchOS：`fview_watchos == "1"`（自定义条件，默认值由 `src/cfg.toml` 提供 `fview_watchos = "0"`；watchOS 构建需追加 `--cfg "fview_watchos = 1"` 或对应目标编译选项）
+- 公共声明（`NativeOptions`、`EmbeddedFont`、`FontFile`、`createPlatformDriver` 门面）在 `src/PlatformOptions.cj`；各平台文件提供 `createNativePlatformDriver(options)` 与 `NativePlatformDriver`。
+- 平台链接选项按 cjpm `[target.*]` 配置：Linux `-lX11`，Windows `-luser32 -lgdi32`。
+
+## 工具链与验证矩阵
+
+工具链按 cjcj v0.0.9 发布页准备（记录见 `doc/toolchain-0.0.9.md`）：
+
+- WSL Ubuntu-24.04：`/home/running/cjcj-0.0.9/{android,ohos,wasm,stdx-wasm}`；Linux 原生构建使用既有 WSL `cjpm`/`cjc`。
+- Windows：`D:\docs\work\cangjie\cjcj-0.0.9\windows-x64\cangjie` 与 `D:\docs\work\cangjie\cjcj-0.0.9\stdx-windows-x64`（Windows 版 `f_view` 构建/测试使用该 cjcj 0.0.9 工具链及其 `libgdi32.a`）。
+
+| 平台 | WSL Ubuntu-24.04 | 本机 Windows | 目标机/浏览器（用户后续） |
+| --- | --- | --- | --- |
+| Linux X11 | 开发 + `cjpm test`（真实窗口）+ 性能基准 | — | — |
+| Windows Win32 | — | 开发 + `cjpm test`（真实窗口）+ 性能基准 | — |
+| Android | 开发 + 测试用例 + cjcj `linux-x64-android` 编译 | — | 设备/模拟器运行 |
+| HarmonyOS | 开发 + 测试用例 + cjcj `linux-x64-ohos` 编译 | — | 设备运行 |
+| wasm（`f_view_wasm`） | 开发 + 内存宿主 `cjpm test` + cjcj `linux-x64-wasm`（`wasm32-js` + `stdx-0.0.9-wasm`）编译 | — | 浏览器运行验收 |
+| macOS / iOS / watchOS | — | — | 仅交付功能代码与测试用例，目标机编译运行 |
+
+开发顺序：Linux → Windows → Android → HarmonyOS → macOS → iOS → watchOS → wasm。
+
+## 当前状态
+
+- Linux（X11）与 Windows（Win32）：已实现并通过实机测试与性能基准（WSL 8/8、Windows 6/6，见 `doc/progress-add-f-view.md`）。
+- wasm（`f_view_wasm`）：原生测试 3/3 通过，WSL cjcj `wasm32-js` 编译成功。
+- Android：已用官方 nightly SDK `1.3.0-alpha.20270101001009` + STDX `android-aarch64` + NDK r27d 完成 `cjpm build --target aarch64-linux-android` 与 `cjpm test --target aarch64-linux-android --no-run`（均退出码 0，详见 `doc/toolchain-nightly-android.md`）；设备运行待用户执行。
+- HarmonyOS：功能代码与测试已写；仍受工具链限制未完成编译（缺 OHOS 官方 SDK/STDX/sysroot）。
+- Apple 三端：macOS/iOS/watchOS 驱动、`shim/MacosAppKit.m`、`shim/IosUIKit.m`、`shim/WatchHost.swift` 与 `Apple_test.cj` 已补齐（仅代码+测试，目标机编译验证）。
+- 进度与阻塞：`doc/progress-add-f-view.md`。
