@@ -547,6 +547,17 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         this.wakeWriteFd = wakeWrite
         this.connectionFd = connFd
         this.currentMetrics = WindowMetrics(widthPx: options.widthPx, heightPx: options.heightPx)
+        // 深色标题栏：请求 GTK 风格窗口装饰为 dark（支持 _GTK_THEME_VARIANT 的窗口管理器生效）
+        if (options.darkTitleBar) {
+            let variantAtom = linuxInternAtom(dpy, "_GTK_THEME_VARIANT")
+            let variantVal = "dark".toArray()
+            unsafe {
+                let vh = acquireArrayRawData<Byte>(variantVal)
+                XChangeProperty(dpy, win, variantAtom, utf8Atom, 8, 0, vh.pointer, Int32(variantVal.size))
+                releaseArrayRawData(vh)
+                XFlush(dpy)
+            }
+        }
         // 尽力连接 AT-SPI D-Bus 桥（无会话总线/无障碍总线时保持 X11 属性桥）
         if (AtspiBridge.isSupported()) {
             let bridge = AtspiBridge()

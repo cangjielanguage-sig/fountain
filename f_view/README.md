@@ -60,6 +60,8 @@
 
 测试数：Linux 13/13、Windows 9/9（含服务与无障碍用例，Linux 含 `AtspiBridgeTest` 2 项，需 `dbus-run-session` 或可用会话总线）。
 
+深色标题栏：`NativeOptions(darkTitleBar: true)` 在 Windows 通过 `DwmSetWindowAttribute`（沉浸式深色 + Win11 标题栏/文字/边框配色）切换深色系统标题栏，Linux/X11 设置 `_GTK_THEME_VARIANT=dark`；示例应用 `--dark` 会自动开启。
+
 Windows 消息泵线程：仓颉是 M:N 线程模型，仓颉线程会在 native 线程间迁移，而 Win32 窗口消息队列绑定到创建窗口的 native 线程。`NativePlatformDriver` 因此用 `CreateThread` 起专属 native 线程（`windowsPumpThreadEntry` → `runMessagePump`）创建窗口并运行 `GetMessageW` 消息循环；`WndProc` 仅把事件写入加锁队列，`pollEvents` 只取队列并按上限等待，`present` 用 `GetDC(hwnd)` 跨线程绘制。修复窗口失焦/被遮挡后点击任务栏切不回、系统显示“未响应”的问题（见 `doc/verify-win-pump-thread.md`）。
 
 

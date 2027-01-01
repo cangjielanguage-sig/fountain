@@ -60,6 +60,8 @@ Drivers implement `PlatformClipboard` (`readBytes`/`writeBytes`) and `PlatformIm
 
 Test counts: Linux 13/13, Windows 9/9 (including service and accessibility cases; the Linux count includes 2 `AtspiBridgeTest` cases requiring `dbus-run-session` or a session bus).
 
+Dark title bar: `NativeOptions(darkTitleBar: true)` switches the Windows system title bar to dark via `DwmSetWindowAttribute` (immersive dark mode + Win11 caption/text/border colors), and sets `_GTK_THEME_VARIANT=dark` on Linux/X11; the showcase app enables it with `--dark`.
+
 Windows message-pump thread: Cangjie uses an M:N thread model, so Cangjie threads can migrate across native threads, while a Win32 window message queue is bound to the native thread that created the window. `NativePlatformDriver` therefore creates the window and runs the `GetMessageW` loop on a dedicated native thread (`CreateThread` + `windowsPumpThreadEntry` → `runMessagePump`); `WndProc` only pushes events into a locked queue, `pollEvents` drains the queue and waits up to the timeout, and `present` draws cross-thread via `GetDC(hwnd)`. This fixes the window becoming unresponsive / impossible to bring back to the foreground from the taskbar after losing focus (see `doc/verify-win-pump-thread.md`).
 
 

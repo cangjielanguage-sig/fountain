@@ -46,14 +46,18 @@ public class NativeOptions {
     public let heightPx: Int64
     public let fontFiles: Array<FontFile>
     public let embeddedFonts: Array<EmbeddedFont>
+    /** 为 true 时请求深色系统标题栏（Windows：DWM 沉浸式深色 + 标题栏配色；Linux/X11：_GTK_THEME_VARIANT=dark）。 */
+    public let darkTitleBar: Bool
 
     public init(title!: String = "Fountain", widthPx!: Int64 = 400, heightPx!: Int64 = 300,
-        fontFiles!: Array<FontFile> = [], embeddedFonts!: Array<EmbeddedFont> = []) {
+        fontFiles!: Array<FontFile> = [], embeddedFonts!: Array<EmbeddedFont> = [],
+        darkTitleBar!: Bool = false) {
         this.title = title
         this.widthPx = widthPx
         this.heightPx = heightPx
         this.fontFiles = fontFiles
         this.embeddedFonts = embeddedFonts
+        this.darkTitleBar = darkTitleBar
     }
 }
 

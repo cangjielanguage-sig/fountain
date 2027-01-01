@@ -238,6 +238,12 @@ foreign func WaitForSingleObject(handle: CPointer<Byte>, timeoutMs: UInt32): UIn
 foreign func CloseHandle(handle: CPointer<Byte>): Int32
 
 @When[os == "Windows"]
+foreign func LoadLibraryW(name: CPointer<UInt16>): CPointer<Byte>
+
+@When[os == "Windows"]
+foreign func GetProcAddress(module: CPointer<Byte>, name: CPointer<Byte>): CPointer<Byte>
+
+@When[os == "Windows"]
 foreign func GetClientRect(hwnd: CPointer<Byte>, rect: CPointer<WindowsRect>): Int32
 
 @When[os == "Windows"]
@@ -493,6 +499,65 @@ func windowsPumpThreadEntry(param: CPointer<Byte>): UInt32 {
     0
 }
 
+/** ASCII 字符串转以 0 结尾的字节数组（供 GetProcAddress 使用）。 */
+@When[os == "Windows"]
+func winAsciiCString(text: String): Array<Byte> {
+    let out = Array<Byte>(text.size + 1, repeat: 0)
+    for (i in 0..text.size) {
+        out[i] = text[i]
+    }
+    out
+}
+
+/**
+ * 深色标题栏：DWM 沉浸式深色（属性 20，旧版 Win10 回退 19）+ Win11 标题栏/文字/边框配色（35/36/34）。
+ * 低版本系统不支持时会返回错误码但不影响窗口；dwmapi 动态加载避免硬依赖。
+ */
+@When[os == "Windows"]
+func winApplyDarkTitleBar(hwnd: CPointer<Byte>): Unit {
+    unsafe {
+        let libName = winUtf16("dwmapi.dll")
+        let lh = acquireArrayRawData<UInt16>(libName)
+        let mod = LoadLibraryW(lh.pointer)
+        releaseArrayRawData(lh)
+        if (mod.isNull()) { return }
+        let procName = winAsciiCString("DwmSetWindowAttribute")
+        let ph = acquireArrayRawData<Byte>(procName)
+        let addr = GetProcAddress(mod, ph.pointer)
+        releaseArrayRawData(ph)
+        if (addr.isNull()) { return }
+        let setAttr = CFunc<(CPointer<Byte>, UInt32, CPointer<Byte>, UInt32) -> Int32>(addr)
+        let one = Array<Byte>(4, repeat: 0)
+        one[0] = 1u8
+        let oh = acquireArrayRawData<Byte>(one)
+        let _ = setAttr(hwnd, 20u32, oh.pointer, 4u32)
+        let _ = setAttr(hwnd, 19u32, oh.pointer, 4u32)
+        releaseArrayRawData(oh)
+        // COLORREF 为 0x00BBGGRR 小端字节序：标题栏底 RGB(15,20,31)，标题文字 RGB(235,240,247)，边框 RGB(61,74,94)
+        let cap = Array<Byte>(4, repeat: 0)
+        cap[0] = 15u8
+        cap[1] = 20u8
+        cap[2] = 31u8
+        let ch = acquireArrayRawData<Byte>(cap)
+        let _ = setAttr(hwnd, 35u32, ch.pointer, 4u32)
+        releaseArrayRawData(ch)
+        let txt = Array<Byte>(4, repeat: 0)
+        txt[0] = 235u8
+        txt[1] = 240u8
+        txt[2] = 247u8
+        let th = acquireArrayRawData<Byte>(txt)
+        let _ = setAttr(hwnd, 36u32, th.pointer, 4u32)
+        releaseArrayRawData(th)
+        let brd = Array<Byte>(4, repeat: 0)
+        brd[0] = 61u8
+        brd[1] = 74u8
+        brd[2] = 94u8
+        let bh = acquireArrayRawData<Byte>(brd)
+        let _ = setAttr(hwnd, 34u32, bh.pointer, 4u32)
+        releaseArrayRawData(bh)
+    }
+}
+
 // ---- 驱动实现 ----
 
 @When[os == "Windows"]
@@ -591,6 +656,9 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
             return
         }
         this.hwnd = hwndPtr
+        if (this.options.darkTitleBar) {
+            winApplyDarkTitleBar(hwndPtr)
+        }
         unsafe {
             ShowWindow(hwndPtr, WIN_SW_SHOW)
             UpdateWindow(hwndPtr)

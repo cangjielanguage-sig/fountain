@@ -48,7 +48,8 @@ main(args: Array<String>): Int64 {
     let dark = showcaseDarkRequested(args)
     let title = if (dark) { "Fountain GUI 控件总览（深色）" } else { "Fountain GUI 控件总览" }
     let driver = createPlatformDriver(options: NativeOptions(title: title, widthPx: width,
-        heightPx: height, fontFiles: [FontFile(family: "Sans", path: showcaseFontPath())]))
+        heightPx: height, fontFiles: [FontFile(family: "Sans", path: showcaseFontPath())],
+        darkTitleBar: dark))
     let model = ShowcaseModel()
     let theme = if (dark) { Theme.dark() } else { Theme.light() }
     let session = ViewSession({ => buildShowcase(model, Float64(width), Float64(height), dark: dark) }, driver,
