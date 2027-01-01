@@ -23,7 +23,7 @@ import std.collection.ArrayList
 import std.fs.*
 
 @When[os == "Windows"]
-import std.sync.{Mutex, AtomicInt64}
+import std.sync.{Mutex, AtomicBool, AtomicInt64}
 
 @When[os == "Windows"]
 import std.time.MonoTime
@@ -103,16 +103,13 @@ let WIN_WM_MOUSEWHEEL: UInt32 = 0x020A
 let WIN_WM_APP_WAKE: UInt32 = 0x8001
 
 @When[os == "Windows"]
+let WIN_WM_APP_STOP: UInt32 = 0x8002
+
+@When[os == "Windows"]
 let WIN_WS_OVERLAPPEDWINDOW: UInt32 = 0x00CF0000
 
 @When[os == "Windows"]
 let WIN_SW_SHOW: Int32 = 5
-
-@When[os == "Windows"]
-let WIN_PM_REMOVE: UInt32 = 1
-
-@When[os == "Windows"]
-let WIN_QS_ALLINPUT: UInt32 = 0x04FF
 
 @When[os == "Windows"]
 let WIN_SRCCOPY: UInt32 = 0x00CC0020
@@ -216,10 +213,6 @@ foreign func DestroyWindow(hwnd: CPointer<Byte>): Int32
 foreign func DefWindowProcW(hwnd: CPointer<Byte>, msg: UInt32, wParam: UIntNative, lParam: IntNative): IntNative
 
 @When[os == "Windows"]
-foreign func PeekMessageW(msg: CPointer<Byte>, hwnd: CPointer<Byte>, filterMin: UInt32, filterMax: UInt32,
-    remove: UInt32): Int32
-
-@When[os == "Windows"]
 foreign func TranslateMessage(msg: CPointer<Byte>): Int32
 
 @When[os == "Windows"]
@@ -229,8 +222,20 @@ foreign func DispatchMessageW(msg: CPointer<Byte>): IntNative
 foreign func PostMessageW(hwnd: CPointer<Byte>, msg: UInt32, wParam: UIntNative, lParam: IntNative): Int32
 
 @When[os == "Windows"]
-foreign func MsgWaitForMultipleObjects(count: UInt32, handles: CPointer<Byte>, waitAll: Int32, timeoutMs: UInt32,
-    wakeMask: UInt32): UInt32
+foreign func GetMessageW(msg: CPointer<Byte>, hwnd: CPointer<Byte>, filterMin: UInt32, filterMax: UInt32): Int32
+
+@When[os == "Windows"]
+foreign func PostQuitMessage(exitCode: Int32): Unit
+
+@When[os == "Windows"]
+foreign func CreateThread(attrs: CPointer<Byte>, stackSize: UIntNative,
+    start: CFunc<(CPointer<Byte>) -> UInt32>, param: CPointer<Byte>, flags: UInt32, tid: CPointer<UInt32>): CPointer<Byte>
+
+@When[os == "Windows"]
+foreign func WaitForSingleObject(handle: CPointer<Byte>, timeoutMs: UInt32): UInt32
+
+@When[os == "Windows"]
+foreign func CloseHandle(handle: CPointer<Byte>): Int32
 
 @When[os == "Windows"]
 foreign func GetClientRect(hwnd: CPointer<Byte>, rect: CPointer<WindowsRect>): Int32
@@ -425,6 +430,12 @@ class WindowsDriverRegistry {
         }
     }
 
+    static func currentDriver(): ?NativePlatformDriver {
+        synchronized(lock) {
+            active
+        }
+    }
+
     static func onMessage(hwnd: CPointer<Byte>, msg: UInt32, wParam: UIntNative, lParam: IntNative): IntNative {
         var handled: ?IntNative = None
         synchronized(lock) {
@@ -467,6 +478,21 @@ func winUtf16(text: String): Array<UInt16> {
     out.toArray()
 }
 
+/**
+ * Win32 消息泵线程入口：仓颉采用 M:N 线程模型（仓颉线程会在 native 线程间迁移），
+ * 而窗口消息队列绑定到创建窗口的 native 线程。故窗口创建与消息循环放到专属 native 线程，
+ * 仓颉侧帧循环只通过加锁队列与之通信，避免线程迁移导致窗口收不到消息、无法激活/点击。
+ */
+@When[os == "Windows"]
+@C
+func windowsPumpThreadEntry(param: CPointer<Byte>): UInt32 {
+    match (WindowsDriverRegistry.currentDriver()) {
+        case Some(driver) => driver.runMessagePump()
+        case None => ()
+    }
+    0
+}
+
 // ---- 驱动实现 ----
 
 @When[os == "Windows"]
@@ -478,13 +504,16 @@ func createNativePlatformDriver(options: NativeOptions): PlatformDriver {
 public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & PlatformIme & PlatformAccessibility {
     let accessibilityMem = AccessibilityMemory()
     let options: NativeOptions
-    let hwnd: CPointer<Byte>
-    let hInstance: CPointer<Byte>
-    let className: Array<UInt16>
+    var hwnd: CPointer<Byte> = CPointer<Byte>()
+    var hInstance: CPointer<Byte> = CPointer<Byte>()
+    var className: Array<UInt16> = []
     let lock: Mutex = Mutex()
     let queued = ArrayList<PlatformEvent>()
     let origin: MonoTime = MonoTime.now()
     var currentMetrics: WindowMetrics
+    let windowReady = AtomicBool(false)
+    var initError: String = ""
+    var pumpThread: CPointer<Byte> = CPointer<Byte>()
     var disposed: Bool = false
     var painted: Int64 = 0
     var imeRect: Option<Rect> = None
@@ -499,7 +528,6 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         let inst = unsafe { GetModuleHandleW(CPointer<UInt16>()) }
         let seq = winClassCounter.fetchAdd(1)
         let cls = winUtf16("FViewWnd_${seq}")
-        let title16 = winUtf16(options.title)
         var wc = WindowsWndClassExW()
         wc.hInstance = inst
         unsafe {
@@ -511,36 +539,78 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
                 throw UiException(InvalidArgument, "RegisterClassExW 失败")
             }
         }
+        this.hInstance = inst
+        this.className = cls
+        this.currentMetrics = WindowMetrics(widthPx: options.widthPx, heightPx: options.heightPx)
+        WindowsDriverRegistry.setActive(this)
+        let start: CFunc<(CPointer<Byte>) -> UInt32> = windowsPumpThreadEntry
+        let th = unsafe {
+            CreateThread(CPointer<Byte>(), 0, start, CPointer<Byte>(), 0, CPointer<UInt32>())
+        }
+        if (th.isNull()) {
+            WindowsDriverRegistry.setActive(None)
+            throw UiException(InvalidArgument, "CreateThread 失败")
+        }
+        this.pumpThread = th
+        var waited = 0
+        while (!this.windowReady.load() && waited < 5000) {
+            sleep(Duration.millisecond)
+            waited += 1
+        }
+        if (this.initError != "") {
+            throw UiException(InvalidArgument, this.initError)
+        }
+        if (!this.windowReady.load()) {
+            throw UiException(InvalidArgument, "创建窗口超时")
+        }
+    }
+
+    /** 在专属 native 线程上创建窗口并运行 Win32 消息循环（收到 WIN_WM_APP_STOP 后 WM_QUIT 退出）。 */
+    public func runMessagePump(): Unit {
+        let title16 = winUtf16(this.options.title)
         var rect = WindowsRect()
         rect.left = 0
         rect.top = 0
-        rect.right = Int32(options.widthPx)
-        rect.bottom = Int32(options.heightPx)
+        rect.right = Int32(this.options.widthPx)
+        rect.bottom = Int32(this.options.heightPx)
         unsafe { AdjustWindowRect(inout rect, WIN_WS_OVERLAPPEDWINDOW, 0) }
         let outerW = rect.right - rect.left
         let outerH = rect.bottom - rect.top
         var hwndPtr = CPointer<Byte>()
         unsafe {
-            let ch = acquireArrayRawData<UInt16>(cls)
+            let ch = acquireArrayRawData<UInt16>(this.className)
             let th = acquireArrayRawData<UInt16>(title16)
             hwndPtr = CreateWindowExW(0, ch.pointer, th.pointer, WIN_WS_OVERLAPPEDWINDOW, 0, 0, outerW,
-                outerH, CPointer<Byte>(), CPointer<Byte>(), inst, CPointer<Byte>())
+                outerH, CPointer<Byte>(), CPointer<Byte>(), this.hInstance, CPointer<Byte>())
             releaseArrayRawData(th)
             releaseArrayRawData(ch)
         }
         if (hwndPtr.isNull()) {
-            throw UiException(InvalidArgument, "CreateWindowExW 失败")
+            this.initError = "CreateWindowExW 失败"
+            this.windowReady.store(true)
+            return
         }
         this.hwnd = hwndPtr
-        this.hInstance = inst
-        this.className = cls
-        this.currentMetrics = WindowMetrics(widthPx: options.widthPx, heightPx: options.heightPx)
-        WindowsDriverRegistry.setActive(this)
         unsafe {
             ShowWindow(hwndPtr, WIN_SW_SHOW)
             UpdateWindow(hwndPtr)
         }
         this.refreshMetrics(false)
+        this.windowReady.store(true)
+        unsafe {
+            let msgBuf = LibC.malloc<Byte>(count: 48)
+            if (!msgBuf.isNull()) {
+                while (GetMessageW(msgBuf, CPointer<Byte>(), 0, 0) > 0) {
+                    TranslateMessage(msgBuf)
+                    DispatchMessageW(msgBuf)
+                }
+                LibC.free<Byte>(msgBuf)
+            }
+        }
+        if (!this.hwnd.isNull()) {
+            unsafe { DestroyWindow(this.hwnd) }
+            this.hwnd = CPointer<Byte>()
+        }
     }
 
     public static func isAvailable(): Bool {
@@ -751,7 +821,10 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     }
 
     func handleMessage(msg: UInt32, wParam: UIntNative, lParam: IntNative): ?IntNative {
-        if (msg == WIN_WM_CLOSE) {
+        if (msg == WIN_WM_APP_STOP) {
+            unsafe { PostQuitMessage(0) }
+            Some(0)
+        } else if (msg == WIN_WM_CLOSE) {
             this.pushQueue(PlatformEvent.closeRequested())
             Some(0)
         } else if (msg == WIN_WM_DESTROY) {
@@ -862,37 +935,22 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         }
     }
 
-    func drainMessages(): Unit {
-        unsafe {
-            let msgBuf = LibC.malloc<Byte>(count: 48)
-            if (!msgBuf.isNull()) {
-                while (PeekMessageW(msgBuf, CPointer<Byte>(), 0, 0, WIN_PM_REMOVE) != 0) {
-                    TranslateMessage(msgBuf)
-                    DispatchMessageW(msgBuf)
-                }
-                LibC.free<Byte>(msgBuf)
-            }
-        }
-    }
-
     public func pollEvents(timeoutMs: Int64): Array<PlatformEvent> {
         if (this.disposed) {
             return []
         }
-        this.drainMessages()
+        // 消息泵已在专属 native 线程运行并把事件写入 this.queued；这里只取队列，无事件时按上限等待。
         var out = this.drainQueue()
         if (out.size > 0 || timeoutMs <= 0) {
             return out
         }
-        let wait = if (timeoutMs > Int64(UInt32.Max)) { UInt32.Max } else { UInt32(timeoutMs) }
-        unsafe { MsgWaitForMultipleObjects(0, CPointer<Byte>(), 0, wait, WIN_QS_ALLINPUT) }
-        this.drainMessages()
+        sleep(timeoutMs * Duration.millisecond)
         out = this.drainQueue()
         out
     }
 
     public func present(frame: PresentFrame): Unit {
-        if (this.disposed) {
+        if (this.disposed || this.hwnd.isNull()) {
             return
         }
         let w = Int32(frame.widthPx)
@@ -925,7 +983,7 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     }
 
     public func wakeup(): Unit {
-        if (this.disposed) {
+        if (this.disposed || this.hwnd.isNull()) {
             return
         }
         unsafe { PostMessageW(this.hwnd, WIN_WM_APP_WAKE, 0, 0) }
@@ -949,11 +1007,22 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         }
         this.disposed = true
         WindowsDriverRegistry.setActive(None)
-        unsafe {
-            DestroyWindow(this.hwnd)
-            let ch = acquireArrayRawData<UInt16>(this.className)
-            UnregisterClassW(ch.pointer, this.hInstance)
-            releaseArrayRawData(ch)
+        if (!this.pumpThread.isNull()) {
+            if (!this.hwnd.isNull()) {
+                unsafe { PostMessageW(this.hwnd, WIN_WM_APP_STOP, 0, 0) }
+            }
+            unsafe {
+                let _ = WaitForSingleObject(this.pumpThread, 3000)
+                CloseHandle(this.pumpThread)
+            }
+            this.pumpThread = CPointer<Byte>()
+        }
+        if (!this.hInstance.isNull() && this.className.size > 0) {
+            unsafe {
+                let ch = acquireArrayRawData<UInt16>(this.className)
+                UnregisterClassW(ch.pointer, this.hInstance)
+                releaseArrayRawData(ch)
+            }
         }
     }
 }

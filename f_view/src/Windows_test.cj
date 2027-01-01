@@ -119,16 +119,20 @@ public class WindowsTest {
         driver.pollEvents(0)
         @Assert(driver.postPointer(true, 12, 34))
         @Assert(driver.postPointer(false, 12, 34))
-        let events = driver.pollEvents(0)
+        // 消息由专属 native 线程泵送，需有限等待事件入队
         var sawDown = false
         var sawUp = false
-        for (ev in events) {
-            if (ev.kind.toString() == "PointerDown" && ev.xPx == 12.0 && ev.yPx == 34.0) {
-                sawDown = true
+        for (_ in 0..80) {
+            sleep(Duration.millisecond * 5)
+            for (ev in driver.pollEvents(0)) {
+                if (ev.kind.toString() == "PointerDown" && ev.xPx == 12.0 && ev.yPx == 34.0) {
+                    sawDown = true
+                }
+                if (ev.kind.toString() == "PointerUp" && ev.xPx == 12.0 && ev.yPx == 34.0) {
+                    sawUp = true
+                }
             }
-            if (ev.kind.toString() == "PointerUp" && ev.xPx == 12.0 && ev.yPx == 34.0) {
-                sawUp = true
-            }
+            if (sawDown && sawUp) { break }
         }
         @Assert(sawDown && sawUp)
         driver.prepareText(TextEngine())
@@ -198,7 +202,12 @@ public class WindowsTest {
         @Assert(found)
         @Assert(driver.postPointer(true, Int64(cx), Int64(cy)))
         @Assert(driver.postPointer(false, Int64(cx), Int64(cy)))
-        session.frame()
+        // 泵线程异步投递点击消息，有限等待点击回调生效
+        for (_ in 0..80) {
+            sleep(Duration.millisecond * 5)
+            session.frame()
+            if (clicks[0] == 1) { break }
+        }
         @Assert(clicks[0] == 1)
         @Assert(session.stats().presentedFrames >= 2)
         session.dispose()
