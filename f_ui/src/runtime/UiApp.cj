@@ -732,7 +732,7 @@ public class UiApp {
             case Listener => this.listenerMeasure(node, c)
             case Canvas => this.canvasMeasure(node, c, spec)
             case Fragment => this.stackMeasure(node, c)
-            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView | List | TableView =>
+            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView | List | TableView | Dialog | Menu | Tooltip =>
                 this.controlMeasure(node, c, node.kind.toString())
         }
     }
@@ -1082,7 +1082,7 @@ public class UiApp {
             case Text => this.measureNode(node, c)
             case Button => this.measureNode(node, c)
             case Fragment => this.arrangeStack(node, c)
-            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView | List | TableView =>
+            case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView | List | TableView | Dialog | Menu | Tooltip =>
                 this.measureNode(node, c)
         }
     }
@@ -1238,6 +1238,25 @@ public class UiApp {
             if (spec.widthVp.isNone()) { w = if (c.maxWidth < 1e8) { c.maxWidth } else { 240.0 * dpr } }
             if (spec.heightVp.isNone()) { h = if (c.maxHeight < 1e8) { c.maxHeight } else { 160.0 * dpr } }
         }
+        if (kind == "Dialog" || kind == "Menu") {
+            let ctl = this.controlOf(node)
+            if (!ctl.isOpen) { return Size2(0.0, 0.0) }
+            if (kind == "Dialog") {
+                if (spec.widthVp.isNone()) { w = min(320.0 * dpr, if (c.maxWidth < 1e8) { c.maxWidth } else { 320.0 * dpr }) }
+                if (spec.heightVp.isNone()) { h = 140.0 * dpr }
+            } else {
+                if (spec.widthVp.isNone()) { w = 180.0 * dpr }
+                if (spec.heightVp.isNone()) { h = Float64(max(1, ctl.itemKeys.size)) * 28.0 * dpr }
+            }
+            return Size2(c.constrainWidth(w), c.constrainHeight(h))
+        }
+        if (kind == "Tooltip") {
+            let ctl = this.controlOf(node)
+            if (!ctl.isOpen) { return Size2(0.0, 0.0) }
+            if (spec.widthVp.isNone()) { w = min(220.0 * dpr, if (c.maxWidth < 1e8) { c.maxWidth } else { 220.0 * dpr }) }
+            if (spec.heightVp.isNone()) { h = 28.0 * dpr }
+            return Size2(c.constrainWidth(w), c.constrainHeight(h))
+        }
         if (kind == "List" || kind == "TableView") {
             if (spec.widthVp.isNone()) { w = if (c.maxWidth < 1e8) { c.maxWidth } else { 260.0 * dpr } }
             if (spec.heightVp.isNone()) { h = if (c.maxHeight < 1e8) { c.maxHeight } else { 160.0 * dpr } }
@@ -1366,6 +1385,30 @@ public class UiApp {
                     }
                 }
                 shown += 1
+            }
+        } else if (kind == "Dialog") {
+            if (ctl.isOpen) {
+                canvas.fillRoundedRect(rect, 8.0 * dpr, Brush.solid(colors.surface))
+                canvas.strokePath(roundedRect(ax, ay, rect.width, rect.height, 8.0 * dpr), Brush.solid(colors.border), width: dpr)
+                this.paintLabel(canvas, node, node.widget.text, ax + 12.0 * dpr, ay + 10.0 * dpr, colors.text,
+                    maxW: Some(max(0.0, rect.width - 24.0 * dpr)))
+                this.paintLabel(canvas, node, ctl.placeholder, ax + 12.0 * dpr, ay + 38.0 * dpr, colors.textMuted,
+                    maxW: Some(max(0.0, rect.width - 24.0 * dpr)))
+            }
+        } else if (kind == "Menu") {
+            if (ctl.isOpen) {
+                let rh = 28.0 * dpr
+                canvas.fillRoundedRect(rect, 6.0 * dpr, Brush.solid(colors.surface))
+                for (i in 0..ctl.itemKeys.size) {
+                    this.paintLabel(canvas, node, ctl.itemTitles[i], ax + 10.0 * dpr, ay + Float64(i) * rh + 5.0 * dpr,
+                        colors.text, maxW: Some(max(0.0, rect.width - 20.0 * dpr)))
+                }
+            }
+        } else if (kind == "Tooltip") {
+            if (ctl.isOpen) {
+                canvas.fillRoundedRect(rect, 4.0 * dpr, Brush.solid(colors.text))
+                this.paintLabel(canvas, node, node.widget.text, ax + 8.0 * dpr, ay + 5.0 * dpr, colors.background,
+                    maxW: Some(max(0.0, rect.width - 16.0 * dpr)))
             }
         } else if (kind == "Image") {
             match (ctl.image) {
@@ -1608,6 +1651,15 @@ public class UiApp {
                                         match (ctl.onSelectString) { case Some(cb) => cb(row.key); case None => () }
                                     }
                                 }
+                            } else if (k == "Dialog") {
+                                match (ctl.onDismiss) { case Some(cb) => cb(); case None => () }
+                            } else if (k == "Menu") {
+                                let b = this.absBoxRec(hit, 0.0, 0.0)
+                                let idx = Int64((py - b.y) / max(1.0, 28.0 * this.env.dpr))
+                                if (idx >= 0 && idx < ctl.itemKeys.size) {
+                                    match (ctl.onSelectString) { case Some(cb) => cb(ctl.itemKeys[idx]); case None => () }
+                                }
+                                match (ctl.onDismiss) { case Some(cb) => cb(); case None => () }
                             } else if (k == "List" || k == "TableView") {
                                 let b = this.absBoxRec(hit, 0.0, 0.0)
                                 let rowH = 28.0 * this.env.dpr
@@ -1695,6 +1747,13 @@ public class UiApp {
                         match (ctl.onToggleString) { case Some(cb) => cb(rows[idx].key); case None => () }
                     }
                 }
+                return true
+            }
+            return false
+        }
+        if (kind == "Dialog" || kind == "Menu") {
+            if (ev.key == "Escape" || ev.key == "Enter") {
+                match (ctl.onDismiss) { case Some(cb) => cb(); case None => () }
                 return true
             }
             return false
@@ -1918,7 +1977,7 @@ public class UiApp {
         if (kname == "TextField" || kname == "TextArea" || kname == "Checkbox" || kname == "Switch" ||
             kname == "Slider" || kname == "Image" || kname == "Tabs" || kname == "Accordion" ||
             kname == "BladeView" || kname == "Tree" || kname == "ScrollView" || kname == "List" ||
-            kname == "TableView") {
+            kname == "TableView" || kname == "Dialog" || kname == "Menu" || kname == "Tooltip") {
             this.paintInputControl(canvas, node, ax, ay, rect, res)
         }
         // custom canvas draw
@@ -2264,7 +2323,8 @@ public class UiApp {
                         let tk = target.kind.toString()
                         if (tk == "TextField" || tk == "TextArea" || tk == "Checkbox" || tk == "Switch" ||
                             tk == "Slider" || tk == "Tabs" || tk == "Accordion" || tk == "BladeView" || tk == "Tree" ||
-                            tk == "ScrollView" || tk == "List" || tk == "TableView") {
+                            tk == "ScrollView" || tk == "List" || tk == "TableView" || tk == "Dialog" ||
+                            tk == "Menu") {
                             if (this.handleControlKey(target, ev)) {
                                 this.needsPaint = true
                                 return
@@ -2308,7 +2368,8 @@ public class UiApp {
         let fk = node.kind.toString()
         if ((fk == "Button" || fk == "TextField" || fk == "TextArea" || fk == "Checkbox" || fk == "Switch" ||
             fk == "Slider" || fk == "Tabs" || fk == "Accordion" || fk == "BladeView" || fk == "Tree" ||
-            fk == "ScrollView" || fk == "List" || fk == "TableView") && node.widget.enabled) {
+            fk == "ScrollView" || fk == "List" || fk == "TableView" || fk == "Dialog" || fk == "Menu") &&
+            node.widget.enabled) {
             out.add(node)
         }
         for (c in node.children) {
@@ -2510,6 +2571,9 @@ public class UiApp {
             case Tree => "tree"
             case List => "list"
             case TableView => "table"
+            case Dialog => "dialog"
+            case Menu => "menu"
+            case Tooltip => "tooltip"
             case _ => "group"
         }
         var label = if (node.kind.toString() == "Text" || node.kind.toString() == "Button") { node.widget.text } else { "" }

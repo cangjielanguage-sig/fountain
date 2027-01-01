@@ -230,3 +230,32 @@ public class ListTableTest {
         @Assert(roles == 2)
     }
 }
+
+@Test
+public class OverlayBasicTest {
+    @TestCase
+    public func dialogAndMenuCallbacks(): Unit {
+        let dismissed = [0]
+        let picked = [""]
+        let app = UiApp({ =>
+            Column([
+                Dialog(true, "Title", message: "Msg", onClose: { => dismissed[0] += 1 },
+                    modifier: Modifier.empty().size(Vp(300.0), Vp(120.0))),
+                Menu(true, [MenuItem("m1", "One"), MenuItem("m2", "Two")],
+                    onSelect: { k: String => picked[0] = k }, onClose: { => dismissed[0] += 1 },
+                    modifier: Modifier.empty().size(Vp(160.0), Vp(56.0)))
+            ])
+        }, options: UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 400.0, viewportHeightVp: 300.0))
+        app.frame()
+        // Menu y starts at 120; second row center 120 + 28 + 14 = 162
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 20.0, 162.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 20.0, 162.0))
+        app.frame()
+        @Assert(picked[0] == "m2")
+        // Dialog click
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 20.0, 20.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 20.0, 20.0))
+        app.frame()
+        @Assert(dismissed[0] >= 2)
+    }
+}

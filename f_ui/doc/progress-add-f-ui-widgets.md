@@ -34,3 +34,7 @@
 ## 2027-01-01 继续（List/TableView 初版）
 
 - 新增 `ListItem`/`List`/`TableView` 工厂与 `Control.cells`；UiApp 接入虚拟可见行绘制、选择点击、上下/PageUp/PageDown、list/table 语义；`ListTableTest` 通过，`f_ui` 全量 49/49 通过。
+
+## 2027-01-01 继续（浮层初版）
+
+- 新增 `Dialog`/`MenuItem`/`Menu`/`Tooltip` 工厂、`Control.isOpen`/`onDismiss`；UiApp 接入受控测量/绘制/点击/Esc-Enter 关闭与语义；`OverlayBasicTest` 通过，`f_ui` 全量 50/50 通过。当前为内联受控绘制，独立 overlay 层/模态遮罩/焦点陷阱待后续。

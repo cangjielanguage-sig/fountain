@@ -135,3 +135,30 @@ public func Tree(nodes: Array<TreeNode>, expandedKeys!: Array<String> = [], sele
         control: Some(Control(itemKeys: keys, itemTitles: titles, itemContents: contents, itemParents: parents,
             expandedKeys: expandedKeys, selectedKey: selectedKey, onToggleString: onToggle, onSelectString: onSelect)))
 }
+
+public func Dialog(open: Bool, title: String, message!: String = "",
+    onClose!: Option<() -> Unit> = None, modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
+    Widget(WidgetKind.Dialog, key: key, modifier: modifier, text: title,
+        control: Some(Control(label: title, placeholder: message, isOpen: open, onDismiss: onClose)))
+}
+
+public class MenuItem {
+    public let key: String
+    public let label: String
+    public init(key: String, label: String) { this.key = key; this.label = label }
+}
+
+public func Menu(open: Bool, items: Array<MenuItem>, onSelect!: Option<(String) -> Unit> = None,
+    onClose!: Option<() -> Unit> = None, modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
+    let keys = items.map { it: MenuItem => it.key }
+    let labels = items.map { it: MenuItem => it.label }
+    Widget(WidgetKind.Menu, key: key, modifier: modifier,
+        control: Some(Control(itemKeys: keys, itemTitles: labels, isOpen: open, onSelectString: onSelect,
+            onDismiss: onClose)))
+}
+
+public func Tooltip(show: Bool, message: String, modifier!: Modifier = Modifier.empty(),
+    key!: String = ""): Widget {
+    Widget(WidgetKind.Tooltip, key: key, modifier: modifier, text: message,
+        control: Some(Control(label: message, isOpen: show)))
+}

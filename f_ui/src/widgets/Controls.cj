@@ -53,6 +53,8 @@ public class Control {
     public let onChangeKeys: Option<(Array<String>) -> Unit>
     public let scrollController: Option<ScrollController>
     public let cells: Array<Array<String>>
+    public let isOpen: Bool
+    public let onDismiss: Option<() -> Unit>
 
     public init(multiline!: Bool = false, value!: String = "", checked!: Bool = false, valueFloat!: Float64 = 0.0,
         minValue!: Float64 = 0.0, maxValue!: Float64 = 1.0, step!: Float64 = 0.0, placeholder!: String = "",
@@ -65,7 +67,8 @@ public class Control {
         autoCollapseCountThreshold!: Int64 = 0, image!: Option<Bitmap> = None, imageFit!: String = "contain",
         onSelectString!: Option<(String) -> Unit> = None, onToggleString!: Option<(String) -> Unit> = None,
         onChangeKeys!: Option<(Array<String>) -> Unit> = None,
-        scrollController!: Option<ScrollController> = None, cells!: Array<Array<String>> = []) {
+        scrollController!: Option<ScrollController> = None, cells!: Array<Array<String>> = [],
+        isOpen!: Bool = false, onDismiss!: Option<() -> Unit> = None) {
         this.multiline = multiline
         this.value = value
         this.checked = checked
@@ -97,6 +100,8 @@ public class Control {
         this.onChangeKeys = onChangeKeys
         this.scrollController = scrollController
         this.cells = cells
+        this.isOpen = isOpen
+        this.onDismiss = onDismiss
     }
 }
 

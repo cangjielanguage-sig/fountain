@@ -49,6 +49,9 @@ public enum WidgetKind {
     | ScrollView
     | List
     | TableView
+    | Dialog
+    | Menu
+    | Tooltip
 
     public func toString(): String {
         match (this) {
@@ -77,6 +80,9 @@ public enum WidgetKind {
             case ScrollView => "ScrollView"
             case List => "List"
             case TableView => "TableView"
+            case Dialog => "Dialog"
+            case Menu => "Menu"
+            case Tooltip => "Tooltip"
         }
     }
 }
