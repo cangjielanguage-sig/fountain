@@ -18,3 +18,11 @@
 
 - Windows 本机 cjcj：`f_view` 9/9（AtspiBridge 以 `env == "gnu"` 条件排除）；WSL 复跑 13/13。
 - 未验证：真实桌面会话下 orca/accerciser 等 AT-SPI 客户端联调、对无障碍总线实际注册表（at-spi2-registryd）的完整 `Embed` 流程验收仍留给用户实机确认。
+
+## HarmonyOS（aarch64-linux-ohos）sysroot 接入复验（2027-01-01）
+
+- sysroot：DevEco Studio 5.0.0.71（HarmonyOS NEXT API 12）自带 `sdk/default/openharmony/native/sysroot`（WSL 软链 `/home/running/ohos-sysroot`），含 `usr/lib/aarch64-linux-ohos/{Scrt1.o,crt1.o,crti.o,crtn.o,libc.so,libm.a,libdl.a,libnative_window.so,libnative_buffer.so,...}`（107 个文件）。
+- `cjpm.toml`：`f_base`、`f_font`、`f_gfx`、`f_ui`、`f_view_core` 与 `f_view`（新增 ohos 目标）的 `[target.aarch64-linux-ohos]` 使用 `-B/-L "${CANGJIE_OHOS_SYSROOT}/usr/lib/aarch64-linux-ohos" --sysroot "${CANGJIE_OHOS_SYSROOT}"`；`f_view` 增加 `link-option = "-lnative_window -lnative_buffer"`（解析 `OH_NativeWindow_*`/`OH_NativeBuffer_*`）。`-B` 解决自带 `ld.lld` 不搜索 `-L` 中裸名 crt 的问题（无需在构建目录放软链）。
+- 环境变量：`CANGJIE_OHOS_SYSROOT=/home/running/ohos-sysroot`、`DEVECO_OH_NATIVE_HOME=/mnt/d/Applications/Huawei/DevEco Studio/sdk/default/openharmony/native`、`DEVECO_CANGJIE_HOME=/home/running/cangjie-nightly/1.3.0-alpha.20270101001009/ohos-sdk/cangjie`（后两者供 `charset4cj` 依赖自身配置），并设 `CANGJIE_STDX_*` 指向 `ohos-stdx/linux_ohos_aarch64_cjnative/{static,dynamic}/stdx`。
+- 实测（WSL，nightly `1.3.0-alpha.20270101001009`）：`cjpm build --target aarch64-linux-ohos` 成功，产出全部 GUI 模块 `.so`（`f_gfx`/`f_font`/`f_ui`/`f_view_core`/`f_view` 与 `charset4cj`，`file` 为 ARM aarch64 shared object）；`cjpm test --target aarch64-linux-ohos --no-run` 成功，生成 `target/aarch64-linux-ohos/release/unittest_bin/f_view@fountain`（aarch64 PIE，interpreter `/lib/ld-musl-aarch64.so.1`）。
+- 未验证：HarmonyOS 设备/PC 实机运行与真机 UI 验收。

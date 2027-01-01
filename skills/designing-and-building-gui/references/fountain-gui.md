@@ -118,7 +118,7 @@
 - 平台区分：仓颉条件编译 `@When[...]`（Linux `os=="Linux" && env=="gnu"`、Windows `os=="Windows"`、Android `Linux && android`、Harmony `Linux && ohos`、macOS `os=="macOS"`、iOS `os=="iOS" && fview_watchos=="0"`、watchOS `fview_watchos=="1"`；`src/cfg.toml` 默认 `fview_watchos="0"`，watchOS 用 `--cfg "fview_watchos = 1"`）。cjpm 实验性 source-sets 带 `organization` 时存在 common cjo 路径与自定义 feature 命名缺陷（最小复现 `study/cjpm-source-set-org-repro`），因此采用普通单包 + `@When`。
 - 薄层边界：优先 `foreign func`/`@C struct`；仅 macOS/iOS/watchOS 保留 Objective-C/Swift 极薄垫片（`shim/*.m`、`WatchHost.swift`），只做窗口/位图/事件/剪贴板桥接，不放布局或事件归一化逻辑。
 - 工具链：cjcj 0.0.9（WSL `/home/running/cjcj-0.0.9/{android,ohos,wasm,stdx-wasm}`；Windows `D:\docs\work\cangjie\cjcj-0.0.9\{windows-x64\cangjie,stdx-windows-x64}`，需 UCRT `libwinpthread-1.dll`；既有 Windows SDK 缺 `libgdi32.a`）。Android/OHOS 另需官方 nightly SDK/STDX（`1.3.0-alpha.20270101001009`）与 Android NDK r27d。
-- 验证矩阵口径：Linux 与 Windows 必须实机 `cjpm test`（含真实窗口冒烟、基准与平台服务）；Android 在 WSL 用 nightly SDK/STDX/NDK 完成 `cjpm build` 与 `cjpm test --no-run`；wasm 原生内存宿主 `cjpm test` + cjcj `wasm32-js` 编译，浏览器验收由用户执行；Apple 仅代码+测试用例（目标机编译）；HarmonyOS 已写代码/用例，编译需 OHOS sysroot（当前 `ld.lld` 缺 `crtn.o`/`libc`，不得声称通过）。
+- 验证矩阵口径：Linux 与 Windows 必须实机 `cjpm test`（含真实窗口冒烟、基准与平台服务）；Android 在 WSL 用 nightly SDK/STDX/NDK 完成 `cjpm build` 与 `cjpm test --no-run`；wasm 原生内存宿主 `cjpm test` + cjcj `wasm32-js` 编译，浏览器验收由用户执行；Apple 仅代码+测试用例（目标机编译）；HarmonyOS 在 nightly OHOS SDK/STDX + DevEco Native sysroot 下 `cjpm build` 与 `cjpm test --no-run` 通过（见「HarmonyOS 交叉构建与 Native sysroot」节），实机运行未验证。
 - 平台服务：`PlatformClipboard`/`PlatformIme` 可选接口，`ViewSession` 通过 `driver as PlatformClipboard/PlatformIme` 探测注入 `UiOptions`，`PlatformInfo` 同步能力位。Linux 实现 X11 CLIPBOARD 选择协议（`CLIPBOARD`/`UTF8_STRING`/`TARGETS`、SelectionRequest 应答、ConvertSelection/Notify 读取、SelectionClear 失效）且 `supportsIme=false`；Windows 使用 `FountainClipboard` 自定义格式与 `WM_IME_*` + imm32（`-limm32`）；wasm 经 `WasmHost` 剪贴板与 `WasmEventCodec.ime*`；Android/Harmony 进程内缓存与 IME 记录；macOS/iOS 经垫片 NSPasteboard/UIPasteboard；watchOS 能力位 false。
 - 性能预算（`-O2`）：Windows/Linux `present` 400×300 ≤3ms、`pollEvents(0)`×1000 ≤10ms、端到端点击帧 ≤16ms；平台层只做拷贝/路径与事件泵。
 - 交互与模态验收（`f_ui` 细化）：鼠标点击/拖选文本、`WheelEvent` 滚动与滚动条、10k List 滚动帧（6ms 预算）；Dialog 打开时全视口遮罩、背景指针拦截、Tab 焦点陷阱、关闭归还焦点、Esc 关闭；Menu 上下键高亮/Enter 选择/外部点击关闭；断言用语义边界/`resolvedStyleOf`/像素与状态计数，不依赖易碎坐标。
@@ -152,7 +152,7 @@
 - 样式：`borderRadiusEachPercent`/`borderRadiusElliptical`（CSS 半径 clamp）与四角逐角过渡；`StyleSheet.parse` + `modifierFor(tag,id,classes,flags)`（选择器/伪类/`--var`/`!important`/常用属性）；`LayoutDirection.Rtl` 镜像 Row/Column/Stack 与文本对齐。
 - 动画：`AnimatedColor`/`AnimatedTransform`/`AnimatedSize`、`Animated(..., spring: Some(SpringSpec))`、`ui-animated-frame-16ms` 基准；`@Widget` 宏（`fountain::f_ui.macros`）。
 - 文本/平台：`Modifier.verticalText()` + `WritingMode.Vertical`；GSUB 连字、简化 Bidi；`PlatformAccessibility` 接口与 `ViewSession` 语义同步（各平台驱动内存实现）；`GpuCommandEncoder` 批次编码。
-- 边界：无 `@media`/`calc()` 等完整 CSS；Bidi/竖排/GSUB 为简化子集；GPU 编码仅保守四边形批次，CPU 仍为唯一光栅后端；无障碍为内存记录接口未接原生 API；HarmonyOS 仍缺 sysroot 未编译。
+- 边界：无 `@media`/`calc()` 等完整 CSS；Bidi/竖排/GSUB 为简化子集；GPU 编码仅保守四边形批次，CPU 仍为唯一光栅后端；无障碍为内存记录接口未接原生 API；HarmonyOS 交叉编译与测试编译已通过（需 DevEco Native sysroot，见平台节），实机未验证。
 
 ### 原生补齐（add-gui-native-completion）
 
@@ -182,3 +182,9 @@
 - GPU（`f_gfx`）：Linux 用 EGL/GLES3，Windows 同 `EglGlesRenderer` 为 WGL/OpenGL（`backendName()=="opengl-wgl"`，隐藏窗口 + FBO + GLSL 130，路径 `@When[os=="Windows"]`）；其余目标返回 `degraded` 的 CPU 批次渲染。无 Vulkan/Metal/D3D。
 - 无障碍（`f_view` Linux）：`AtspiBridge` 经 libdbus-1 动态绑定导出 `org.a11y.atspi.Accessible`/`Component`/`Properties` 对象与 `Announcement` 信号，`pump()` 需在事件循环中定期调用（`NativePlatformDriver.pollEvents` 已接入）；无总线时仍保留 X11 属性桥。
 - wasm（`f_view_wasm`）：运行时 `cspHint`/`describeEnvironment`/`explainClipboardError` 给出 CSP（需要 `wasm-unsafe-eval`）、安全上下文与剪贴板失败的可读提示；`csp_blocked.html`/`csp_ok.html` 为自动检查页。
+
+### HarmonyOS 交叉构建与 Native sysroot（2027-01-01）
+
+- HarmonyOS sysroot 不在仓颉 ohos SDK 内，而来自 HarmonyOS/OpenHarmony Native SDK（DevEco Studio 的 `sdk/default/openharmony/native/sysroot` 或 OpenHarmony SDK 的 `native/sysroot`），含 `usr/lib/aarch64-linux-ohos/{Scrt1.o,crti.o,crtn.o,libc.so,libm.a,libdl.a,libnative_window.so,libnative_buffer.so}`。
+- 构建环境：`CANGJIE_OHOS_SYSROOT=<sysroot>`、`DEVECO_OH_NATIVE_HOME=<native 目录>`、`DEVECO_CANGJIE_HOME=<ohos cangjie sdk>`（后两者供 `charset4cj` 依赖配置）；模块 `cjpm.toml` 的 `[target.aarch64-linux-ohos]` 写 `-B/-L "${CANGJIE_OHOS_SYSROOT}/usr/lib/aarch64-linux-ohos" --sysroot "${CANGJIE_OHOS_SYSROOT}"`——`-B` 必需，否则自带 `ld.lld` 不通过 `-L` 查找裸名 `Scrt1.o/crti.o/crtn.o`；`f_view` 另加 `link-option = "-lnative_window -lnative_buffer"`。
+- 实测（WSL，nightly `1.3.0-alpha.20270101001009` + DevEco 5.0.0.71 API 12 sysroot）：`cjpm build --target aarch64-linux-ohos` 与 `cjpm test --target aarch64-linux-ohos --no-run` 均通过（产物 aarch64 ELF，interpreter `/lib/ld-musl-aarch64.so.1`）；实机运行未验证。

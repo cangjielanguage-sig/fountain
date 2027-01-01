@@ -1,5 +1,12 @@
 # designing-and-building-gui 版本历史
 
+## v1.10.1（2027-01-01）
+
+### HarmonyOS aarch64 交叉构建接入 DevEco Native sysroot
+
+- 各 GUI 模块 `cjpm.toml` 的 `[target.aarch64-linux-ohos]` 增加 `-B/-L "${CANGJIE_OHOS_SYSROOT}/usr/lib/aarch64-linux-ohos" --sysroot "${CANGJIE_OHOS_SYSROOT}"`；`f_view` 新增 ohos 目标并链 `-lnative_window -lnative_buffer`。
+- 环境变量 `CANGJIE_OHOS_SYSROOT`、`DEVECO_OH_NATIVE_HOME`、`DEVECO_CANGJIE_HOME`；WSL 实测 `cjpm build --target aarch64-linux-ohos` 与 `cjpm test --target aarch64-linux-ohos --no-run` 通过（aarch64 ELF）；设备运行未验证。
+
 ## v1.10.0（2027-01-01）
 
 ### 规格边界与平台后端：CSS 补齐、GPOS/UAX#9、Windows WGL、Linux AT-SPI、wasm CSP

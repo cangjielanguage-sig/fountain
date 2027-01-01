@@ -29,7 +29,7 @@ Toolchains follow the cjcj v0.0.9 release page (details in `doc/toolchain-0.0.9.
 | Linux X11 | develop + `cjpm test` (real window) + benchmarks | — | — |
 | Windows Win32 | — | develop + `cjpm test` (real window) + benchmarks | — |
 | Android | develop + tests + cjcj `linux-x64-android` compile | — | device/emulator run |
-| HarmonyOS | develop + tests + cjcj `linux-x64-ohos` compile | — | device run |
+| HarmonyOS | develop + tests + `cjpm build`/`cjpm test --no-run` (nightly OHOS SDK/STDX + DevEco Native sysroot) | — | device run |
 | wasm (`f_view_wasm`) | develop + in-memory host `cjpm test` + cjcj `linux-x64-wasm` (`wasm32-js` + `stdx-0.0.9-wasm`) compile | — | browser acceptance |
 | macOS / iOS / watchOS | — | — | source + tests only; build/run on target machines |
 
@@ -40,7 +40,7 @@ Development order: Linux → Windows → Android → HarmonyOS → macOS → iOS
 - Linux (X11) and Windows (Win32): implemented, real-window tests and benchmarks pass (WSL 13/13, Windows 9/9; see `doc/progress-add-f-view.md` and `doc/verify-add-gui-native-completion.md`).
 - wasm (`f_view_wasm`): native tests 5/5 pass; cjcj `wasm32-js` build succeeds on WSL.
 - Android: compiled with official nightly SDK `1.3.0-alpha.20270101001009` + STDX `android-aarch64` + NDK r27d: `cjpm build --target aarch64-linux-android` and `cjpm test --target aarch64-linux-android --no-run` both exit 0 (see `doc/toolchain-nightly-android.md`); device run is left to the user.
-- HarmonyOS: source and tests written; compilation still blocked by missing official OHOS SDK/STDX/sysroot.
+- HarmonyOS: with the official nightly OHOS SDK/STDX (`/home/running/cangjie-nightly/1.3.0-alpha.20270101001009/{ohos-sdk,ohos-stdx}`) and the OpenHarmony Native sysroot bundled with DevEco Studio (`D:\Applications\Huawei\DevEco Studio\sdk\default\openharmony\native\sysroot`), both `cjpm build --target aarch64-linux-ohos` and `cjpm test --target aarch64-linux-ohos --no-run` succeed (aarch64 ELF, interpreter `/lib/ld-musl-aarch64.so.1`); export `CANGJIE_OHOS_SYSROOT`, `DEVECO_OH_NATIVE_HOME` and `DEVECO_CANGJIE_HOME`; the `aarch64-linux-ohos` target uses `-B/-L <sysroot>/usr/lib/aarch64-linux-ohos --sysroot`, and `f_view` additionally links `-lnative_window -lnative_buffer`; device run is left to the user.
 - Apple targets: macOS/iOS/watchOS drivers, `shim/MacosAppKit.m`, `shim/IosUIKit.m`, `shim/WatchHost.swift` and `Apple_test.cj` are in place (source + tests only; build/run on target machines).
 - Progress and blockers: `doc/progress-add-f-view.md`.
 
@@ -54,7 +54,7 @@ Drivers implement `PlatformClipboard` (`readBytes`/`writeBytes`) and `PlatformIm
 | Linux X11 | X11 CLIPBOARD selection protocol (`CLIPBOARD`/`UTF8_STRING`/`TARGETS`, SelectionRequest response, ConvertSelection/Notify read, SelectionClear invalidation, in-process fast path) | Not implemented (`supportsIme=false`, characters via KeyEvent `text`) | WSL real window: two-driver cross-window clipboard roundtrip + TextField e2e |
 | Windows Win32 | `FountainClipboard` custom format via `OpenClipboard`/`GlobalAlloc`/`SetClipboardData`/`GetClipboardData` | `WM_IME_*` + imm32 `ImmGetCompositionStringW` (links `-limm32`) | Local cjcj 0.0.9: real clipboard roundtrip, TextField e2e, IME capability/mapping |
 | Android | In-process cache + `PlatformIme` cursor record (`supportsClipboard/Ime=true`; host can extend via JNI bridge) | same | WSL nightly SDK/NDK: `cjpm build` and `cjpm test --no-run` pass; device run left to user |
-| HarmonyOS | In-process cache + `PlatformIme` cursor record (host NAPI bridge extension point) | same | Source + tests written; not compiled (missing official OHOS SDK/STDX) |
+| HarmonyOS | In-process cache + `PlatformIme` cursor record (host NAPI bridge extension point) | same | `cjpm build`/`cjpm test --no-run` pass (OHOS SDK/STDX + Native sysroot); device run left to the user |
 | macOS / iOS | Thin shim `fv_macos_clipboard_*`/`fv_ios_clipboard_*` over NSPasteboard/UIPasteboard (custom type) | `PlatformIme` records cursor rect | Source + tests only (build on target machines) |
 | watchOS | Services not implemented, `supportsClipboard=false` | `supportsIme=false` | Source + tests only |
 
@@ -66,14 +66,28 @@ Test counts: Linux 13/13, Windows 9/9 (including service and accessibility cases
 - Linux (WSL Ubuntu-24.04): `source /mnt/d/docs/work/cangjie/cangjie.sh && export CJPM_CONFIG=/mnt/d/docs/work/cangjie/repository && cd f_view && cjpm test` -> 13/13 (real window on `DISPLAY=:0` + X11 clipboard protocol + X11 accessibility properties + AT-SPI bridge; run under `dbus-run-session -- cjpm test`).
 - Windows (host, cjcj 0.0.9 with `CANGJIE_HOME`/`PATH` pointing to `D:\docs\work\cangjie\cjcj-0.0.9\windows-x64\cangjie` and `CANGJIE_STDX_*` to `stdx-windows-x64`): `cd f_view; cjpm test` -> 9/9 (including `NotifyWinEvent` accessibility).
 - Android (WSL nightly SDK/STDX + NDK r27d, see `doc/toolchain-nightly-android.md`): `cjpm build --target aarch64-linux-android` and `cjpm test --target aarch64-linux-android --no-run`.
-- HarmonyOS (WSL nightly OHOS SDK/STDX): `cjpm build --target aarch64-linux-ohos` compiles but fails at link (missing OHOS sysroot `crtn.o`/libc).
+- HarmonyOS (WSL nightly OHOS SDK/STDX + DevEco Studio Native sysroot):
+  ```bash
+  ln -sfn "/mnt/d/Applications/Huawei/DevEco Studio/sdk/default/openharmony/native/sysroot" /home/running/ohos-sysroot
+  source /home/running/cangjie-nightly/1.3.0-alpha.20270101001009/ohos-sdk/cangjie/envsetup.sh
+  N=/home/running/cangjie-nightly/1.3.0-alpha.20270101001009
+  export CANGJIE_STDX_STATIC_PATH=$N/ohos-stdx/linux_ohos_aarch64_cjnative/static/stdx
+  export CANGJIE_STDX_DYNAMIC_PATH=$N/ohos-stdx/linux_ohos_aarch64_cjnative/dynamic/stdx
+  export CANGJIE_OHOS_SYSROOT=/home/running/ohos-sysroot
+  export DEVECO_OH_NATIVE_HOME="/mnt/d/Applications/Huawei/DevEco Studio/sdk/default/openharmony/native"
+  export DEVECO_CANGJIE_HOME=$N/ohos-sdk/cangjie
+  cd f_view
+  cjpm build --target aarch64-linux-ohos
+  cjpm test --target aarch64-linux-ohos --no-run
+  ```
+  All modules use `-B/-L "${CANGJIE_OHOS_SYSROOT}/usr/lib/aarch64-linux-ohos" --sysroot "${CANGJIE_OHOS_SYSROOT}"` under `[target.aarch64-linux-ohos]`; `-B` is required because the bundled `ld.lld` does not search `-L` for bare `Scrt1.o/crti.o/crtn.o`. The `charset4cj` dependency reads `DEVECO_OH_NATIVE_HOME`/`DEVECO_CANGJIE_HOME` from its own manifest.
 - wasm (`f_view_wasm`, WSL cjcj 0.0.9): `source /home/running/cjcj-0.0.9/wasm/cangjie/envsetup.sh`, `CANGJIE_STDX_STATIC_PATH=/home/running/cjcj-0.0.9/stdx-wasm/wasm32_js_cjnative/static/stdx`, `cd f_view_wasm && cjpm build --target wasm32-js` -> `target/wasm32-js/release/f_view_wasm@fountain/f_view_wasm@fountain.wasm`.
 - Apple (macOS/iOS/watchOS): shims `shim/*.m`/`WatchHost.swift` and `Platform{MacOS,IOS,WatchOS}.cj` are source + tests only (build on target machines; watchOS uses `--cfg "fview_watchos = 1"`).
 
 ## Limitations
 
 - Linux has no XIM IME; X11 clipboard handles UTF8_STRING/TARGETS only (non-UTF-8 text is transcoded by the app via `charset4cj`).
-- HarmonyOS compilation awaits an OHOS sysroot; Android/wasm/Apple runtime acceptance is left to the user on target devices/browsers.
+- HarmonyOS cross-compilation and test compilation pass; on-device runs and Android/wasm/Apple runtime acceptance are left to the user.
 - Accessibility bridge: Linux writes `_FOUNTAIN_A11Y_TREE` / `_FOUNTAIN_A11Y_ANNOUNCE` X11 properties and best-effort connects an AT-SPI D-Bus bridge exporting objects and announcement signals (see below); Windows calls `NotifyWinEvent` (`EVENT_OBJECT_REORDER` / `EVENT_OBJECT_NAMECHANGE`); Apple shims call NSAccessibility/UIAccessibility (not compiled on target machines); Android/Harmony stay memory-recorded; `supportsNativeAnnounce()` reports whether a native bridge is wired.
 
 
