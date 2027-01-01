@@ -153,59 +153,74 @@ public class GlyphRasterizer {
         }
         let bmp = Bitmap(width, height)
         let coverage = Array<Float64>(width, repeat: 0.0)
+        // 纵向子扫描线超采样：每像素行取 SUB 条采样线求平均，避免细横画（<1px，落在两行采样线之间）整段丢失
+        let SUB: Int64 = 8
+        let invSub = 1.0 / Float64(SUB)
         for (ry in 0..height) {
             for (p in 0..width) { coverage[p] = 0.0 }
-            let cy = Float64(originY + ry) + 0.5
-            let crossings = ArrayList<Crossing>()
+            let bandTop = Float64(originY + ry)
+            let bandBottom = bandTop + 1.0
+            // 先筛出与本行带相交的边，再对各子采样线求交点
+            let rowEdges = ArrayList<Edge>()
             for (e in edges) {
-                // 半开区间避免共享顶点重复计数
-                if (e.y0 <= cy && cy < e.y1) {
-                    let x = e.x0 + (cy - e.y0) * (e.x1 - e.x0) / (e.y1 - e.y0)
-                    crossings.add(Crossing(x - Float64(originX), 1))
-                } else if (e.y1 <= cy && cy < e.y0) {
-                    let x = e.x0 + (cy - e.y0) * (e.x1 - e.x0) / (e.y1 - e.y0)
-                    crossings.add(Crossing(x - Float64(originX), -1))
-                }
+                let lo = minF(e.y0, e.y1)
+                let hi = maxF(e.y0, e.y1)
+                if (lo < bandBottom && hi > bandTop) { rowEdges.add(e) }
             }
-            if (crossings.size == 0) { continue }
-            // 按 x 升序插入排序
-            for (i in 1..crossings.size) {
-                var j = i
-                while (j > 0 && crossings[j - 1].x > crossings[j].x) {
-                    let tmp = crossings[j - 1]
-                    crossings[j - 1] = crossings[j]
-                    crossings[j] = tmp
-                    j -= 1
-                }
-            }
-            var winding = 0
-            var ci = 0
-            while (ci + 1 < crossings.size) {
-                winding += crossings[ci].dir
-                if (winding != 0) {
-                    let xa = crossings[ci].x
-                    let xb = crossings[ci + 1].x
-                    if (xb > xa) {
-                        var p = Int64(floor(xa))
-                        if (p < 0) { p = 0 }
-                        let endP = minInt(width, Int64(ceil(xb)))
-                        while (p < endP) {
-                            let lo = maxF(xa, Float64(p))
-                            let hi = minF(xb, Float64(p + 1))
-                            if (hi > lo) {
-                                coverage[p] += hi - lo
-                            }
-                            p += 1
-                        }
+            if (rowEdges.size == 0) { continue }
+            for (sy in 0..SUB) {
+                let cy = bandTop + (Float64(sy) + 0.5) * invSub
+                let crossings = ArrayList<Crossing>()
+                for (e in rowEdges) {
+                    // 半开区间避免共享顶点重复计数
+                    if (e.y0 <= cy && cy < e.y1) {
+                        let x = e.x0 + (cy - e.y0) * (e.x1 - e.x0) / (e.y1 - e.y0)
+                        crossings.add(Crossing(x - Float64(originX), 1))
+                    } else if (e.y1 <= cy && cy < e.y0) {
+                        let x = e.x0 + (cy - e.y0) * (e.x1 - e.x0) / (e.y1 - e.y0)
+                        crossings.add(Crossing(x - Float64(originX), -1))
                     }
                 }
-                ci += 1
+                if (crossings.size == 0) { continue }
+                // 按 x 升序插入排序
+                for (i in 1..crossings.size) {
+                    var j = i
+                    while (j > 0 && crossings[j - 1].x > crossings[j].x) {
+                        let tmp = crossings[j - 1]
+                        crossings[j - 1] = crossings[j]
+                        crossings[j] = tmp
+                        j -= 1
+                    }
+                }
+                var winding = 0
+                var ci = 0
+                while (ci + 1 < crossings.size) {
+                    winding += crossings[ci].dir
+                    if (winding != 0) {
+                        let xa = crossings[ci].x
+                        let xb = crossings[ci + 1].x
+                        if (xb > xa) {
+                            var p = Int64(floor(xa))
+                            if (p < 0) { p = 0 }
+                            let endP = minInt(width, Int64(ceil(xb)))
+                            while (p < endP) {
+                                let lo = maxF(xa, Float64(p))
+                                let hi = minF(xb, Float64(p + 1))
+                                if (hi > lo) {
+                                    coverage[p] += hi - lo
+                                }
+                                p += 1
+                            }
+                        }
+                    }
+                    ci += 1
+                }
             }
             let rowBase = ry * width * 4
             for (p in 0..width) {
-                let c = coverage[p]
+                let c = coverage[p] * invSub
                 if (c <= 0.0) { continue }
-                let alpha = quantize(c)
+                let alpha = quantize(if (c > 1.0) { 1.0 } else { c })
                 if (alpha == 0) { continue }
                 let idx = rowBase + p * 4
                 bmp.pixels[idx] = 255

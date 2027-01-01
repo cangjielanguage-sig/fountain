@@ -120,7 +120,7 @@ let shaped = BasicShaper().shape("Hi", TextStyle("My Sans", 16.0), registry)
 
 ## 字形栅格化、缓存与文本行（`glyph`）
 
-- **栅格化**：`GlyphRasterizer.rasterize(font, glyphId, sizePx) -> Option<Bitmap>`。字号量化到 1/4 像素步长（`quantizeSizePx`）；轮廓缩放到像素空间并翻转 y 轴；二次贝塞尔按平坦度约 0.2px 自适应扁平化；扫描线解析覆盖率、非零环绕（保留孔洞）；位图宽高为轮廓包围盒向上取整，alpha 为覆盖率、RGB 置 255。空字形/无轮廓返回 `None`；非正字号抛 `InvalidArgument`；单字形位图超过 4M 像素抛 `SizeLimit`。
+- **栅格化**：`GlyphRasterizer.rasterize(font, glyphId, sizePx) -> Option<Bitmap>`。字号量化到 1/4 像素步长（`quantizeSizePx`）；轮廓缩放到像素空间并翻转 y 轴；二次贝塞尔按平坦度约 0.2px 自适应扁平化；每像素行取 8 条纵向子采样线求平均（避免 <1px 的细横画恰好落在两行采样线之间而整段丢失，如 14px 下的「框」）、非零环绕（保留孔洞）；位图宽高为轮廓包围盒向上取整，alpha 为覆盖率、RGB 置 255。空字形/无轮廓返回 `None`；非正字号抛 `InvalidArgument`；单字形位图超过 4M 像素抛 `SizeLimit`。
 - **缓存**：`GlyphCache(maxBytes)` 复用 `f_gfx.raster.ContentCache`，键为 `"fontId:glyphId:sizeQ"`；超出字节上限淘汰旧条目，单条超限时不缓存但仍返回位图；暴露 `hits()` / `misses()` / `usedBytes()` / `rasterizedCount` / `clear()`。默认上限取 `FontLimits.maxGlyphCacheBytes`（8 MiB）。
 - **文本行组装**：`TextRunBuilder(registry, cache!, rasterizer!).build(layout, originX, originY, color) -> Array<TextRun>`（每行一个 `TextRun`，空行为空字形 run）：
   - 位图左上角 `x = round(originX + 行内累计前进量) + floor(bounds.x * scale)`，`y = round(originY + line.baselineY) + floor(-(bounds.y + bounds.height) * scale)`；`scale` 使用量化后的字号；`TextGlyph.advance` 为该字形前进量。

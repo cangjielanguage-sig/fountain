@@ -115,6 +115,26 @@ public class GlyphTest {
     }
 
     @TestCase
+    public func rasterizerKeepsThinHorizontalStrokeBetweenRows(): Unit {
+        // 细横画高度约 0.5px 且恰好落在相邻两行像素中心之间：单条中心采样线会整段漏画（如 14px 下的「框」）
+        let b = TtfFontBuilder()
+        b.addGlyph(TtfGlyph.blank())
+        b.addGlyph(TtfGlyph.single(squareContour(100.0, 64.0, 900.0, 100.0)))
+        b.advance(0, 1000).advance(1, 1000)
+        let font = TrueTypeFont.parse(b.build())
+        let raster = GlyphRasterizer()
+        let bmp = raster.rasterize(font, 1, 14.0).getOrThrow()
+        @Assert(bmp.height == 2)
+        var row0 = 0
+        var row1 = 0
+        for (x in 0..bmp.width) {
+            row0 += Int64(bmp.pixel(x, 0).alpha)
+            row1 += Int64(bmp.pixel(x, 1).alpha)
+        }
+        @Assert(row0 > 0 && row1 > 0)
+    }
+
+    @TestCase
     public func glyphCacheLimits(): Unit {
         let cache = GlyphCache(maxBytes: 800)
         let k1 = cache.key(1, 1, 64)
