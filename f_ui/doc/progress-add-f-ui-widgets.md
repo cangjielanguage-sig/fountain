@@ -38,3 +38,9 @@
 ## 2027-01-01 继续（浮层初版）
 
 - 新增 `Dialog`/`MenuItem`/`Menu`/`Tooltip` 工厂、`Control.isOpen`/`onDismiss`；UiApp 接入受控测量/绘制/点击/Esc-Enter 关闭与语义；`OverlayBasicTest` 通过，`f_ui` 全量 50/50 通过。当前为内联受控绘制，独立 overlay 层/模态遮罩/焦点陷阱待后续。
+
+## 2027-01-01 拖拽初版
+
+- 新增 `DragEvent`/`Draggable`/`DropTarget`（`widgets/DragDrop.cj`）与 `Control` 拖拽字段（payload、阈值 4vp、onDragStart/onDragEnd/accepts/onDrop）。
+- UiApp 接入：Down 记录候选、Move 超阈值开始拖拽（清除按压抑制点击）、经过可接受 DropTarget 悬停高亮、Up 放置并回调（onDrop 收到 DragEvent、onDragEnd(placed)）、Esc 取消；`Draggable`/`DropTarget` 单子布局与语义。
+- `DragDropTest` 覆盖阈值内不拖拽与超阈值放置；`f_ui` 全量 51/51 通过。未完成：拖拽浮层预览、模态层穿透限制、ScrollView/List 协同与拖拽基准。

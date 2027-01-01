@@ -259,3 +259,38 @@ public class OverlayBasicTest {
         @Assert(dismissed[0] >= 2)
     }
 }
+
+@Test
+public class DragDropTest {
+    @TestCase
+    public func draggableToDropTarget(): Unit {
+        let started = [0]
+        let placed = [false]
+        let dropped = [""]
+        let app = UiApp({ =>
+            Row([
+                Draggable("payload-a",
+                    Text("Drag", modifier: Modifier.empty().size(Vp(80.0), Vp(40.0))),
+                    onDragStart: { => started[0] += 1 },
+                    onDragEnd: { ok: Bool => placed[0] = ok },
+                    modifier: Modifier.empty().size(Vp(80.0), Vp(40.0))),
+                DropTarget(Text("Drop", modifier: Modifier.empty().size(Vp(100.0), Vp(50.0))),
+                    onDrop: { ev: DragEvent => dropped[0] = ev.payload },
+                    modifier: Modifier.empty().size(Vp(100.0), Vp(50.0)))
+            ])
+        }, options: UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 400.0, viewportHeightVp: 300.0))
+        app.frame()
+        // 按下后移动小于阈值不开始拖拽
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 20.0, 20.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Move, 21.0, 21.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 21.0, 21.0))
+        app.frame()
+        @Assert(started[0] == 0)
+        // 超过阈值拖到目标释放
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 20.0, 20.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Move, 120.0, 20.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 120.0, 20.0))
+        app.frame()
+        @Assert(started[0] == 1 && placed[0] && dropped[0] == "payload-a")
+    }
+}

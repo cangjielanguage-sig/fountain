@@ -52,6 +52,8 @@ public enum WidgetKind {
     | Dialog
     | Menu
     | Tooltip
+    | Draggable
+    | DropTarget
 
     public func toString(): String {
         match (this) {
@@ -83,6 +85,8 @@ public enum WidgetKind {
             case Dialog => "Dialog"
             case Menu => "Menu"
             case Tooltip => "Tooltip"
+            case Draggable => "Draggable"
+            case DropTarget => "DropTarget"
         }
     }
 }

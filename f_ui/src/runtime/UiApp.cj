@@ -103,6 +103,12 @@ public class UiApp {
     let pendingKeys = ArrayList<KeyEvent>()
     var focusedNodeId: Option<Int64> = None
     var pressedNodeId: Option<Int64> = None
+    var dragCandidateId: Option<Int64> = None
+    var draggingId: Option<Int64> = None
+    var dragStartX: Float64 = 0.0
+    var dragStartY: Float64 = 0.0
+    var dragHoverId: Option<Int64> = None
+    var dragConsumedClick: Bool = false
     let hoveredIds = ArrayList<Int64>()
     var disposed: Bool = false
     var diagnosticsEnabled: Bool
@@ -732,6 +738,7 @@ public class UiApp {
             case Listener => this.listenerMeasure(node, c)
             case Canvas => this.canvasMeasure(node, c, spec)
             case Fragment => this.stackMeasure(node, c)
+            case Draggable | DropTarget => this.singleChildMeasure(node, c)
             case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView | List | TableView | Dialog | Menu | Tooltip =>
                 this.controlMeasure(node, c, node.kind.toString())
         }
@@ -1082,6 +1089,7 @@ public class UiApp {
             case Text => this.measureNode(node, c)
             case Button => this.measureNode(node, c)
             case Fragment => this.arrangeStack(node, c)
+            case Draggable | DropTarget => this.arrangeListener(node, c)
             case TextField | TextArea | Checkbox | Switch | Slider | Image | Tabs | Accordion | BladeView | Tree | ScrollView | List | TableView | Dialog | Menu | Tooltip =>
                 this.measureNode(node, c)
         }
@@ -1855,6 +1863,130 @@ public class UiApp {
         true
     }
 
+
+    func dragNodeInPath(node: Node, kind: String): Option<Node> {
+        var cur: Option<Node> = Some(node)
+        while (true) {
+            match (cur) {
+                case Some(n) =>
+                    if (n.kind.toString() == kind && n.widget.enabled) { return Some(n) }
+                    cur = n.parent
+                case None => return None
+            }
+        }
+        return None
+    }
+
+    func beginDragCandidate(root: Node, px: Float64, py: Float64): Unit {
+        this.dragCandidateId = None
+        match (this.hitTestNode(root, 0.0, 0.0, px, py)) {
+            case Some(hit) =>
+                match (this.dragNodeInPath(hit, "Draggable")) {
+                    case Some(d) =>
+                        if (d.widget.control.isSome()) {
+                            let ctl = this.controlOf(d)
+                            if (ctl.payload != "" || true) {
+                                this.dragCandidateId = Some(d.id)
+                                this.dragStartX = px
+                                this.dragStartY = py
+                            }
+                        }
+                    case None => ()
+                }
+            case None => ()
+        }
+    }
+
+    func dropTargetAt(root: Node, px: Float64, py: Float64, payload: String): Option<Node> {
+        match (this.hitTestNode(root, 0.0, 0.0, px, py)) {
+            case Some(hit) =>
+                match (this.dragNodeInPath(hit, "DropTarget")) {
+                    case Some(t) =>
+                        let ctl = this.controlOf(t)
+                        let ok = match (ctl.dropAccepts) {
+                            case Some(f) => f(payload)
+                            case None => true
+                        }
+                        if (ok) { Some(t) } else { None }
+                    case None => None
+                }
+            case None => None
+        }
+    }
+
+    func updateDrag(root: Node, px: Float64, py: Float64): Bool {
+        if (this.draggingId.isNone()) {
+            match (this.dragCandidateId) {
+                case Some(cid) =>
+                    match (this.aliveNodes.get(cid)) {
+                        case Some(d) =>
+                            let ctl = this.controlOf(d)
+                            let dx = px - this.dragStartX
+                            let dy = py - this.dragStartY
+                            let dist = sqrt(dx * dx + dy * dy)
+                            if (dist >= max(0.0, ctl.dragThresholdVp) * this.env.dpr) {
+                                this.draggingId = Some(cid)
+                                this.pressedNodeId = None
+                                d.pressed = false
+                                match (ctl.onDragStart) { case Some(cb) => cb(); case None => () }
+                            }
+                        case None => ()
+                    }
+                case None => ()
+            }
+        }
+        if (this.draggingId.isSome()) {
+            match (this.draggingId) {
+                case Some(cid) =>
+                    match (this.aliveNodes.get(cid)) {
+                        case Some(d) =>
+                            let payload = this.controlOf(d).payload
+                            match (this.dropTargetAt(root, px, py, payload)) {
+                                case Some(t) => this.dragHoverId = Some(t.id)
+                                case None => this.dragHoverId = None
+                            }
+                        case None => ()
+                    }
+                case None => ()
+            }
+            return true
+        }
+        false
+    }
+
+    func endDrag(root: Node, px: Float64, py: Float64): Bool {
+        // Esc-less cancel not distinguishable here; treat as placed only if drop target accepts
+        if (this.draggingId.isNone()) {
+            this.dragCandidateId = None
+            this.dragHoverId = None
+            return false
+        }
+        let cid = this.draggingId.getOrThrow()
+        this.draggingId = None
+        this.dragCandidateId = None
+        this.dragHoverId = None
+        this.dragConsumedClick = true
+        match (this.aliveNodes.get(cid)) {
+            case Some(d) =>
+                let ctl = this.controlOf(d)
+                let payload = ctl.payload
+                var placed = false
+                match (this.dropTargetAt(root, px, py, payload)) {
+                    case Some(t) =>
+                        let tctl = this.controlOf(t)
+                        match (tctl.onDrop) {
+                            case Some(cb) => cb(DragEvent(payload, px / this.env.dpr, py / this.env.dpr, targetKey: t.widget.key))
+                            case None => ()
+                        }
+                        placed = true
+                    case None => ()
+                }
+                match (ctl.onDragEnd) { case Some(cb) => cb(placed); case None => () }
+            case None => ()
+        }
+        true
+    }
+
     func scrollOffsetOf(node: Node): Float64 {
         match (node.widget.control) {
             case Some(ctl) =>
@@ -1988,6 +2120,9 @@ public class UiApp {
                 case None => ()
             }
         }
+        if (kname == "DropTarget" && this.dragHoverId == Some(node.id)) {
+            canvas.strokePath(roundedRect(ax, ay, w, h, 4.0 * dpr), Brush.solid(node.theme.colors.primary), width: 2.0 * dpr)
+        }
         // children
         if (kname == "ScrollView") {
             canvas.pushClipRect(rect)
@@ -2101,12 +2236,17 @@ public class UiApp {
         match (ev.kind) {
             case Move | Enter =>
                 this.updateHover(root, px, py)
+                if (this.updateDrag(root, px, py)) {
+                    this.needsPaint = true
+                    return
+                }
                 this.dispatchPointerHandlers(ev, root, px, py, allowClick: false, pressedId: None)
             case Leave =>
                 this.clearHover()
                 this.dispatchPointerHandlers(ev, root, px, py, allowClick: false, pressedId: None)
             case Down =>
                 this.updateHover(root, px, py)
+                this.beginDragCandidate(root, px, py)
                 this.dispatchControlPointer(ev, root, px, py)
                 let hit = this.hitTestNode(root, 0.0, 0.0, px, py)
                 match (hit) {
@@ -2123,6 +2263,10 @@ public class UiApp {
                 }
                 this.dispatchPointerHandlers(ev, root, px, py, allowClick: false, pressedId: None)
             case Up =>
+                if (this.endDrag(root, px, py)) {
+                    this.needsPaint = true
+                    return
+                }
                 this.dispatchControlPointer(ev, root, px, py)
                 let hit = this.hitTestNode(root, 0.0, 0.0, px, py)
                 let pressedId = this.pressedNodeId
@@ -2311,6 +2455,22 @@ public class UiApp {
     }
 
     func handleKey(ev: KeyEvent): Unit {
+        if (ev.kind.toString() == "Down" && ev.key == "Escape" && this.draggingId.isSome()) {
+            match (this.draggingId) {
+                case Some(cid) =>
+                    match (this.aliveNodes.get(cid)) {
+                        case Some(d) =>
+                            match (this.controlOf(d).onDragEnd) { case Some(cb) => cb(false); case None => () }
+                        case None => ()
+                    }
+                case None => ()
+            }
+            this.draggingId = None
+            this.dragCandidateId = None
+            this.dragHoverId = None
+            this.needsPaint = true
+            return
+        }
         if (ev.kind.toString() == "Down" && ev.key == "Tab") {
             this.cycleFocus(ev.shift)
             return
