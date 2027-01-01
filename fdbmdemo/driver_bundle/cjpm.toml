@@ -4,7 +4,7 @@
   "postgres_driver" = {version = "0.1.0", output-type = "dynamic"}
 
 [package]
-  cjc-version = "1.2.0"
+  cjc-version = "1.3.0"
   name = "fdbmdemo_pg_driver_bundle"
   description = "postgres_driver 动态库构建壳"
   output-type = "dynamic"

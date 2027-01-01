@@ -1,0 +1,35 @@
+[dependencies]
+  "fountain::f_view_core" = {path = "../f_view_core"}
+  "fountain::f_ui" = {path = "../f_ui"}
+  "fountain::f_font" = {path = "../f_font"}
+  "fountain::f_gfx" = {path = "../f_gfx"}
+  "fountain::f_gui_showcase" = {path = "../f_gui_showcase"}
+
+[package]
+  cjc-version = "1.3.0"
+  name = "f_view_wasm"
+  organization = "fountain"
+  description = "wasm 平台驱动：WasmHost 宿主接口、Canvas 呈现与 DOM 事件桥（cjcj wasm32-js）"
+  version = "1.3.2036"
+  target-dir = ""
+  src-dir = ""
+  output-type = "dynamic"
+  compile-option = "--dy-std -O2"
+  override-compile-option = "--dy-std -O2"
+  link-option = ""
+  package-configuration = {}
+  category = ["UI", "Graphics"]
+  license = ["Apache-2.0"]
+  include = ["src", "js", "wasm_adapter", "doc"]
+  exclude = ["cjpm.toml.bak", "cjpm.lock", "target"]
+  authors = ["吴京润"]
+  repository = "https://gitcode.com/Cangjie-TPC/fountain/tree/master/f_view_wasm"
+
+[profile.build]
+  incremental = true
+
+[target.wasm32-js]
+  link-option = "--import-undefined"
+
+[target.wasm32-js.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_STATIC_PATH}"]

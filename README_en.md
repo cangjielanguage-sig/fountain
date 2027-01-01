@@ -16,6 +16,7 @@ Pick modules by scenario:
 | Service communication | `f_rpc`, `f_mq` / `fmq`, `f_jsonrpc`, `f_mcp`, `f_a2a`, `f_httpclient`, `f_redis` |
 | Storage & data | `f_store` (LSM-Tree), `f_io`, `f_cache`, `f_pool` / `f_dbpool` / `f_dbd` / `fdbm`, `f_hydra` (vector store), `f_bloom` |
 | Documents & formats | `f_xml`, `f_toml`, `f_svg`, `f_qwensvg`, `f_qrcode`, `f_chart`, `f_excel`, `f_zip`, `f_email` |
+| Graphics & UI | `f_gfx` (rendering kernel: 2D/3D raster, Liquid Glass, PNG), `f_font` (font parsing, shaping, line breaking, glyph rasterization), `f_ui` (declarative UI kernel: reactive, layout, theme/style with per-corner radii, glyph text selection, widgets, overlays/drag auto-scroll, `Animated` and animations, IME/clipboard services), `f_view_core` (platform-independent host core), `f_view` (native platform drivers: X11/Win32/Android/HarmonyOS/AppKit/UIKit/WatchKit, with a Linux AT-SPI D-Bus bridge and Windows `NotifyWinEvent`), `f_view_wasm` (wasm driver: WasmHost, Canvas presentation, DOM event bridge) |
 | Foundations | `f_base`, `f_collection`, `f_concurrent`, `f_util`, `f_log`, `f_config`, `f_jit`, `f_rule`, `f_llm` |
 
 ### Quick start in 30 seconds
@@ -517,6 +518,48 @@ Extension contract for server monitoring: probe agents (`ProbeAgent`), alarm mes
 depends only on this module to build a dynamic library, without RPC, mail or TUI dependencies.
 
 **See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_probe/README_en.md>
+
+### `fountain::f_gfx`
+
+Rendering kernel of the GUI library: geometry and paths, 2D/3D primitives and meshes, copy-on-write draw scenes, a pure-Cangjie CPU rasterizer (dirty-rect incremental rendering and content cache), Liquid Glass primitives (CPU frosted subset and degradation contract), a 3D pipeline and PNG codec. Pure Cangjie, no C/C++, currently standard library only.
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_gfx/README_en.md>
+
+### `fountain::f_font`
+
+Font and text kernel: parses TrueType (`glyf`, `cmap` 4/12, `hmtx`, `kern`) from in-memory bytes, font registry with fallback chains, basic horizontal shaping (replaceable `TextShaper`), greedy line breaking with simplified CJK kinsoku, analytic-coverage glyph rasterization with a byte-bounded cache, and assembly into `f_gfx` `TextRun` / `TextGlyph`. Pure Cangjie, depends only on the standard library and `f_gfx`, no filesystem access.
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_font/README_en.md>
+
+### `fountain::f_font`
+
+Font and text kernel: parses TrueType (`glyf`, `cmap` 4/12, `hmtx`, `kern`) from in-memory bytes, font registry with fallback chains, basic horizontal shaping (replaceable `TextShaper`), greedy line breaking with simplified CJK kinsoku, analytic-coverage glyph rasterization with a byte-bounded cache, and assembly into `f_gfx` `TextRun` / `TextGlyph`. Pure Cangjie, depends only on the standard library and `f_gfx`, no filesystem access.
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_font/README_en.md>
+
+### `fountain::f_ui`
+
+Declarative UI kernel: fine-grained reactivity (`Signal` / `Computed` / `Effect` / `Scope`), bindings, constraints and Flex/Stack/Grid layout, theme tokens and CSS-level Modifier styling (arbitrary colors/fonts, per-side box model, gradients/background images/clipping/text align and ellipsis, state styles), immutable widget descriptions with a retained reconciler, input controls (TextField/TextArea/Checkbox/Switch/Slider), image/scroll/collection widgets (Image/ScrollView/List/TableView), navigation (Tabs/Tree/Accordion/BladeView), overlays (Dialog/Menu/Tooltip) and drag-and-drop (Draggable/DropTarget), node transition animations and `Animated` interpolation with on-demand frame scheduling (`reduceMotion`), per-corner radii, transform-aware hit testing, drag auto-scroll, glyph-accurate text selection, Tooltip hover detection, IME and clipboard services (`charset4cj` charsets), event dispatch/hit testing/focus, semantics export and `UiStats` diagnostics; `UiApp` renders `f_gfx` draw scenes and bitmaps headlessly. Depends on `f_gfx`, `f_font` and `charset4cj`, with no platform I/O.
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_ui/README_en.md>
+
+### `fountain::f_view_core`
+
+Platform-independent view core: `PlatformDriver` seam (metrics, event polling, text preparation, present, wakeup, clock), platform event normalization and pointer-move coalescing queue, `ViewSession` frame loop (events -> `UiApp` -> on-demand render -> throttled present) and `FakePlatformDriver` test double. Native `f_view` and `f_view_wasm` implement the same driver contract; no filesystem access, no threading assumption, wasm-compilable std subset.
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_view_core/README_en.md>
+
+### `fountain::f_view`
+
+Platform layer: `PlatformDriver` implementations for seven native targets (Linux X11, Windows Win32, Android, HarmonyOS, macOS, iOS, watchOS) binding the `f_view_core` contract to real windows/surfaces and event sources, with optional clipboard and IME services (Linux X11 CLIPBOARD selection protocol, Windows clipboard + `WM_IME_*`, Android/HarmonyOS bridge caches, Apple NSPasteboard/UIPasteboard shims, watchOS capability downgrade). Platform selection uses conditional compilation `@When[...]` (regular single package `fountain::f_view`).
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_view/README_en.md>
+
+### `fountain::f_view_wasm`
+
+wasm target as a standalone module: `WasmPlatformDriver` implements the `f_view_core` driver contract plus clipboard/IME services; host capabilities are injected via `WasmHost` (`MemoryWasmHost` test double / JS glue Canvas `putImageData`, DOM events, IME composition); `WasmEventCodec`/`WasmEventCoalescer`/`WasmHandlerRegistry` provide the event bridge.
+
+**See details:**<https://atomgit.com/Cangjie-TPC/fountain/blob/master/f_view_wasm/README_en.md>
 
 ### `fountain::f_tui`
 Unix terminal backend: POSIX `termios` raw mode, terminal size, key decoding, ANSI differential

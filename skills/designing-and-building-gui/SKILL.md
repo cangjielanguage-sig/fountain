@@ -1,6 +1,6 @@
 ---
 name: designing-and-building-gui
-description: Use when 用户要设计、开发、评审或改造图形界面（网页、应用、仪表盘、小程序等 UI）——提到页面、组件、落地页、后台、设计稿、Figma、截图转代码、配色、字体、设计系统、响应式、交互状态、UX 文案、无障碍 / WCAG / 对比度、视觉验收，或抱怨界面不好看、像 AI 生成、移动端错乱时使用；需要从设计方向一路做到可运行代码、交接规范或审计报告时同样适用。
+description: Use when 用户要设计、开发、评审或改造图形界面（网页、应用、仪表盘、小程序等 UI）——提到页面、组件、落地页、后台、设计稿、Figma、截图转代码、配色、字体、设计系统、响应式、交互状态、UX 文案、无障碍 / WCAG / 对比度、视觉验收，或抱怨界面不好看、像 AI 生成、移动端错乱时使用；用 fountain 框架（仓颉）与 `f_gfx` 渲染内核设计与实现界面时同样适用；需要从设计方向一路做到可运行代码、交接规范或审计报告时同样适用。
 ---
 
 # designing-and-building-gui — GUI 设计到开发流程
@@ -22,6 +22,7 @@ description: Use when 用户要设计、开发、评审或改造图形界面（�
 - 给定 Figma JSON、设计稿或截图，要转成代码
 - 对现有界面做设计评审、无障碍审计、设计系统审计 / 扩展、UX 文案撰写或审查
 - 用户抱怨界面「难看」「像 AI 生成的」「移动端乱了」「无障碍不过」
+- 用 fountain 框架（仓颉 / `f_gfx`）设计与实现界面：性能第一优先、仓颉原生、液态玻璃（CPU 磨砂子集）与 headless 像素验收，先读 `references/fountain-gui.md`
 
 **不适用**：纯后端 / API / CLI（无界面）；纯数据探索画图（用 `data-visualization`）。微信小程序工程同时加载 `mini-program-development`（本技能管设计到开发流程，它管小程序工程规范与预览命令）。
 
@@ -79,6 +80,7 @@ description: Use when 用户要设计、开发、评审或改造图形界面（�
 | Figma JSON 导出 | 有 `parse_figma` / `generate_component` 工具时先解析再生成骨架，再手工对齐到项目组件；没有工具时按规范人工映射，不伪造工具调用 |
 | 截图 / 设计稿图片 | 有 `analyze_screenshot` 时先分析布局再生成骨架并人工核对；没有就提取布局、层级与颜色，用设计 token 重建 |
 | 无设计稿 | 必须先完成阶段 1–3 的设计系统与结构，再编码；不允许边写边想风格 |
+| fountain（仓颉）项目 | 先读 `references/fountain-gui.md`；用 `Canvas` / `DrawScene` / `CpuRasterizer` 表达界面，用 `f_font` 的 `TextEngine` 度量/断行/组装文本行，用 `f_ui` 的 `UiApp` + `Widget` 组织界面与布局（`Theme`/`Modifier`/`Signal`，断点与安全区、事件/焦点、语义树验收），用 `f_view_core` 的 `ViewSession` + `FakePlatformDriver` 验证事件到呈现的宿主循环，token 映射到主题与 `f_gfx` 参数，玻璃按 CPU 磨砂子集承诺并提供 `Off` / `opaqueFallback` 回退 |
 
 实现硬性要求：
 
@@ -116,6 +118,8 @@ description: Use when 用户要设计、开发、评审或改造图形界面（�
 - 控制台与网络无报错；修复后重跑截图确认
 
 没有浏览器自动化工具时退化为：起服务 curl 冒烟 + 静态检查 + 明确告知「未做浏览器实测」并给出待验证清单，不得假装已实测。
+
+fountain（仓颉 / `f_gfx`）项目没有浏览器：按 `references/fountain-gui.md` 用 headless 像素证据代替——各状态渲染为 `Bitmap` 并保存 PNG、断言关键像素与对比度、`RenderStats` 检查降级、`-O2` 单线程基准对照预算；同样如实标注未覆盖项。
 
 ### 阶段 7：交付
 
@@ -166,6 +170,7 @@ description: Use when 用户要设计、开发、评审或改造图形界面（�
 - `references/ux-copy.md` — CTA、错误、空态、确认弹窗、工具提示、加载与引导文案
 - `references/verification.md` — 浏览器实测：工具选择、视口矩阵、交互与证据留存
 - `references/data-display.md` — 图表选型、仪表盘布局与数据可访问性
+- `references/fountain-gui.md` — fountain 仓颉 GUI：`f_gfx` / `f_font` / `f_ui` / `f_view_core` / `f_view` / `f_view_wasm` 能力、性能/原生约束、声明式控件与布局/主题样式/事件焦点/语义树、控件清单与运行能力（输入/导航/集合/浮层/拖拽、CSS 级样式与每边盒模型、动画运行时与确定性时钟、IME/剪贴板服务与字符集）、断点与安全区验收矩阵、平台宿主接入（`PlatformDriver`/`ViewSession`/假平台、线程与薄层职责）、平台层 `f_view` 七端与 `f_view_wasm`（条件编译、cjcj 0.0.9、实机/交叉编译/仅代码边界、服务与模态验收）、液态玻璃磨砂子集与回退、文本度量/断行/CJK 禁则/缺失字形、headless 像素与基准验证、后续 `f_view` 接入
 - `assets/design-system.template.md` — 复制为 `<项目>/design-system/MASTER.md`
 - `assets/handoff-spec.template.md` — 交接规范模板
 - `assets/critique.template.md` — 设计评审报告模板
@@ -174,4 +179,4 @@ description: Use when 用户要设计、开发、评审或改造图形界面（�
 
 ---
 
-*Version 1.0.0 · 版本 1.0.0 · 变更记录见 `CHANGELOG.md` · 安装说明见 `INSTALL.md`*
+*Version 1.10.2 · 版本 1.10.2 · 变更记录见 `CHANGELOG.md` · 安装说明见 `INSTALL.md`*

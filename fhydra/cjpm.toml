@@ -8,7 +8,7 @@
   "fountain::f_mvc" = {path = "../f_mvc"}
 
 [package]
-  cjc-version = "1.2.0"
+  cjc-version = "1.3.0"
   compile-option = "--experimental --enable-local-mode --mock=off --dy-std"
   override-compile-option = "--dy-std"
   link-option = ""

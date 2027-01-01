@@ -68,6 +68,12 @@ f_qrcode
 f_qwensvg
 f_probe
 f_tui
+f_gfx
+f_font
+f_ui
+f_view_core
+f_view
+f_view_wasm
 fprobe
 .
 
