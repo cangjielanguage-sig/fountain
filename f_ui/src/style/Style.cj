@@ -22,6 +22,13 @@ import fountain::f_ui.layout.{Alignment, UiEnv}
 import fountain::f_ui.layout.*
 import fountain::f_ui.theme.*
 
+public enum TextAlign {
+    | Start
+    | Center
+    | End
+    public func toString(): String { match (this) { case Start => "Start"; case Center => "Center"; case End => "End" } }
+}
+
 public enum ModifierPhase {
     | Layout
     | Paint
@@ -53,6 +60,7 @@ public enum ModifierOpKind {
     | Gradient
     | BackgroundImage
     | Clip
+    | TextAlign
 
     public func toString(): String {
         match (this) {
@@ -72,6 +80,7 @@ public enum ModifierOpKind {
             case Gradient => "Gradient"
             case BackgroundImage => "BackgroundImage"
             case Clip => "Clip"
+            case TextAlign => "TextAlign"
         }
     }
 }
@@ -90,11 +99,12 @@ public class ModifierOp {
     public let letterSpacing: Float64
     public let gradientColors: Array<Color>
     public let image: Option<Bitmap>
+    public let textAlign: Option<TextAlign>
 
     public init(kind: ModifierOpKind, phase: ModifierPhase, vp1!: Float64 = 0.0, vp2!: Float64 = 0.0,
         color!: Option<Color> = None, align!: Option<Alignment> = None, text!: String = "",
         fontWeight!: Int64 = 0, fontItalic!: Bool = false, lineHeight!: Float64 = 0.0,
-        letterSpacing!: Float64 = 0.0, gradientColors!: Array<Color> = [], image!: Option<Bitmap> = None) {
+        letterSpacing!: Float64 = 0.0, gradientColors!: Array<Color> = [], image!: Option<Bitmap> = None, textAlign!: Option<TextAlign> = None) {
         this.kind = kind
         this.phase = phase
         this.vp1 = vp1
@@ -108,6 +118,7 @@ public class ModifierOp {
         this.letterSpacing = letterSpacing
         this.gradientColors = gradientColors
         this.image = image
+        this.textAlign = textAlign
     }
 }
 
@@ -185,6 +196,10 @@ public class Modifier {
 
     public func clip(): Modifier {
         this.appended(ModifierOp(ModifierOpKind.Clip, ModifierPhase.Paint))
+    }
+
+    public func textAlign(align: TextAlign): Modifier {
+        this.appended(ModifierOp(ModifierOpKind.TextAlign, ModifierPhase.Paint, textAlign: Some(align)))
     }
 
     public func foreground(color: Color): Modifier {
@@ -375,6 +390,7 @@ public class ResolvedStyle {
     public var gradient: Option<Array<Color>> = None
     public var backgroundImage: Option<Bitmap> = None
     public var clip: Bool = false
+    public var textAlign: TextAlign = TextAlign.Start
     public var id: Option<String> = None
 
     public init() {}
@@ -427,6 +443,8 @@ public func resolveStyle(role: RoleStyle, modifier: Modifier, flags: Interaction
             case Gradient => r.gradient = Some(o.gradientColors)
             case BackgroundImage => r.backgroundImage = o.image
             case Clip => r.clip = true
+            case TextAlign =>
+                match (o.textAlign) { case Some(a) => r.textAlign = a; case None => () }
             case Font =>
                 let base = match (r.font) { case Some(f) => f; case None => theme.typography.body }
                 let fam = if (o.text != "") { o.text } else { base.family }

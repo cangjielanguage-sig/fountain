@@ -2201,7 +2201,13 @@ public class UiApp {
                                 case Some(c) => c
                                 case None => node.theme.colors.text
                             }
-                            let tx = ax + res.paddingPx
+                            var tx = ax + res.paddingPx
+                            let contentW = max(0.0, w - 2.0 * res.paddingPx)
+                            if (res.textAlign.toString() == "Center") {
+                                tx += max(0.0, (contentW - tr.width) / 2.0)
+                            } else if (res.textAlign.toString() == "End") {
+                                tx += max(0.0, contentW - tr.width)
+                            }
                             let ty = ay + res.paddingPx
                             let needRebuild = match (node.cachedTextRuns) {
                                 case None => true

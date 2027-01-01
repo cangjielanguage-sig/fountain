@@ -69,3 +69,7 @@
 ## 2027-01-01 继续（主题动效 token）
 
 - `Theme.motion: MotionTokens` 与 `withMotion`；animation 改用 `AnimationException` 解除 layout→theme→animation 循环依赖；`ThemeMotionTest` 通过，f_ui 全量 55/55 通过。
+
+## 2027-01-01 继续（文本对齐）
+
+- `TextAlign`（Start/Center/End）与 `Modifier.textAlign`；UiApp 文本/按钮按内容宽度偏移；`TextAlignStyleTest` 通过，f_ui 全量 56/56 通过。

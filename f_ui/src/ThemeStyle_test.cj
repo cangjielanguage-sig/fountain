@@ -306,3 +306,17 @@ public class ThemeMotionTest {
         @Assert(t2.motion.normal.durationMs == 150 && t2.motion.fast.durationMs == 80)
     }
 }
+
+@Test
+public class TextAlignStyleTest {
+    @TestCase
+    public func textAlignResolveAndRender(): Unit {
+        let m = Modifier.empty().foreground(ColorCodec.parse("#00ff00")).textAlign(TextAlign.Center)
+        let r = resolveStyle(RoleStyle(), m, InteractionFlags(), Theme.light(), UiEnv(dpr: 1.0))
+        @Assert(r.textAlign.toString() == "Center")
+        let app = UiApp({ => Text("Hi", modifier: m.size(Vp(100.0), Vp(30.0))) },
+            options: UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 100.0, viewportHeightVp: 30.0))
+        let bmp = app.renderToBitmap()
+        @Assert(bmp.width == 100 && bmp.height == 30)
+    }
+}
