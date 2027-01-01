@@ -222,13 +222,21 @@ public class StateStyle {
     public let foreground: Option<Color>
     public let borderColor: Option<Color>
     public let borderWidth: Option<Float64>
+    public let radius: Option<Float64>
+    public let opacity: Option<Float64>
+    public let shadow: Option<ShadowSpec>
 
     public init(background!: Option<Color> = None, foreground!: Option<Color> = None,
-        borderColor!: Option<Color> = None, borderWidth!: Option<Float64> = None) {
+        borderColor!: Option<Color> = None, borderWidth!: Option<Float64> = None,
+        radius!: Option<Float64> = None, opacity!: Option<Float64> = None,
+        shadow!: Option<ShadowSpec> = None) {
         this.background = background
         this.foreground = foreground
         this.borderColor = borderColor
         this.borderWidth = borderWidth
+        this.radius = radius
+        this.opacity = opacity
+        this.shadow = shadow
     }
 }
 

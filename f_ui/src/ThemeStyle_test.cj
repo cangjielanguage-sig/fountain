@@ -320,3 +320,15 @@ public class TextAlignStyleTest {
         @Assert(bmp.width == 100 && bmp.height == 30)
     }
 }
+
+@Test
+public class StateStyleExtTest {
+    @TestCase
+    public func stateRadiusOpacityShadow(): Unit {
+        let role = RoleStyle(background: Some(Color(0.5, 0.5, 0.5)),
+            hover: Some(StateStyle(radius: Some(12.0), opacity: Some(0.5),
+                shadow: Some(ShadowSpec(1.0, 2.0, 3.0, Color(0.0, 0.0, 0.0, alpha: 0.2))))))
+        let r = resolveStyle(role, Modifier.empty(), InteractionFlags(hovered: true), Theme.light(), UiEnv(dpr: 2.0))
+        @Assert(nearVal(r.radiusPx, 24.0) && nearVal(r.opacity, 0.5) && r.shadow.isSome())
+    }
+}

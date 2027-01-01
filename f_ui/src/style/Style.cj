@@ -466,6 +466,9 @@ func applyState(r: ResolvedStyle, state: Option<StateStyle>, env: UiEnv): Unit {
             match (s.foreground) { case Some(c) => r.foreground = Some(c); case None => () }
             match (s.borderColor) { case Some(c) => r.borderColor = Some(c); case None => () }
             match (s.borderWidth) { case Some(w) => r.borderWidthPx = w * env.dpr; case None => () }
+            match (s.radius) { case Some(v) => r.radiusPx = v * env.dpr; case None => () }
+            match (s.opacity) { case Some(v) => r.opacity = v; case None => () }
+            match (s.shadow) { case Some(sh) => r.shadow = Some(sh); case None => () }
         case None => ()
     }
 }

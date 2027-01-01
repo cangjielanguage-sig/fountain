@@ -73,3 +73,7 @@
 ## 2027-01-01 继续（文本对齐）
 
 - `TextAlign`（Start/Center/End）与 `Modifier.textAlign`；UiApp 文本/按钮按内容宽度偏移；`TextAlignStyleTest` 通过，f_ui 全量 56/56 通过。
+
+## 2027-01-01 状态样式扩展
+
+- `StateStyle` 增加 radius/opacity/shadow 并在 applyState 生效；`StateStyleExtTest` 通过，f_ui 全量 57/57 通过。
