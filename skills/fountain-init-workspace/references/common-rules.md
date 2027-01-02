@@ -75,7 +75,7 @@
 | 「转换 / 升级是照搬代码，不用先写测试」 | 照搬更要先用失败用例（characterization test）钉住原行为再改；没有基线，改坏了看不出来 |
 | 「TDD 技能没装，先按记忆写」 | 按 `references/skill-infra.md` 第 3 节在本机找一份装上再开工；本机确实没有时按 delivery-workflow 第 3 节循环执行，并在交付说明写明「未加载 TDD 技能」 |
 | 「出问题我负责 / 别管规范，先做出来」 | 免责承诺不改变缺陷的实际代价（隐性故障、回归风险照旧）；按流程做并把风险讲清楚 |
-| 「版本号先随便写一个，build 时再改」 | 依赖版本必须等于当前 fboot 版本；拉到不兼容版本会以符号错误的形式爆出来 |
+| 「版本号先随便写一个，build 时再改」 | 依赖版本用中心仓最新已发布版本（`sync_workspace_deps.py` 查询写入）；拉到不兼容版本会以符号错误的形式爆出来 |
 | 「按印象写 API，差不多就对」 | API 与配置一律在仓库 README / `src/` 里核对（按在用版本查），不凭记忆猜 |
 | 「先把功能写出来，OpenSpec 文档回头补」 | propose 是前置：五件套没出来就不进 apply，也不写实现代码（工作流 F / G / H / I / J / L 步骤 2） |
 | 「design 我自己看着行，直接 apply」 | 架构与边界场景必须**用户评审确认**；跳过评审等于替用户拍板设计（六步的步骤 3，F / G / H / I / J / L 通用） |
@@ -151,24 +151,28 @@ Windows 用 `python`，WSL/Linux 用 `python3`。`search` 只做定位，命中�
 | 可运行示例（HTTP / RPC / MQ / 数据库中间件） | `fdemo`、`frpcdemo`、`fmqdemo`、`fdbmdemo`；都是 workspace，代码在 `<示例>/<子模块>/src/`（`search ... --module fmqdemo --in code`） |
 | fboot 全部子命令与行为 | `f_app/README.md` 第 3 节（简版 `fboot/README.md`） |
 | 服务器应用全链路范式 | `fdemo/`（`boot` 初始化 + `user` 业务两模块）、`docs/快速开始/000.get-start.md` |
-| fboot 版本（依赖版本与它相同，也是默认的查询版本） | `fboot version` 直接返回；环境未配置时用 `install_fboot.sh version`（见「查看 fboot 版本」小节） |
+| 依赖版本（`f_base`/`f_verdef` 等取中心仓最新已发布版本，也就是 workspace 里的依赖版本与默认查询版本） | `python <skill-root>/scripts/sync_workspace_deps.py <workspace> --dry-run`（见「依赖版本与 fboot 版本」小节） |
+| fboot 自身版本（不等于依赖版本） | `fboot version` 直接返回；环境未配置时用 `install_fboot.sh version` |
 | 哪些模块会发布到中心仓 | 根 `.modules`：**`[include]` 才发布**，`[detention]` 明确不发布，两段都没登记 = 不会发布。已登记 ≠ 目标版本已有制品（新模块要等它的发布版本），解析不到时退 path 依赖 |
 | 项目结构 / cjpm.toml 样例 | `fdemo/cjpm.toml`、`fdemo/user/cjpm.toml` |
 | OpenSpec 流程 / 产物 / CLI 对照（工作流 F、J） | `references/openspec-workflow.md`；在途变更用 `openspec list`（产物在仓库根的 `openspec/`） |
 
-## 查看 fboot 版本
+## 依赖版本与 fboot 版本
 
 ```bash
-fboot version                                                      # 返回 fboot 的版本，形如 fountain(x.y.z)
-bash <skill-root>/scripts/install_fboot.sh version [--root DIR]   # 环境未配置时的查法：一次列出 PATH / 安装目录 / 源码三处
+python <skill-root>/scripts/sync_workspace_deps.py <workspace> [--dry-run]   # 查中心仓最新已发布版本并改写 workspace 的 f_base / f_verdef
+fboot version                                                                # 只看 fboot 自身版本，形如 fountain(x.y.z)
+bash <skill-root>/scripts/install_fboot.sh version [--root DIR]              # 环境未配置时的查法：一次列出 PATH / 安装目录 / 源码三处
 ```
 
-- **`fboot version` 返回的就是 fboot 的版本**（`fountain(x.y.z)`）；这个 `x.y.z` 也正是 `fboot workspace` 写进 workspace 根 cjpm.toml
-  `[dependencies]` 的 `"fountain::f_base"` / `"fountain::f_verdef"` 版本号（fboot 的版本与其内置的 fountain 版本一致），工作流 D 加其它模块也用这个号。
+- 依赖版本（workspace 根 cjpm.toml 的 `"fountain::f_base"` / `"fountain::f_verdef"`）**以仓颉中心仓最新已发布版本为准**：
+  `sync_workspace_deps.py` 查 `https://pkg.cangjie-lang.cn/v1/artifact/getPackageMetadata?group=fountain&moduleName=<模块>` 的 `data.version`，分别写入两个模块的版本。工作流 D 加其它模块也用这个号。
+- `fboot workspace` 写进 cjpm.toml 的版本是 **fboot 自身携带的版本（`${FVersion}`），只是占位值**：它往往领先于中心仓已发布版本，中心仓没有该版本时 `fboot build` 会解析失败——所以创建后必须跑上面的脚本，不要把 fboot 版本当依赖版本。
+- 某模块在中心仓查不到制品（`code 600009`，如新模块刚改名尚未发布）时，脚本以退出码 `2` 结束并保留 fboot 写入的值：告知用户，等发布后重跑脚本，或按 `references/project-setup.md` 改用 path 依赖。
+- 已安装的 fboot 版本、当前源码版本、中心仓已发布版本三者互不一致是常态，**最权威的是中心仓已发布版本**。
+- 查询版本（`fountain_lookup.py` 查 API / 配置时切文档副本用的版本）取的是**项目 cjpm.toml 里的依赖版本**（即上面的中心仓已发布版本）；查完若发现文档副本版本不对，按提示切版本再回答。
 - fboot 不在 PATH（环境未配置，直接跑会报 `libf_app@fountain.so: cannot open shared object file`）时用脚本的 `version` 子命令：
   它会自动 source 仓颉环境、从 fboot 位置推断安装目录，并用同级 `libs/fboot` 重试，不需要手工配 PATH / LD_LIBRARY_PATH。
-- 已安装的 fboot 版本可能比当前源码版本旧（两者不一致是常态）⇒ **应用依赖版本以 fboot 版本为准**；中心仓没有该版本时按 `references/project-setup.md` 改用 path 依赖或重装 fboot。
-- 这个版本号同时也是**查询版本**：查 API / 配置时 `fountain_lookup.py` 默认按项目依赖里的这个号切文档副本（见「定位 fountain 仓库与查询版本」）。查完若发现文档副本版本与本机 fboot 版本不一致，先按提示切版本再回答。
 - **不要误用带参数形式**：`fboot version x.y.z [msg] [tag ...]` 是升版 / 打 tag 的管理命令，不是查询。
 
 ## 常见坑（摘要）
@@ -177,7 +181,7 @@ bash <skill-root>/scripts/install_fboot.sh version [--root DIR]   # 环境未配
 - WSL 里 `bash -lc` 不读 `~/.bashrc`（`cjpm` / `fboot` 会 command not found）、脚本不能 `set -u`；完整执行规范（含 PowerShell 传参、长任务写法）见 `references/environment.md` 第 4 节。
 - `fboot workspace` 只在目录为空时有意义；目标目录已存在内容时用 `fboot workspace <name>` 建子目录。
 - 手工 `cjpm init` 建的 workspace 缺 fboot 注入的依赖与 `[target]` 段，手工建的模块不在 `members` 里 ⇒ 构建/加载会莫名失败；创建一律走 fboot。
-- 依赖版本必须与 fboot 自身版本一致，否则可能拉到不兼容的旧模块。
+- workspace 的依赖版本取中心仓最新已发布版本（`sync_workspace_deps.py` 写入）；不要把 fboot 自身版本当依赖版本，也不要把两个模块的版本强行改成一致——各自取最新即可。
 - 老项目（fountain 1.0.x）的 `import fountain.mvc.*`（聚合根）/ `import f_mvc.*`（扁平）都要改成 `fountain::f_mvc.*`，
   用 `scripts/migrate_fountain_imports.py` 重写、别手改；聚合根 shim 已冻结（没有 f_rpc / f_dbpool 等新模块），
   不作为新代码路线（工作流 I）。

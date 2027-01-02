@@ -26,7 +26,9 @@ wsl -d Ubuntu-24.04 bash -lc "<命令>"
 | 中心仓缓存（CJPM_CONFIG） | `/mnt/d/docs/work/cangjie/repository` |
 | stdx 动态库 | 以 `$CANGJIE_STDX_DYNAMIC_PATH` 为准（参照 `linux_x86_64_cjnative/dynamic/stdx` 布局） |
 
-版本号是活的：依赖要用的版本以 `f_verdef/src/FountainVersion.cj` 的 `Version` 或 `fboot version` 现场读取为准。
+版本号是活的：依赖要用的版本（`f_base` / `f_verdef` 等）以仓颉中心仓最新已发布版本为准，用
+`python <skill-root>/scripts/sync_workspace_deps.py <workspace>` 查询并写入；`fboot version` / `f_verdef/src/FountainVersion.cj`
+只反映 fboot 或本机源码的版本，不等于依赖版本。
 
 ### 2.1 本机没有 fountain 源码时（文档副本 + 按版本切换）
 
@@ -96,13 +98,13 @@ export CANGJIE_STDX_DYNAMIC_PATH=<stdx 动态库所在目录>
 ### 3.5 查看 fboot 版本
 
 ```bash
-fboot version                                                      # 返回 fboot 的版本，形如 fountain(x.y.z)
+fboot version                                                      # 返回 fboot 自身版本，形如 fountain(x.y.z)；不等于依赖版本
 bash <skill-root>/scripts/install_fboot.sh version [--root DIR]   # 环境未配置时的查法：一次列出 PATH / 安装目录 / 源码三处
 ```
 
-版本口径（它 = workspace 依赖版本 = 默认查询版本）、`install_fboot.sh version` 的自动装配行为（source 仓颉环境、
+依赖版本以仓颉中心仓最新已发布版本为准（`sync_workspace_deps.py` 查询并写入 workspace）、`install_fboot.sh version` 的自动装配行为（source 仓颉环境、
 推断安装目录、同级 `libs/fboot` 重试）、「已安装版本与源码版本不一致属常态」与「别误用带参数形式」等，
-见 SKILL.md「查看 fboot 版本」。
+见 `references/common-rules.md`「依赖版本与 fboot 版本」。
 
 ## 4. 在 WSL 里执行命令的规范
 

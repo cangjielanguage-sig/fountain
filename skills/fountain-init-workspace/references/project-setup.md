@@ -10,7 +10,9 @@
 > 见 SKILL.md 工作流 B / C）。
 
 fboot 先执行 `cjpm init --workspace`，再对生成的 cjpm.toml 做四次替换并追加 `[profile.build]` 与 `[target]`。
-等价产物形态（`${FVersion}` 是 fboot 自身携带的版本号，如 `1.3.17`）：
+**然后由 `scripts/sync_workspace_deps.py` 把 `f_base` / `f_verdef` 的版本改为中心仓最新已发布版本**
+（fboot 写进去的是它自身携带的版本号 `${FVersion}`，只是占位值，不代表中心仓已有制品）。
+等价产物形态（依赖版本为改后的中心仓最新已发布版本，如 `1.3.2035`）：
 
 ```toml
 [package]
@@ -21,14 +23,14 @@ fboot 先执行 `cjpm init --workspace`，再对生成的 cjpm.toml 做四次替
   ...
 
 [dependencies]
-  "fountain::f_base" = "1.3.17"
-  "fountain::f_verdef" = "1.3.17"
+  "fountain::f_base" = "1.3.2035"
+  "fountain::f_verdef" = "1.3.2035"
 
 [workspace]
   version = "1.0.0"
   members = []
-  compile-option = "--dy-std -Woff all"
-  override-compile-option = "--dy-std -Woff all"
+  compile-option = "--dy-std -Woff all --experimental --enable-local-mode --mock=off"
+  override-compile-option = "--dy-std -Woff all --experimental --enable-local-mode --mock=off"
 
 [profile.build]
   incremental = true
@@ -45,14 +47,16 @@ fboot 先执行 `cjpm init --workspace`，再对生成的 cjpm.toml 做四次替
 要点：
 
 - `[workspace] version = "1.0.0"` 是 fboot 写死的固定值，与依赖版本无关。
-- `f_base` / `f_verdef` 的版本**等于当前 fboot 的版本**；换成别的 fboot 重装后要同步改这两条。
+- `f_base` / `f_verdef` 的版本**取中心仓最新已发布版本**（由 `scripts/sync_workspace_deps.py` 分别查询后写入，两模块各自取最新，不必相同）；fboot 最初写入的只是它自身版本号，**不要当作依赖版本**。
+- 若某模块在中心仓尚无制品（`code 600009`，如新模块刚改名未发布），脚本返回 `2` 并保留 fboot 写入的值：告知用户，等发布后重跑脚本，或按本节第 3 部分改 path 依赖。
 - `[target]` 的 `path-option` 引用 `${CANGJIE_STDX_DYNAMIC_PATH}` 与 `${CANGJIE_STDX_PATH}`，所以编译前这两个变量必须已设置。
 - 若目标目录已有非空内容，`fboot workspace` 无参形式不可用（`cjpm init --workspace` 只对空目录干净），改用 `fboot workspace <name>` 建子目录。
 
 校验命令：
 
 ```bash
-grep -n "fountain::f_base" cjpm.toml          # 依赖已注入
+grep -n "fountain::f_base" cjpm.toml          # 依赖已注入且版本 = 中心仓最新已发布版本
+python <skill-root>/scripts/sync_workspace_deps.py . --dry-run   # 复核版本（退出码 0 表示已对齐）
 grep -n "\[target.x86_64-unknown-linux-gnu\]" cjpm.toml   # target 段已补齐
 fboot build                                    # 能解析依赖并开始构建
 ```
@@ -80,7 +84,7 @@ fdemo 则统一用 `fountain::` 前缀（模块目录 `user` 里是 `fountain::u
 
 ## 3. 依赖的三种写法
 
-在 **workspace 根** cjpm.toml 的 `[dependencies]` 声明（版本号换成与 fboot 相同的版本）：
+在 **workspace 根** cjpm.toml 的 `[dependencies]` 声明（版本号用中心仓最新已发布版本，与 `f_base`/`f_verdef` 相同）：
 
 ```toml
 [dependencies]
@@ -97,10 +101,10 @@ fdemo 则统一用 `fountain::` 前缀（模块目录 `user` 里是 `fountain::u
 规则：
 
 - 只声明**直接使用**的模块；传递依赖由 cjpm 自动解析。
-- 版本依赖必须用与 fboot 相同的版本号；混用不同版本的 `fountain::f_*` 可能符号不匹配。
+- 版本依赖用中心仓最新已发布版本（workspace 里 `f_base`/`f_verdef` 写入的那个版本号）；混用不同版本的 `fountain::f_*` 可能符号不匹配。
 - 版本依赖要求**中心仓已发布该版本**：目标版本未发布（或只发布了部分模块）时 `cjpm update`/`fboot build` 会失败——
   改用 path 依赖指向本地 fountain 源码（`"fountain::f_xxx" = {path = "<fountain>/f_xxx"}`），
-  或重装一个已发布版本的 fboot（workspace 依赖版本会随之变化）。发布状态以中心仓查询与 `.modules` 为准。
+  或等中心仓发布后重跑 `sync_workspace_deps.py`。发布状态以中心仓查询与 `.modules` 为准。
 - `.modules` 的 `[detention]` 段（当前为 `fleet`）不发布中心仓，不能用版本依赖；需要时用 path/git 依赖并与用户确认。
 - 依赖变更后用 `fboot build`（或 `cjpm update`）验证解析；`fboot cleanUpdate` 可清掉旧缓存重来。
 
@@ -132,7 +136,7 @@ fboot run $target_path --dylibPattern='(boot|user\.util\.(auth|cron)|\.(controll
 
 ## 5. 初始化完成的检查清单
 
-1. workspace 根 cjpm.toml：`[dependencies]` 含 `f_base`/`f_verdef`（版本=fboot 版本）+ 本次要用的模块。
+1. workspace 根 cjpm.toml：`[dependencies]` 含 `f_base`/`f_verdef`（版本=中心仓最新已发布版本）+ 本次要用的模块。
 2. `members` 含全部模块目录。
 3. 每个模块 `output-type = "dynamic"`。
 4. `fboot build` 成功，`target/release/` 下出现对应 `*.so`。
