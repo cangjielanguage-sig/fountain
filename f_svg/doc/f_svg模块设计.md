@@ -95,7 +95,7 @@ f_base      StringGenerator、BaseException 等基础设施
   "fountain::f_xml" = {path = "../f_xml"}
 
 [package]
-  cjc-version = "1.2.0"
+  cjc-version = "1.3.0"
   name = "f_svg"
   organization = "fountain"
   output-type = "dynamic"

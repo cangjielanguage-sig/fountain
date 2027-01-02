@@ -8,7 +8,7 @@
 
 - [x] 1.1 在独立 worktree `.worktrees/f_qrcode-dev`（分支 `feature/f_qrcode-dev`）工作，不触碰其他并行 worktree
 - [x] 1.2 用 `fboot module f_qrcode` 创建动态链接库模块目录 `f_qrcode/`（`output-type = "dynamic"`）
-- [x] 1.3 对齐 `f_qrcode/cjpm.toml`：`name = "f_qrcode"`、`organization = "fountain"`、`cjc-version = "1.2.0"`、`version = "1.3.2029"`、`compile-option = "--dy-std -O2"`、target 段（linux/mingw/darwin/ohos）、`include`/`exclude`/`profile.build`，并加入依赖 `fountain::f_base` 与 `fountain::f_svg`
+- [x] 1.3 对齐 `f_qrcode/cjpm.toml`：`name = "f_qrcode"`、`organization = "fountain"`、`cjc-version = "1.3.0"`、`version = "1.3.2029"`、`compile-option = "--dy-std -O2"`、target 段（linux/mingw/darwin/ohos）、`include`/`exclude`/`profile.build`，并加入依赖 `fountain::f_base` 与 `fountain::f_svg`
 - [x] 1.4 `f_qrcode/src/f_qrcode.cj` 增加 Apache-2.0 版权头与 `package fountain::f_qrcode` 模块说明
 - [x] 1.5 根 `.modules` 的 `[include]` 增加 `f_qrcode`；根 `cjpm.toml` 的 `[dependencies]` 增加 `"fountain::f_qrcode" = {path = "./f_qrcode"}`
 - [x] 1.6 创建 `f_qrcode/docs/需求文档.md` 与 `f_qrcode/docs/技术文档.md`

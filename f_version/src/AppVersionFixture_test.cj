@@ -59,7 +59,7 @@ public class AppVersionFixture_test {
   "fountain::f_verdef" = {path = "../../../f_verdef"}
 
 [package]
-  cjc-version = "1.2.0"
+  cjc-version = "1.3.0"
   name = "${name}"
   version = "${version}"
   output-type = "executable"
@@ -230,7 +230,7 @@ main(args: Array<String>): Int64 {
             Directory.create(appDir.join('src'), recursive: true)
             writeText(appDir.join('cjpm.toml'), '''
 [package]
-  cjc-version = "1.2.0"
+  cjc-version = "1.3.0"
   name = "hello"
   version = "${version}"
   output-type = "executable"

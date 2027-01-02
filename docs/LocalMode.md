@@ -221,7 +221,7 @@ struct Demode<T> {
   - `f_mvc/src/RequestMethod.cj:20`
   - `f_data/src/macros/DataAssist.cj:158`
 - 项目已经被动踩过 local mode：SDK 1.3.0 nightly 的 std 给 `Equatable`/`Comparable` 等加了模态重载，类型声明里同时出现“祖先 + 后代”父接口（如 `Comparable<X> & Equatable<X>`）会报 `must be implemented ... @local!`。`f_data` 的 `@DataAssist` 宏因此做了父接口归一化，详见 `f_data/doc/spec/fix-dataassist-local-mode/`。
-- 各模块 `cjpm.toml` 目前 `cjc-version = "1.2.0"`、`compile-option = "--dy-std"`；local mode 需要按模块追加 `--experimental --enable-local-mode`。
+- 各模块 `cjpm.toml` 目前 `cjc-version = "1.3.0"`、`compile-option = "--dy-std"`；local mode 需要按模块追加 `--experimental --enable-local-mode`。
 - 发布模型是“模块随 SDK 版本发”（当前 1.3.1020），而 local 产物不保证跨 SDK 兼容；公开 API 一旦带模态，调用方必须开启 local mode 且用同版本 SDK 编译。
 
 ### 2.2 总策略

@@ -140,7 +140,7 @@ f_svg/
     namespaces.svg    comments.svg  unsafe.svg
 ```
 
-`cjpm.toml` 与 `f_xml` 保持同构：`cjc-version = "1.2.0"`、`version = "1.3.17"`、`output-type = "dynamic"`、`compile-option = "--dy-std -O2"`、各 target 的 `-ldl` 变体、`include = ["src"]`。依赖仅 `fountain::f_base` 与 `fountain::f_xml`。
+`cjpm.toml` 与 `f_xml` 保持同构：`cjc-version = "1.3.0"`、`version = "1.3.17"`、`output-type = "dynamic"`、`compile-option = "--dy-std -O2"`、各 target 的 `-ldl` 变体、`include = ["src"]`。依赖仅 `fountain::f_base` 与 `fountain::f_xml`。
 
 ### D12. 不发布聚合根 shim
 

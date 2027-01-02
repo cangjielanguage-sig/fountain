@@ -5,7 +5,7 @@
 
 ## 1. 模块骨架与发布登记
 
-- [x] 1.1 创建 `f_svg/` 目录与 `cjpm.toml`：`name = "f_svg"`、`organization = "fountain"`、`cjc-version = "1.2.0"`、`version = "1.3.17"`、`output-type = "dynamic"`、`compile-option = "--dy-std -O2"`，依赖 `fountain::f_base` 与 `fountain::f_xml`
+- [x] 1.1 创建 `f_svg/` 目录与 `cjpm.toml`：`name = "f_svg"`、`organization = "fountain"`、`cjc-version = "1.3.0"`、`version = "1.3.17"`、`output-type = "dynamic"`、`compile-option = "--dy-std -O2"`，依赖 `fountain::f_base` 与 `fountain::f_xml`
 - [x] 1.2 补齐 `cjpm.toml` 的 target 段（linux / mingw / darwin / ohos，含 `-ldl` 变体）与 `include` / `exclude` / `profile.build`，与 `f_xml/cjpm.toml` 保持同构
 - [x] 1.3 新增 `f_svg/src/f_svg.cj`（包声明 `package fountain::f_svg`）与 `SvgNamespaces.cj`
 - [x] 1.4 新增 `SvgException.cj`：`SvgErrorKind`、`SvgException <: BaseException`，支持带/不带位置两种构造

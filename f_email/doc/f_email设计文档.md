@@ -152,7 +152,7 @@ pop.quit()
 | `stdx.crypto.digest` | CRAM-MD5、APOP | `MD5`、`HMAC` |
 | `stdx.crypto.common` / `x509` | 证书类型与校验模式 | `TlsClientConfig.verifyMode` |
 
-工具链：`cjc-version = "1.2.0"`，stdx 1.3.0。OHOS 目标上 `stdx.net.tls` 是否可用需在 M0 实跑确认（见 13 章 P-0）。
+工具链：`cjc-version = "1.3.0"`，stdx 1.3.0。OHOS 目标上 `stdx.net.tls` 是否可用需在 M0 实跑确认（见 13 章 P-0）。
 
 ### 1.5 包结构
 

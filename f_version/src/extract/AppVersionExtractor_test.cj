@@ -53,7 +53,7 @@ public class AppVersionExtractor_test {
 
     @TestCase
     public func testParseIgnoresCjcVersionAndComments(): Unit {
-        let (version, name) = parseCjpmInfo('[package]\n  cjc-version = "1.2.0"\n  # version = "9.9.9"\n  # name = "fake"\n')
+        let (version, name) = parseCjpmInfo('[package]\n  cjc-version = "1.3.0"\n  # version = "9.9.9"\n  # name = "fake"\n')
         @Assert(version, '')
         @Assert(name, '')
     }

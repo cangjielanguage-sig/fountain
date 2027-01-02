@@ -16,7 +16,7 @@ fboot 先执行 `cjpm init --workspace`，再对生成的 cjpm.toml 做四次替
 
 ```toml
 [package]
-  cjc-version = "1.2.0"
+  cjc-version = "1.3.0"
   name = "demo"
   description = "..."
   version = "1.0.0"

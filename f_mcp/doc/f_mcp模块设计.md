@@ -1594,7 +1594,7 @@ ResultStoreOptions(
 
 ```toml
 [package]
-  cjc-version = "1.2.0"
+  cjc-version = "1.3.0"
   name = "mcp_kb"            # 模块名
   organization = "fountain"
   version = "1.0.0"

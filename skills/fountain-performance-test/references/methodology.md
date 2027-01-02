@@ -76,7 +76,7 @@ main(): Int64 {
 [dependencies]
   "fountain::f_xxx" = {path = "../../../f_xxx"}
 [package]
-  cjc-version = "1.2.0"
+  cjc-version = "1.3.0"
   name = "f_xxx_perf"
   output-type = "executable"
   src-dir = "src"

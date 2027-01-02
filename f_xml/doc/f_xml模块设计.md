@@ -172,7 +172,7 @@
 | 中心仓版本 | **v1.0.5** | 与仓库其它 9 个模块统一（`f_base` / `f_zip` / `f_process` / `f_httpclient` …） |
 | 包名 | `charset4cj.charset` | 1.0.5 的导入路径**已经**是 `charset4cj.charset.*`；「1.0.6 才改布局」不成立 |
 | 公开再导出 | `Charset` / `Charsets` | `XmlWriterOptions.charset` 出现在公开 API，`f_xml` 需 `public import` 这两个类型，否则调用方无法命名它 |
-| 声明工具链 | `cjc-version = "1.2.0"` | 本地 1.3.0 实跑通过 |
+| 声明工具链 | `cjc-version = "1.3.0"` | 本地 1.3.0 实跑通过 |
 
 > **一个必须知道的历史包袱**：`charset4cj` 的 master 分支停留在 `cjc_version 0.39.8`，代码里用的是 0.x 时代的 `Char` 类型。**仓颉 1.x 没有 `Char`，只有 `Rune`**（实测 `cjc` 报 `undeclared type name 'Char'`）。1.0.5 标签已全部改为 `Rune`，但**必须锁定标签/版本，不能取 master**。
 

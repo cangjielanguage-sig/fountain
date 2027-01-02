@@ -123,7 +123,7 @@
 - **位置**：`f_util/src/CaseFormat.cj:20`（`abstract sealed class CaseFormat`）、`f_util/src/DiffieHellmanKeyExchanger.cj:83`；文档 `f_util/README.md:8-46`、`f_util/README.md:662-717`、`f_util/cjpm.toml:14`（description 列了「命名风格转换」）
 - **来源**：存量
 - **判据**：review-checklist 硬原则一配套的「可见性建议」；语言规则见 `cangjie_docs/docs/dev-guide/source_zh_cn/package/toplevel_access.md:17-21`（其他顶层声明默认修饰符为 `internal`）
-- **证据**：待确认 —— 按该文档默认 `internal` 只在包及子包可见，而 `f_orm/src/macros/QueryMappersGenerator.cj:23` 跨模块 `import fountain::f_util.CaseFormat` 并在 `:118`/`:401`/`:443` 使用；两者不可能同时成立。缺的信息：本项目实际使用的 cjc 版本对顶层声明默认可见性的判定（`f_util/cjpm.toml` 声明 `cjc-version = "1.2.0"`）
+- **证据**：待确认 —— 按该文档默认 `internal` 只在包及子包可见，而 `f_orm/src/macros/QueryMappersGenerator.cj:23` 跨模块 `import fountain::f_util.CaseFormat` 并在 `:118`/`:401`/`:443` 使用；两者不可能同时成立。缺的信息：本项目实际使用的 cjc 版本对顶层声明默认可见性的判定（`f_util/cjpm.toml` 声明 `cjc-version = "1.3.0"`）
 - **描述**：这不是死代码（`CaseFormat` 被 `f_orm` 与测试使用），而是可见性表达不明确：README 把 `CaseFormat`、`DiffieHellmanKeyExchanger`（含它的 `public open key`）当模块能力展示，源码却不带 `public`。若默认确实是 `internal`，下游项目无法使用，README 与 `cjpm.toml` 的 description 都在承诺不存在的能力；若默认是 `public`，则应显式写出，避免跨 SDK 版本行为变化
 - **建议**：给这两个顶层类型补 `public`（与 `f_base.StringGenerator`、`UInt128` 等对外类型的写法一致），或在 README 中把 `CaseFormat` 标为模块内部工具。不要按死代码处理，也不要直接删 README 段落，先确认下游依赖
 
