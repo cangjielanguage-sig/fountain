@@ -40,21 +40,90 @@ import fountain::f_view_core.events.*
 @When[os == "Linux" && env == "ohos"]
 import fountain::f_view_core.platform.*
 
-// OHNativeWindow / XComponent NDK 绑定（符号名按 OpenHarmony NDK 头文件；目标机编译时校验）
+// OHNativeWindow / XComponent NDK 绑定（符号名与结构布局按 OpenHarmony NDK 头文件 external_window.h / buffer_handle.h）
 @When[os == "Linux" && env == "ohos"]
-foreign func OH_NativeWindow_CreateNativeWindowFromSurfaceId(surfaceId: UInt64): CPointer<Byte>
+@C
+struct HarmonyRect {
+    var x: Int32 = 0
+    var y: Int32 = 0
+    var w: UInt32 = 0
+    var h: UInt32 = 0
+}
+
+@When[os == "Linux" && env == "ohos"]
+@C
+struct HarmonyRegion {
+    var rects: CPointer<HarmonyRect> = CPointer<HarmonyRect>()
+    var rectNumber: Int32 = 0
+}
+
+@When[os == "Linux" && env == "ohos"]
+@C
+struct HarmonyBufferHandle {
+    var fd: Int32 = -1
+    var width: Int32 = 0
+    var stride: Int32 = 0
+    var height: Int32 = 0
+    var size: Int32 = 0
+    var format: Int32 = 0
+    var usage: UInt64 = 0
+    var virAddr: CPointer<Byte> = CPointer<Byte>()
+    var key: Int32 = 0
+    var phyAddr: UInt64 = 0
+    var reserveFds: UInt32 = 0
+    var reserveInts: UInt32 = 0
+}
+
+@When[os == "Linux" && env == "ohos"]
+const HARMONY_WINDOW_OP_SET_BUFFER_GEOMETRY: Int32 = 0
+
+@When[os == "Linux" && env == "ohos"]
+const HARMONY_PIXEL_FMT_RGBA_8888: Int32 = 12
+
+@When[os == "Linux" && env == "ohos"]
+const HARMONY_PIXEL_FMT_BGRA_8888: Int32 = 20
+
+@When[os == "Linux" && env == "ohos"]
+const HARMONY_PROT_READ_WRITE: Int32 = 3
+
+@When[os == "Linux" && env == "ohos"]
+const HARMONY_MAP_SHARED: Int32 = 1
+
+@When[os == "Linux" && env == "ohos"]
+foreign func OH_NativeWindow_CreateNativeWindowFromSurfaceId(surfaceId: UInt64, window: CPointer<CPointer<Byte>>): Int32
 
 @When[os == "Linux" && env == "ohos"]
 foreign func OH_NativeWindow_DestroyNativeWindow(window: CPointer<Byte>): Unit
 
 @When[os == "Linux" && env == "ohos"]
-foreign func OH_NativeWindow_GetBufferHandleFromNative(buffer: CPointer<Byte>): CPointer<Byte>
+foreign func OH_NativeWindow_NativeWindowHandleOpt(window: CPointer<Byte>, code: Int32, ...): Int32
 
 @When[os == "Linux" && env == "ohos"]
-foreign func OH_NativeBuffer_Map(handle: CPointer<Byte>): CPointer<Byte>
+foreign func OH_NativeWindow_NativeWindowRequestBuffer(window: CPointer<Byte>, buffer: CPointer<CPointer<Byte>>,
+    fenceFd: CPointer<Int32>): Int32
 
 @When[os == "Linux" && env == "ohos"]
-foreign func OH_NativeBuffer_Unmap(handle: CPointer<Byte>): Int32
+foreign func OH_NativeWindow_GetBufferHandleFromNative(buffer: CPointer<Byte>): CPointer<HarmonyBufferHandle>
+
+@When[os == "Linux" && env == "ohos"]
+foreign func OH_NativeWindow_NativeWindowFlushBuffer(window: CPointer<Byte>, buffer: CPointer<Byte>, fenceFd: Int32,
+    region: HarmonyRegion): Int32
+
+@When[os == "Linux" && env == "ohos"]
+foreign func OH_NativeWindow_NativeWindowAbortBuffer(window: CPointer<Byte>, buffer: CPointer<Byte>): Int32
+
+@When[os == "Linux" && env == "ohos"]
+foreign func mmap(addr: CPointer<Byte>, length: UIntNative, prot: Int32, flags: Int32, fd: Int32,
+    offset: Int64): CPointer<Byte>
+
+@When[os == "Linux" && env == "ohos"]
+foreign func munmap(addr: CPointer<Byte>, length: UIntNative): Int32
+
+@When[os == "Linux" && env == "ohos"]
+foreign func memcpy(dest: CPointer<Byte>, src: CPointer<Byte>, n: UIntNative): CPointer<Byte>
+
+@When[os == "Linux" && env == "ohos"]
+foreign func close(fd: Int32): Int32
 
 /** HarmonyOS 触摸 action（0 DOWN / 1 UP / 2 MOVE / 3 CANCEL）映射到指针类型编号。 */
 @When[os == "Linux" && env == "ohos"]
@@ -202,10 +271,20 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     }
 
     public func bindSurface(surfaceId: UInt64): Unit {
-        if (!this.nativeWindow.isNull()) {
-            unsafe { OH_NativeWindow_DestroyNativeWindow(this.nativeWindow) }
+        this.unbindSurface()
+        let winPtr = unsafe { LibC.malloc<CPointer<Byte>>() }
+        unsafe { winPtr.write(CPointer<Byte>()) }
+        let rc = unsafe { OH_NativeWindow_CreateNativeWindowFromSurfaceId(surfaceId, winPtr) }
+        let win = unsafe { winPtr.read() }
+        unsafe { LibC.free(winPtr) }
+        if (rc != 0 || win.isNull()) {
+            return
         }
-        this.nativeWindow = unsafe { OH_NativeWindow_CreateNativeWindowFromSurfaceId(surfaceId) }
+        this.nativeWindow = win
+        let _ = unsafe {
+            OH_NativeWindow_NativeWindowHandleOpt(win, HARMONY_WINDOW_OP_SET_BUFFER_GEOMETRY,
+                Int32(this.currentMetrics.widthPx), Int32(this.currentMetrics.heightPx))
+        }
     }
 
     public func unbindSurface(): Unit {
@@ -215,9 +294,37 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         }
     }
 
+    /** 绑定的原生窗口是否就绪（XComponent surface 已绑定）。 */
+    public func isSurfaceBound(): Bool {
+        !this.nativeWindow.isNull()
+    }
+
+    /** 设置 surface 物理像素尺寸与 dpr，并通知会话环境变化（XComponent 按 vp 布局时使用）。 */
+    public func setSurfaceMetrics(widthPx: Int64, heightPx: Int64, dpr: Float64): Unit {
+        if (widthPx <= 0 || heightPx <= 0 || dpr <= 0.0) {
+            return
+        }
+        this.currentMetrics = WindowMetrics(widthPx: widthPx, heightPx: heightPx, dpr: dpr,
+            fontScale: this.currentMetrics.fontScale, safeArea: this.currentMetrics.safeArea,
+            reduceTransparency: this.currentMetrics.reduceTransparency, reduceMotion: this.currentMetrics.reduceMotion)
+        if (!this.nativeWindow.isNull()) {
+            let _ = unsafe {
+                OH_NativeWindow_NativeWindowHandleOpt(this.nativeWindow, HARMONY_WINDOW_OP_SET_BUFFER_GEOMETRY,
+                    Int32(widthPx), Int32(heightPx))
+            }
+        }
+        this.bridge.onMetrics()
+    }
+
     public func onSurfaceChanged(widthPx: Int64, heightPx: Int64): Unit {
         this.currentMetrics = WindowMetrics(widthPx: widthPx, heightPx: heightPx, dpr: this.currentMetrics.dpr,
             fontScale: this.currentMetrics.fontScale)
+        if (!this.nativeWindow.isNull()) {
+            let _ = unsafe {
+                OH_NativeWindow_NativeWindowHandleOpt(this.nativeWindow, HARMONY_WINDOW_OP_SET_BUFFER_GEOMETRY,
+                    Int32(widthPx), Int32(heightPx))
+            }
+        }
         this.bridge.onMetrics()
     }
 
@@ -288,7 +395,96 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         if (this.nativeWindow.isNull()) {
             return
         }
-        // 目标机通过 OH_NativeWindow 请求缓冲并复制 RGBA 位图；无窗口时仍记录最近帧以便截图/诊断
+        this.presentToWindow(frame)
+    }
+
+    func presentToWindow(frame: PresentFrame): Unit {
+        let bmp = frame.bitmap
+        let w = bmp.width
+        let h = bmp.height
+        if (w <= 0 || h <= 0) {
+            return
+        }
+        let bufPtr = unsafe { LibC.malloc<CPointer<Byte>>() }
+        let fencePtr = unsafe { LibC.malloc<Int32>() }
+        unsafe {
+            bufPtr.write(CPointer<Byte>())
+            fencePtr.write(-1)
+        }
+        let rc = unsafe { OH_NativeWindow_NativeWindowRequestBuffer(this.nativeWindow, bufPtr, fencePtr) }
+        let buffer = unsafe { bufPtr.read() }
+        let fenceFd = unsafe { fencePtr.read() }
+        unsafe {
+            LibC.free(bufPtr)
+            LibC.free(fencePtr)
+        }
+        if (rc != 0 || buffer.isNull()) {
+            return
+        }
+        let handlePtr = unsafe { OH_NativeWindow_GetBufferHandleFromNative(buffer) }
+        if (handlePtr.isNull()) {
+            unsafe { OH_NativeWindow_NativeWindowAbortBuffer(this.nativeWindow, buffer) }
+            if (fenceFd >= 0) {
+                unsafe { close(fenceFd) }
+            }
+            return
+        }
+        let handle = unsafe { handlePtr.read() }
+        let size = handle.size
+        if (size <= 0) {
+            unsafe { OH_NativeWindow_NativeWindowAbortBuffer(this.nativeWindow, buffer) }
+            if (fenceFd >= 0) {
+                unsafe { close(fenceFd) }
+            }
+            return
+        }
+        let mapped = unsafe { mmap(CPointer<Byte>(), UIntNative(size), HARMONY_PROT_READ_WRITE, HARMONY_MAP_SHARED,
+            handle.fd, 0) }
+        if (mapped.isNull()) {
+            unsafe { OH_NativeWindow_NativeWindowAbortBuffer(this.nativeWindow, buffer) }
+            if (fenceFd >= 0) {
+                unsafe { close(fenceFd) }
+            }
+            return
+        }
+        let rowBytes = w * 4
+        let strideBytes = if (Int64(handle.stride) >= rowBytes) { Int64(handle.stride) } else { rowBytes }
+        let pixelsHandle = unsafe { acquireArrayRawData<Byte>(bmp.pixels) }
+        let srcBase = pixelsHandle.pointer
+        var y = 0
+        while (y < h) {
+            let srcRow = unsafe { srcBase + y * rowBytes }
+            let dstRow = unsafe { mapped + y * strideBytes }
+            if (handle.format == HARMONY_PIXEL_FMT_BGRA_8888) {
+                var x = 0
+                while (x < rowBytes) {
+                    let r = unsafe { (srcRow + x).read() }
+                    let g = unsafe { (srcRow + x + 1).read() }
+                    let b = unsafe { (srcRow + x + 2).read() }
+                    let a = unsafe { (srcRow + x + 3).read() }
+                    unsafe {
+                        (dstRow + x).write(b)
+                        (dstRow + x + 1).write(g)
+                        (dstRow + x + 2).write(r)
+                        (dstRow + x + 3).write(a)
+                    }
+                    x += 4
+                }
+            } else {
+                let _ = unsafe { memcpy(dstRow, srcRow, UIntNative(rowBytes)) }
+            }
+            y += 1
+        }
+        unsafe { releaseArrayRawData<Byte>(pixelsHandle) }
+        let _ = unsafe { munmap(mapped, UIntNative(size)) }
+        let region = HarmonyRegion()
+        let flushRc = unsafe { OH_NativeWindow_NativeWindowFlushBuffer(this.nativeWindow, buffer, fenceFd, region) }
+        if (flushRc != 0) {
+            unsafe { OH_NativeWindow_NativeWindowAbortBuffer(this.nativeWindow, buffer) }
+            if (fenceFd >= 0) {
+                unsafe { close(fenceFd) }
+            }
+        }
     }
 
     /** 最近一次由视图会话提交的帧（无头环境用于截图与诊断）；尚未提交过帧时为 None。 */

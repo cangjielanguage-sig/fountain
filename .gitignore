@@ -70,3 +70,11 @@ fmq/fmq.log
 # jsonrpc / mcp demo 运行日志
 fjsonrpcdemo/*.log
 fmcpdemo/*.log
+
+# HarmonyOS 宿主工程构建产物（hvigor / ohpm / 临时日志）
+.hvigor/
+f_gui_showcase_ohos/hap/.hvigor/
+f_gui_showcase_ohos/hap/entry/build/
+f_gui_showcase_ohos/hap/oh_modules/
+f_gui_showcase_ohos/hap/entry/oh_modules/
+*.miora
