@@ -17,6 +17,7 @@ package fountain::f_view_core.session
 
 import std.collection.ArrayList
 import fountain::f_gfx.base.Bitmap
+import fountain::f_gfx.geom.Rect
 import fountain::f_gfx.raster.{CpuRasterizer, EglGlesRenderer, Painter}
 import fountain::f_font.engine.TextEngine
 import fountain::f_ui.layout.{Insets, UiLimits}
@@ -391,9 +392,35 @@ public class ViewSession {
         var result = SessionFrameResult.Idle
         if (needPresent) {
             let bmp = this.ensureBitmap()
-            bmp.clear()
             let scene = this.uiApp.paintScene()
-            let _ = this.painter.render(scene, bmp)
+            let dirtyOpt = this.uiApp.lastPaintDirtyRect()
+            var partial = false
+            var dirtyRect = Rect(0.0, 0.0, 0.0, 0.0)
+            if (!first && !metricsChanged && !forceRedraw) {
+                match (dirtyOpt) {
+                    case Some(d) =>
+                        var x0 = d.x
+                        var y0 = d.y
+                        var x1 = d.x + d.width
+                        var y1 = d.y + d.height
+                        if (x0 < 0.0) { x0 = 0.0 }
+                        if (y0 < 0.0) { y0 = 0.0 }
+                        if (x1 > Float64(bmp.width)) { x1 = Float64(bmp.width) }
+                        if (y1 > Float64(bmp.height)) { y1 = Float64(bmp.height) }
+                        if (x1 > x0 && y1 > y0) {
+                            dirtyRect = Rect(x0, y0, x1 - x0, y1 - y0)
+                            partial = true
+                        }
+                    case None => ()
+                }
+            }
+            if (partial) {
+                // 局部重绘：位图保留上一帧内容，只重绘覆盖层移动涉及的脏区
+                let _ = this.painter.renderDirty(scene, bmp, dirtyRect)
+            } else {
+                bmp.clear()
+                let _ = this.painter.render(scene, bmp)
+            }
             this.generation += 1
             this.statsObj.generation = this.generation
             this.statsObj.lastWidthPx = this.metrics.widthPx

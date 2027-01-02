@@ -17,10 +17,10 @@ package fountain::f_view_core
 
 import std.unittest.*
 import std.unittest.testmacro.*
-import fountain::f_gfx.geom.Vp
+import fountain::f_gfx.geom.{Color, Vp}
 import fountain::f_gfx.base.{Bitmap, Rgba8}
 import fountain::f_font.engine.TextEngine
-import fountain::f_ui.layout.{Insets, UiLimits, UiException}
+import fountain::f_ui.layout.{Alignment, Insets, UiLimits, UiException}
 import fountain::f_ui.theme.Theme
 import fountain::f_ui.style.Modifier
 import fountain::f_ui.widgets.*
@@ -410,5 +410,39 @@ public class SessionResizeTest {
         @Assert(frame.widthPx == 1200 && frame.heightPx == 600)
         @Assert(frame.bitmap.width == 1200 && frame.bitmap.height == 600)
         @Assert(session.stats().presentedFrames == 2)
+    }
+}
+
+@Test
+public class SessionPartialPaintTest {
+    @TestCase
+    public func dialogDragFrameMatchesFullRender(): Unit {
+        let open = Signal<Bool>(true)
+        let driver = FakePlatformDriver(metrics: WindowMetrics(widthPx: 200, heightPx: 160, dpr: 1.0))
+        let session = ViewSession({ =>
+            Stack([Dialog(open.value, "", message: "", onClose: { => open.value = false },
+                key: "dlg", modifier: Modifier.empty().size(Vp(120.0), Vp(70.0))
+                    .background(Color(0.9, 0.9, 0.9)))],
+                alignment: Alignment.Center,
+                modifier: Modifier.empty().size(Vp(200.0), Vp(160.0)).background(Color(0.2, 0.3, 0.4)))
+        }, driver)
+        @Assert(session.frame().toString() == "Presented")
+        // 对话框 (40,45,120,70)：按下并拖动 +20,+15
+        driver.push(PlatformEvent.pointerDown(100.0, 80.0))
+        @Assert(session.frame().toString() == "Presented")
+        driver.push(PlatformEvent.pointerMove(120.0, 95.0))
+        @Assert(session.frame().toString() == "Presented")
+        // 拖动帧走局部重绘（脏区非空）
+        @Assert(session.app().lastPaintDirtyRect().isSome())
+        // 局部重绘的呈现帧应与当前状态全量重绘逐像素一致
+        let presented = driver.lastPresented().getOrThrow()
+        let expected = session.app().renderToBitmap()
+        @Assert(presented.bitmap.width == expected.width && presented.bitmap.height == expected.height)
+        @Assert(presented.bitmap.pixels.size == expected.pixels.size)
+        var mismatch = 0
+        for (i in 0..presented.bitmap.pixels.size) {
+            if (presented.bitmap.pixels[i] != expected.pixels[i]) { mismatch += 1 }
+        }
+        @Assert(mismatch == 0)
     }
 }
