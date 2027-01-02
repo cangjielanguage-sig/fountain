@@ -12,7 +12,7 @@
 
 - 新项目 / 新功能骨架：工作流 A（装 fboot）→ B（workspace）→ C（模块）→ D（依赖）。
 - 已有项目：确认它是 fountain workspace（根 cjpm.toml 含 `[workspace]` 与 `"fountain::f_*"`），记录依赖版本
-  （`sync_workspace_deps.py . --dry-run` 查中心仓最新已发布版本；`install_fboot.sh version` 只看 fboot 自身版本）。
+  （以 cjpm.toml 里 `f_base`/`f_verdef` 的版本为准，即创建时从中心仓取的最新已发布版本；`install_fboot.sh version` 只看 fboot 自身版本）。
 - 旧版本项目（SDK 1.0.x + fountain 1.0.x）：先按工作流 I 完成升级（环境 → 依赖 → 包名 → API → 脚本），再回到本流程做功能改动。
 
 ## 2. 配置（含随功能演进补充依赖）
@@ -20,11 +20,11 @@
 三类配置载体（模块依赖 / 运行期环境变量 / 编译期 `--key=value`）的改法见工作流 K。其中**依赖必须随功能演进同步**：
 
 - 每完成一批功能，核对代码里实际用到的 `fountain::f_*` 是否都已在**workspace 根 cjpm.toml** 声明：
-  - 缺 → 补 `"fountain::f_xxx" = "<中心仓最新已发布版本>"`（与 workspace 里 `f_base`/`f_verdef` 同号，以 `sync_workspace_deps.py <workspace> --dry-run` 的输出为准；只加直接依赖，传递依赖交给 cjpm；`.modules` 的 `[detention]` 模块不能版本依赖）；
+  - 缺 → 补 `"fountain::f_xxx" = "<中心仓最新已发布版本>"`（与 workspace 里 `f_base`/`f_verdef` 同号；只加直接依赖，传递依赖交给 cjpm；`.modules` 的 `[detention]` 模块不能版本依赖）；
   - 不预加尚未使用的模块；功能删除后遗留的依赖清理需与用户确认；
   - 每次依赖变更后 `fboot build`（或 `cjpm update`）验证能解析。
 - 运行期配置随功能同步落到**三个平台**的启动脚本（见 `references/launch-scripts.md`）。
-- 版本号以中心仓为准：`sync_workspace_deps.py`（最新已发布版本 = workspace 依赖版本）、`.modules`（发布状态）。
+- 版本号以中心仓为准：`fboot workspace` 写入的中心仓最新已发布版本（= workspace 依赖版本）、`.modules`（发布状态）。
 
 ## 3. TDD（严格 Red-Green-Refactor）
 

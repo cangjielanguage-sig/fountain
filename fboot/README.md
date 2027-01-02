@@ -24,7 +24,7 @@ workspace下的每个模块的编译目标务必是**动态链接库**。
 ```
 1.  应用项目只需要编译为动态链接库，把应用的动态链接库加入LD_LIBRARY_PATH
 2.  fboot run [PATH] --dylibPattern=<DYNAMIC_LIB_NAME_REGEX_WITHOUT_EXTNAME> 可以用来启动应用项目
-3.  fboot workspace 将当前目录初始化为仓颉workspace
+3.  fboot workspace 将当前目录初始化为仓颉workspace（依赖 f_base / f_verdef 的版本取中心仓各自的最新已发布版本；中心仓查不到时告警并回退到 fboot 自身版本）
 4.  fboot workspace <spacename> 在当前目录创建名为<spacename>的子目录，并将它初始化为仓颉workspace
 5.  fboot workspace <direct_path> 将绝对路径创建为仓颉workspace
 6.  fboot module 将当前目录初始化为仓颉dynamic项目

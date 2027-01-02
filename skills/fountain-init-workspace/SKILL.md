@@ -18,21 +18,12 @@ fboot workspace           # 把当前目录初始化为 workspace（该目录必
 fboot 在 `cjpm init --workspace` 之后自动改写 `cjpm.toml`：
 
 - `[workspace] version = "1.0.0"`、`compile-option = "--dy-std -Woff all --experimental --enable-local-mode --mock=off"`
-- `[dependencies]` 注入 `"fountain::f_base"` 与 `"fountain::f_verdef"`，**版本是 fboot 自身携带的版本（只是占位值）**
+- `[dependencies]` 注入 `"fountain::f_base"` 与 `"fountain::f_verdef"`，**版本取仓颉中心仓里这两个模块各自的最新已发布版本**（fboot 自己查询并打印，不再以 fboot 自身版本为准）
 - 补齐各平台 `[target.*]` 与 `${CANGJIE_STDX_DYNAMIC_PATH}` / `${CANGJIE_STDX_PATH}` path-option
 
-**接着把两个依赖的版本改为中心仓最新已发布版本**（不以 fboot 版本为准：fboot 版本往往领先于已发布版本，中心仓没有对应制品时 `fboot build` 会解析失败）：
+中心仓查不到时（模块尚无制品 `code 600009`，或网络失败重试 3 次后）fboot 打印 warning 并用 fboot 自身版本回退：遇到这种情况要向用户说明哪个模块未发布，等发布后删掉目标目录重跑 `fboot workspace`，或按 `references/project-setup.md` 改 path 依赖。
 
-```bash
-python <skill-root>/scripts/sync_workspace_deps.py <name>   # 缺省当前目录；--dry-run 只查询不写
-```
-
-- 脚本分别查询 `https://pkg.cangjie-lang.cn/v1/artifact/getPackageMetadata?group=fountain&moduleName=<模块>` 的 `data.version`，按「模块 → 最新已发布版本」改写 workspace 根 `cjpm.toml` 的 `[dependencies]`。
-- 退出码 `0`：两个依赖都已是中心仓最新已发布版本；`1`：硬失败（无 cjpm.toml / 查询失败 / 依赖行缺失，未改动文件）；
-  `2`：部分完成——某模块在中心仓查不到制品（`code 600009`，如新模块尚未发布），该行保持 fboot 写入的值。
-  退出码 `2` 时向用户说明是哪个模块未发布，等发布后重跑脚本，或按 `references/project-setup.md` 改 path 依赖。
-
-验收：`cjpm.toml` 的 `[dependencies]` 里 `"fountain::f_base"` / `"fountain::f_verdef"` 等于中心仓最新已发布版本（以脚本输出为准），且含 `[target]` 段（完整产物样例见 `references/project-setup.md`）。Windows 下不要传 `D:\...` 绝对路径（只识别 `/` 开头的绝对路径）：先 `cd` 到目标父目录再 `fboot workspace <name>`。
+验收：`cjpm.toml` 的 `[dependencies]` 里两个依赖的版本等于 fboot 输出里的中心仓最新已发布版本（正常情况下都会打印 `central repository fountain::<模块> latest published version: x.y.z`），且含 `[target]` 段（完整产物样例见 `references/project-setup.md`）。Windows 下不要传 `D:\...` 绝对路径（只识别 `/` 开头的绝对路径）：先 `cd` 到目标父目录再 `fboot workspace <name>`。
 
 ## 前置与依赖
 
@@ -58,7 +49,6 @@ python <skill-root>/scripts/sync_workspace_deps.py <name>   # 缺省当前目录
 - `scripts/migrate_fountain_imports.py`
 - `scripts/opsx_fusion.py`
 - `scripts/opsx_progress.py`
-- `scripts/sync_workspace_deps.py`
 
 ## 完成后的汇报
 

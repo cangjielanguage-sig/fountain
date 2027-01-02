@@ -24,7 +24,7 @@ Add any module the project needs to the cjpm.toml in the project root directory.
 ```
 1.  An application project only needs to be compiled into a dynamic library; add the application's dynamic library to LD_LIBRARY_PATH
 2.  fboot run [PATH] --dylibPattern=<DYNAMIC_LIB_NAME_REGEX_WITHOUT_EXTNAME> can be used to start an application project
-3.  fboot workspace initializes the current directory as a Cangjie workspace
+3.  fboot workspace initializes the current directory as a Cangjie workspace (the `f_base` / `f_verdef` dependency versions take their respective latest published versions in the central repository; if the repository cannot provide it, a warning is printed and fboot's own version is used)
 4.  fboot workspace <spacename> creates a subdirectory named <spacename> in the current directory and initializes it as a Cangjie workspace
 5.  fboot workspace <direct_path> creates an absolute path as a Cangjie workspace
 6.  fboot module initializes the current directory as a Cangjie dynamic project

@@ -254,39 +254,8 @@ public class PublishCommand <: SubCommand {
      * 网络/解析异常按斐波那契退避重试。
      */
     private func latestPublishedVersion(organization: String, module: String): Option<String> {
-        let url = 'https://pkg.cangjie-lang.cn/v1/artifact/getPackageMetadata?group=${organization}&moduleName=${module}'
-        println('querying latest published version of ${organization}::${module} ...; url: ${url}')
         checkLoop<Option<String>>('querying ${organization}::${module} ...'){
-            var tls = TlsClientConfig()
-            tls.verifyMode = TrustAll
-            let client = ClientBuilder().tlsConfig(tls).build()
-            try{
-                let resp = client.get(url)
-                let body = StringReader(resp.body).readToEnd()
-                let json = JsonValue.fromStr(body).asObject()
-                let code = (json.get('code')?.asInt().toInt64()) ?? 0
-                let msg = (json.get('msg')?.asString().value) ?? ''
-                println('query url response - code: ${code}, msg: ${msg}')
-                if(code == 200 && msg == 'success'){
-                    let dataObj = json.get('data')?.asObject()
-                    let latest = if (let Some(obj) <- dataObj) {
-                        match (obj.get('version')) {
-                            case Some(v) => v.asString().value
-                            case None => ''
-                        }
-                    } else {
-                        ''
-                    }
-                    return Some(if(latest.isEmpty()){ None<String> } else { Some(latest) })
-                }else if(code == 600009){
-                    return Some(None<String>)
-                }
-            }catch(e: Exception){
-                e.printStackTrace()
-            }finally{
-                client.close()
-            }
-            None<Option<String>>
+            fetchLatestPublished(organization, module)
         }
     }
     /**

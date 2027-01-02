@@ -47,11 +47,7 @@ public class WorkspaceCommand <: SubCommand {
 )
 .replace('compile-option = ""', 'compile-option = "--dy-std -Woff all --experimental --enable-local-mode --mock=off"')
 .replace('override-compile-option = ""', 'override-compile-option = "--dy-std -Woff all --experimental --enable-local-mode --mock=off"')
-.replace('[dependencies]', '''
-[dependencies]
-  "fountain::f_base" = "${FVersion}"
-  "fountain::f_verdef" = "${FVersion}"'''
-) + '''
+.replace('[dependencies]', workspaceDependencies(workspaceDependencyVersion, FVersion)) + '''
 
 [profile.build]
   incremental = true
@@ -101,4 +97,53 @@ public class WorkspaceCommand <: SubCommand {
         // Directory.create(path, recursive: true)
         // File.writeTo(path.join('cjpm.toml'), content.replace('-O2', '-O0 -g').replace('--lto=full', '').unsafeBytes())
     }
+}
+
+/**
+ * workspace 根 cjpm.toml 的 [dependencies] 段：
+ * `"fountain::f_base"` 与 `"fountain::f_verdef"` 各取中心仓最新已发布版本；
+ * lookup 返回 None（模块未发布或查询失败）时回退到 fallback（fboot 自身版本）。
+ */
+func workspaceDependencies(lookup: (String) -> Option<String>, fallback: String): String {
+    let lines = StringGenerator()
+    lines.append('[dependencies]')
+    lines.appendUnixNewLine()
+    for (module in ['f_base', 'f_verdef']) {
+        let version = match (lookup(module)) {
+            case Some(v) => v
+            case None => fallback
+        }
+        lines.append('  "fountain::${module}" = "${version}"')
+        lines.appendUnixNewLine()
+    }
+    lines.toString()
+}
+
+/**
+ * 查询 `fountain::<module>` 在中心仓的最新已发布版本；查不到或查询失败时告警并返回 None，
+ * 由 workspaceDependencies 回退到 fboot 自身版本。
+ */
+func workspaceDependencyVersion(module: String): Option<String> {
+    let organization = 'fountain'
+    var attempt = 0
+    while (attempt < 3) {
+        match (fetchLatestPublished(organization, module)) {
+            case Some(result) =>
+                match (result) {
+                    case Some(version) =>
+                        println('central repository ${organization}::${module} latest published version: ${version}')
+                        return Some(version)
+                    case None =>
+                        println('warning: ${organization}::${module} has no artifact in central repository; fall back to fboot version ${FVersion}')
+                        return None<String>
+                }
+            case None =>
+                attempt++
+                if (attempt < 3) {
+                    sleep(Duration.second)
+                }
+        }
+    }
+    println('warning: failed to query central repository for ${organization}::${module}; fall back to fboot version ${FVersion}')
+    None<String>
 }
