@@ -1,0 +1,10 @@
+export const start: (surfaceId: string, widthPx: number, heightPx: number, dpr: number) => number;
+export const resize: (widthPx: number, heightPx: number, dpr: number) => number;
+export const stop: () => void;
+export const touch: (action: number, xPx: number, yPx: number) => void;
+export const key: (down: boolean, keyCode: number) => void;
+export const tick: () => void;
+export const isRunning: () => number;
+export const presentedFrames: () => number;
+export const semanticsCount: () => number;
+export const lastMessage: () => string;

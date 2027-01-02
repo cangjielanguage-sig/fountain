@@ -207,6 +207,8 @@ public class UiApp {
 
     public func setViewport(widthVp: Float64, heightVp: Float64): Unit {
         this.env = this.env.withViewport(widthVp, heightVp)
+        // 视口变化会让按窗口尺寸构建的视图（如控件总览的自适应布局）重新求值
+        this.flag.needsFrame = true
         match (this.rootOpt) {
             case Some(r) => this.markLayoutDirty(r)
             case None => ()

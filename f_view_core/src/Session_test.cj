@@ -42,6 +42,15 @@ func pushClick(driver: FakePlatformDriver, session: ViewSession, label: String):
     driver.push(PlatformEvent.pointerUp(cx * dpr, cy * dpr))
 }
 
+/** 测试用可变宽度持有者：模拟宿主在窗口缩放后更新视图最小宽度。 */
+class ResizeWidthHolder {
+    var widthVp: Float64
+
+    init(widthVp: Float64) {
+        this.widthVp = widthVp
+    }
+}
+
 @Test
 public class SessionTest {
     @TestCase
@@ -373,5 +382,33 @@ public class SessionTest {
         @Assert(driver2.presentCount() == presentsBefore)
         @Assert(session2.stats().eventsPolled == polledBefore)
         @Assert(session2.run(maxIterations: 3).frames == 0)
+    }
+}
+
+@Test
+public class SessionResizeTest {
+    @TestCase
+    public func viewportResizeRebuildsViewWithNewWidth(): Unit {
+        let holder = ResizeWidthHolder(400.0)
+        let driver = FakePlatformDriver(metrics: WindowMetrics(widthPx: 800, heightPx: 600, dpr: 2.0))
+        let view = { =>
+            Column([Button("A", modifier: Modifier.empty().size(Vp(holder.widthVp), Vp(40.0)))])
+        }
+        let session = ViewSession(view, driver)
+        @Assert(session.frame().toString() == "Presented")
+        let a1 = findButtonSemantics(session.app(), "A")
+        @Assert(nearView(a1.bounds.width, 800.0))
+        // 窗口放大到 1200x600（dpr 2 → 600x300 vp）：视图按新视口宽度重建并重新渲染
+        holder.widthVp = 600.0
+        driver.setMetrics(WindowMetrics(widthPx: 1200, heightPx: 600, dpr: 2.0))
+        @Assert(session.frame().toString() == "Presented")
+        let env = session.app().environment()
+        @Assert(nearView(env.viewportWidthVp, 600.0) && nearView(env.viewportHeightVp, 300.0))
+        let a2 = findButtonSemantics(session.app(), "A")
+        @Assert(nearView(a2.bounds.width, 1200.0))
+        let frame = driver.lastPresented().getOrThrow()
+        @Assert(frame.widthPx == 1200 && frame.heightPx == 600)
+        @Assert(frame.bitmap.width == 1200 && frame.bitmap.height == 600)
+        @Assert(session.stats().presentedFrames == 2)
     }
 }

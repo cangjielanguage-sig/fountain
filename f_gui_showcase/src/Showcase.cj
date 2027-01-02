@@ -170,7 +170,7 @@ func headerLogo(): Widget {
     }, modifier: Modifier.empty().size(Vp(38.0), Vp(38.0)), key: "logo")
 }
 
-func buildHeader(model: ShowcaseModel, pal: ShowcasePalette): Widget {
+func buildHeader(model: ShowcaseModel, pal: ShowcasePalette, width!: Float64 = 1008.0): Widget {
     Row([
         headerLogo(),
         Column([
@@ -184,10 +184,11 @@ func buildHeader(model: ShowcaseModel, pal: ShowcasePalette): Widget {
         Tooltip(true, "Tooltip 提示气泡", delayMs: 0,
             modifier: Modifier.empty().size(Vp(152.0), Vp(28.0)), key: "tip-visible")
     ], gap: Vp(10.0), align: CrossAlign.Center,
-        modifier: Modifier.empty().width(Vp(1008.0)).height(Vp(46.0)))
+        modifier: Modifier.empty().width(Vp(width)).height(Vp(46.0)))
 }
 
-func basicCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
+func basicCard(model: ShowcaseModel, pal: ShowcasePalette, width!: Float64 = 500.0): Widget {
+    let innerWidth = if (width - 16.0 > 484.0) { width - 16.0 } else { 484.0 }
     let controls = ArrayList<Widget>()
     controls.add(Row([
         Button("点击 +1  (${model.clicks.value})",
@@ -225,13 +226,14 @@ func basicCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
         ProgressBar(0.65, label: "构建进度", modifier: Modifier.empty().size(Vp(190.0), Vp(30.0)), key: "progress")
     ], gap: Vp(6.0), align: CrossAlign.Center))
     controls.add(Row([TextArea(model.notes.value, onChange: { s: String => model.notes.value = s }, rows: 2,
-        modifier: Modifier.empty().size(Vp(484.0), Vp(54.0)).background(pal.inputBg)
+        modifier: Modifier.empty().size(Vp(innerWidth), Vp(54.0)).background(pal.inputBg)
             .border(Vp(1.0), pal.cardBorder).borderRadius(Vp(6.0)), key: "ta-notes")],
-        modifier: Modifier.empty().width(Vp(484.0)).height(Vp(54.0))))
-    card("基础控件 · Button / TextField / Checkbox / Radio / ProgressBar", 500.0, controls.toArray(), pal)
+        modifier: Modifier.empty().width(Vp(innerWidth)).height(Vp(54.0))))
+    card("基础控件 · Button / TextField / Checkbox / Radio / ProgressBar", width, controls.toArray(), pal)
 }
 
-func tabsCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
+func tabsCard(model: ShowcaseModel, pal: ShowcasePalette, width!: Float64 = 500.0): Widget {
+    let innerWidth = if (width - 16.0 > 484.0) { width - 16.0 } else { 484.0 }
     let items: Array<TabItem> = [
         TabItem("basic", "基础", content: "基础页签：按钮、输入框、开关与滑块。"),
         TabItem("advanced", "高级", content: "高级页签：Tabs / Accordion / BladeView / Tree。"),
@@ -239,11 +241,12 @@ func tabsCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
     ]
     let tabs = Tabs(items, selectedKey: model.tab.value,
         onSelect: { k: String => model.tab.value = k },
-        modifier: Modifier.empty().size(Vp(484.0), Vp(92.0)), key: "tabs-demo")
-    card("Tabs 标签页", 500.0, [tabs], pal)
+        modifier: Modifier.empty().size(Vp(innerWidth), Vp(92.0)), key: "tabs-demo")
+    card("Tabs 标签页", width, [tabs], pal)
 }
 
-func accordionCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
+func accordionCard(model: ShowcaseModel, pal: ShowcasePalette, width!: Float64 = 500.0): Widget {
+    let innerWidth = if (width - 16.0 > 484.0) { width - 16.0 } else { 484.0 }
     let sections: Array<AccordionSection> = [
         AccordionSection("a1", "常规设置", content: "主题、字体与启动行为。"),
         AccordionSection("a2", "通知设置", content: "桌面通知与声音提醒。"),
@@ -251,11 +254,12 @@ func accordionCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
     ]
     let acc = Accordion(sections, expandedKeys: model.accordionOpen.value, allowMultiple: true,
         onToggle: { k: String => model.accordionOpen.value = toggleKey(model.accordionOpen.value, k) },
-        modifier: Modifier.empty().size(Vp(484.0), Vp(116.0)), key: "accordion-demo")
-    card("Accordion 折叠面板", 500.0, [acc], pal)
+        modifier: Modifier.empty().size(Vp(innerWidth), Vp(116.0)), key: "accordion-demo")
+    card("Accordion 折叠面板", width, [acc], pal)
 }
 
-func bladeCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
+func bladeCard(model: ShowcaseModel, pal: ShowcasePalette, width!: Float64 = 500.0): Widget {
+    let innerWidth = if (width - 16.0 > 484.0) { width - 16.0 } else { 484.0 }
     let items: Array<BladeItem> = [
         BladeItem("b1", "主页", content: "最近文档与入口"),
         BladeItem("b2", "插入", content: "表格、图片与链接"),
@@ -263,11 +267,11 @@ func bladeCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
     ]
     let blade = BladeView(items, openKeys: model.bladeOpen.value, autoCollapseCountThreshold: 2,
         onChangeKeys: { ks: Array<String> => model.bladeOpen.value = ks },
-        modifier: Modifier.empty().size(Vp(484.0), Vp(76.0)), key: "blade-demo")
-    card("BladeView 刀片视图", 500.0, [blade], pal)
+        modifier: Modifier.empty().size(Vp(innerWidth), Vp(76.0)), key: "blade-demo")
+    card("BladeView 刀片视图", width, [blade], pal)
 }
 
-func imageCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
+func imageCard(model: ShowcaseModel, pal: ShowcasePalette, width!: Float64 = 496.0): Widget {
     let right = Column([
         Row([
             Button("打开对话框", onClick: { => model.dialogOpen.value = true },
@@ -299,10 +303,11 @@ func imageCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
     ], gap: Vp(5.0), justify: Justify.Center)
     let img = Image(showcaseImage(), fit: ImageFit.Cover, alt: "示例渐变图",
         modifier: Modifier.empty().size(Vp(148.0), Vp(82.0)).borderRadius(Vp(8.0)), key: "img-demo")
-    card("Image / Canvas 与浮层", 496.0, [Row([img, right], gap: Vp(10.0), align: CrossAlign.Center)], pal)
+    card("Image / Canvas 与浮层", width, [Row([img, right], gap: Vp(10.0), align: CrossAlign.Center)], pal)
 }
 
-func treeCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
+func treeCard(model: ShowcaseModel, pal: ShowcasePalette, width!: Float64 = 496.0): Widget {
+    let innerWidth = if (width - 16.0 > 480.0) { width - 16.0 } else { 480.0 }
     let nodes: Array<TreeNode> = [
         TreeNode("root", "Fountain GUI"),
         TreeNode("f1", "f_ui 控件库", parentKey: "root"),
@@ -312,11 +317,12 @@ func treeCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
     let tree = Tree(nodes, expandedKeys: model.treeOpen.value, selectedKey: model.treeSel.value,
         onToggle: { k: String => model.treeOpen.value = toggleKey(model.treeOpen.value, k) },
         onSelect: { k: String => model.treeSel.value = k },
-        modifier: Modifier.empty().size(Vp(480.0), Vp(102.0)), key: "tree-demo")
-    card("Tree 树形视图（当前选中：${model.treeSel.value}）", 496.0, [tree], pal)
+        modifier: Modifier.empty().size(Vp(innerWidth), Vp(102.0)), key: "tree-demo")
+    card("Tree 树形视图（当前选中：${model.treeSel.value}）", width, [tree], pal)
 }
 
-func listCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
+func listCard(model: ShowcaseModel, pal: ShowcasePalette, width!: Float64 = 496.0): Widget {
+    let innerWidth = if (width - 16.0 > 480.0) { width - 16.0 } else { 480.0 }
     let items: Array<ListItem> = [
         ListItem("l1", "行项目 A", subtitle: "支持点击选中"),
         ListItem("l2", "行项目 B（默认选中）", subtitle: "高亮与回调"),
@@ -325,11 +331,12 @@ func listCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
     ]
     let list = List(items, selectedKey: model.listSel.value,
         onSelect: { k: String => model.listSel.value = k },
-        modifier: Modifier.empty().size(Vp(480.0), Vp(124.0)), key: "list-demo")
-    card("List 列表", 496.0, [list], pal)
+        modifier: Modifier.empty().size(Vp(innerWidth), Vp(124.0)), key: "list-demo")
+    card("List 列表", width, [list], pal)
 }
 
-func tableCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
+func tableCard(model: ShowcaseModel, pal: ShowcasePalette, width!: Float64 = 496.0): Widget {
+    let innerWidth = if (width - 16.0 > 480.0) { width - 16.0 } else { 480.0 }
     let headers: Array<String> = ["部门", "进度", "状态"]
     let rows: Array<Array<String>> = [
         ["UI 控件", "95%", "已完成"],
@@ -339,33 +346,38 @@ func tableCard(model: ShowcaseModel, pal: ShowcasePalette): Widget {
     let keys: Array<String> = ["r1", "r2", "r3"]
     let table = TableView(headers, rows, keys, selectedKey: model.tableSel.value,
         onSelect: { k: String => model.tableSel.value = k },
-        modifier: Modifier.empty().size(Vp(480.0), Vp(124.0)), key: "table-demo")
-    card("TableView 表格", 496.0, [table], pal)
+        modifier: Modifier.empty().size(Vp(innerWidth), Vp(124.0)), key: "table-demo")
+    card("TableView 表格", width, [table], pal)
 }
 
 /** 构建完整总览界面（按给定视口尺寸布局）。各平台共用同一份 UI 定义；`dark: true` 切换为深色配色。 */
 public func buildShowcase(model: ShowcaseModel, widthVp: Float64, heightVp: Float64,
     dark!: Bool = false): Widget {
     let pal = if (dark) { ShowcasePalette.dark() } else { ShowcasePalette.light() }
-    let contentWidth = if (widthVp - 32.0 > 1008.0) { widthVp - 32.0 } else { 1008.0 }
+    let pad = 16.0
+    let colGap = 12.0
+    // 自适应：内容宽度随视口伸展（下限 1008），两列平分余量
+    let contentWidth = if (widthVp - pad * 2.0 > 1008.0) { widthVp - pad * 2.0 } else { 1008.0 }
+    let leftW = if (contentWidth > 1008.0) { (contentWidth - colGap) / 2.0 } else { 500.0 }
+    let rightW = contentWidth - colGap - leftW
     let leftCol = Column([
-        basicCard(model, pal),
-        tabsCard(model, pal),
-        accordionCard(model, pal),
-        bladeCard(model, pal)
-    ], gap: Vp(10.0), modifier: Modifier.empty().width(Vp(500.0)))
+        basicCard(model, pal, width: leftW),
+        tabsCard(model, pal, width: leftW),
+        accordionCard(model, pal, width: leftW),
+        bladeCard(model, pal, width: leftW)
+    ], gap: Vp(10.0), modifier: Modifier.empty().width(Vp(leftW)))
     let rightCol = Column([
-        imageCard(model, pal),
-        treeCard(model, pal),
-        listCard(model, pal),
-        tableCard(model, pal)
-    ], gap: Vp(10.0), modifier: Modifier.empty().width(Vp(496.0)))
-    let body = Row([leftCol, rightCol], gap: Vp(12.0), align: CrossAlign.Start,
+        imageCard(model, pal, width: rightW),
+        treeCard(model, pal, width: rightW),
+        listCard(model, pal, width: rightW),
+        tableCard(model, pal, width: rightW)
+    ], gap: Vp(10.0), modifier: Modifier.empty().width(Vp(rightW)))
+    let body = Row([leftCol, rightCol], gap: Vp(colGap), align: CrossAlign.Start,
         modifier: Modifier.empty().width(Vp(contentWidth)))
     let page = Column([
-        buildHeader(model, pal),
+        buildHeader(model, pal, width: contentWidth),
         body
-    ], gap: Vp(10.0), padding: Vp(16.0),
+    ], gap: Vp(10.0), padding: Vp(pad),
         modifier: Modifier.empty().size(Vp(widthVp), Vp(heightVp)).background(pal.pageBg))
     let menuItems: Array<MenuItem> = [
         MenuItem("m1", "新建窗口"),
@@ -383,7 +395,7 @@ public func buildShowcase(model: ShowcaseModel, widthVp: Float64, heightVp: Floa
             model.menuOpen.value = false
         },
         onClose: { => model.menuOpen.value = false },
-        anchorX: 900.0, anchorY: 120.0,
+        anchorX: if (widthVp - 140.0 > 900.0) { widthVp - 140.0 } else { 900.0 }, anchorY: 120.0,
         modifier: Modifier.empty().size(Vp(150.0), Vp(108.0)).background(pal.cardBg)
             .border(Vp(1.0), pal.cardBorder).borderRadius(Vp(8.0)).zIndex(50), key: "menu-demo")
     Stack([page, dialog, menu], alignment: Alignment.Center,

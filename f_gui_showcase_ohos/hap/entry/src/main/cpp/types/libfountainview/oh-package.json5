@@ -1,0 +1,6 @@
+{
+  "name": "libfountainview.so",
+  "types": "./Index.d.ts",
+  "version": "1.0.0",
+  "description": "f_view 鸿蒙原生窗口 NAPI 桥"
+}

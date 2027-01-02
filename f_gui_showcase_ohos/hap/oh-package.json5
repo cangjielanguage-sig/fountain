@@ -1,0 +1,10 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "f_gui_showcase_ohos_hap",
+  "version": "1.0.0",
+  "description": "Fountain GUI 控件总览鸿蒙 PC 原生窗口宿主（XComponent + f_view）",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {}
+}
