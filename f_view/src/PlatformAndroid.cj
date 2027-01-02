@@ -21,6 +21,8 @@ import std.collection.ArrayList
 
 @When[os == "Linux" && env == "android"]
 import std.time.MonoTime
+@When[os == "Linux" && env == "android"]
+import std.sync.Mutex
 
 @When[os == "Linux" && env == "android"]
 import fountain::f_font.engine.TextEngine
@@ -141,18 +143,26 @@ public func androidTouchEvent(action: Int64, xPx: Float64, yPx: Float64): Option
 @When[os == "Linux" && env == "android"]
 class AndroidEventBridge {
     let queued = ArrayList<PlatformEvent>()
+    let lock = Mutex()
     var handlerCount: Int64 = 0
 
     init() {}
 
     func registerHandler(): Int64 {
-        this.handlerCount += 1
-        this.handlerCount
+        var n: Int64 = 0
+        synchronized(this.lock) {
+            this.handlerCount += 1
+            n = this.handlerCount
+        }
+        n
     }
 
     func onPointer(action: Int64, xPx: Float64, yPx: Float64): Unit {
         match (androidTouchEvent(action, xPx, yPx)) {
-            case Some(ev) => this.queued.add(ev)
+            case Some(ev) =>
+                synchronized(this.lock) {
+                    this.queued.add(ev)
+                }
             case None => ()
         }
     }
@@ -160,20 +170,33 @@ class AndroidEventBridge {
     func onKey(down: Bool, keyCode: Int64, metaState: Int64): Unit {
         let key = androidKeyName(keyCode)
         let m = androidKeyModifiers(metaState)
-        if (down) {
-            this.queued.add(PlatformEvent.keyDown(key, shift: m.shift, ctrl: m.ctrl, alt: m.alt, meta: m.meta))
-        } else {
-            this.queued.add(PlatformEvent.keyUp(key, shift: m.shift, ctrl: m.ctrl, alt: m.alt, meta: m.meta))
+        synchronized(this.lock) {
+            if (down) {
+                this.queued.add(PlatformEvent.keyDown(key, shift: m.shift, ctrl: m.ctrl, alt: m.alt, meta: m.meta))
+            } else {
+                this.queued.add(PlatformEvent.keyUp(key, shift: m.shift, ctrl: m.ctrl, alt: m.alt, meta: m.meta))
+            }
         }
     }
 
     func onMetrics(): Unit {
-        this.queued.add(PlatformEvent.metricsChanged())
+        synchronized(this.lock) {
+            this.queued.add(PlatformEvent.metricsChanged())
+        }
+    }
+
+    func onRedraw(): Unit {
+        synchronized(this.lock) {
+            this.queued.add(PlatformEvent.redrawRequested())
+        }
     }
 
     func drain(): Array<PlatformEvent> {
-        let out = this.queued.toArray()
-        this.queued.clear()
+        var out: Array<PlatformEvent> = []
+        synchronized(this.lock) {
+            out = this.queued.toArray()
+            this.queued.clear()
+        }
         out
     }
 }
@@ -189,6 +212,7 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     let options: NativeOptions
     let bridge = AndroidEventBridge()
     let origin: MonoTime = MonoTime.now()
+    let surfaceLock = Mutex()
     var surfaceWindow: CPointer<Byte> = CPointer<Byte>()
     var currentMetrics: WindowMetrics
     var disposed: Bool = false
@@ -238,19 +262,29 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         this.imeStops
     }
 
+    /** 绑定 / 更新 ANativeWindow（NativeActivity 的 onNativeWindowCreated 直接传入窗口指针；调用方负责持有引用）。 */
     public func attachSurface(surface: CPointer<Byte>): Unit {
         if (!surface.isNull()) {
-            this.surfaceWindow = surface
-            unsafe { ANativeWindow_setBuffersGeometry(this.surfaceWindow, Int32(this.currentMetrics.widthPx),
-                Int32(this.currentMetrics.heightPx), 1) } // 1 = WINDOW_FORMAT_RGBA_8888
+            synchronized(this.surfaceLock) {
+                this.surfaceWindow = surface
+                unsafe { ANativeWindow_setBuffersGeometry(this.surfaceWindow, Int32(this.currentMetrics.widthPx),
+                    Int32(this.currentMetrics.heightPx), 1) } // 1 = WINDOW_FORMAT_RGBA_8888
+            }
         }
     }
 
     public func detachSurface(): Unit {
-        if (!this.surfaceWindow.isNull()) {
-            unsafe { ANativeWindow_release(this.surfaceWindow) }
-            this.surfaceWindow = CPointer<Byte>()
+        synchronized(this.surfaceLock) {
+            if (!this.surfaceWindow.isNull()) {
+                unsafe { ANativeWindow_release(this.surfaceWindow) }
+                this.surfaceWindow = CPointer<Byte>()
+            }
         }
+    }
+
+    /** 请求下一帧强制重绘（窗口重建 / 尺寸变化后调用）。 */
+    public func requestRedraw(): Unit {
+        this.bridge.onRedraw()
     }
 
     public func updateSemantics(nodes: Array<SemanticsNode>): Unit {
@@ -297,6 +331,11 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     }
 
     public func pollEvents(timeoutMs: Int64): Array<PlatformEvent> {
+        let out = this.bridge.drain()
+        if (out.size > 0 || timeoutMs <= 0) {
+            return out
+        }
+        sleep(timeoutMs * Duration.millisecond)
         this.bridge.drain()
     }
 
@@ -309,30 +348,35 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     }
 
     public func present(frame: PresentFrame): Unit {
-        if (this.disposed || this.surfaceWindow.isNull()) {
+        if (this.disposed) {
             return
         }
-        var buf = AndroidNativeWindowBuffer()
-        if (unsafe { ANativeWindow_lock(this.surfaceWindow, inout buf, CPointer<Byte>()) } != 0) {
-            return
-        }
-        let pixels = frame.bitmap.pixels
-        let w = if (buf.width < 0) { 0 } else { Int64(buf.width) }
-        let h = if (buf.height < 0) { 0 } else { Int64(buf.height) }
-        let pitch = Int64(buf.stride) * 4
-        let srcW = frame.bitmap.width
-        let srcH = frame.bitmap.height
-        let maxW = if (w < srcW) { w } else { srcW }
-        let maxH = if (h < srcH) { h } else { srcH }
-        unsafe {
-            for (y in 0..maxH) {
-                let srcRow = y * srcW * 4
-                let dstRow = y * pitch
-                for (x in 0..(maxW * 4)) {
-                    buf.bits.write(dstRow + x, pixels[srcRow + x])
-                }
+        synchronized(this.surfaceLock) {
+            if (this.surfaceWindow.isNull()) {
+                return
             }
-            ANativeWindow_unlockAndPost(this.surfaceWindow)
+            var buf = AndroidNativeWindowBuffer()
+            if (unsafe { ANativeWindow_lock(this.surfaceWindow, inout buf, CPointer<Byte>()) } != 0) {
+                return
+            }
+            let pixels = frame.bitmap.pixels
+            let w = if (buf.width < 0) { 0 } else { Int64(buf.width) }
+            let h = if (buf.height < 0) { 0 } else { Int64(buf.height) }
+            let pitch = Int64(buf.stride) * 4
+            let srcW = frame.bitmap.width
+            let srcH = frame.bitmap.height
+            let maxW = if (w < srcW) { w } else { srcW }
+            let maxH = if (h < srcH) { h } else { srcH }
+            unsafe {
+                for (y in 0..maxH) {
+                    let srcRow = y * srcW * 4
+                    let dstRow = y * pitch
+                    for (x in 0..(maxW * 4)) {
+                        buf.bits.write(dstRow + x, pixels[srcRow + x])
+                    }
+                }
+                ANativeWindow_unlockAndPost(this.surfaceWindow)
+            }
         }
     }
 
