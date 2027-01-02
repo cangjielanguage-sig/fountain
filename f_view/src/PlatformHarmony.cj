@@ -453,7 +453,33 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         let dstW = Int64(handle.width)
         let dstH = Int64(handle.height)
         let swap = handle.format == HARMONY_PIXEL_FMT_BGRA_8888
-        if (dstW > 0 && dstH > 0 && (dstW != w || dstH != h)) {
+        if (dstW == w * 2 && dstH == h * 2) {
+            // 精确 2 倍放大（半分辨率渲染的常见情况）：每个源像素复制为 2×2 块
+            let src32 = unsafe { CPointer<UInt32>(srcBase) }
+            let dst32 = unsafe { CPointer<UInt32>(mapped) }
+            var sy = 0
+            while (sy < h) {
+                let srow = sy * w
+                let drow0 = (sy * 2) * stridePx
+                let drow1 = drow0 + stridePx
+                var sx = 0
+                while (sx < w) {
+                    var v = unsafe { src32.read(srow + sx) }
+                    if (swap) {
+                        v = ((v & 0xFF) << 16) | (v & 0xFF00) | ((v >> 16) & 0xFF) | (v & 0xFF000000)
+                    }
+                    let dx = sx * 2
+                    unsafe {
+                        dst32.write(drow0 + dx, v)
+                        dst32.write(drow0 + dx + 1, v)
+                        dst32.write(drow1 + dx, v)
+                        dst32.write(drow1 + dx + 1, v)
+                    }
+                    sx += 1
+                }
+                sy += 1
+            }
+        } else if (dstW > 0 && dstH > 0 && (dstW != w || dstH != h)) {
             // 渲染帧与窗口缓冲尺寸/比例不同：等比缩放（比例不一致时居中留边，避免拉伸变形）
             let sx = Float64(dstW) / Float64(w)
             let sy = Float64(dstH) / Float64(h)
