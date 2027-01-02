@@ -30,13 +30,23 @@ struct Index {
 
   private stopNative(): void {
     if (this.timer >= 0) {
-      clearInterval(this.timer);
+      clearTimeout(this.timer);
       this.timer = -1;
     }
     if (this.started) {
       this.started = false;
       try { stop(); } catch (e) {}
     }
+  }
+
+  /** 帧循环：上一帧渲染完成后再排下一帧，避免慢帧时定时器回调堆积。 */
+  private scheduleTick(): void {
+    if (!this.started) { return; }
+    this.timer = setTimeout(() => {
+      if (!this.started) { return; }
+      try { tick(); } catch (e) {}
+      this.scheduleTick();
+    }, 16);
   }
 
   /** XComponent 尺寸/窗口尺寸变化：按当前占用区域（vp → 物理像素）启动或触发原生自适应重排。 */
@@ -99,9 +109,7 @@ struct Index {
       this.started = true;
       this.status = '原生渲染已启动';
       if (this.timer < 0) {
-        this.timer = setInterval(() => {
-          try { tick(); } catch (e) {}
-        }, 16);
+        this.scheduleTick();
       }
     } else {
       this.status = '原生启动失败 rc=' + rc + ' | ' + this.lastMsg();
@@ -131,7 +139,12 @@ struct Index {
         .height('100%')
         .focusable(true)
         .onLoad(() => {
-          this.surfaceId = this.controller.getXComponentSurfaceId();
+          const sid = this.controller.getXComponentSurfaceId();
+          if (this.started) {
+            // 横竖屏旋转/窗口重建后 surface 重新创建：停止旧会话并按新 surface 重启
+            this.stopNative();
+          }
+          this.surfaceId = sid;
           this.syncSize();
         })
         .onAreaChange((oldValue: Area, newValue: Area) => {

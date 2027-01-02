@@ -15,6 +15,7 @@ limitations under the License.
 */
 package fountain::f_gui_showcase_ohos
 
+import std.fs.File
 import fountain::f_gui_showcase.{ShowcaseModel, buildShowcase}
 import fountain::f_ui.theme.Theme
 import fountain::f_view.*
@@ -65,6 +66,52 @@ public func fv_showcase_error_copy(buf: CPointer<UInt8>, cap: Int64): Int64 {
     copyTextOut(showcaseError, buf, cap)
 }
 
+/** 候选字体：优先鸿蒙 PC 系统字体，其次手机/平板常见 HarmonyOS Sans / Noto 字体。 */
+func candidateFonts(): Array<String> {
+    [
+        "/system/fonts/FZHeiT-SC-Regular.ttf",
+        "/system/fonts/HarmonyOS_Sans_SC_Regular.ttf",
+        "/system/fonts/HarmonyOS_Sans_SC_Regular.otf",
+        "/system/fonts/HarmonyOS_Sans_SC.ttf",
+        "/system/fonts/HarmonyOS_Sans_Regular.ttf",
+        "/system/fonts/HarmonyOS_Sans.ttf",
+        "/system/fonts/NotoSansSC-Regular.ttf",
+        "/system/fonts/NotoSansCJK-Regular.ttf",
+        "/system/fonts/Roboto-Regular.ttf"
+    ]
+}
+
+/** 仅接受 TrueType（glyf）轮廓字体：0x00010000 或 'true' 头；排除 CFF OTF('OTTO') 与 TTC('ttcf')。 */
+func usableTrueType(path: String): Bool {
+    try {
+        let bytes = File.readFrom(path)
+        if (bytes.size < 12) { return false }
+        let b0 = bytes[0]
+        let b1 = bytes[1]
+        let b2 = bytes[2]
+        let b3 = bytes[3]
+        if (b0 == 0 && b1 == 1 && b2 == 0 && b3 == 0) { return true }
+        if (b0 == 0x74 && b1 == 0x72 && b2 == 0x75 && b3 == 0x65) { return true }
+        false
+    } catch (e: Exception) {
+        false
+    } catch (e: Error) {
+        false
+    }
+}
+
+/** 探测当前设备可用字体路径，写入诊断；无可用字体时返回 None。 */
+func detectFontPath(): Option<String> {
+    for (p in candidateFonts()) {
+        if (usableTrueType(p)) {
+            appendDiag("font=" + p)
+            return Some(p)
+        }
+    }
+    appendDiag("font=none")
+    None
+}
+
 /** 可变视口逻辑尺寸（vp）：视图闭包每帧读取，窗口缩放后由宿主更新并触发重建。 */
 class ViewSize {
     var widthVp: Float64
@@ -90,9 +137,12 @@ class ShowcaseHost {
         let size = ViewSize(Float64(widthPx) / dpr, Float64(heightPx) / dpr)
         this.viewSize = size
         appendDiag("I2driver")
+        let fontFiles: Array<FontFile> = match (detectFontPath()) {
+            case Some(p) => [FontFile(family: "Sans", path: p)]
+            case None => []
+        }
         let opts = NativeOptions(title: "Fountain GUI 控件总览（鸿蒙 PC）", widthPx: widthPx,
-            heightPx: heightPx,
-            fontFiles: [FontFile(family: "Sans", path: "/system/fonts/FZHeiT-SC-Regular.ttf")])
+            heightPx: heightPx, fontFiles: fontFiles)
         this.driver = NativePlatformDriver(opts)
         appendDiag("I3metrics")
         this.driver.setSurfaceMetrics(widthPx, heightPx, dpr)
@@ -131,9 +181,9 @@ class ShowcaseHost {
         appendDiag("R2done")
     }
 
+    /** 触摸事件只入队：由 tick 驱动的帧循环统一处理并渲染，避免在输入回调里同步重绘造成卡顿。 */
     func touch(action: Int64, xPx: Float64, yPx: Float64): Unit {
         this.driver.onTouch(action, xPx, yPx)
-        this.render()
     }
 
     func key(down: Bool, keyCode: Int64): Unit {

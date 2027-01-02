@@ -65,3 +65,21 @@ public class NativeOptions {
 public func createPlatformDriver(options!: NativeOptions = NativeOptions()): PlatformDriver {
     createNativePlatformDriver(options)
 }
+
+/** 单帧渲染像素上限：超过时降低渲染分辨率，提交到窗口时再放大（软件光栅化成本与像素数成正比）。 */
+const HARMONY_MAX_RENDER_PIXELS: Int64 = 1300000
+
+/**
+ * 渲染缩放系数：像素数超过上限且像素密度较高（dpr ≥ 1.5：手机及高 DPI 桌面窗口）时取 1/2
+ * （长宽各半，提交时精确 2 倍最近邻放大，字形比例不变，只降清晰度不产生变形）；
+ * 低 dpr 桌面窗口与像素数不超限的小屏保持 1.0 原生分辨率，避免字体粗糙。
+ */
+func harmonyRenderScale(widthPx: Int64, heightPx: Int64, dpr: Float64): Float64 {
+    if (widthPx <= 0 || heightPx <= 0 || dpr < 1.5) {
+        return 1.0
+    }
+    if (widthPx * heightPx <= HARMONY_MAX_RENDER_PIXELS) {
+        return 1.0
+    }
+    0.5
+}

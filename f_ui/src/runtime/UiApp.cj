@@ -157,6 +157,16 @@ public class UiApp {
     var inertiaNodeId: Option<Int64> = None
     var inertiaVelX: Float64 = 0.0
     var inertiaVelY: Float64 = 0.0
+    // 触摸拖动滚动（ScrollView/List/TableView 内容区手势滚动 + 惯性）
+    var touchScrollNodeId: Option<Int64> = None
+    var touchScrollActive: Bool = false
+    var touchScrollHorizontal: Bool = false
+    var touchScrollLastX: Float64 = 0.0
+    var touchScrollLastY: Float64 = 0.0
+    var touchScrollVelX: Float64 = 0.0
+    var touchScrollVelY: Float64 = 0.0
+    var touchScrollAccumX: Float64 = 0.0
+    var touchScrollAccumY: Float64 = 0.0
     let hoveredIds = ArrayList<Int64>()
     var disposed: Bool = false
     var diagnosticsEnabled: Bool
@@ -2626,7 +2636,7 @@ public class UiApp {
                     case Some(hit) =>
                         if (hit.kind.toString() == "Slider" && hit.sliderDragging) {
                             let ctl = this.controlOf(hit)
-                            let bx = this.absBoxRec(hit, 0.0, 0.0)
+                            let bx = this.absBoxFull(hit)
                             let t = clamp01((px - (bx.x + 10.0 * this.env.dpr)) / max(1.0, bx.width - 20.0 * this.env.dpr))
                             this.controlSetFloat(hit, ctl, ctl.minValue + t * (ctl.maxValue - ctl.minValue))
                             this.needsPaint = true
@@ -2655,8 +2665,8 @@ public class UiApp {
                         if (k == "Slider" && hit.widget.enabled) {
                             hit.sliderDragging = true
                             this.controlSetFloat(hit, this.controlOf(hit), this.controlOf(hit).minValue +
-                                clamp01((px - (this.absBoxRec(hit, 0.0, 0.0).x + 10.0 * this.env.dpr)) /
-                                max(1.0, this.absBoxRec(hit, 0.0, 0.0).width - 20.0 * this.env.dpr)) *
+                                clamp01((px - (this.absBoxFull(hit).x + 10.0 * this.env.dpr)) /
+                                max(1.0, this.absBoxFull(hit).width - 20.0 * this.env.dpr)) *
                                 (this.controlOf(hit).maxValue - this.controlOf(hit).minValue))
                         }
                     case None => ()
@@ -2680,7 +2690,7 @@ public class UiApp {
                                     }
                                 }
                             } else if (k == "Tabs" && ctl.itemKeys.size > 0) {
-                                let b = this.absBoxRec(hit, 0.0, 0.0)
+                                let b = this.absBoxFull(hit)
                                 let idx = Int64((px - b.x) / max(1.0, b.width / Float64(ctl.itemKeys.size)))
                                 let safe = if (idx < 0) { 0 } else if (idx >= ctl.itemKeys.size) { ctl.itemKeys.size - 1 } else { idx }
                                 match (ctl.onSelectString) {
@@ -2688,7 +2698,7 @@ public class UiApp {
                                     case None => ()
                                 }
                             } else if (k == "Accordion") {
-                                let b = this.absBoxRec(hit, 0.0, 0.0)
+                                let b = this.absBoxFull(hit)
                                 var y = b.y
                                 let hh = 28.0 * this.env.dpr
                                 for (i in 0..ctl.itemKeys.size) {
@@ -2703,7 +2713,7 @@ public class UiApp {
                                     if (this.hasKey(ctl.expandedKeys, ctl.itemKeys[i])) { y += 24.0 * this.env.dpr }
                                 }
                             } else if (k == "Tree") {
-                                let b = this.absBoxRec(hit, 0.0, 0.0)
+                                let b = this.absBoxFull(hit)
                                 let rows = this.treeRows(ctl)
                                 let rh = 26.0 * this.env.dpr
                                 let idx = Int64((py - b.y) / max(1.0, rh))
@@ -2727,7 +2737,7 @@ public class UiApp {
                                 }
                                 match (ctl.onDismiss) { case Some(cb) => cb(); case None => () }
                             } else if (k == "List" || k == "TableView") {
-                                let b = this.absBoxRec(hit, 0.0, 0.0)
+                                let b = this.absBoxFull(hit)
                                 let rowH = 28.0 * this.env.dpr
                                 let off = this.scrollOffsetOf(hit)
                                 let top = if (k == "TableView") { rowH } else { 0.0 }
@@ -2736,7 +2746,7 @@ public class UiApp {
                                     match (ctl.onSelectString) { case Some(cb) => cb(ctl.itemKeys[idx]); case None => () }
                                 }
                             } else if (k == "BladeView") {
-                                let b = this.absBoxRec(hit, 0.0, 0.0)
+                                let b = this.absBoxFull(hit)
                                 let bladeW = 180.0 * this.env.dpr + 8.0 * this.env.dpr
                                 let idx = Int64((px - b.x) / max(1.0, bladeW))
                                 if (idx >= 0 && idx < ctl.itemKeys.size && py >= b.y && py < b.y + 28.0 * this.env.dpr) {
@@ -3386,6 +3396,8 @@ public class UiApp {
         var next = offset
         if (next < 0.0) { next = 0.0 }
         if (next > maxOff) { next = maxOff }
+        next = round(next)
+        if (next > maxOff) { next = maxOff }
         match (ctl.scrollController) {
             case Some(ctrl) => ctrl.scrollTo(next)
             case None => node.scrollOffset = next
@@ -3412,6 +3424,8 @@ public class UiApp {
         var next = offset
         if (next < 0.0) { next = 0.0 }
         if (next > maxOff) { next = maxOff }
+        next = round(next)
+        if (next > maxOff) { next = maxOff }
         match (ctl.scrollController) {
             case Some(ctrl) => ctrl.scrollToX(next)
             case None => node.scrollOffsetX = next
@@ -3430,6 +3444,167 @@ public class UiApp {
         if (clamped == cur) { return }
         this.setScrollOffsetX(node, clamped)
         if (this.diagnosticsEnabled) { this.statsObj.wheelScrolls += 1 }
+    }
+
+    /** 命中点向上寻找最近的可滚动节点（ScrollView/List/TableView 且尚有可滚动余量）。 */
+    func scrollAncestorForTouch(hit: Node): Option<Node> {
+        var cur: Option<Node> = Some(hit)
+        while (cur.isSome()) {
+            let n = cur.getOrThrow()
+            let k = n.kind.toString()
+            if ((k == "ScrollView" || k == "List" || k == "TableView") &&
+                (this.maxScrollOffset(n) > 0.5 || this.maxScrollOffsetX(n) > 0.5)) {
+                return Some(n)
+            }
+            cur = n.parent
+        }
+        return None
+    }
+
+    /** 命中点到滚动容器之间的路径上存在自身处理拖动的控件时，不把手势用于滚动内容。 */
+    func blocksTouchScroll(hit: Node, scroll: Node): Bool {
+        var cur: Option<Node> = Some(hit)
+        while (cur.isSome()) {
+            let n = cur.getOrThrow()
+            if (n.id == scroll.id) { return false }
+            let k = n.kind.toString()
+            if (k == "Slider" || k == "Draggable" || k == "TextField" || k == "TextArea") { return true }
+            cur = n.parent
+        }
+        return false
+    }
+
+    /** Down：记录命中点所属可滚动容器作为候选，待 Move 超过阈值后激活拖动滚动。 */
+    func beginTouchScroll(root: Node, px: Float64, py: Float64): Unit {
+        this.touchScrollNodeId = None
+        this.touchScrollActive = false
+        this.touchScrollHorizontal = false
+        this.touchScrollVelX = 0.0
+        this.touchScrollVelY = 0.0
+        this.touchScrollAccumX = 0.0
+        this.touchScrollAccumY = 0.0
+        this.touchScrollLastX = px
+        this.touchScrollLastY = py
+        let hit = match (this.hitTestNode(root, 0.0, 0.0, px, py)) {
+            case Some(h) => h
+            case None => return
+        }
+        let node = match (this.scrollAncestorForTouch(hit)) {
+            case Some(n) => n
+            case None => return
+        }
+        if (this.blocksTouchScroll(hit, node)) { return }
+        this.touchScrollNodeId = Some(node.id)
+    }
+
+    /** 滚动激活时取消被按下按钮的按压态与点击候选。 */
+    func cancelPressedForTouchScroll(): Unit {
+        match (this.pressedNodeId) {
+            case Some(pid) =>
+                match (this.aliveNodes.get(pid)) {
+                    case Some(pn) =>
+                        if (pn.pressed) {
+                            pn.pressed = false
+                            this.needsPaint = true
+                        }
+                    case None => ()
+                }
+            case None => ()
+        }
+        this.pressedNodeId = None
+    }
+
+    /** Move：超过拖拽阈值后把位移转为滚动偏移（内容跟随手指），并记录速度用于松手惯性。 */
+    func handleTouchScrollMove(px: Float64, py: Float64): Bool {
+        let nid = match (this.touchScrollNodeId) {
+            case Some(v) => v
+            case None => return false
+        }
+        let node = match (this.aliveNodes.get(nid)) {
+            case Some(n) => n
+            case None =>
+                this.touchScrollNodeId = None
+                this.touchScrollActive = false
+                return false
+        }
+        let dx = px - this.touchScrollLastX
+        let dy = py - this.touchScrollLastY
+        if (!this.touchScrollActive) {
+            let slop = 6.0 * this.env.dpr
+            if (abs(dx) < slop && abs(dy) < slop) { return false }
+            let maxY = this.maxScrollOffset(node)
+            let maxX = this.maxScrollOffsetX(node)
+            let dxAbs = abs(dx)
+            let dyAbs = abs(dy)
+            if (dxAbs > dyAbs) {
+                if (maxX <= 0.5) {
+                    this.touchScrollNodeId = None
+                    return false
+                }
+                this.touchScrollHorizontal = true
+            } else {
+                if (maxY > 0.5) {
+                    this.touchScrollHorizontal = false
+                } else if (maxX > 0.5) {
+                    this.touchScrollHorizontal = true
+                } else {
+                    this.touchScrollNodeId = None
+                    return false
+                }
+            }
+            this.touchScrollActive = true
+            this.cancelPressedForTouchScroll()
+            this.touchScrollVelX = 0.0
+            this.touchScrollVelY = 0.0
+        }
+        let beforeY = this.scrollOffsetOf(node)
+        let beforeX = this.scrollOffsetXOf(node)
+        // 滚动步进量化到整数像素（小数余量累积到后续事件）：文字与形状整像素平移，避免亚像素抖动
+        if (this.touchScrollHorizontal) {
+            let raw = -dx + this.touchScrollAccumX
+            let step = round(raw)
+            this.touchScrollAccumX = raw - step
+            if (step != 0.0) { this.scrollByX(node, step) }
+            let appliedX = this.scrollOffsetXOf(node) - beforeX
+            this.touchScrollVelX = this.touchScrollVelX * 0.6 + appliedX * 0.4
+        } else {
+            let raw = -dy + this.touchScrollAccumY
+            let step = round(raw)
+            this.touchScrollAccumY = raw - step
+            if (step != 0.0) { this.scrollBy(node, step) }
+            let appliedY = this.scrollOffsetOf(node) - beforeY
+            this.touchScrollVelY = this.touchScrollVelY * 0.6 + appliedY * 0.4
+        }
+        this.touchScrollLastX = px
+        this.touchScrollLastY = py
+        true
+    }
+
+    /** Up：结束拖动滚动；若仍在活动则把最后速度交给惯性滚动。返回 true 表示本次抬起已被滚动消费。 */
+    func endTouchScroll(): Bool {
+        let active = this.touchScrollActive
+        this.touchScrollActive = false
+        if (active) {
+            match (this.touchScrollNodeId) {
+                case Some(nid) =>
+                    if (this.aliveNodes.get(nid).isSome()) {
+                        let vx = this.touchScrollVelX
+                        let vy = this.touchScrollVelY
+                        if (abs(vx) > 0.5 || abs(vy) > 0.5) {
+                            this.inertiaNodeId = Some(nid)
+                            this.inertiaVelX = vx
+                            this.inertiaVelY = vy
+                        }
+                    }
+                case None => ()
+            }
+        }
+        this.touchScrollNodeId = None
+        this.touchScrollVelX = 0.0
+        this.touchScrollVelY = 0.0
+        this.touchScrollAccumX = 0.0
+        this.touchScrollAccumY = 0.0
+        active
     }
 
     func handoffDragAutoToInertia(): Bool {
@@ -4184,7 +4359,8 @@ public class UiApp {
                                 else if (alignMode == "End") { alignMode = "Start" }
                             }
                             // 按钮标签默认在控件内水平、垂直居中（textAlign 仅覆盖水平方向）
-                            let tx = if (isButton) {
+                            // 文本原点对齐到整数像素：滚动时字形与相邻元素整像素平移，避免亚像素舍入相位变化造成抖动
+                            let tx = round(if (isButton) {
                                 if (alignMode == "End") {
                                     ax + w - res.paddingRightPx - tr.width
                                 } else {
@@ -4199,12 +4375,12 @@ public class UiApp {
                                     bx += max(0.0, contentW - tr.width)
                                 }
                                 bx
-                            }
-                            let ty = if (isButton) {
+                            })
+                            let ty = round(if (isButton) {
                                 ay + max(0.0, (h - tr.height) / 2.0)
                             } else {
                                 ay + res.paddingTopPx
-                            }
+                            })
                             let needRebuild = match (node.cachedTextRuns) {
                                 case None => true
                                 case Some(_) =>
@@ -4257,6 +4433,28 @@ public class UiApp {
             return Rect(x, y, bw, bh)
         }
         let ctl = this.controlOf(node)
+        if (k == "Menu" && ctl.anchorKey != "") {
+            match (this.rootOpt) {
+                case Some(root) =>
+                    match (this.findByWidgetKey(root, ctl.anchorKey)) {
+                        case Some(target) =>
+                            // 锚定节点（如触发按钮）：菜单紧贴其上方；上方空间不足时改为紧贴下方
+                            let tb = this.absBoxFull(target)
+                            var my = tb.y - base.height
+                            if (my < 0.0) { my = tb.y + tb.height }
+                            if (my + base.height > vh) { my = vh - base.height }
+                            if (my < 0.0) { my = 0.0 }
+                            // 水平方向与锚点居中对齐，并钳制在视口内
+                            var mx = tb.x + (tb.width - base.width) / 2.0
+                            if (mx < 0.0) { mx = 0.0 }
+                            if (mx + base.width > vw) { mx = vw - base.width }
+                            if (mx < 0.0) { mx = 0.0 }
+                            return Rect(mx, my, base.width, base.height)
+                        case None => ()
+                    }
+                case None => ()
+            }
+        }
         var ax = base.x
         var ay = base.y
         if (k == "Menu" && ctl.anchorX >= 0.0 && ctl.anchorY >= 0.0) {
@@ -4576,6 +4774,10 @@ public class UiApp {
         match (ev.kind) {
             case Move | Enter =>
                 this.updateHover(root, px, py)
+                if (ev.kind.toString() == "Move" && this.handleTouchScrollMove(px, py)) {
+                    this.needsPaint = true
+                    return
+                }
                 if (this.updateDrag(root, px, py)) {
                     this.needsPaint = true
                     return
@@ -4587,6 +4789,7 @@ public class UiApp {
                 this.dispatchPointerHandlers(ev, root, px, py, allowClick: false, pressedId: None)
             case Down =>
                 this.updateHover(root, px, py)
+                this.beginTouchScroll(root, px, py)
                 this.beginDragCandidate(root, px, py)
                 this.dispatchControlPointer(ev, root, px, py)
                 let hit = this.hitTestNode(root, 0.0, 0.0, px, py)
@@ -4604,6 +4807,10 @@ public class UiApp {
                 }
                 this.dispatchPointerHandlers(ev, root, px, py, allowClick: false, pressedId: None)
             case Up =>
+                if (this.endTouchScroll()) {
+                    this.needsPaint = true
+                    return
+                }
                 if (this.endDrag(root, px, py)) {
                     this.needsPaint = true
                     return
@@ -5080,6 +5287,18 @@ public class UiApp {
         if (node.path == path) { return Some(node) }
         for (c in node.children) {
             match (this.findNodeByPathRec(c, path)) {
+                case Some(found) => return Some(found)
+                case None => ()
+            }
+        }
+        None
+    }
+
+    /** 按 Widget key 在子树中查找首个匹配节点（浮层锚定目标用）。 */
+    func findByWidgetKey(node: Node, key: String): Option<Node> {
+        if (node.widget.key == key) { return Some(node) }
+        for (c in node.children) {
+            match (this.findByWidgetKey(c, key)) {
                 case Some(found) => return Some(found)
                 case None => ()
             }

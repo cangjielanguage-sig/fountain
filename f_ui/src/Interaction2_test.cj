@@ -462,3 +462,196 @@ public class OverlayAnchorTest {
         @Assert(app.tooltipShown("root/tip") == Some(true))
     }
 }
+
+/** Menu 按 anchorKey 锚定触发按钮：紧贴按钮上方（放不下时下方），水平居中并钳制在视口内，滚动时跟随。 */
+@Test
+public class MenuAnchorKeyTest {
+    func opts(): UiOptions {
+        UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 300.0, viewportHeightVp: 220.0)
+    }
+
+    func menuItems(): Array<MenuItem> {
+        [MenuItem("m1", "新建窗口"), MenuItem("m2", "保存截图"), MenuItem("m3", "退出")]
+    }
+
+    func press(app: UiApp, x: Float64, y: Float64): Unit {
+        app.dispatchPointer(PointerEvent(PointerKind.Down, x, y))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, x, y))
+        app.frame()
+    }
+
+    @TestCase
+    public func menuSitsAboveTriggerButtonCentered(): Unit {
+        let picked = Signal<String>("")
+        let app = UiApp({ =>
+            Stack([
+                Column([Button("打开菜单", key: "trigger",
+                        modifier: Modifier.empty().size(Vp(104.0), Vp(30.0)))],
+                    modifier: Modifier.empty().size(Vp(300.0), Vp(220.0))
+                        .paddingEach(left: 98.0, top: 150.0)),
+                Menu(true, this.menuItems(), onSelect: { k: String => picked.value = k },
+                    anchorKey: "trigger", key: "menu",
+                    modifier: Modifier.empty().size(Vp(150.0), Vp(108.0)))
+            ], alignment: Alignment.TopStart,
+                modifier: Modifier.empty().size(Vp(300.0), Vp(220.0)))
+        }, options: opts())
+        app.frame()
+        // 按钮在 (98,150)，菜单紧贴上方：x=98+(104-150)/2=75，y=150-108=42；第一项中心 (95, 56)
+        this.press(app, 95.0, 56.0)
+        @Assert(picked.value == "m1")
+    }
+
+    @TestCase
+    public func menuFlipsBelowWhenNoRoomAbove(): Unit {
+        let picked = Signal<String>("")
+        let app = UiApp({ =>
+            Stack([
+                Column([Button("打开菜单", key: "trigger",
+                        modifier: Modifier.empty().size(Vp(104.0), Vp(30.0)))],
+                    modifier: Modifier.empty().size(Vp(300.0), Vp(220.0))
+                        .paddingEach(left: 98.0, top: 0.0)),
+                Menu(true, this.menuItems(), onSelect: { k: String => picked.value = k },
+                    anchorKey: "trigger", key: "menu",
+                    modifier: Modifier.empty().size(Vp(150.0), Vp(108.0)))
+            ], alignment: Alignment.TopStart,
+                modifier: Modifier.empty().size(Vp(300.0), Vp(220.0)))
+        }, options: opts())
+        app.frame()
+        // 按钮在 (98,0)：上方放不下 → 菜单紧贴按钮下方 y=30；第一项中心 (95, 44)
+        this.press(app, 95.0, 44.0)
+        @Assert(picked.value == "m1")
+    }
+
+    @TestCase
+    public func menuFollowsTriggerWhileScrolled(): Unit {
+        let picked = Signal<String>("")
+        let app = UiApp({ =>
+            Stack([
+                ScrollView(Column([
+                    Button("打开菜单", key: "trigger",
+                        modifier: Modifier.empty().size(Vp(104.0), Vp(30.0))),
+                    Canvas({ _: DrawContext => () }, modifier: Modifier.empty().size(Vp(300.0), Vp(400.0)))
+                ], modifier: Modifier.empty().width(Vp(300.0)).paddingEach(left: 98.0, top: 200.0)),
+                    modifier: Modifier.empty().size(Vp(300.0), Vp(220.0))),
+                Menu(true, this.menuItems(), onSelect: { k: String => picked.value = k },
+                    anchorKey: "trigger", key: "menu",
+                    modifier: Modifier.empty().size(Vp(150.0), Vp(108.0)))
+            ], alignment: Alignment.TopStart,
+                modifier: Modifier.empty().size(Vp(300.0), Vp(220.0)))
+        }, options: opts())
+        app.frame()
+        // 从右侧空白处向上拖动，滚动页面
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 280.0, 180.0))
+        app.frame()
+        app.dispatchPointer(PointerEvent(PointerKind.Move, 280.0, 150.0))
+        app.frame()
+        app.dispatchPointer(PointerEvent(PointerKind.Move, 280.0, 120.0))
+        app.frame()
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 280.0, 120.0))
+        app.frame()
+        var k = 0
+        while (k < 80) {
+            app.frame()
+            k += 1
+        }
+        // 从语义树读取按钮滚动后的屏幕位置
+        var bx = -1.0
+        var by = -1.0
+        for (n in app.semantics()) {
+            if (n.role == "button" && n.label == "打开菜单") {
+                bx = n.bounds.x
+                by = n.bounds.y
+            }
+        }
+        @Assert(bx > 0.0 && by > 0.0)
+        @Assert(by < 200.0)
+        // 菜单紧贴按钮上方（上方空间不足则翻到下方），水平居中
+        let mx = if (bx - 23.0 < 0.0) { 0.0 } else { bx - 23.0 }
+        let my = if (by - 108.0 >= 0.0) { by - 108.0 } else { by + 30.0 }
+        this.press(app, mx + 20.0, my + 14.0)
+        @Assert(picked.value == "m1")
+    }
+}
+
+/** 嵌套/偏移容器内的控件点击坐标：命中计算必须用绝对屏幕坐标（曾因用相对父坐标导致树/列表/表格点不中）。 */
+func toggleKeysInTest(keys: Array<String>, key: String): Array<String> {
+    let out = ArrayList<String>()
+    var exists = false
+    for (k in keys) {
+        if (k == key) {
+            exists = true
+        } else {
+            out.add(k)
+        }
+    }
+    if (!exists) { out.add(key) }
+    out.toArray()
+}
+
+@Test
+public class NestedHitCoordinatesTest {
+    func opts(): UiOptions {
+        UiOptions(theme: Theme.light(), dpr: 1.0, viewportWidthVp: 400.0, viewportHeightVp: 300.0)
+    }
+
+    @TestCase
+    public func treeToggleAndSelectInsideOffsetContainer(): Unit {
+        let expanded = Signal<Array<String>>(["root"])
+        let selected = Signal<String>("")
+        let app = UiApp({ =>
+            Column([Tree([
+                    TreeNode("root", "Root"),
+                    TreeNode("c1", "Child1", parentKey: "root"),
+                    TreeNode("c2", "Child2", parentKey: "root")
+                ], expandedKeys: expanded.value, selectedKey: selected.value,
+                    onToggle: { k: String => expanded.value = toggleKeysInTest(expanded.value, k) },
+                    onSelect: { k: String => selected.value = k },
+                    modifier: Modifier.empty().size(Vp(240.0), Vp(120.0)), key: "tree")],
+                modifier: Modifier.empty().width(Vp(320.0)).paddingEach(left: 40.0, top: 100.0))
+        }, options: opts())
+        app.frame()
+        // 树位于 (40,100)，行高 26：根节点行中心 y=113，箭头区 x≤60 → 点击折叠
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 50.0, 113.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 50.0, 113.0))
+        app.frame()
+        @Assert(expanded.value.size == 0)
+        // 再点一次展开
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 50.0, 113.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 50.0, 113.0))
+        app.frame()
+        @Assert(expanded.value.size == 1)
+        // 第一子项行中心 y=139，点击文本区域 (x=100) → 选中 c1 而非折叠
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 100.0, 139.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 100.0, 139.0))
+        app.frame()
+        @Assert(selected.value == "c1")
+        @Assert(expanded.value.size == 1)
+    }
+
+    @TestCase
+    public func listAndTableSelectionInsideOffsetContainer(): Unit {
+        let listSel = Signal<String>("")
+        let tableSel = Signal<String>("")
+        let items: Array<ListItem> = [ListItem("l1", "A"), ListItem("l2", "B"), ListItem("l3", "C")]
+        let app = UiApp({ =>
+            Column([
+                List(items, selectedKey: listSel.value, onSelect: { k: String => listSel.value = k },
+                    modifier: Modifier.empty().size(Vp(240.0), Vp(84.0))),
+                TableView(["H1", "H2"], [["a1", "b1"], ["a2", "b2"]], ["r1", "r2"],
+                    selectedKey: tableSel.value, onSelect: { k: String => tableSel.value = k },
+                    modifier: Modifier.empty().size(Vp(240.0), Vp(120.0)))
+            ], modifier: Modifier.empty().width(Vp(300.0)).paddingEach(left: 30.0, top: 80.0))
+        }, options: opts())
+        app.frame()
+        // List 位于 (30,80)，行高 28：第 2 行中心 y=80+28+14=122
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 60.0, 122.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 60.0, 122.0))
+        app.frame()
+        @Assert(listSel.value == "l2")
+        // Table 位于 (30,164)，表头 28 + 行高 28：第 1 行中心 y=164+28+14=206
+        app.dispatchPointer(PointerEvent(PointerKind.Down, 60.0, 206.0))
+        app.dispatchPointer(PointerEvent(PointerKind.Up, 60.0, 206.0))
+        app.frame()
+        @Assert(tableSel.value == "r1")
+    }
+}

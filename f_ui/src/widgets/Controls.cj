@@ -67,6 +67,7 @@ public class Control {
     public let charset: Charset
     public let anchorX: Float64
     public let anchorY: Float64
+    public let anchorKey: String
     public let delayMs: Int64
     public let hoverTrigger: Bool
     public let indeterminate: Bool
@@ -87,7 +88,7 @@ public class Control {
         dragThresholdVp!: Float64 = 4.0, onDragStart!: Option<() -> Unit> = None,
         onDragEnd!: Option<(Bool) -> Unit> = None, dropAccepts!: Option<(String) -> Bool> = None,
         onDrop!: Option<(DragEvent) -> Unit> = None, charset!: Charset = Charsets.UTF8,
-        anchorX!: Float64 = -1.0, anchorY!: Float64 = -1.0, delayMs!: Int64 = 0,
+        anchorX!: Float64 = -1.0, anchorY!: Float64 = -1.0, anchorKey!: String = "", delayMs!: Int64 = 0,
         hoverTrigger!: Bool = false, indeterminate!: Bool = false) {
         this.multiline = multiline
         this.value = value
@@ -131,6 +132,7 @@ public class Control {
         this.charset = charset
         this.anchorX = anchorX
         this.anchorY = anchorY
+        this.anchorKey = anchorKey
         this.delayMs = delayMs
         this.hoverTrigger = hoverTrigger
         this.indeterminate = indeterminate

@@ -307,3 +307,33 @@ public class LinuxAccessibilityTest {
         driver.dispose()
     }
 }
+
+@Test
+public class HarmonyRenderScaleTest {
+    @TestCase
+    public func phoneHighDprUsesHalfResolution(): Unit {
+        @Assert(harmonyRenderScale(1080, 2400, 3.0) == 0.5)
+        @Assert(harmonyRenderScale(1260, 2800, 3.5) == 0.5)
+    }
+
+    @TestCase
+    public func desktopAndSmallScreensKeepNativeResolution(): Unit {
+        @Assert(harmonyRenderScale(1040, 760, 1.0) == 1.0)
+        @Assert(harmonyRenderScale(1920, 1080, 1.0) == 1.0)
+        @Assert(harmonyRenderScale(720, 1280, 2.0) == 1.0)
+        @Assert(harmonyRenderScale(0, 1280, 3.0) == 1.0)
+    }
+
+    @TestCase
+    public func highDensityLargeWindowsUseHalfResolution(): Unit {
+        // 高 DPI 大窗口（PC dpr≥1.5 / 平板 / 手机）：统一半分辨率 + 精确 2 倍放大
+        @Assert(harmonyRenderScale(2400, 1600, 2.0) == 0.5)
+        @Assert(harmonyRenderScale(2560, 1600, 2.0) == 0.5)
+        @Assert(harmonyRenderScale(1600, 2560, 1.5) == 0.5)
+        @Assert(harmonyRenderScale(1220, 2712, 2.5) == 0.5)
+        // 手机像素数小（如 720×1280）或 dpr<1.5 的低密度桌面窗口保持原生分辨率
+        @Assert(harmonyRenderScale(720, 1280, 3.0) == 1.0)
+        @Assert(harmonyRenderScale(2560, 1440, 1.0) == 1.0)
+        @Assert(harmonyRenderScale(1440, 900, 1.5) == 1.0)
+    }
+}
