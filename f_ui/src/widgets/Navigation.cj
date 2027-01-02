@@ -151,12 +151,13 @@ public class MenuItem {
 
 public func Menu(open: Bool, items: Array<MenuItem>, onSelect!: Option<(String) -> Unit> = None,
     onClose!: Option<() -> Unit> = None, anchorX!: Float64 = -1.0, anchorY!: Float64 = -1.0,
+    anchorKey!: String = "",
     modifier!: Modifier = Modifier.empty(), key!: String = ""): Widget {
     let keys = items.map { it: MenuItem => it.key }
     let labels = items.map { it: MenuItem => it.label }
     Widget(WidgetKind.Menu, key: key, modifier: modifier,
         control: Some(Control(itemKeys: keys, itemTitles: labels, isOpen: open, onSelectString: onSelect,
-            onDismiss: onClose, anchorX: anchorX, anchorY: anchorY)))
+            onDismiss: onClose, anchorX: anchorX, anchorY: anchorY, anchorKey: anchorKey)))
 }
 
 /** Tooltip：受控 `show` 模式（按 delayMs 延迟显示）；`hover=true` 时还可在悬停触发区后自动探测显示。 */
