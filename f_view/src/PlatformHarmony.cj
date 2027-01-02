@@ -23,6 +23,9 @@ import std.collection.ArrayList
 import std.fs.*
 
 @When[os == "Linux" && env == "ohos"]
+import std.math.round
+
+@When[os == "Linux" && env == "ohos"]
 import std.time.MonoTime
 
 @When[os == "Linux" && env == "ohos"]
@@ -228,6 +231,8 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     var imeStops: Int64 = 0
     var lastPresented: Option<PresentFrame> = None
     var presentedFrames: Int64 = 0
+    /** 渲染缩放系数（1.0 或更小）：渲染帧/事件坐标都在缩放后的像素空间。 */
+    var renderScale: Float64 = 1.0
 
     public init(options: NativeOptions) {
         this.options = options
@@ -281,10 +286,6 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
             return
         }
         this.nativeWindow = win
-        let _ = unsafe {
-            OH_NativeWindow_NativeWindowHandleOpt(win, HARMONY_WINDOW_OP_SET_BUFFER_GEOMETRY,
-                Int32(this.currentMetrics.widthPx), Int32(this.currentMetrics.heightPx))
-        }
     }
 
     public func unbindSurface(): Unit {
@@ -304,27 +305,22 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         if (widthPx <= 0 || heightPx <= 0 || dpr <= 0.0) {
             return
         }
-        this.currentMetrics = WindowMetrics(widthPx: widthPx, heightPx: heightPx, dpr: dpr,
+        // 渲染缓冲按缩放系数缩小（逻辑 vp 不变：renderW / (dpr*scale) == widthPx / dpr）；
+        // 窗口缓冲仍按表面物理尺寸设置，presentToWindow 负责把渲染帧放大到窗口尺寸。
+        let scale = harmonyRenderScale(widthPx, heightPx, dpr)
+        this.renderScale = scale
+        let renderW = if (scale < 1.0) { let v = Int64(round(Float64(widthPx) * scale)); if (v >= 1) { v } else { 1 } } else { widthPx }
+        let renderH = if (scale < 1.0) { let v = Int64(round(Float64(heightPx) * scale)); if (v >= 1) { v } else { 1 } } else { heightPx }
+        let renderDpr = dpr * scale
+        this.currentMetrics = WindowMetrics(widthPx: renderW, heightPx: renderH, dpr: renderDpr,
             fontScale: this.currentMetrics.fontScale, safeArea: this.currentMetrics.safeArea,
             reduceTransparency: this.currentMetrics.reduceTransparency, reduceMotion: this.currentMetrics.reduceMotion)
-        if (!this.nativeWindow.isNull()) {
-            let _ = unsafe {
-                OH_NativeWindow_NativeWindowHandleOpt(this.nativeWindow, HARMONY_WINDOW_OP_SET_BUFFER_GEOMETRY,
-                    Int32(widthPx), Int32(heightPx))
-            }
-        }
         this.bridge.onMetrics()
     }
 
     public func onSurfaceChanged(widthPx: Int64, heightPx: Int64): Unit {
         this.currentMetrics = WindowMetrics(widthPx: widthPx, heightPx: heightPx, dpr: this.currentMetrics.dpr,
             fontScale: this.currentMetrics.fontScale)
-        if (!this.nativeWindow.isNull()) {
-            let _ = unsafe {
-                OH_NativeWindow_NativeWindowHandleOpt(this.nativeWindow, HARMONY_WINDOW_OP_SET_BUFFER_GEOMETRY,
-                    Int32(widthPx), Int32(heightPx))
-            }
-        }
         this.bridge.onMetrics()
     }
 
@@ -379,7 +375,8 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
     }
 
     public func onTouch(action: Int64, xPx: Float64, yPx: Float64): Unit {
-        this.bridge.onTouch(action, xPx, yPx)
+        // 事件坐标是表面物理像素；渲染缩放后渲染坐标系为物理像素 × renderScale
+        this.bridge.onTouch(action, xPx * this.renderScale, yPx * this.renderScale)
     }
 
     public func onKey(down: Bool, keyCode: Int64): Unit {
@@ -449,31 +446,97 @@ public class NativePlatformDriver <: PlatformDriver & PlatformClipboard & Platfo
         }
         let rowBytes = w * 4
         let strideBytes = if (Int64(handle.stride) >= rowBytes) { Int64(handle.stride) } else { rowBytes }
+        let stridePxRaw = strideBytes / 4
+        let stridePx = if (stridePxRaw >= 1) { stridePxRaw } else { 1 }
         let pixelsHandle = unsafe { acquireArrayRawData<Byte>(bmp.pixels) }
         let srcBase = pixelsHandle.pointer
-        var y = 0
-        while (y < h) {
-            let srcRow = unsafe { srcBase + y * rowBytes }
-            let dstRow = unsafe { mapped + y * strideBytes }
-            if (handle.format == HARMONY_PIXEL_FMT_BGRA_8888) {
-                var x = 0
-                while (x < rowBytes) {
-                    let r = unsafe { (srcRow + x).read() }
-                    let g = unsafe { (srcRow + x + 1).read() }
-                    let b = unsafe { (srcRow + x + 2).read() }
-                    let a = unsafe { (srcRow + x + 3).read() }
-                    unsafe {
-                        (dstRow + x).write(b)
-                        (dstRow + x + 1).write(g)
-                        (dstRow + x + 2).write(r)
-                        (dstRow + x + 3).write(a)
-                    }
-                    x += 4
+        let dstW = Int64(handle.width)
+        let dstH = Int64(handle.height)
+        let swap = handle.format == HARMONY_PIXEL_FMT_BGRA_8888
+        if (dstW > 0 && dstH > 0 && (dstW != w || dstH != h)) {
+            // 渲染帧与窗口缓冲尺寸/比例不同：等比缩放（比例不一致时居中留边，避免拉伸变形）
+            let sx = Float64(dstW) / Float64(w)
+            let sy = Float64(dstH) / Float64(h)
+            let fitScale = if (sx < sy) { sx } else { sy }
+            var fw = Int64(round(Float64(w) * fitScale))
+            var fh = Int64(round(Float64(h) * fitScale))
+            if (fw < 1) { fw = 1 }
+            if (fh < 1) { fh = 1 }
+            if (fw > dstW) { fw = dstW }
+            if (fh > dstH) { fh = dstH }
+            let ox = (dstW - fw) / 2
+            let oy = (dstH - fh) / 2
+            let src32 = unsafe { CPointer<UInt32>(srcBase) }
+            let dst32 = unsafe { CPointer<UInt32>(mapped) }
+            if (ox > 0 || oy > 0 || fw != dstW || fh != dstH) {
+                // 留边区域用帧首像素（页面背景色）填充
+                var fill = unsafe { src32.read(0) }
+                if (swap) {
+                    fill = ((fill & 0xFF) << 16) | (fill & 0xFF00) | ((fill >> 16) & 0xFF) | (fill & 0xFF000000)
                 }
-            } else {
-                let _ = unsafe { memcpy(dstRow, srcRow, UIntNative(rowBytes)) }
+                var cy = 0
+                while (cy < dstH) {
+                    let crow = cy * stridePx
+                    var cx = 0
+                    while (cx < dstW) {
+                        unsafe { dst32.write(crow + cx, fill) }
+                        cx += 1
+                    }
+                    cy += 1
+                }
             }
-            y += 1
+            let xMap = Array<Int64>(fw, repeat: 0)
+            var xi = 0
+            while (xi < fw) {
+                xMap[xi] = (xi * w) / fw
+                xi += 1
+            }
+            let yMap = Array<Int64>(fh, repeat: 0)
+            var yi = 0
+            while (yi < fh) {
+                yMap[yi] = (yi * h) / fh
+                yi += 1
+            }
+            var dy = 0
+            while (dy < fh) {
+                let srow = yMap[dy] * w
+                let drow = (dy + oy) * stridePx + ox
+                var dx = 0
+                while (dx < fw) {
+                    var v = unsafe { src32.read(srow + xMap[dx]) }
+                    if (swap) {
+                        v = ((v & 0xFF) << 16) | (v & 0xFF00) | ((v >> 16) & 0xFF) | (v & 0xFF000000)
+                    }
+                    unsafe { dst32.write(drow + dx, v) }
+                    dx += 1
+                }
+                dy += 1
+            }
+        } else if (swap) {
+            // 同尺寸 BGRA：32 位读改写，交换 R/B 通道
+            let src32 = unsafe { CPointer<UInt32>(srcBase) }
+            let dst32 = unsafe { CPointer<UInt32>(mapped) }
+            var y = 0
+            while (y < h) {
+                let srow = y * w
+                let drow = y * stridePx
+                var x = 0
+                while (x < w) {
+                    let v = unsafe { src32.read(srow + x) }
+                    let sw = ((v & 0xFF) << 16) | (v & 0xFF00) | ((v >> 16) & 0xFF) | (v & 0xFF000000)
+                    unsafe { dst32.write(drow + x, sw) }
+                    x += 1
+                }
+                y += 1
+            }
+        } else {
+            var y = 0
+            while (y < h) {
+                let srcRow = unsafe { srcBase + y * rowBytes }
+                let dstRow = unsafe { mapped + y * strideBytes }
+                let _ = unsafe { memcpy(dstRow, srcRow, UIntNative(rowBytes)) }
+                y += 1
+            }
         }
         unsafe { releaseArrayRawData<Byte>(pixelsHandle) }
         let _ = unsafe { munmap(mapped, UIntNative(size)) }
