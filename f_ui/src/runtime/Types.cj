@@ -159,6 +159,9 @@ class Node {
     var sliderDragging: Bool = false
     var scrollContentHeight: Float64 = 0.0
     var scrollOffset: Float64 = 0.0
+    /** Dialog 拖动偏移（相对其布局位置的物理像素偏移）。 */
+    var dialogDX: Float64 = 0.0
+    var dialogDY: Float64 = 0.0
     var menuActiveIndex: Int64 = 0
     var tooltipRevealAtNs: Int64 = 0
     var tooltipHidden: Bool = false

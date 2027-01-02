@@ -167,6 +167,17 @@ public class UiApp {
     var touchScrollVelY: Float64 = 0.0
     var touchScrollAccumX: Float64 = 0.0
     var touchScrollAccumY: Float64 = 0.0
+    // 对话框拖动
+    var dialogDragId: Option<Int64> = None
+    var dialogDragActive: Bool = false
+    var dialogDragStartPx: Float64 = 0.0
+    var dialogDragStartPy: Float64 = 0.0
+    var dialogDragOrigDX: Float64 = 0.0
+    var dialogDragOrigDY: Float64 = 0.0
+    /** 本帧仅因覆盖层（对话框）移动产生的脏区（视口物理像素），其它绘制原因会使其失效。 */
+    var overlayDirty: Option<Rect> = None
+    /** 上一帧完成后可用的局部重绘脏区；需整帧重绘时为 None。 */
+    var lastPaintDirty: Option<Rect> = None
     let hoveredIds = ArrayList<Int64>()
     var disposed: Bool = false
     var diagnosticsEnabled: Bool
@@ -796,6 +807,15 @@ public class UiApp {
 
     func runFrame(): FrameResult {
         var didWork = false
+        // 仅当本帧输入只有指针 Move 时才可能走覆盖层局部重绘（例如拖动对话框）
+        var onlyDragMoves = this.pendingPointers.size > 0 && this.pendingKeys.size == 0 &&
+            this.pendingIme.size == 0 && this.pendingWheels.size == 0
+        if (onlyDragMoves) {
+            for (pe in this.pendingPointers) {
+                if (pe.kind.toString() != "Move") { onlyDragMoves = false }
+            }
+        }
+        this.overlayDirty = None
         if (this.pendingPointers.size > 0 || this.pendingKeys.size > 0 || this.pendingIme.size > 0 ||
             this.pendingWheels.size > 0) {
             this.processEvents()
@@ -807,15 +827,20 @@ public class UiApp {
         let dragScrolled = this.tickDragAutoScroll()
         let inertiaMoved = this.tickDragInertia()
         let initial = this.rootOpt.isNone()
+        var rebuilt = false
+        var laidOut = false
+        var painted = false
         if (this.diagnosticsEnabled) {
             this.statsObj.frameIndex += 1
         }
         if (!initial && !this.flag.needsFrame && !this.rootNeedsLayout() && !this.needsPaint && !animActive &&
             !tooltipPending && !dragScrolled && !inertiaMoved) {
+            this.lastPaintDirty = None
             return if (didWork) { FrameResult.Updated } else { FrameResult.NoWork }
         }
         let buildStart = this.nowNs()
         if (initial || this.flag.needsFrame) {
+            rebuilt = true
             let deps = this.dependencies
             for (d in deps) {
                 d.removeObserver(this.watcher)
@@ -843,6 +868,7 @@ public class UiApp {
         }
         // layout
         if (this.rootNeedsLayout()) {
+            laidOut = true
             let layoutStart = this.nowNs()
             let missBefore = this.measurer.cacheMisses()
             let root = match (this.rootOpt) {
@@ -879,13 +905,51 @@ public class UiApp {
             this.paintDragPreview(canvas, root)
             this.sceneOpt = Some(canvas.build())
             this.needsPaint = false
+            painted = true
             if (this.diagnosticsEnabled) {
                 this.statsObj.paints += 1
                 this.statsObj.paintNs += this.nowNs() - paintStart
             }
             didWork = true
         }
+        var partialDirty: Option<Rect> = None
+        if (onlyDragMoves && painted && !rebuilt && !laidOut && !initial && !animActive && !tooltipPending &&
+            !dragScrolled && !inertiaMoved) {
+            partialDirty = this.overlayDirty
+        }
+        this.lastPaintDirty = partialDirty
         if (didWork) { FrameResult.Updated } else { FrameResult.NoWork }
+    }
+
+    /** 上一帧完成绘制后可用于局部重绘（dirty rect）的脏区（视口物理像素）；需要整帧重绘时为 None。 */
+    public func lastPaintDirtyRect(): Option<Rect> {
+        this.lastPaintDirty
+    }
+
+    /** 累积覆盖层（对话框）移动前后的脏区并集（含 2px 边距，钳制在视口内）。 */
+    func accumulateOverlayDirty(oldR: Rect, newR: Rect): Unit {
+        let pad = 2.0
+        let vw = this.env.viewportWidthVp * this.env.dpr
+        let vh = this.env.viewportHeightVp * this.env.dpr
+        var l = min(oldR.x, newR.x) - pad
+        var t = min(oldR.y, newR.y) - pad
+        var r = max(oldR.x + oldR.width, newR.x + newR.width) + pad
+        var b = max(oldR.y + oldR.height, newR.y + newR.height) + pad
+        if (l < 0.0) { l = 0.0 }
+        if (t < 0.0) { t = 0.0 }
+        if (r > vw) { r = vw }
+        if (b > vh) { b = vh }
+        if (r <= l || b <= t) { return }
+        let nr = Rect(l, t, r - l, b - t)
+        this.overlayDirty = match (this.overlayDirty) {
+            case None => Some(nr)
+            case Some(prev) =>
+                let ul = min(prev.x, nr.x)
+                let ut = min(prev.y, nr.y)
+                let ur = max(prev.x + prev.width, nr.x + nr.width)
+                let ub = max(prev.y + prev.height, nr.y + nr.height)
+                Some(Rect(ul, ut, ur - ul, ub - ut))
+        }
     }
 
     func ensureLayoutFresh(): Unit {
@@ -2216,10 +2280,10 @@ public class UiApp {
     }
 
     func paintLabel(canvas: GfxCanvas, node: Node, text: String, tx: Float64, ty: Float64, color: Color,
-        maxW!: Option<Float64> = None): Unit {
+        maxW!: Option<Float64> = None, wrap!: Bool = false): Unit {
         if (text == "") { return }
         let st = node.theme.typography.body
-        let m = this.measurer.measure(text, st, this.env, maxW, false)
+        let m = this.measurer.measure(text, st, this.env, maxW, wrap)
         match (m.layout) {
             case Some(pl) =>
                 let runs = this.runBuilder.build(pl, tx, ty, color)
@@ -2431,8 +2495,9 @@ public class UiApp {
                 canvas.strokePath(roundedRect(ax, ay, rect.width, rect.height, 8.0 * dpr), Brush.solid(colors.border), width: dpr)
                 this.paintLabel(canvas, node, node.widget.text, ax + 12.0 * dpr, ay + 10.0 * dpr, fg,
                     maxW: Some(max(0.0, rect.width - 24.0 * dpr)))
+                // 消息文本按对话框内宽换行，避免长文本溢出对话框
                 this.paintLabel(canvas, node, ctl.placeholder, ax + 12.0 * dpr, ay + 38.0 * dpr, colors.textMuted,
-                    maxW: Some(max(0.0, rect.width - 24.0 * dpr)))
+                    maxW: Some(max(0.0, rect.width - 24.0 * dpr)), wrap: true)
             }
         } else if (kind == "Menu") {
             if (ctl.isOpen) {
@@ -3474,6 +3539,101 @@ public class UiApp {
         return false
     }
 
+    /** 命中到对话框之间的路径上是否有自身处理拖动的交互控件（有则不启动对话框拖动）。 */
+    func interactiveInPathBefore(hit: Node, stopId: Int64): Bool {
+        var cur: Option<Node> = Some(hit)
+        while (cur.isSome()) {
+            let n = cur.getOrThrow()
+            if (n.id == stopId) { return false }
+            let k = n.kind.toString()
+            if (k == "Button" || k == "TextField" || k == "TextArea" || k == "Checkbox" || k == "Switch" ||
+                k == "Radio" || k == "Slider" || k == "Tabs" || k == "Accordion" || k == "BladeView" ||
+                k == "Tree" || k == "List" || k == "TableView" || k == "ScrollView" || k == "Draggable") {
+                return true
+            }
+            cur = n.parent
+        }
+        return false
+    }
+
+    /** Down：若命中打开的对话框（且不在其交互子控件上），记录拖动候选。 */
+    func beginDialogDrag(root: Node, px: Float64, py: Float64): Unit {
+        this.dialogDragId = None
+        this.dialogDragActive = false
+        let dialog = match (this.findOpenModal(root)) {
+            case Some(d) => d
+            case None => return
+        }
+        let rect = this.overlayRectOf(dialog)
+        if (px < rect.x || py < rect.y || px > rect.x + rect.width || py > rect.y + rect.height) { return }
+        match (this.hitTestNode(root, 0.0, 0.0, px, py)) {
+            case Some(hit) =>
+                if (this.interactiveInPathBefore(hit, dialog.id)) { return }
+            case None => ()
+        }
+        // 对话框拖动优先于内容滚动
+        this.touchScrollNodeId = None
+        this.touchScrollActive = false
+        this.dialogDragId = Some(dialog.id)
+        this.dialogDragStartPx = px
+        this.dialogDragStartPy = py
+        this.dialogDragOrigDX = dialog.dialogDX
+        this.dialogDragOrigDY = dialog.dialogDY
+    }
+
+    /** Move：拖动对话框（超过 3vp 阈值激活），位置钳制在视口内。返回 true 表示事件被拖动消费。 */
+    func handleDialogDragMove(px: Float64, py: Float64): Bool {
+        let nid = match (this.dialogDragId) {
+            case Some(v) => v
+            case None => return false
+        }
+        let node = match (this.aliveNodes.get(nid)) {
+            case Some(n) => n
+            case None =>
+                this.dialogDragId = None
+                this.dialogDragActive = false
+                return false
+        }
+        let dx = px - this.dialogDragStartPx
+        let dy = py - this.dialogDragStartPy
+        if (!this.dialogDragActive) {
+            let th = 3.0 * this.env.dpr
+            if (abs(dx) < th && abs(dy) < th) { return false }
+            this.dialogDragActive = true
+            this.cancelPressedForTouchScroll()
+        }
+        let oldRect = this.overlayRectOf(node)
+        let base = this.absBoxFull(node)
+        let vw = this.env.viewportWidthVp * this.env.dpr
+        let vh = this.env.viewportHeightVp * this.env.dpr
+        var nx = base.x + this.dialogDragOrigDX + dx
+        var ny = base.y + this.dialogDragOrigDY + dy
+        let maxX = max(0.0, vw - base.width)
+        let maxY = max(0.0, vh - base.height)
+        if (nx < 0.0) { nx = 0.0 }
+        if (nx > maxX) { nx = maxX }
+        if (ny < 0.0) { ny = 0.0 }
+        if (ny > maxY) { ny = maxY }
+        node.dialogDX = nx - base.x
+        node.dialogDY = ny - base.y
+        let newRect = this.overlayRectOf(node)
+        this.accumulateOverlayDirty(oldRect, newRect)
+        this.needsPaint = true
+        true
+    }
+
+    /** Up：结束对话框拖动；返回 true 表示本次抬起已被拖动消费（不触发关闭/点击）。 */
+    func endDialogDrag(): Bool {
+        let id = match (this.dialogDragId) {
+            case Some(v) => v
+            case None => return false
+        }
+        let active = this.dialogDragActive
+        this.dialogDragId = None
+        this.dialogDragActive = false
+        active
+    }
+
     /** Down：记录命中点所属可滚动容器作为候选，待 Move 超过阈值后激活拖动滚动。 */
     func beginTouchScroll(root: Node, px: Float64, py: Float64): Unit {
         this.touchScrollNodeId = None
@@ -4417,10 +4577,21 @@ public class UiApp {
     func overlayRectOf(node: Node): Rect {
         let base = this.absBoxFull(node)
         let k = node.kind.toString()
-        if (k == "Dialog") { return base }
         let vw = this.env.viewportWidthVp * this.env.dpr
         let vh = this.env.viewportHeightVp * this.env.dpr
         let dpr = this.env.dpr
+        if (k == "Dialog") {
+            // 对话框可拖动：叠加相对布局位置的拖动偏移，并始终钳制在视口内
+            var x = base.x + node.dialogDX
+            var y = base.y + node.dialogDY
+            let maxX = max(0.0, vw - base.width)
+            let maxY = max(0.0, vh - base.height)
+            if (x < 0.0) { x = 0.0 }
+            if (x > maxX) { x = maxX }
+            if (y < 0.0) { y = 0.0 }
+            if (y > maxY) { y = maxY }
+            return Rect(x, y, base.width, base.height)
+        }
         if (k == "Tooltip" && node.widget.child.isSome()) {
             let bw = node.tooltipBubbleW
             let bh = node.tooltipBubbleH
@@ -4744,6 +4915,17 @@ public class UiApp {
             case None => return
         }
         this.ensureLayoutFresh()
+        // 对话框拖动捕获：拖动中指针移出对话框/视口仍持续跟踪，松开由拖动消费（不触发对话框关闭）
+        if (ev.kind.toString() == "Move" && this.dialogDragId.isSome()) {
+            if (this.handleDialogDragMove(px, py)) {
+                this.needsPaint = true
+                return
+            }
+        }
+        if (ev.kind.toString() == "Up" && this.endDialogDrag()) {
+            this.needsPaint = true
+            return
+        }
         if (ev.kind.toString() == "Down") {
             this.dismissTooltipsOnPress()
         }
@@ -4790,6 +4972,7 @@ public class UiApp {
             case Down =>
                 this.updateHover(root, px, py)
                 this.beginTouchScroll(root, px, py)
+                this.beginDialogDrag(root, px, py)
                 this.beginDragCandidate(root, px, py)
                 this.dispatchControlPointer(ev, root, px, py)
                 let hit = this.hitTestNode(root, 0.0, 0.0, px, py)
@@ -4922,7 +5105,11 @@ public class UiApp {
         var ax = pax + node.box.x
         var ay = pay + node.box.y
         let nk = node.kind.toString()
-        if ((nk == "Menu" || nk == "Tooltip") && this.controlOf(node).isOpen) {
+        if ((nk == "Dialog" || nk == "Menu") && !this.controlOf(node).isOpen) {
+            // 关闭的对话框/菜单不参与命中，避免遮挡下层控件
+            return None
+        }
+        if ((nk == "Menu" || nk == "Tooltip" || nk == "Dialog") && this.controlOf(node).isOpen) {
             let or = this.overlayRectOf(node)
             ax = or.x
             ay = or.y
